@@ -1361,6 +1361,19 @@ select:focus {
     border-color: var(--accent);
 }
 
+/* The base `outline: none` above out-specifies the global :focus-visible ring (an element selector
+   with an attribute beats a bare pseudo-class), which left text inputs and selects without a focus
+   indicator for WCAG 2.4.7 / 2.4.11. Restore the ring for keyboard focus only. */
+.input:focus-visible,
+input[type='text']:focus-visible,
+input[type='email']:focus-visible,
+input[type='number']:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
 textarea {
     resize: vertical;
     min-height: 72px;
