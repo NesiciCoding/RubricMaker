@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const sql = readFileSync(resolve(__dirname, '../../supabase/migrations/111_prior_comment_search.sql'), 'utf8');
+const sql = readFileSync(resolve(__dirname, '../../supabase/migrations/113_prior_comment_search.sql'), 'utf8');
 
 describe('prior-comment search migration (#887)', () => {
     it('enables pg_trgm and adds a Dutch generated tsvector behind one GIN index', () => {
