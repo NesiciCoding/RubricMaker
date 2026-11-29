@@ -96,11 +96,36 @@ export default function ProofMarkList({
         if (key) itemRefs.current.get(key)?.focus();
     };
 
-    const closePanel = () => {
+    // The element to refocus once the sheet has actually unmounted, or null when the dismissal
+    // already moved focus itself (an outside click, or Tab carrying focus past the sheet) and this
+    // must not drag it backwards over that — see the `onClose` prop doc on `ProofMarkPopover`.
+    const pendingFocusRef = useRef<HTMLButtonElement | null>(null);
+
+    const closePanel = (options?: { restoreFocus?: boolean }) => {
         const trigger = open ? itemRefs.current.get(open.triggerKey) : null;
+        pendingFocusRef.current = options?.restoreFocus === false ? null : (trigger ?? null);
         setOpen(null);
-        trigger?.focus();
     };
+
+    // The sheet is modal, so Radix's own FocusScope restores focus on unmount — but it restores to
+    // whatever had focus right before the sheet opened (the sheet's own Close button, which this
+    // component auto-focuses on mount), and that element is already gone from the DOM by the time
+    // Radix's restoration runs, so it silently does nothing. Radix schedules that restoration with
+    // `setTimeout(..., 0)` from the unmounting Dialog's own cleanup effect; queuing this one the
+    // same way, from an effect that only runs once `open` has actually gone back to null, runs
+    // strictly after Radix's is scheduled (effect cleanups across the whole tree — where Radix
+    // queues its timeout — run before new effects are set up, within the same commit), so this
+    // corrects the final focus instead of racing Radix's own cleanup for it.
+    useEffect(() => {
+        if (open) return;
+        const trigger = pendingFocusRef.current;
+        pendingFocusRef.current = null;
+        if (!trigger) return;
+        const id = window.setTimeout(() => {
+            if (trigger.isConnected) trigger.focus();
+        }, 0);
+        return () => window.clearTimeout(id);
+    }, [open]);
 
     return (
         <section
@@ -126,7 +151,12 @@ export default function ProofMarkList({
                     border: 0,
                 }}
             >
-                {interactive && total > 0 ? t('proofMarks.rail.summary', { count: total, lines: rows.length }) : ''}
+                {interactive && total > 0
+                    ? t('proofMarks.rail.summary', {
+                          marks: t('proofMarks.rail.summaryMarks', { count: total }),
+                          lines: t('proofMarks.rail.summaryLines', { count: rows.length }),
+                      })
+                    : ''}
             </span>
 
             <h3 className="proof-mark-list-title" style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 600 }}>

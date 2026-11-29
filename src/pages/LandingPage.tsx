@@ -200,6 +200,13 @@ const TEACHER_FEATURES = [
         desc: 'Run a timed writing session with teacher hints, a three-way self-check and an anonymous peer vote, then reveal, moderate or spotlight the finals. Send every finished text into the ordinary essay rubric with one idempotent action — no accounts and no AI.',
         color: '#ec4899',
     },
+    {
+        icon: PenLine,
+        key: 'proofreading_marks',
+        title: 'Proofreading Marks',
+        desc: 'Review proofreading marks already placed on an essay — in the margin, in a list on narrow screens, and on the printed copy — without ever touching the student’s own words, synced across your devices.',
+        color: '#b91c1c',
+    },
 ];
 
 const STUDENT_FEATURES = [

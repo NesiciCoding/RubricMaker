@@ -118,6 +118,11 @@ export default function ProofMarkPopover({
                 aria-labelledby={titleId}
                 data-testid="proof-mark-panel"
                 data-side={sheet ? 'sheet' : placement.side}
+                // The sheet is portalled straight to <body>, so it sits outside the app root the
+                // print stylesheet hides wholesale; this class gives print its own hook to hide it
+                // (see `@media print` in index.css) so printing while it's open doesn't duplicate
+                // marks the print list below the essay already shows.
+                className={sheet ? 'proof-mark-sheet' : undefined}
                 onClick={(event) => event.stopPropagation()}
                 onPointerDownOutside={(event) => {
                     const trigger = triggerId !== undefined ? getTrigger?.(triggerId) : null;

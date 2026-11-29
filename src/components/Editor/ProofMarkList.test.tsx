@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import ProofMarkList from './ProofMarkList';
 import type { ProofRailRow } from './useProofRail';
@@ -94,7 +94,7 @@ describe('ProofMarkList', () => {
         expect(screen.getByRole('button', { name: 'proofMarks.list.showFewer' })).toBeInTheDocument();
     });
 
-    it('opens the line in the bottom sheet from a list item, and Escape returns focus', () => {
+    it('opens the line in the bottom sheet from a list item, and Escape returns focus', async () => {
         renderList();
 
         const item = document.querySelector<HTMLButtonElement>('button[data-mark-id="m1"]');
@@ -110,7 +110,9 @@ describe('ProofMarkList', () => {
         fireEvent.keyDown(dialog, { key: 'Escape' });
 
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(item).toHaveFocus();
+        // Focus comes back a tick after Radix's own unmount cleanup, not synchronously — see the
+        // comment on `ProofMarkList`'s `closePanel`/focus-restoration effect.
+        await waitFor(() => expect(item).toHaveFocus());
     });
 
     it('selects the line in the text when a list item is opened', () => {

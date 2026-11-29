@@ -192,4 +192,10 @@ describe('ProofMarkPopover as a bottom sheet', () => {
         fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
         expect(onClose).toHaveBeenCalledTimes(1);
     });
+
+    it('carries the print-hiding class, since it is portalled outside the app root the print sheet hides', () => {
+        renderSheet();
+
+        expect(screen.getByRole('dialog')).toHaveClass('proof-mark-sheet');
+    });
 });

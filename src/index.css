@@ -2198,6 +2198,12 @@ select.input-error {
     .proof-mark-list--screen {
         display: none !important;
     }
+    /* The narrow-screen mark sheet is portalled straight to <body>, outside #root, so the
+       `body:has(#root)` hide above never reaches it; printing while it's open would otherwise
+       include it alongside the print list below the essay. */
+    .proof-mark-sheet {
+        display: none !important;
+    }
     .proof-mark-list--print {
         display: block !important;
         margin-top: 16px !important;
