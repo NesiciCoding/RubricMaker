@@ -59,4 +59,11 @@ describe('markGlyphs', () => {
         const stale = 'dele' as MarkGlyphId;
         expect(getMarkGlyph(stale)).toBe(MARK_GLYPHS.query);
     });
+
+    it('does not resolve an inherited name such as "constructor" to something other than a glyph', () => {
+        const prototypePolluting = 'constructor' as MarkGlyphId;
+        const glyph = getMarkGlyph(prototypePolluting);
+        expect(glyph).toBe(MARK_GLYPHS.query);
+        expect(['stroke', 'letter']).toContain(glyph.kind);
+    });
 });

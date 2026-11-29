@@ -26,6 +26,7 @@ const OPERATIONS = [
     'replaceRange',
     'setMark',
     'setBlockAttr',
+    'setTextCase',
 ];
 
 const ENTRIES = PROOF_MARK_IDS.map((id) => PROOF_MARKS[id]);
@@ -111,6 +112,13 @@ describe('proofMarks accessors', () => {
         expect(getSymbol(stale).operation).toBeNull();
         expect(operationFor(stale)).toBeNull();
         expect(getGlyph(stale)).toBe(MARK_GLYPHS.query);
+    });
+
+    it('does not resolve an inherited name such as "constructor" to something other than a symbol', () => {
+        const prototypePolluting = 'constructor';
+        expect(getSymbol(prototypePolluting)).toBe(PROOF_MARKS.query);
+        expect(operationFor(prototypePolluting)).toBeNull();
+        expect(getGlyph(prototypePolluting)).toBe(MARK_GLYPHS.query);
     });
 
     it('groups the palette by family in palette order, each symbol exactly once', () => {
