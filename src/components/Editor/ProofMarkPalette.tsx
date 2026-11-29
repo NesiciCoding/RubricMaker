@@ -14,6 +14,17 @@ import MarkGlyph from './MarkGlyph';
 /** Palette previews run at 20 px: below 14 the two hooked glyphs stop reading as marks. */
 const GLYPH_SIZE = 20;
 
+/**
+ * The physical digit key behind a KeyboardEvent, from `code` rather than `key`. macOS remaps
+ * Option+digit to a symbol character (Option+4 -> "¢"), so reading `key` silently breaks the
+ * Alt+digit family shortcuts for Mac users; `code` names the physical key and is unaffected by
+ * that remapping, on macOS, Windows, Linux and non-US layouts alike.
+ */
+function digitFromCode(code: string): string | null {
+    const match = /^(?:Digit|Numpad)(\d)$/.exec(code);
+    return match ? match[1] : null;
+}
+
 const VISUALLY_HIDDEN: React.CSSProperties = {
     position: 'absolute',
     width: 1,
@@ -114,7 +125,9 @@ export default function ProofMarkPalette({
 
     const onGridKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
         if (!event.altKey) return;
-        const family = familyForShortcut(event.key);
+        const digit = digitFromCode(event.code);
+        if (!digit) return;
+        const family = familyForShortcut(digit);
         if (!family) return;
         const familyIndex = groups.findIndex((group) => group.family === family);
         if (familyIndex < 0) return;
@@ -124,8 +137,17 @@ export default function ProofMarkPalette({
 
     const onSymbolKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
         const starts = familyStarts;
-        const nextFamily = starts.find((start) => start > index);
-        const previousFamily = [...starts].reverse().find((start) => start < index);
+        // The family the focused symbol belongs to, not just the nearest start at or below it —
+        // from a mid-family symbol that would equal the current family's own start, so "the
+        // preceding start" and "the preceding family" are the same thing only for a family's first
+        // symbol. Finding the current family first, then stepping its index, makes Up/Down always
+        // jump to the adjacent family's first symbol regardless of where in the family focus sits.
+        let currentFamilyIndex = 0;
+        for (let i = 0; i < starts.length; i++) {
+            if ((starts[i] ?? 0) <= index) currentFamilyIndex = i;
+        }
+        const nextFamilyStart = starts[(currentFamilyIndex + 1) % starts.length];
+        const previousFamilyStart = starts[(currentFamilyIndex - 1 + starts.length) % starts.length];
 
         switch (event.key) {
             case 'ArrowRight':
@@ -138,11 +160,11 @@ export default function ProofMarkPalette({
                 return;
             case 'ArrowDown':
                 event.preventDefault();
-                focusSymbol(nextFamily ?? starts[0] ?? 0);
+                focusSymbol(nextFamilyStart ?? 0);
                 return;
             case 'ArrowUp':
                 event.preventDefault();
-                focusSymbol(previousFamily ?? starts[starts.length - 1] ?? 0);
+                focusSymbol(previousFamilyStart ?? 0);
                 return;
             case 'Home':
                 event.preventDefault();
