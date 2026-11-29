@@ -109,7 +109,7 @@ describe('useProofRail', () => {
         // anchored to) starts at 96, so the chip's own-frame top is 200 - 96 + 10 (half the
         // measured 20px line) - 10 (half the 20px chip) = 104, not the raw viewport line top.
         expect(result.current.rows[0]!.top).toBe(104);
-        expect(result.current.box).toEqual({ top: 96, left: 804, height: 1123 });
+        expect(result.current.box).toEqual({ top: 96, left: 804, height: 1123, width: 800 });
         expect(result.current.dir).toBe('ltr');
         editor.destroy();
     });

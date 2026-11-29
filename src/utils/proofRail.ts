@@ -300,10 +300,13 @@ export function placePanel(
     const top = Math.min(Math.max(anchor.top, minTop), maxTop);
 
     if (bounds.width < PANEL_SHEET_MAX_WIDTH) {
+        // A bottom sheet pins to the bottom of the page regardless of where the mark sits —
+        // using the same anchor-relative clamp as the side panel left it floating beside the
+        // mark instead, which defeats the point of converting to a sheet.
         return {
             side: 'sheet',
             left: bounds.left + margin,
-            top: Math.min(Math.max(anchor.top, minTop), maxTop),
+            top: maxTop,
             width: Math.max(0, bounds.width - margin * 2),
         };
     }

@@ -19,18 +19,41 @@ export interface ProofMarkPopoverProps {
     titleId: string;
     /** Text currently under a mark's anchor, read from the editor; null when it no longer resolves. */
     snippetFor?: (mark: DocumentMark) => string | null;
-    onClose: () => void;
+    /**
+     * `restoreFocus` is false when the dismissal already moved focus somewhere else (outside
+     * click, or Tab carrying focus past the panel) — forcing it back to the chip in that case
+     * would fight the interaction that just happened, trapping a keyboard user who tabbed
+     * forward instead of letting them continue. It defaults to true (Escape, the Close button).
+     */
+    onClose: (options?: { restoreFocus?: boolean }) => void;
+    /**
+     * Resolves the chip that opened this panel, given `triggerId`. It sits outside
+     * `Dialog.Content`, so Radix's own outside-dismiss would otherwise fire on the chip's
+     * `pointerdown` and close the panel a beat before the chip's `click` handler runs its own
+     * open/close toggle — on a chip that's already open, that reopens the panel the toggle just
+     * tried to close. Radix's documented fix is to ignore an outside interaction that targets
+     * the trigger, and let the trigger's own click handler decide.
+     *
+     * A function rather than the element itself: the element lives in a ref map one level up, and
+     * resolving it here (inside an event handler, never during render) keeps this component from
+     * reading that ref as part of its own render output.
+     */
+    getTrigger?: (id: string) => HTMLElement | null;
+    triggerId?: string;
 }
 
 /**
  * The marks on one rail line, opened from a chip. A Radix dialog with the line as its accessible
- * name, a list of instructions (symbol, what the teacher means, and the word as written → the
- * replacement), and focus trapped inside until Escape or Close returns it to the chip.
+ * name and a list of instructions (symbol, what the teacher means, and the word as written → the
+ * replacement).
  *
  * Radix owns the ARIA, Escape and outside-click handling, so the panel is one of the shared dialog
- * primitives rather than another hand-rolled overlay. Being non-modal, a click anywhere else on
- * the page dismisses it, like the menus it sits beside. It renders in the rail rather than through
- * a portal, because its placement is measured in the rail's coordinate space.
+ * primitives rather than another hand-rolled overlay. Being non-modal, focus is not trapped inside
+ * it — Tab carries a keyboard user past it like any other popover, and that is left to happen; only
+ * Escape and Close return focus to the chip, since those are the only paths that don't already put
+ * it somewhere the user chose. A click anywhere else on the page dismisses it too, like the menus it
+ * sits beside. It renders in the rail rather than through a portal, because its placement is
+ * measured in the rail's coordinate space.
  *
  * Nothing here writes to the document: the panel only reads the anchor's text, so the essay HTML
  * stays free of marks.
@@ -43,10 +66,16 @@ export default function ProofMarkPopover({
     titleId,
     snippetFor,
     onClose,
+    getTrigger,
+    triggerId,
 }: ProofMarkPopoverProps) {
     const { t } = useTranslation();
     const panelRef = useRef<HTMLDivElement>(null);
     const closeRef = useRef<HTMLButtonElement>(null);
+    // Set by an outside pointerdown or a focus that lands outside the panel (Tab carrying focus
+    // past the Close button) — either way the browser already put focus somewhere on its own, so
+    // the close that follows must not override it.
+    const outsideInteractionRef = useRef(false);
     const [placement, setPlacement] = useState<PanelPlacement>(() =>
         placePanel(anchor, { width: ESTIMATED_WIDTH, height: 0 }, bounds)
     );
@@ -65,18 +94,43 @@ export default function ProofMarkPopover({
     }, []);
 
     return (
-        <Dialog.Root open modal={false} onOpenChange={(open) => !open && onClose()}>
+        <Dialog.Root
+            open
+            modal={false}
+            onOpenChange={(open) => {
+                if (open) return;
+                onClose(outsideInteractionRef.current ? { restoreFocus: false } : undefined);
+            }}
+        >
             <Dialog.Content
                 ref={panelRef}
                 aria-labelledby={titleId}
                 data-testid="proof-mark-panel"
                 data-side={placement.side}
                 onClick={(event) => event.stopPropagation()}
+                onPointerDownOutside={(event) => {
+                    const trigger = triggerId !== undefined ? getTrigger?.(triggerId) : null;
+                    if (trigger && event.target instanceof Node && trigger.contains(event.target)) {
+                        // The chip's own click handles the toggle; don't let Radix's
+                        // outside-dismiss race it (see the `getTrigger` prop doc above).
+                        event.preventDefault();
+                        return;
+                    }
+                    outsideInteractionRef.current = true;
+                }}
+                onFocusOutside={() => {
+                    outsideInteractionRef.current = true;
+                }}
                 style={{
                     position: 'absolute',
                     top: placement.top,
                     left: placement.left,
                     width: placement.width,
+                    // A long note or a line with many marks can grow past the page; cap it to the
+                    // viewport (minus a margin) and let it scroll internally, the way other panels
+                    // in the app (e.g. DropdownMenu, the question/test modals) cap their height.
+                    maxHeight: 'calc(100vh - 32px)',
+                    overflowY: 'auto',
                     zIndex: 6,
                     pointerEvents: 'auto',
                     background: '#ffffff',
@@ -99,7 +153,7 @@ export default function ProofMarkPopover({
                     <button
                         ref={closeRef}
                         type="button"
-                        onClick={onClose}
+                        onClick={() => onClose()}
                         aria-label={t('proofMarks.panel.close')}
                         title={t('proofMarks.panel.close')}
                         style={{

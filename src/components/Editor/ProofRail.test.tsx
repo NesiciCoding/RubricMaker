@@ -163,6 +163,28 @@ describe('ProofRail', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
+    it('closes an open chip on a real mouse click, despite the pointerdown that precedes it', async () => {
+        // A mouse click is `pointerdown` then `click`, not one `click` event — Radix's own
+        // outside-dismiss fires on the chip's `pointerdown` (the chip sits outside
+        // `Dialog.Content`), and without the trigger exemption the chip's `click` handler would
+        // then see a freshly-closed panel and reopen it, leaving a mouse user unable to close
+        // the panel from its own chip.
+        render(<ProofRail rows={[makeRow({ line: 3 })]} box={BOX} activeLine={null} onSelectLine={vi.fn()} />);
+        const chip = screen.getByRole('button', { name: /proofMarks\.rail\.chipLabel/ });
+
+        fireEvent.pointerDown(chip);
+        fireEvent.click(chip);
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+        // Radix attaches its outside-pointerdown listener a tick after opening, exactly like the
+        // "closes when the teacher clicks elsewhere" case in ProofMarkPopover.test.tsx.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        fireEvent.pointerDown(chip);
+        fireEvent.click(chip);
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
     it('moves one tab stop through the chips with the arrow keys', () => {
         render(
             <ProofRail
@@ -229,8 +251,12 @@ describe('ProofRail', () => {
 
         const status = screen.getByRole('status');
         expect(status.textContent).toContain('proofMarks.rail.summary');
-        expect(status.textContent).toContain('"count":3');
-        expect(status.textContent).toContain('"lines":2');
+        // Marks and lines are translated (and so pluralized) separately before being spliced into
+        // the summary sentence, each against its own count.
+        expect(status.textContent).toContain('proofMarks.rail.summaryMarks');
+        expect(status.textContent).toContain('proofMarks.rail.summaryLines');
+        expect(status.textContent).toContain('count\\":3');
+        expect(status.textContent).toContain('count\\":2');
     });
 
     it('renders nothing but the empty group when there are no rows', () => {

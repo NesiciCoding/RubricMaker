@@ -316,4 +316,13 @@ describe('placePanel', () => {
         expect(placement.left).toBe(8);
         expect(placement.width).toBe(584);
     });
+
+    it('pins the sheet to the bottom of the page, not beside the mark', () => {
+        const narrow = { ...PAGE, right: 600, width: PANEL_SHEET_MAX_WIDTH - 40 };
+        // The mark sits near the top of the page; a bottom sheet must still anchor to the
+        // page's bottom edge rather than floating at the mark's own vertical position.
+        const placement = placePanel({ ...chip, top: 20 }, PANEL, narrow);
+        expect(placement.side).toBe('sheet');
+        expect(placement.top).toBe(narrow.bottom - 8 - PANEL.height);
+    });
 });
