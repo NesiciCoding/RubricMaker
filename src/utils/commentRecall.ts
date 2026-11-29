@@ -56,6 +56,9 @@ export function trigramSimilarity(a: string, b: string): number {
     return (2 * shared) / (leftTotal + rightTotal);
 }
 
+/** A single query token counts as present when a token in the comment is at least this similar. */
+const TOKEN_MATCH_SIMILARITY = 0.5;
+
 /**
  * Ranks the teacher's own prior comments for a query, independently of the database.
  *
@@ -81,16 +84,37 @@ export function rankPriorComments(query: string, sources: PriorCommentSource[], 
         const norm = normaliseForSearch(text);
         if (seen.has(norm)) continue;
 
-        const tokens = new Set(norm.split(/\s+/).filter(Boolean));
-        const present = queryTokens.filter((token) => tokens.has(token)).length;
-        const coverage = present / queryTokens.length;
+        const tokens = [...new Set(norm.split(/\s+/).filter(Boolean))];
         const phrase = norm.includes(queryNorm);
+        // A typo in one query word has to be able to reach a long comment whose text as a whole
+        // shares too little trigram mass to clear the comment-level threshold: "thesiss" against a
+        // full sentence scores well below it, even though "thesis" is right there. So each query
+        // token is matched against the comment's own tokens first, and coverage follows that.
+        let present = 0;
+        let tokenSimilarity = 0;
+        for (const queryToken of queryTokens) {
+            let best = 0;
+            for (const token of tokens) {
+                if (token === queryToken) {
+                    best = 1;
+                    break;
+                }
+                // A typo changes a character or two, not a word's length: without this a short
+                // token would drag in a much longer word that merely contains its trigrams.
+                if (queryToken.length < 4 || Math.abs(token.length - queryToken.length) > 2) continue;
+                best = Math.max(best, trigramSimilarity(queryToken, token));
+            }
+            tokenSimilarity += best;
+            if (best >= TOKEN_MATCH_SIMILARITY) present += 1;
+        }
+        const coverage = present / queryTokens.length;
+        const meanTokenSimilarity = tokenSimilarity / queryTokens.length;
         const similarity = trigramSimilarity(trimmed, text);
 
-        if (!phrase && coverage < 0.5 && similarity < 0.25) continue;
+        if (!phrase && coverage < 0.5 && similarity < 0.25 && meanTokenSimilarity < 0.6) continue;
 
         seen.add(norm);
-        ranked.push({ ...source, text, score: (phrase ? 3 : 0) + 2 * coverage + similarity });
+        ranked.push({ ...source, text, score: (phrase ? 3 : 0) + 2 * coverage + similarity + meanTokenSimilarity });
     }
 
     return ranked

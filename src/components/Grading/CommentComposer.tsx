@@ -154,6 +154,9 @@ export default function CommentComposer({
             e.preventDefault();
             setActiveIndex(priorResults.length - 1);
         } else if (e.key === 'Enter') {
+            // Ctrl/Cmd+Enter is the page's Save shortcut; inserting the active result from here too
+            // would save the draft with a comment the teacher never chose.
+            if (e.ctrlKey || e.metaKey) return;
             const target = priorResults[activeIndex];
             if (!target) return;
             e.preventDefault();

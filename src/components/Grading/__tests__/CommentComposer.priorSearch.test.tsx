@@ -148,6 +148,18 @@ describe('CommentComposer prior-comment search accessibility (#533)', () => {
         expect(onInsertPriorComment.mock.calls[0][0].text).toBe(options[1].getAttribute('title'));
     });
 
+    it('leaves Ctrl+Enter and Cmd+Enter to the page save shortcut', () => {
+        const onInsertPriorComment = vi.fn();
+        renderComposer({ onInsertPriorComment });
+        const input = searchFor('thesis');
+        expect(resultsList().getAllByRole('option').length).toBeGreaterThan(0);
+
+        fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true });
+        fireEvent.keyDown(input, { key: 'Enter', metaKey: true });
+
+        expect(onInsertPriorComment).not.toHaveBeenCalled();
+    });
+
     it('dismisses the list on Escape and reopens it with an arrow key', () => {
         renderComposer();
         const input = searchFor('thesis');

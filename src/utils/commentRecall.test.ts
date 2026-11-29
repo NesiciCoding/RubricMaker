@@ -48,6 +48,11 @@ describe('rankPriorComments', () => {
         expect(results.map((r) => r.id)).toContain('b1');
     });
 
+    it('matches a misspelled word inside a longer comment', () => {
+        const results = rankPriorComments('thesiss', corpus);
+        expect(results.map((r) => r.id)).toContain('f1');
+    });
+
     it('drops comments unrelated to the query', () => {
         const results = rankPriorComments('conclusion', corpus);
         expect(results.map((r) => r.id)).toEqual(['f2']);
