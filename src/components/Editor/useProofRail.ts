@@ -75,10 +75,15 @@ export function useProofRail({
         const targets: { id: string; center: number; lines: number }[] = [];
         const byId = new Map(marks.map((mark) => [mark.id, mark]));
 
+        // Every row position below (center, top, the clamp bounds) is kept in one frame: px
+        // relative to the content box's own top, not the page box's. `box.top` (below) is the
+        // content box's offset from the page, and `ProofRail` positions its container there, then
+        // places chips at `row.top` inside it — so measuring against `origin` (the page box) here
+        // would add that same offset a second time and push every chip down by it.
         for (const mark of marks) {
             const range = resolveMarkRange(editor.state.doc, mark);
             if (!range) continue;
-            const line = firstLineBox(editor.view, range, origin);
+            const line = firstLineBox(editor.view, range, contentRect);
             if (!line) continue;
             targets.push({ id: mark.id, center: line.center / zoom, lines: line.lines });
         }
@@ -124,6 +129,20 @@ export function useProofRail({
             window.removeEventListener('resize', measure);
         };
     }, [editor, pageElement, measure]);
+
+    useEffect(() => {
+        if (!editor) return;
+        // `update` — the same doc-changed signal EssayEditor's own `onUpdate` uses — fires only
+        // when the transaction actually changed the document, unlike `transaction` (every
+        // dispatch, selection-only ones included). A content edit can move a marked line without
+        // changing the content box's overall size (swapped equal-height blocks, a same-line edit),
+        // which the resize observer above would never notice, so this is a separate trigger rather
+        // than a replacement for it.
+        editor.on('update', measure);
+        return () => {
+            editor.off('update', measure);
+        };
+    }, [editor, measure]);
 
     useEffect(() => {
         let cancelled = false;

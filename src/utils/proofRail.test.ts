@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import {
     findTextRange,
+    firstLineBox,
     groupByLine,
     hasOverlap,
     hashSnippet,
@@ -93,6 +94,69 @@ describe('resolveMarkRange', () => {
         expect(resolveMarkRange(doc, { anchor: { from: 2, to: 900 } })).toBeNull();
         expect(resolveMarkRange(doc, { anchor: { from: 4, to: 4 } })).toBeNull();
         expect(resolveMarkRange(doc, { anchor: { from: 8, to: 3 } })).toBeNull();
+    });
+});
+
+function rectsOf(values: Array<Partial<DOMRect>>): DOMRectList {
+    const rects = values.map(
+        (v) =>
+            ({
+                top: 0,
+                bottom: 0,
+                left: 0,
+                right: 0,
+                width: 10,
+                height: 20,
+                x: 0,
+                y: 0,
+                toJSON: () => ({}),
+                ...v,
+            }) as DOMRect
+    );
+    return Object.assign([...rects], { item: (i: number) => rects[i] ?? null }) as unknown as DOMRectList;
+}
+
+describe('firstLineBox', () => {
+    const originalGetClientRects = Object.getOwnPropertyDescriptor(Range.prototype, 'getClientRects');
+    const origin = { top: 0, left: 0 } as DOMRect;
+
+    afterEach(() => {
+        if (originalGetClientRects) Object.defineProperty(Range.prototype, 'getClientRects', originalGetClientRects);
+    });
+
+    it('counts a superscript/mixed-font fragment a few px off as the same visual line', () => {
+        // A 20px-tall line's own fragment sits at top 100; a superscript span inside the same
+        // range reports top 102 purely from baseline/font-metric differences — well under the 30%
+        // (6px) tolerance — so this must still read as one line, not two.
+        Object.defineProperty(Range.prototype, 'getClientRects', {
+            configurable: true,
+            value: () =>
+                rectsOf([
+                    { top: 100, height: 20 },
+                    { top: 102, height: 14 },
+                ]),
+        });
+        const editor = new Editor({ extensions: [KIT], content: '<p>hi</p>' });
+        const box = firstLineBox(editor.view, { from: 1, to: 3 }, origin);
+        expect(box?.lines).toBe(1);
+        editor.destroy();
+    });
+
+    it('still counts a genuine wrap onto a new line as two lines', () => {
+        // The gap between the two groups (20px) is a whole line's own height, far past the
+        // tolerance, so this is a real wrap.
+        Object.defineProperty(Range.prototype, 'getClientRects', {
+            configurable: true,
+            value: () =>
+                rectsOf([
+                    { top: 100, height: 20 },
+                    { top: 120, height: 20 },
+                ]),
+        });
+        const editor = new Editor({ extensions: [KIT], content: '<p>hi</p>' });
+        const box = firstLineBox(editor.view, { from: 1, to: 3 }, origin);
+        expect(box?.lines).toBe(2);
+        editor.destroy();
     });
 });
 

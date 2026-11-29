@@ -105,8 +105,11 @@ describe('useProofRail', () => {
 
         expect(result.current.rows).toHaveLength(1);
         expect(result.current.rows[0]!.marks[0]!.id).toBe('m1');
-        expect(result.current.rows[0]!.top).toBe(200);
-        expect(result.current.box).toEqual({ top: 96, left: 804, height: 1123, width: 800 });
+        // The line sits at viewport top 200; the content box (which the rail container is
+        // anchored to) starts at 96, so the chip's own-frame top is 200 - 96 + 10 (half the
+        // measured 20px line) - 10 (half the 20px chip) = 104, not the raw viewport line top.
+        expect(result.current.rows[0]!.top).toBe(104);
+        expect(result.current.box).toEqual({ top: 96, left: 804, height: 1123 });
         expect(result.current.dir).toBe('ltr');
         editor.destroy();
     });
@@ -119,7 +122,7 @@ describe('useProofRail', () => {
         lineTop = 400;
         act(() => result.current.remeasure());
 
-        expect(result.current.rows[0]!.top).toBe(400);
+        expect(result.current.rows[0]!.top).toBe(304);
         editor.destroy();
     });
 
@@ -138,8 +141,9 @@ describe('useProofRail', () => {
         const page = makePage();
         const { result } = renderHook(() => useProofRail({ editor, pageElement: page, marks: ONE_MARK, zoom: 2 }));
 
-        // The line centre is measured (210 px) and divided by the zoom; the chip stays 20 CSS px.
-        expect(result.current.rows[0]!.top).toBe(95);
+        // The line centre is measured relative to the content box (200 - 96 + 10 = 114 px) and
+        // divided by the zoom (57 px); the chip stays 20 CSS px, so top is 57 - 10 = 47.
+        expect(result.current.rows[0]!.top).toBe(47);
         expect(result.current.box.height).toBe(561.5);
         editor.destroy();
     });
@@ -190,7 +194,7 @@ describe('useProofRail', () => {
 
         lineTop = 300;
         act(() => callbacks[0]!([], {} as ResizeObserver));
-        expect(result.current.rows[0]!.top).toBe(300);
+        expect(result.current.rows[0]!.top).toBe(204);
         editor.destroy();
     });
 });

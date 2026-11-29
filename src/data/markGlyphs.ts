@@ -78,9 +78,13 @@ export const MARK_GLYPHS: Readonly<Record<MarkGlyphId, MarkGlyph>> = {
     'align-right': { kind: 'stroke', paths: ['M3 5h14', 'M9 10h8', 'M5 15h12'] },
 };
 
-/** Synced data can outlive a symbol rename; an unknown id reads as the query mark, never throws. */
+/**
+ * Synced data can outlive a symbol rename; an unknown id reads as the query mark, never throws.
+ * `hasOwnProperty` guards against a prototype-inherited name such as `"constructor"` resolving to
+ * something other than a glyph.
+ */
 export function getMarkGlyph(id: MarkGlyphId): MarkGlyph {
-    return MARK_GLYPHS[id] ?? MARK_GLYPHS.query;
+    return Object.prototype.hasOwnProperty.call(MARK_GLYPHS, id) ? MARK_GLYPHS[id] : MARK_GLYPHS.query;
 }
 
 export function isMirroredInRtl(glyph: MarkGlyph): boolean {
