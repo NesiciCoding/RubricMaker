@@ -1030,6 +1030,30 @@ describe('AppContext reducer — templates, question bank, comments, notificatio
         expect(state.documentMarks).toHaveLength(0);
     });
 
+    it('deleting an attachment also drops the marks anchored to it, leaving others untouched', () => {
+        const onA1: DocumentMark = {
+            id: 'dm1',
+            attachmentId: 'a1',
+            authorId: 'teacher-1',
+            symbolId: 'sp',
+            anchor: { from: 1, to: 4 },
+            status: 'noted',
+            createdAt: now,
+        };
+        const onA2: DocumentMark = { ...onA1, id: 'dm2', attachmentId: 'a2' };
+        let state = run(makeState(), { type: 'ADD_DOCUMENT_MARK', payload: onA1 });
+        state = run(state, { type: 'ADD_DOCUMENT_MARK', payload: onA2 });
+        state = {
+            ...state,
+            attachments: [{ id: 'a1', name: 'F', mimeType: 'docx', dataUrl: 'data', size: 1, addedAt: now }],
+        };
+
+        state = run(state, { type: 'DELETE_ATTACHMENT', id: 'a1' });
+
+        expect(state.attachments).toHaveLength(0);
+        expect(state.documentMarks.map((m) => m.id)).toEqual(['dm2']);
+    });
+
     it('dismisses notifications, upserting by id', () => {
         const dismissal: NotificationDismissal = {
             id: 'overdue_grading:s1',
