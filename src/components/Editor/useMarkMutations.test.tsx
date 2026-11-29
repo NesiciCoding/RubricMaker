@@ -88,9 +88,32 @@ describe('useMarkMutations', () => {
             snippetHash: original.snippetHash,
             note: undefined,
             payload: undefined,
+            status: 'noted',
         });
         expect(mocks.showToast).toHaveBeenCalledWith('proofMarks.edit.undone', 'info');
         expect(result.current.canUndo).toBe(false);
+    });
+
+    it('drops an accepted mark back to noted when its symbol is edited', () => {
+        const accepted = mark({ status: 'accepted' });
+        const { result } = renderHook(() => useMarkMutations());
+
+        act(() => result.current.update(accepted, { symbolId: 'ital' }));
+
+        expect(mocks.updateDocumentMark).toHaveBeenCalledWith('m1', { symbolId: 'ital', status: 'noted' });
+    });
+
+    it('drops an accepted mark back to noted when it is moved', () => {
+        const accepted = mark({ status: 'accepted' });
+        const { result } = renderHook(() => useMarkMutations());
+
+        act(() => result.current.move(accepted, { from: 10, to: 15 }, 'better'));
+
+        expect(mocks.updateDocumentMark).toHaveBeenCalledWith('m1', {
+            anchor: { from: 10, to: 15 },
+            snippetHash: hashSnippet('better'),
+            status: 'noted',
+        });
     });
 
     it('writes nothing for an edit that changes nothing', () => {
@@ -174,6 +197,25 @@ describe('useMarkMutations', () => {
         expect(editor.getHTML()).toContain('<em>world</em>');
         expect(mocks.setDocumentMarkStatus).toHaveBeenCalledWith('m1', 'accepted');
         expect(mocks.showToast).toHaveBeenCalledWith('proofMarks.apply.accepted', 'success');
+    });
+
+    it('does not report a saveable change when the formatting was already applied', () => {
+        const editor = makeEditor();
+        const formatting = mark({ symbolId: 'ital', anchor: { from: 7, to: 12 }, snippetHash: hashSnippet('world') });
+        const { result } = renderHook(() => useMarkMutations());
+
+        act(() => {
+            result.current.accept(editor, formatting);
+        });
+        const once = editor.getHTML();
+
+        let appliedAgain!: boolean;
+        act(() => {
+            appliedAgain = result.current.accept(editor, { ...formatting, status: 'accepted' });
+        });
+
+        expect(appliedAgain).toBe(false);
+        expect(editor.getHTML()).toBe(once);
     });
 
     it('refuses to apply a formatting mark whose text changed', () => {
@@ -277,6 +319,25 @@ describe('useMarkMutations', () => {
         expect(applied).toBe(0);
         expect(mocks.setDocumentMarkStatus).not.toHaveBeenCalled();
         expect(mocks.showToast).toHaveBeenCalledWith('proofMarks.apply.noneApplied', 'warning');
+    });
+
+    it('reports no saveable change when every mark in the batch was already applied', () => {
+        const editor = makeEditor();
+        const italic = mark({ symbolId: 'ital', anchor: { from: 7, to: 12 }, snippetHash: hashSnippet('world') });
+        const { result } = renderHook(() => useMarkMutations());
+
+        act(() => {
+            result.current.acceptAllFormatting(editor, [italic]);
+        });
+        const once = editor.getHTML();
+
+        let appliedAgain!: number;
+        act(() => {
+            appliedAgain = result.current.acceptAllFormatting(editor, [{ ...italic, status: 'accepted' }]);
+        });
+
+        expect(appliedAgain).toBe(0);
+        expect(editor.getHTML()).toBe(once);
     });
 
     it("undoes a deleted mark's own toast correctly after a later mutation lands on top", () => {

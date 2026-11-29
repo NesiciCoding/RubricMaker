@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core';
 import type { DocumentMark, MarkStatus } from '../types';
-import { getSymbol } from '../data/proofMarks';
+import { getSymbol, operationFor } from '../data/proofMarks';
 import { markAnchorState } from './proofRail';
 
 /**
@@ -16,12 +16,25 @@ const TARGETS: Readonly<Record<string, FormattingTarget>> = {
     ital: { kind: 'mark', name: 'italic' },
     bf: { kind: 'mark', name: 'bold' },
     ul: { kind: 'mark', name: 'underline' },
-    caps: { kind: 'textTransform', value: 'uppercase' },
-    lc: { kind: 'textTransform', value: 'lowercase' },
 };
 
+/**
+ * caps/lc are the only `setTextCase` symbols the registry ships, and the upper/lower choice is the
+ * symbol id itself — nothing in the app ever populates `MarkPayload.textCase` (`draftProofMark`
+ * never sets it, and the edit UI only ever writes `payload.text`), so reading it off the stored
+ * mark would always find nothing. `operationFor` is what actually tells a case symbol from one this
+ * build dropped (it falls back to the advisory `query` entry, whose operation is null), so a stale
+ * or prototype-polluting id can't be misread as a case change.
+ */
+function textCaseTarget(symbolId: string): FormattingTarget | null {
+    if (operationFor(symbolId) !== 'setTextCase') return null;
+    return { kind: 'textTransform', value: symbolId === 'caps' ? 'uppercase' : 'lowercase' };
+}
+
 export function formattingTargetFor(mark: Pick<DocumentMark, 'symbolId' | 'payload'>): FormattingTarget | null {
-    const bySymbol = TARGETS[mark.symbolId];
+    const caseTarget = textCaseTarget(mark.symbolId);
+    if (caseTarget) return caseTarget;
+    const bySymbol = Object.prototype.hasOwnProperty.call(TARGETS, mark.symbolId) ? TARGETS[mark.symbolId] : undefined;
     if (bySymbol) return bySymbol;
     // The payload carries the mark an operation sets, so a type-style symbol this build added later
     // still applies without a second table. Anything else ignores it: a stale payload mark on a
@@ -48,8 +61,10 @@ export type FormattingApplyResult = { ok: true; target: FormattingTarget } | { o
 /**
  * Applies one formatting mark to the document as a single transaction, so the editor's own undo and
  * redo cover it exactly like manual formatting. The teacher's selection is restored in the same
- * transaction: an apply must not move the caret. A mark whose stored anchor no longer matches the
- * text under it is refused before anything is dispatched.
+ * transaction — the original `Selection` instance, mapped through the change, not a forward
+ * `TextSelection` rebuilt from `from`/`to`: that would silently flip a backward selection's
+ * direction and collapse a `NodeSelection` into text. A mark whose stored anchor no longer matches
+ * the text under it is refused before anything is dispatched.
  */
 export function applyFormattingMark(editor: Editor, mark: DocumentMark): FormattingApplyResult {
     const target = formattingTargetFor(mark);
@@ -64,12 +79,17 @@ export function applyFormattingMark(editor: Editor, mark: DocumentMark): Formatt
     const chain = editor.chain().setTextSelection({ from, to });
     // `setMark` merges the attributes each text node already carries, so a case mark keeps its
     // colour, font family and size instead of replacing the whole textStyle.
-    const ran =
+    const marked =
         target.kind === 'mark'
             ? chain.setMark(target.name)
             : chain.setMark('textStyle', { textTransform: target.value });
 
-    const applied = ran.setTextSelection({ from: previous.from, to: previous.to }).run();
+    const applied = marked
+        .command(({ tr }) => {
+            tr.setSelection(previous.map(tr.doc, tr.mapping));
+            return true;
+        })
+        .run();
     if (!applied) return { ok: false, reason: 'unsupported' };
     return { ok: true, target };
 }

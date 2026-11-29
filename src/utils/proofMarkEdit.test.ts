@@ -60,6 +60,31 @@ describe('editMark', () => {
             patch: { symbolId: 'bf', note: 'bold it', payload: { text: 'word' } },
         });
     });
+
+    it('drops an accepted or rejected mark back to noted when the symbol changes', () => {
+        expect(editMark(makeMark({ status: 'accepted' }), { symbolId: 'ital' })).toEqual({
+            ok: true,
+            patch: { symbolId: 'ital', status: 'noted' },
+        });
+        expect(editMark(makeMark({ status: 'rejected' }), { symbolId: 'ital' })).toEqual({
+            ok: true,
+            patch: { symbolId: 'ital', status: 'noted' },
+        });
+    });
+
+    it('leaves an already-noted mark without a status field', () => {
+        expect(editMark(makeMark({ status: 'noted' }), { symbolId: 'ital' })).toEqual({
+            ok: true,
+            patch: { symbolId: 'ital' },
+        });
+    });
+
+    it('does not reset status for a note or text edit alone', () => {
+        expect(editMark(makeMark({ status: 'accepted' }), { note: 'still good' })).toEqual({
+            ok: true,
+            patch: { note: 'still good' },
+        });
+    });
 });
 
 describe('moveMark', () => {
@@ -89,6 +114,13 @@ describe('moveMark', () => {
             patch: { anchor: { from: 2, to: 6 }, snippetHash: hashSnippet('other') },
         });
     });
+
+    it('drops an accepted mark back to noted when it is re-anchored', () => {
+        expect(moveMark(makeMark({ status: 'accepted' }), { from: 10, to: 16 }, 'better')).toEqual({
+            ok: true,
+            patch: { anchor: { from: 10, to: 16 }, snippetHash: hashSnippet('better'), status: 'noted' },
+        });
+    });
 });
 
 describe('markSnapshotPatch', () => {
@@ -102,6 +134,7 @@ describe('markSnapshotPatch', () => {
             snippetHash: mark.snippetHash,
             note: 'old',
             payload: { text: 'word' },
+            status: 'noted',
         });
         expect(patch.anchor).not.toBe(mark.anchor);
         expect(patch.payload).not.toBe(mark.payload);

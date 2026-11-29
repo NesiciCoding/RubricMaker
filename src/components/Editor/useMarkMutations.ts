@@ -131,6 +131,7 @@ export function useMarkMutations(): MarkMutations {
     const accept = useCallback(
         (editor: Editor | null, mark: DocumentMark): boolean => {
             if (!editor) return false;
+            const before = editor.state.doc;
             const result = applyFormattingMark(editor, mark);
             if (!result.ok) {
                 showToast(t(FORMATTING_REFUSAL_KEYS[result.reason]), 'warning');
@@ -139,7 +140,10 @@ export function useMarkMutations(): MarkMutations {
             const status = markStatusAfter(mark.status, 'accept');
             if (status) setDocumentMarkStatus(mark.id, status);
             showToast(t('proofMarks.apply.accepted', { symbol: t(getSymbol(mark.symbolId).labelKey) }), 'success');
-            return true;
+            // The command can "succeed" without changing anything — a double-accept, or a range
+            // that already carries the formatting — so whether there is new HTML to save comes
+            // from the doc itself, never from the command's own return value.
+            return !before.eq(editor.state.doc);
         },
         [setDocumentMarkStatus, showToast, t]
     );
@@ -157,6 +161,7 @@ export function useMarkMutations(): MarkMutations {
     const acceptAllFormatting = useCallback(
         (editor: Editor | null, marks: readonly DocumentMark[]): number => {
             if (!editor) return 0;
+            const before = editor.state.doc;
             const { applied, refused } = applyFormattingMarks(editor, marks);
             for (const mark of applied) {
                 const status = markStatusAfter(mark.status, 'accept');
@@ -168,7 +173,10 @@ export function useMarkMutations(): MarkMutations {
                 showToast(t('proofMarks.apply.acceptedAll', { total: applied.length }), 'success');
             }
             if (refused.length > 0) showToast(t(FORMATTING_REFUSAL_KEYS[refused[0]!.reason]), 'warning');
-            return applied.length;
+            // Same "did the document actually change" check as `accept`: a batch where every
+            // applied mark was already idempotent must not tell the caller there is new HTML to
+            // save.
+            return before.eq(editor.state.doc) ? 0 : applied.length;
         },
         [setDocumentMarkStatus, showToast, t]
     );

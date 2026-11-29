@@ -7,6 +7,7 @@ import { Color } from '@tiptap/extension-color';
 import type { DocumentMark } from '../types';
 import { getTipTapExtensions, TextTransform } from '../components/Editor/tiptapExtensions';
 import { hashSnippet } from './proofRail';
+import { draftProofMark } from './proofMarkDraft';
 import {
     applyFormattingMark,
     applyFormattingMarks,
@@ -214,6 +215,31 @@ describe('applyFormattingMark', () => {
         expect(editor.state.selection.to).toBe(3);
     });
 
+    it('keeps a backward selection backward, not rebuilt forward', () => {
+        const editor = makeEditor();
+        // anchor (3) after head (1): a selection the teacher dragged right-to-left.
+        editor.commands.setTextSelection({ from: 3, to: 1 });
+        expect(editor.state.selection.anchor).toBe(3);
+        expect(editor.state.selection.head).toBe(1);
+
+        applyFormattingMark(editor, mark({ symbolId: 'caps' }));
+
+        expect(editor.state.selection.anchor).toBe(3);
+        expect(editor.state.selection.head).toBe(1);
+    });
+
+    it('keeps a NodeSelection intact rather than collapsing it to text', () => {
+        const editor = makeEditor('<p>Hello world again</p><hr>');
+        const hrPos = editor.state.doc.content.size - 1;
+        editor.commands.setNodeSelection(hrPos);
+        expect(editor.state.selection.constructor.name).toBe('NodeSelection');
+
+        applyFormattingMark(editor, mark({ symbolId: 'bf' }));
+
+        expect(editor.state.selection.constructor.name).toBe('NodeSelection');
+        expect((editor.state.selection as unknown as { from: number }).from).toBe(hrPos);
+    });
+
     it('refuses a mark whose stored snippet no longer matches', () => {
         const editor = makeEditor();
         const original = editor.getHTML();
@@ -275,6 +301,41 @@ describe('applyFormattingMarks', () => {
 
         expect(applyFormattingMarks(editor, [mark({ symbolId: 'sp' })])).toEqual({ applied: [], refused: [] });
         expect(editor.getHTML()).toBe(original);
+    });
+});
+
+describe('a caps mark end to end, from the real draft path', () => {
+    it('places a caps mark with draftProofMark and renders the targeted text uppercase', () => {
+        const editor = makeAppEditor('<p>Hello world again</p>');
+        editor.commands.setTextSelection({ from: 7, to: 12 });
+        const { from, to } = editor.state.selection;
+
+        const draft = draftProofMark({
+            attachmentId: 'a1',
+            authorId: 't1',
+            symbolId: 'caps',
+            selection: { from, to },
+            text: editor.state.doc.textBetween(from, to),
+        });
+        expect(draft.ok).toBe(true);
+        if (!draft.ok) return;
+
+        // draftProofMark never carries a case choice on the mark itself — accepting it is what
+        // derives upper/lower from the symbol id.
+        expect(draft.mark.payload).toBeUndefined();
+        expect(draft.operation).toBe('setTextCase');
+
+        const placed: DocumentMark = { ...draft.mark, id: 'm1', createdAt: '2024-01-01T00:00:00Z' };
+        const result = applyFormattingMark(editor, placed);
+        expect(result).toEqual({ ok: true, target: { kind: 'textTransform', value: 'uppercase' } });
+
+        // The characters stay "world" — caps is a reversible style, not a rewrite — but the span
+        // around them now carries the uppercase transform, so the document renders it uppercase.
+        expect(editor.state.doc.textBetween(7, 12)).toBe('world');
+        const span = Array.from(editor.view.dom.querySelectorAll('span')).find((el) => el.textContent === 'world');
+        expect(span?.style.textTransform).toBe('uppercase');
+        expect(editor.getHTML()).toContain('text-transform: uppercase');
+        expect(editor.getHTML()).toContain('>world</span>');
     });
 });
 

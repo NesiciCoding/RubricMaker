@@ -5,21 +5,35 @@ import CommentableDocumentView from './CommentableDocumentView';
 import type { DocumentComment, DocumentMark } from '../../types';
 import { hashSnippet } from '../../utils/proofRail';
 
+/** A selection stub whose `.map()` just hands itself back — this fake never moves positions. */
+function fakeSelection(sel: { from: number; to: number; empty: boolean }) {
+    return { ...sel, map: () => fakeSelection(sel) };
+}
+
 const fakeEditor = vi.hoisted(() => {
+    type FakeTr = { doc: unknown; mapping: unknown; setSelection: (selection: unknown) => void };
     type Chain = {
         setTextSelection: (range: { from: number; to: number }) => Chain;
         setMark: (name: string, attrs?: Record<string, unknown>) => Chain;
+        command: (cb: (ctx: { tr: FakeTr }) => boolean) => Chain;
         run: () => boolean;
     };
+    const fakeTr: FakeTr = { doc: {}, mapping: {}, setSelection: vi.fn() };
     const chain: Chain = {
         setTextSelection: vi.fn(() => chain),
         setMark: vi.fn(() => chain),
+        command: vi.fn((cb) => {
+            cb({ tr: fakeTr });
+            return chain;
+        }),
         run: vi.fn(() => true),
     };
     return {
         state: {
-            selection: { from: 3, to: 8, empty: false },
-            doc: { content: { size: 100 }, textBetween: () => 'Hello' },
+            selection: fakeSelection({ from: 3, to: 8, empty: false }),
+            // `eq` always reports a change: this fake never actually mutates the doc, and every
+            // scenario in this file's accept/acceptAll tests is a genuine first-time apply.
+            doc: { content: { size: 100 }, textBetween: () => 'Hello', eq: () => false },
         },
         schema: { marks: { bold: {}, italic: {}, underline: {}, textStyle: {} } },
         chain: vi.fn(() => chain),
@@ -380,13 +394,13 @@ describe('CommentableDocumentView', () => {
 
     it('writes no mark when the selection is empty', async () => {
         const onCreateMark = vi.fn();
-        fakeEditor.state.selection = { from: 4, to: 4, empty: true };
+        fakeEditor.state.selection = fakeSelection({ from: 4, to: 4, empty: true });
         render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" onCreateMark={onCreateMark} />);
 
         fireEvent.click(await screen.findByRole('button', { name: 'proofMarks.ital.label' }));
 
         expect(onCreateMark).not.toHaveBeenCalled();
-        fakeEditor.state.selection = { from: 3, to: 8, empty: false };
+        fakeEditor.state.selection = fakeSelection({ from: 3, to: 8, empty: false });
     });
 });
 
@@ -430,7 +444,7 @@ describe('Mark editing', () => {
     });
 
     it('moves the mark to the current selection', () => {
-        fakeEditor.state.selection = { from: 9, to: 14, empty: false };
+        fakeEditor.state.selection = fakeSelection({ from: 9, to: 14, empty: false });
         openEditor([makeMark()]);
 
         fireEvent.click(screen.getByRole('button', { name: 'proofMarks.edit.moveHere' }));
@@ -439,7 +453,7 @@ describe('Mark editing', () => {
             anchor: { from: 9, to: 14 },
             snippetHash: expect.any(String),
         });
-        fakeEditor.state.selection = { from: 3, to: 8, empty: false };
+        fakeEditor.state.selection = fakeSelection({ from: 3, to: 8, empty: false });
     });
 
     it('deletes a mark and restores it from the toast action', () => {
@@ -541,7 +555,7 @@ describe('Mark anchors', () => {
     });
 
     it('re-anchors an unanchored mark to the current selection', async () => {
-        fakeEditor.state.selection = { from: 9, to: 14, empty: false };
+        fakeEditor.state.selection = fakeSelection({ from: 9, to: 14, empty: false });
         mockDocumentMarks.push(makeMark({ id: 'stale', anchor: { from: 900, to: 905 } }));
         render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
 
@@ -552,7 +566,7 @@ describe('Mark anchors', () => {
             anchor: { from: 9, to: 14 },
             snippetHash: expect.any(String),
         });
-        fakeEditor.state.selection = { from: 3, to: 8, empty: false };
+        fakeEditor.state.selection = fakeSelection({ from: 3, to: 8, empty: false });
     });
 
     it('deletes an unanchored mark through the store', async () => {

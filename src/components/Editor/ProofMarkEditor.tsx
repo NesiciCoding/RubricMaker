@@ -65,11 +65,10 @@ export interface ProofMarkEditorProps {
     dir?: 'ltr' | 'rtl';
 }
 
-interface MarkRowProps
-    extends Omit<
-        ProofMarkEditorProps,
-        'marks' | 'canUndo' | 'onUndo' | 'onDismiss' | 'onAcceptAllFormatting' | 'formattingMarkCount'
-    > {
+interface MarkRowProps extends Omit<
+    ProofMarkEditorProps,
+    'marks' | 'canUndo' | 'onUndo' | 'onDismiss' | 'onAcceptAllFormatting' | 'formattingMarkCount'
+> {
     mark: DocumentMark;
 }
 
