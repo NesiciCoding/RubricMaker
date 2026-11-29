@@ -1,26 +1,31 @@
 /**
  * Print regression for the slip sheets (#533): in both the 2- and the 4-column A4 layout every
- * student keeps a painted QR code that stays inside its own column.
+ * student keeps a painted QR code that stays inside its own column, for both sheets that print
+ * from the shared `SlipSheet` in local mode (test-assignment slips and essay slips).
  *
- * The clipping came from the shared `SlipSheet` grid. `repeat(n, 1fr)` tracks floor at their
- * content's min-content width, and `qrcode` writes the canvas' 192px render size as an inline
- * style, so a slip with long text widened its track and pushed the last column — and its QR —
- * off the right edge of the page. The grid now uses `minmax(0, 1fr)` tracks, the canvas is
- * forced to `--slip-qr-size` (96px at 2 columns, 72px at 4), and slip text wraps.
+ * The clipping came from that shared grid. `repeat(n, 1fr)` tracks floor at their content's
+ * min-content width, and `qrcode` writes the canvas' 192px render size as an inline style, so a
+ * slip with long text widened its track and pushed the last column — and its QR — off the right
+ * edge of the page. The grid now uses `minmax(0, 1fr)` tracks, the canvas is forced to
+ * `--slip-qr-size` (96px at 2 columns, 72px at 4), and slip text wraps.
  *
- * This drives the test-assignment slips, the `SlipSheet` consumer that needs no backend. The
- * password slips use the very same grid, QR sizing and print stylesheet, but generating them
- * calls the Supabase `set-student-password` edge function, so they cannot be opened in local mode.
+ * The password slip sheet shares the same grid, QR sizing and print stylesheet, but generating
+ * those slips calls the Supabase `set-student-password` edge function, so it cannot be opened in
+ * local mode; `SlipSheet.test.tsx` covers its sheet behaviour.
  */
 import { test, expect, type Page } from '../fixtures/app.fixture';
-import { buildClass, buildStudent } from '../fixtures/data.factory';
+import { buildClass, buildRubric, buildStudent } from '../fixtures/data.factory';
 
 /** A4 at 96dpi, the width the print stylesheet is laid out for. */
 const A4_WIDTH_PX = 794;
 const COLUMN_COUNTS = [2, 4] as const;
 const QR_PX = { 2: 96, 4: 72 } as const;
 const CLASS_ID = 'slip-print-class';
+const CLASS_NAME = 'Class 4A';
 const TEST_ID = 'slip-print-test';
+const RUBRIC_ID = 'slip-print-rubric';
+const RUBRIC_NAME = 'Slip print rubric';
+const ESSAY_TITLE = 'Should school uniforms be mandatory?';
 
 /** Twelve slips is six rows at 2 columns and three at 4, so a slip sits in every column. */
 const STUDENTS = [
@@ -95,29 +100,108 @@ function measureSlips(page: Page): Promise<SheetMetrics> {
     });
 }
 
-async function openSlipSheet(page: Page): Promise<void> {
-    // The card's actions live behind its overflow menu.
-    await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('menuitem', { name: 'Assign to students' }).click();
-    await page.locator('#ta-class').selectOption({ label: 'Class 4A' });
-    await page.getByRole('button', { name: 'Print QR slips' }).click();
+/** Measure the open sheet in both column layouts, in print media at A4 width. */
+async function expectColumnSafePrints(page: Page, columns: 2 | 4): Promise<void> {
+    // The layout controls live in the on-screen bar, which print hides — switch columns first,
+    // then emulate paper.
+    await page.emulateMedia({ media: 'screen' });
+    await page.setViewportSize({ width: A4_WIDTH_PX, height: 1123 });
+    const columnsButton = page.getByRole('button', { name: `${columns} columns` });
+    await columnsButton.click();
+    await expect(columnsButton).toHaveClass(/btn-primary/);
+    await page.emulateMedia({ media: 'print' });
+
+    // qrcode paints asynchronously; wait until all twelve canvases carry ink.
+    await expect
+        .poll(async () => (await measureSlips(page)).slips.filter((slip) => slip.darkPixels > 0).length, {
+            timeout: 15_000,
+            message: `${columns}-column sheet: QRs not painted`,
+        })
+        .toBe(STUDENTS.length);
+
+    const { slips, pageOverflow } = await measureSlips(page);
+    expect(slips, `${columns} columns: one slip per student`).toHaveLength(STUDENTS.length);
+
+    // The print stylesheet hides the on-screen controls, so what is measured is the sheet.
+    expect(await page.locator('.slip-sheet-controls').isVisible()).toBe(false);
+
+    // The chosen column count actually reached the print grid.
+    const firstRow = slips.filter((slip) => slip.columnTop === slips[0].columnTop).length;
+    expect(firstRow, `${columns} columns: slips per row`).toBe(columns);
+
+    for (const slip of slips) {
+        const where = `${columns} columns, slip ${slip.index + 1}`;
+        expect(slip.darkPixels, `${where}: QR not painted`).toBeGreaterThan(0);
+        // Inside its own column, not merely somewhere on the sheet.
+        expect(slip.qrLeft, `${where}: QR starts left of its column`).toBeGreaterThanOrEqual(slip.columnLeft - 0.5);
+        expect(slip.qrRight, `${where}: QR crosses its column's right edge`).toBeLessThanOrEqual(
+            slip.columnRight + 0.5
+        );
+        // And the rightmost column still ends inside the A4 page.
+        expect(slip.columnRight, `${where}: column runs off the page`).toBeLessThanOrEqual(A4_WIDTH_PX + 0.5);
+        expect(slip.qrRight, `${where}: QR runs off the page`).toBeLessThanOrEqual(A4_WIDTH_PX + 0.5);
+        expect(slip.gridRight, `${where}: grid runs off the page`).toBeLessThanOrEqual(A4_WIDTH_PX + 0.5);
+        // The code is drawn at 2x its printed size and scaled down by CSS; losing that override
+        // makes a 192px canvas spill out of the slip.
+        expect(slip.qrWidth, `${where}: QR width`).toBeCloseTo(QR_PX[columns], 0);
+        expect(slip.qrHeight, `${where}: QR height`).toBeCloseTo(QR_PX[columns], 0);
+    }
+    // Before the fix the overflowing grid made the printed page scroll sideways.
+    expect(pageOverflow, `${columns} columns: page overflows horizontally`).toBeLessThanOrEqual(1);
+}
+
+type Seed = (data: Record<string, unknown>) => Promise<void>;
+
+async function seedClass(seedStorage: Seed, testIds: string[] = []): Promise<void> {
+    await seedStorage({
+        rm_classes: [buildClass({ id: CLASS_ID, name: CLASS_NAME, testIds })],
+        rm_students: STUDENTS.map((name, index) =>
+            buildStudent(CLASS_ID, {
+                id: `slip-print-student-${index}`,
+                name,
+                email: `student-${index}@example.com`,
+                studentNumber: `SL${index + 1}`,
+            })
+        ),
+        rm_rubrics: [buildRubric({ id: RUBRIC_ID, name: RUBRIC_NAME })],
+    });
+}
+
+async function expectOpenSheet(page: Page): Promise<void> {
     const sheet = page.getByRole('dialog', { name: /Class slips/ });
     await expect(sheet.locator('.slip-item')).toHaveCount(STUDENTS.length);
     await expect(sheet.locator('.slip-sheet-grid canvas.slip-qr')).toHaveCount(STUDENTS.length);
 }
 
+async function openTestSlips(page: Page): Promise<void> {
+    await page.goto('/#/tests');
+    await page.reload();
+    await page.waitForSelector('.main-area');
+    // The card's actions live behind its overflow menu.
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Assign to students' }).click();
+    await page.locator('#ta-class').selectOption({ label: CLASS_NAME });
+    await page.getByRole('button', { name: 'Print QR slips' }).click();
+    await expectOpenSheet(page);
+}
+
+async function openEssaySlips(page: Page): Promise<void> {
+    await page.goto('/#/essays/new');
+    await page.reload();
+    await page.waitForSelector('.main-area');
+    await page.locator('#eb-title').fill(ESSAY_TITLE);
+    await page.locator('select[aria-label="Rubric"]').selectOption({ label: RUBRIC_NAME });
+    await page.getByRole('button', { name: 'Assign to students' }).first().click();
+    const picker = page.getByRole('dialog', { name: 'Pick a class' });
+    await picker.getByRole('button', { name: CLASS_NAME }).click();
+    await page.getByRole('button', { name: /^Print class slips/ }).click();
+    await expectOpenSheet(page);
+}
+
 test.describe('Slip sheet print layout', () => {
-    test('every student keeps a painted QR inside its column at A4 width', async ({ appPage, seedStorage }) => {
+    test('test-assignment slips keep every QR inside its column at A4 width', async ({ appPage, seedStorage }) => {
+        await seedClass(seedStorage, [TEST_ID]);
         await seedStorage({
-            rm_classes: [buildClass({ id: CLASS_ID, name: 'Class 4A', testIds: [TEST_ID] })],
-            rm_students: STUDENTS.map((name, index) =>
-                buildStudent(CLASS_ID, {
-                    id: `slip-print-student-${index}`,
-                    name,
-                    email: `student-${index}@example.com`,
-                    studentNumber: `SL${index + 1}`,
-                })
-            ),
             rm_tests: [
                 {
                     id: TEST_ID,
@@ -143,60 +227,14 @@ test.describe('Slip sheet print layout', () => {
             ],
         });
 
-        await appPage.goto('/#/tests');
-        await appPage.reload();
-        await appPage.waitForSelector('.main-area');
-        await openSlipSheet(appPage);
+        await openTestSlips(appPage);
+        for (const columns of COLUMN_COUNTS) await expectColumnSafePrints(appPage, columns);
+    });
 
-        for (const columns of COLUMN_COUNTS) {
-            // The layout controls live in the on-screen bar, which print hides — switch columns
-            // first, then emulate paper.
-            await appPage.emulateMedia({ media: 'screen' });
-            await appPage.setViewportSize({ width: A4_WIDTH_PX, height: 1123 });
-            const columnsButton = appPage.getByRole('button', { name: `${columns} columns` });
-            await columnsButton.click();
-            await expect(columnsButton).toHaveClass(/btn-primary/);
-            await appPage.emulateMedia({ media: 'print' });
+    test('essay slips keep every QR inside its column at A4 width', async ({ appPage, seedStorage }) => {
+        await seedClass(seedStorage);
 
-            // qrcode paints asynchronously; wait until all twelve canvases carry ink.
-            await expect
-                .poll(async () => (await measureSlips(appPage)).slips.filter((slip) => slip.darkPixels > 0).length, {
-                    timeout: 15_000,
-                    message: `${columns}-column sheet: QRs not painted`,
-                })
-                .toBe(STUDENTS.length);
-
-            const { slips, pageOverflow } = await measureSlips(appPage);
-            expect(slips, `${columns} columns: one slip per student`).toHaveLength(STUDENTS.length);
-
-            // The print stylesheet hides the on-screen controls, so what is measured is the sheet.
-            expect(await appPage.locator('.slip-sheet-controls').isVisible()).toBe(false);
-
-            // The chosen column count actually reached the print grid.
-            const firstRow = slips.filter((slip) => slip.columnTop === slips[0].columnTop).length;
-            expect(firstRow, `${columns} columns: slips per row`).toBe(columns);
-
-            for (const slip of slips) {
-                const where = `${columns} columns, slip ${slip.index + 1}`;
-                expect(slip.darkPixels, `${where}: QR not painted`).toBeGreaterThan(0);
-                // Inside its own column, not merely somewhere on the sheet.
-                expect(slip.qrLeft, `${where}: QR starts left of its column`).toBeGreaterThanOrEqual(
-                    slip.columnLeft - 0.5
-                );
-                expect(slip.qrRight, `${where}: QR crosses its column's right edge`).toBeLessThanOrEqual(
-                    slip.columnRight + 0.5
-                );
-                // And the rightmost column still ends inside the A4 page.
-                expect(slip.columnRight, `${where}: column runs off the page`).toBeLessThanOrEqual(A4_WIDTH_PX + 0.5);
-                expect(slip.qrRight, `${where}: QR runs off the page`).toBeLessThanOrEqual(A4_WIDTH_PX + 0.5);
-                expect(slip.gridRight, `${where}: grid runs off the page`).toBeLessThanOrEqual(A4_WIDTH_PX + 0.5);
-                // The code is drawn at 2x its printed size and scaled down by CSS; losing that
-                // override makes a 192px canvas spill out of the slip.
-                expect(slip.qrWidth, `${where}: QR width`).toBeCloseTo(QR_PX[columns], 0);
-                expect(slip.qrHeight, `${where}: QR height`).toBeCloseTo(QR_PX[columns], 0);
-            }
-            // Before the fix the overflowing grid made the printed page scroll sideways.
-            expect(pageOverflow, `${columns} columns: page overflows horizontally`).toBeLessThanOrEqual(1);
-        }
+        await openEssaySlips(appPage);
+        for (const columns of COLUMN_COUNTS) await expectColumnSafePrints(appPage, columns);
     });
 });
