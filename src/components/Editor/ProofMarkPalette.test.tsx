@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import ProofMarkPalette from './ProofMarkPalette';
 import { PROOF_MARK_IDS, PROOF_MARKS } from '../../data/proofMarks';
@@ -73,15 +73,34 @@ describe('ProofMarkPalette', () => {
         expect(document.activeElement).toBe(symbolButton('query'));
     });
 
-    it('jumps to a family with Alt and its digit', () => {
+    it('jumps Up to the preceding family even from a symbol mid-family, not just its first', () => {
+        render(<ProofMarkPalette onPlaceMark={onPlaceMark} />);
+        // "space" is the second symbol of the insert family (after "ins"), not its first.
+        act(() => symbolButton('space').focus());
+
+        fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'ArrowUp' });
+        expect(document.activeElement).toBe(symbolButton('del'));
+    });
+
+    it('jumps to a family with Alt and its digit, reading the physical key code', () => {
         render(<ProofMarkPalette onPlaceMark={onPlaceMark} />);
         const del = symbolButton('del');
         del.focus();
 
-        fireEvent.keyDown(del, { key: '4', altKey: true });
+        fireEvent.keyDown(del, { code: 'Digit4', altKey: true });
         expect(document.activeElement).toBe(symbolButton('caps'));
 
-        fireEvent.keyDown(document.activeElement as HTMLElement, { key: '9', altKey: true });
+        fireEvent.keyDown(document.activeElement as HTMLElement, { code: 'Digit9', altKey: true });
+        expect(document.activeElement).toBe(symbolButton('caps'));
+    });
+
+    it('still jumps with Alt+digit when the key is a macOS Option+digit symbol remap', () => {
+        // macOS remaps Option+4 to "¢" in `key`, but `code` still names the physical Digit4 key.
+        render(<ProofMarkPalette onPlaceMark={onPlaceMark} />);
+        const del = symbolButton('del');
+        del.focus();
+
+        fireEvent.keyDown(del, { key: '¢', code: 'Digit4', altKey: true });
         expect(document.activeElement).toBe(symbolButton('caps'));
     });
 

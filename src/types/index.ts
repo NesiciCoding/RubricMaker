@@ -396,10 +396,17 @@ export interface DocumentComment {
 
 /**
  * The whole set of changes a proofreading mark may execute. Closed on purpose: the apply flow
- * (PM-09) and the registry both switch on it, so a free-text operation could silently do nothing.
+ * (PM-11) and the registry both switch on it, so a free-text operation could silently do nothing.
  */
 export type MarkOperation =
-    'deleteRange' | 'insertText' | 'splitBlock' | 'transposeRanges' | 'replaceRange' | 'setMark' | 'setBlockAttr';
+    | 'deleteRange'
+    | 'insertText'
+    | 'splitBlock'
+    | 'transposeRanges'
+    | 'replaceRange'
+    | 'setMark'
+    | 'setBlockAttr'
+    | 'setTextCase';
 
 /**
  * What the teacher has decided about a mark. `noted` is a mark that has merely been placed — like
@@ -409,8 +416,9 @@ export type MarkStatus = 'noted' | 'proposed' | 'accepted' | 'rejected';
 
 /**
  * Operation arguments, all optional so one shape serves the whole vocabulary: the spelling mark
- * carries the corrected word, the type-style marks the TipTap mark name, the alignment marks the
- * block attribute. Which field an operation reads is fixed by the operation, never by the payload.
+ * carries the corrected word, the bold/italic/underline marks the TipTap mark name, the case marks
+ * the upper/lower change, the alignment marks the block attribute. Which field an operation reads
+ * is fixed by the operation, never by the payload.
  */
 export interface MarkPayload {
     /** Text the operation writes: the corrected word, the inserted space, the punctuation. */
@@ -419,6 +427,8 @@ export interface MarkPayload {
     /** The case the `caps`/`lc` marks set; HTML has no case mark, so it is a text-transform style. */
     textTransform?: 'uppercase' | 'lowercase';
     blockAttr?: { name: 'textAlign'; value: 'left' | 'center' | 'right' };
+    /** setTextCase's argument: caps and lc change letter case, not a ProseMirror mark. */
+    textCase?: 'upper' | 'lower';
 }
 
 /**
