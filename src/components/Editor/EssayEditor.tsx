@@ -756,10 +756,13 @@ export default function EssayEditor({
                 ${TIPTAP_CONTENT_STYLES}
 
                 /* ── Show invisibles ── */
+                .show-invisibles .essay-editor-content p::after { content: '¶'; color: var(--text-dim); font-weight: 400; margin-left: 2px; pointer-events: none; }
+                .show-invisibles .essay-editor-content br::after { content: '↵'; color: var(--text-dim); pointer-events: none; }
                 /* Page-scoped ink: the sheet is white in every theme, so these glyphs cannot
-                   inherit the theme's tertiary text tone. */
-                .show-invisibles .essay-editor-content p::after { content: '¶'; color: var(--page-dim-ink, #475569); font-weight: 400; margin-left: 2px; pointer-events: none; }
-                .show-invisibles .essay-editor-content br::after { content: '↵'; color: var(--page-dim-ink, #475569); pointer-events: none; }
+                   inherit the theme's tertiary text tone — but only inside the A4 page box;
+                   the compact editor sits on a themed surface and keeps --text-dim above. */
+                .show-invisibles [data-testid="essay-page"] .essay-editor-content p::after { color: var(--page-dim-ink, #475569); }
+                .show-invisibles [data-testid="essay-page"] .essay-editor-content br::after { color: var(--page-dim-ink, #475569); }
             `}</style>
         </div>
     );
