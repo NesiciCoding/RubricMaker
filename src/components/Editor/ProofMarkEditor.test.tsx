@@ -150,6 +150,44 @@ describe('ProofMarkEditor', () => {
         fireEvent.click(screen.getByRole('button', { name: 'proofMarks.edit.close' }));
         expect(props.onDismiss).toHaveBeenCalledTimes(1);
     });
+
+    it('mirrors a reading-order glyph in RTL', () => {
+        const { container } = render(
+            <ProofMarkEditor
+                marks={[mark({ symbolId: 'del' })]}
+                selection={null}
+                canUndo={false}
+                onEdit={vi.fn()}
+                onMove={vi.fn()}
+                onDelete={vi.fn()}
+                onUndo={vi.fn()}
+                onDismiss={vi.fn()}
+                dir="rtl"
+            />
+        );
+
+        const glyphGroup = container.querySelector('[data-mark-glyph="del"] g');
+        expect(glyphGroup?.getAttribute('transform')).toBe('scale(-1 1) translate(-20 0)');
+    });
+
+    it('leaves the glyph unmirrored in LTR', () => {
+        const { container } = render(
+            <ProofMarkEditor
+                marks={[mark({ symbolId: 'del' })]}
+                selection={null}
+                canUndo={false}
+                onEdit={vi.fn()}
+                onMove={vi.fn()}
+                onDelete={vi.fn()}
+                onUndo={vi.fn()}
+                onDismiss={vi.fn()}
+                dir="ltr"
+            />
+        );
+
+        const glyphGroup = container.querySelector('[data-mark-glyph="del"] g');
+        expect(glyphGroup?.getAttribute('transform')).toBeNull();
+    });
 });
 
 describe('ProofMarkEditor a11y', () => {

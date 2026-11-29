@@ -133,6 +133,49 @@ describe('useMarkMutations', () => {
         expect(mocks.updateDocumentMark).toHaveBeenLastCalledWith('m1', expect.objectContaining({ note: 'first' }));
     });
 
+    it("undoes a deleted mark's own toast correctly after a later mutation lands on top", () => {
+        const markA = mark({ id: 'a', anchor: { from: 0, to: 4 } });
+        const markB = mark({ id: 'b', anchor: { from: 20, to: 24 } });
+        const { result } = renderHook(() => useMarkMutations());
+
+        act(() => result.current.remove(markA));
+        const deleteAction = mocks.showToast.mock.calls[0]![2]!.action!;
+
+        act(() => result.current.move(markB, { from: 30, to: 34 }, 'moved'));
+
+        // Clicking A's own toast must restore A, not undo B's move even though B is now on top.
+        act(() => deleteAction.onClick());
+        expect(mocks.restoreDocumentMark).toHaveBeenCalledWith(markA);
+        expect(mocks.updateDocumentMark).not.toHaveBeenCalledWith(
+            'b',
+            expect.objectContaining({ anchor: markB.anchor })
+        );
+
+        // B's move is still on the stack and reachable through the generic undo.
+        expect(result.current.canUndo).toBe(true);
+        act(() => result.current.undo());
+        expect(mocks.updateDocumentMark).toHaveBeenLastCalledWith(
+            'b',
+            expect.objectContaining({ anchor: { from: 20, to: 24 } })
+        );
+        expect(result.current.canUndo).toBe(false);
+    });
+
+    it("no-ops a toast's undo once its own entry has already been undone", () => {
+        const original = mark();
+        const { result } = renderHook(() => useMarkMutations());
+
+        act(() => result.current.remove(original));
+        const deleteAction = mocks.showToast.mock.calls[0]![2]!.action!;
+
+        act(() => deleteAction.onClick());
+        expect(mocks.restoreDocumentMark).toHaveBeenCalledTimes(1);
+
+        mocks.restoreDocumentMark.mockClear();
+        act(() => deleteAction.onClick());
+        expect(mocks.restoreDocumentMark).not.toHaveBeenCalled();
+    });
+
     it('does nothing when there is no history', () => {
         const { result } = renderHook(() => useMarkMutations());
 

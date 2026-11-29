@@ -58,9 +58,11 @@ export function editMark(mark: DocumentMark, input: MarkEditInput): MarkEditResu
 }
 
 /**
- * Re-anchors a mark to the teacher's current selection. A mark already on that range is refused,
- * and a selection that is empty or backwards is refused too — moving a mark onto nothing would
- * draw it nowhere.
+ * Re-anchors a mark to the teacher's current selection. A mark already on that range is refused —
+ * but only when the stored snippet hash also still matches, since the range coordinates alone
+ * don't tell a genuinely current anchor from a stale one that happens to cover the same range
+ * (e.g. the text under it changed and changed back). A selection that is empty or backwards is
+ * refused too — moving a mark onto nothing would draw it nowhere.
  */
 export function moveMark(mark: DocumentMark, selection: TextRange | null | undefined, text: string): MarkMoveResult {
     const from = selection?.from;
@@ -68,8 +70,11 @@ export function moveMark(mark: DocumentMark, selection: TextRange | null | undef
     if (typeof from !== 'number' || typeof to !== 'number' || from < 0 || to <= from) {
         return { ok: false, reason: 'empty-selection' };
     }
-    if (from === mark.anchor.from && to === mark.anchor.to) return { ok: false, reason: 'unchanged' };
-    return { ok: true, patch: { anchor: { from, to }, snippetHash: hashSnippet(text) } };
+    const snippetHash = hashSnippet(text);
+    if (from === mark.anchor.from && to === mark.anchor.to && snippetHash === mark.snippetHash) {
+        return { ok: false, reason: 'unchanged' };
+    }
+    return { ok: true, patch: { anchor: { from, to }, snippetHash } };
 }
 
 /**

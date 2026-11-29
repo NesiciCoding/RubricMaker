@@ -75,4 +75,34 @@ describe('UnanchoredMarks', () => {
         fireEvent.click(reanchor);
         expect(props.onReanchor).toHaveBeenCalledWith(mark());
     });
+
+    it('mirrors a reading-order glyph in RTL', () => {
+        const { container } = render(
+            <UnanchoredMarks
+                marks={[mark({ symbolId: 'del' })]}
+                selection={null}
+                onReanchor={vi.fn()}
+                onDelete={vi.fn()}
+                dir="rtl"
+            />
+        );
+
+        const glyphGroup = container.querySelector('[data-mark-glyph="del"] g');
+        expect(glyphGroup?.getAttribute('transform')).toBe('scale(-1 1) translate(-20 0)');
+    });
+
+    it('leaves the glyph unmirrored in LTR', () => {
+        const { container } = render(
+            <UnanchoredMarks
+                marks={[mark({ symbolId: 'del' })]}
+                selection={null}
+                onReanchor={vi.fn()}
+                onDelete={vi.fn()}
+                dir="ltr"
+            />
+        );
+
+        const glyphGroup = container.querySelector('[data-mark-glyph="del"] g');
+        expect(glyphGroup?.getAttribute('transform')).toBeNull();
+    });
 });

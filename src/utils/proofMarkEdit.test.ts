@@ -80,6 +80,15 @@ describe('moveMark', () => {
     it('refuses a move to the range the mark already covers', () => {
         expect(moveMark(makeMark(), { from: 2, to: 6 }, 'hello')).toEqual({ ok: false, reason: 'unchanged' });
     });
+
+    it('still refreshes the hash for the same range when the stored hash is stale', () => {
+        // Same endpoints as the mark's anchor, but the text under them is no longer what the
+        // stored snippetHash was computed from (e.g. edited away and back to something else).
+        expect(moveMark(makeMark(), { from: 2, to: 6 }, 'other')).toEqual({
+            ok: true,
+            patch: { anchor: { from: 2, to: 6 }, snippetHash: hashSnippet('other') },
+        });
+    });
 });
 
 describe('markSnapshotPatch', () => {

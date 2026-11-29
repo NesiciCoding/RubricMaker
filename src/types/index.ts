@@ -396,7 +396,7 @@ export interface DocumentComment {
 
 /**
  * The whole set of changes a proofreading mark may execute. Closed on purpose: the apply flow
- * (PM-09) and the registry both switch on it, so a free-text operation could silently do nothing.
+ * (PM-11) and the registry both switch on it, so a free-text operation could silently do nothing.
  */
 export type MarkOperation =
     | 'deleteRange'

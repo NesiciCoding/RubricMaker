@@ -54,11 +54,11 @@ export interface ProofMarkEditorProps {
     dir?: 'ltr' | 'rtl';
 }
 
-interface MarkRowProps extends Omit<ProofMarkEditorProps, 'marks' | 'canUndo' | 'onUndo' | 'onDismiss' | 'dir'> {
+interface MarkRowProps extends Omit<ProofMarkEditorProps, 'marks' | 'canUndo' | 'onUndo' | 'onDismiss'> {
     mark: DocumentMark;
 }
 
-function MarkRow({ mark, selection, onEdit, onMove, onDelete }: MarkRowProps) {
+function MarkRow({ mark, selection, onEdit, onMove, onDelete, dir }: MarkRowProps) {
     const { t } = useTranslation();
     const fieldId = useId();
     const symbol = getSymbol(mark.symbolId);
@@ -86,7 +86,7 @@ function MarkRow({ mark, selection, onEdit, onMove, onDelete }: MarkRowProps) {
         >
             <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600 }}>
                 <span aria-hidden="true">
-                    <MarkGlyph id={symbol.glyph} size={14} />
+                    <MarkGlyph id={symbol.glyph} dir={dir} size={14} />
                 </span>
                 {label}
             </p>
@@ -224,6 +224,7 @@ export default function ProofMarkEditor({
                     onEdit={onEdit}
                     onMove={onMove}
                     onDelete={onDelete}
+                    dir={dir}
                 />
             ))}
         </section>

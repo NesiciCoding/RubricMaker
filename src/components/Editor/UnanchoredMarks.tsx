@@ -66,7 +66,7 @@ export default function UnanchoredMarks({ marks, selection, onReanchor, onDelete
                             style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 12 }}
                         >
                             <span aria-hidden="true">
-                                <MarkGlyph id={symbol.glyph} size={14} />
+                                <MarkGlyph id={symbol.glyph} dir={dir} size={14} />
                             </span>
                             <span>{label}</span>
                             {mark.note && <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{mark.note}</span>}
