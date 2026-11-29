@@ -1,8 +1,13 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { commentDecorationSpecs, CommentHighlight, createMarkChip } from './commentDecorations';
+import { initTestI18n } from '../../test-utils/initI18n';
 import type { DocumentComment } from '../../types';
+
+beforeAll(async () => {
+    await initTestI18n();
+});
 
 const MINIMAL_KIT = StarterKit.configure({
     bold: false,
@@ -142,6 +147,42 @@ describe('CommentHighlight extension', () => {
         expect(chip.className).toBe('comment-mark-chip');
         expect(chip.textContent).toBe('del');
         expect(chip.getAttribute('data-comment-id')).toBe('c1');
+    });
+
+    it('makes the chip keyboard-focusable and announced as a button', () => {
+        const chip = createMarkChip('sp', 'c1');
+        expect(chip.getAttribute('role')).toBe('button');
+        expect(chip.tabIndex).toBe(0);
+        expect(chip.getAttribute('aria-label')).toMatch(/sp/);
+    });
+
+    it('activates on Enter and Space without needing a mouse click', () => {
+        const onCommentClick = vi.fn();
+        const chip = createMarkChip('sp', 'c1', onCommentClick);
+
+        chip.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        expect(onCommentClick).toHaveBeenCalledWith('c1');
+
+        chip.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+        expect(onCommentClick).toHaveBeenCalledTimes(2);
+
+        chip.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+        expect(onCommentClick).toHaveBeenCalledTimes(2);
+    });
+
+    it('calls onCommentClick for the chip rendered inside a real editor when Enter is pressed', () => {
+        const onCommentClick = vi.fn();
+        const editor = new Editor({
+            extensions: [MINIMAL_KIT, CommentHighlight.configure({ onCommentClick })],
+            content: '<p>Hello world</p>',
+        });
+        editor.commands.setDocumentComments([makeComment({ text: 'sp fix this' })]);
+
+        const chip = editor.view.dom.querySelector('.comment-mark-chip');
+        expect(chip).toBeTruthy();
+        chip!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        expect(onCommentClick).toHaveBeenCalledWith('c1');
+        editor.destroy();
     });
 
     it('puts the proofreading code on a widget at the range end, not on the inline decoration', () => {

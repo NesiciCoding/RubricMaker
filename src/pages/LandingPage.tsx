@@ -204,7 +204,7 @@ const TEACHER_FEATURES = [
         icon: PenLine,
         key: 'proofreading_marks',
         title: 'Proofreading Marks',
-        desc: 'Mark up a submitted essay with the proofreading symbols you already use: each mark sits on its line in the margin, opens to a plain-language explanation, and never changes a word of the student’s text.',
+        desc: 'Open a comment on a submission with the proofreading codes you already use — sp, del, tr, caps and more. The code shows as a small mark on the highlighted words, linked to your full comment below, and never changes a word of the student’s text.',
         color: '#b91c1c',
     },
 ];
