@@ -31,51 +31,53 @@ async function fetchProfileRole(userId: string): Promise<string | null> {
 }
 
 /**
- * `createUserAndGetMagicLink` (used by the `supabasePage` fixture) always
- * joins the fresh test user to a school so the app skips onboarding — but
+ * `createUserAndGetMagicLink` (used by the schools-admin fixture) always joins
+ * the fresh account to a school so the app skips onboarding, but
  * `school_members` has a UNIQUE(profile_id) constraint (migration
- * 018_security_and_integrity_fixes.sql: "one school per user"), so any
- * attempt to create a SECOND school for that same user 409s and rolls back.
- * Detach the user from their fixture-provisioned school first so the Schools
- * tab's "create a school" flow has a clean, genuinely school-less user to
- * work with, matching how a brand-new teacher actually reaches this screen.
+ * 018_security_and_integrity_fixes.sql: "one school per user"), so creating a
+ * SECOND school 409s unless the membership row is gone first.
+ *
+ * Only the membership is removed. `profiles.school_id` must keep a value:
+ * hydration sets `needsOnboarding` whenever a non-student profile has no
+ * school (StorageSync), and the onboarding page has no `.page-content`, so
+ * nulling it replaces the whole app instead of opening the Schools tab.
  */
-async function leaveCurrentSchool(email: string): Promise<void> {
+async function releaseSchoolMembership(email: string): Promise<void> {
     const profileRes = await fetch(`${SUPABASE_URL}/rest/v1/profiles?email=eq.${encodeURIComponent(email)}&select=id`, {
         headers: adminHeaders,
     });
-    const [profile] = (await profileRes.json()) as { id: string }[];
-    if (!profile) return;
-    await fetch(`${SUPABASE_URL}/rest/v1/school_members?profile_id=eq.${profile.id}`, {
+    const [profile] = (await profileRes.json()) as {
+        id: string;
+    }[];
+    if (!profile) throw new Error(`No profile row for ${email} — the fixture signed in as a missing account`);
+    const deleteRes = await fetch(`${SUPABASE_URL}/rest/v1/school_members?profile_id=eq.${profile.id}`, {
         method: 'DELETE',
         headers: adminHeaders,
     });
-    await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${profile.id}`, {
-        method: 'PATCH',
-        headers: adminHeaders,
-        body: JSON.stringify({ school_id: null }),
-    });
+    if (!deleteRes.ok) {
+        throw new Error(`Failed to release the school membership: ${deleteRes.status} ${await deleteRes.text()}`);
+    }
 }
 
 test.describe('Admin dashboard — Schools tab', () => {
     test('creating a school lists it, shows the creator as a member, updates retention, and deletes', async ({
-        supabasePage,
-        testUserEmail,
+        schoolsAdminPage,
+        schoolsAdminEmail,
     }) => {
-        await leaveCurrentSchool(testUserEmail);
-        await supabasePage.goto(`${APP_ORIGIN}/#/admin`);
-        await supabasePage.waitForSelector('.page-content', { timeout: 15_000 });
-        await supabasePage.getByRole('button', { name: 'Schools' }).click();
-        await expect(supabasePage.getByText(/loading schools/i)).not.toBeVisible({ timeout: 15_000 });
+        await releaseSchoolMembership(schoolsAdminEmail);
+        await schoolsAdminPage.goto(`${APP_ORIGIN}/#/admin`);
+        await schoolsAdminPage.waitForSelector('.page-content', { timeout: 15_000 });
+        await schoolsAdminPage.getByRole('button', { name: 'Schools' }).click();
+        await expect(schoolsAdminPage.getByText(/loading schools/i)).not.toBeVisible({ timeout: 15_000 });
 
         const schoolName = `E2E School ${Date.now()}`;
         // try/finally: an assertion failure between creation and the final delete
         // step must not leave the school row behind in the shared local DB.
         try {
-            await supabasePage.getByPlaceholder('e.g. Springfield High').fill(schoolName);
-            await supabasePage.getByRole('button', { name: 'New school' }).click();
+            await schoolsAdminPage.getByPlaceholder('e.g. Springfield High').fill(schoolName);
+            await schoolsAdminPage.getByRole('button', { name: 'New school' }).click();
 
-            const schoolCard = supabasePage.locator('.card').filter({ hasText: schoolName });
+            const schoolCard = schoolsAdminPage.locator('.card').filter({ hasText: schoolName });
             await expect(schoolCard).toBeVisible({ timeout: 10_000 });
 
             await schoolCard.getByRole('button', { name: 'Show members' }).click();
@@ -86,14 +88,14 @@ test.describe('Admin dashboard — Schools tab', () => {
             await schoolCard.getByRole('button', { name: 'Save' }).click();
             await expect(schoolCard).toContainText(schoolName);
         } finally {
-            const schoolCard = supabasePage.locator('.card').filter({ hasText: schoolName });
+            const schoolCard = schoolsAdminPage.locator('.card').filter({ hasText: schoolName });
             if (await schoolCard.count()) {
                 await schoolCard.getByRole('button', { name: 'Delete' }).click();
-                await supabasePage.getByRole('button', { name: /^confirm$/i }).click();
+                await schoolsAdminPage.getByRole('button', { name: /^confirm$/i }).click();
             }
         }
 
-        await expect(supabasePage.locator('.card').filter({ hasText: schoolName })).not.toBeVisible({
+        await expect(schoolsAdminPage.locator('.card').filter({ hasText: schoolName })).not.toBeVisible({
             timeout: 10_000,
         });
     });
