@@ -6852,7 +6852,7 @@
             "placement_testing_title": "Placement Testing",
             "placement_testing_desc": "Build a placement test with a branching-sections, staircase, or live generator engine that pulls questions from your bank on the fly — each student lands on the right difficulty and gets a provisional CEFR estimate, with a live level view and teacher adjustments while the test is in progress, ideal for sizing up new students at the start of the year.",
             "essays_title": "Essays",
-            "essays_desc": "Write a prompt, link a rubric, and assign it to a class from a dedicated Essays page — then track submissions, share links, and watch live progress — and see word, sentence, transition, readability and grammar-range stats for each essay while you grade.",
+            "essays_desc": "Write a prompt, link a rubric, and assign it to a class from a dedicated Essays page — then track submissions, share links, and watch live progress — and see word, sentence, transition, readability and grammar-range stats for each essay while you grade. Accept proof marks to save your own corrected copy of an essay, while the student’s original stays exactly as submitted.",
             "learning_paths_title": "Learning Paths",
             "learning_paths_desc": "See which students need extra support, with rubric suggestions based on their CEFR progress compared to the class average, plus grammar practice suggestions for repeated low scores on grammar-linked criteria and questions.",
             "marketplace_title": "Marketplace",

@@ -46,20 +46,22 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
         attachment.name.endsWith('.docx');
     const isHtml = attachment.mimeType === 'text/html' || attachment.name.endsWith('.html');
 
-    const essayHtml = useMemo(() => {
+    const originalHtml = useMemo(() => {
         if (!isHtml) return '';
         try {
-            const source =
-                attachment.correctedHtml && !showOriginalHtml
-                    ? attachment.correctedHtml
-                    : attachment.dataUrl.split(',')[1]
-                      ? decodeURIComponent(escape(atob(attachment.dataUrl.split(',')[1])))
-                      : '';
+            const payload = attachment.dataUrl.split(',')[1];
+            const source = payload ? decodeURIComponent(escape(atob(payload))) : '';
             return source ? DOMPurify.sanitize(source) : '';
         } catch {
             return '';
         }
-    }, [isHtml, attachment.dataUrl, attachment.correctedHtml, showOriginalHtml]);
+    }, [isHtml, attachment.dataUrl]);
+
+    const essayHtml = useMemo(() => {
+        if (!isHtml) return '';
+        if (attachment.correctedHtml && !showOriginalHtml) return DOMPurify.sanitize(attachment.correctedHtml);
+        return originalHtml;
+    }, [isHtml, originalHtml, attachment.correctedHtml, showOriginalHtml]);
 
     // Only a student's HTML essay has a teacher-owned copy to correct; rubric materials, DOCX and
     // non-commentable viewers keep accepting hidden rather than writing into something surprising.
@@ -286,7 +288,7 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                 </div>
             )}
 
-            {isHtml && essayHtml && (
+            {isHtml && (essayHtml || attachment.correctedHtml) && (
                 <div
                     style={{
                         width: '100%',
@@ -310,24 +312,30 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                             }}
                         >
                             <span className="badge">{t('attachments.corrected_badge')}</span>
-                            <button
-                                type="button"
-                                className="btn btn-ghost btn-sm"
-                                onClick={() => setShowOriginalHtml((previous) => !previous)}
-                            >
-                                {showOriginalHtml ? t('attachments.corrected_view') : t('attachments.view_original')}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-ghost btn-sm"
-                                onClick={() => {
-                                    if (window.confirm(t('attachments.corrected_revert_confirm'))) {
-                                        updateAttachmentCorrection(attachment.id, null);
-                                    }
-                                }}
-                            >
-                                {t('attachments.corrected_revert')}
-                            </button>
+                            {(originalHtml || showOriginalHtml) && (
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost btn-sm"
+                                    onClick={() => setShowOriginalHtml((previous) => !previous)}
+                                >
+                                    {showOriginalHtml
+                                        ? t('attachments.corrected_view')
+                                        : t('attachments.view_original')}
+                                </button>
+                            )}
+                            {canCorrect && (
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost btn-sm"
+                                    onClick={() => {
+                                        if (window.confirm(t('attachments.corrected_revert_confirm'))) {
+                                            updateAttachmentCorrection(attachment.id, null);
+                                        }
+                                    }}
+                                >
+                                    {t('attachments.corrected_revert')}
+                                </button>
+                            )}
                         </div>
                     )}
                     {commentable ? (
