@@ -74,6 +74,28 @@ export interface LineBox {
     fragments: number;
 }
 
+/**
+ * Fragments within this fraction of the line's own height are the same visual line. A superscript,
+ * a footnote marker or a mixed-font span inside one otherwise-single-line range reports a `top` a
+ * few px off from the rest of the line's fragments purely from font-metric/baseline differences,
+ * even though nothing actually wrapped — exact equality (or integer rounding) over-counts those as
+ * separate lines. A quarter of the line's own height comfortably absorbs that jitter while staying
+ * well under a real line's pitch (lines are never packed tighter than their own height).
+ */
+const LINE_TOLERANCE_RATIO = 0.3;
+
+/** Single-link clusters `tops` within `tolerance` of their neighbour and counts the clusters. */
+function countVisualLines(tops: number[], tolerance: number): number {
+    const sorted = [...tops].sort((a, b) => a - b);
+    let count = 0;
+    let previous: number | null = null;
+    for (const top of sorted) {
+        if (previous === null || top - previous > tolerance) count += 1;
+        previous = top;
+    }
+    return count;
+}
+
 /** Measures where a document range actually sits relative to `origin`. */
 export function firstLineBox(view: EditorView, range: TextRange, origin: DOMRect): LineBox | null {
     try {
@@ -86,8 +108,12 @@ export function firstLineBox(view: EditorView, range: TextRange, origin: DOMRect
         const first = rects[0];
         if (!first) return null;
         // `getClientRects()` can return more than one rect for a range that never wraps (inline
-        // wrappers, boundary nodes), so "lines" is counted by distinct vertical positions.
-        const lines = new Set(rects.map((r) => Math.round(r.top))).size;
+        // wrappers, boundary nodes), so "lines" is counted by distinct vertical positions, grouped
+        // with a tolerance so sub-pixel/font-metric jitter within one visual line isn't miscounted.
+        const lines = countVisualLines(
+            rects.map((r) => r.top),
+            Math.max(1, first.height * LINE_TOLERANCE_RATIO)
+        );
         return {
             center: first.top - origin.top + first.height / 2,
             left: first.left - origin.left,

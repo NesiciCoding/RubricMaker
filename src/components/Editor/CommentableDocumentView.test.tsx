@@ -12,6 +12,9 @@ const fakeEditor = vi.hoisted(() => ({
         setDocumentMarks: vi.fn(),
         setActiveDocumentMarks: vi.fn(),
     },
+    // useProofRail listens for the doc-changed signal directly on the editor instance.
+    on: vi.fn(),
+    off: vi.fn(),
 }));
 
 const mockCommentHighlightConfig = vi.hoisted(() => ({
