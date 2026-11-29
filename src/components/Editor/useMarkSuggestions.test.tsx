@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react';
+import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, afterEach } from 'vitest';
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
@@ -77,5 +77,27 @@ describe('useMarkSuggestions', () => {
             key: 'proofMarks.apply.advisory',
             reasonKey: 'proofMarks.apply.reason.needsTwoWords',
         });
+    });
+
+    it("recomputes on the editor's own update event, even though `editor` and `marks` keep the same reference", () => {
+        const editor = makeEditor('<p>Hello world again</p>');
+        const marks = [mark()];
+        const { result } = renderHook(() => useMarkSuggestions(editor, marks));
+
+        expect(result.current.m1).toEqual({
+            key: 'proofMarks.apply.suggestion.deleteWithSpace',
+            values: { text: 'world' },
+        });
+
+        // Shifts every position from here on without changing `marks`' own array reference — the
+        // exact gap a `useMemo([editor, marks])` would miss, since neither dependency changes.
+        act(() => {
+            editor.commands.insertContentAt(1, 'Say ');
+        });
+
+        // The mark's stored anchor (7..12) now reads different text in the edited document, so the
+        // hash no longer matches and the suggestion must disappear — proving the hook recomputed
+        // against the edited doc instead of still serving the suggestion from before the edit.
+        expect(result.current.m1).toBeUndefined();
     });
 });

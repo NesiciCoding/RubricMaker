@@ -95,6 +95,29 @@ describe('applyTextMark — delete and close up', () => {
         expect(result).toEqual({ ok: false, reason: 'advisory', advisory: 'no-whitespace' });
         expect(editor.getJSON()).toEqual(original);
     });
+
+    it('never swallows an adjacent space for a sub-word deletion', () => {
+        const editor = makeEditor('<p>Hello world</p>');
+
+        // "lo" — the tail of "Hello", not the whole word — happens to be followed by a space, but
+        // that space was never marked and must survive.
+        const result = applyTextMark(editor, markFor(editor, 'del', 4, 6));
+
+        expect(result).toMatchObject({ ok: true, plan: { kind: 'deleteRange' } });
+        expect(result.ok && result.plan.removesSpace).toBeFalsy();
+        expect(editor.state.doc.textContent).toBe('Hel world');
+    });
+
+    it('still takes the space when the deletion is a whole word, not a fragment of one', () => {
+        const editor = makeEditor('<p>Hello world again</p>');
+
+        // Sanity check at the boundary between the two rules: "world" itself (a whole word) still
+        // takes its trailing space, exactly like the first test in this file.
+        const result = applyTextMark(editor, markFor(editor, 'del', 7, 12));
+
+        expect(result).toMatchObject({ ok: true, plan: { kind: 'deleteRange', removesSpace: true } });
+        expect(editor.state.doc.textContent).toBe('Hello again');
+    });
 });
 
 describe('applyTextMark — insert and replace', () => {
@@ -212,6 +235,48 @@ describe('applyTextMark — transpose, split and align', () => {
 
         editor.commands.undo();
         expect(editor.getHTML()).not.toContain('text-align: center');
+    });
+
+    it('refuses to align a block type that never declared a textAlign attribute', () => {
+        // TextAlign is configured for ['heading', 'paragraph'] only (see makeEditor) — a code
+        // block has no `textAlign` attr to set, so this must refuse rather than report `ok: true`
+        // for a change that silently never happened.
+        const editor = makeEditor('<pre><code>const x = 1;</code></pre>');
+        const original = editor.getJSON();
+
+        const result = applyTextMark(editor, markFor(editor, 'align-center', 1, 5));
+
+        expect(result).toEqual({ ok: false, reason: 'advisory', advisory: 'no-block' });
+        expect(editor.getJSON()).toEqual(original);
+    });
+
+    it("keeps each word's own formatting when swapping their positions", () => {
+        const editor = makeEditor('<p><strong>Hello</strong> world again</p>');
+
+        const result = applyTextMark(editor, markFor(editor, 'tr', 1, 12));
+
+        expect(result.ok).toBe(true);
+        expect(editor.state.doc.textContent).toBe('world Hello again');
+        const html = editor.getHTML();
+        expect(html).toContain('<strong>Hello</strong>');
+        expect(html).not.toMatch(/<strong>\s*world/);
+    });
+});
+
+describe('planTextOperation — a mark already applied', () => {
+    it('refuses to re-derive a plan for a mark flagged as applied, even though the anchor still reads as anchored', () => {
+        // After "the " is deleted from "the the cat", the surviving "the" sits at the exact same
+        // anchor the mark was drafted against — `markAnchorState` alone cannot tell the two apart.
+        const editor = makeEditor('<p>the the cat</p>');
+        const mark = { ...markFor(editor, 'del', 1, 4), appliedEdit: true };
+
+        expect(planTextOperation(editor.state.doc, mark)).toEqual({
+            ok: false,
+            reason: 'advisory',
+            advisory: 'already-applied',
+        });
+        expect(applyTextMark(editor, mark)).toEqual({ ok: false, reason: 'advisory', advisory: 'already-applied' });
+        expect(editor.state.doc.textContent).toBe('the the cat');
     });
 });
 

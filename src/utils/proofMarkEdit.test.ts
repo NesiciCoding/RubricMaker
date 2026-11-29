@@ -60,6 +60,52 @@ describe('editMark', () => {
             patch: { symbolId: 'bf', note: 'bold it', payload: { text: 'word' } },
         });
     });
+
+    it('drops an accepted or rejected mark back to noted when the symbol changes', () => {
+        expect(editMark(makeMark({ status: 'accepted' }), { symbolId: 'ital' })).toEqual({
+            ok: true,
+            patch: { symbolId: 'ital', status: 'noted' },
+        });
+        expect(editMark(makeMark({ status: 'rejected' }), { symbolId: 'ital' })).toEqual({
+            ok: true,
+            patch: { symbolId: 'ital', status: 'noted' },
+        });
+    });
+
+    it('leaves an already-noted mark without a status field', () => {
+        expect(editMark(makeMark({ status: 'noted' }), { symbolId: 'ital' })).toEqual({
+            ok: true,
+            patch: { symbolId: 'ital' },
+        });
+    });
+
+    it('does not reset status for a note or text edit alone', () => {
+        expect(editMark(makeMark({ status: 'accepted' }), { note: 'still good' })).toEqual({
+            ok: true,
+            patch: { note: 'still good' },
+        });
+    });
+
+    it('clears appliedEdit when the symbol changes on a mark whose edit was applied', () => {
+        expect(editMark(makeMark({ status: 'accepted', appliedEdit: true }), { symbolId: 'ital' })).toEqual({
+            ok: true,
+            patch: { symbolId: 'ital', status: 'noted', appliedEdit: false },
+        });
+    });
+
+    it('leaves appliedEdit out of the patch when the mark was never applied', () => {
+        expect(editMark(makeMark({ status: 'accepted' }), { symbolId: 'ital' })).toEqual({
+            ok: true,
+            patch: { symbolId: 'ital', status: 'noted' },
+        });
+    });
+
+    it('does not clear appliedEdit for a note or text edit alone', () => {
+        expect(editMark(makeMark({ appliedEdit: true }), { note: 'still good' })).toEqual({
+            ok: true,
+            patch: { note: 'still good' },
+        });
+    });
 });
 
 describe('moveMark', () => {
@@ -80,6 +126,41 @@ describe('moveMark', () => {
     it('refuses a move to the range the mark already covers', () => {
         expect(moveMark(makeMark(), { from: 2, to: 6 }, 'hello')).toEqual({ ok: false, reason: 'unchanged' });
     });
+
+    it('still refreshes the hash for the same range when the stored hash is stale', () => {
+        // Same endpoints as the mark's anchor, but the text under them is no longer what the
+        // stored snippetHash was computed from (e.g. edited away and back to something else).
+        expect(moveMark(makeMark(), { from: 2, to: 6 }, 'other')).toEqual({
+            ok: true,
+            patch: { anchor: { from: 2, to: 6 }, snippetHash: hashSnippet('other') },
+        });
+    });
+
+    it('drops an accepted mark back to noted when it is re-anchored', () => {
+        expect(moveMark(makeMark({ status: 'accepted' }), { from: 10, to: 16 }, 'better')).toEqual({
+            ok: true,
+            patch: { anchor: { from: 10, to: 16 }, snippetHash: hashSnippet('better'), status: 'noted' },
+        });
+    });
+
+    it('clears appliedEdit when a mark whose edit was applied is re-anchored', () => {
+        expect(moveMark(makeMark({ status: 'accepted', appliedEdit: true }), { from: 10, to: 16 }, 'better')).toEqual({
+            ok: true,
+            patch: {
+                anchor: { from: 10, to: 16 },
+                snippetHash: hashSnippet('better'),
+                status: 'noted',
+                appliedEdit: false,
+            },
+        });
+    });
+
+    it('leaves appliedEdit out of the patch when the mark was never applied', () => {
+        expect(moveMark(makeMark(), { from: 10, to: 16 }, 'better')).toEqual({
+            ok: true,
+            patch: { anchor: { from: 10, to: 16 }, snippetHash: hashSnippet('better') },
+        });
+    });
 });
 
 describe('markSnapshotPatch', () => {
@@ -93,6 +174,7 @@ describe('markSnapshotPatch', () => {
             snippetHash: mark.snippetHash,
             note: 'old',
             payload: { text: 'word' },
+            status: 'noted',
         });
         expect(patch.anchor).not.toBe(mark.anchor);
         expect(patch.payload).not.toBe(mark.payload);
@@ -100,5 +182,10 @@ describe('markSnapshotPatch', () => {
 
     it('empties a note or payload the mark did not have', () => {
         expect(markSnapshotPatch(makeMark({ note: '' }))).toMatchObject({ note: undefined, payload: undefined });
+    });
+
+    it('restores appliedEdit along with the rest of the snapshot', () => {
+        expect(markSnapshotPatch(makeMark({ appliedEdit: true }))).toMatchObject({ appliedEdit: true });
+        expect(markSnapshotPatch(makeMark())).toMatchObject({ appliedEdit: undefined });
     });
 });

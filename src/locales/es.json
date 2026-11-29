@@ -3356,7 +3356,7 @@
             "notTextOperation": "Esta marca es una consulta y no cambia nada.",
             "suggestion": {
                 "delete": "Eliminar «{{text}}»",
-                "deleteWithSpace": "Eliminar «{{text}}» y el espacio siguiente",
+                "deleteWithSpace": "Eliminar «{{text}}» y el espacio adyacente",
                 "closeup": "Cerrar el espacio en «{{text}}»",
                 "insert": "Insertar «{{text}}»",
                 "replace": "Sustituir «{{text}}» por «{{replacement}}»",
@@ -3372,6 +3372,7 @@
                 "noWhitespace": "no hay ningún espacio que cerrar",
                 "noReplacement": "no se ha escrito texto de sustitución",
                 "alreadyThere": "el texto ya está ahí",
+                "alreadyApplied": "esta corrección ya se aplicó",
                 "noBlock": "la marca no está dentro de un párrafo"
             },
             "accept": "Aceptar",

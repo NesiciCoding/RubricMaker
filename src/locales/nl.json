@@ -3356,7 +3356,7 @@
             "notTextOperation": "Deze markering is een vraag en verandert niets.",
             "suggestion": {
                 "delete": "“{{text}}” verwijderen",
-                "deleteWithSpace": "“{{text}}” en de spatie erna verwijderen",
+                "deleteWithSpace": "“{{text}}” en de aangrenzende spatie verwijderen",
                 "closeup": "De ruimte bij “{{text}}” sluiten",
                 "insert": "“{{text}}” invoegen",
                 "replace": "“{{text}}” vervangen door “{{replacement}}”",
@@ -3372,6 +3372,7 @@
                 "noWhitespace": "er is geen spatie om te sluiten",
                 "noReplacement": "er is geen vervangende tekst ingevuld",
                 "alreadyThere": "de tekst staat er al",
+                "alreadyApplied": "deze correctie is al toegepast",
                 "noBlock": "de markering staat niet in een alinea"
             },
             "accept": "Aanvaarden",

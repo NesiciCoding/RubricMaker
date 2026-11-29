@@ -3356,7 +3356,7 @@
             "notTextOperation": "Diese Markierung ist eine Frage und ändert nichts.",
             "suggestion": {
                 "delete": "„{{text}}“ löschen",
-                "deleteWithSpace": "„{{text}}“ und das folgende Leerzeichen löschen",
+                "deleteWithSpace": "„{{text}}“ und das angrenzende Leerzeichen löschen",
                 "closeup": "Die Lücke bei „{{text}}“ schließen",
                 "insert": "„{{text}}“ einfügen",
                 "replace": "„{{text}}“ durch „{{replacement}}“ ersetzen",
@@ -3372,6 +3372,7 @@
                 "noWhitespace": "es gibt keine Lücke zum Schließen",
                 "noReplacement": "es wurde kein Ersatztext eingegeben",
                 "alreadyThere": "der Text steht bereits dort",
+                "alreadyApplied": "diese Korrektur wurde bereits angewendet",
                 "noBlock": "die Markierung liegt nicht in einem Absatz"
             },
             "accept": "Übernehmen",

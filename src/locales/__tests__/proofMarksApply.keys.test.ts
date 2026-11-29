@@ -24,7 +24,15 @@ const SUGGESTIONS = [
     'alignRight',
 ];
 
-const REASONS = ['acrossBlocks', 'needsTwoWords', 'noWhitespace', 'noReplacement', 'alreadyThere', 'noBlock'];
+const REASONS = [
+    'acrossBlocks',
+    'needsTwoWords',
+    'noWhitespace',
+    'noReplacement',
+    'alreadyThere',
+    'alreadyApplied',
+    'noBlock',
+];
 
 const SCALAR_KEYS = [
     'proofMarks.apply.propose',

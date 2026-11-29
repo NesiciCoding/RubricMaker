@@ -3356,7 +3356,7 @@
             "notTextOperation": "This mark asks a question; it changes nothing.",
             "suggestion": {
                 "delete": "Delete “{{text}}”",
-                "deleteWithSpace": "Delete “{{text}}” and the space after it",
+                "deleteWithSpace": "Delete “{{text}}” and the adjacent space",
                 "closeup": "Close up the gap at “{{text}}”",
                 "insert": "Insert “{{text}}”",
                 "replace": "Replace “{{text}}” with “{{replacement}}”",
@@ -3372,6 +3372,7 @@
                 "noWhitespace": "there is no space at the mark to close up",
                 "noReplacement": "no replacement text was written",
                 "alreadyThere": "the text is already there",
+                "alreadyApplied": "this correction was already applied",
                 "noBlock": "the mark is not inside a paragraph"
             },
             "accept": "Accept",

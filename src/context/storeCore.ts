@@ -540,6 +540,15 @@ export function reducer(state: StoreData, action: Action): StoreData {
         case 'DELETE_ATTACHMENT': {
             const next = state.attachments.filter((a) => a.id !== action.id);
             if (isOffline()) saveAttachments(next);
+            // Marks are anchored to the attachment by id inside their own `data` (migration 112
+            // cascades this server-side; there's no FK to rely on client-side), so an attachment
+            // delete orphans them here too unless the collection is pruned in the same dispatch —
+            // the delta-sync diff then pushes the removed marks' deletes like any other edit.
+            const remainingMarks = state.documentMarks.filter((m) => m.attachmentId !== action.id);
+            if (remainingMarks.length !== state.documentMarks.length) {
+                if (isOffline()) saveDocumentMarks(remainingMarks);
+                return { ...state, attachments: next, documentMarks: remainingMarks };
+            }
             return { ...state, attachments: next };
         }
         case 'ADD_GRADE_SCALE': {

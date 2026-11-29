@@ -83,6 +83,7 @@ interface MarkRowProps extends Omit<
 > {
     mark: DocumentMark;
     suggestion?: MarkSuggestion;
+    dir?: 'ltr' | 'rtl';
 }
 
 function MarkRow({
@@ -95,6 +96,7 @@ function MarkRow({
     onPropose,
     onReject,
     suggestion,
+    dir,
 }: MarkRowProps) {
     const { t } = useTranslation();
     const fieldId = useId();
@@ -126,7 +128,7 @@ function MarkRow({
         >
             <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600 }}>
                 <span aria-hidden="true">
-                    <MarkGlyph id={symbol.glyph} size={14} />
+                    <MarkGlyph id={symbol.glyph} dir={dir} size={14} />
                 </span>
                 {label}
             </p>
@@ -334,6 +336,7 @@ export default function ProofMarkEditor({
                     onPropose={onPropose}
                     onReject={onReject}
                     suggestion={suggestions?.[mark.id]}
+                    dir={dir}
                 />
             ))}
         </section>

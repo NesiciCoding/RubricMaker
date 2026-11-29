@@ -5,21 +5,46 @@ import CommentableDocumentView from './CommentableDocumentView';
 import type { DocumentComment, DocumentMark } from '../../types';
 import { hashSnippet } from '../../utils/proofRail';
 
+/** A selection stub whose `.map()` just hands itself back — this fake never moves positions. */
+function fakeSelection(sel: { from: number; to: number; empty: boolean }) {
+    return { ...sel, map: () => fakeSelection(sel) };
+}
+
+// A real (if tiny) listener registry — not a `vi.fn()` stub — so a test can fire the editor's own
+// `update` event and check that the anchor-classification/rail code reacts to it, the same way
+// the real editor's `update` event drives PM-04's rail remeasure.
+const fakeEditorListeners = vi.hoisted(() => new Map<string, Set<() => void>>());
+
+function fireFakeEditorUpdate() {
+    for (const cb of fakeEditorListeners.get('update') ?? []) cb();
+}
+
 const fakeEditor = vi.hoisted(() => {
+    type FakeTr = { doc: unknown; mapping: unknown; setSelection: (selection: unknown) => void };
     type Chain = {
         setTextSelection: (range: { from: number; to: number }) => Chain;
         setMark: (name: string, attrs?: Record<string, unknown>) => Chain;
+        command: (cb: (ctx: { tr: FakeTr }) => boolean) => Chain;
         run: () => boolean;
     };
+    const fakeTr: FakeTr = { doc: {}, mapping: {}, setSelection: vi.fn() };
     const chain: Chain = {
         setTextSelection: vi.fn(() => chain),
         setMark: vi.fn(() => chain),
+        command: vi.fn((cb) => {
+            cb({ tr: fakeTr });
+            return chain;
+        }),
         run: vi.fn(() => true),
     };
     return {
         state: {
-            selection: { from: 3, to: 8, empty: false },
-            doc: { content: { size: 100 }, textBetween: () => 'Hello' },
+            selection: fakeSelection({ from: 3, to: 8, empty: false }),
+            // `eq` always reports a change: this fake never actually mutates the doc, and every
+            // scenario in this file's accept/acceptAll tests is a genuine first-time apply.
+            // `textBetween` is a spy (not a plain arrow function) so a test can override what text
+            // the document reads as, to simulate an edit without replacing the whole fake doc.
+            doc: { content: { size: 100 }, textBetween: vi.fn(() => 'Hello'), eq: () => false },
         },
         schema: { marks: { bold: {}, italic: {}, underline: {}, textStyle: {} } },
         chain: vi.fn(() => chain),
@@ -30,8 +55,13 @@ const fakeEditor = vi.hoisted(() => {
             setDocumentMarks: vi.fn(),
             setActiveDocumentMarks: vi.fn(),
         },
-        on: vi.fn(),
-        off: vi.fn(),
+        on: vi.fn((event: string, cb: () => void) => {
+            if (!fakeEditorListeners.has(event)) fakeEditorListeners.set(event, new Set());
+            fakeEditorListeners.get(event)!.add(cb);
+        }),
+        off: vi.fn((event: string, cb: () => void) => {
+            fakeEditorListeners.get(event)?.delete(cb);
+        }),
     };
 });
 
@@ -96,6 +126,7 @@ vi.mock('./useMarkSuggestions', () => ({
 
 beforeEach(() => {
     mockSuggestions.value = {};
+    fakeEditorListeners.clear();
 });
 
 // jsdom has no layout, so the rail's measurement finds no line boxes. The editor panel is what is
@@ -392,13 +423,13 @@ describe('CommentableDocumentView', () => {
 
     it('writes no mark when the selection is empty', async () => {
         const onCreateMark = vi.fn();
-        fakeEditor.state.selection = { from: 4, to: 4, empty: true };
+        fakeEditor.state.selection = fakeSelection({ from: 4, to: 4, empty: true });
         render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" onCreateMark={onCreateMark} />);
 
         fireEvent.click(await screen.findByRole('button', { name: 'proofMarks.ital.label' }));
 
         expect(onCreateMark).not.toHaveBeenCalled();
-        fakeEditor.state.selection = { from: 3, to: 8, empty: false };
+        fakeEditor.state.selection = fakeSelection({ from: 3, to: 8, empty: false });
     });
 });
 
@@ -442,7 +473,7 @@ describe('Mark editing', () => {
     });
 
     it('moves the mark to the current selection', () => {
-        fakeEditor.state.selection = { from: 9, to: 14, empty: false };
+        fakeEditor.state.selection = fakeSelection({ from: 9, to: 14, empty: false });
         openEditor([makeMark()]);
 
         fireEvent.click(screen.getByRole('button', { name: 'proofMarks.edit.moveHere' }));
@@ -451,7 +482,7 @@ describe('Mark editing', () => {
             anchor: { from: 9, to: 14 },
             snippetHash: expect.any(String),
         });
-        fakeEditor.state.selection = { from: 3, to: 8, empty: false };
+        fakeEditor.state.selection = fakeSelection({ from: 3, to: 8, empty: false });
     });
 
     it('deletes a mark and restores it from the toast action', () => {
@@ -574,7 +605,7 @@ describe('Mark anchors', () => {
     });
 
     it('re-anchors an unanchored mark to the current selection', async () => {
-        fakeEditor.state.selection = { from: 9, to: 14, empty: false };
+        fakeEditor.state.selection = fakeSelection({ from: 9, to: 14, empty: false });
         mockDocumentMarks.push(makeMark({ id: 'stale', anchor: { from: 900, to: 905 } }));
         render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
 
@@ -585,7 +616,7 @@ describe('Mark anchors', () => {
             anchor: { from: 9, to: 14 },
             snippetHash: expect.any(String),
         });
-        fakeEditor.state.selection = { from: 3, to: 8, empty: false };
+        fakeEditor.state.selection = fakeSelection({ from: 3, to: 8, empty: false });
     });
 
     it('deletes an unanchored mark through the store', async () => {
@@ -605,6 +636,30 @@ describe('Mark anchors', () => {
             expect(fakeEditor.commands.setDocumentMarks).toHaveBeenCalledWith([expect.objectContaining({ id: 'live' })])
         );
         expect(screen.queryByRole('group', { name: 'proofMarks.unanchored.label' })).not.toBeInTheDocument();
+    });
+
+    it("reclassifies on the editor's own update event, even though `marks` itself never changes", async () => {
+        // `editor` never changes reference once the view is ready, and a same-height edit never
+        // touches the stored `marks` array either — a plain `useMemo([editor, marks])` would keep
+        // classifying this mark as anchored forever. The fix listens for the editor's own
+        // doc-changed signal instead, so this has to be driven through that signal, not a `marks`
+        // or `attachmentId` prop change, to actually exercise it.
+        mockDocumentMarks.push(makeMark({ id: 'live', snippetHash: hashSnippet('Hello') }));
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
+
+        await waitFor(() =>
+            expect(fakeEditor.commands.setDocumentMarks).toHaveBeenCalledWith([expect.objectContaining({ id: 'live' })])
+        );
+        expect(screen.queryByRole('group', { name: 'proofMarks.unanchored.label' })).not.toBeInTheDocument();
+
+        try {
+            fakeEditor.state.doc.textBetween.mockReturnValue('Bye!!');
+            act(() => fireFakeEditorUpdate());
+
+            expect(await screen.findByRole('group', { name: 'proofMarks.unanchored.label' })).toBeInTheDocument();
+        } finally {
+            fakeEditor.state.doc.textBetween.mockReturnValue('Hello');
+        }
     });
 });
 
