@@ -1033,20 +1033,42 @@ export interface SchoolMember {
 }
 
 /** A rubric published to a school's marketplace. rubricSnapshot is frozen at publish time. */
-export type MarketplaceListingKind = 'rubric' | 'test' | 'deck' | 'questionBankItem';
+export type MarketplaceListingKind = 'rubric' | 'test' | 'deck' | 'questionBankItem' | 'live_prompt';
+
+/** Writing focus a shared live-writing prompt is tagged with (Phase 43.7). */
+export type LiveWritingFocus =
+    'narrative' | 'argumentative' | 'descriptive' | 'expository' | 'reflective' | 'language_practice';
+
+/**
+ * The prompt-only payload of a live-writing session shared to the school marketplace.
+ * Deliberately holds no class, participant, response, vote or result data.
+ */
+export interface MarketplaceLivePrompt {
+    title: string;
+    prompt: string;
+    imagePath?: string;
+    minutesPerRound: number;
+    minWords: number;
+    maxWords?: number;
+    scaffoldPrompts: string[];
+}
 
 export interface MarketplaceListing {
     id: string;
     schoolId: string;
     publishedBy: string;
-    /** 'rubric' (default, back-compat with pre-24.4 listings) | 'test' | 'deck' | 'questionBankItem' — discriminates the shape of `snapshot`. */
+    /** 'rubric' (default, back-compat with pre-24.4 listings) | 'test' | 'deck' | 'questionBankItem' | 'live_prompt' — discriminates the shape of `snapshot`. */
     kind: MarketplaceListingKind;
-    snapshot: Rubric | Test | FlashcardDeck | QuestionBankItem;
+    snapshot: Rubric | Test | FlashcardDeck | QuestionBankItem | MarketplaceLivePrompt;
     name: string;
     subject?: string;
     description?: string;
     attribution?: string;
     cefrLevels?: CefrLevel[];
+    /** First-class tags for live prompts; undefined on older listings of any kind. */
+    language?: string;
+    writingFocus?: LiveWritingFocus[];
+    schoolYear?: SchoolYear;
     upvoteCount: number;
     createdAt: string;
     updatedAt: string;
@@ -1858,6 +1880,11 @@ export interface StudentTest {
         appliedAt: string;
         note?: string;
     };
+    /**
+     * Set when the teacher reverts a class-average adjustment. Removing the two fields above reads as
+     * "never adjusted" to a merge, which would let an older copy restore them; this records the clear.
+     */
+    adjustmentRevertedAt?: string;
     /** Proctoring events captured while the student took the test */
     events?: ProctorEvent[];
     /** ISO timestamp of the last local edit; used for last-write-wins sync conflict resolution */
@@ -1880,6 +1907,19 @@ export interface StudentTest {
     testVersion?: string;
     /** Family members (easier-cloze variants) this attempt was given, saved at delivery so later edits to a family never change what it was scored on. Absent on older attempts, which fall back to the hash. */
     deliveredVariantIds?: string[];
+    /**
+     * Question ids whose score-sheet cell is flagged for a later check ("I am not sure about this
+     * one yet"). It lives on the submission as a list of question ids rather than on a `TestAnswer`
+     * because a manually typed cell may have no answer object to hang it on, and re-typing the
+     * points must not drop the flag. `student_tests` stores the whole record in one jsonb `data`
+     * column, so the list syncs and backs up with the submission and needs no migration.
+     *
+     * An empty array is a deliberate clear (the teacher looked and dismissed it), which is why
+     * clearing writes `[]` rather than removing the field: merges treat a known value as the
+     * teacher's latest word, so a stale copy cannot restore a dismissed flag. `undefined` means the
+     * record predates flagging, or was written by a path that never authored this field.
+     */
+    reviewFlags?: string[];
 }
 
 export type TestStrengthBucket = 'strong' | 'developing' | 'weak';
@@ -2153,6 +2193,8 @@ export interface LiveWritingSession {
     lockAfterStart: boolean;
     /** When false, ending writing skips voting and goes straight to finals. */
     peerVoting: boolean;
+    /** Signed-in portal students may join with the code and skip the name picker. */
+    portalJoin: boolean;
     votesOpen: boolean;
     /** Server-authoritative countdown for the projector and, later, student clients. */
     timerState: LiveWritingTimerState;
