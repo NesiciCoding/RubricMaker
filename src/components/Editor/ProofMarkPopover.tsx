@@ -22,7 +22,27 @@ export interface ProofMarkPopoverProps {
     titleId: string;
     /** Text currently under a mark's anchor, read from the editor; null when it no longer resolves. */
     snippetFor?: (mark: DocumentMark) => string | null;
-    onClose: () => void;
+    /**
+     * `restoreFocus` is false when the dismissal already moved focus somewhere else (outside
+     * click, or Tab carrying focus past the panel) — forcing it back to the chip in that case
+     * would fight the interaction that just happened, trapping a keyboard user who tabbed
+     * forward instead of letting them continue. It defaults to true (Escape, the Close button).
+     */
+    onClose: (options?: { restoreFocus?: boolean }) => void;
+    /**
+     * Resolves the chip that opened this panel, given `triggerId`. It sits outside
+     * `Dialog.Content`, so Radix's own outside-dismiss would otherwise fire on the chip's
+     * `pointerdown` and close the panel a beat before the chip's `click` handler runs its own
+     * open/close toggle — on a chip that's already open, that reopens the panel the toggle just
+     * tried to close. Radix's documented fix is to ignore an outside interaction that targets
+     * the trigger, and let the trigger's own click handler decide.
+     *
+     * A function rather than the element itself: the element lives in a ref map one level up, and
+     * resolving it here (inside an event handler, never during render) keeps this component from
+     * reading that ref as part of its own render output.
+     */
+    getTrigger?: (id: string) => HTMLElement | null;
+    triggerId?: string;
 }
 
 /**
@@ -32,10 +52,14 @@ export interface ProofMarkPopoverProps {
  *
  * Radix owns the ARIA, Escape and outside-click handling, so the panel is one of the shared dialog
  * primitives rather than another hand-rolled overlay. The anchored panel is non-modal — the rail's
- * chips stay reachable, and a click anywhere else on the page dismisses it — while the bottom sheet
- * covers the screen on a narrow viewport, so it is modal and traps focus until it closes. The sheet
- * is portalled to <body> so `position: fixed` cannot be captured by an animated ancestor; the
- * anchored panel stays in the rail, whose coordinate space its placement is measured in.
+ * chips stay reachable, and a click anywhere else on the page dismisses it, same as the menus it
+ * sits beside — while the bottom sheet covers the screen on a narrow viewport, so it is modal and
+ * traps focus until it closes. Either way, focus is not forced back to the chip when the dismissal
+ * already moved it somewhere else (outside click, or Tab/focus carrying it past the panel) — only
+ * Escape and Close do that, since those are the only paths that don't already put focus somewhere
+ * the user chose; see the `onClose` prop doc above. The sheet is portalled to <body> so
+ * `position: fixed` cannot be captured by an animated ancestor; the anchored panel stays in the
+ * rail, whose coordinate space its placement is measured in.
  *
  * Nothing here writes to the document: the panel only reads the anchor's text, so the essay HTML
  * stays free of marks.
@@ -49,11 +73,17 @@ export default function ProofMarkPopover({
     titleId,
     snippetFor,
     onClose,
+    getTrigger,
+    triggerId,
 }: ProofMarkPopoverProps) {
     const { t } = useTranslation();
     const panelRef = useRef<HTMLDivElement>(null);
     const closeRef = useRef<HTMLButtonElement>(null);
     const sheet = variant === 'sheet';
+    // Set by an outside pointerdown or a focus that lands outside the panel (Tab carrying focus
+    // past the Close button) — either way the browser already put focus somewhere on its own, so
+    // the close that follows must not override it.
+    const outsideInteractionRef = useRef(false);
     const [placement, setPlacement] = useState<PanelPlacement>(() =>
         anchor && bounds
             ? placePanel(anchor, { width: ESTIMATED_WIDTH, height: 0 }, bounds)
@@ -75,17 +105,47 @@ export default function ProofMarkPopover({
     }, []);
 
     const panel = (
-        <Dialog.Root open modal={sheet} onOpenChange={(open) => !open && onClose()}>
+        <Dialog.Root
+            open
+            modal={sheet}
+            onOpenChange={(open) => {
+                if (open) return;
+                onClose(outsideInteractionRef.current ? { restoreFocus: false } : undefined);
+            }}
+        >
             <Dialog.Content
                 ref={panelRef}
                 aria-labelledby={titleId}
                 data-testid="proof-mark-panel"
                 data-side={sheet ? 'sheet' : placement.side}
                 onClick={(event) => event.stopPropagation()}
+                onPointerDownOutside={(event) => {
+                    const trigger = triggerId !== undefined ? getTrigger?.(triggerId) : null;
+                    if (trigger && event.target instanceof Node && trigger.contains(event.target)) {
+                        // The chip's own click handles the toggle; don't let Radix's
+                        // outside-dismiss race it (see the `getTrigger` prop doc above).
+                        event.preventDefault();
+                        return;
+                    }
+                    outsideInteractionRef.current = true;
+                }}
+                onFocusOutside={() => {
+                    outsideInteractionRef.current = true;
+                }}
                 style={{
                     ...(sheet
-                        ? { position: 'fixed', left: 8, right: 8, bottom: 8, maxHeight: '60vh', overflowY: 'auto' }
-                        : { position: 'absolute', top: placement.top, left: placement.left, width: placement.width }),
+                        ? { position: 'fixed', left: 8, right: 8, bottom: 8, maxHeight: '60vh' }
+                        : {
+                              position: 'absolute',
+                              top: placement.top,
+                              left: placement.left,
+                              width: placement.width,
+                              // A long note or a line with many marks can grow past the page; cap it to
+                              // the viewport (minus a margin) and let it scroll internally, the way other
+                              // panels in the app (e.g. DropdownMenu, the question/test modals) cap theirs.
+                              maxHeight: 'calc(100vh - 32px)',
+                          }),
+                    overflowY: 'auto',
                     zIndex: sheet ? 60 : 6,
                     pointerEvents: 'auto',
                     background: '#ffffff',
@@ -108,7 +168,7 @@ export default function ProofMarkPopover({
                     <button
                         ref={closeRef}
                         type="button"
-                        onClick={onClose}
+                        onClick={() => onClose()}
                         aria-label={t('proofMarks.panel.close')}
                         title={t('proofMarks.panel.close')}
                         style={{

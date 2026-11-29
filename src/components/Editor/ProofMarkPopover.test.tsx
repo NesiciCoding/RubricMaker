@@ -97,12 +97,13 @@ describe('ProofMarkPopover', () => {
         expect(screen.getByRole('button', { name: 'proofMarks.panel.close' })).toHaveFocus();
     });
 
-    it('closes on Escape', () => {
+    it('closes on Escape and asks to restore focus to the chip', () => {
         const onClose = vi.fn();
         renderPanel({ onClose });
 
         fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
         expect(onClose).toHaveBeenCalledTimes(1);
+        expect(onClose).toHaveBeenCalledWith(undefined);
     });
 
     it('closes from the close button', () => {
@@ -136,6 +137,29 @@ describe('ProofMarkPopover', () => {
         fireEvent.pointerDown(elsewhere);
         fireEvent.click(elsewhere);
         expect(onClose).toHaveBeenCalledTimes(1);
+        expect(onClose).toHaveBeenCalledWith({ restoreFocus: false });
+    });
+
+    it('does not ask to restore focus when Tab carries it past the panel', () => {
+        const onClose = vi.fn();
+        render(
+            <div>
+                <ProofMarkPopover
+                    row={ROW}
+                    anchor={ANCHOR}
+                    bounds={BOUNDS}
+                    dir="ltr"
+                    titleId="panel-title"
+                    onClose={onClose}
+                />
+                <button type="button">after</button>
+            </div>
+        );
+
+        // A keyboard user tabbing forward out of the panel should keep moving forward, not be
+        // yanked back to the chip — only an explicit Escape/Close asks for focus back.
+        screen.getByRole('button', { name: 'after' }).focus();
+        expect(onClose).toHaveBeenCalledWith({ restoreFocus: false });
     });
 });
 

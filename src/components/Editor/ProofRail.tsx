@@ -89,12 +89,18 @@ export default function ProofRail({ rows, box, dir = 'ltr', activeLine, onSelect
         if (activeLine !== row.line) onSelectLine(row.line);
     };
 
-    // Escape and Close both land here: focus goes back to the chip that opened the panel.
-    const closePanel = () => {
+    // Escape and Close both land here and return focus to the chip that opened the panel; a
+    // dismissal that already moved focus itself (an outside click, or Tab carrying focus past
+    // the panel) passes `restoreFocus: false` so this doesn't drag focus backwards over it.
+    const closePanel = (options?: { restoreFocus?: boolean }) => {
         const trigger = openId ? buttonRefs.current.get(openId) : null;
         setOpenId(null);
-        trigger?.focus();
+        if (options?.restoreFocus !== false) trigger?.focus();
     };
+
+    // Looked up lazily (inside an event handler, never during render) so a child never reads
+    // `buttonRefs.current` as part of this component's own render output.
+    const getTrigger = (id: string): HTMLButtonElement | null => buttonRefs.current.get(id) ?? null;
 
     const focusRow = (index: number) => {
         const next = Math.min(Math.max(index, 0), Math.max(0, rows.length - 1));
@@ -129,7 +135,16 @@ export default function ProofRail({ rows, box, dir = 'ltr', activeLine, onSelect
             }}
         >
             <span role="status" aria-live="polite" style={VISUALLY_HIDDEN}>
-                {rows.length > 0 ? t('proofMarks.rail.summary', { count: totalMarks, lines: rows.length }) : ''}
+                {/* Marks and lines pluralize independently — "2 marks across 1 line" needs its own
+                    plural resolution per count, not one `count` driving both halves of the sentence
+                    (which reads "1 lines" whenever the counts differ). Each half is translated with
+                    its own `count` first, then spliced into the sentence. */}
+                {rows.length > 0
+                    ? t('proofMarks.rail.summary', {
+                          marks: t('proofMarks.rail.summaryMarks', { count: totalMarks }),
+                          lines: t('proofMarks.rail.summaryLines', { count: rows.length }),
+                      })
+                    : ''}
             </span>
 
             {rows
@@ -270,6 +285,10 @@ export default function ProofRail({ rows, box, dir = 'ltr', activeLine, onSelect
                     titleId={`proof-rail-title-${openRow.id}`}
                     snippetFor={snippetFor}
                     onClose={closePanel}
+                    // Resolved lazily, inside the panel's own event handlers, rather than read
+                    // from the ref here during render.
+                    getTrigger={getTrigger}
+                    triggerId={openRow.id}
                 />
             )}
         </div>
