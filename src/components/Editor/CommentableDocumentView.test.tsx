@@ -5,20 +5,49 @@ import CommentableDocumentView from './CommentableDocumentView';
 import type { DocumentComment, DocumentMark } from '../../types';
 import { hashSnippet } from '../../utils/proofRail';
 
-const fakeEditor = vi.hoisted(() => ({
-    state: {
-        selection: { from: 3, to: 8, empty: false },
-        doc: { content: { size: 100 }, textBetween: () => 'Hello' },
-    },
-    commands: {
-        setDocumentComments: vi.fn(),
-        setActiveDocumentComment: vi.fn(),
-        setDocumentMarks: vi.fn(),
-        setActiveDocumentMarks: vi.fn(),
-    },
-    on: vi.fn(),
-    off: vi.fn(),
-}));
+/** A selection stub whose `.map()` just hands itself back — this fake never moves positions. */
+function fakeSelection(sel: { from: number; to: number; empty: boolean }) {
+    return { ...sel, map: () => fakeSelection(sel) };
+}
+
+const fakeEditor = vi.hoisted(() => {
+    type FakeTr = { doc: unknown; mapping: unknown; setSelection: (selection: unknown) => void };
+    type Chain = {
+        setTextSelection: (range: { from: number; to: number }) => Chain;
+        setMark: (name: string, attrs?: Record<string, unknown>) => Chain;
+        command: (cb: (ctx: { tr: FakeTr }) => boolean) => Chain;
+        run: () => boolean;
+    };
+    const fakeTr: FakeTr = { doc: {}, mapping: {}, setSelection: vi.fn() };
+    const chain: Chain = {
+        setTextSelection: vi.fn(() => chain),
+        setMark: vi.fn(() => chain),
+        command: vi.fn((cb) => {
+            cb({ tr: fakeTr });
+            return chain;
+        }),
+        run: vi.fn(() => true),
+    };
+    return {
+        state: {
+            selection: fakeSelection({ from: 3, to: 8, empty: false }),
+            // `eq` always reports a change: this fake never actually mutates the doc, and every
+            // scenario in this file's accept/acceptAll tests is a genuine first-time apply.
+            doc: { content: { size: 100 }, textBetween: () => 'Hello', eq: () => false },
+        },
+        schema: { marks: { bold: {}, italic: {}, underline: {}, textStyle: {} } },
+        chain: vi.fn(() => chain),
+        getHTML: vi.fn(() => '<p>Hello</p>'),
+        commands: {
+            setDocumentComments: vi.fn(),
+            setActiveDocumentComment: vi.fn(),
+            setDocumentMarks: vi.fn(),
+            setActiveDocumentMarks: vi.fn(),
+        },
+        on: vi.fn(),
+        off: vi.fn(),
+    };
+});
 
 const mockCommentHighlightConfig = vi.hoisted(() => ({
     config: null as { onCommentClick?: (id: string) => void } | null,
@@ -30,6 +59,7 @@ const mockDeleteDocumentComment = vi.fn();
 const mockUpdateDocumentMark = vi.fn();
 const mockDeleteDocumentMark = vi.fn();
 const mockRestoreDocumentMark = vi.fn();
+const mockSetDocumentMarkStatus = vi.fn();
 const mockShowToast = vi.hoisted(() =>
     vi.fn((_message?: string, _type?: string, _options?: { action?: { onClick: () => void } }) => 1)
 );
@@ -47,6 +77,7 @@ const makeAppValue = () => ({
     updateDocumentMark: mockUpdateDocumentMark,
     deleteDocumentMark: mockDeleteDocumentMark,
     restoreDocumentMark: mockRestoreDocumentMark,
+    setDocumentMarkStatus: mockSetDocumentMarkStatus,
     getCurrentDatabaseUserId: mockGetCurrentDatabaseUserId,
 });
 
@@ -389,13 +420,13 @@ describe('CommentableDocumentView', () => {
 
     it('writes no mark when the selection is empty', async () => {
         const onCreateMark = vi.fn();
-        fakeEditor.state.selection = { from: 4, to: 4, empty: true };
+        fakeEditor.state.selection = fakeSelection({ from: 4, to: 4, empty: true });
         render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" onCreateMark={onCreateMark} />);
 
         fireEvent.click(await screen.findByRole('button', { name: 'proofMarks.ital.label' }));
 
         expect(onCreateMark).not.toHaveBeenCalled();
-        fakeEditor.state.selection = { from: 3, to: 8, empty: false };
+        fakeEditor.state.selection = fakeSelection({ from: 3, to: 8, empty: false });
     });
 });
 
@@ -406,10 +437,11 @@ describe('Mark editing', () => {
         mockRailRows.rows = [];
     });
 
-    const openEditor = (marks: DocumentMark[]) => {
+    const openEditor = (marks: DocumentMark[], props: { onApplyContent?: (html: string) => void } = {}) => {
         mockDocumentMarks.push(...marks);
         mockRailRows.rows = [railRowFor(marks)];
-        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" {...props} />);
+        // The print list and the page-mode sheet carry the same chip label, so scope the click to the rail.
         fireEvent.click(
             within(screen.getByTestId('proof-rail')).getByRole('button', { name: 'proofMarks.rail.chipLabel' })
         );
@@ -441,7 +473,7 @@ describe('Mark editing', () => {
     });
 
     it('moves the mark to the current selection', () => {
-        fakeEditor.state.selection = { from: 9, to: 14, empty: false };
+        fakeEditor.state.selection = fakeSelection({ from: 9, to: 14, empty: false });
         openEditor([makeMark()]);
 
         fireEvent.click(screen.getByRole('button', { name: 'proofMarks.edit.moveHere' }));
@@ -450,7 +482,7 @@ describe('Mark editing', () => {
             anchor: { from: 9, to: 14 },
             snippetHash: expect.any(String),
         });
-        fakeEditor.state.selection = { from: 3, to: 8, empty: false };
+        fakeEditor.state.selection = fakeSelection({ from: 3, to: 8, empty: false });
     });
 
     it('deletes a mark and restores it from the toast action', () => {
@@ -462,6 +494,51 @@ describe('Mark editing', () => {
 
         act(() => mockShowToast.mock.calls[0]![2]!.action!.onClick());
         expect(mockRestoreDocumentMark).toHaveBeenCalledWith(stored);
+    });
+
+    it('offers no accept when the surface has nowhere to save the corrected document', () => {
+        openEditor([makeMark({ symbolId: 'ital' })]);
+
+        expect(screen.queryByRole('button', { name: /proofMarks\.apply\.accept:/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'proofMarks.apply.acceptAll' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /proofMarks\.apply\.reject:/ })).toBeInTheDocument();
+    });
+
+    it('applies an accepted mark and hands the corrected HTML to the document owner', () => {
+        const onApplyContent = vi.fn();
+        openEditor([makeMark({ symbolId: 'ital' })], { onApplyContent });
+
+        fireEvent.click(screen.getByRole('button', { name: /proofMarks\.apply\.accept:/ }));
+
+        expect(mockSetDocumentMarkStatus).toHaveBeenCalledWith('m1', 'accepted');
+        expect(onApplyContent).toHaveBeenCalledWith('<p>Hello</p>');
+    });
+
+    it('saves once after accepting every formatting mark on the page', () => {
+        const onApplyContent = vi.fn();
+        openEditor([makeMark({ symbolId: 'ital' })], { onApplyContent });
+
+        fireEvent.click(screen.getByRole('button', { name: 'proofMarks.apply.acceptAll' }));
+
+        expect(mockSetDocumentMarkStatus).toHaveBeenCalledWith('m1', 'accepted');
+        expect(onApplyContent).toHaveBeenCalledTimes(1);
+        expect(onApplyContent).toHaveBeenCalledWith('<p>Hello</p>');
+    });
+
+    it('records a rejection through the store without touching the document', () => {
+        openEditor([makeMark({ symbolId: 'ital' })]);
+
+        fireEvent.click(screen.getByRole('button', { name: /proofMarks\.apply\.reject:/ }));
+
+        expect(mockSetDocumentMarkStatus).toHaveBeenCalledWith('m1', 'rejected');
+        expect(mockUpdateDocumentMark).not.toHaveBeenCalled();
+    });
+
+    it('offers no decision and disables the batch action for a mark that changes no formatting', () => {
+        openEditor([makeMark({ symbolId: 'sp' })], { onApplyContent: vi.fn() });
+
+        expect(screen.queryByRole('button', { name: /proofMarks\.apply\.accept:/ })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'proofMarks.apply.acceptAll' })).toBeDisabled();
     });
 
     it('closes the editor from its close button', () => {
@@ -507,7 +584,7 @@ describe('Mark anchors', () => {
     });
 
     it('re-anchors an unanchored mark to the current selection', async () => {
-        fakeEditor.state.selection = { from: 9, to: 14, empty: false };
+        fakeEditor.state.selection = fakeSelection({ from: 9, to: 14, empty: false });
         mockDocumentMarks.push(makeMark({ id: 'stale', anchor: { from: 900, to: 905 } }));
         render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
 
@@ -518,7 +595,7 @@ describe('Mark anchors', () => {
             anchor: { from: 9, to: 14 },
             snippetHash: expect.any(String),
         });
-        fakeEditor.state.selection = { from: 3, to: 8, empty: false };
+        fakeEditor.state.selection = fakeSelection({ from: 3, to: 8, empty: false });
     });
 
     it('deletes an unanchored mark through the store', async () => {

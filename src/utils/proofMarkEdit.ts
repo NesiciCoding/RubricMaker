@@ -15,14 +15,25 @@ export interface MarkEditInput {
     text?: string;
 }
 
-export type MarkEditPatch = Pick<DocumentMark, 'symbolId' | 'note' | 'payload'>;
+export type MarkEditPatch = Pick<DocumentMark, 'symbolId' | 'note' | 'payload' | 'status'>;
 
 export type MarkEditResult =
     { ok: true; patch: Partial<MarkEditPatch> } | { ok: false; reason: 'unknown-symbol' | 'unchanged' };
 
 export type MarkMoveResult =
-    | { ok: true; patch: Pick<DocumentMark, 'anchor' | 'snippetHash'> }
+    | { ok: true; patch: Pick<DocumentMark, 'anchor' | 'snippetHash'> & Partial<Pick<DocumentMark, 'status'>> }
     | { ok: false; reason: 'empty-selection' | 'unchanged' };
+
+/**
+ * Editing the symbol or moving the anchor invalidates whatever was already decided — an accepted
+ * mark whose range was never actually re-applied, or a reject that no longer describes the current
+ * target — so either change drops the mark back to `noted`, the pre-decision status every mark
+ * starts at. Without this an "accepted" mark can keep showing that status (and a disabled Accept
+ * button) for a change that was never applied.
+ */
+function statusAfterRedraft(status: DocumentMark['status']): DocumentMark['status'] | undefined {
+    return status === 'noted' ? undefined : 'noted';
+}
 
 function withText(payload: MarkPayload | undefined, text: string): MarkPayload | undefined {
     const next: MarkPayload = { ...payload };
@@ -42,6 +53,8 @@ export function editMark(mark: DocumentMark, input: MarkEditInput): MarkEditResu
     if (input.symbolId !== undefined && input.symbolId !== mark.symbolId) {
         if (!isProofMarkId(input.symbolId)) return { ok: false, reason: 'unknown-symbol' };
         patch.symbolId = input.symbolId;
+        const status = statusAfterRedraft(mark.status);
+        if (status) patch.status = status;
     }
 
     if (input.note !== undefined) {
@@ -74,7 +87,8 @@ export function moveMark(mark: DocumentMark, selection: TextRange | null | undef
     if (from === mark.anchor.from && to === mark.anchor.to && snippetHash === mark.snippetHash) {
         return { ok: false, reason: 'unchanged' };
     }
-    return { ok: true, patch: { anchor: { from, to }, snippetHash } };
+    const status = statusAfterRedraft(mark.status);
+    return { ok: true, patch: { anchor: { from, to }, snippetHash, ...(status ? { status } : {}) } };
 }
 
 /**
@@ -88,5 +102,6 @@ export function markSnapshotPatch(mark: DocumentMark): Partial<Omit<DocumentMark
         snippetHash: mark.snippetHash,
         note: mark.note || undefined,
         payload: mark.payload ? { ...mark.payload } : undefined,
+        status: mark.status,
     };
 }
