@@ -138,7 +138,7 @@ services:
 
   # ── Supabase Storage — file uploads ──────────────────────────────────────────
   storage:
-    image: public.ecr.aws/supabase/storage-api:v1.99.5
+    image: public.ecr.aws/supabase/storage-api:v1.101.1
     restart: unless-stopped
     depends_on:
       db:
