@@ -8,6 +8,7 @@ import {
     hasOverlap,
     COMPACT_RAIL_MAX_WIDTH,
     hashSnippet,
+    markAnchorState,
     PANEL_SHEET_MAX_WIDTH,
     placePanel,
     planRail,
@@ -159,6 +160,27 @@ describe('firstLineBox', () => {
         const box = firstLineBox(editor.view, { from: 1, to: 3 }, origin);
         expect(box?.lines).toBe(2);
         editor.destroy();
+    });
+});
+
+describe('markAnchorState', () => {
+    const doc = docFrom('<p>Hello world</p>');
+
+    it('reports an anchor that still matches as anchored', () => {
+        expect(markAnchorState(doc, { anchor: { from: 1, to: 6 } })).toBe('anchored');
+        expect(
+            markAnchorState(doc, { anchor: { from: 1, to: 6 }, snippetHash: hashSnippet(doc.textBetween(1, 6)) })
+        ).toBe('anchored');
+    });
+
+    it('separates an anchor that left the document from one whose words changed', () => {
+        expect(markAnchorState(doc, { anchor: { from: -1, to: 5 } })).toBe('out-of-bounds');
+        expect(markAnchorState(doc, { anchor: { from: 2, to: 900 } })).toBe('out-of-bounds');
+        expect(markAnchorState(doc, { anchor: { from: 4, to: 4 } })).toBe('out-of-bounds');
+        expect(markAnchorState(doc, { anchor: { from: 8, to: 3 } })).toBe('out-of-bounds');
+        expect(markAnchorState(doc, { anchor: { from: 1, to: 6 }, snippetHash: hashSnippet('Goodbye') })).toBe(
+            'text-changed'
+        );
     });
 });
 

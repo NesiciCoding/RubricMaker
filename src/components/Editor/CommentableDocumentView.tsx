@@ -10,10 +10,17 @@ import ProofRail from './ProofRail';
 import ProofMarkList from './ProofMarkList';
 import { useProofRail } from './useProofRail';
 import ProofMarkPalette from './ProofMarkPalette';
+
+import ProofMarkEditor from './ProofMarkEditor';
+import UnanchoredMarks from './UnanchoredMarks';
 import { resolveMarkRange, shouldUseCompactRail } from '../../utils/proofRail';
+import { useEditorSelection } from './useEditorSelection';
+import { useMarkMutations } from './useMarkMutations';
+
 import type { DocumentMark } from '../../types';
 import type { ProofMarkId } from '../../data/proofMarks';
 import { draftProofMark } from '../../utils/proofMarkDraft';
+import { markAnchorState } from '../../utils/proofRail';
 import { useAssessment, usePlatform } from '../../context/AppContext';
 import { withProofCode, type ProofCode } from '../../utils/proofCode';
 
@@ -35,6 +42,7 @@ interface CommentableDocumentViewProps {
 
 const noop = () => {};
 const NO_IDS: string[] = [];
+const NO_MARKS: DocumentMark[] = [];
 
 /**
  * Read-only, paginated document view (essay HTML or Mammoth-converted DOCX HTML) with
@@ -81,10 +89,24 @@ export default function CommentableDocumentView({
         [propMarks, documentMarks, attachmentId]
     );
 
+    // Only the marks whose stored anchor still matches this document are drawn; the rest are
+    // listed instead, because a chip on the wrong words is worse than a mark that says so.
+    const { anchoredMarks, unanchoredMarks } = useMemo(() => {
+        const doc = editor?.state.doc;
+        if (!doc) return { anchoredMarks: marks, unanchoredMarks: NO_MARKS };
+        const anchored: DocumentMark[] = [];
+        const unanchored: DocumentMark[] = [];
+        for (const mark of marks) {
+            if (markAnchorState(doc, mark) === 'anchored') anchored.push(mark);
+            else unanchored.push(mark);
+        }
+        return { anchoredMarks: anchored, unanchoredMarks: unanchored };
+    }, [editor, marks]);
+
     const onCommentClick = useCallback((id: string) => setActiveCommentId(id), []);
     const extraExtensions = useMemo(() => [CommentHighlight.configure({ onCommentClick }), MarkCues], [onCommentClick]);
 
-    const { rows, box, dir } = useProofRail({ editor, pageElement: shell, marks });
+    const { rows, box, dir } = useProofRail({ editor, pageElement: shell, marks: anchoredMarks });
 
     // The panel shows the words a mark is on. Read them from the document rather than storing
     // them on the mark: the essay stays the single source of truth and no snippet is duplicated.
@@ -97,6 +119,12 @@ export default function CommentableDocumentView({
         [editor]
     );
     const activeMarkIds = useMemo(() => rows.find((row) => row.line === activeLine)?.ids ?? NO_IDS, [rows, activeLine]);
+    const activeMarks = useMemo(
+        () => rows.find((row) => row.line === activeLine)?.marks ?? NO_MARKS,
+        [rows, activeLine]
+    );
+    const markMutations = useMarkMutations();
+    const moveTarget = useEditorSelection(editor);
 
     // The rail needs the page's margin. When the page is too narrow, or the teacher switched to the
     // compact view, the same rows are listed below the text instead of pushed off to the side.
@@ -115,8 +143,8 @@ export default function CommentableDocumentView({
     }, [editor, activeCommentId]);
 
     useEffect(() => {
-        if (editor) editor.commands.setDocumentMarks([...marks]);
-    }, [editor, marks]);
+        if (editor) editor.commands.setDocumentMarks([...anchoredMarks]);
+    }, [editor, anchoredMarks]);
 
     useEffect(() => {
         if (editor) editor.commands.setActiveDocumentMarks(activeMarkIds);
@@ -146,6 +174,19 @@ export default function CommentableDocumentView({
             });
         },
         [editor, attachmentId, currentUserId, addDocumentComment, t]
+    );
+
+    const handleMoveMark = useCallback(
+        (mark: DocumentMark) => {
+            /* v8 ignore next -- the editor exists whenever the rail has marks */
+            if (!editor || !moveTarget) return;
+            markMutations.move(
+                mark,
+                moveTarget,
+                editor.state.doc.textBetween(moveTarget.from, moveTarget.to, ' ', ' ')
+            );
+        },
+        [editor, markMutations, moveTarget]
     );
 
     const handlePlaceMark = useCallback(
@@ -206,8 +247,8 @@ export default function CommentableDocumentView({
                 editable={false}
                 // The rail lives in the page's 96 px right padding, so marked documents open on the
                 // A4 sheet. Comment-only documents keep the compact flow they have always had.
-                defaultPageMode={marks.length > 0}
-                allowPageMode={marks.length > 0}
+                defaultPageMode={anchoredMarks.length > 0}
+                allowPageMode={anchoredMarks.length > 0}
                 extraExtensions={extraExtensions}
                 onPageModeChange={setPageMode}
                 onEditorReady={setEditor}
@@ -241,6 +282,32 @@ export default function CommentableDocumentView({
                     onSelectLine={setActiveLine}
                     snippetFor={snippetFor}
                 />
+            )}
+            {unanchoredMarks.length > 0 && (
+                <div style={{ marginTop: 8 }}>
+                    <UnanchoredMarks
+                        marks={unanchoredMarks}
+                        selection={moveTarget}
+                        onReanchor={handleMoveMark}
+                        onDelete={markMutations.remove}
+                        dir={dir}
+                    />
+                </div>
+            )}
+            {activeMarks.length > 0 && (
+                <div style={{ marginTop: 8 }}>
+                    <ProofMarkEditor
+                        marks={activeMarks}
+                        selection={moveTarget}
+                        canUndo={markMutations.canUndo}
+                        onEdit={markMutations.update}
+                        onMove={handleMoveMark}
+                        onDelete={markMutations.remove}
+                        onUndo={markMutations.undo}
+                        onDismiss={() => setActiveLine(null)}
+                        dir={dir}
+                    />
+                </div>
             )}
             <div style={{ marginTop: 10 }}>
                 <CommentSidebar
