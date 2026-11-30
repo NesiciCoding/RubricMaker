@@ -3393,6 +3393,23 @@
             "type-style": "Style de caractère",
             "align": "Alignement",
             "advisory": "À vérifier"
+        },
+        "picker_label": "Ajouter une marque",
+        "mark_chip_label": "Marque {{label}} ({{code}}) — voir le commentaire",
+        "codes": {
+            "sp": "Orthographe",
+            "del": "Supprimer",
+            "ins": "Insérer",
+            "tr": "Intervertir",
+            "lc": "Minuscules",
+            "caps": "Majuscules",
+            "ital": "Italique",
+            "bf": "Gras",
+            "ul": "Souligné",
+            "¶": "Nouveau paragraphe",
+            ",": "Insérer une virgule",
+            ".": "Insérer un point",
+            "'": "Insérer une apostrophe"
         }
     },
     "pwa": {
@@ -4062,25 +4079,6 @@
         "too_large_local_hint": "Sans connexion à une base de données, les fichiers sont stockés dans ce navigateur, qui a peu d'espace. Connectez-vous à une base de données pour joindre des fichiers plus volumineux.",
         "delete_title": "Supprimer la pièce jointe",
         "delete_message": "Cette pièce jointe sera définitivement supprimée."
-    },
-    "proofMarks": {
-        "picker_label": "Ajouter une marque",
-        "mark_chip_label": "Marque {{label}} ({{code}}) — voir le commentaire",
-        "codes": {
-            "sp": "Orthographe",
-            "del": "Supprimer",
-            "ins": "Insérer",
-            "tr": "Intervertir",
-            "lc": "Minuscules",
-            "caps": "Majuscules",
-            "ital": "Italique",
-            "bf": "Gras",
-            "ul": "Souligné",
-            "¶": "Nouveau paragraphe",
-            ",": "Insérer une virgule",
-            ".": "Insérer un point",
-            "'": "Insérer une apostrophe"
-        }
     },
     "exportPage": {
         "rubric_section_title": "Notes par grille",
