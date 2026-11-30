@@ -15,13 +15,16 @@ export interface MarkEditInput {
     text?: string;
 }
 
-export type MarkEditPatch = Pick<DocumentMark, 'symbolId' | 'note' | 'payload' | 'status'>;
+export type MarkEditPatch = Pick<DocumentMark, 'symbolId' | 'note' | 'payload' | 'status' | 'appliedEdit'>;
 
 export type MarkEditResult =
     { ok: true; patch: Partial<MarkEditPatch> } | { ok: false; reason: 'unknown-symbol' | 'unchanged' };
 
 export type MarkMoveResult =
-    | { ok: true; patch: Pick<DocumentMark, 'anchor' | 'snippetHash'> & Partial<Pick<DocumentMark, 'status'>> }
+    | {
+          ok: true;
+          patch: Pick<DocumentMark, 'anchor' | 'snippetHash'> & Partial<Pick<DocumentMark, 'status' | 'appliedEdit'>>;
+      }
     | { ok: false; reason: 'empty-selection' | 'unchanged' };
 
 /**
@@ -55,6 +58,10 @@ export function editMark(mark: DocumentMark, input: MarkEditInput): MarkEditResu
         patch.symbolId = input.symbolId;
         const status = statusAfterRedraft(mark.status);
         if (status) patch.status = status;
+        // A different symbol derives a different operation, so whatever text edit the old symbol
+        // already wrote is no longer what this mark describes — the next accept must be free to
+        // derive and apply the new symbol's own edit.
+        if (mark.appliedEdit) patch.appliedEdit = false;
     }
 
     if (input.note !== undefined) {
@@ -88,7 +95,18 @@ export function moveMark(mark: DocumentMark, selection: TextRange | null | undef
         return { ok: false, reason: 'unchanged' };
     }
     const status = statusAfterRedraft(mark.status);
-    return { ok: true, patch: { anchor: { from, to }, snippetHash, ...(status ? { status } : {}) } };
+    return {
+        ok: true,
+        patch: {
+            anchor: { from, to },
+            snippetHash,
+            ...(status ? { status } : {}),
+            // Re-anchoring points the mark at different text, so whatever edit was applied against
+            // the old anchor is no longer this mark's edit — the next accept must be free to derive
+            // and apply fresh against the new target.
+            ...(mark.appliedEdit ? { appliedEdit: false } : {}),
+        },
+    };
 }
 
 /**
@@ -103,5 +121,6 @@ export function markSnapshotPatch(mark: DocumentMark): Partial<Omit<DocumentMark
         note: mark.note || undefined,
         payload: mark.payload ? { ...mark.payload } : undefined,
         status: mark.status,
+        appliedEdit: mark.appliedEdit,
     };
 }

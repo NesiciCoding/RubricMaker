@@ -454,6 +454,15 @@ export interface DocumentMark {
     note?: string;
     /** Hash of the anchored text at creation, so a mark survives edits that shift its positions. */
     snippetHash?: string;
+    /**
+     * Set once a text-operation mark's edit (delete/replace/insert/transpose/split/align) has
+     * actually been written to the document. `reject` only flips `status` back — it never reverts
+     * the edit — so without this trace a later `accept` on the same mark could re-derive and
+     * re-apply the operation a second time against whatever text now happens to sit at the
+     * anchor (e.g. a duplicate word), silently corrupting the document. Cleared by `editMark`/
+     * `moveMark` whenever the symbol or anchor actually changes, since a redraft is a fresh edit.
+     */
+    appliedEdit?: boolean;
     createdAt: string;
     updatedAt?: string;
 }

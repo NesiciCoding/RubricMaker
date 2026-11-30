@@ -16,7 +16,7 @@ import UnanchoredMarks from './UnanchoredMarks';
 import { resolveMarkRange, shouldUseCompactRail } from '../../utils/proofRail';
 import { useEditorSelection } from './useEditorSelection';
 import { useMarkMutations } from './useMarkMutations';
-
+import { useMarkSuggestions } from './useMarkSuggestions';
 import type { DocumentMark } from '../../types';
 import type { ProofMarkId } from '../../data/proofMarks';
 import { draftProofMark } from '../../utils/proofMarkDraft';
@@ -100,9 +100,15 @@ export default function CommentableDocumentView({
 
     // Only the marks whose stored anchor still matches this document are drawn; the rest are
     // listed instead, because a chip on the wrong words is worse than a mark that says so.
-    const { anchoredMarks, unanchoredMarks } = useMemo(() => {
+    //
+    // `editor` never changes reference once the view is ready, so a same-height edit (one that
+    // leaves `marks` untouched too — nothing here reruns on it) would otherwise leave a mark
+    // classified by text that has since moved, pointing a chip at the wrong words until something
+    // unrelated forced a re-render. `classify` is recomputed on the editor's own `update` event —
+    // the same doc-changed signal PM-04's rail remeasure listens for — to close that gap.
+    const classify = useCallback((): { anchoredMarks: DocumentMark[]; unanchoredMarks: DocumentMark[] } => {
         const doc = editor?.state.doc;
-        if (!doc) return { anchoredMarks: marks, unanchoredMarks: NO_MARKS };
+        if (!doc) return { anchoredMarks: [...marks], unanchoredMarks: NO_MARKS };
         const anchored: DocumentMark[] = [];
         const unanchored: DocumentMark[] = [];
         for (const mark of marks) {
@@ -111,6 +117,21 @@ export default function CommentableDocumentView({
         }
         return { anchoredMarks: anchored, unanchoredMarks: unanchored };
     }, [editor, marks]);
+
+    const [{ anchoredMarks, unanchoredMarks }, setClassified] = useState(classify);
+
+    useEffect(() => {
+        setClassified(classify());
+    }, [classify]);
+
+    useEffect(() => {
+        if (!editor) return;
+        const onUpdate = () => setClassified(classify());
+        editor.on('update', onUpdate);
+        return () => {
+            editor.off('update', onUpdate);
+        };
+    }, [editor, classify]);
 
     const onCommentClick = useCallback((id: string) => setActiveCommentId(id), []);
     const extraExtensions = useMemo(() => [CommentHighlight.configure({ onCommentClick }), MarkCues], [onCommentClick]);
@@ -133,6 +154,7 @@ export default function CommentableDocumentView({
         [rows, activeLine]
     );
     const markMutations = useMarkMutations();
+    const suggestions = useMarkSuggestions(editor, activeMarks);
     const moveTarget = useEditorSelection(editor);
     const formattingMarks = useMemo(() => anchoredMarks.filter(isFormattingMark), [anchoredMarks]);
 
@@ -327,8 +349,10 @@ export default function CommentableDocumentView({
                         onMove={handleMoveMark}
                         onDelete={markMutations.remove}
                         onAccept={onApplyContent ? handleAcceptMark : undefined}
+                        onPropose={markMutations.propose}
                         onReject={markMutations.reject}
                         onAcceptAllFormatting={onApplyContent ? handleAcceptAllFormatting : undefined}
+                        suggestions={suggestions}
                         formattingMarkCount={formattingMarks.length}
                         onUndo={markMutations.undo}
                         onDismiss={() => setActiveLine(null)}

@@ -17,6 +17,9 @@ const mocks = vi.hoisted(() => ({
     showToast: vi.fn(
         (_message?: string, _type?: string, _options?: { action?: { label: string; onClick: () => void } }) => 1
     ),
+    // Mutable: a test pushes other marks it wants `accept`'s remap to see, the same way the real
+    // store's `documentMarks` holds every mark on the page, not just the one being accepted.
+    documentMarks: [] as DocumentMark[],
 }));
 
 vi.mock('../../context/AppContext', () => ({
@@ -25,6 +28,7 @@ vi.mock('../../context/AppContext', () => ({
         deleteDocumentMark: mocks.deleteDocumentMark,
         restoreDocumentMark: mocks.restoreDocumentMark,
         setDocumentMarkStatus: mocks.setDocumentMarkStatus,
+        documentMarks: mocks.documentMarks,
     }),
 }));
 
@@ -69,7 +73,10 @@ afterEach(() => {
 });
 
 describe('useMarkMutations', () => {
-    beforeEach(() => vi.clearAllMocks());
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mocks.documentMarks.length = 0;
+    });
 
     it('writes an edit and undoes it from the stored snapshot', () => {
         const original = mark();
@@ -243,6 +250,137 @@ describe('useMarkMutations', () => {
         expect(result.current.accept(null, mark({ symbolId: 'ital' }))).toBe(false);
         expect(mocks.setDocumentMarkStatus).not.toHaveBeenCalled();
         expect(mocks.showToast).not.toHaveBeenCalled();
+    });
+
+    it('applies a text-operation mark and records the acceptance', () => {
+        const editor = makeEditor('<p>Hello recieve again</p>');
+        const spelling = mark({
+            symbolId: 'sp',
+            anchor: { from: 7, to: 14 },
+            snippetHash: hashSnippet('recieve'),
+            payload: { text: 'receive' },
+        });
+        const { result } = renderHook(() => useMarkMutations());
+
+        let applied!: boolean;
+        act(() => {
+            applied = result.current.accept(editor, spelling);
+        });
+
+        expect(applied).toBe(true);
+        expect(editor.state.doc.textContent).toBe('Hello receive again');
+        expect(mocks.setDocumentMarkStatus).toHaveBeenCalledWith('m1', 'accepted');
+        expect(mocks.updateDocumentMark).toHaveBeenCalledWith('m1', { appliedEdit: true });
+        expect(mocks.showToast).toHaveBeenCalledWith('proofMarks.apply.accepted', 'success');
+    });
+
+    it("remaps every other mark on the document through the accepted edit's own transaction", () => {
+        const editor = makeEditor('<p>Hello world again</p>');
+        // "Hello " (including its trailing space) is what gets deleted — see the existing
+        // markTextOperations test for the same anchor/plan.
+        const deleted = mark({
+            id: 'deleted',
+            symbolId: 'del',
+            anchor: { from: 1, to: 6 },
+            snippetHash: hashSnippet('Hello'),
+        });
+        const downstream = mark({ id: 'downstream', anchor: { from: 7, to: 12 }, snippetHash: hashSnippet('world') });
+        mocks.documentMarks.push(deleted, downstream);
+        const { result } = renderHook(() => useMarkMutations());
+
+        act(() => {
+            result.current.accept(editor, deleted);
+        });
+
+        expect(editor.state.doc.textContent).toBe('world again');
+        // "world" sat right after the deleted "Hello ", so it shifts back by exactly what was
+        // removed — the mapping this mark's own anchor never saw because it is not the one being
+        // accepted.
+        expect(mocks.updateDocumentMark).toHaveBeenCalledWith('downstream', { anchor: { from: 1, to: 6 } });
+    });
+
+    it('never remaps a mark on a different document', () => {
+        const editor = makeEditor('<p>Hello world again</p>');
+        const deleted = mark({
+            id: 'deleted',
+            symbolId: 'del',
+            anchor: { from: 1, to: 6 },
+            snippetHash: hashSnippet('Hello'),
+        });
+        const other = mark({ id: 'other-doc', attachmentId: 'a2', anchor: { from: 7, to: 12 } });
+        mocks.documentMarks.push(deleted, other);
+        const { result } = renderHook(() => useMarkMutations());
+
+        act(() => {
+            result.current.accept(editor, deleted);
+        });
+
+        expect(mocks.updateDocumentMark).not.toHaveBeenCalledWith('other-doc', expect.anything());
+    });
+
+    it('refuses to re-apply a delete after accept, reject, then accept again — even when the leftover text happens to match the original', () => {
+        // A realistic case this exact mechanism has to catch: deleting the first "the" of a
+        // duplicate leaves a second "the" sitting at the very same anchor. A check that only
+        // compares text (not whether this edit was already carried out) would wrongly treat that
+        // coincidence as still anchored and delete again, destroying the surviving word.
+        const editor = makeEditor('<p>the the cat</p>');
+        const duplicate = mark({
+            id: 'dup',
+            symbolId: 'del',
+            anchor: { from: 1, to: 4 },
+            snippetHash: hashSnippet('the'),
+        });
+        const { result } = renderHook(() => useMarkMutations());
+
+        let firstAccept!: boolean;
+        act(() => {
+            firstAccept = result.current.accept(editor, duplicate);
+        });
+        expect(firstAccept).toBe(true);
+        expect(editor.state.doc.textContent).toBe('the cat');
+
+        // `reject` only flips status — the document stays exactly as the accept left it.
+        act(() => result.current.reject({ ...duplicate, status: 'accepted' }));
+        expect(editor.state.doc.textContent).toBe('the cat');
+
+        let secondAccept!: boolean;
+        act(() => {
+            secondAccept = result.current.accept(editor, { ...duplicate, status: 'rejected', appliedEdit: true });
+        });
+
+        expect(secondAccept).toBe(false);
+        expect(editor.state.doc.textContent).toBe('the cat');
+        expect(mocks.showToast).toHaveBeenCalledWith('proofMarks.apply.advisory', 'warning');
+    });
+
+    it('refuses an ambiguous text-operation mark and explains why', () => {
+        const editor = makeEditor('<p>Hello recieve again</p>');
+        const original = editor.getJSON();
+        const spelling = mark({
+            symbolId: 'sp',
+            anchor: { from: 7, to: 14 },
+            snippetHash: hashSnippet('recieve'),
+        });
+        const { result } = renderHook(() => useMarkMutations());
+
+        let applied!: boolean;
+        act(() => {
+            applied = result.current.accept(editor, spelling);
+        });
+
+        expect(applied).toBe(false);
+        expect(editor.getJSON()).toEqual(original);
+        expect(mocks.setDocumentMarkStatus).not.toHaveBeenCalled();
+        expect(mocks.showToast).toHaveBeenCalledWith('proofMarks.apply.advisory', 'warning');
+    });
+
+    it('proposes a correction without touching the document', () => {
+        const { result } = renderHook(() => useMarkMutations());
+
+        act(() => result.current.propose(mark({ symbolId: 'sp' })));
+
+        expect(mocks.setDocumentMarkStatus).toHaveBeenCalledWith('m1', 'proposed');
+        expect(mocks.showToast).toHaveBeenCalledWith('proofMarks.apply.proposed', 'info');
     });
 
     it('rejects a mark without touching the document', () => {
