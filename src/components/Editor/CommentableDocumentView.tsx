@@ -10,7 +10,7 @@ import ProofRail from './ProofRail';
 import ProofMarkList from './ProofMarkList';
 import { useProofRail } from './useProofRail';
 import ProofMarkPalette from './ProofMarkPalette';
-import { resolveMarkRange } from '../../utils/proofRail';
+import { resolveMarkRange, shouldUseCompactRail } from '../../utils/proofRail';
 import type { DocumentMark } from '../../types';
 import type { ProofMarkId } from '../../data/proofMarks';
 import { draftProofMark } from '../../utils/proofMarkDraft';
