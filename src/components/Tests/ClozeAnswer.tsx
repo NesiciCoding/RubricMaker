@@ -238,9 +238,12 @@ function ClozeInlineAnswer({ question, value, onChange, code, lang }: Props) {
                             background: 'var(--bg)',
                             color: 'var(--text)',
                             fontSize: '0.95rem',
-                            maxWidth: '100%',
+                            // The global `input[type=text] { width: 100% }` rule would otherwise stretch
+                            // every gap across the whole passage, which is unreadable mid-sentence.
+                            width: '10ch',
+                            maxWidth: 220,
                             ...({ fieldSizing: 'content' } as object),
-                            minWidth: 120,
+                            minWidth: 110,
                         }}
                     />
                 );

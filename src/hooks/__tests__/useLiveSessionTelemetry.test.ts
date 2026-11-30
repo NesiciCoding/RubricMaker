@@ -756,6 +756,99 @@ describe('useLiveSessionTelemetry', () => {
         expect(clientWithStale.channel).toHaveBeenCalledWith('monitor:test:key1', expect.anything());
     });
 
+    it('restores persisted proctor events after a reload and clears them only once the hand-in is confirmed', () => {
+        const options = {
+            kind: 'test' as const,
+            assignmentKey: 'persisted-key',
+            enabled: true,
+            supabaseUrl: 'https://example.supabase.co',
+            supabaseAnonKey: 'anon-key',
+        };
+        const first = renderHook(() => useLiveSessionTelemetry(options));
+        act(() => {
+            window.dispatchEvent(new Event('blur'));
+            document.dispatchEvent(new Event('paste'));
+        });
+        expect(first.result.current.events.filter((e) => e.type === 'tab_switch')).toHaveLength(1);
+        expect(first.result.current.events.filter((e) => e.type === 'paste')).toHaveLength(1);
+        first.unmount();
+
+        // A reload remounts the hook; the monitor should still see what happened before it.
+        const second = renderHook(() => useLiveSessionTelemetry(options));
+        expect(second.result.current.events.filter((e) => e.type === 'tab_switch')).toHaveLength(1);
+        expect(second.result.current.events.filter((e) => e.type === 'paste')).toHaveLength(1);
+
+        act(() => {
+            expect(second.result.current.flush().filter((e) => e.type === 'tab_switch')).toHaveLength(1);
+        });
+        second.unmount();
+
+        // The hand-in has not landed yet, so a reload must still show what happened.
+        const retry = renderHook(() => useLiveSessionTelemetry(options));
+        expect(retry.result.current.events.filter((e) => e.type === 'tab_switch')).toHaveLength(1);
+        expect(retry.result.current.events.filter((e) => e.type === 'paste')).toHaveLength(1);
+        act(() => {
+            retry.result.current.confirmHandIn();
+        });
+        retry.unmount();
+
+        // Accepted by the server: the log is now part of the submission and must not be replayed.
+        const third = renderHook(() => useLiveSessionTelemetry(options));
+        expect(third.result.current.events.filter((e) => e.type === 'tab_switch')).toHaveLength(0);
+    });
+
+    it('hands the same log to a retried submission and keeps anything that happened in between', () => {
+        const options = {
+            kind: 'test' as const,
+            assignmentKey: 'retry-key',
+            enabled: true,
+            supabaseUrl: 'https://example.supabase.co',
+            supabaseAnonKey: 'anon-key',
+        };
+        const { result } = renderHook(() => useLiveSessionTelemetry(options));
+        act(() => {
+            window.dispatchEvent(new Event('blur'));
+        });
+
+        let firstAttempt: ReturnType<typeof result.current.flush> = [];
+        act(() => {
+            firstAttempt = result.current.flush();
+        });
+        expect(firstAttempt.filter((e) => e.type === 'tab_switch')).toHaveLength(1);
+
+        act(() => {
+            document.dispatchEvent(new Event('paste'));
+        });
+        let secondAttempt: ReturnType<typeof result.current.flush> = [];
+        act(() => {
+            secondAttempt = result.current.flush();
+        });
+        // The failed attempt's tab switch is resent once, with the paste that followed it.
+        expect(secondAttempt.filter((e) => e.type === 'tab_switch')).toHaveLength(1);
+        expect(secondAttempt.filter((e) => e.type === 'paste')).toHaveLength(1);
+
+        act(() => {
+            result.current.confirmHandIn();
+        });
+        let afterConfirm: ReturnType<typeof result.current.flush> = [];
+        act(() => {
+            afterConfirm = result.current.flush();
+        });
+        expect(afterConfirm.filter((e) => e.type === 'tab_switch')).toHaveLength(0);
+    });
+
+    it('does not restore events for an unmonitored session', () => {
+        localStorage.setItem(
+            'rm_monitor_events:test:offline-key',
+            JSON.stringify([{ type: 'tab_switch', at: '2026-01-01T00:00:00Z' }])
+        );
+        const { result } = renderHook(() =>
+            useLiveSessionTelemetry({ kind: 'test', assignmentKey: 'offline-key', enabled: true })
+        );
+        expect(result.current.events.filter((e) => e.type === 'tab_switch')).toHaveLength(0);
+        localStorage.removeItem('rm_monitor_events:test:offline-key');
+    });
+
     it('does nothing when disabled', () => {
         const { result } = renderHook(() =>
             useLiveSessionTelemetry({ kind: 'test', assignmentKey: 'key1', enabled: false })

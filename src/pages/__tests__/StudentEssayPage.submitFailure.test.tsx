@@ -23,6 +23,7 @@ vi.mock('../../hooks/useLiveSessionTelemetry', () => ({
     useLiveSessionTelemetry: () => ({
         events: [],
         flush: () => [],
+        confirmHandIn: vi.fn(),
         isBroadcasting: false,
         broadcast: vi.fn().mockResolvedValue('ok'),
     }),

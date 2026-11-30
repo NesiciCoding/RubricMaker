@@ -178,9 +178,13 @@ function answerDisplayText(
 const stickyLeft: React.CSSProperties = {
     position: 'sticky',
     left: 0,
+    // The rows above students (column headers, class average, class progress) must paint above the
+    // body's sticky names, otherwise a horizontally scrolled grid clips them at the name column.
     background: 'var(--bg-elevated)',
-    zIndex: 1,
+    zIndex: 2,
 };
+
+const stickyHeader: React.CSSProperties = { ...stickyLeft, zIndex: 3 };
 
 export default function ResponsesGrid({
     test,
@@ -573,7 +577,7 @@ export default function ResponsesGrid({
                 <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.85rem' }}>
                     <thead>
                         <tr>
-                            <th style={{ ...th, ...stickyLeft, textAlign: 'left', color: 'var(--text-muted)' }}>
+                            <th style={{ ...th, ...stickyHeader, textAlign: 'left', color: 'var(--text-muted)' }}>
                                 {t('tests.monitor.grid.student')}
                             </th>
                             {showProctor && (
@@ -647,7 +651,14 @@ export default function ResponsesGrid({
                         </tr>
                         {/* Class-wide average row */}
                         <tr style={{ background: 'var(--bg-elevated)' }}>
-                            <td style={{ ...stickyLeft, padding: '4px 8px', fontWeight: 700 }}>
+                            <td
+                                style={{
+                                    ...stickyHeader,
+                                    padding: '4px 8px',
+                                    fontWeight: 700,
+                                    whiteSpace: 'nowrap',
+                                }}
+                            >
                                 {t('tests.monitor.grid.average')}
                             </td>
                             {showProctor && <td style={{ padding: '4px 8px' }} />}
@@ -663,7 +674,14 @@ export default function ResponsesGrid({
                         </tr>
                         {classProgress && (
                             <tr style={{ background: 'var(--bg-elevated)' }} data-testid="class-progress-row">
-                                <td style={{ ...stickyLeft, padding: '4px 8px', fontWeight: 700 }}>
+                                <td
+                                    style={{
+                                        ...stickyHeader,
+                                        padding: '4px 8px',
+                                        fontWeight: 700,
+                                        whiteSpace: 'nowrap',
+                                    }}
+                                >
                                     {t('tests.monitor.grid.class_progress')}
                                 </td>
                                 {showProctor && <td style={{ padding: '4px 8px' }} />}
@@ -748,15 +766,7 @@ export default function ResponsesGrid({
                                                     {group.label || t('tests.monitor.grid.no_class')}
                                                 </button>
                                             </td>
-                                            {showProctor && (
-                                                <td
-                                                    style={{
-                                                        ...stickyLeft,
-                                                        background: 'var(--bg-panel)',
-                                                        padding: '4px 8px',
-                                                    }}
-                                                />
-                                            )}
+                                            {showProctor && <td style={{ padding: '4px 8px' }} />}
                                             {renderAvgCell(ga!.total, `g-total-${group.key}`)}
                                             {showProgress && <td />}
                                             {orderedColumns.map((col) =>

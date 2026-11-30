@@ -2103,6 +2103,7 @@ function LiveWritingTab() {
                         t('docs.lw_teacher_item_timer'),
                         t('docs.lw_teacher_item_progress'),
                         t('docs.lw_teacher_item_reconnect'),
+                        t('docs.lw_teacher_item_manage'),
                     ]}
                 />
             </FeatureSection>
@@ -2131,6 +2132,7 @@ function LiveWritingTab() {
                         t('docs.lw_finals_item_spotlight'),
                         t('docs.lw_finals_item_moderate'),
                         t('docs.lw_finals_item_grading'),
+                        t('docs.lw_finals_item_unsend'),
                         t('docs.lw_finals_item_insights'),
                     ]}
                 />
