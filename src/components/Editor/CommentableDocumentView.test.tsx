@@ -480,6 +480,7 @@ describe('Mark editing', () => {
         mockDocumentMarks.push(...marks);
         mockRailRows.rows = [railRowFor(marks)];
         render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" {...props} />);
+        // The print list and the page-mode sheet carry the same chip label, so scope the click to the rail.
         fireEvent.click(
             within(screen.getByTestId('proof-rail')).getByRole('button', { name: 'proofMarks.rail.chipLabel' })
         );
