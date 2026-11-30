@@ -359,6 +359,12 @@ export class LiveWritingAdapter {
         return mapSession(data as Row);
     }
 
+    /** Deletes a session and, by the table's cascades, its participants, responses and votes. */
+    async deleteSession(sessionId: string): Promise<void> {
+        const { error } = await this.client.from('live_writing_sessions').delete().eq('id', sessionId);
+        throwIfError(error);
+    }
+
     async updateSession(sessionId: string, patch: LiveWritingSessionPatch): Promise<LiveWritingSession> {
         const row: Row = {};
         if (patch.title !== undefined) row.title = patch.title;
@@ -710,6 +716,34 @@ export class LiveWritingAdapter {
         });
         throwIfError(markError);
         return { assignmentId, submissionId };
+    }
+
+    /**
+     * Reverses a finals hand-off: clears the marker, then removes the generated essay submission,
+     * its assignment and the stored HTML. The text itself stays in the live-writing session.
+     */
+    async unsendFinalTextFromGrading(session: LiveWritingSession, finalText: LiveWritingFinalText): Promise<void> {
+        const assignmentId = finalText.gradingAssignmentId ?? handoffId('lw', session.id, finalText.participantId);
+        const submissionId =
+            finalText.gradingSubmissionId ?? handoffId('lw', session.id, finalText.participantId, session.currentRound);
+
+        const { error: markError } = await this.client.rpc('clear_live_writing_grading_handoff', {
+            p_session_id: session.id,
+            p_round_index: session.currentRound,
+            p_participant_id: finalText.participantId,
+        });
+        throwIfError(markError);
+
+        const { error: storageError } = await this.client.storage
+            .from('essays')
+            .remove([`${assignmentId}/${submissionId}.html`]);
+        throwIfError(storageError);
+
+        const { error: submissionError } = await this.client.from('essay_submissions').delete().eq('id', submissionId);
+        throwIfError(submissionError);
+
+        const { error: assignmentError } = await this.client.from('essay_assignments').delete().eq('id', assignmentId);
+        throwIfError(assignmentError);
     }
 
     async getVoteResults(sessionId: string, roundIndex: number): Promise<LiveWritingVoteResult[]> {

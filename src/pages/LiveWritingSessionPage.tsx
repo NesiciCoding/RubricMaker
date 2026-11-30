@@ -330,6 +330,20 @@ export default function LiveWritingSessionPage() {
         }
     }
 
+    async function unsendFinal(text: LiveWritingFinalText) {
+        if (!adapter || !session) return;
+        setFinalsBusy(true);
+        try {
+            await adapter.unsendFinalTextFromGrading(session, text);
+            await refreshFinals();
+            showToast(t('liveWriting.finals_unsent_toast'), 'success');
+        } catch {
+            showToast(t('liveWriting.finals_action_failed'), 'error');
+        } finally {
+            setFinalsBusy(false);
+        }
+    }
+
     async function sendOneFinal(text: LiveWritingFinalText) {
         if (!adapter || !session) return;
         setFinalsBusy(true);
@@ -983,6 +997,7 @@ export default function LiveWritingSessionPage() {
                         onToggleHidden={(text) => void toggleFinalHidden(text)}
                         onReplace={(text, replacement) => void replaceFinalText(text, replacement)}
                         onSendToGrading={(text) => void sendOneFinal(text)}
+                        onUnsendFromGrading={(text) => void unsendFinal(text)}
                         onSendAllToGrading={(texts) => void sendAllFinals(texts)}
                         onAnotherRound={() => void startAnotherRound()}
                     />

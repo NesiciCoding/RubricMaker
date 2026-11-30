@@ -19,6 +19,53 @@ const TAB_SWITCH_DEDUPE_MS = 750;
 // fast cadence but a monitor that went away stops it.
 const SPOTLIGHT_LEASE_MS = 15_000;
 
+// Proctor events are broadcast live, but a reload before hand-in would otherwise lose them: the
+// monitor would forget a tab switch or a paste that already happened. Keep the meaningful ones in
+// localStorage until the submission claims them, so a reload, a flaky connection or a long test
+// still hands in the whole log. Heartbeats are periodic noise and are deliberately not stored.
+const EVENT_STORAGE_PREFIX = 'rm_monitor_events:';
+const EVENT_STORAGE_LIMIT = 200;
+const PERSISTED_EVENT_TYPES = new Set(['tab_switch', 'copy', 'cut', 'paste', 'battery', 'seb_status', 'nudge']);
+
+function eventStorageKey(kind: 'test' | 'essay', assignmentKey: string): string {
+    return `${EVENT_STORAGE_PREFIX}${kind}:${assignmentKey}`;
+}
+
+function readStoredEvents(key: string): ProctorEvent[] {
+    try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return [];
+        const parsed: unknown = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter(
+            (event): event is ProctorEvent =>
+                !!event &&
+                typeof event === 'object' &&
+                typeof (event as { type?: unknown }).type === 'string' &&
+                typeof (event as { at?: unknown }).at === 'string' &&
+                PERSISTED_EVENT_TYPES.has((event as { type: string }).type)
+        );
+    } catch {
+        return [];
+    }
+}
+
+function writeStoredEvents(key: string, events: ProctorEvent[]): void {
+    try {
+        localStorage.setItem(key, JSON.stringify(events.slice(-EVENT_STORAGE_LIMIT)));
+    } catch {
+        // Storage full or unavailable: live monitoring still works, only reload recovery is lost.
+    }
+}
+
+function clearStoredEvents(key: string): void {
+    try {
+        localStorage.removeItem(key);
+    } catch {
+        // Nothing to clear when storage is unavailable.
+    }
+}
+
 interface BatteryManagerLike {
     level: number;
     charging: boolean;
@@ -70,8 +117,13 @@ export interface UseLiveSessionTelemetryReturn {
     events: ProctorEvent[];
     /** True while a teacher is watching this session in the spotlight view (fast snapshots). */
     spotlighted: boolean;
-    /** Returns the accumulated event log (excluding ephemeral snapshots) and clears it. */
+    /**
+     * Returns the accumulated event log (excluding ephemeral snapshots) and clears the in-memory
+     * copy. The persisted log survives so a failed hand-in can be retried with the same events.
+     */
     flush: () => ProctorEvent[];
+    /** Drops the persisted log once the server accepted the hand-in that carried it. */
+    confirmHandIn: () => void;
     /** Appends an application-level event (e.g. an audio play) to the log and broadcasts it. */
     recordEvent: (event: ProctorEvent) => void;
     /** True once a Realtime broadcast channel is active (DB mode, enabled). */
@@ -179,6 +231,12 @@ export function useLiveSessionTelemetry({
     // Mirrors `events` so flush() can read the latest log synchronously —
     // setState updaters are not guaranteed to run before flush() returns.
     const eventsRef = useRef<ProctorEvent[]>([]);
+    // The subset written to storage, kept separately so heartbeat noise never bloats the restored log.
+    const storedEventsRef = useRef<ProctorEvent[]>([]);
+    // A hand-in that fails can be retried, so the flushed log is held until the submission lands.
+    const pendingHandInRef = useRef<ProctorEvent[] | null>(null);
+    const storageKey = eventStorageKey(kind, assignmentKey);
+    const storageKeyRef = useRef(storageKey);
     // Mirrors `onNudge` so the channel-setup effect doesn't need it in its deps (avoids resubscribing on every render).
     const onNudgeRef = useRef(onNudge);
     useEffect(() => {
@@ -193,6 +251,17 @@ export function useLiveSessionTelemetry({
     }, [persistDraftText]);
 
     const hasDb = !!(supabaseUrl && supabaseAnonKey);
+
+    // Only a monitored (DB) session has a log worth restoring: without a monitor nobody reads it.
+    useEffect(() => {
+        storageKeyRef.current = storageKey;
+        pendingHandInRef.current = null;
+        if (!hasDb || !enabled) return;
+        const restored = readStoredEvents(storageKey);
+        storedEventsRef.current = restored;
+        eventsRef.current = restored;
+        setEvents(restored);
+    }, [storageKey, hasDb, enabled]);
 
     // Broadcasts that fired before the channel finished joining (or during a reconnect gap) are
     // held here and flushed once it's joined — see wsSend / the subscribe handler below.
@@ -222,11 +291,15 @@ export function useLiveSessionTelemetry({
 
     const pushEvent = useCallback(
         (event: ProctorEvent) => {
+            if (hasDb && PERSISTED_EVENT_TYPES.has(event.type)) {
+                storedEventsRef.current = [...storedEventsRef.current, event].slice(-EVENT_STORAGE_LIMIT);
+                writeStoredEvents(storageKeyRef.current, storedEventsRef.current);
+            }
             eventsRef.current = [...eventsRef.current, event];
             setEvents(eventsRef.current);
             wsSend('event', event, { buffer: true });
         },
-        [wsSend]
+        [hasDb, wsSend]
     );
 
     const broadcast = useCallback((event: string, payload?: unknown): Promise<'ok' | 'timed out' | 'error'> => {
@@ -237,10 +310,23 @@ export function useLiveSessionTelemetry({
     }, []);
 
     const flush = useCallback((): ProctorEvent[] => {
-        const result = eventsRef.current;
+        // The log is handed to the submission but the persisted copy stays until `confirmHandIn`,
+        // so a hand-in that fails keeps its tab-switch and paste notices for the retry — including
+        // anything that happened between the failed attempt and the retry.
+        const pending = pendingHandInRef.current;
+        const fresh = eventsRef.current;
+        const result = pending ? (fresh.length > 0 ? [...pending, ...fresh] : pending) : fresh;
+        if (hasDb) pendingHandInRef.current = result;
         eventsRef.current = [];
         setEvents([]);
         return result;
+    }, [hasDb]);
+
+    /** Only after the server accepted the hand-in: the log is now part of the submission. */
+    const confirmHandIn = useCallback(() => {
+        pendingHandInRef.current = null;
+        storedEventsRef.current = [];
+        clearStoredEvents(storageKeyRef.current);
     }, []);
 
     // ── Realtime channel setup (DB mode only) ────────────────────────────────
@@ -507,5 +593,5 @@ export function useLiveSessionTelemetry({
         return () => clearInterval(interval);
     }, [enabled, getSnapshot, hasDb, isBroadcasting, spotlighted, wsSend]);
 
-    return { events, flush, recordEvent: pushEvent, isBroadcasting, spotlighted, broadcast };
+    return { events, flush, confirmHandIn, recordEvent: pushEvent, isBroadcasting, spotlighted, broadcast };
 }

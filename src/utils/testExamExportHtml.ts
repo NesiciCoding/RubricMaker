@@ -30,6 +30,7 @@ import {
     builderBookletTiles,
     errorBookletParts,
     clozeBookletParts,
+    clozeDropdownBookletData,
     DEFAULT_EXAM_EXPORT_OPTIONS,
     EXAM_PAGE_MM,
     fiducialMarkers,
@@ -199,6 +200,21 @@ function questionBodyHtml(
                 )
                 .join('')}</div>`;
             break;
+        case 'cloze-dropdown':
+            // A paper dropdown has no chevron, so each gap's choices are printed as a lettered list —
+            // the same choice grammar as a multiple-choice question, one line per gap.
+            extra += `<div style="margin-top:6px">${clozeDropdownBookletData(question)
+                .map(
+                    (gap) =>
+                        `<div style="margin:3px 0"><strong>(${gap.number})</strong>&nbsp;&nbsp;${gap.options
+                            .map(
+                                (o) =>
+                                    `<span style="display:inline-block;margin-right:14px"><strong>${o.letter}</strong>&nbsp;&nbsp;${scriptHtml(o.text)}</span>`
+                            )
+                            .join('')}</div>`
+                )
+                .join('')}</div>`;
+            break;
         case 'matrix': {
             const data = matrixBookletData(question);
             extra += `<div style="margin-top:6px"><div style="font-size:11px;color:#6b7280">${data.columns
@@ -236,7 +252,7 @@ function questionBodyHtml(
             extra += `<div style="margin-top:4px;font-size:11px;color:#6b7280;font-style:italic">${tx('recorded_answer_note')}</div>`;
             break;
         default:
-            // short-answer / open / numeric / cloze-dropdown: the prompt (or, for cloze-dropdown, the blanked prompt) is self-sufficient — writing space lives on the answer sheet, not the booklet.
+            // short-answer / open / numeric: the prompt is self-sufficient — writing space lives on the answer sheet, not the booklet.
             break;
     }
 

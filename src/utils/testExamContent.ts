@@ -221,6 +221,57 @@ function matrixCorrectLetterKey(question: TestQuestion): string {
     return (question.matrixRows ?? []).map((r, i) => `${i + 1}→${letters.get(r.correctColumnId) ?? '?'}`).join('; ');
 }
 
+/**
+ * A cloze-dropdown question's answer space, printed as lettered options per gap so a paper test
+ * carries the same choices the on-screen dropdowns offer. Options keep their authored order (never
+ * the scored answer first only), deduplicated exactly like the taking surface does.
+ */
+export interface ClozeDropdownGapData {
+    /** 1-based gap number, matching the printed blank and the answer sheet's sub-item line. */
+    number: number;
+    options: { letter: string; text: string }[];
+    /** Accepted answers for this gap, matched against `options` to build the letter key. */
+    correct: string[];
+}
+
+function uniqueChoices(options: string[]): string[] {
+    const seen = new Set<string>();
+    return options.filter((option) => {
+        const key = option.trim().toLowerCase();
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+}
+
+export function clozeDropdownBookletData(question: TestQuestion): ClozeDropdownGapData[] {
+    return renderClozeSegments(stripHtmlKeepLineBreaks(question.prompt))
+        .flatMap((segment) => (segment.type === 'gap' ? [segment.gap] : []))
+        .map((gap, index) => ({
+            number: index + 1,
+            options: uniqueChoices(gap.alternatives).map((text, optionIndex) => ({
+                letter: optionLetter(optionIndex),
+                text,
+            })),
+            correct: gapCorrectAnswers(gap, true),
+        }));
+}
+
+/** The grading key in the letters the booklet prints for each dropdown gap — e.g. "1→A/B; 2→C". */
+function clozeDropdownCorrectLetterKey(question: TestQuestion): string {
+    return clozeDropdownBookletData(question)
+        .map((gap) => {
+            const letters = gap.correct.flatMap((answer) => {
+                const match = gap.options.find(
+                    (option) => option.text.trim().toLowerCase() === answer.trim().toLowerCase()
+                );
+                return match ? [match.letter] : [];
+            });
+            return `${gap.number}→${[...new Set(letters)].join('/') || '?'}`;
+        })
+        .join('; ');
+}
+
 function bankCorrectLetterKey(question: TestQuestion): string {
     const unused = bankBookletTiles(question);
     return (
@@ -286,6 +337,8 @@ export function answerKeyText(question: TestQuestion): string {
             return errorCorrectionKey(question);
         case 'cloze-bank':
             return bankCorrectLetterKey(question);
+        case 'cloze-dropdown':
+            return clozeDropdownCorrectLetterKey(question);
         case 'matching':
             return matchingCorrectLetterKey(question);
         case 'ordering':

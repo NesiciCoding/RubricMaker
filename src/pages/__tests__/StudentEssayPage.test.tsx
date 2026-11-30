@@ -54,6 +54,7 @@ vi.mock('../../hooks/useLiveSessionTelemetry', () => ({
     useLiveSessionTelemetry: () => ({
         events: [],
         flush: mockFlush,
+        confirmHandIn: vi.fn(),
         isBroadcasting: mockIsBroadcasting,
     }),
 }));

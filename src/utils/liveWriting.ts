@@ -123,6 +123,7 @@ function joinErrorMessage(error: unknown): string {
 /** Translation key for a rejected join; shared by the public picker and the portal entry. */
 export function liveWritingJoinErrorKey(error: unknown): string {
     const message = joinErrorMessage(error);
+    if (message.includes('session_closed')) return 'liveWriting.session_closed';
     if (message.includes('too_many_attempts')) return 'liveWriting.too_many_attempts';
     if (message.includes('student_not_in_class')) return 'liveWriting.student_not_in_class';
     if (message.includes('portal_join_disabled')) return 'liveWriting.portal_join_disabled';
