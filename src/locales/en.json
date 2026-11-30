@@ -3415,7 +3415,18 @@
             "label": "Proofreading marks",
             "chipLabel_one": "{{count}} mark on line {{line}}: {{symbols}}",
             "chipLabel_other": "{{count}} marks on line {{line}}: {{symbols}}",
-            "spansLines": "spans more than one line"
+            "spansLines": "spans more than one line",
+            "summaryMarks_one": "{{count}} mark",
+            "summaryMarks_other": "{{count}} marks",
+            "summaryLines_one": "{{count}} line",
+            "summaryLines_other": "{{count}} lines",
+            "summary": "{{marks}} across {{lines}}"
+        },
+        "panel": {
+            "title_one": "1 mark on line {{line}}",
+            "title_other": "{{count}} marks on line {{line}}",
+            "close": "Close the mark panel",
+            "listLabel": "Marks on this line"
         }
     },
     "pwa": {

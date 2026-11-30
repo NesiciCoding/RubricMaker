@@ -3415,7 +3415,18 @@
             "label": "Marques de correction",
             "chipLabel_one": "{{count}} marque sur la ligne {{line}} : {{symbols}}",
             "chipLabel_other": "{{count}} marques sur la ligne {{line}} : {{symbols}}",
-            "spansLines": "s’étend sur plusieurs lignes"
+            "spansLines": "s’étend sur plusieurs lignes",
+            "summaryMarks_one": "{{count}} marque",
+            "summaryMarks_other": "{{count}} marques",
+            "summaryLines_one": "{{count}} ligne",
+            "summaryLines_other": "{{count}} lignes",
+            "summary": "{{marks}} sur {{lines}}"
+        },
+        "panel": {
+            "title_one": "1 marque à la ligne {{line}}",
+            "title_other": "{{count}} marques à la ligne {{line}}",
+            "close": "Fermer le panneau des marques",
+            "listLabel": "Marques sur cette ligne"
         }
     },
     "pwa": {

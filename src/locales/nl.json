@@ -3415,7 +3415,18 @@
             "label": "Proefleesmarkeringen",
             "chipLabel_one": "{{count}} markering op regel {{line}}: {{symbols}}",
             "chipLabel_other": "{{count}} markeringen op regel {{line}}: {{symbols}}",
-            "spansLines": "loopt over meer dan één regel"
+            "spansLines": "loopt over meer dan één regel",
+            "summaryMarks_one": "{{count}} markering",
+            "summaryMarks_other": "{{count}} markeringen",
+            "summaryLines_one": "{{count}} regel",
+            "summaryLines_other": "{{count}} regels",
+            "summary": "{{marks}} over {{lines}}"
+        },
+        "panel": {
+            "title_one": "1 markering op regel {{line}}",
+            "title_other": "{{count}} markeringen op regel {{line}}",
+            "close": "Sluit het markeringenpaneel",
+            "listLabel": "Markeringen op deze regel"
         }
     },
     "pwa": {
