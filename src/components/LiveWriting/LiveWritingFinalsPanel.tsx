@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import DOMPurify from 'dompurify';
-import { Eye, EyeOff, FileDown, GraduationCap, Pencil, RefreshCw, Send, Sparkles, X } from 'lucide-react';
+import { Eye, EyeOff, FileDown, GraduationCap, Pencil, RefreshCw, Send, Sparkles, Undo2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { LiveWritingFinalText, LiveWritingSessionStatus, Rubric } from '../../types';
@@ -23,6 +23,7 @@ interface Props {
     onToggleHidden: (text: LiveWritingFinalText) => void;
     onReplace: (text: LiveWritingFinalText, replacementText: string) => void;
     onSendToGrading: (text: LiveWritingFinalText) => void;
+    onUnsendFromGrading: (text: LiveWritingFinalText) => void;
     onSendAllToGrading: (texts: LiveWritingFinalText[]) => void;
     onAnotherRound: () => void;
 }
@@ -70,6 +71,7 @@ export default function LiveWritingFinalsPanel({
     onToggleHidden,
     onReplace,
     onSendToGrading,
+    onUnsendFromGrading,
     onSendAllToGrading,
     onAnotherRound,
 }: Props) {
@@ -417,6 +419,16 @@ export default function LiveWritingFinalsPanel({
                                               ? t('liveWriting.finals_sending')
                                               : t('liveWriting.finals_send')}
                                     </button>
+                                    {sent && (
+                                        <button
+                                            type="button"
+                                            className="btn btn-ghost btn-sm"
+                                            disabled={busy || sending}
+                                            onClick={() => onUnsendFromGrading(text)}
+                                        >
+                                            <Undo2 size={14} /> {t('liveWriting.finals_unsend')}
+                                        </button>
+                                    )}
                                 </div>
                             </article>
                         );
