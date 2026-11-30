@@ -3393,6 +3393,40 @@
             "type-style": "Type style",
             "align": "Alignment",
             "advisory": "Query"
+        },
+        "picker_label": "Add a mark",
+        "mark_chip_label": "{{label}} mark ({{code}}) — view comment",
+        "codes": {
+            "sp": "Spelling",
+            "del": "Delete",
+            "ins": "Insert",
+            "tr": "Transpose",
+            "lc": "Lowercase",
+            "caps": "Capitals",
+            "ital": "Italic",
+            "bf": "Bold",
+            "ul": "Underline",
+            "¶": "New paragraph",
+            ",": "Insert comma",
+            ".": "Insert full stop",
+            "'": "Insert apostrophe"
+        },
+        "rail": {
+            "label": "Proofreading marks",
+            "chipLabel_one": "{{count}} mark on line {{line}}: {{symbols}}",
+            "chipLabel_other": "{{count}} marks on line {{line}}: {{symbols}}",
+            "spansLines": "spans more than one line",
+            "summaryMarks_one": "{{count}} mark",
+            "summaryMarks_other": "{{count}} marks",
+            "summaryLines_one": "{{count}} line",
+            "summaryLines_other": "{{count}} lines",
+            "summary": "{{marks}} across {{lines}}"
+        },
+        "panel": {
+            "title_one": "1 mark on line {{line}}",
+            "title_other": "{{count}} marks on line {{line}}",
+            "close": "Close the mark panel",
+            "listLabel": "Marks on this line"
         }
     },
     "pwa": {
@@ -4062,25 +4096,6 @@
         "too_large_local_hint": "Without a database connection files are stored in this browser, which has little room. Connect to a database to attach larger files.",
         "delete_title": "Delete attachment",
         "delete_message": "This attachment will be permanently removed."
-    },
-    "proofMarks": {
-        "picker_label": "Add a mark",
-        "mark_chip_label": "{{label}} mark ({{code}}) — view comment",
-        "codes": {
-            "sp": "Spelling",
-            "del": "Delete",
-            "ins": "Insert",
-            "tr": "Transpose",
-            "lc": "Lowercase",
-            "caps": "Capitals",
-            "ital": "Italic",
-            "bf": "Bold",
-            "ul": "Underline",
-            "¶": "New paragraph",
-            ",": "Insert comma",
-            ".": "Insert full stop",
-            "'": "Insert apostrophe"
-        }
     },
     "exportPage": {
         "rubric_section_title": "Rubric grades",
