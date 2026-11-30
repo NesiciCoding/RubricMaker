@@ -1264,9 +1264,10 @@ export class SupabaseAdapter {
     // Owner-only — grading-side annotations, no student read/write path.
 
     async fetchDocumentMarks(): Promise<DocumentMark[]> {
-        const { data, error } = await this.db().from('document_marks').select('data').eq('owner_id', this.uid());
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as DocumentMark);
+        const rows = await this.fetchPaged<{ data: DocumentMark }>(() =>
+            this.db().from('document_marks').select('data').eq('owner_id', this.uid()).order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertDocumentMark(mark: DocumentMark): Promise<SyncResult> {

@@ -141,8 +141,14 @@ export const PROOF_MARKS: Readonly<Record<ProofMarkId, ProofMark>> = {
         derive: { kind: 'replace' },
     },
     query: { id: 'query', glyph: 'query', family: 'advisory', operation: null, labelKey: 'proofMarks.query.label' },
-    caps: { id: 'caps', glyph: 'caps', family: 'type-style', operation: 'setMark', labelKey: 'proofMarks.caps.label' },
-    lc: { id: 'lc', glyph: 'lc', family: 'type-style', operation: 'setMark', labelKey: 'proofMarks.lc.label' },
+    caps: {
+        id: 'caps',
+        glyph: 'caps',
+        family: 'type-style',
+        operation: 'setTextCase',
+        labelKey: 'proofMarks.caps.label',
+    },
+    lc: { id: 'lc', glyph: 'lc', family: 'type-style', operation: 'setTextCase', labelKey: 'proofMarks.lc.label' },
     ital: { id: 'ital', glyph: 'ital', family: 'type-style', operation: 'setMark', labelKey: 'proofMarks.ital.label' },
     bf: { id: 'bf', glyph: 'bf', family: 'type-style', operation: 'setMark', labelKey: 'proofMarks.bf.label' },
     ul: { id: 'ul', glyph: 'ul', family: 'type-style', operation: 'setMark', labelKey: 'proofMarks.ul.label' },
@@ -236,7 +242,7 @@ const ADVISORY_FALLBACK = PROOF_MARKS.query;
  * undefined, and query is the honest answer - it asks the author, it never applies a change.
  */
 export function getSymbol(id: string): ProofMark {
-    return PROOF_MARKS[id as ProofMarkId] ?? ADVISORY_FALLBACK;
+    return Object.prototype.hasOwnProperty.call(PROOF_MARKS, id) ? PROOF_MARKS[id as ProofMarkId] : ADVISORY_FALLBACK;
 }
 
 export function getGlyph(id: string): MarkGlyph {

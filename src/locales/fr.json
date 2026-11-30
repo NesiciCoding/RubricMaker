@@ -3374,7 +3374,7 @@
             "notTextOperation": "Cette marque est une question : elle ne modifie rien.",
             "suggestion": {
                 "delete": "Supprimer « {{text}} »",
-                "deleteWithSpace": "Supprimer « {{text}} » et l’espace qui suit",
+                "deleteWithSpace": "Supprimer « {{text}} » et l’espace adjacent",
                 "closeup": "Supprimer l’espace à « {{text}} »",
                 "insert": "Insérer « {{text}} »",
                 "replace": "Remplacer « {{text}} » par « {{replacement}} »",
@@ -3390,6 +3390,7 @@
                 "noWhitespace": "il n’y a pas d’espace à supprimer",
                 "noReplacement": "aucun texte de remplacement n’a été saisi",
                 "alreadyThere": "le texte est déjà là",
+                "alreadyApplied": "cette correction a déjà été appliquée",
                 "noBlock": "la marque n’est pas dans un paragraphe"
             },
             "accept": "Accepter",

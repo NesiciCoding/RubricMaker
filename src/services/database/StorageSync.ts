@@ -20,6 +20,7 @@ import {
     migrateLegacyRubricVersions,
     mergeLegacyCommentSnippets,
 } from '../../store/storage';
+import { parseTime } from '../../utils/syncMerge';
 import { logEvent } from '../logging/clientLogger';
 import type {
     Rubric,
@@ -1296,6 +1297,28 @@ class StorageSyncService {
         }
     }
 
+    /**
+     * Drops a queued `entity:id` write that a direct, successful push just made stale, so a later
+     * reconnect-flush can't replay it over what the server now holds. `confirmedUpdatedAt` is the
+     * `updatedAt` of the payload that just landed; omit it for a confirmed delete, which supersedes
+     * any queued write for the id outright (there is nothing left on the server to be stale about).
+     * A queued payload whose own `updatedAt` can't be compared (missing/invalid, on either side) is
+     * left in place rather than guessed away — see mergeCollection's same last-write-wins rule.
+     */
+    private dropStaleQueuedWrite(entity: string, id: string, confirmedUpdatedAt?: string): void {
+        const stale = loadPendingQueue().filter((op) => {
+            if (op.entity !== entity) return false;
+            const opId = op.entityId ?? (op.payload as { id?: string } | null)?.id;
+            if (opId !== id) return false;
+            if (confirmedUpdatedAt === undefined) return true;
+            const queuedTime = parseTime((op.payload as { updatedAt?: string } | null)?.updatedAt);
+            const confirmedTime = parseTime(confirmedUpdatedAt);
+            if (queuedTime === null || confirmedTime === null) return false;
+            return queuedTime <= confirmedTime;
+        });
+        if (stale.length > 0) removePendingWrites(stale.map((op) => op.id));
+    }
+
     // ── Push one (fire-and-forget after a mutation) ───────────────────────────
 
     async pushOne(entity: string, action: 'upsert' | 'delete', payload: unknown, id?: string): Promise<void> {
@@ -1367,6 +1390,17 @@ class StorageSyncService {
                 case 'documentMark':
                     if (action === 'upsert') result = await this.adapter.upsertDocumentMark(payload as DocumentMark);
                     else if (id) result = await this.adapter.deleteDocumentMark(id);
+                    // A direct push races the pending queue: an earlier edit to this same mark can
+                    // still be sitting there after failing once, while this (later) edit just
+                    // landed straight away. Left alone, the next reconnect-flush would replay that
+                    // stale queued payload and silently overwrite what the server just accepted.
+                    if (result?.success && id) {
+                        this.dropStaleQueuedWrite(
+                            'documentMark',
+                            id,
+                            action === 'upsert' ? (payload as DocumentMark).updatedAt : undefined
+                        );
+                    }
                     break;
                 case 'notificationDismissal':
                     if (action === 'upsert')

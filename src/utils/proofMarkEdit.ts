@@ -15,14 +15,28 @@ export interface MarkEditInput {
     text?: string;
 }
 
-export type MarkEditPatch = Pick<DocumentMark, 'symbolId' | 'note' | 'payload'>;
+export type MarkEditPatch = Pick<DocumentMark, 'symbolId' | 'note' | 'payload' | 'status' | 'appliedEdit'>;
 
 export type MarkEditResult =
     { ok: true; patch: Partial<MarkEditPatch> } | { ok: false; reason: 'unknown-symbol' | 'unchanged' };
 
 export type MarkMoveResult =
-    | { ok: true; patch: Pick<DocumentMark, 'anchor' | 'snippetHash'> }
+    | {
+          ok: true;
+          patch: Pick<DocumentMark, 'anchor' | 'snippetHash'> & Partial<Pick<DocumentMark, 'status' | 'appliedEdit'>>;
+      }
     | { ok: false; reason: 'empty-selection' | 'unchanged' };
+
+/**
+ * Editing the symbol or moving the anchor invalidates whatever was already decided — an accepted
+ * mark whose range was never actually re-applied, or a reject that no longer describes the current
+ * target — so either change drops the mark back to `noted`, the pre-decision status every mark
+ * starts at. Without this an "accepted" mark can keep showing that status (and a disabled Accept
+ * button) for a change that was never applied.
+ */
+function statusAfterRedraft(status: DocumentMark['status']): DocumentMark['status'] | undefined {
+    return status === 'noted' ? undefined : 'noted';
+}
 
 function withText(payload: MarkPayload | undefined, text: string): MarkPayload | undefined {
     const next: MarkPayload = { ...payload };
@@ -42,6 +56,12 @@ export function editMark(mark: DocumentMark, input: MarkEditInput): MarkEditResu
     if (input.symbolId !== undefined && input.symbolId !== mark.symbolId) {
         if (!isProofMarkId(input.symbolId)) return { ok: false, reason: 'unknown-symbol' };
         patch.symbolId = input.symbolId;
+        const status = statusAfterRedraft(mark.status);
+        if (status) patch.status = status;
+        // A different symbol derives a different operation, so whatever text edit the old symbol
+        // already wrote is no longer what this mark describes — the next accept must be free to
+        // derive and apply the new symbol's own edit.
+        if (mark.appliedEdit) patch.appliedEdit = false;
     }
 
     if (input.note !== undefined) {
@@ -58,9 +78,11 @@ export function editMark(mark: DocumentMark, input: MarkEditInput): MarkEditResu
 }
 
 /**
- * Re-anchors a mark to the teacher's current selection. A mark already on that range is refused,
- * and a selection that is empty or backwards is refused too — moving a mark onto nothing would
- * draw it nowhere.
+ * Re-anchors a mark to the teacher's current selection. A mark already on that range is refused —
+ * but only when the stored snippet hash also still matches, since the range coordinates alone
+ * don't tell a genuinely current anchor from a stale one that happens to cover the same range
+ * (e.g. the text under it changed and changed back). A selection that is empty or backwards is
+ * refused too — moving a mark onto nothing would draw it nowhere.
  */
 export function moveMark(mark: DocumentMark, selection: TextRange | null | undefined, text: string): MarkMoveResult {
     const from = selection?.from;
@@ -68,8 +90,23 @@ export function moveMark(mark: DocumentMark, selection: TextRange | null | undef
     if (typeof from !== 'number' || typeof to !== 'number' || from < 0 || to <= from) {
         return { ok: false, reason: 'empty-selection' };
     }
-    if (from === mark.anchor.from && to === mark.anchor.to) return { ok: false, reason: 'unchanged' };
-    return { ok: true, patch: { anchor: { from, to }, snippetHash: hashSnippet(text) } };
+    const snippetHash = hashSnippet(text);
+    if (from === mark.anchor.from && to === mark.anchor.to && snippetHash === mark.snippetHash) {
+        return { ok: false, reason: 'unchanged' };
+    }
+    const status = statusAfterRedraft(mark.status);
+    return {
+        ok: true,
+        patch: {
+            anchor: { from, to },
+            snippetHash,
+            ...(status ? { status } : {}),
+            // Re-anchoring points the mark at different text, so whatever edit was applied against
+            // the old anchor is no longer this mark's edit — the next accept must be free to derive
+            // and apply fresh against the new target.
+            ...(mark.appliedEdit ? { appliedEdit: false } : {}),
+        },
+    };
 }
 
 /**
@@ -83,5 +120,7 @@ export function markSnapshotPatch(mark: DocumentMark): Partial<Omit<DocumentMark
         snippetHash: mark.snippetHash,
         note: mark.note || undefined,
         payload: mark.payload ? { ...mark.payload } : undefined,
+        status: mark.status,
+        appliedEdit: mark.appliedEdit,
     };
 }
