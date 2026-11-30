@@ -575,7 +575,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
         diff(prev.students, state.students, 'student', (s) => s.id);
         diff(prev.studentRubrics, state.studentRubrics, 'studentRubric', (sr) => sr.id);
         diff(prev.peerReviews, state.peerReviews, 'peerReview', (sr) => sr.id);
-        diff(prev.attachments, state.attachments, 'attachment', (a) => a.id);
+        // An attachment update must never re-upload the file or rewrite storage_path; only an id
+        // that was not here before is an add. See StorageSync's attachmentMeta case.
+        const knownAttachmentIds = new Set(prev.attachments.map((a) => a.id));
+        const changedAttachments = diffCollection(prev.attachments, state.attachments, (a) => a.id);
+        for (const id of changedAttachments.deletedIds) storageSync.pushOne('attachment', 'delete', null, id);
+        // One at a time within this run: each new attachment reads and uploads its own file, and
+        // starting every upload at once (a multi-file add commits them in one render) spikes memory
+        // for a batch of full-size essays. The first starts now, the rest queue behind it; pushes
+        // from later effect runs can still overlap.
+        let attachmentPushes: Promise<void> | undefined;
+        for (const att of changedAttachments.upserted) {
+            const push = () =>
+                storageSync.pushOne(
+                    knownAttachmentIds.has(att.id) ? 'attachmentMeta' : 'attachment',
+                    'upsert',
+                    att,
+                    att.id
+                );
+            attachmentPushes = attachmentPushes ? attachmentPushes.then(push) : push();
+        }
         diff(prev.gradeScales, state.gradeScales, 'gradeScale', (gs) => gs.id);
         diff(prev.commentBank, state.commentBank, 'commentBankItem', (cb) => cb.id);
         diff(prev.exportTemplates, state.exportTemplates, 'exportTemplate', (t) => t.id);

@@ -6,11 +6,14 @@ import {
     firstLineBox,
     groupByLine,
     hasOverlap,
+    COMPACT_RAIL_MAX_WIDTH,
     hashSnippet,
+    markAnchorState,
     PANEL_SHEET_MAX_WIDTH,
     placePanel,
     planRail,
     resolveMarkRange,
+    shouldUseCompactRail,
     stackRail,
     type RailSlot,
 } from './proofRail';
@@ -157,6 +160,27 @@ describe('firstLineBox', () => {
         const box = firstLineBox(editor.view, { from: 1, to: 3 }, origin);
         expect(box?.lines).toBe(2);
         editor.destroy();
+    });
+});
+
+describe('markAnchorState', () => {
+    const doc = docFrom('<p>Hello world</p>');
+
+    it('reports an anchor that still matches as anchored', () => {
+        expect(markAnchorState(doc, { anchor: { from: 1, to: 6 } })).toBe('anchored');
+        expect(
+            markAnchorState(doc, { anchor: { from: 1, to: 6 }, snippetHash: hashSnippet(doc.textBetween(1, 6)) })
+        ).toBe('anchored');
+    });
+
+    it('separates an anchor that left the document from one whose words changed', () => {
+        expect(markAnchorState(doc, { anchor: { from: -1, to: 5 } })).toBe('out-of-bounds');
+        expect(markAnchorState(doc, { anchor: { from: 2, to: 900 } })).toBe('out-of-bounds');
+        expect(markAnchorState(doc, { anchor: { from: 4, to: 4 } })).toBe('out-of-bounds');
+        expect(markAnchorState(doc, { anchor: { from: 8, to: 3 } })).toBe('out-of-bounds');
+        expect(markAnchorState(doc, { anchor: { from: 1, to: 6 }, snippetHash: hashSnippet('Goodbye') })).toBe(
+            'text-changed'
+        );
     });
 });
 
@@ -324,5 +348,20 @@ describe('placePanel', () => {
         const placement = placePanel({ ...chip, top: 20 }, PANEL, narrow);
         expect(placement.side).toBe('sheet');
         expect(placement.top).toBe(narrow.bottom - 8 - PANEL.height);
+    });
+});
+
+describe('shouldUseCompactRail', () => {
+    it('lists marks when the container is narrow or the page is not in page mode', () => {
+        expect(shouldUseCompactRail({ width: 640, pageMode: true, hasMarks: true })).toBe(true);
+        expect(shouldUseCompactRail({ width: COMPACT_RAIL_MAX_WIDTH, pageMode: true, hasMarks: true })).toBe(false);
+        expect(shouldUseCompactRail({ width: 1280, pageMode: false, hasMarks: true })).toBe(true);
+    });
+
+    it('keeps the rail when there is room and page mode is on', () => {
+        expect(shouldUseCompactRail({ width: 1280, pageMode: true, hasMarks: true })).toBe(false);
+        // Before measurement or when the editor has not reported, the width cannot decide.
+        expect(shouldUseCompactRail({ width: 0, pageMode: null, hasMarks: true })).toBe(false);
+        expect(shouldUseCompactRail({ width: 640, pageMode: true, hasMarks: false })).toBe(false);
     });
 });

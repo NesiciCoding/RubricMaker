@@ -2191,6 +2191,16 @@
         "a4_footer_label": "Pie de página",
         "a4_footer_placeholder": "Nota final, p. ej. «¡Mucha suerte!»",
         "a4_preview_hint": "Vista previa en directo de la hoja del alumnado. Edite el encabezado, las instrucciones y el pie directamente en la página; las preguntas se editan a la izquierda. Los saltos de página son aproximados: use Imprimir para el resultado exacto.",
+        "a4_print_scope": "Alcance de impresión",
+        "a4_scope_all": "Toda la prueba",
+        "a4_scope_section": "Esta sección",
+        "a4_scope_question": "Esta pregunta",
+        "a4_scope_unavailable": "Selecciona una pregunta para imprimir una pregunta o su sección.",
+        "a4_scale": "Tamaño de impresión",
+        "a4_margin": "Margen",
+        "a4_page_count_one": "{{count}} página",
+        "a4_page_count_other": "{{count}} páginas",
+        "a4_page_label": "Página {{number}}",
         "cloze_gap_stem_label": "Palabra base en mayúsculas (formación de palabras):",
         "cloze_gaps_label": "Huecos",
         "cloze_gaps_hint_roles": "Marca las alternativas que cuentan como correctas. Las demás aparecen como distractores.",
@@ -3367,6 +3377,52 @@
         "sync_not_allowed": "El servidor rechazó ese cambio: solo puedes modificar tus propias clases. No se ha perdido nada."
     },
     "proofMarks": {
+        "apply": {
+            "propose": "Proponer",
+            "proposed": "{{symbol}} propuesto",
+            "advisory": "No se aplica automáticamente: {{reason}}",
+            "notTextOperation": "Esta marca es una consulta y no cambia nada.",
+            "suggestion": {
+                "delete": "Eliminar «{{text}}»",
+                "deleteWithSpace": "Eliminar «{{text}}» y el espacio adyacente",
+                "closeup": "Cerrar el espacio en «{{text}}»",
+                "insert": "Insertar «{{text}}»",
+                "replace": "Sustituir «{{text}}» por «{{replacement}}»",
+                "transpose": "Intercambiar «{{first}}» y «{{second}}»",
+                "split": "Empezar un párrafo nuevo aquí",
+                "alignLeft": "Alinear este párrafo a la izquierda",
+                "alignCenter": "Centrar este párrafo",
+                "alignRight": "Alinear este párrafo a la derecha"
+            },
+            "reason": {
+                "acrossBlocks": "la marca abarca más de un párrafo",
+                "needsTwoWords": "la marca no abarca exactamente dos palabras",
+                "noWhitespace": "no hay ningún espacio que cerrar",
+                "noReplacement": "no se ha escrito texto de sustitución",
+                "alreadyThere": "el texto ya está ahí",
+                "alreadyApplied": "esta corrección ya se aplicó",
+                "noBlock": "la marca no está dentro de un párrafo"
+            },
+            "accept": "Aceptar",
+            "reject": "Rechazar",
+            "acceptAll": "Aceptar todas las correcciones de formato de esta página",
+            "accepted": "{{symbol}} aplicado",
+            "rejected": "{{symbol}} rechazado",
+            "acceptedAll": "{{total}} correcciones de formato aplicadas",
+            "noneApplied": "No se pudo aplicar ninguna corrección de formato",
+            "noFormatting": "Esta página no tiene marcas de formato que aceptar.",
+            "status": {
+                "noted": "sin aplicar",
+                "proposed": "propuesto",
+                "accepted": "aplicado",
+                "rejected": "rechazado"
+            },
+            "refused": {
+                "not-formatting": "Esta marca no cambia el formato.",
+                "stale-anchor": "El texto bajo esta marca ha cambiado, así que no se aplicó.",
+                "unsupported": "Este editor no puede aplicar ese formato."
+            }
+        },
         "del": { "label": "eliminar este texto" },
         "ins": { "label": "insertar texto" },
         "space": { "label": "insertar un espacio" },
@@ -3411,6 +3467,37 @@
             ".": "Insertar punto",
             "'": "Insertar apóstrofo"
         },
+        "palette": {
+            "label": "Marcas de corrección",
+            "codeField": "Código de marca",
+            "codePlaceholder": "Código, p. ej. sp",
+            "codeHint": "Escribe un código y pulsa Intro",
+            "codeResolved": "Intro aplica: {{symbol}}",
+            "codeNoMatch": "Ninguna marca coincide con “{{code}}”",
+            "codeAmbiguous": "Varias marcas coinciden con “{{code}}”: {{symbols}}",
+            "codeApplied": "Marcado: {{symbol}}",
+            "needSelection": "Selecciona texto primero y luego elige una marca.",
+            "shortcut": "{{family}} (Alt+{{key}})"
+        },
+        "unanchored": {
+            "label": "Marcas que ya no coinciden con el texto",
+            "hint": "Las palabras bajo estas marcas han cambiado, por eso no se muestran en la página."
+        },
+        "edit": {
+            "label": "Editar marcas",
+            "symbol": "Marca",
+            "note": "Nota",
+            "notePlaceholder": "Tu nota para el alumno",
+            "replacement": "Texto de sustitución",
+            "replacementPlaceholder": "Texto corregido",
+            "moveHere": "Mover a la selección",
+            "noSelection": "Selecciona primero el texto nuevo",
+            "delete": "Eliminar la marca",
+            "undo": "Deshacer",
+            "undone": "Cambio de la marca deshecho",
+            "deleted": "Marca eliminada: {{symbol}}",
+            "close": "Cerrar"
+        },
         "rail": {
             "label": "Marcas de corrección",
             "chipLabel_one": "{{count}} marca en la línea {{line}}: {{symbols}}",
@@ -3427,6 +3514,16 @@
             "title_other": "{{count}} marcas en la línea {{line}}",
             "close": "Cerrar el panel de marcas",
             "listLabel": "Marcas en esta línea"
+        },
+        "list": {
+            "label": "Marcas de corrección en el texto",
+            "title_one": "1 marca en este texto",
+            "title_other": "{{count}} marcas en este texto",
+            "paragraph": "¶{{index}}",
+            "showAll": "Mostrar las {{count}} marcas",
+            "showFewer": "Mostrar menos marcas",
+            "more_one": "1 marca más",
+            "more_other": "{{count}} marcas más"
         }
     },
     "pwa": {
@@ -4081,6 +4178,10 @@
         "table_actions": "Acciones",
         "view_formatted": "Vista con formato",
         "view_original": "Ver como se envió",
+        "corrected_badge": "Copia corregida",
+        "corrected_view": "Ver la copia corregida",
+        "corrected_revert": "Volver al original",
+        "corrected_revert_confirm": "¿Descartar la copia corregida? El ensayo original no cambia.",
         "comment_add": "Añadir comentario",
         "comment_prompt": "Introduce tu comentario:",
         "comment_resolve": "Resolver",
@@ -5222,10 +5323,19 @@
         "gr_document_view_body": "Las entregas de ensayos y los archivos Word (.docx) adjuntos se muestran ahora en la misma vista de documento paginada y con formato, tanto en la calificación individual como en la comparativa — sin más volcados de HTML sin formato ni un visor de Word inconsistente. Para archivos .docx, un interruptor \"Ver como se envió\" cambia a la representación del archivo original si la conversión con formato pierde detalles de diseño.",
         "gr_document_comments_body": "Selecciona texto en esa vista de documento para dejar un comentario en línea, anclado directamente al pasaje al que se refiere. Los comentarios aparecen en una barra lateral debajo del documento — resuélvelos o elimínalos según sea necesario. Es una herramienta de anotación del lado del profesor; los estudiantes no ven ni pueden responder a estos comentarios.",
         "gr_proof_marks_title": "Marcas de corrección",
-        "gr_proof_marks_body": "Un código de corrección es un atajo para un comentario de documento normal, no una función aparte: solo cambia cómo se muestra ese comentario, y el texto de la entrega nunca se modifica. Cada código tiene una explicación sencilla en tu idioma, así que no hay que recordar lo que significa.",
+        "gr_proof_marks_body": "Las marcas son una segunda capa sobre el ensayo, no una edición de este: cada una registra un símbolo de corrección sobre el pasaje que corrige, y el HTML de la entrega queda exactamente como lo escribió el estudiante. Cada símbolo tiene una etiqueta en lenguaje sencillo en tu idioma, así que nunca tienes que memorizar un código.",
         "gr_proof_marks_item_picker": "Empieza un comentario con un código — sp, del, ins, tr, lc, caps, ¶ y otros — o elige uno de la fila encima del cuadro de comentario; un comentario que no empieza por un código reconocido se queda tal cual.",
         "gr_proof_marks_item_mark": "Un código reconocido aparece como una pequeña marca al final del pasaje resaltado. La marca se maneja con el teclado: selecciónala para resaltar la entrada correspondiente en la barra de comentarios debajo del documento, donde se puede resolver o eliminar como cualquier comentario.",
-        "gr_proof_marks_item_sync": "Las marcas se guardan y se sincronizan con el documento, así que sobreviven a una recarga y acompañan la copia a otro dispositivo; el alumnado no las ve.",
+        "gr_proof_marks_item_rail": "La barra del margen coloca una ficha en cada línea que lleva una marca; una ficha con varias marcas muestra un número, y su distintivo abre un panel que las lista todas.",
+        "gr_proof_marks_item_panel": "El panel nombra cada marca, cita el texto debajo de ella y muestra el reemplazo cuando lo hay; se cierra con Escape, su botón Cerrar o un clic en otro lugar.",
+        "gr_proof_marks_item_narrow": "En una pantalla estrecha la barra se convierte en una lista debajo del ensayo, con las mismas marcas accesibles con un toque; al imprimir, esa misma lista se añade como un solo bloque después del ensayo, sin dividirse por página.",
+        "gr_proof_marks_item_sync": "Las marcas se guardan y se sincronizan con el ensayo, así que sobreviven a una recarga y pasan a otro dispositivo; los estudiantes no las ven.",
+        "gr_document_correction_title": "Copia corregida",
+        "gr_document_correction_body": "La vista de documento con comentarios también sirve para corregir el ensayo HTML de un alumno: al aceptar una marca de corrección, se aplica a una copia corregida guardada, nunca a la entrega que recibiste. Esa copia vive en los metadatos del adjunto, así que corregir nunca vuelve a subir el archivo y la copia acompaña al ensayo en todos los dispositivos. Los alumnos siguen viendo su entrega original: la copia corregida es un registro de corrección para ti.",
+        "gr_document_correction_item_marks": "Acepta una marca de corrección, o Aceptar todo el formato, para aplicarla a la copia; la vista guarda el documento un momento después, en una sola escritura.",
+        "gr_document_correction_item_anchors": "Las anclas siguen al texto: los comentarios y las marcas sin aceptar se mueven con el pasaje cuando editas por encima, y una marca cuyo texto borras pierde su ancla en lugar de señalar palabras equivocadas.",
+        "gr_document_correction_item_toggle": "Sobre el ensayo aparece una insignia «Copia corregida»: cambia en cualquier momento entre el ensayo corregido y el original tal como se envió.",
+        "gr_document_correction_item_revert": "«Volver al original» descarta la copia (tras confirmar) y deja intacta la entrega del alumno.",
         "gr_comparative_title": "Calificación comparativa",
         "gr_comparative_body_prefix": "Haz clic en",
         "gr_comparative_button": "Comparar",
@@ -6086,7 +6196,8 @@
         "close_nav": "Cerrar el menú de navegación",
         "loading": "Cargando",
         "settings_sections": "Secciones de ajustes",
-        "cefr_level": "Nivel MCER"
+        "cefr_level": "Nivel MCER",
+        "cefr_level_for": "Nivel MCER para {{criterion}} — {{level}}"
     },
     "help": {
         "score_modifier_title": "Modificadores de nota",
@@ -6839,7 +6950,7 @@
             "placement_testing_title": "Placement Testing",
             "placement_testing_desc": "Build a placement test with a branching-sections, staircase, or live generator engine that pulls questions from your bank on the fly — each student lands on the right difficulty and gets a provisional CEFR estimate, with a live level view and teacher adjustments while the test is in progress, ideal for sizing up new students at the start of the year.",
             "essays_title": "Essays",
-            "essays_desc": "Write a prompt, link a rubric, and assign it to a class from a dedicated Essays page — then track submissions, share links, and watch live progress — and see word, sentence, transition, readability and grammar-range stats for each essay while you grade.",
+            "essays_desc": "Write a prompt, link a rubric, and assign it to a class from a dedicated Essays page — then track submissions, share links, and watch live progress — and see word, sentence, transition, readability and grammar-range stats for each essay while you grade. Accept proof marks to save your own corrected copy of an essay, while the student’s original stays exactly as submitted.",
             "learning_paths_title": "Learning Paths",
             "learning_paths_desc": "See which students need extra support, with rubric suggestions based on their CEFR progress compared to the class average, plus grammar practice suggestions for repeated low scores on grammar-linked criteria and questions.",
             "marketplace_title": "Marketplace",
@@ -6882,6 +6993,8 @@
             "peer_review_desc": "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
             "live_writing_title": "Escritura en vivo",
             "live_writing_desc": "Lanza una sesión de escritura cronometrada en clase: los estudiantes entran con un código corto, eligen su nombre y escriben, sin cuentas y sin IA.",
+            "proofreading_marks_title": "Marcas de corrección",
+            "proofreading_marks_desc": "Revisa las marcas de corrección ya colocadas en un ensayo — barra del margen, lista en pantallas estrechas e impresión — sin cambiar nunca las palabras del estudiante.",
             "live_writing_student_title": "Escritura en vivo",
             "live_writing_student_desc": "Únete a un sprint de escritura de la clase con un código, elige tu nombre, escribe con el temporizador y las pistas del docente, y después autoevalúate y vota por dos textos anónimos. No hace falta cuenta.",
             "proofreading_marks_title": "Marcas de corrección",

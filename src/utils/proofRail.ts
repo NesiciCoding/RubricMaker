@@ -46,21 +46,32 @@ export function hashSnippet(text: string): string {
     return hash.toString(36);
 }
 
+/** Why a stored anchor can no longer be drawn: it left the document, or the words under it changed. */
+export type MarkAnchorState = 'anchored' | 'out-of-bounds' | 'text-changed';
+
 /**
- * Resolves a stored anchor against the current document. Out-of-bounds and empty anchors are
- * dropped the way `commentDecorationSpecs` drops them; a mark whose `snippetHash` no longer matches
- * the text under it is dropped too, because a mark drawn on the wrong words is worse than no mark.
- * (The snippet itself is not stored, so there is nothing to re-search for. Documents are locked
- * after submission, so a mismatch means the record was written against other content.)
+ * Validates a stored anchor before anything is drawn from it. Out-of-bounds and empty anchors are
+ * refused the way `commentDecorationSpecs` refuses them; a mark whose `snippetHash` no longer
+ * matches the text under it is refused too, because a mark drawn on the wrong words is worse than no
+ * mark. (The snippet itself is not stored, so there is nothing to re-search for. Documents are
+ * locked after submission, so a mismatch means the record was written against other content.)
+ *
+ * The distinction between "not anchored" and "not verified" is kept so the review surface can list
+ * a stale mark with the reason instead of dropping it silently.
  */
-export function resolveMarkRange(doc: PMNode, mark: Pick<DocumentMark, 'anchor' | 'snippetHash'>): TextRange | null {
+export function markAnchorState(doc: PMNode, mark: Pick<DocumentMark, 'anchor' | 'snippetHash'>): MarkAnchorState {
     const { from, to } = mark.anchor;
-    if (from < 0 || to > doc.content.size || from >= to) return null;
+    if (from < 0 || to > doc.content.size || from >= to) return 'out-of-bounds';
     if (mark.snippetHash) {
         const text = doc.textBetween(from, to, ' ', ' ');
-        if (hashSnippet(text) !== mark.snippetHash) return null;
+        if (hashSnippet(text) !== mark.snippetHash) return 'text-changed';
     }
-    return { from, to };
+    return 'anchored';
+}
+
+/** The range to draw a mark on, or null when the anchor no longer matches this document. */
+export function resolveMarkRange(doc: PMNode, mark: Pick<DocumentMark, 'anchor' | 'snippetHash'>): TextRange | null {
+    return markAnchorState(doc, mark) === 'anchored' ? { from: mark.anchor.from, to: mark.anchor.to } : null;
 }
 
 export interface LineBox {
@@ -252,6 +263,29 @@ export function planRail(targets: RailTarget[], options: RailOptions, tolerance 
 
 /** Below this page width the reveal panel becomes a bottom sheet rather than a side panel. */
 export const PANEL_SHEET_MAX_WIDTH = 640;
+
+/**
+ * Below this container width the margin rail stops being drawn and the marks are listed below the
+ * text instead: a chip column that eats the only readable column is worse than a list.
+ */
+export const COMPACT_RAIL_MAX_WIDTH = 900;
+
+/**
+ * Whether the marks belong below the text rather than in the margin. `pageMode` is `null` before the
+ * editor has reported, in which case only the width can decide.
+ */
+export function shouldUseCompactRail({
+    width,
+    pageMode,
+    hasMarks,
+}: {
+    width: number;
+    pageMode: boolean | null;
+    hasMarks: boolean;
+}): boolean {
+    if (!hasMarks) return false;
+    return pageMode === false || (width > 0 && width < COMPACT_RAIL_MAX_WIDTH);
+}
 
 export interface PanelAnchor {
     top: number;

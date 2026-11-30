@@ -1,21 +1,75 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import CommentableDocumentView from './CommentableDocumentView';
 import type { DocumentComment, DocumentMark } from '../../types';
+import { hashSnippet } from '../../utils/proofRail';
 
-const fakeEditor = vi.hoisted(() => ({
-    state: { selection: { from: 3, to: 8, empty: false } },
-    commands: {
-        setDocumentComments: vi.fn(),
-        setActiveDocumentComment: vi.fn(),
-        setDocumentMarks: vi.fn(),
-        setActiveDocumentMarks: vi.fn(),
-    },
-    // useProofRail listens for the doc-changed signal directly on the editor instance.
-    on: vi.fn(),
-    off: vi.fn(),
-}));
+/** A selection stub whose `.map()` just hands itself back — this fake never moves positions. */
+function fakeSelection(sel: { from: number; to: number; empty: boolean }) {
+    return { ...sel, map: () => fakeSelection(sel) };
+}
+
+// A real (if tiny) listener registry — not a `vi.fn()` stub — so a test can fire the editor's own
+// `update` event and check that the anchor-classification/rail code reacts to it, the same way
+// the real editor's `update` event drives PM-04's rail remeasure.
+const fakeEditorListeners = vi.hoisted(() => new Map<string, Set<() => void>>());
+
+function fireFakeEditorUpdate() {
+    for (const cb of fakeEditorListeners.get('update') ?? []) cb();
+}
+
+const fakeEditor = vi.hoisted(() => {
+    type FakeTr = { doc: unknown; mapping: unknown; setSelection: (selection: unknown) => void };
+    type Chain = {
+        setTextSelection: (range: { from: number; to: number }) => Chain;
+        setMark: (name: string, attrs?: Record<string, unknown>) => Chain;
+        command: (cb: (ctx: { tr: FakeTr }) => boolean) => Chain;
+        run: () => boolean;
+    };
+    const fakeTr: FakeTr = { doc: {}, mapping: {}, setSelection: vi.fn() };
+    const editor = {
+        state: {
+            selection: fakeSelection({ from: 3, to: 8, empty: false }),
+            // `eq` always reports a change: this fake never actually mutates the doc, and every
+            // scenario in this file's accept/acceptAll tests is a genuine first-time apply.
+            // `textBetween` is a spy (not a plain arrow function) so a test can override what text
+            // the document reads as, to simulate an edit without replacing the whole fake doc.
+            doc: { content: { size: 100 }, textBetween: vi.fn(() => 'Hello'), eq: () => false },
+        },
+        schema: { marks: { bold: {}, italic: {}, underline: {}, textStyle: {} } },
+        chain: undefined as unknown as (() => Chain) | undefined,
+        getHTML: vi.fn(() => '<p>Hello</p>'),
+        commands: {
+            setDocumentComments: vi.fn(),
+            setActiveDocumentComment: vi.fn(),
+            setDocumentMarks: vi.fn(),
+            setActiveDocumentMarks: vi.fn(),
+        },
+        on: vi.fn((event: string, cb: () => void) => {
+            if (!fakeEditorListeners.has(event)) fakeEditorListeners.set(event, new Set());
+            fakeEditorListeners.get(event)!.add(cb);
+        }),
+        off: vi.fn((event: string, cb: () => void) => {
+            fakeEditorListeners.get(event)?.delete(cb);
+        }),
+        emitChange: undefined as ((html: string) => void) | undefined,
+    };
+    const chain: Chain = {
+        setTextSelection: vi.fn(() => chain),
+        setMark: vi.fn(() => chain),
+        command: vi.fn((cb) => {
+            cb({ tr: fakeTr });
+            return chain;
+        }),
+        run: vi.fn(() => {
+            editor.emitChange?.('<p>Hello</p>');
+            return true;
+        }),
+    };
+    editor.chain = () => chain;
+    return editor;
+});
 
 const mockCommentHighlightConfig = vi.hoisted(() => ({
     config: null as { onCommentClick?: (id: string) => void } | null,
@@ -24,7 +78,15 @@ const mockCommentHighlightConfig = vi.hoisted(() => ({
 const mockAddDocumentComment = vi.fn();
 const mockResolveDocumentComment = vi.fn();
 const mockDeleteDocumentComment = vi.fn();
+const mockUpdateDocumentMark = vi.fn();
+const mockDeleteDocumentMark = vi.fn();
+const mockRestoreDocumentMark = vi.fn();
+const mockSetDocumentMarkStatus = vi.fn();
+const mockShowToast = vi.hoisted(() =>
+    vi.fn((_message?: string, _type?: string, _options?: { action?: { onClick: () => void } }) => 1)
+);
 const mockGetCurrentDatabaseUserId = vi.fn(() => 'user-1');
+const mockRemapDocumentAnchors = vi.fn();
 
 const mockDocumentComments: DocumentComment[] = [];
 const mockDocumentMarks: DocumentMark[] = [];
@@ -35,6 +97,11 @@ const makeAppValue = () => ({
     addDocumentComment: mockAddDocumentComment,
     resolveDocumentComment: mockResolveDocumentComment,
     deleteDocumentComment: mockDeleteDocumentComment,
+    updateDocumentMark: mockUpdateDocumentMark,
+    deleteDocumentMark: mockDeleteDocumentMark,
+    restoreDocumentMark: mockRestoreDocumentMark,
+    setDocumentMarkStatus: mockSetDocumentMarkStatus,
+    remapDocumentAnchors: mockRemapDocumentAnchors,
     getCurrentDatabaseUserId: mockGetCurrentDatabaseUserId,
 });
 
@@ -53,6 +120,36 @@ vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+vi.mock('../../hooks/useToast', () => ({
+    useToast: () => ({ showToast: mockShowToast, dismissToast: vi.fn() }),
+}));
+
+const mockSuggestions = vi.hoisted(() => ({
+    value: {} as Record<string, { key: string; values?: Record<string, string>; reasonKey?: string }>,
+}));
+
+vi.mock('./useMarkSuggestions', () => ({
+    useMarkSuggestions: () => mockSuggestions.value,
+}));
+
+beforeEach(() => {
+    mockSuggestions.value = {};
+    fakeEditorListeners.clear();
+});
+
+// jsdom has no layout, so the rail's measurement finds no line boxes. The editor panel is what is
+// under test here, so the measured rows are supplied directly.
+const mockRailRows = vi.hoisted(() => ({ rows: [] as unknown[] }));
+
+vi.mock('./useProofRail', () => ({
+    useProofRail: () => ({
+        rows: mockRailRows.rows,
+        box: { top: 0, left: 0, height: 0 },
+        dir: 'ltr',
+        remeasure: vi.fn(),
+    }),
+}));
+
 vi.mock('./EssayEditor', () => {
     const MockEssayEditor = ({
         onEditorReady,
@@ -66,10 +163,12 @@ vi.mock('./EssayEditor', () => {
         defaultPageMode?: boolean;
     }) => {
         React.useEffect(() => {
+            fakeEditor.emitChange = onChange;
             onEditorReady?.(fakeEditor);
-            // Simulate TipTap emitting an edit so the read-only onChange (noop) runs.
-            onChange?.('<p>edited</p>');
-            return () => onEditorReady?.(null);
+            return () => {
+                fakeEditor.emitChange = undefined;
+                onEditorReady?.(null);
+            };
         }, [onEditorReady, onChange]);
         return (
             <div
@@ -123,6 +222,21 @@ function makeMark(overrides: Partial<DocumentMark> = {}): DocumentMark {
     };
 }
 
+function railRowFor(marks: DocumentMark[]) {
+    return {
+        id: '1',
+        center: 10,
+        top: 0,
+        drift: 0,
+        stacked: false,
+        overflow: false,
+        line: 1,
+        ids: marks.map((mark) => mark.id),
+        multiLine: false,
+        marks,
+    };
+}
+
 function makeComment(overrides: Partial<DocumentComment> = {}): DocumentComment {
     return {
         id: 'c1',
@@ -141,6 +255,7 @@ describe('CommentableDocumentView', () => {
         vi.clearAllMocks();
         mockDocumentComments.length = 0;
         mockDocumentMarks.length = 0;
+        mockRailRows.rows = [];
         mockGetCurrentDatabaseUserId.mockReturnValue('user-1');
         fakeEditor.commands.setDocumentComments.mockClear();
         fakeEditor.commands.setActiveDocumentComment.mockClear();
@@ -317,6 +432,308 @@ describe('CommentableDocumentView', () => {
         fireEvent.click(await screen.findByText('attachments.comment_add'));
         expect(mockAddDocumentComment).toHaveBeenCalledWith(expect.objectContaining({ authorId: 'local' }));
         promptSpy.mockRestore();
+    });
+
+    it('offers no mark palette while the surface has nowhere to store a mark', async () => {
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
+
+        await waitFor(() => expect(screen.getByTestId('mock-essay-editor')).toBeInTheDocument());
+        expect(screen.queryByRole('group', { name: 'proofMarks.palette.label' })).not.toBeInTheDocument();
+    });
+
+    it('creates a mark from the palette against the current selection', async () => {
+        const onCreateMark = vi.fn();
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" onCreateMark={onCreateMark} />);
+
+        fireEvent.click(await screen.findByRole('button', { name: 'proofMarks.ital.label' }));
+
+        expect(onCreateMark).toHaveBeenCalledWith({
+            attachmentId: 'att-1',
+            authorId: 'user-1',
+            symbolId: 'ital',
+            anchor: { from: 3, to: 8 },
+            snippetHash: expect.any(String),
+            status: 'noted',
+        });
+    });
+
+    it('writes no mark when the selection is empty', async () => {
+        const onCreateMark = vi.fn();
+        fakeEditor.state.selection = fakeSelection({ from: 4, to: 4, empty: true });
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" onCreateMark={onCreateMark} />);
+
+        fireEvent.click(await screen.findByRole('button', { name: 'proofMarks.ital.label' }));
+
+        expect(onCreateMark).not.toHaveBeenCalled();
+        fakeEditor.state.selection = fakeSelection({ from: 3, to: 8, empty: false });
+    });
+});
+
+describe('Mark editing', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockDocumentMarks.length = 0;
+        mockRailRows.rows = [];
+    });
+
+    const openEditor = (marks: DocumentMark[], props: { onApplyContent?: (html: string) => void } = {}) => {
+        mockDocumentMarks.push(...marks);
+        mockRailRows.rows = [railRowFor(marks)];
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" {...props} />);
+        // The print list and the page-mode sheet carry the same chip label, so scope the click to the rail.
+        fireEvent.click(
+            within(screen.getByTestId('proof-rail')).getByRole('button', { name: 'proofMarks.rail.chipLabel' })
+        );
+    };
+
+    it('opens the mark editor for the rail line a teacher selects', () => {
+        openEditor([makeMark()]);
+
+        expect(screen.getByRole('group', { name: 'proofMarks.edit.label' })).toBeInTheDocument();
+    });
+
+    it('keeps the mark editor closed until a rail line is selected', () => {
+        const stored = makeMark();
+        mockDocumentMarks.push(stored);
+        mockRailRows.rows = [railRowFor([stored])];
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
+
+        expect(screen.queryByRole('group', { name: 'proofMarks.edit.label' })).not.toBeInTheDocument();
+    });
+
+    it('writes an edited note through the store', () => {
+        openEditor([makeMark()]);
+        const note = screen.getByLabelText('proofMarks.edit.note');
+
+        fireEvent.change(note, { target: { value: 'needs a comma' } });
+        fireEvent.blur(note);
+
+        expect(mockUpdateDocumentMark).toHaveBeenCalledWith('m1', { note: 'needs a comma' });
+    });
+
+    it('moves the mark to the current selection', () => {
+        fakeEditor.state.selection = fakeSelection({ from: 9, to: 14, empty: false });
+        openEditor([makeMark()]);
+
+        fireEvent.click(screen.getByRole('button', { name: 'proofMarks.edit.moveHere' }));
+
+        expect(mockUpdateDocumentMark).toHaveBeenCalledWith('m1', {
+            anchor: { from: 9, to: 14 },
+            snippetHash: expect.any(String),
+        });
+        fakeEditor.state.selection = fakeSelection({ from: 3, to: 8, empty: false });
+    });
+
+    it('deletes a mark and restores it from the toast action', () => {
+        const stored = makeMark();
+        openEditor([stored]);
+
+        fireEvent.click(screen.getByRole('button', { name: /proofMarks.edit.delete/ }));
+        expect(mockDeleteDocumentMark).toHaveBeenCalledWith('m1');
+
+        act(() => mockShowToast.mock.calls[0]![2]!.action!.onClick());
+        expect(mockRestoreDocumentMark).toHaveBeenCalledWith(stored);
+    });
+
+    it('offers no accept when the surface has nowhere to save the corrected document', () => {
+        openEditor([makeMark({ symbolId: 'ital' })]);
+
+        expect(screen.queryByRole('button', { name: /proofMarks\.apply\.accept:/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'proofMarks.apply.acceptAll' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /proofMarks\.apply\.reject:/ })).toBeInTheDocument();
+    });
+
+    it('applies an accepted mark and hands the corrected HTML to the document owner', async () => {
+        const onApplyContent = vi.fn();
+        openEditor([makeMark({ symbolId: 'ital' })], { onApplyContent });
+
+        fireEvent.click(screen.getByRole('button', { name: /proofMarks\.apply\.accept:/ }));
+
+        expect(mockSetDocumentMarkStatus).toHaveBeenCalledWith('m1', 'accepted');
+        await waitFor(() => expect(onApplyContent).toHaveBeenCalledWith('<p>Hello</p>'));
+    });
+
+    it('saves once after accepting every formatting mark on the page', async () => {
+        const onApplyContent = vi.fn();
+        openEditor([makeMark({ symbolId: 'ital' })], { onApplyContent });
+
+        fireEvent.click(screen.getByRole('button', { name: 'proofMarks.apply.acceptAll' }));
+
+        expect(mockSetDocumentMarkStatus).toHaveBeenCalledWith('m1', 'accepted');
+        await waitFor(() => expect(onApplyContent).toHaveBeenCalledTimes(1));
+        expect(onApplyContent).toHaveBeenCalledWith('<p>Hello</p>');
+    });
+
+    it('persists an editor undo or redo through the same writer', async () => {
+        const onApplyContent = vi.fn();
+        openEditor([makeMark({ symbolId: 'ital' })], { onApplyContent });
+
+        act(() => fakeEditor.emitChange?.('<p>undone</p>'));
+
+        await waitFor(() => expect(onApplyContent).toHaveBeenCalledWith('<p>undone</p>'));
+    });
+
+    it('writes the HTML before moving mark and comment anchors through the transaction', async () => {
+        const onApplyContent = vi.fn();
+        mockDocumentComments.push(makeComment({ id: 'c1' }));
+        openEditor([makeMark({ symbolId: 'ital' })], { onApplyContent });
+        const recorded = fakeEditor.on.mock.calls.find(([event]) => event === 'transaction')?.[1] as
+            | ((payload: { transaction: { docChanged: boolean; mapping: { map: (pos: number) => number } } }) => void)
+            | undefined;
+        expect(recorded).toBeDefined();
+
+        act(() => {
+            recorded!({ transaction: { docChanged: true, mapping: { map: (pos) => pos + 2 } } });
+            fakeEditor.emitChange?.('<p>Hello</p>');
+        });
+
+        await waitFor(() =>
+            expect(mockRemapDocumentAnchors).toHaveBeenCalledWith(
+                'att-1',
+                [{ id: 'm1', anchor: { from: 2, to: 7 } }],
+                [{ id: 'c1', anchor: { from: 2, to: 7 } }]
+            )
+        );
+        expect(mockRemapDocumentAnchors.mock.invocationCallOrder[0]).toBeGreaterThan(
+            onApplyContent.mock.invocationCallOrder[0]!
+        );
+    });
+
+    it('shows the derived suggestion for a text-operation mark', () => {
+        mockSuggestions.value = {
+            m1: {
+                key: 'proofMarks.apply.suggestion.replace',
+                values: { text: 'recieve', replacement: 'receive' },
+            },
+        };
+        openEditor([makeMark({ symbolId: 'sp' })]);
+
+        expect(screen.getByText('proofMarks.apply.suggestion.replace')).toBeInTheDocument();
+    });
+
+    it('proposes a suggested correction through the store', () => {
+        mockSuggestions.value = { m1: { key: 'proofMarks.apply.suggestion.insert', values: { text: ',' } } };
+        openEditor([makeMark({ symbolId: 'comma' })]);
+
+        fireEvent.click(screen.getByRole('button', { name: /proofMarks\.apply\.propose:/ }));
+
+        expect(mockSetDocumentMarkStatus).toHaveBeenCalledWith('m1', 'proposed');
+    });
+
+    it('records a rejection through the store without touching the document', () => {
+        openEditor([makeMark({ symbolId: 'ital' })]);
+
+        fireEvent.click(screen.getByRole('button', { name: /proofMarks\.apply\.reject:/ }));
+
+        expect(mockSetDocumentMarkStatus).toHaveBeenCalledWith('m1', 'rejected');
+        expect(mockUpdateDocumentMark).not.toHaveBeenCalled();
+    });
+
+    it('offers no decision and disables the batch action for a mark that changes no formatting', () => {
+        openEditor([makeMark({ symbolId: 'sp' })], { onApplyContent: vi.fn() });
+
+        expect(screen.queryByRole('button', { name: /proofMarks\.apply\.accept:/ })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'proofMarks.apply.acceptAll' })).toBeDisabled();
+    });
+
+    it('closes the editor from its close button', () => {
+        openEditor([makeMark()]);
+
+        fireEvent.click(screen.getByRole('button', { name: 'proofMarks.edit.close' }));
+        expect(screen.queryByRole('group', { name: 'proofMarks.edit.label' })).not.toBeInTheDocument();
+    });
+});
+
+describe('Mark anchors', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockDocumentMarks.length = 0;
+        mockRailRows.rows = [];
+    });
+
+    it('draws only the marks whose anchor still matches', async () => {
+        mockDocumentMarks.push(
+            makeMark({ id: 'live', snippetHash: hashSnippet('Hello') }),
+            makeMark({ id: 'stale', anchor: { from: 900, to: 905 } })
+        );
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
+
+        await waitFor(() =>
+            expect(fakeEditor.commands.setDocumentMarks).toHaveBeenCalledWith([expect.objectContaining({ id: 'live' })])
+        );
+    });
+
+    it('lists a mark whose anchor is out of bounds instead of dropping it silently', async () => {
+        mockDocumentMarks.push(makeMark({ id: 'stale', anchor: { from: 900, to: 905 } }));
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
+
+        const list = await screen.findByRole('group', { name: 'proofMarks.unanchored.label' });
+        expect(within(list).getByText('proofMarks.sp.label')).toBeInTheDocument();
+    });
+
+    it('lists a mark whose stored snippet no longer matches', async () => {
+        mockDocumentMarks.push(makeMark({ id: 'stale', snippetHash: 'written-against-other-text' }));
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
+
+        expect(await screen.findByRole('group', { name: 'proofMarks.unanchored.label' })).toBeInTheDocument();
+    });
+
+    it('re-anchors an unanchored mark to the current selection', async () => {
+        fakeEditor.state.selection = fakeSelection({ from: 9, to: 14, empty: false });
+        mockDocumentMarks.push(makeMark({ id: 'stale', anchor: { from: 900, to: 905 } }));
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
+
+        const list = await screen.findByRole('group', { name: 'proofMarks.unanchored.label' });
+        fireEvent.click(within(list).getByRole('button', { name: /proofMarks.edit.moveHere/ }));
+
+        expect(mockUpdateDocumentMark).toHaveBeenCalledWith('stale', {
+            anchor: { from: 9, to: 14 },
+            snippetHash: expect.any(String),
+        });
+        fakeEditor.state.selection = fakeSelection({ from: 3, to: 8, empty: false });
+    });
+
+    it('deletes an unanchored mark through the store', async () => {
+        mockDocumentMarks.push(makeMark({ id: 'stale', anchor: { from: 900, to: 905 } }));
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
+
+        const list = await screen.findByRole('group', { name: 'proofMarks.unanchored.label' });
+        fireEvent.click(within(list).getByRole('button', { name: /proofMarks.edit.delete/ }));
+        expect(mockDeleteDocumentMark).toHaveBeenCalledWith('stale');
+    });
+
+    it('shows no unanchored list when every mark still matches', async () => {
+        mockDocumentMarks.push(makeMark({ id: 'live', snippetHash: hashSnippet('Hello') }));
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
+
+        await waitFor(() =>
+            expect(fakeEditor.commands.setDocumentMarks).toHaveBeenCalledWith([expect.objectContaining({ id: 'live' })])
+        );
+        expect(screen.queryByRole('group', { name: 'proofMarks.unanchored.label' })).not.toBeInTheDocument();
+    });
+
+    it("reclassifies on the editor's own update event, even though `marks` itself never changes", async () => {
+        // `editor` never changes reference once the view is ready, and a same-height edit never
+        // touches the stored `marks` array either — a plain `useMemo([editor, marks])` would keep
+        // classifying this mark as anchored forever. The fix listens for the editor's own
+        // doc-changed signal instead, so this has to be driven through that signal, not a `marks`
+        // or `attachmentId` prop change, to actually exercise it.
+        mockDocumentMarks.push(makeMark({ id: 'live', snippetHash: hashSnippet('Hello') }));
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
+
+        await waitFor(() =>
+            expect(fakeEditor.commands.setDocumentMarks).toHaveBeenCalledWith([expect.objectContaining({ id: 'live' })])
+        );
+        expect(screen.queryByRole('group', { name: 'proofMarks.unanchored.label' })).not.toBeInTheDocument();
+
+        try {
+            fakeEditor.state.doc.textBetween.mockReturnValue('Bye!!');
+            act(() => fireFakeEditorUpdate());
+
+            expect(await screen.findByRole('group', { name: 'proofMarks.unanchored.label' })).toBeInTheDocument();
+        } finally {
+            fakeEditor.state.doc.textBetween.mockReturnValue('Hello');
+        }
     });
 });
 

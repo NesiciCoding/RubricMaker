@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// jsdom has no layout engine, so the 44px small-button target from WCAG 2.5.5 is pinned at the
-// stylesheet level, the same way the phone-width rules are (see mobileLayoutCss.test.ts).
+// jsdom has no layout engine, so the 44px targets from WCAG 2.5.5 are pinned at the stylesheet
+// level, the same way the phone-width rules are (see mobileLayoutCss.test.ts).
 const css = readFileSync(resolve(__dirname, '../index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
 const TARGET = 44;
@@ -28,8 +28,8 @@ function parseRules(source: string): Rule[] {
     return rules;
 }
 
-function minHeight(decls: string): number | undefined {
-    const match = decls.match(/(?:^|;)\s*min-height:\s*([^;]+)/);
+function declaration(decls: string, property: string): number | undefined {
+    const match = decls.match(new RegExp(`(?:^|;)\\s*${property}:\\s*([^;]+)`));
     if (!match) return undefined;
     const px = match[1].match(/^(-?[\d.]+)px$/);
     if (px) return Number(px[1]);
@@ -52,13 +52,16 @@ function compounds(selector: string): string[][] {
 }
 
 /** Which declaration wins for an element carrying `classes`, by specificity then source order. */
-function winningMinHeight(classes: string[]): { selector: string; value: number } | undefined {
+function winning(
+    classes: string[],
+    property: 'min-height' | 'min-width'
+): { selector: string; value: number } | undefined {
     let winner: { selector: string; value: number; specificity: number; order: number } | undefined;
     for (const rule of parseRules(css)) {
         for (const selector of rule.selectors) {
             const chain = classChain(selector);
             if (!chain || !chain.every((token) => classes.includes(token))) continue;
-            const value = minHeight(rule.decls);
+            const value = declaration(rule.decls, property);
             if (value === undefined) continue;
             const candidate = { selector, value, specificity: chain.length, order: rule.order };
             if (
@@ -73,35 +76,49 @@ function winningMinHeight(classes: string[]): { selector: string; value: number 
     return winner && { selector: winner.selector, value: winner.value };
 }
 
-describe('small-button target size (#533, WCAG 2.5.5)', () => {
+describe('target size (#533, WCAG 2.5.5)', () => {
     const rules = parseRules(css);
 
+    it('gives the base button a 44 px minimum height', () => {
+        expect(winning(['btn'], 'min-height')).toEqual({ selector: '.btn', value: TARGET });
+    });
+
     it('gives a plain .btn-sm a 44 px minimum height', () => {
-        expect(winningMinHeight(['btn', 'btn-sm'])).toEqual({ selector: '.btn-sm', value: TARGET });
+        expect(winning(['btn', 'btn-sm'], 'min-height')?.value).toBe(TARGET);
     });
 
-    it('keeps icon-and-small buttons at 44 px even though .btn-icon sets a 24 px minimum', () => {
-        // The compound selector outranks both single-class rules (two classes versus one), so it
-        // carries the measurement the audit recorded wherever the rules sit in the file.
-        expect(winningMinHeight(['btn', 'btn-icon', 'btn-sm'])).toEqual({
-            selector: '.btn-icon.btn-sm',
-            value: TARGET,
-        });
+    it('makes an icon-only button 44×44 in both axes', () => {
+        expect(winning(['btn', 'btn-icon'], 'min-height')?.value).toBe(TARGET);
+        expect(winning(['btn', 'btn-icon'], 'min-width')?.value).toBe(TARGET);
     });
 
-    it('still has the 24 px .btn-icon minimum for the compound rule to outrank', () => {
-        const icon = rules.find((rule) => rule.selectors.includes('.btn-icon'));
-        expect(minHeight(icon?.decls ?? '')).toBe(24);
+    it('keeps the icon-and-small combination a 44 px target', () => {
+        expect(winning(['btn', 'btn-icon', 'btn-sm'], 'min-height')?.value).toBe(TARGET);
+        expect(winning(['btn', 'btn-icon', 'btn-sm'], 'min-width')?.value).toBe(TARGET);
     });
 
-    it('has no selector targeting .btn-sm that shrinks it below 44 px', () => {
+    it('gives sidebar navigation links a 44 px minimum height', () => {
+        expect(winning(['nav-item'], 'min-height')?.value).toBe(TARGET);
+    });
+
+    it('gives the skip link a 44 px minimum height', () => {
+        expect(winning(['skip-nav'], 'min-height')?.value).toBe(TARGET);
+    });
+
+    it('has no selector targeting a small or icon button that shrinks it below 44 px', () => {
         const shrinking = rules
-            .filter((rule) => rule.selectors.some((selector) => compounds(selector).at(-1)?.includes('btn-sm')))
-            .filter((rule) => {
-                const value = minHeight(rule.decls);
-                return value !== undefined && value < TARGET;
-            })
-            .map((rule) => rule.selectors.join(', '));
+            .filter((rule) =>
+                rule.selectors.some((selector) => {
+                    const last = compounds(selector).at(-1) ?? [];
+                    return last.includes('btn-sm') || last.includes('btn-icon');
+                })
+            )
+            .flatMap((rule) =>
+                (['min-height', 'min-width'] as const)
+                    .map((property) => ({ property, value: declaration(rule.decls, property) }))
+                    .filter(({ value }) => value !== undefined && value < TARGET)
+                    .map(({ property }) => `${rule.selectors.join(', ')} ${property}`)
+            );
         expect(shrinking).toEqual([]);
     });
 

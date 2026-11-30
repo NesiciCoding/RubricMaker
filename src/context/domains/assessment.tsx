@@ -17,6 +17,7 @@ import { StoreData } from '../../store/storage';
 import { nanoid } from '../../utils/nanoid';
 import { loadDb } from '../../services/database/lazyDb';
 import { unrecoveredSessions, buildRecoveredStudentTest } from '../../utils/placementRecovery';
+import type { CommentAnchorPatch, MarkAnchorPatch } from '../../utils/documentAnchorMapping';
 
 export type AssessmentValue = Pick<
     AppContextValue,
@@ -53,7 +54,9 @@ export type AssessmentValue = Pick<
     | 'addDocumentMark'
     | 'updateDocumentMark'
     | 'deleteDocumentMark'
+    | 'restoreDocumentMark'
     | 'setDocumentMarkStatus'
+    | 'remapDocumentAnchors'
     | 'addGradingTasks'
     | 'deleteGradingTask'
     | 'saveTestAssignment'
@@ -76,7 +79,9 @@ export type AssessmentActions = Pick<
     | 'addDocumentMark'
     | 'updateDocumentMark'
     | 'deleteDocumentMark'
+    | 'restoreDocumentMark'
     | 'setDocumentMarkStatus'
+    | 'remapDocumentAnchors'
     | 'savePeerReview'
     | 'deletePeerReview'
     | 'saveSelfAssessment'
@@ -131,8 +136,14 @@ export function createAssessmentActions(ctx: StoreActionsCtx): AssessmentActions
     const updateDocumentMark = (id: string, patch: Partial<Omit<DocumentMark, 'id' | 'createdAt' | 'updatedAt'>>) =>
         dispatch({ type: 'UPDATE_DOCUMENT_MARK', id, patch });
     const deleteDocumentMark = (id: string) => dispatch({ type: 'DELETE_DOCUMENT_MARK', id });
+    // Undo restores the record it deleted, id included, so nothing that referred to the mark breaks.
+    const restoreDocumentMark = (mark: DocumentMark) => dispatch({ type: 'ADD_DOCUMENT_MARK', payload: mark });
     const setDocumentMarkStatus = (id: string, status: DocumentMark['status']) =>
         dispatch({ type: 'SET_DOCUMENT_MARK_STATUS', id, status });
+    const remapDocumentAnchors = (attachmentId: string, marks: MarkAnchorPatch[], comments: CommentAnchorPatch[]) => {
+        if (marks.length === 0 && comments.length === 0) return;
+        dispatch({ type: 'REMAP_DOCUMENT_ANCHORS', attachmentId, marks, comments });
+    };
     const savePeerReview = (sr: StudentRubric) => {
         dispatch({ type: 'SAVE_PEER_REVIEW', payload: sr });
     };
@@ -207,7 +218,9 @@ export function createAssessmentActions(ctx: StoreActionsCtx): AssessmentActions
         addDocumentMark,
         updateDocumentMark,
         deleteDocumentMark,
+        restoreDocumentMark,
         setDocumentMarkStatus,
+        remapDocumentAnchors,
         savePeerReview,
         deletePeerReview,
         saveSelfAssessment,
