@@ -204,7 +204,7 @@ const TEACHER_FEATURES = [
         icon: PenLine,
         key: 'proofreading_marks',
         title: 'Proofreading Marks',
-        desc: 'Review proofreading marks already placed on an essay — in the margin, in a list on narrow screens, and on the printed copy — without ever touching the student’s own words, synced across your devices.',
+        desc: 'Open a comment with the proofreading codes you already use — sp, del, tr, caps and more — and read the marks in the margin, in a list on narrow screens and on the printed copy, without ever changing a word of the student’s text.',
         color: '#b91c1c',
     },
 ];

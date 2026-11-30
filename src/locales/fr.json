@@ -3394,6 +3394,23 @@
             "align": "Alignement",
             "advisory": "À vérifier"
         },
+        "picker_label": "Ajouter une marque",
+        "mark_chip_label": "Marque {{label}} ({{code}}) — voir le commentaire",
+        "codes": {
+            "sp": "Orthographe",
+            "del": "Supprimer",
+            "ins": "Insérer",
+            "tr": "Intervertir",
+            "lc": "Minuscules",
+            "caps": "Majuscules",
+            "ital": "Italique",
+            "bf": "Gras",
+            "ul": "Souligné",
+            "¶": "Nouveau paragraphe",
+            ",": "Insérer une virgule",
+            ".": "Insérer un point",
+            "'": "Insérer une apostrophe"
+        },
         "rail": {
             "label": "Marques de correction",
             "chipLabel_one": "{{count}} marque sur la ligne {{line}} : {{symbols}}",
@@ -5216,6 +5233,8 @@
         "gr_document_comments_body": "Sélectionnez du texte dans cette vue de document pour laisser un commentaire en ligne, ancré directement sur le passage concerné. Les commentaires s'affichent dans une barre latérale sous le document — résolvez-les ou supprimez-les selon les besoins. Il s'agit d'un outil d'annotation côté enseignant ; les élèves ne voient pas ces commentaires et ne peuvent pas y répondre.",
         "gr_proof_marks_title": "Marques de correction",
         "gr_proof_marks_body": "Les marques forment une seconde couche au-dessus de la copie, pas une modification de celle-ci : chaque marque enregistre un symbole de correction sur le passage qu'elle corrige, et le HTML de la copie reste exactement tel que l'élève l'a écrit. Chaque symbole a un intitulé en langage clair dans votre langue, donc vous n'avez jamais besoin de retenir un code.",
+        "gr_proof_marks_item_picker": "Commencez un commentaire par un code — sp, del, ins, tr, lc, caps, ¶ et d'autres — ou choisissez-en un dans la rangée au-dessus du champ de commentaire ; un commentaire qui ne commence pas par un code reconnu reste inchangé.",
+        "gr_proof_marks_item_mark": "Un code reconnu apparaît comme une petite marque à la fin du passage surligné. La marque se pilote au clavier : la sélectionner met en évidence l'entrée correspondante dans la barre de commentaires sous le document, où elle peut être résolue ou supprimée comme n'importe quel commentaire.",
         "gr_proof_marks_item_rail": "La barre de marge place une puce sur chaque ligne qui porte une marque ; une puce portant plusieurs marques affiche un nombre, et son badge ouvre un panneau qui les liste toutes.",
         "gr_proof_marks_item_panel": "Le panneau nomme chaque marque, cite le texte qu'elle concerne et affiche le remplacement s'il y en a un ; il se ferme avec Échap, son bouton Fermer ou un clic ailleurs.",
         "gr_proof_marks_item_narrow": "Sur un petit écran, la barre devient une liste sous la copie, avec les mêmes marques accessibles d'un geste ; à l'impression, cette même liste s'ajoute en un seul bloc après la copie, sans être répartie par page.",
@@ -5452,6 +5471,8 @@
         "es_editor_item_toc": "Une barre latérale de table des matières liste les titres du document et y accède en un clic — utile pour les longs essais et textes de lecture.",
         "es_editor_item_emoji": "Tapez :shortcode: (ex. :smile:) ou collez directement un emoji pour un rendu cohérent sur toutes les plateformes.",
         "es_editor_item_invisibles": "Le bouton \"afficher les marques de mise en forme\" révèle les espaces, tabulations et sauts de paragraphe pour la relecture.",
+        "es_marks_title": "Marques de correction dans les commentaires",
+        "es_marks_body": "Commencez un commentaire par un code de correction — sp, del, ins, tr, lc, caps ou ¶ — ou choisissez-en un dans la rangée au-dessus du champ de commentaire. Le code apparaît comme une petite marque sur les mots surlignés et le commentaire conserve l'instruction complète, afin que la marque et ce à quoi elle se rapporte restent liés pour vous. C'est un outil réservé à la correction : les élèves ne voient jamais ces commentaires ni ces marques. Les commentaires qui ne commencent pas par un code connu restent inchangés.",
         "es_editor_item_image": "Les enseignants peuvent glisser-déposer ou coller une image directement dans un texte de test ou un énoncé de question pour l'intégrer en ligne (non disponible dans l'éditeur d'essai des élèves).",
         "es_doc_analysis_title": "Analyse de documents",
         "es_doc_analysis_item_upload": "Téléchargez un DOCX ou un PDF pour importer du texte dans l'éditeur.",
@@ -6877,7 +6898,9 @@
             "proofreading_marks_title": "Marques de correction",
             "proofreading_marks_desc": "Consultez les marques de correction déjà placées sur une copie — barre de marge, liste sur petit écran et impression — sans jamais modifier les mots de l'élève.",
             "live_writing_student_title": "Écriture en direct",
-            "live_writing_student_desc": "Rejoignez un sprint d’écriture de classe avec un code, choisissez votre nom, écrivez avec le minuteur et les indices de l’enseignant, puis auto-évaluez-vous et votez pour deux textes anonymes. Aucun compte requis."
+            "live_writing_student_desc": "Rejoignez un sprint d’écriture de classe avec un code, choisissez votre nom, écrivez avec le minuteur et les indices de l’enseignant, puis auto-évaluez-vous et votez pour deux textes anonymes. Aucun compte requis.",
+            "proofreading_marks_title": "Signes de correction",
+            "proofreading_marks_desc": "Ouvrez un commentaire sur une copie avec les codes de correction que vous utilisez déjà — sp, del, tr, caps et d'autres. Le code apparaît comme une petite marque sur les mots surlignés, liée à votre commentaire complet ci-dessous, et ne change jamais un mot du texte de l'élève."
         }
     },
     "liveWriting": {

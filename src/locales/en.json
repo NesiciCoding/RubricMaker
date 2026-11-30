@@ -3394,6 +3394,23 @@
             "align": "Alignment",
             "advisory": "Query"
         },
+        "picker_label": "Add a mark",
+        "mark_chip_label": "{{label}} mark ({{code}}) — view comment",
+        "codes": {
+            "sp": "Spelling",
+            "del": "Delete",
+            "ins": "Insert",
+            "tr": "Transpose",
+            "lc": "Lowercase",
+            "caps": "Capitals",
+            "ital": "Italic",
+            "bf": "Bold",
+            "ul": "Underline",
+            "¶": "New paragraph",
+            ",": "Insert comma",
+            ".": "Insert full stop",
+            "'": "Insert apostrophe"
+        },
         "rail": {
             "label": "Proofreading marks",
             "chipLabel_one": "{{count}} mark on line {{line}}: {{symbols}}",
@@ -5214,6 +5231,8 @@
         "gr_document_comments_body": "Select text in that document view to leave an inline comment, anchored right on the passage it refers to. Comments show in a sidebar below the document — resolve or delete them as needed. This is a grading-side annotation tool for the teacher; students don't see or reply to these comments.",
         "gr_proof_marks_title": "Proofreading marks",
         "gr_proof_marks_body": "Marks are a second layer over the essay, not an edit to it: each one records a proofreading symbol against the passage it corrects, and the submission HTML stays exactly as the student wrote it. Every symbol has a plain-language label in your language, so you never have to remember a code.",
+        "gr_proof_marks_item_picker": "Start a comment with a code — sp, del, ins, tr, lc, caps, ¶ and more — or pick one from the row above the comment box; a comment that doesn't open with a recognised code is left exactly as written.",
+        "gr_proof_marks_item_mark": "A recognised code shows as a small mark at the end of the highlighted passage. The mark is keyboard-operable — select it to highlight the matching entry in the comment sidebar below the document, where it can be resolved or deleted like any comment.",
         "gr_proof_marks_item_rail": "The margin rail puts a chip on each line that carries a mark; a chip with several marks shows a count, and its badge opens a panel listing them all.",
         "gr_proof_marks_item_panel": "The panel names each mark, quotes the text under it and shows the replacement when there is one, and closes with Escape, its Close button or a click elsewhere.",
         "gr_proof_marks_item_narrow": "On a narrow screen the rail becomes a list under the essay, with the same marks reachable from a tap; printing adds that same list as one block after the essay, not split per page.",
@@ -5450,6 +5469,8 @@
         "es_editor_item_toc": "A table-of-contents sidebar lists the document's headings and jumps to them on click — helpful for long essays and reading passages.",
         "es_editor_item_emoji": "Type :shortcode: (e.g. :smile:) or paste an emoji directly for consistent, cross-platform emoji rendering.",
         "es_editor_item_invisibles": "The \"show formatting marks\" toolbar button reveals spaces, tabs, and paragraph breaks for proofreading.",
+        "es_marks_title": "Proofreading marks in comments",
+        "es_marks_body": "Start a comment with a proofreading code — sp, del, ins, tr, lc, caps or ¶ — or pick one from the row above the comment box. The code shows as a small mark on the highlighted words, and the comment keeps the full instruction, so the mark and what it refers to stay together for you. This is a grading-side tool: students never see these comments or marks. Comments that do not start with a known code are left exactly as written.",
         "es_editor_item_image": "Teachers can drop or paste an image directly into a test passage or question prompt to embed it inline (not available in the student essay editor).",
         "es_doc_analysis_title": "Document analysis",
         "es_doc_analysis_item_upload": "Upload a DOCX or PDF to import text into the editor.",
@@ -6877,7 +6898,9 @@
             "proofreading_marks_title": "Proofreading Marks",
             "proofreading_marks_desc": "Review proofreading marks already placed on an essay — margin rail, narrow-screen list and print — without ever changing the student's own words.",
             "live_writing_student_title": "Live Writing",
-            "live_writing_student_desc": "Join a class writing sprint with a code, pick your name, write with the class timer and teacher hints, then self-check and vote on two anonymous texts. No account needed."
+            "live_writing_student_desc": "Join a class writing sprint with a code, pick your name, write with the class timer and teacher hints, then self-check and vote on two anonymous texts. No account needed.",
+            "proofreading_marks_title": "Proofreading Marks",
+            "proofreading_marks_desc": "Open a comment on a submission with the proofreading codes you already use — sp, del, tr, caps and more. The code shows as a small mark on the highlighted words, linked to your full comment below, and never changes a word of the student's text."
         }
     },
     "liveWriting": {

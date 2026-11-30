@@ -1307,6 +1307,8 @@ function GradingTab() {
                 </p>
                 <FeatureList
                     items={[
+                        t('docs.gr_proof_marks_item_picker'),
+                        t('docs.gr_proof_marks_item_mark'),
                         t('docs.gr_proof_marks_item_rail'),
                         t('docs.gr_proof_marks_item_panel'),
                         t('docs.gr_proof_marks_item_narrow'),
@@ -2038,6 +2040,12 @@ function EssaysTab() {
                         t('docs.es_doc_analysis_item_grammar_qual'),
                     ]}
                 />
+            </FeatureSection>
+
+            <FeatureSection icon={MessageSquare} title={t('docs.es_marks_title')} color="#991b1b">
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6 }}>
+                    {t('docs.es_marks_body')}
+                </p>
             </FeatureSection>
 
             <FeatureSection icon={FileSearch} title={t('docs.es_submission_title')} color="#3b82f6">
