@@ -410,7 +410,10 @@ describe('Mark editing', () => {
         mockDocumentMarks.push(...marks);
         mockRailRows.rows = [railRowFor(marks)];
         render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
-        fireEvent.click(screen.getByRole('button', { name: 'proofMarks.rail.chipLabel' }));
+        // The print list and the page-mode sheet carry the same chip label, so scope the click to the rail.
+        fireEvent.click(
+            within(screen.getByTestId('proof-rail')).getByRole('button', { name: 'proofMarks.rail.chipLabel' })
+        );
     };
 
     it('opens the mark editor for the rail line a teacher selects', () => {
