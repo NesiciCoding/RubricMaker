@@ -3394,6 +3394,23 @@
             "align": "Alineación",
             "advisory": "Duda"
         },
+        "picker_label": "Añadir una marca",
+        "mark_chip_label": "Marca {{label}} ({{code}}) — ver comentario",
+        "codes": {
+            "sp": "Ortografía",
+            "del": "Eliminar",
+            "ins": "Insertar",
+            "tr": "Invertir",
+            "lc": "Minúsculas",
+            "caps": "Mayúsculas",
+            "ital": "Cursiva",
+            "bf": "Negrita",
+            "ul": "Subrayado",
+            "¶": "Nuevo párrafo",
+            ",": "Insertar coma",
+            ".": "Insertar punto",
+            "'": "Insertar apóstrofo"
+        },
         "rail": {
             "label": "Marcas de corrección",
             "chipLabel_one": "{{count}} marca en la línea {{line}}: {{symbols}}",
@@ -4068,25 +4085,6 @@
         "too_large_local_hint": "Sin conexión a una base de datos, los archivos se guardan en este navegador, que tiene poco espacio. Conéctate a una base de datos para adjuntar archivos más grandes.",
         "delete_title": "Eliminar archivo adjunto",
         "delete_message": "Este archivo adjunto se eliminará de forma permanente."
-    },
-    "proofMarks": {
-        "picker_label": "Añadir una marca",
-        "mark_chip_label": "Marca {{label}} ({{code}}) — ver comentario",
-        "codes": {
-            "sp": "Ortografía",
-            "del": "Eliminar",
-            "ins": "Insertar",
-            "tr": "Invertir",
-            "lc": "Minúsculas",
-            "caps": "Mayúsculas",
-            "ital": "Cursiva",
-            "bf": "Negrita",
-            "ul": "Subrayado",
-            "¶": "Nuevo párrafo",
-            ",": "Insertar coma",
-            ".": "Insertar punto",
-            "'": "Insertar apóstrofo"
-        }
     },
     "exportPage": {
         "rubric_section_title": "Notas por rúbrica",
