@@ -370,6 +370,17 @@ export type SupabaseFixtures = {
     colleaguePage: Page;
     /** Page signed in as a test user forcibly promoted to the 'admin' role, for Admin Dashboard specs. */
     adminSupabasePage: Page;
+    /**
+     * A dedicated admin account, owned by one spec, that no other fixture consumes.
+     *
+     * The Schools-tab spec detaches its account from its school membership to reach the
+     * "create a school" flow. Sharing `testUserEmail` with the other admin fixtures means
+     * that detach silently changes the account another assertion is signed in as, so this
+     * pair exists to keep that mutation private.
+     */
+    schoolsAdminEmail: string;
+    /** Page signed in as `schoolsAdminEmail`, already an admin with a school of its own. */
+    schoolsAdminPage: Page;
 };
 
 // ── Fixture implementation ────────────────────────────────────────────────────
@@ -436,6 +447,26 @@ export const test = base.extend<SupabaseFixtures>({
             await use(page);
 
             await deleteTestUser(testUserEmail);
+        },
+        { scope: 'test' },
+    ],
+
+    schoolsAdminEmail: [
+        async ({}, run) => {
+            await run(makeTestEmail());
+        },
+        { scope: 'test' },
+    ],
+
+    schoolsAdminPage: [
+        async ({ page, schoolsAdminEmail }, use) => {
+            const magicLink = await createUserAndGetMagicLink(schoolsAdminEmail);
+            promoteToAdmin(schoolsAdminEmail);
+            await signInViaMagicLink(page, magicLink);
+
+            await use(page);
+
+            await deleteTestUser(schoolsAdminEmail);
         },
         { scope: 'test' },
     ],
