@@ -144,7 +144,10 @@ function RubricCard({
                                 display: 'flex',
                                 gap: 4,
                                 justifyContent: 'flex-end',
-                                flexWrap: 'nowrap',
+                                // Wrap instead of overflowing: at the 44px AAA target the action row is
+                                // wider than a 400px tile, and a nowrap row pushed the first buttons
+                                // (share) out of the card and under the sidebar, where they cannot be clicked.
+                                flexWrap: 'wrap',
                             }}
                         >
                             {dbConnected && (

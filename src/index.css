@@ -174,6 +174,10 @@ svg {
     inset-inline-start: -9999px;
     top: 0;
     z-index: 9999;
+    /* 2.5.5: the first stop on every page is a 44px target. */
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     padding: 8px 16px;
     background: var(--accent);
     color: var(--accent-fg);
@@ -362,6 +366,8 @@ h3 {
     display: flex;
     align-items: center;
     gap: 10px;
+    /* 2.5.5: the sidebar is the primary navigation, so a 38px row is not good enough. */
+    min-height: 44px;
     padding: 9px 12px;
     border-radius: var(--radius);
     color: var(--text-muted);
@@ -582,6 +588,8 @@ h3 {
     display: inline-flex;
     align-items: center;
     gap: 7px;
+    /* 2.5.5: every button is a 44px target; the variants below only change the type and padding. */
+    min-height: 44px;
     padding: 8px 16px;
     border-radius: var(--radius);
     font-size: 0.875rem;
@@ -651,13 +659,9 @@ h3 {
 
 .btn-icon {
     padding: 7px;
-    min-width: 24px;
-    min-height: 24px;
-}
-
-/* Two classes beat .btn-icon's single class, so its 24 px minimum cannot reach the icon-and-small
-   combination; the source order of these two rules plays no part. */
-.btn-icon.btn-sm {
+    /* 2.5.5: an icon-only control is a 44×44 target in both axes. The padding is cancelled by the
+       flex centring, so the glyph keeps its authored size. */
+    min-width: 44px;
     min-height: 44px;
 }
 
@@ -1359,6 +1363,19 @@ input[type='number']:focus,
 textarea:focus,
 select:focus {
     border-color: var(--accent);
+}
+
+/* The base `outline: none` above out-specifies the global :focus-visible ring (an element selector
+   with an attribute beats a bare pseudo-class), which left text inputs and selects without a focus
+   indicator for WCAG 2.4.7 / 2.4.11. Restore the ring for keyboard focus only. */
+.input:focus-visible,
+input[type='text']:focus-visible,
+input[type='email']:focus-visible,
+input[type='number']:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
 }
 
 textarea {

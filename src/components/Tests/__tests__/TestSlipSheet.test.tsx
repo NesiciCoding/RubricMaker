@@ -43,7 +43,7 @@ describe('TestSlipSheet', () => {
         expect(mockToCanvas).toHaveBeenCalledWith(
             expect.any(HTMLCanvasElement),
             'https://app/#/test/s1',
-            expect.objectContaining({ width: 96 })
+            expect.objectContaining({ width: 192 })
         );
     });
 
@@ -51,9 +51,9 @@ describe('TestSlipSheet', () => {
         const onClose = vi.fn();
         render(<TestSlipSheet students={students} testName="T" buildUrl={(id) => id} onClose={onClose} />);
         const grid = document.querySelector('.slip-sheet-grid') as HTMLElement;
-        expect(grid.style.gridTemplateColumns).toBe('repeat(2, 1fr)');
+        expect(grid.style.gridTemplateColumns).toBe('repeat(2, minmax(0px, 1fr))');
         fireEvent.click(screen.getByRole('button', { name: '4 slip_sheet.columns' }));
-        expect(grid.style.gridTemplateColumns).toBe('repeat(4, 1fr)');
+        expect(grid.style.gridTemplateColumns).toBe('repeat(4, minmax(0px, 1fr))');
 
         fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
         expect(onClose).toHaveBeenCalled();

@@ -33,7 +33,8 @@ function SlipItem({
 
     useEffect(() => {
         if (!canvasRef.current) return;
-        QRCode.toCanvas(canvasRef.current, url, { width: 96, margin: 0 }).catch((e) => {
+        // 2× the printed size (--slip-qr-size) so a 4-column slip still scans.
+        QRCode.toCanvas(canvasRef.current, url, { width: 192, margin: 0 }).catch((e) => {
             console.error('[qr] canvas generation failed', e);
         });
     }, [url]);
@@ -90,7 +91,7 @@ function SlipItem({
                     {url}
                 </div>
             </div>
-            <canvas ref={canvasRef} style={{ flexShrink: 0 }} />
+            <canvas ref={canvasRef} className="slip-qr" />
         </div>
     );
 }

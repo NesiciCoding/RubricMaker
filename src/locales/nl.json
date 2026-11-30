@@ -2191,6 +2191,16 @@
         "a4_footer_label": "Voettekst",
         "a4_footer_placeholder": "Slotopmerking, bijv. 'Succes!'",
         "a4_preview_hint": "Live voorbeeld van de leerlingenversie. Bewerk koptekst, instructies en voettekst direct op de pagina; vragen bewerk je links. Pagina-einden zijn bij benadering — gebruik Afdrukken voor het exacte resultaat.",
+        "a4_print_scope": "Afdrukbereik",
+        "a4_scope_all": "Hele toets",
+        "a4_scope_section": "Deze sectie",
+        "a4_scope_question": "Deze vraag",
+        "a4_scope_unavailable": "Selecteer een vraag om één vraag of de bijbehorende sectie af te drukken.",
+        "a4_scale": "Afdrukgrootte",
+        "a4_margin": "Marge",
+        "a4_page_count_one": "{{count}} pagina",
+        "a4_page_count_other": "{{count}} pagina's",
+        "a4_page_label": "Pagina {{number}}",
         "cloze_gap_stem_label": "Stamwoord in hoofdletters (woordvorming):",
         "cloze_gaps_label": "Gaten",
         "cloze_gaps_hint_roles": "Vink de alternatieven aan die als juist tellen. De overige ziet de leerling als afleider.",
@@ -6186,7 +6196,8 @@
         "close_nav": "Navigatiemenu sluiten",
         "loading": "Laden",
         "settings_sections": "Instellingensecties",
-        "cefr_level": "ERK-niveau"
+        "cefr_level": "ERK-niveau",
+        "cefr_level_for": "ERK-niveau voor {{criterion}} — {{level}}"
     },
     "help": {
         "score_modifier_title": "Cijferaanpassingen",

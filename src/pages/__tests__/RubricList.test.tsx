@@ -256,7 +256,7 @@ describe('RubricList', () => {
             expect(title).toHaveAttribute('title', longName);
             expect(title).not.toHaveClass('truncate');
             const actions = screen.getByRole('button', { name: 'rubricList.action_delete' }).parentElement!;
-            expect(actions.style.flexWrap).toBe('nowrap');
+            expect(actions.style.flexWrap).toBe('wrap');
         } finally {
             (mockAppValue as Record<string, unknown>).rubrics = orig;
         }

@@ -203,7 +203,12 @@ export default function TestInspector({
                 hidden={tab !== 'paper'}
             >
                 <div data-testid="a4-pane">
-                    <TestA4Preview test={test} onChange={onPrintTextChange} />
+                    <TestA4Preview
+                        test={test}
+                        onChange={onPrintTextChange}
+                        questionId={question?.id}
+                        sectionId={question?.sectionId}
+                    />
                 </div>
             </div>
 

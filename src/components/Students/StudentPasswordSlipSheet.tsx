@@ -22,7 +22,9 @@ function SlipItem({ slip }: { slip: PasswordSlip }) {
 
     useEffect(() => {
         if (!canvasRef.current || !slip.password) return;
-        QRCode.toCanvas(canvasRef.current, window.location.origin, { width: 96, margin: 0 }).catch((e) => {
+        // Rendered at 2× and sized by CSS (--slip-qr-size) so the 4-column print still gets a
+        // crisp code at a smaller physical size instead of a blurry one.
+        QRCode.toCanvas(canvasRef.current, window.location.origin, { width: 192, margin: 0 }).catch((e) => {
             console.error('[qr] canvas generation failed', e);
         });
     }, [slip.password]);
@@ -30,8 +32,26 @@ function SlipItem({ slip }: { slip: PasswordSlip }) {
     return (
         <div className="slip-item">
             <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: '1rem', color: '#1e293b', marginBottom: 4 }}>{slip.name}</div>
-                <div style={{ fontSize: '0.78rem', color: '#475569', marginBottom: 6, wordBreak: 'break-all' }}>
+                <div
+                    style={{
+                        fontWeight: 700,
+                        fontSize: '1rem',
+                        color: '#1e293b',
+                        marginBottom: 4,
+                        overflowWrap: 'anywhere',
+                    }}
+                >
+                    {slip.name}
+                </div>
+                <div
+                    style={{
+                        fontSize: '0.78rem',
+                        color: '#475569',
+                        marginBottom: 6,
+                        wordBreak: 'break-all',
+                        overflowWrap: 'anywhere',
+                    }}
+                >
                     {slip.email}
                 </div>
                 {slip.password ? (
@@ -47,6 +67,12 @@ function SlipItem({ slip }: { slip: PasswordSlip }) {
                             borderRadius: 4,
                             padding: '4px 8px',
                             display: 'inline-block',
+                            // A long password has no spaces to break at; without this its unbreakable
+                            // width pushed the QR canvas out of the slip and off the printed page.
+                            maxWidth: '100%',
+                            boxSizing: 'border-box',
+                            overflowWrap: 'anywhere',
+                            wordBreak: 'break-all',
                         }}
                     >
                         {slip.password}
@@ -57,7 +83,7 @@ function SlipItem({ slip }: { slip: PasswordSlip }) {
                     </div>
                 )}
             </div>
-            {slip.password && <canvas ref={canvasRef} style={{ flexShrink: 0 }} />}
+            {slip.password && <canvas ref={canvasRef} className="slip-qr" />}
         </div>
     );
 }
