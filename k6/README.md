@@ -137,9 +137,14 @@ keep the gate where the generator is a separate machine.
 
 CI still surfaces slowdowns without failing on them: `scripts/loadtest-drift.mjs`
 compares each p95 with the reference budgets (1500 ms edge, 1000 ms PostgREST)
-and appends a labelled, informational row plus a GitHub warning annotation when
-one is over. It always exits 0, so it can never turn runner noise into a red run;
-set `EDGE_P95_REF_MS` / `REST_P95_REF_MS` to compare against a different target.
+**and** with a rolling baseline — the median p95 of up to ten recent healthy runs
+on the default branch, whose `k6-summary` artifacts the workflow collects first.
+It appends a labelled, informational row plus a GitHub warning annotation when a
+run is over the reference, more than `P95_DRIFT_PCT` (default 25%) slower than the
+baseline, or both. The baseline needs `P95_HISTORY_MIN` (default 3) healthy
+samples; until then only the references apply. The script always exits 0, so it
+can never turn runner noise into a red run. Set `EDGE_P95_REF_MS` /
+`REST_P95_REF_MS` to compare against a different target.
 
 `stress`/`spike` deliberately overload the target, so they report numbers without
 pass/fail thresholds — read the summary to find the knee.

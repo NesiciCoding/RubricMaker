@@ -1,26 +1,35 @@
 #!/usr/bin/env node
 // loadtest-drift.mjs — compare a k6 --summary-export's p95s with the reference
-// budgets and report the difference as INFORMATION. This script never changes
-// the run's verdict: it always exits 0, so it cannot fail CI on latency.
+// budgets and with a rolling baseline built from recent runs, then report the
+// differences as INFORMATION. This script never changes the run's verdict: it
+// always exits 0, so it cannot fail CI on latency.
 //
 // Usage:
-//   node scripts/loadtest-drift.mjs <summary.json> [out.md]
+//   node scripts/loadtest-drift.mjs <summary.json> [out.md] [historyDir]
 //
 // With out.md, the Markdown section is written there (append it to
 // $GITHUB_STEP_SUMMARY) and the workflow warning annotations are printed to
 // stdout. Without out.md, both go to stdout.
 //
+// historyDir holds k6 summary JSON files from previous runs (searched
+// recursively). Their p95s form the rolling baseline; only summaries whose
+// workload was healthy (http_req_failed < 1% and checks > 99%) are sampled, so
+// a run that broke on errors cannot raise the bar for "normal".
+//
 // References default to the local/staging budgets in k6/load-test.js and can be
 // overridden for a different target:
 //   EDGE_P95_REF_MS   (default 1500)
 //   REST_P95_REF_MS   (default 1000)
+//   P95_DRIFT_PCT     how far over the rolling baseline counts as drift (default 25)
+//   P95_HISTORY_MIN   samples needed before the baseline is used (default 3)
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-const [, , summaryPath, outPath] = process.argv;
+const [, , summaryPath, outPath, historyDir] = process.argv;
 
 if (!summaryPath) {
-    console.error('usage: node scripts/loadtest-drift.mjs <summary.json> [out.md]');
+    console.error('usage: node scripts/loadtest-drift.mjs <summary.json> [out.md] [historyDir]');
     process.exit(0);
 }
 
@@ -32,35 +41,125 @@ const LABELS = {
     edge_get_test_assignment: 'edge (get-test-assignment)',
     rest_tests_read: 'PostgREST (tests read)',
 };
+const DRIFT_PCT = Number(process.env.P95_DRIFT_PCT || 25);
+const MIN_HISTORY = Number(process.env.P95_HISTORY_MIN || 3);
+const MAX_HISTORY = 10;
 
-let summary;
-try {
-    summary = JSON.parse(readFileSync(summaryPath, 'utf8'));
-} catch (err) {
-    const reason = err.code === 'ENOENT' ? 'not found' : `could not be parsed: ${err.message}`;
+function parseSummary(path) {
+    try {
+        const parsed = JSON.parse(readFileSync(path, 'utf8'));
+        return parsed.metrics ?? parsed;
+    } catch {
+        return null;
+    }
+}
+
+function summaryFiles(dir) {
+    const found = [];
+    const walk = (current) => {
+        let entries;
+        try {
+            entries = readdirSync(current, { withFileTypes: true });
+        } catch {
+            return;
+        }
+        for (const entry of entries) {
+            const path = join(current, entry.name);
+            if (entry.isDirectory()) walk(path);
+            else if (entry.name.endsWith('.json')) {
+                try {
+                    if (statSync(path).size > 0) found.push(path);
+                } catch {
+                    // Unreadable entry: ignore it, a baseline is best-effort.
+                }
+            }
+        }
+    };
+    walk(dir);
+    return found.sort().slice(-MAX_HISTORY);
+}
+
+function healthy(metrics) {
+    const errorRate = metrics.http_req_failed?.value;
+    const checks = metrics.checks?.value;
+    if (errorRate !== undefined && errorRate >= 0.01) return false;
+    if (checks !== undefined && checks <= 0.99) return false;
+    return true;
+}
+
+function median(values) {
+    const sorted = [...values].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+const history = { edge_get_test_assignment: [], rest_tests_read: [] };
+if (historyDir) {
+    for (const file of summaryFiles(historyDir)) {
+        const metrics = parseSummary(file);
+        if (!metrics || !healthy(metrics)) continue;
+        for (const name of Object.keys(history)) {
+            const value = metrics[name]?.['p(95)'];
+            if (typeof value === 'number' && Number.isFinite(value)) history[name].push(value);
+        }
+    }
+}
+
+const metrics = parseSummary(summaryPath);
+if (!metrics) {
+    let reason = 'could not be read';
+    try {
+        JSON.parse(readFileSync(summaryPath, 'utf8'));
+    } catch (err) {
+        reason = err.code === 'ENOENT' ? 'not found' : `could not be parsed: ${err.message}`;
+    }
     console.log(`::warning title=k6 p95 drift::summary ${summaryPath} ${reason}; p95 drift was not evaluated`);
     console.error(`loadtest-drift: summary ${summaryPath} ${reason}`);
     process.exit(0);
 }
 
-// --summary-export nests metrics under `metrics`; be tolerant if that changes.
-const metrics = summary.metrics ?? summary;
-const p95 = (name) => metrics[name]?.['p(95)'];
-
 const ms = (v) => `${Math.round(v)}ms`;
+const pct = (v) => `${v >= 0 ? '+' : ''}${Math.round(v)}%`;
 const rows = [];
-const over = [];
+const warnings = [];
 
 for (const [name, ref] of Object.entries(refs)) {
-    const value = p95(name);
-    if (value === undefined || value === null) continue;
-    const delta = ref > 0 ? ((value - ref) / ref) * 100 : 0;
-    const sign = delta >= 0 ? '+' : '';
-    const verdict = value > ref ? 'over reference' : 'within reference';
-    if (value > ref) {
-        over.push(`${LABELS[name]} p95 ${ms(value)} is ${sign}${Math.round(delta)}% vs the ${ms(ref)} reference`);
+    const value = metrics[name]?.['p(95)'];
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+
+    const samples = history[name];
+    const baseline = samples.length >= MIN_HISTORY ? median(samples) : null;
+    const vsRef = ref > 0 ? ((value - ref) / ref) * 100 : 0;
+    const vsBaseline = baseline ? ((value - baseline) / baseline) * 100 : null;
+
+    const overRef = value > ref;
+    const drifted = vsBaseline !== null && vsBaseline > DRIFT_PCT;
+
+    const conditions = [];
+    if (overRef) conditions.push(`${pct(vsRef)} vs the ${ms(ref)} reference`);
+    if (drifted) {
+        conditions.push(
+            `${pct(vsBaseline)} vs the ${ms(baseline)} rolling baseline (median of ${samples.length} runs)`
+        );
     }
-    rows.push(`| ${LABELS[name]} | ${ms(value)} | ${ms(ref)} | ${sign}${Math.round(delta)}% — ${verdict} |`);
+    if (conditions.length > 0) {
+        warnings.push(`${LABELS[name]} p95 ${ms(value)}: ${conditions.join('; ')}`);
+    }
+
+    rows.push(
+        [
+            LABELS[name],
+            ms(value),
+            ms(ref),
+            `${pct(vsRef)} — ${overRef ? 'over reference' : 'within reference'}`,
+            baseline === null
+                ? `— (${samples.length} runs, need ${MIN_HISTORY})`
+                : `${ms(baseline)} (${samples.length} runs)`,
+            vsBaseline === null
+                ? '—'
+                : `${pct(vsBaseline)} — ${drifted ? 'slower than baseline' : 'in line with baseline'}`,
+        ].join(' | ')
+    );
 }
 
 if (rows.length === 0) {
@@ -68,20 +167,27 @@ if (rows.length === 0) {
     process.exit(0);
 }
 
-for (const message of over) {
+for (const message of warnings) {
     console.log(`::warning title=k6 p95 drift::${message} (informational — the run still passes)`);
 }
 
+const anyBaseline = Object.values(history).some((samples) => samples.length >= MIN_HISTORY);
+const baselineNote = anyBaseline
+    ? `Rolling baseline: median of recent healthy runs (up to ${MAX_HISTORY}); drift warns above ${DRIFT_PCT}%.`
+    : `Rolling baseline: not enough history yet (needs ${MIN_HISTORY} healthy runs); only the fixed references apply.`;
+
 const markdown = [
-    '### p95 vs reference (informational)',
+    '### p95 vs reference and recent history (informational)',
     '',
     'Latency is reported here, not gated: these comparisons never fail the run.',
     '',
-    '| Path | p95 | Reference | Difference |',
-    '| --- | --- | --- | --- |',
-    ...rows,
+    '| Path | p95 | Reference | vs reference | Rolling baseline | vs baseline |',
+    '| --- | --- | --- | --- | --- | --- |',
+    ...rows.map((row) => `| ${row} |`),
     '',
     `Reference: ${ms(refs.edge_get_test_assignment)} edge / ${ms(refs.rest_tests_read)} PostgREST — the local/staging budgets in \`k6/load-test.js\`. CI runs co-located, so its p95 also reflects runner load.`,
+    '',
+    baselineNote,
     '',
 ].join('\n');
 
