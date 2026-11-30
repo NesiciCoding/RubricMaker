@@ -58,6 +58,7 @@ vi.mock('../store/storage', () => ({
         commentBank: [],
         exportTemplates: [],
         peerReviews: [],
+        documentMarks: [],
     })),
     saveRubrics: vi.fn(),
     saveStudents: vi.fn(),
