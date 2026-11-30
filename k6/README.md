@@ -135,6 +135,12 @@ shape only, and edge/rest/http p95 still land in the job summary and the
 `k6-summary` artifact as plain numbers. Use that mode for any co-located setup;
 keep the gate where the generator is a separate machine.
 
+CI still surfaces slowdowns without failing on them: `scripts/loadtest-drift.mjs`
+compares each p95 with the reference budgets (1500 ms edge, 1000 ms PostgREST)
+and appends a labelled, informational row plus a GitHub warning annotation when
+one is over. It always exits 0, so it can never turn runner noise into a red run;
+set `EDGE_P95_REF_MS` / `REST_P95_REF_MS` to compare against a different target.
+
 `stress`/`spike` deliberately overload the target, so they report numbers without
 pass/fail thresholds — read the summary to find the knee.
 
