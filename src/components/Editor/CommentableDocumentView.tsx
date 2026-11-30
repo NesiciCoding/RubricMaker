@@ -11,6 +11,7 @@ import { useProofRail } from './useProofRail';
 import ProofMarkPalette from './ProofMarkPalette';
 import ProofMarkEditor from './ProofMarkEditor';
 import UnanchoredMarks from './UnanchoredMarks';
+import { resolveMarkRange } from '../../utils/proofRail';
 import { useEditorSelection } from './useEditorSelection';
 import { useMarkMutations } from './useMarkMutations';
 import type { DocumentMark } from '../../types';
@@ -18,6 +19,10 @@ import type { ProofMarkId } from '../../data/proofMarks';
 import { draftProofMark } from '../../utils/proofMarkDraft';
 import { markAnchorState } from '../../utils/proofRail';
 import { useAssessment, usePlatform } from '../../context/AppContext';
+import { withProofCode, type ProofCode } from '../../utils/proofCode';
+
+/** The marks a teacher reaches for most; the rest are typed. */
+const QUICK_CODES: readonly ProofCode[] = ['sp', 'del', 'ins', 'tr', 'lc', 'caps', '¶'];
 
 interface CommentableDocumentViewProps {
     content: string;
@@ -97,6 +102,17 @@ export default function CommentableDocumentView({
     const extraExtensions = useMemo(() => [CommentHighlight.configure({ onCommentClick }), MarkCues], [onCommentClick]);
 
     const { rows, box, dir } = useProofRail({ editor, pageElement: shell, marks: anchoredMarks });
+
+    // The panel shows the words a mark is on. Read them from the document rather than storing
+    // them on the mark: the essay stays the single source of truth and no snippet is duplicated.
+    const snippetFor = useCallback(
+        (mark: DocumentMark) => {
+            if (!editor) return null;
+            const range = resolveMarkRange(editor.state.doc, mark);
+            return range ? editor.state.doc.textBetween(range.from, range.to, ' ', ' ') : null;
+        },
+        [editor]
+    );
     const activeMarkIds = useMemo(() => rows.find((row) => row.line === activeLine)?.ids ?? NO_IDS, [rows, activeLine]);
     const activeMarks = useMemo(
         () => rows.find((row) => row.line === activeLine)?.marks ?? NO_MARKS,
@@ -131,16 +147,25 @@ export default function CommentableDocumentView({
         el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, []);
 
-    const handleAddComment = useCallback(() => {
-        /* v8 ignore next -- editor is always initialized before the menu can render */
-        if (!editor) return;
-        const { from, to } = editor.state.selection;
-        /* v8 ignore next -- the bubble menu only shows for a non-empty selection */
-        if (from === to) return;
-        const text = window.prompt(t('attachments.comment_prompt'));
-        if (!text || !text.trim()) return;
-        addDocumentComment({ attachmentId, authorId: currentUserId, text: text.trim(), anchor: { from, to } });
-    }, [editor, attachmentId, currentUserId, addDocumentComment, t]);
+    const handleAddComment = useCallback(
+        (code?: ProofCode) => {
+            /* v8 ignore next -- editor is always initialized before the menu can render */
+            if (!editor) return;
+            const { from, to } = editor.state.selection;
+            /* v8 ignore next -- the bubble menu only shows for a non-empty selection */
+            if (from === to) return;
+            const text = window.prompt(t('attachments.comment_prompt'), code ? `${code} ` : '');
+            if (!text || !text.trim()) return;
+            const body = text.trim();
+            addDocumentComment({
+                attachmentId,
+                authorId: currentUserId,
+                text: code ? withProofCode(code, body) : body,
+                anchor: { from, to },
+            });
+        },
+        [editor, attachmentId, currentUserId, addDocumentComment, t]
+    );
 
     const handleMoveMark = useCallback(
         (mark: DocumentMark) => {
@@ -177,10 +202,31 @@ export default function CommentableDocumentView({
             {editor && (
                 <BubbleMenu editor={editor} shouldShow={({ state }) => !state.selection.empty}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        <div>
-                            <button type="button" className="btn btn-primary btn-sm" onClick={handleAddComment}>
-                                {t('attachments.comment_add')}
-                            </button>
+                        <button type="button" className="btn btn-primary btn-sm" onClick={() => handleAddComment()}>
+                            {t('attachments.comment_add')}
+                        </button>
+                        <div
+                            role="group"
+                            aria-label={t('proofMarks.picker_label')}
+                            style={{ display: 'flex', flexWrap: 'wrap', gap: 4, maxWidth: 224 }}
+                        >
+                            {QUICK_CODES.map((code) => (
+                                <button
+                                    key={code}
+                                    type="button"
+                                    className="btn btn-ghost btn-sm"
+                                    style={{
+                                        fontFamily: 'ui-monospace, SFMono-Regular, monospace',
+                                        fontSize: '0.7rem',
+                                        padding: '1px 6px',
+                                    }}
+                                    aria-label={`${t(`proofMarks.codes.${code}`)} (${code})`}
+                                    title={t(`proofMarks.codes.${code}`)}
+                                    onClick={() => handleAddComment(code)}
+                                >
+                                    {code}
+                                </button>
+                            ))}
                         </div>
                         {onCreateMark && <ProofMarkPalette onPlaceMark={handlePlaceMark} />}
                     </div>
@@ -198,7 +244,14 @@ export default function CommentableDocumentView({
                 onEditorReady={setEditor}
             />
             {rows.length > 0 && (
-                <ProofRail rows={rows} box={box} dir={dir} activeLine={activeLine} onSelectLine={setActiveLine} />
+                <ProofRail
+                    rows={rows}
+                    box={box}
+                    dir={dir}
+                    activeLine={activeLine}
+                    onSelectLine={setActiveLine}
+                    snippetFor={snippetFor}
+                />
             )}
             {unanchoredMarks.length > 0 && (
                 <div style={{ marginTop: 8 }}>

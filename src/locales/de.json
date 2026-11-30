@@ -3394,6 +3394,23 @@
             "align": "Ausrichtung",
             "advisory": "Rückfrage"
         },
+        "picker_label": "Markierung hinzufügen",
+        "mark_chip_label": "Markierung {{label}} ({{code}}) — Kommentar ansehen",
+        "codes": {
+            "sp": "Rechtschreibung",
+            "del": "Löschen",
+            "ins": "Einfügen",
+            "tr": "Umstellen",
+            "lc": "Kleinbuchstaben",
+            "caps": "Großbuchstaben",
+            "ital": "Kursiv",
+            "bf": "Fett",
+            "ul": "Unterstrichen",
+            "¶": "Neuer Absatz",
+            ",": "Komma einfügen",
+            ".": "Punkt einfügen",
+            "'": "Apostroph einfügen"
+        },
         "palette": {
             "label": "Korrekturzeichen",
             "codeField": "Zeichencode",
@@ -3429,7 +3446,18 @@
             "label": "Korrekturzeichen",
             "chipLabel_one": "{{count}} Korrekturzeichen in Zeile {{line}}: {{symbols}}",
             "chipLabel_other": "{{count}} Korrekturzeichen in Zeile {{line}}: {{symbols}}",
-            "spansLines": "reicht über mehrere Zeilen"
+            "spansLines": "reicht über mehrere Zeilen",
+            "summaryMarks_one": "{{count}} Markierung",
+            "summaryMarks_other": "{{count}} Markierungen",
+            "summaryLines_one": "{{count}} Zeile",
+            "summaryLines_other": "{{count}} Zeilen",
+            "summary": "{{marks}} in {{lines}}"
+        },
+        "panel": {
+            "title_one": "1 Markierung in Zeile {{line}}",
+            "title_other": "{{count}} Markierungen in Zeile {{line}}",
+            "close": "Markierungsfenster schließen",
+            "listLabel": "Markierungen in dieser Zeile"
         }
     },
     "pwa": {
@@ -5224,6 +5252,11 @@
         "gr_document_view_title": "Dokumentenansicht",
         "gr_document_view_body": "Aufsatzabgaben und hochgeladene Word-Anhänge (.docx) werden sowohl bei der Einzel- als auch bei der vergleichenden Bewertung über dieselbe paginierte, formatierte Dokumentenansicht dargestellt — kein roher HTML-Dump und kein abweichender Word-Viewer mehr. Bei .docx-Dateien wechselt ein Schalter „Wie gesendet anzeigen“ zur Originaldatei-Darstellung, falls die formatierte Konvertierung Layoutdetails verliert.",
         "gr_document_comments_body": "Wähle Text in dieser Dokumentenansicht aus, um einen Inline-Kommentar zu hinterlassen, der direkt an der betreffenden Textstelle verankert ist. Kommentare erscheinen in einer Seitenleiste unter dem Dokument — erledige oder lösche sie nach Bedarf. Dies ist ein Anmerkungswerkzeug für die Lehrkraft; Schüler sehen diese Kommentare nicht und können nicht darauf antworten.",
+        "gr_proof_marks_title": "Korrekturzeichen",
+        "gr_proof_marks_body": "Ein Korrekturcode ist eine Abkürzung für einen gewöhnlichen Dokumentkommentar, keine eigene Funktion: Er ändert nur, wie dieser Kommentar angezeigt wird, und der Text der Abgabe wird nie verändert. Jeder Code hat eine einfache Erklärung in deiner Sprache — du musst dir nicht merken, was er bedeutet.",
+        "gr_proof_marks_item_picker": "Beginne einen Kommentar mit einem Code — sp, del, ins, tr, lc, caps, ¶ und weiteren — oder wähle einen aus der Reihe über dem Kommentarfeld; ein Kommentar, der nicht mit einem erkannten Code beginnt, bleibt unverändert.",
+        "gr_proof_marks_item_mark": "Ein erkannter Code erscheint als kleine Markierung am Ende der hervorgehobenen Passage. Die Markierung ist mit der Tastatur bedienbar — wähle sie aus, um den passenden Eintrag in der Kommentarleiste unter dem Dokument hervorzuheben, wo er wie jeder Kommentar erledigt oder gelöscht werden kann.",
+        "gr_proof_marks_item_sync": "Markierungen werden mit dem Dokument gespeichert und synchronisiert, überstehen also ein Neuladen und wandern auf ein anderes Gerät; Schüler sehen sie nicht.",
         "gr_comparative_title": "Vergleichende Bewertung",
         "gr_comparative_body_prefix": "Klicke auf",
         "gr_comparative_button": "Vergleichen",
@@ -5456,6 +5489,8 @@
         "es_editor_item_toc": "Eine Inhaltsverzeichnis-Seitenleiste listet die Überschriften des Dokuments auf und springt beim Klick dorthin — hilfreich bei langen Aufsätzen und Lesetexten.",
         "es_editor_item_emoji": "Tippen Sie :shortcode: (z. B. :smile:) oder fügen Sie ein Emoji direkt ein, für eine konsistente, plattformübergreifende Emoji-Darstellung.",
         "es_editor_item_invisibles": "Die Schaltfläche \"Formatierungszeichen anzeigen\" in der Symbolleiste zeigt Leerzeichen, Tabulatoren und Absatzumbrüche zum Korrekturlesen an.",
+        "es_marks_title": "Korrekturzeichen in Kommentaren",
+        "es_marks_body": "Beginne einen Kommentar mit einem Korrekturzeichen — sp, del, ins, tr, lc, caps oder ¶ — oder wähle eines aus der Reihe über dem Kommentarfeld. Das Zeichen erscheint als kleine Markierung an den hervorgehobenen Wörtern, und der Kommentar enthält die vollständige Anweisung, sodass die Markierung und die zugehörige Stelle für dich zusammen bleiben. Das ist ein Werkzeug für die Korrektur: Schüler sehen diese Kommentare und Markierungen nie. Kommentare, die nicht mit einem bekannten Zeichen beginnen, bleiben unverändert.",
         "es_editor_item_image": "Lehrkräfte können ein Bild direkt in einen Testtext oder eine Fragestellung ziehen oder einfügen, um es inline einzubetten (im Schüler-Aufsatzeditor nicht verfügbar).",
         "es_doc_analysis_title": "Dokumentenanalyse",
         "es_doc_analysis_item_upload": "Lade eine DOCX- oder PDF-Datei hoch, um Text in den Editor zu importieren.",
@@ -6879,7 +6914,9 @@
             "live_writing_title": "Live-Schreiben",
             "live_writing_desc": "Starte eine zeitlich begrenzte Schreibsession im Unterricht: Schüler treten mit einem kurzen Code bei, wählen ihren Namen und schreiben — ohne Konto und ohne KI.",
             "live_writing_student_title": "Live-Schreiben",
-            "live_writing_student_desc": "Tritt einem Schreibsprint der Klasse mit einem Code bei, wähle deinen Namen, schreibe mit dem Klassentimer und den Hinweisen der Lehrkraft und stimme danach über zwei anonyme Texte ab. Kein Konto nötig."
+            "live_writing_student_desc": "Tritt einem Schreibsprint der Klasse mit einem Code bei, wähle deinen Namen, schreibe mit dem Klassentimer und den Hinweisen der Lehrkraft und stimme danach über zwei anonyme Texte ab. Kein Konto nötig.",
+            "proofreading_marks_title": "Korrekturzeichen",
+            "proofreading_marks_desc": "Öffne bei einer Abgabe einen Kommentar mit den Korrekturcodes, die du schon kennst — sp, del, tr, caps und weitere. Der Code erscheint als kleine Markierung auf den hervorgehobenen Wörtern, verknüpft mit deinem vollständigen Kommentar darunter, und ändert nie ein Wort im Text der Schülerin oder des Schülers."
         }
     },
     "liveWriting": {
