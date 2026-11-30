@@ -3411,6 +3411,18 @@
             ".": "Insérer un point",
             "'": "Insérer une apostrophe"
         },
+        "palette": {
+            "label": "Marques de correction",
+            "codeField": "Code de marque",
+            "codePlaceholder": "Code, ex. sp",
+            "codeHint": "Saisissez un code puis appuyez sur Entrée",
+            "codeResolved": "Entrée applique : {{symbol}}",
+            "codeNoMatch": "Aucune marque ne correspond à “{{code}}”",
+            "codeAmbiguous": "Plusieurs marques correspondent à “{{code}}” : {{symbols}}",
+            "codeApplied": "Marqué : {{symbol}}",
+            "needSelection": "Sélectionnez d’abord du texte, puis choisissez une marque.",
+            "shortcut": "{{family}} (Alt+{{key}})"
+        },
         "rail": {
             "label": "Marques de correction",
             "chipLabel_one": "{{count}} marque sur la ligne {{line}} : {{symbols}}",

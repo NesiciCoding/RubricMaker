@@ -9,8 +9,11 @@ import { MarkCues } from './markCues';
 import ProofRail from './ProofRail';
 import ProofMarkList from './ProofMarkList';
 import { useProofRail } from './useProofRail';
+import ProofMarkPalette from './ProofMarkPalette';
 import { resolveMarkRange, shouldUseCompactRail } from '../../utils/proofRail';
 import type { DocumentMark } from '../../types';
+import type { ProofMarkId } from '../../data/proofMarks';
+import { draftProofMark } from '../../utils/proofMarkDraft';
 import { useAssessment, usePlatform } from '../../context/AppContext';
 import { withProofCode, type ProofCode } from '../../utils/proofCode';
 
@@ -22,6 +25,12 @@ interface CommentableDocumentViewProps {
     attachmentId: string;
     /** Override for the marks to draw; stored marks for this attachment are used when omitted. */
     marks?: readonly DocumentMark[];
+    /**
+     * Stores a mark the palette created — the grading attachment view passes the store's
+     * `addDocumentMark`. Without it the surface has nowhere to write a mark, so the palette is not
+     * offered rather than offering a control that silently does nothing.
+     */
+    onCreateMark?: (mark: Omit<DocumentMark, 'id' | 'createdAt'>) => void;
 }
 
 const noop = () => {};
@@ -37,6 +46,7 @@ export default function CommentableDocumentView({
     content,
     attachmentId,
     marks: propMarks,
+    onCreateMark,
 }: CommentableDocumentViewProps) {
     const { t } = useTranslation();
     const { documentComments, documentMarks, addDocumentComment, resolveDocumentComment, deleteDocumentComment } =
@@ -138,6 +148,23 @@ export default function CommentableDocumentView({
         [editor, attachmentId, currentUserId, addDocumentComment, t]
     );
 
+    const handlePlaceMark = useCallback(
+        (symbolId: ProofMarkId) => {
+            /* v8 ignore next -- the palette only renders once the editor is ready */
+            if (!editor || !onCreateMark) return;
+            const { from, to } = editor.state.selection;
+            const draft = draftProofMark({
+                attachmentId,
+                authorId: currentUserId,
+                symbolId,
+                selection: { from, to },
+                text: editor.state.doc.textBetween(from, to, ' ', ' '),
+            });
+            if (draft.ok) onCreateMark(draft.mark);
+        },
+        [editor, onCreateMark, attachmentId, currentUserId]
+    );
+
     return (
         <div ref={setContainer} style={{ position: 'relative' }}>
             {editor && (
@@ -169,6 +196,7 @@ export default function CommentableDocumentView({
                                 </button>
                             ))}
                         </div>
+                        {onCreateMark && <ProofMarkPalette onPlaceMark={handlePlaceMark} />}
                     </div>
                 </BubbleMenu>
             )}
