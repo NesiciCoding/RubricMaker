@@ -3440,6 +3440,23 @@
             "align": "Uitlijning",
             "advisory": "Navragen"
         },
+        "picker_label": "Een markering toevoegen",
+        "mark_chip_label": "Markering {{label}} ({{code}}) — bekijk opmerking",
+        "codes": {
+            "sp": "Spelling",
+            "del": "Verwijderen",
+            "ins": "Invoegen",
+            "tr": "Omwisselen",
+            "lc": "Kleine letters",
+            "caps": "Hoofdletters",
+            "ital": "Cursief",
+            "bf": "Vet",
+            "ul": "Onderstreept",
+            "¶": "Nieuwe alinea",
+            ",": "Komma invoegen",
+            ".": "Punt invoegen",
+            "'": "Apostrof invoegen"
+        },
         "palette": {
             "label": "Correctiemarkeringen",
             "codeField": "Markeercode",
@@ -3475,7 +3492,18 @@
             "label": "Proefleesmarkeringen",
             "chipLabel_one": "{{count}} markering op regel {{line}}: {{symbols}}",
             "chipLabel_other": "{{count}} markeringen op regel {{line}}: {{symbols}}",
-            "spansLines": "loopt over meer dan één regel"
+            "spansLines": "loopt over meer dan één regel",
+            "summaryMarks_one": "{{count}} markering",
+            "summaryMarks_other": "{{count}} markeringen",
+            "summaryLines_one": "{{count}} regel",
+            "summaryLines_other": "{{count}} regels",
+            "summary": "{{marks}} over {{lines}}"
+        },
+        "panel": {
+            "title_one": "1 markering op regel {{line}}",
+            "title_other": "{{count}} markeringen op regel {{line}}",
+            "close": "Sluit het markeringenpaneel",
+            "listLabel": "Markeringen op deze regel"
         }
     },
     "pwa": {
@@ -5274,6 +5302,11 @@
         "gr_document_view_title": "Documentweergave",
         "gr_document_view_body": "Essayinzendingen en geüploade Word-bijlagen (.docx) worden weergegeven in dezelfde opgemaakte, gepagineerde documentweergave, zowel bij individuele als vergelijkende beoordeling — geen rauwe HTML-dump of afwijkende Word-viewer meer. Voor .docx-bestanden schakelt een knop \"Weergeven zoals verzonden\" over naar de originele bestandsweergave als de opgemaakte conversie lay-outdetails verliest.",
         "gr_document_comments_body": "Selecteer tekst in die documentweergave om een inline opmerking te plaatsen, direct verankerd aan de passage waar hij over gaat. Opmerkingen verschijnen in een zijbalk onder het document — handel ze af of verwijder ze naar wens. Dit is een beoordelingstool voor de docent; leerlingen zien deze opmerkingen niet en kunnen er niet op reageren.",
+        "gr_proof_marks_title": "Correctietekens",
+        "gr_proof_marks_body": "Een correctiecode is een afkorting voor een gewone documentopmerking, geen eigen functie: hij verandert alleen hoe die ene opmerking wordt getoond, en de tekst van de inzending wordt nooit aangepast. Elke code heeft een gewone uitleg in jouw taal, dus je hoeft niet te onthouden wat hij betekent.",
+        "gr_proof_marks_item_picker": "Begin een opmerking met een code — sp, del, ins, tr, lc, caps, ¶ en meer — of kies er een uit de rij boven het opmerkingenveld; een opmerking die niet met een herkende code begint, blijft ongewijzigd.",
+        "gr_proof_marks_item_mark": "Een herkende code verschijnt als klein merkteken aan het einde van de gemarkeerde passage. Het merkteken is met het toetsenbord te bedienen — selecteer het om de bijbehorende regel in de opmerkingenbalk onder het document te markeren, waar je hem kunt afhandelen of verwijderen zoals elke opmerking.",
+        "gr_proof_marks_item_sync": "Markeringen worden samen met het document bewaard en gesynchroniseerd, dus ze overleven een herlaadbeurt en gaan mee naar een ander apparaat; leerlingen zien ze niet.",
         "gr_document_correction_title": "Gecorrigeerde versie",
         "gr_document_correction_body": "De documentweergave met opmerkingen is ook een correctieoppervlak voor het HTML-essay van een leerling: keur je een correctieteken goed, dan wordt het toegepast op een bewaarde gecorrigeerde versie, nooit op de inzending die je hebt ontvangen. Die versie staat in de metadata van de bijlage, dus corrigeren uploadt het bestand nooit opnieuw en de versie volgt het essay naar elk apparaat. Leerlingen blijven hun originele inzending zien — de gecorrigeerde versie is een beoordelingsadministratie voor jou.",
         "gr_document_correction_item_marks": "Keur één correctieteken goed, of Alle opmaak goedkeuren, om het op de versie toe te passen; de weergave bewaart het document even later, in één schrijfactie.",
@@ -5512,6 +5545,8 @@
         "es_editor_item_toc": "Een inhoudsopgave-zijbalk toont de koppen van het document en springt ernaartoe bij een klik — handig bij lange essays en leesteksten.",
         "es_editor_item_emoji": "Typ :shortcode: (bijv. :smile:) of plak een emoji direct voor consistente emoji-weergave op elk platform.",
         "es_editor_item_invisibles": "De knop \"opmaaktekens tonen\" in de werkbalk toont spaties, tabs en alinea-einden voor het nalezen.",
+        "es_marks_title": "Proefleesmarkeringen in opmerkingen",
+        "es_marks_body": "Begin een opmerking met een proefleescodering — sp, del, ins, tr, lc, caps of ¶ — of kies er een uit de rij boven het opmerkingenveld. De code verschijnt als klein merkteken op de gemarkeerde woorden en de opmerking bevat de volledige instructie, zodat het merkteken en waar het naar verwijst voor jou bij elkaar blijven. Dit is een hulpmiddel voor de beoordelaar: leerlingen zien deze opmerkingen en merktekens nooit. Opmerkingen die niet met een bekende code beginnen, blijven ongewijzigd.",
         "es_editor_item_image": "Docenten kunnen een afbeelding direct in een toetstekst of vraagprompt slepen of plakken om deze inline in te sluiten (niet beschikbaar in de leerling-essay-editor).",
         "es_doc_analysis_title": "Documentanalyse",
         "es_doc_analysis_item_upload": "Upload een DOCX of PDF om tekst in de editor te importeren.",
@@ -6935,7 +6970,9 @@
             "live_writing_title": "Live schrijven",
             "live_writing_desc": "Start een getimede schrijfsessie in de klas: leerlingen nemen deel met een korte code, kiezen hun naam en schrijven — zonder account en zonder AI.",
             "live_writing_student_title": "Live schrijven",
-            "live_writing_student_desc": "Doe mee met een schrijfsprint van de klas via een code, kies je naam, schrijf met de klassentimer en docenthints, en doe daarna een zelfcheck en stem op twee anonieme teksten. Geen account nodig."
+            "live_writing_student_desc": "Doe mee met een schrijfsprint van de klas via een code, kies je naam, schrijf met de klassentimer en docenthints, en doe daarna een zelfcheck en stem op twee anonieme teksten. Geen account nodig.",
+            "proofreading_marks_title": "Correctietekens",
+            "proofreading_marks_desc": "Open een opmerking bij een inzending met de correctiecodes die je al gebruikt — sp, del, tr, caps en meer. De code verschijnt als klein merkteken op de gemarkeerde woorden, gekoppeld aan je volledige opmerking eronder, en past geen woord van de tekst van de leerling aan."
         }
     },
     "liveWriting": {

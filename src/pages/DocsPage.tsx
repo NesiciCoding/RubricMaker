@@ -1300,6 +1300,20 @@ function GradingTab() {
                 </p>
 
                 <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text)', margin: '16px 0 8px' }}>
+                    {t('docs.gr_proof_marks_title')}
+                </h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 8 }}>
+                    {t('docs.gr_proof_marks_body')}
+                </p>
+                <FeatureList
+                    items={[
+                        t('docs.gr_proof_marks_item_picker'),
+                        t('docs.gr_proof_marks_item_mark'),
+                        t('docs.gr_proof_marks_item_sync'),
+                    ]}
+                />
+
+                <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text)', margin: '16px 0 8px' }}>
                     {t('docs.gr_document_correction_title')}
                 </h3>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 8 }}>
@@ -2038,6 +2052,12 @@ function EssaysTab() {
                         t('docs.es_doc_analysis_item_grammar_qual'),
                     ]}
                 />
+            </FeatureSection>
+
+            <FeatureSection icon={MessageSquare} title={t('docs.es_marks_title')} color="#991b1b">
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6 }}>
+                    {t('docs.es_marks_body')}
+                </p>
             </FeatureSection>
 
             <FeatureSection icon={FileSearch} title={t('docs.es_submission_title')} color="#3b82f6">
