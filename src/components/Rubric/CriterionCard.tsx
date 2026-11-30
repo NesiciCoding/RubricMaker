@@ -1113,10 +1113,17 @@ export default memo(function CriterionCard({
                                                                                 marginBottom: 4,
                                                                             }}
                                                                         >
-                                                                            CEFR level
+                                                                            {t('a11y.cefr_level')}
                                                                         </div>
                                                                         <select
-                                                                            aria-label={t('a11y.cefr_level')}
+                                                                            aria-label={t('a11y.cefr_level_for', {
+                                                                                criterion:
+                                                                                    criterion.title ||
+                                                                                    t('rubricBuilder.untitled'),
+                                                                                level:
+                                                                                    level.label ||
+                                                                                    t('rubricBuilder.untitled'),
+                                                                            })}
                                                                             value={level.cefrLevel ?? ''}
                                                                             onChange={(e) =>
                                                                                 onUpdateLevel(criterion.id, level.id, {

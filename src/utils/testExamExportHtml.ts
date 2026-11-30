@@ -315,12 +315,32 @@ function sectionDividerHtml(title: string): string {
   </div>`;
 }
 
+export type TestPreviewScope = 'all' | 'section' | 'question';
+
 export interface TestPreviewOptions {
     answerKey: boolean;
     showPoints: boolean;
+    /** Which part of the test the preview and the print contain. */
+    scope: TestPreviewScope;
+    /** Content scale of the printed sheet, 1 = 100%. */
+    scale: number;
+    /** Printed side margin in mm. */
+    marginMm: number;
 }
 
-export const DEFAULT_TEST_PREVIEW_OPTIONS: TestPreviewOptions = { answerKey: false, showPoints: true };
+export const DEFAULT_TEST_PREVIEW_OPTIONS: TestPreviewOptions = {
+    answerKey: false,
+    showPoints: true,
+    scope: 'all',
+    scale: 1,
+    marginMm: PRINT_MARGIN_MM,
+};
+
+/** The question/section open in the builder, used when the print scope narrows to one of them. */
+export interface TestPreviewFocus {
+    questionId?: string;
+    sectionId?: string;
+}
 
 const PREVIEW_EXAM_OPTIONS: TestExamExportOptions = { ...DEFAULT_EXAM_EXPORT_OPTIONS, attachmentMode: 'inline' };
 
@@ -329,10 +349,42 @@ function richBlockHtml(html: string | undefined): string {
     return hasRichContent(clean) ? `${RICH_CONTENT_CSS}<div class="exam-rich">${clean}</div>` : '';
 }
 
+/**
+ * The section groups a preview/print shows. A narrowed scope keeps the test-wide question numbers and,
+ * for a single question, its section heading and passage — the stimulus is part of the question.
+ */
+function previewGroups(
+    test: Test,
+    preview: TestPreviewOptions,
+    focus: TestPreviewFocus = {}
+): ReturnType<typeof groupQuestionsBySection> {
+    const groups = groupQuestionsBySection(test);
+    if (preview.scope === 'question') {
+        if (!focus.questionId) return groups;
+        return groups
+            .map((group) => ({
+                section: group.section,
+                questions: group.questions.filter(({ question }) => question.id === focus.questionId),
+            }))
+            .filter((group) => group.questions.length > 0);
+    }
+    if (preview.scope === 'section') {
+        const sectionId = focus.sectionId ?? null;
+        const scoped = groups.filter((group) => (group.section?.id ?? null) === sectionId);
+        // A stale or missing section id must not print a blank sheet.
+        return scoped.length > 0 ? scoped : groups;
+    }
+    return groups;
+}
+
 /** The generated parts of the student paper: the title banner with name/class/date box, and the question cards. */
-export function buildTestPreviewSections(test: Test, preview: TestPreviewOptions): { top: string; questions: string } {
+export function buildTestPreviewSections(
+    test: Test,
+    preview: TestPreviewOptions,
+    focus: TestPreviewFocus = {}
+): { top: string; questions: string } {
     let questions = '';
-    for (const group of groupQuestionsBySection(test)) {
+    for (const group of previewGroups(test, preview, focus)) {
         if (group.section) {
             questions += sectionDividerHtml(group.section.title);
             if (group.section.content) questions += passageHtml(group.section.content, 'margin-bottom:10px');
@@ -349,13 +401,37 @@ export function buildTestPreviewSections(test: Test, preview: TestPreviewOptions
     return { top: `${blackBannerHtml(test.name || ' ')}${nameClassDateBoxHtml()}`, questions };
 }
 
-/** Complete printable A4 page: header, title and name box, intro, questions, footer. */
-export function buildTestPreviewHtml(test: Test, preview: TestPreviewOptions): string {
-    const { top, questions } = buildTestPreviewSections(test, preview);
+/**
+ * Header, title/name box, intro, questions and footer without the page wrapper — the exact flow the
+ * print document is built from, also usable to measure how tall the printed content will be.
+ */
+export function buildTestPreviewBodyHtml(
+    test: Test,
+    preview: TestPreviewOptions,
+    focus: TestPreviewFocus = {}
+): string {
+    const { top, questions } = buildTestPreviewSections(test, preview, focus);
     const intro = richBlockHtml(test.printIntro);
-    return `<div class="print-page" style="color:#1e293b;background:#fff">${richBlockHtml(test.printHeader)}${top}${
+    return `${richBlockHtml(test.printHeader)}${top}${
         intro ? `<div style="margin-top:14px">${intro}</div>` : ''
-    }<div style="height:18px"></div>${questions}${richBlockHtml(test.printFooter)}</div>`;
+    }<div style="height:18px"></div>${questions}${richBlockHtml(test.printFooter)}`;
+}
+
+/** Printable side padding, in mm, that printHtml already applies to the body. */
+export const TEST_PREVIEW_BASE_MARGIN_MM = PRINT_MARGIN_MM;
+
+/** Extra side padding the margin control adds on top of printHtml's base margin. */
+export function testPreviewExtraMarginMm(preview: TestPreviewOptions): number {
+    return Math.max(0, preview.marginMm - TEST_PREVIEW_BASE_MARGIN_MM);
+}
+
+/** Complete printable A4 page: header, title and name box, intro, questions, footer. */
+export function buildTestPreviewHtml(test: Test, preview: TestPreviewOptions, focus: TestPreviewFocus = {}): string {
+    // Side padding on the page's own flow repeats on every printed page. `zoom` scales the whole
+    // sheet — question cards, mm-sized boxes and images included — instead of only the text that
+    // happens to inherit a font size.
+    const pageStyle = `color:#1e293b;background:#fff;padding:0 ${testPreviewExtraMarginMm(preview)}mm;zoom:${preview.scale}`;
+    return `<div class="print-page" style="${pageStyle}">${buildTestPreviewBodyHtml(test, preview, focus)}</div>`;
 }
 
 export function buildExamBookletHtml(test: Test, options: TestExamExportOptions): string {

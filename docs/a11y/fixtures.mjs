@@ -8,18 +8,25 @@ export const STUDENT_ID = uid('student');
 export const TEST_ID = uid('test');
 export const DECK_ID = uid('deck');
 
+// `uid` returns one fixed string per prefix, so deriving criteria/level ids from it gave every
+// criterion the same id (and every level of a criterion the same id). @hello-pangea/dnd keys a drag
+// by draggableId, so only one card per duplicate could be picked up, and duplicate DOM ids are
+// themselves invalid. A counter keeps every id distinct.
+let seq = 0;
+const nextId = (prefix) => `${prefix}-a11y-${++seq}`;
+
 const levels = [
-    { id: uid('lvl'), label: 'Excellent', minPoints: 4, maxPoints: 4, description: 'Outstanding work', subItems: [] },
-    { id: uid('lvl'), label: 'Good', minPoints: 3, maxPoints: 3, description: 'Solid work', subItems: [] },
-    { id: uid('lvl'), label: 'Adequate', minPoints: 2, maxPoints: 2, description: 'Acceptable work', subItems: [] },
-    { id: uid('lvl'), label: 'Poor', minPoints: 1, maxPoints: 1, description: 'Needs improvement', subItems: [] },
+    { label: 'Excellent', minPoints: 4, maxPoints: 4, description: 'Outstanding work', subItems: [] },
+    { label: 'Good', minPoints: 3, maxPoints: 3, description: 'Solid work', subItems: [] },
+    { label: 'Adequate', minPoints: 2, maxPoints: 2, description: 'Acceptable work', subItems: [] },
+    { label: 'Poor', minPoints: 1, maxPoints: 1, description: 'Needs improvement', subItems: [] },
 ];
 const criterion = (title, weight) => ({
-    id: uid('crit'),
+    id: nextId('crit'),
     title,
     description: 'How well the student meets this criterion',
     weight,
-    levels: levels.map((l) => ({ ...l, id: uid('lvl') })),
+    levels: levels.map((l) => ({ ...l, id: nextId('lvl') })),
 });
 const format = Object.fromEntries(
     [

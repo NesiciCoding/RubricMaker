@@ -127,7 +127,7 @@ const TEACHER_FEATURES = [
         icon: PenLine,
         key: 'essays',
         title: 'Essays',
-        desc: 'Write a prompt, link a rubric, and assign it to a class from a dedicated Essays page — then track submissions, share links, and watch live progress — and see word, sentence, transition, readability and grammar-range stats for each essay while you grade.',
+        desc: 'Write a prompt, link a rubric, and assign it to a class from a dedicated Essays page — then track submissions, share links, and watch live progress — and see word, sentence, transition, readability and grammar-range stats for each essay while you grade. Accept proof marks to save your own corrected copy of an essay, while the student’s original stays exactly as submitted.',
         color: '#6366f1',
     },
     {
@@ -204,7 +204,7 @@ const TEACHER_FEATURES = [
         icon: PenLine,
         key: 'proofreading_marks',
         title: 'Proofreading Marks',
-        desc: 'Open a comment on a submission with the proofreading codes you already use — sp, del, tr, caps and more. The code shows as a small mark on the highlighted words, linked to your full comment below, and never changes a word of the student’s text.',
+        desc: 'Open a comment with the proofreading codes you already use — sp, del, tr, caps and more — and read the marks in the margin, in a list on narrow screens and on the printed copy, without ever changing a word of the student’s text.',
         color: '#b91c1c',
     },
 ];

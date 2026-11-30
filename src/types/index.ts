@@ -304,6 +304,10 @@ export interface Attachment {
     name: string;
     mimeType: string;
     dataUrl: string; // base64 encoded file content
+    /** Teacher's corrected HTML for an imported essay; the original dataUrl is never edited. */
+    correctedHtml?: string;
+    /** ISO timestamp of the last accepted correction in the copy. */
+    correctedAt?: string;
     rubricId?: string; // if attached to a rubric globally
     studentId?: string; // if attached to a specific student
     size: number; // bytes
@@ -396,7 +400,7 @@ export interface DocumentComment {
 
 /**
  * The whole set of changes a proofreading mark may execute. Closed on purpose: the apply flow
- * (PM-09) and the registry both switch on it, so a free-text operation could silently do nothing.
+ * (PM-11) and the registry both switch on it, so a free-text operation could silently do nothing.
  */
 export type MarkOperation =
     | 'deleteRange'
@@ -424,6 +428,8 @@ export interface MarkPayload {
     /** Text the operation writes: the corrected word, the inserted space, the punctuation. */
     text?: string;
     mark?: 'bold' | 'italic' | 'underline';
+    /** The case the `caps`/`lc` marks set; HTML has no case mark, so it is a text-transform style. */
+    textTransform?: 'uppercase' | 'lowercase';
     blockAttr?: { name: 'textAlign'; value: 'left' | 'center' | 'right' };
     /** setTextCase's argument: caps and lc change letter case, not a ProseMirror mark. */
     textCase?: 'upper' | 'lower';
@@ -452,6 +458,15 @@ export interface DocumentMark {
     note?: string;
     /** Hash of the anchored text at creation, so a mark survives edits that shift its positions. */
     snippetHash?: string;
+    /**
+     * Set once a text-operation mark's edit (delete/replace/insert/transpose/split/align) has
+     * actually been written to the document. `reject` only flips `status` back — it never reverts
+     * the edit — so without this trace a later `accept` on the same mark could re-derive and
+     * re-apply the operation a second time against whatever text now happens to sit at the
+     * anchor (e.g. a duplicate word), silently corrupting the document. Cleared by `editMark`/
+     * `moveMark` whenever the symbol or anchor actually changes, since a redraft is a fresh edit.
+     */
+    appliedEdit?: boolean;
     createdAt: string;
     updatedAt?: string;
 }

@@ -10,7 +10,9 @@ import { describe, expect, it } from 'vitest';
  * focus restoration (#533). The migration is complete — every page renders the shared primitive —
  * so this guard allows no other raw overlays: a raw dialog anywhere else fails the build.
  * SlipSheet is exempt because it is a full-page print sheet with its own overlay,
- * Escape-to-close, overlay-click-to-close and autofocus — not a generic modal.
+ * Escape-to-close, overlay-click-to-close and autofocus — not a generic modal. Its behaviour is
+ * pinned by components/ui/__tests__/SlipSheet.test.tsx (Escape, overlay click, Tab containment,
+ * focus restore, QR toggle), so the exemption can't silently decay into a hand-rolled dialog.
  */
 const srcRoot = resolve(__dirname, '..');
 

@@ -2191,6 +2191,16 @@
         "a4_footer_label": "Fußzeile",
         "a4_footer_placeholder": "Schlussbemerkung, z. B. „Viel Erfolg!“",
         "a4_preview_hint": "Live-Vorschau der Schülerfassung. Bearbeiten Sie Kopfzeile, Anweisungen und Fußzeile direkt auf der Seite; Fragen bearbeiten Sie links. Seitenumbrüche sind ungefähr – für das genaue Ergebnis nutzen Sie Drucken.",
+        "a4_print_scope": "Druckbereich",
+        "a4_scope_all": "Gesamter Test",
+        "a4_scope_section": "Dieser Abschnitt",
+        "a4_scope_question": "Diese Frage",
+        "a4_scope_unavailable": "Wählen Sie eine Frage, um eine Frage oder ihren Abschnitt zu drucken.",
+        "a4_scale": "Druckgröße",
+        "a4_margin": "Rand",
+        "a4_page_count_one": "{{count}} Seite",
+        "a4_page_count_other": "{{count}} Seiten",
+        "a4_page_label": "Seite {{number}}",
         "cloze_gap_stem_label": "Stammwort in Großbuchstaben (Wortbildung):",
         "cloze_gaps_label": "Lücken",
         "cloze_gaps_hint_roles": "Kreuze die Alternativen an, die als richtig gelten. Die übrigen erscheinen als Distraktoren.",
@@ -3367,6 +3377,52 @@
         "sync_not_allowed": "Der Server hat die Änderung abgelehnt: Du kannst nur deine eigenen Klassen ändern. Es ist nichts verloren gegangen."
     },
     "proofMarks": {
+        "apply": {
+            "propose": "Vorschlagen",
+            "proposed": "{{symbol}} vorgeschlagen",
+            "advisory": "Nicht automatisch angewendet: {{reason}}",
+            "notTextOperation": "Diese Markierung ist eine Frage und ändert nichts.",
+            "suggestion": {
+                "delete": "„{{text}}“ löschen",
+                "deleteWithSpace": "„{{text}}“ und das angrenzende Leerzeichen löschen",
+                "closeup": "Die Lücke bei „{{text}}“ schließen",
+                "insert": "„{{text}}“ einfügen",
+                "replace": "„{{text}}“ durch „{{replacement}}“ ersetzen",
+                "transpose": "„{{first}}“ und „{{second}}“ vertauschen",
+                "split": "Hier einen neuen Absatz beginnen",
+                "alignLeft": "Diesen Absatz linksbündig setzen",
+                "alignCenter": "Diesen Absatz zentrieren",
+                "alignRight": "Diesen Absatz rechtsbündig setzen"
+            },
+            "reason": {
+                "acrossBlocks": "die Markierung umfasst mehr als einen Absatz",
+                "needsTwoWords": "die Markierung umfasst nicht genau zwei Wörter",
+                "noWhitespace": "es gibt keine Lücke zum Schließen",
+                "noReplacement": "es wurde kein Ersatztext eingegeben",
+                "alreadyThere": "der Text steht bereits dort",
+                "alreadyApplied": "diese Korrektur wurde bereits angewendet",
+                "noBlock": "die Markierung liegt nicht in einem Absatz"
+            },
+            "accept": "Übernehmen",
+            "reject": "Ablehnen",
+            "acceptAll": "Alle Formatierungskorrekturen auf dieser Seite übernehmen",
+            "accepted": "{{symbol}} übernommen",
+            "rejected": "{{symbol}} abgelehnt",
+            "acceptedAll": "{{total}} Formatierungskorrekturen übernommen",
+            "noneApplied": "Es konnten keine Formatierungskorrekturen übernommen werden",
+            "noFormatting": "Diese Seite enthält keine Formatierungsmarkierungen zum Übernehmen.",
+            "status": {
+                "noted": "nicht übernommen",
+                "proposed": "vorgeschlagen",
+                "accepted": "übernommen",
+                "rejected": "abgelehnt"
+            },
+            "refused": {
+                "not-formatting": "Diese Markierung ändert die Formatierung nicht.",
+                "stale-anchor": "Der Text unter dieser Markierung hat sich geändert und wurde daher nicht übernommen.",
+                "unsupported": "Dieser Editor kann diese Formatierung nicht anwenden."
+            }
+        },
         "del": { "label": "diesen Text löschen" },
         "ins": { "label": "Text einfügen" },
         "space": { "label": "Leerzeichen einfügen" },
@@ -3411,6 +3467,37 @@
             ".": "Punkt einfügen",
             "'": "Apostroph einfügen"
         },
+        "palette": {
+            "label": "Korrekturzeichen",
+            "codeField": "Zeichencode",
+            "codePlaceholder": "Code, z. B. sp",
+            "codeHint": "Code eingeben und Enter drücken",
+            "codeResolved": "Enter wendet an: {{symbol}}",
+            "codeNoMatch": "Kein Zeichen passt zu “{{code}}”",
+            "codeAmbiguous": "Mehrere Zeichen passen zu “{{code}}”: {{symbols}}",
+            "codeApplied": "Markiert: {{symbol}}",
+            "needSelection": "Zuerst Text auswählen, dann ein Zeichen wählen.",
+            "shortcut": "{{family}} (Alt+{{key}})"
+        },
+        "unanchored": {
+            "label": "Markierungen, die nicht mehr zum Text passen",
+            "hint": "Die Wörter unter diesen Markierungen haben sich geändert, deshalb werden sie nicht auf der Seite angezeigt."
+        },
+        "edit": {
+            "label": "Markierungen bearbeiten",
+            "symbol": "Markierung",
+            "note": "Notiz",
+            "notePlaceholder": "Deine Notiz für die Schülerin oder den Schüler",
+            "replacement": "Ersatztext",
+            "replacementPlaceholder": "Korrigierter Text",
+            "moveHere": "Zur Auswahl verschieben",
+            "noSelection": "Wähle zuerst den neuen Text aus",
+            "delete": "Markierung löschen",
+            "undo": "Rückgängig",
+            "undone": "Änderung an der Markierung rückgängig gemacht",
+            "deleted": "Markierung gelöscht: {{symbol}}",
+            "close": "Schließen"
+        },
         "rail": {
             "label": "Korrekturzeichen",
             "chipLabel_one": "{{count}} Korrekturzeichen in Zeile {{line}}: {{symbols}}",
@@ -3427,6 +3514,16 @@
             "title_other": "{{count}} Markierungen in Zeile {{line}}",
             "close": "Markierungsfenster schließen",
             "listLabel": "Markierungen in dieser Zeile"
+        },
+        "list": {
+            "label": "Korrekturzeichen im Text",
+            "title_one": "1 Markierung in diesem Aufsatz",
+            "title_other": "{{count}} Markierungen in diesem Aufsatz",
+            "paragraph": "¶{{index}}",
+            "showAll": "Alle {{count}} Markierungen anzeigen",
+            "showFewer": "Weniger Markierungen anzeigen",
+            "more_one": "1 weitere Markierung",
+            "more_other": "{{count}} weitere Markierungen"
         }
     },
     "pwa": {
@@ -4081,6 +4178,10 @@
         "table_actions": "Aktionen",
         "view_formatted": "Formatierte Ansicht",
         "view_original": "Wie gesendet anzeigen",
+        "corrected_badge": "Korrigierte Fassung",
+        "corrected_view": "Korrigierte Fassung anzeigen",
+        "corrected_revert": "Zum Original zurückkehren",
+        "corrected_revert_confirm": "Korrigierte Fassung verwerfen? Der Originalaufsatz bleibt unverändert.",
         "comment_add": "Kommentar hinzufügen",
         "comment_prompt": "Kommentar eingeben:",
         "comment_resolve": "Erledigt",
@@ -5222,10 +5323,19 @@
         "gr_document_view_body": "Aufsatzabgaben und hochgeladene Word-Anhänge (.docx) werden sowohl bei der Einzel- als auch bei der vergleichenden Bewertung über dieselbe paginierte, formatierte Dokumentenansicht dargestellt — kein roher HTML-Dump und kein abweichender Word-Viewer mehr. Bei .docx-Dateien wechselt ein Schalter „Wie gesendet anzeigen“ zur Originaldatei-Darstellung, falls die formatierte Konvertierung Layoutdetails verliert.",
         "gr_document_comments_body": "Wähle Text in dieser Dokumentenansicht aus, um einen Inline-Kommentar zu hinterlassen, der direkt an der betreffenden Textstelle verankert ist. Kommentare erscheinen in einer Seitenleiste unter dem Dokument — erledige oder lösche sie nach Bedarf. Dies ist ein Anmerkungswerkzeug für die Lehrkraft; Schüler sehen diese Kommentare nicht und können nicht darauf antworten.",
         "gr_proof_marks_title": "Korrekturzeichen",
-        "gr_proof_marks_body": "Ein Korrekturcode ist eine Abkürzung für einen gewöhnlichen Dokumentkommentar, keine eigene Funktion: Er ändert nur, wie dieser Kommentar angezeigt wird, und der Text der Abgabe wird nie verändert. Jeder Code hat eine einfache Erklärung in deiner Sprache — du musst dir nicht merken, was er bedeutet.",
+        "gr_proof_marks_body": "Markierungen sind eine zweite Ebene über dem Aufsatz, keine Bearbeitung davon: Jede Markierung hält ein Korrekturzeichen an der Textstelle fest, die es korrigiert, und das HTML der Abgabe bleibt genau so, wie der Schüler es geschrieben hat. Jedes Zeichen hat eine Klartext-Bezeichnung in deiner Sprache, du musst dir also nie einen Code merken.",
         "gr_proof_marks_item_picker": "Beginne einen Kommentar mit einem Code — sp, del, ins, tr, lc, caps, ¶ und weiteren — oder wähle einen aus der Reihe über dem Kommentarfeld; ein Kommentar, der nicht mit einem erkannten Code beginnt, bleibt unverändert.",
         "gr_proof_marks_item_mark": "Ein erkannter Code erscheint als kleine Markierung am Ende der hervorgehobenen Passage. Die Markierung ist mit der Tastatur bedienbar — wähle sie aus, um den passenden Eintrag in der Kommentarleiste unter dem Dokument hervorzuheben, wo er wie jeder Kommentar erledigt oder gelöscht werden kann.",
-        "gr_proof_marks_item_sync": "Markierungen werden mit dem Dokument gespeichert und synchronisiert, überstehen also ein Neuladen und wandern auf ein anderes Gerät; Schüler sehen sie nicht.",
+        "gr_proof_marks_item_rail": "Die Randleiste setzt ein Chip-Symbol auf jede Zeile mit einer Markierung; ein Chip mit mehreren Markierungen zeigt eine Anzahl, und sein Badge öffnet ein Panel, das sie alle aufführt.",
+        "gr_proof_marks_item_panel": "Das Panel benennt jede Markierung, zitiert den Text darunter und zeigt die Ersetzung, wenn es eine gibt; schließen kannst du mit Escape, der Schaltfläche Schließen oder einem Klick woanders.",
+        "gr_proof_marks_item_narrow": "Auf einem schmalen Bildschirm wird die Randleiste zu einer Liste unter dem Aufsatz, mit denselben Markierungen per Tipp erreichbar; beim Drucken wird dieselbe Liste als ein Block nach dem Aufsatz angefügt, nicht pro Seite aufgeteilt.",
+        "gr_proof_marks_item_sync": "Markierungen werden zusammen mit dem Aufsatz gespeichert und synchronisiert, sie überleben also ein Neuladen und folgen auf ein anderes Gerät; Schüler sehen sie nicht.",
+        "gr_document_correction_title": "Korrigierte Fassung",
+        "gr_document_correction_body": "Die kommentierbare Dokumentenansicht ist zugleich Korrekturfläche für den HTML-Aufsatz eines Schülers: Wird ein Korrekturzeichen akzeptiert, landet es in einer gespeicherten korrigierten Fassung — nie in der eingereichten Abgabe. Diese Fassung liegt in den Metadaten des Anhangs, das Korrigieren lädt die Datei also nie erneut hoch, und die Fassung folgt dem Aufsatz auf jedes Gerät. Schüler sehen weiterhin ihre ursprüngliche Abgabe — die korrigierte Fassung ist dein Bewertungsvermerk.",
+        "gr_document_correction_item_marks": "Akzeptiere ein einzelnes Korrekturzeichen oder „Alle Formatierungen akzeptieren“, um es auf die Fassung anzuwenden; die Ansicht speichert das Dokument kurz darauf in einem einzigen Schreibvorgang.",
+        "gr_document_correction_item_anchors": "Anker folgen dem Text: Kommentare und noch nicht akzeptierte Zeichen wandern mit der Textstelle, wenn du darüber etwas änderst, und ein Zeichen, dessen Text du löschst, verliert seinen Anker, statt auf falsche Wörter zu zeigen.",
+        "gr_document_correction_item_toggle": "Über dem Aufsatz steht ein Abzeichen „Korrigierte Fassung“ — wechsle jederzeit zwischen der korrigierten Fassung und dem Original wie gesendet.",
+        "gr_document_correction_item_revert": "„Zum Original zurückkehren“ verwirft die Fassung (nach einer Bestätigung) und lässt die Abgabe des Schülers unverändert.",
         "gr_comparative_title": "Vergleichende Bewertung",
         "gr_comparative_body_prefix": "Klicke auf",
         "gr_comparative_button": "Vergleichen",
@@ -6086,7 +6196,8 @@
         "close_nav": "Navigationsmenü schließen",
         "loading": "Wird geladen",
         "settings_sections": "Einstellungsbereiche",
-        "cefr_level": "GER-Niveau"
+        "cefr_level": "GER-Niveau",
+        "cefr_level_for": "GER-Niveau für {{criterion}} — {{level}}"
     },
     "help": {
         "score_modifier_title": "Notenanpassungen",
@@ -6839,7 +6950,7 @@
             "placement_testing_title": "Placement Testing",
             "placement_testing_desc": "Build a placement test with a branching-sections, staircase, or live generator engine that pulls questions from your bank on the fly — each student lands on the right difficulty and gets a provisional CEFR estimate, with a live level view and teacher adjustments while the test is in progress, ideal for sizing up new students at the start of the year.",
             "essays_title": "Essays",
-            "essays_desc": "Write a prompt, link a rubric, and assign it to a class from a dedicated Essays page — then track submissions, share links, and watch live progress — and see word, sentence, transition, readability and grammar-range stats for each essay while you grade.",
+            "essays_desc": "Write a prompt, link a rubric, and assign it to a class from a dedicated Essays page — then track submissions, share links, and watch live progress — and see word, sentence, transition, readability and grammar-range stats for each essay while you grade. Accept proof marks to save your own corrected copy of an essay, while the student’s original stays exactly as submitted.",
             "learning_paths_title": "Learning Paths",
             "learning_paths_desc": "See which students need extra support, with rubric suggestions based on their CEFR progress compared to the class average, plus grammar practice suggestions for repeated low scores on grammar-linked criteria and questions.",
             "marketplace_title": "Marketplace",
@@ -6882,6 +6993,8 @@
             "peer_review_desc": "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
             "live_writing_title": "Live-Schreiben",
             "live_writing_desc": "Starte eine zeitlich begrenzte Schreibsession im Unterricht: Schüler treten mit einem kurzen Code bei, wählen ihren Namen und schreiben — ohne Konto und ohne KI.",
+            "proofreading_marks_title": "Korrekturzeichen",
+            "proofreading_marks_desc": "Sieh bereits gesetzte Korrekturzeichen auf einem Aufsatz ein — Randleiste, Liste auf schmalen Bildschirmen und Ausdruck — ohne je die eigenen Worte des Schülers zu ändern.",
             "live_writing_student_title": "Live-Schreiben",
             "live_writing_student_desc": "Tritt einem Schreibsprint der Klasse mit einem Code bei, wähle deinen Namen, schreibe mit dem Klassentimer und den Hinweisen der Lehrkraft und stimme danach über zwei anonyme Texte ab. Kein Konto nötig.",
             "proofreading_marks_title": "Korrekturzeichen",

@@ -21,11 +21,15 @@ export default function SlipSheet({ title, columns, onColumnsChange, onClose, ch
     const { t } = useTranslation();
     const [showQR, setShowQR] = useState(true);
     const overlayRef = useRef<HTMLDivElement>(null);
+    const closeRef = useRef<HTMLButtonElement>(null);
     const openerRef = useRef<HTMLElement | null>(null);
 
-    // Capture the opener so focus can be restored when the sheet closes.
+    // Capture the opener *before* moving focus into the sheet — an `autoFocus` on the Close button
+    // would otherwise already be the active element by the time this effect runs, and closing would
+    // restore focus to a node that no longer exists.
     useEffect(() => {
         openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        closeRef.current?.focus();
         return () => {
             const opener = openerRef.current;
             openerRef.current = null;
@@ -71,8 +75,8 @@ export default function SlipSheet({ title, columns, onColumnsChange, onClose, ch
                 @media print {
                     .slip-sheet-overlay { position: static !important; background: none !important; padding: 0 !important; }
                     .slip-sheet-controls { display: none !important; }
-                    .slip-sheet-container { background: #fff !important; border: none !important; box-shadow: none !important; border-radius: 0 !important; max-height: none !important; overflow: visible !important; }
-                    .slip-sheet-grid { grid-template-columns: repeat(${columns}, 1fr) !important; }
+                    .slip-sheet-container { background: #fff !important; border: none !important; box-shadow: none !important; border-radius: 0 !important; max-height: none !important; overflow: visible !important; max-width: none !important; }
+                    .slip-sheet-grid { grid-template-columns: repeat(${columns}, minmax(0, 1fr)) !important; gap: 8px !important; padding: 0 !important; }
                     .slip-item { break-inside: avoid; }
                 }
                 .slip-sheet-grid.hide-qr canvas { display: none; }
@@ -91,14 +95,26 @@ export default function SlipSheet({ title, columns, onColumnsChange, onClose, ch
                         overflow: visible !important;
                     }
                 }
+                /* minmax(0, 1fr) tracks: a slip whose text cannot shrink must never widen its
+                   track past the sheet, which pushed the last column (and its QR) off the page. */
                 .slip-item {
                     display: flex;
                     align-items: center;
                     gap: 12px;
-                    padding: 12px;
+                    min-width: 0;
+                    padding: 10px;
                     border: 1px dashed #cbd5e1;
                     border-radius: 6px;
                     background: #fff;
+                    overflow-wrap: anywhere;
+                }
+                /* qrcode writes the canvas' pixel size as inline width/height styles, which would
+                   override this rule at the 2x render resolution and overflow the slip. */
+                .slip-item .slip-qr {
+                    display: block;
+                    flex-shrink: 0;
+                    width: var(--slip-qr-size, 96px) !important;
+                    height: var(--slip-qr-size, 96px) !important;
                 }
             `}</style>
 
@@ -194,10 +210,10 @@ export default function SlipSheet({ title, columns, onColumnsChange, onClose, ch
                                 <Printer size={14} /> {t('common.print')}
                             </button>
                             <button
+                                ref={closeRef}
                                 className="btn btn-ghost btn-icon btn-sm"
                                 aria-label={t('common.close')}
                                 onClick={onClose}
-                                autoFocus
                             >
                                 <X size={16} />
                             </button>
@@ -207,12 +223,17 @@ export default function SlipSheet({ title, columns, onColumnsChange, onClose, ch
                     {/* Slip grid */}
                     <div
                         className={`slip-sheet-grid${showQR ? '' : ' hide-qr'}`}
-                        style={{
-                            display: 'grid',
-                            gridTemplateColumns: `repeat(${columns}, 1fr)`,
-                            gap: 12,
-                            padding: 20,
-                        }}
+                        style={
+                            {
+                                display: 'grid',
+                                gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+                                gap: 12,
+                                padding: 20,
+                                // Four slips per row leaves roughly half the cell for the code, so
+                                // the QR is drawn smaller there rather than squeezing the text out.
+                                '--slip-qr-size': columns === 4 ? '72px' : '96px',
+                            } as React.CSSProperties
+                        }
                     >
                         {children}
                     </div>

@@ -48,20 +48,34 @@ describe('StudentPasswordSlipSheet', () => {
         expect(mockToCanvas).toHaveBeenCalledWith(
             expect.any(HTMLCanvasElement),
             window.location.origin,
-            expect.objectContaining({ width: 96 })
+            expect.objectContaining({ width: 192 })
         );
     });
 
-    it('switches between 2 and 4 column layouts', () => {
+    it('switches between 2 and 4 column layouts without letting a column overflow', () => {
         render(<StudentPasswordSlipSheet slips={slips} onClose={vi.fn()} />);
         const grid = document.querySelector('.slip-sheet-grid') as HTMLElement;
-        expect(grid.style.gridTemplateColumns).toBe('repeat(2, 1fr)');
+        // `minmax(0, 1fr)` — plain `1fr` floors each track at its content's min-width, which
+        // pushed the last column (QR included) off the printed sheet.
+        expect(grid.style.gridTemplateColumns).toBe('repeat(2, minmax(0px, 1fr))');
+        expect(grid.style.getPropertyValue('--slip-qr-size')).toBe('96px');
 
         fireEvent.click(screen.getByRole('button', { name: '4 slip_sheet.columns' }));
-        expect(grid.style.gridTemplateColumns).toBe('repeat(4, 1fr)');
+        expect(grid.style.gridTemplateColumns).toBe('repeat(4, minmax(0px, 1fr))');
+        expect(grid.style.getPropertyValue('--slip-qr-size')).toBe('72px');
 
         fireEvent.click(screen.getByRole('button', { name: '2 slip_sheet.columns' }));
-        expect(grid.style.gridTemplateColumns).toBe('repeat(2, 1fr)');
+        expect(grid.style.gridTemplateColumns).toBe('repeat(2, minmax(0px, 1fr))');
+        expect(grid.style.getPropertyValue('--slip-qr-size')).toBe('96px');
+    });
+
+    it('keeps every QR code in the grid, sized by the column count', () => {
+        render(<StudentPasswordSlipSheet slips={slips} onClose={vi.fn()} />);
+        const canvases = document.querySelectorAll('.slip-sheet-grid canvas.slip-qr');
+        expect(canvases).toHaveLength(1);
+
+        fireEvent.click(screen.getByRole('button', { name: '4 slip_sheet.columns' }));
+        expect(document.querySelectorAll('.slip-sheet-grid canvas.slip-qr')).toHaveLength(1);
     });
 
     it('logs a QR canvas failure without crashing', async () => {

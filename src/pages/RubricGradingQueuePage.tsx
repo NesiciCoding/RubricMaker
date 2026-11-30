@@ -28,7 +28,7 @@ import { useAuthoring, useClasses, useGrading, useSettings, useStudents } from '
 import { gradeLinkSearch, useGradingQueueView } from '../hooks/useGradingQueueView';
 import { useConfirm } from '../hooks/useConfirm';
 import { useToast } from '../hooks/useToast';
-import { calcGradeSummary, type GradeSummary } from '../utils/gradeCalc';
+import { createGradeSummaryCache } from '../utils/gradeSummaryCache';
 import { pickNextStudent, type QueueStatusFilter } from '../utils/gradingQueue';
 import { clearNotHandedIn, hasAnyScore, markNotHandedIn } from '../utils/notHandedIn';
 import { nanoid } from '../utils/nanoid';
@@ -153,15 +153,14 @@ export default function RubricGradingQueuePage() {
         return gradeScales.find((scale) => scale.id === scaleId) ?? gradeScales[0] ?? null;
     }, [rubric, gradeScales, settings.defaultGradeScaleId]);
 
-    const summaryByStudent = useMemo(() => {
-        const map = new Map<string, GradeSummary>();
-        if (!rubric || !rubricGradeScale) return map;
-        for (const [studentId, sr] of gradeByStudent) {
-            if (statusOf(studentId) !== 'graded') continue;
-            map.set(studentId, calcGradeSummary(sr, rubric.criteria, rubricGradeScale, rubric));
-        }
-        return map;
-    }, [gradeByStudent, rubric, rubricGradeScale, statusOf]);
+    // Summaries are computed on demand, only for the rows the current filter shows, and memoized
+    // per grade record: a search keystroke or a hidden class no longer recalculates the roster.
+    const summaryCache = useMemo(
+        () => createGradeSummaryCache(rubric ?? undefined, rubricGradeScale),
+        [rubric, rubricGradeScale]
+    );
+    const summaryFor = (id: string) =>
+        statusOf(id) === 'graded' ? summaryCache.get(gradeByStudent.get(id)) : undefined;
 
     const groupProgress = (memberIds: string[]) => ({
         graded: memberIds.filter((id) => statusOf(id) === 'graded').length,
@@ -802,7 +801,7 @@ export default function RubricGradingQueuePage() {
                                         classLabel={classLabelFor(s.classId ?? '')}
                                         groupName={groupNameFor(s.id)}
                                         status={statusFor(s.id)}
-                                        summary={summaryByStudent.get(s.id)}
+                                        summary={summaryFor(s.id)}
                                         progress={progressFor(s.id)}
                                         href={hrefFor(s.id)}
                                         onOpen={() => rememberPosition(s.id)}
@@ -829,7 +828,7 @@ export default function RubricGradingQueuePage() {
                                 classLabel={classLabelFor(s.classId ?? '')}
                                 groupName={groupNameFor(s.id)}
                                 status={statusFor(s.id)}
-                                summary={summaryByStudent.get(s.id)}
+                                summary={summaryFor(s.id)}
                                 progress={progressFor(s.id)}
                                 href={hrefFor(s.id)}
                                 onOpen={() => rememberPosition(s.id)}

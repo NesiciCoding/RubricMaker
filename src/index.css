@@ -174,6 +174,10 @@ svg {
     inset-inline-start: -9999px;
     top: 0;
     z-index: 9999;
+    /* 2.5.5: the first stop on every page is a 44px target. */
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     padding: 8px 16px;
     background: var(--accent);
     color: var(--accent-fg);
@@ -362,6 +366,8 @@ h3 {
     display: flex;
     align-items: center;
     gap: 10px;
+    /* 2.5.5: the sidebar is the primary navigation, so a 38px row is not good enough. */
+    min-height: 44px;
     padding: 9px 12px;
     border-radius: var(--radius);
     color: var(--text-muted);
@@ -582,6 +588,8 @@ h3 {
     display: inline-flex;
     align-items: center;
     gap: 7px;
+    /* 2.5.5: every button is a 44px target; the variants below only change the type and padding. */
+    min-height: 44px;
     padding: 8px 16px;
     border-radius: var(--radius);
     font-size: 0.875rem;
@@ -651,13 +659,9 @@ h3 {
 
 .btn-icon {
     padding: 7px;
-    min-width: 24px;
-    min-height: 24px;
-}
-
-/* Two classes beat .btn-icon's single class, so its 24 px minimum cannot reach the icon-and-small
-   combination; the source order of these two rules plays no part. */
-.btn-icon.btn-sm {
+    /* 2.5.5: an icon-only control is a 44×44 target in both axes. The padding is cancelled by the
+       flex centring, so the glyph keeps its authored size. */
+    min-width: 44px;
     min-height: 44px;
 }
 
@@ -1359,6 +1363,19 @@ input[type='number']:focus,
 textarea:focus,
 select:focus {
     border-color: var(--accent);
+}
+
+/* The base `outline: none` above out-specifies the global :focus-visible ring (an element selector
+   with an attribute beats a bare pseudo-class), which left text inputs and selects without a focus
+   indicator for WCAG 2.4.7 / 2.4.11. Restore the ring for keyboard focus only. */
+.input:focus-visible,
+input[type='text']:focus-visible,
+input[type='email']:focus-visible,
+input[type='number']:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
 }
 
 textarea {
@@ -2166,6 +2183,18 @@ select.input-error {
     display: none;
 }
 
+/* The printed mark list is always in the DOM so a print (or Ctrl+P on any surface) has every mark;
+   it is display:none on screen, so it is also out of the accessibility tree there. */
+.proof-mark-list--print {
+    display: none;
+}
+
+/* The instruction only earns its ink on paper: on screen it is in the item's accessible name and
+   opening the row shows it in the panel. */
+.proof-mark-list-instruction {
+    display: none;
+}
+
 /* ─── Print styles ───────────────────────────────────────────────────────────── */
 @media print {
     /* When the slip sheet is portalled to body, hide the main app entirely */
@@ -2178,6 +2207,38 @@ select.input-error {
     .grade-footer,
     .no-print {
         display: none !important;
+    }
+
+    /* Marks in print: the inline cue is the pointer, the list below the text is the instruction.
+       Nothing may be absolutely positioned here — a browser paginates a static flow. */
+    .proof-rail,
+    .proof-mark-list--screen {
+        display: none !important;
+    }
+    /* The narrow-screen mark sheet is portalled straight to <body>, outside #root, so the
+       `body:has(#root)` hide above never reaches it; printing while it's open would otherwise
+       include it alongside the print list below the essay. */
+    .proof-mark-sheet {
+        display: none !important;
+    }
+    .proof-mark-list--print {
+        display: block !important;
+        margin-top: 16px !important;
+    }
+    .proof-mark-list-instruction {
+        display: inline !important;
+    }
+    .proof-mark-list-group {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+    .proof-mark-list-item {
+        break-inside: avoid;
+    }
+    /* Browsers drop backgrounds by default; keep the cue's status readable on paper. */
+    .essay-editor-content .proof-cue {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
     }
 
     .print-only {
@@ -3261,4 +3322,15 @@ label.sub-item-check {
    Only opted-in surfaces: text outside them stays selectable. */
 [data-longpress] {
     -webkit-touch-callout: none;
+}
+
+/* ─── Page-mode ink ───────────────────────────────────────────────────────────
+   The A4 sheet is painted white in every theme, so its ink cannot come from the theme palette:
+   the default (dark) --text is #f1ebdf, which is near-invisible on paper. These tokens are
+   declared after both theme blocks so neither can override them, and every one clears the
+   project's AAA floor (>= 7:1) against #ffffff — contrastPalette.test.ts enforces both facts. */
+:root {
+    --page-ink: #0f172a;
+    --page-dim-ink: #475569;
+    --page-mark-ink: #991b1b;
 }

@@ -88,6 +88,13 @@ class StorageSyncService {
     private listeners: Set<() => void> = new Set();
     private authListeners: Set<(user: DbUser | null) => void> = new Set();
     private pushOneFailCount = 0;
+    /**
+     * Attachments whose create (upload + row insert) is still in flight, keyed by id. A correction
+     * accepted while that create is pending would otherwise be written as a metadata-only update
+     * before the row exists — and the create's own metadata write, captured before the upload, would
+     * then land after it and put the uncorrected copy back.
+     */
+    private pendingAttachmentCreates = new Map<string, Promise<void>>();
     private toastFn: ((msg: string, type?: 'success' | 'error' | 'info' | 'warning') => void) | null = null;
     private reconnectListeners: Set<() => void> = new Set();
     private realtimeListeners: Set<(tables: string[]) => void> = new Set();
@@ -1366,8 +1373,25 @@ class StorageSyncService {
                     else if (id) result = await this.adapter.deletePeerReview(id);
                     break;
                 case 'attachment':
-                    if (action === 'upsert') await this.attachmentSync.pushAttachment(payload as Attachment);
-                    else if (id) result = await this.adapter.deleteAttachment(id);
+                    if (action === 'upsert') {
+                        const creation = this.attachmentSync.pushAttachment(payload as Attachment);
+                        if (id) this.pendingAttachmentCreates.set(id, creation);
+                        try {
+                            await creation;
+                        } finally {
+                            if (id) this.pendingAttachmentCreates.delete(id);
+                        }
+                    } else if (id) result = await this.adapter.deleteAttachment(id);
+                    break;
+                case 'attachmentMeta':
+                    if (action === 'upsert') {
+                        // A create must be acknowledged first: the row has to exist, and its own
+                        // (pre-correction) metadata write has to land before this one. A failed
+                        // create leaves the update to fail and queue behind it, as before.
+                        const pendingCreate = id ? this.pendingAttachmentCreates.get(id) : undefined;
+                        if (pendingCreate) await pendingCreate.catch(() => {});
+                        result = await this.attachmentSync.updateAttachmentMeta(payload as Attachment);
+                    }
                     break;
                 case 'gradeScale':
                     if (action === 'upsert') result = await this.adapter.upsertGradeScale(payload as GradeScale);

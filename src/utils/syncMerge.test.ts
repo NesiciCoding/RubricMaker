@@ -741,6 +741,38 @@ describe('mergeStoreData', () => {
             expect(result[c.key]).toEqual([c.remote]);
         }
     });
+
+    it('keeps a locally corrected attachment while its attachmentMeta write is queued', () => {
+        const localAttachment = {
+            id: 'a1',
+            name: 'essay.html',
+            mimeType: 'text/html',
+            dataUrl: 'data:text/html;base64,PGgxPk9yaWdpbmFsPC9oMT4=',
+            size: 20,
+            addedAt: '2026-01-01T00:00:00.000Z',
+            correctedHtml: '<h1>Corrected</h1>',
+            correctedAt: '2026-01-02T00:00:00.000Z',
+        } as StoreData['attachments'][number];
+        const remoteAttachment = { ...localAttachment } as StoreData['attachments'][number];
+        delete remoteAttachment.correctedHtml;
+        delete remoteAttachment.correctedAt;
+        const local = baseStoreData({ attachments: [localAttachment] });
+        const remote: Partial<StoreData> = { attachments: [remoteAttachment] };
+        const queued: PendingWrite[] = [
+            {
+                id: 'q1',
+                entity: 'attachmentMeta',
+                action: 'upsert',
+                entityId: 'a1',
+                payload: localAttachment,
+                queuedAt: '2026-01-02T00:00:00.000Z',
+            },
+        ];
+
+        const result = mergeStoreData(local, remote, queued);
+
+        expect(result.attachments).toEqual([localAttachment]);
+    });
 });
 
 describe('dedupeStudentRubrics (#799)', () => {
