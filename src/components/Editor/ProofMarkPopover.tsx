@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useTranslation } from 'react-i18next';
 import type { DocumentMark } from '../../types';
@@ -11,10 +12,12 @@ const ESTIMATED_WIDTH = 260;
 
 export interface ProofMarkPopoverProps {
     row: ProofRailRow;
-    /** The chip the panel opens from, in rail-local px. */
-    anchor: PanelAnchor;
-    /** The page, in rail-local px — the panel may not leave it. */
-    bounds: PanelBounds;
+    /** `anchored` sits beside its chip; `sheet` is the narrow-screen bottom sheet. */
+    variant?: 'anchored' | 'sheet';
+    /** The chip the panel opens from, in rail-local px. Required when anchored. */
+    anchor?: PanelAnchor;
+    /** The page, in rail-local px — the panel may not leave it. Required when anchored. */
+    bounds?: PanelBounds;
     dir: 'ltr' | 'rtl';
     titleId: string;
     /** Text currently under a mark's anchor, read from the editor; null when it no longer resolves. */
@@ -44,22 +47,26 @@ export interface ProofMarkPopoverProps {
 
 /**
  * The marks on one rail line, opened from a chip. A Radix dialog with the line as its accessible
- * name and a list of instructions (symbol, what the teacher means, and the word as written → the
- * replacement).
+ * name, a list of instructions (symbol, what the teacher means, and the word as written → the
+ * replacement), and Escape or Close to dismiss it.
  *
  * Radix owns the ARIA, Escape and outside-click handling, so the panel is one of the shared dialog
- * primitives rather than another hand-rolled overlay. Being non-modal, focus is not trapped inside
- * it — Tab carries a keyboard user past it like any other popover, and that is left to happen; only
- * Escape and Close return focus to the chip, since those are the only paths that don't already put
- * it somewhere the user chose. A click anywhere else on the page dismisses it too, like the menus it
- * sits beside. It renders in the rail rather than through a portal, because its placement is
- * measured in the rail's coordinate space.
+ * primitives rather than another hand-rolled overlay. The anchored panel is non-modal — the rail's
+ * chips stay reachable, and a click anywhere else on the page dismisses it, same as the menus it
+ * sits beside — while the bottom sheet covers the screen on a narrow viewport, so it is modal and
+ * traps focus until it closes. Either way, focus is not forced back to the chip when the dismissal
+ * already moved it somewhere else (outside click, or Tab/focus carrying it past the panel) — only
+ * Escape and Close do that, since those are the only paths that don't already put focus somewhere
+ * the user chose; see the `onClose` prop doc above. The sheet is portalled to <body> so
+ * `position: fixed` cannot be captured by an animated ancestor; the anchored panel stays in the
+ * rail, whose coordinate space its placement is measured in.
  *
  * Nothing here writes to the document: the panel only reads the anchor's text, so the essay HTML
  * stays free of marks.
  */
 export default function ProofMarkPopover({
     row,
+    variant = 'anchored',
     anchor,
     bounds,
     dir,
@@ -72,31 +79,35 @@ export default function ProofMarkPopover({
     const { t } = useTranslation();
     const panelRef = useRef<HTMLDivElement>(null);
     const closeRef = useRef<HTMLButtonElement>(null);
+    const sheet = variant === 'sheet';
     // Set by an outside pointerdown or a focus that lands outside the panel (Tab carrying focus
     // past the Close button) — either way the browser already put focus somewhere on its own, so
     // the close that follows must not override it.
     const outsideInteractionRef = useRef(false);
     const [placement, setPlacement] = useState<PanelPlacement>(() =>
-        placePanel(anchor, { width: ESTIMATED_WIDTH, height: 0 }, bounds)
+        anchor && bounds
+            ? placePanel(anchor, { width: ESTIMATED_WIDTH, height: 0 }, bounds)
+            : { side: 'right', left: 0, top: 0, width: ESTIMATED_WIDTH }
     );
 
-    // Measure once the panel exists: its height decides how far up the page it can sit.
+    // Measure once the panel exists: its height decides how far up the page it can sit. The bottom
+    // sheet is fixed to the viewport, so there is nothing to measure for it.
     useLayoutEffect(() => {
         const panel = panelRef.current;
-        if (!panel) return;
+        if (!panel || !anchor || !bounds || sheet) return;
         setPlacement(
             placePanel(anchor, { width: panel.offsetWidth || ESTIMATED_WIDTH, height: panel.offsetHeight }, bounds)
         );
-    }, [anchor, bounds]);
+    }, [anchor, bounds, sheet]);
 
     useEffect(() => {
         closeRef.current?.focus();
     }, []);
 
-    return (
+    const panel = (
         <Dialog.Root
             open
-            modal={false}
+            modal={sheet}
             onOpenChange={(open) => {
                 if (open) return;
                 onClose(outsideInteractionRef.current ? { restoreFocus: false } : undefined);
@@ -106,7 +117,12 @@ export default function ProofMarkPopover({
                 ref={panelRef}
                 aria-labelledby={titleId}
                 data-testid="proof-mark-panel"
-                data-side={placement.side}
+                data-side={sheet ? 'sheet' : placement.side}
+                // The sheet is portalled straight to <body>, so it sits outside the app root the
+                // print stylesheet hides wholesale; this class gives print its own hook to hide it
+                // (see `@media print` in index.css) so printing while it's open doesn't duplicate
+                // marks the print list below the essay already shows.
+                className={sheet ? 'proof-mark-sheet' : undefined}
                 onClick={(event) => event.stopPropagation()}
                 onPointerDownOutside={(event) => {
                     const trigger = triggerId !== undefined ? getTrigger?.(triggerId) : null;
@@ -122,16 +138,20 @@ export default function ProofMarkPopover({
                     outsideInteractionRef.current = true;
                 }}
                 style={{
-                    position: 'absolute',
-                    top: placement.top,
-                    left: placement.left,
-                    width: placement.width,
-                    // A long note or a line with many marks can grow past the page; cap it to the
-                    // viewport (minus a margin) and let it scroll internally, the way other panels
-                    // in the app (e.g. DropdownMenu, the question/test modals) cap their height.
-                    maxHeight: 'calc(100vh - 32px)',
+                    ...(sheet
+                        ? { position: 'fixed', left: 8, right: 8, bottom: 8, maxHeight: '60vh' }
+                        : {
+                              position: 'absolute',
+                              top: placement.top,
+                              left: placement.left,
+                              width: placement.width,
+                              // A long note or a line with many marks can grow past the page; cap it to
+                              // the viewport (minus a margin) and let it scroll internally, the way other
+                              // panels in the app (e.g. DropdownMenu, the question/test modals) cap theirs.
+                              maxHeight: 'calc(100vh - 32px)',
+                          }),
                     overflowY: 'auto',
-                    zIndex: 6,
+                    zIndex: sheet ? 60 : 6,
                     pointerEvents: 'auto',
                     background: '#ffffff',
                     color: '#2a261f',
@@ -214,4 +234,8 @@ export default function ProofMarkPopover({
             </Dialog.Content>
         </Dialog.Root>
     );
+
+    // The sheet is fixed to the viewport, so it has to leave the page tree; the anchored panel keeps
+    // rendering in the rail, whose coordinate space its placement is measured in.
+    return sheet ? createPortal(panel, document.body) : panel;
 }
