@@ -42,6 +42,14 @@ import CardGrip from '../ui/CardGrip';
 
 // ── Constants ───────────────────────────────────────────────────────────────
 
+/**
+ * Page mode always paints a white A4 sheet, so its ink has to be fixed as well. Inheriting
+ * `--text` from the theme put near-white text (#f1ebdf) on white paper in the default palette,
+ * i.e. an unreadable page view. The compact editor keeps using theme colours — it sits on a
+ * themed surface — so this applies to the page box only.
+ */
+const PAGE_INK = '#0f172a';
+
 const FONT_FAMILIES = [
     { label: 'Inter (default)', value: '' },
     { label: 'Arial', value: 'Arial, sans-serif' },
@@ -83,6 +91,9 @@ interface EssayEditorProps {
     lang?: string;
     /** Additional TipTap extensions appended to the shared set (e.g. comment decorations). */
     extraExtensions?: AnyExtension[];
+    /** Fired whenever page mode changes, so a caller can switch what it draws alongside the text
+     * (e.g. the proofreading rail needs the page's margin; the compact view uses the list). */
+    onPageModeChange?: (pageMode: boolean) => void;
     /** Fired with the underlying TipTap editor instance once created (and with null on unmount) —
      * lets a caller render something alongside this editor (e.g. a BubbleMenu) that needs direct
      * access to the instance, without this component having to know about that concern itself. */
@@ -155,6 +166,7 @@ export default function EssayEditor({
     ariaLabelledBy,
     lang,
     extraExtensions,
+    onPageModeChange,
     onEditorReady,
     showDragHandle = false,
     showTableOfContents = false,
@@ -178,6 +190,10 @@ export default function EssayEditor({
         lastRequestedPageMode.current = requestedPageMode;
         setPageMode(requestedPageMode);
     }, [requestedPageMode]);
+
+    useEffect(() => {
+        onPageModeChange?.(pageMode);
+    }, [onPageModeChange, pageMode]);
 
     const editor = useEditor({
         extensions: [
@@ -654,12 +670,14 @@ export default function EssayEditor({
                             className={showInvisibles ? 'show-invisibles' : ''}
                         >
                             <div
+                                data-testid="essay-page"
                                 style={{
                                     width: '100%',
                                     maxWidth: 794,
                                     minHeight: 1123,
                                     margin: '0 auto',
                                     background: '#fff',
+                                    color: PAGE_INK,
                                     boxShadow: '0 4px 24px rgba(0,0,0,0.14)',
                                     borderRadius: 2,
                                     padding: '96px 96px 96px',
@@ -759,6 +777,11 @@ export default function EssayEditor({
                 /* ── Show invisibles ── */
                 .show-invisibles .essay-editor-content p::after { content: '¶'; color: var(--text-dim); font-weight: 400; margin-left: 2px; pointer-events: none; }
                 .show-invisibles .essay-editor-content br::after { content: '↵'; color: var(--text-dim); pointer-events: none; }
+                /* Page-scoped ink: the sheet is white in every theme, so these glyphs cannot
+                   inherit the theme's tertiary text tone — but only inside the A4 page box;
+                   the compact editor sits on a themed surface and keeps --text-dim above. */
+                .show-invisibles [data-testid="essay-page"] .essay-editor-content p::after { color: var(--page-dim-ink, #475569); }
+                .show-invisibles [data-testid="essay-page"] .essay-editor-content br::after { color: var(--page-dim-ink, #475569); }
             `}</style>
         </div>
     );

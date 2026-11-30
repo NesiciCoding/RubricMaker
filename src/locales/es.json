@@ -3421,6 +3421,18 @@
             ".": "Insertar punto",
             "'": "Insertar apóstrofo"
         },
+        "palette": {
+            "label": "Marcas de corrección",
+            "codeField": "Código de marca",
+            "codePlaceholder": "Código, p. ej. sp",
+            "codeHint": "Escribe un código y pulsa Intro",
+            "codeResolved": "Intro aplica: {{symbol}}",
+            "codeNoMatch": "Ninguna marca coincide con “{{code}}”",
+            "codeAmbiguous": "Varias marcas coinciden con “{{code}}”: {{symbols}}",
+            "codeApplied": "Marcado: {{symbol}}",
+            "needSelection": "Selecciona texto primero y luego elige una marca.",
+            "shortcut": "{{family}} (Alt+{{key}})"
+        },
         "rail": {
             "label": "Marcas de corrección",
             "chipLabel_one": "{{count}} marca en la línea {{line}}: {{symbols}}",
@@ -3437,6 +3449,16 @@
             "title_other": "{{count}} marcas en la línea {{line}}",
             "close": "Cerrar el panel de marcas",
             "listLabel": "Marcas en esta línea"
+        },
+        "list": {
+            "label": "Marcas de corrección en el texto",
+            "title_one": "1 marca en este texto",
+            "title_other": "{{count}} marcas en este texto",
+            "paragraph": "¶{{index}}",
+            "showAll": "Mostrar las {{count}} marcas",
+            "showFewer": "Mostrar menos marcas",
+            "more_one": "1 marca más",
+            "more_other": "{{count}} marcas más"
         }
     },
     "pwa": {
@@ -5232,10 +5254,13 @@
         "gr_document_view_body": "Las entregas de ensayos y los archivos Word (.docx) adjuntos se muestran ahora en la misma vista de documento paginada y con formato, tanto en la calificación individual como en la comparativa — sin más volcados de HTML sin formato ni un visor de Word inconsistente. Para archivos .docx, un interruptor \"Ver como se envió\" cambia a la representación del archivo original si la conversión con formato pierde detalles de diseño.",
         "gr_document_comments_body": "Selecciona texto en esa vista de documento para dejar un comentario en línea, anclado directamente al pasaje al que se refiere. Los comentarios aparecen en una barra lateral debajo del documento — resuélvelos o elimínalos según sea necesario. Es una herramienta de anotación del lado del profesor; los estudiantes no ven ni pueden responder a estos comentarios.",
         "gr_proof_marks_title": "Marcas de corrección",
-        "gr_proof_marks_body": "Un código de corrección es un atajo para un comentario de documento normal, no una función aparte: solo cambia cómo se muestra ese comentario, y el texto de la entrega nunca se modifica. Cada código tiene una explicación sencilla en tu idioma, así que no hay que recordar lo que significa.",
+        "gr_proof_marks_body": "Las marcas son una segunda capa sobre el ensayo, no una edición de este: cada una registra un símbolo de corrección sobre el pasaje que corrige, y el HTML de la entrega queda exactamente como lo escribió el estudiante. Cada símbolo tiene una etiqueta en lenguaje sencillo en tu idioma, así que nunca tienes que memorizar un código.",
         "gr_proof_marks_item_picker": "Empieza un comentario con un código — sp, del, ins, tr, lc, caps, ¶ y otros — o elige uno de la fila encima del cuadro de comentario; un comentario que no empieza por un código reconocido se queda tal cual.",
         "gr_proof_marks_item_mark": "Un código reconocido aparece como una pequeña marca al final del pasaje resaltado. La marca se maneja con el teclado: selecciónala para resaltar la entrada correspondiente en la barra de comentarios debajo del documento, donde se puede resolver o eliminar como cualquier comentario.",
-        "gr_proof_marks_item_sync": "Las marcas se guardan y se sincronizan con el documento, así que sobreviven a una recarga y acompañan la copia a otro dispositivo; el alumnado no las ve.",
+        "gr_proof_marks_item_rail": "La barra del margen coloca una ficha en cada línea que lleva una marca; una ficha con varias marcas muestra un número, y su distintivo abre un panel que las lista todas.",
+        "gr_proof_marks_item_panel": "El panel nombra cada marca, cita el texto debajo de ella y muestra el reemplazo cuando lo hay; se cierra con Escape, su botón Cerrar o un clic en otro lugar.",
+        "gr_proof_marks_item_narrow": "En una pantalla estrecha la barra se convierte en una lista debajo del ensayo, con las mismas marcas accesibles con un toque; al imprimir, esa misma lista se añade como un solo bloque después del ensayo, sin dividirse por página.",
+        "gr_proof_marks_item_sync": "Las marcas se guardan y se sincronizan con el ensayo, así que sobreviven a una recarga y pasan a otro dispositivo; los estudiantes no las ven.",
         "gr_comparative_title": "Calificación comparativa",
         "gr_comparative_body_prefix": "Haz clic en",
         "gr_comparative_button": "Comparar",
@@ -6893,6 +6918,8 @@
             "peer_review_desc": "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
             "live_writing_title": "Escritura en vivo",
             "live_writing_desc": "Lanza una sesión de escritura cronometrada en clase: los estudiantes entran con un código corto, eligen su nombre y escriben, sin cuentas y sin IA.",
+            "proofreading_marks_title": "Marcas de corrección",
+            "proofreading_marks_desc": "Revisa las marcas de corrección ya colocadas en un ensayo — barra del margen, lista en pantallas estrechas e impresión — sin cambiar nunca las palabras del estudiante.",
             "live_writing_student_title": "Escritura en vivo",
             "live_writing_student_desc": "Únete a un sprint de escritura de la clase con un código, elige tu nombre, escribe con el temporizador y las pistas del docente, y después autoevalúate y vota por dos textos anónimos. No hace falta cuenta.",
             "proofreading_marks_title": "Marcas de corrección",
