@@ -410,7 +410,9 @@ describe('Mark editing', () => {
         mockDocumentMarks.push(...marks);
         mockRailRows.rows = [railRowFor(marks)];
         render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
-        fireEvent.click(screen.getByRole('button', { name: 'proofMarks.rail.chipLabel' }));
+        fireEvent.click(
+            within(screen.getByTestId('proof-rail')).getByRole('button', { name: 'proofMarks.rail.chipLabel' })
+        );
     };
 
     it('opens the mark editor for the rail line a teacher selects', () => {
