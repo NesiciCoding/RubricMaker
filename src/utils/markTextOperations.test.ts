@@ -434,8 +434,15 @@ describe('text operations — property invariants', () => {
                     editor.commands.redo();
                     expect(editor.getJSON()).toEqual(after);
 
-                    // Applying the same mark again may refuse or be a no-op, but it never edits further.
-                    applyTextMark(editor, mark);
+                    // Applying the same mark again may refuse or be a no-op, but it never edits
+                    // further — the way the real caller (useMarkMutations.accept) guarantees this:
+                    // it flags `appliedEdit` right after a successful apply. Without that flag, a
+                    // second call is not guaranteed to be a no-op: text that slides into the
+                    // anchor's position after the first edit can hash the same as what was there
+                    // before by coincidence (e.g. a duplicate letter or word), which is the exact
+                    // hazard `planTextOperation`'s `already-applied` guard exists to close.
+                    const markAfter = result.ok ? { ...mark, appliedEdit: true } : mark;
+                    applyTextMark(editor, markAfter);
                     expect(editor.getJSON()).toEqual(after);
                 }
             ),
