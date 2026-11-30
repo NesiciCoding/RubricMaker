@@ -580,13 +580,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const knownAttachmentIds = new Set(prev.attachments.map((a) => a.id));
         const changedAttachments = diffCollection(prev.attachments, state.attachments, (a) => a.id);
         for (const id of changedAttachments.deletedIds) storageSync.pushOne('attachment', 'delete', null, id);
+        // One at a time within this run: each new attachment reads and uploads its own file, and
+        // starting every upload at once (a multi-file add commits them in one render) spikes memory
+        // for a batch of full-size essays. The first starts now, the rest queue behind it; pushes
+        // from later effect runs can still overlap.
+        let attachmentPushes: Promise<void> | undefined;
         for (const att of changedAttachments.upserted) {
-            storageSync.pushOne(
-                knownAttachmentIds.has(att.id) ? 'attachmentMeta' : 'attachment',
-                'upsert',
-                att,
-                att.id
-            );
+            const push = () =>
+                storageSync.pushOne(
+                    knownAttachmentIds.has(att.id) ? 'attachmentMeta' : 'attachment',
+                    'upsert',
+                    att,
+                    att.id
+                );
+            attachmentPushes = attachmentPushes ? attachmentPushes.then(push) : push();
         }
         diff(prev.gradeScales, state.gradeScales, 'gradeScale', (gs) => gs.id);
         diff(prev.commentBank, state.commentBank, 'commentBankItem', (cb) => cb.id);

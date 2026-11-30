@@ -65,12 +65,13 @@ interface PendingIndex {
     deletes: Set<string>;
 }
 
-function pendingIdsFor(queue: PendingWrite[], entity: string): PendingIndex {
+function pendingIdsFor(queue: PendingWrite[], entity: string | readonly string[]): PendingIndex {
+    const entities = typeof entity === 'string' ? [entity] : entity;
     // Only the last queued action per id reflects the user's current intent
     // (e.g. a delete followed by a re-add must count as an upsert).
     const lastActionById = new Map<string, PendingWrite['action']>();
     for (const op of queue) {
-        if (op.entity !== entity) continue;
+        if (!entities.includes(op.entity)) continue;
         // entityId is authoritative when present (every pushOne call site passes it now,
         // including upserts) — required for entities like essayBatchAssignment whose
         // payload has no id/guid field to fall back to.
@@ -94,6 +95,8 @@ type CollectionKey = Exclude<keyof StoreData, 'settings'>;
 interface CollectionSpec {
     key: CollectionKey;
     entity: string;
+    /** Other entities that queue writes for the same rows, e.g. `attachmentMeta` beside `attachment`. */
+    pendingEntities?: readonly string[];
     getId(x: never): string;
     getUpdatedAt?(x: never): string | undefined;
     mergeRemoteWin?(remote: never, local: never): never;
@@ -130,7 +133,14 @@ const COLLECTIONS: CollectionSpec[] = [
         getId: (sr: { id: string }) => sr.id,
         getUpdatedAt: (sr: { updatedAt?: string }) => sr.updatedAt,
     },
-    { key: 'attachments', entity: 'attachment', getId: (a: { id: string }) => a.id },
+    {
+        key: 'attachments',
+        entity: 'attachment',
+        // A queued metadata-only correction is a write to the same row as the attachment itself;
+        // without it here, a hydrate would replace the local corrected copy with the cloud's.
+        pendingEntities: ['attachment', 'attachmentMeta'],
+        getId: (a: { id: string }) => a.id,
+    },
     {
         key: 'gradeScales',
         entity: 'gradeScale',
@@ -267,7 +277,7 @@ export function mergeStoreData(local: StoreData, remote: Partial<StoreData>, pen
     for (const spec of COLLECTIONS) {
         const remoteCollection = remote[spec.key];
         if (remoteCollection === undefined) continue;
-        const { upserts, deletes } = pendingIdsFor(pendingQueue, spec.entity);
+        const { upserts, deletes } = pendingIdsFor(pendingQueue, spec.pendingEntities ?? spec.entity);
         (merged[spec.key] as unknown) = mergeCollection(local[spec.key] as unknown[], remoteCollection as unknown[], {
             getId: spec.getId as (x: unknown) => string,
             getUpdatedAt: spec.getUpdatedAt as ((x: unknown) => string | undefined) | undefined,
