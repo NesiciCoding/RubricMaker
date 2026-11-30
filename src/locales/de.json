@@ -3504,6 +3504,16 @@
             "title_other": "{{count}} Markierungen in Zeile {{line}}",
             "close": "Markierungsfenster schließen",
             "listLabel": "Markierungen in dieser Zeile"
+        },
+        "list": {
+            "label": "Korrekturzeichen im Text",
+            "title_one": "1 Markierung in diesem Aufsatz",
+            "title_other": "{{count}} Markierungen in diesem Aufsatz",
+            "paragraph": "¶{{index}}",
+            "showAll": "Alle {{count}} Markierungen anzeigen",
+            "showFewer": "Weniger Markierungen anzeigen",
+            "more_one": "1 weitere Markierung",
+            "more_other": "{{count}} weitere Markierungen"
         }
     },
     "pwa": {
@@ -5303,10 +5313,13 @@
         "gr_document_view_body": "Aufsatzabgaben und hochgeladene Word-Anhänge (.docx) werden sowohl bei der Einzel- als auch bei der vergleichenden Bewertung über dieselbe paginierte, formatierte Dokumentenansicht dargestellt — kein roher HTML-Dump und kein abweichender Word-Viewer mehr. Bei .docx-Dateien wechselt ein Schalter „Wie gesendet anzeigen“ zur Originaldatei-Darstellung, falls die formatierte Konvertierung Layoutdetails verliert.",
         "gr_document_comments_body": "Wähle Text in dieser Dokumentenansicht aus, um einen Inline-Kommentar zu hinterlassen, der direkt an der betreffenden Textstelle verankert ist. Kommentare erscheinen in einer Seitenleiste unter dem Dokument — erledige oder lösche sie nach Bedarf. Dies ist ein Anmerkungswerkzeug für die Lehrkraft; Schüler sehen diese Kommentare nicht und können nicht darauf antworten.",
         "gr_proof_marks_title": "Korrekturzeichen",
-        "gr_proof_marks_body": "Ein Korrekturcode ist eine Abkürzung für einen gewöhnlichen Dokumentkommentar, keine eigene Funktion: Er ändert nur, wie dieser Kommentar angezeigt wird, und der Text der Abgabe wird nie verändert. Jeder Code hat eine einfache Erklärung in deiner Sprache — du musst dir nicht merken, was er bedeutet.",
+        "gr_proof_marks_body": "Markierungen sind eine zweite Ebene über dem Aufsatz, keine Bearbeitung davon: Jede Markierung hält ein Korrekturzeichen an der Textstelle fest, die es korrigiert, und das HTML der Abgabe bleibt genau so, wie der Schüler es geschrieben hat. Jedes Zeichen hat eine Klartext-Bezeichnung in deiner Sprache, du musst dir also nie einen Code merken.",
         "gr_proof_marks_item_picker": "Beginne einen Kommentar mit einem Code — sp, del, ins, tr, lc, caps, ¶ und weiteren — oder wähle einen aus der Reihe über dem Kommentarfeld; ein Kommentar, der nicht mit einem erkannten Code beginnt, bleibt unverändert.",
         "gr_proof_marks_item_mark": "Ein erkannter Code erscheint als kleine Markierung am Ende der hervorgehobenen Passage. Die Markierung ist mit der Tastatur bedienbar — wähle sie aus, um den passenden Eintrag in der Kommentarleiste unter dem Dokument hervorzuheben, wo er wie jeder Kommentar erledigt oder gelöscht werden kann.",
-        "gr_proof_marks_item_sync": "Markierungen werden mit dem Dokument gespeichert und synchronisiert, überstehen also ein Neuladen und wandern auf ein anderes Gerät; Schüler sehen sie nicht.",
+        "gr_proof_marks_item_rail": "Die Randleiste setzt ein Chip-Symbol auf jede Zeile mit einer Markierung; ein Chip mit mehreren Markierungen zeigt eine Anzahl, und sein Badge öffnet ein Panel, das sie alle aufführt.",
+        "gr_proof_marks_item_panel": "Das Panel benennt jede Markierung, zitiert den Text darunter und zeigt die Ersetzung, wenn es eine gibt; schließen kannst du mit Escape, der Schaltfläche Schließen oder einem Klick woanders.",
+        "gr_proof_marks_item_narrow": "Auf einem schmalen Bildschirm wird die Randleiste zu einer Liste unter dem Aufsatz, mit denselben Markierungen per Tipp erreichbar; beim Drucken wird dieselbe Liste als ein Block nach dem Aufsatz angefügt, nicht pro Seite aufgeteilt.",
+        "gr_proof_marks_item_sync": "Markierungen werden zusammen mit dem Aufsatz gespeichert und synchronisiert, sie überleben also ein Neuladen und folgen auf ein anderes Gerät; Schüler sehen sie nicht.",
         "gr_document_correction_title": "Korrigierte Fassung",
         "gr_document_correction_body": "Die kommentierbare Dokumentenansicht ist zugleich Korrekturfläche für den HTML-Aufsatz eines Schülers: Wird ein Korrekturzeichen akzeptiert, landet es in einer gespeicherten korrigierten Fassung — nie in der eingereichten Abgabe. Diese Fassung liegt in den Metadaten des Anhangs, das Korrigieren lädt die Datei also nie erneut hoch, und die Fassung folgt dem Aufsatz auf jedes Gerät. Schüler sehen weiterhin ihre ursprüngliche Abgabe — die korrigierte Fassung ist dein Bewertungsvermerk.",
         "gr_document_correction_item_marks": "Akzeptiere ein einzelnes Korrekturzeichen oder „Alle Formatierungen akzeptieren“, um es auf die Fassung anzuwenden; die Ansicht speichert das Dokument kurz darauf in einem einzigen Schreibvorgang.",
@@ -6969,6 +6982,8 @@
             "peer_review_desc": "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
             "live_writing_title": "Live-Schreiben",
             "live_writing_desc": "Starte eine zeitlich begrenzte Schreibsession im Unterricht: Schüler treten mit einem kurzen Code bei, wählen ihren Namen und schreiben — ohne Konto und ohne KI.",
+            "proofreading_marks_title": "Korrekturzeichen",
+            "proofreading_marks_desc": "Sieh bereits gesetzte Korrekturzeichen auf einem Aufsatz ein — Randleiste, Liste auf schmalen Bildschirmen und Ausdruck — ohne je die eigenen Worte des Schülers zu ändern.",
             "live_writing_student_title": "Live-Schreiben",
             "live_writing_student_desc": "Tritt einem Schreibsprint der Klasse mit einem Code bei, wähle deinen Namen, schreibe mit dem Klassentimer und den Hinweisen der Lehrkraft und stimme danach über zwei anonyme Texte ab. Kein Konto nötig.",
             "proofreading_marks_title": "Korrekturzeichen",

@@ -204,7 +204,7 @@ const TEACHER_FEATURES = [
         icon: PenLine,
         key: 'proofreading_marks',
         title: 'Proofreading Marks',
-        desc: 'Open a comment on a submission with the proofreading codes you already use — sp, del, tr, caps and more. The code shows as a small mark on the highlighted words, linked to your full comment below, and never changes a word of the student’s text.',
+        desc: 'Open a comment with the proofreading codes you already use — sp, del, tr, caps and more — and read the marks in the margin, in a list on narrow screens and on the printed copy, without ever changing a word of the student’s text.',
         color: '#b91c1c',
     },
 ];
