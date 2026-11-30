@@ -118,7 +118,17 @@ assignments via the service key; prints how to delete the seeded auth users). On
 a throwaway VM, reverting a snapshot is simpler.
 
 Steady profiles (`smoke`/`load`/`soak`) enforce **thresholds** that make the run
-pass/fail: error rate < 1%, response-shape checks > 99%, and generous p95 bounds.
+pass/fail: error rate < 1%, response-shape checks > 99%, and generous p95 bounds
+(1500 ms edge, 1000 ms PostgREST). The latency bounds are per-machine budgets, so
+override them when the target is slower than your laptop's local stack — the
+weekly CI job runs at `EDGE_P95_MS=5000 REST_P95_MS=3000` because the generator
+and the whole stack share one hosted runner and its p95 varies with host load:
+
+```bash
+EDGE_P95_MS=3000 REST_P95_MS=2000 npm run loadtest          # slower target
+EDGE_P95_MS=5000 REST_P95_MS=3000 npm run loadtest:soak     # sustained run
+```
+
 `stress`/`spike` deliberately overload the target, so they report numbers without
 pass/fail thresholds — read the summary to find the knee.
 
