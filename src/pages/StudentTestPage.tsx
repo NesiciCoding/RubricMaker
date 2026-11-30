@@ -434,6 +434,7 @@ export default function StudentTestPage() {
         supabaseAnonKey: hasDb ? assignment?.supabaseAnonKey : undefined,
         onNudge: (message) => showToast(message, 'info'),
     });
+    const { beginAttempt } = telemetry;
 
     const handleAudioPlay = useCallback(
         (key: string, count: number) => {
@@ -470,6 +471,7 @@ export default function StudentTestPage() {
                 if (item.assignmentId === assignment.teacherKey) {
                     setSubmitError('');
                     setSubmitted(true);
+                    telemetry.confirmHandIn(item.events ?? []);
                     logEvent('action', 'test_submitted_retry', { answerCount: item.answers.length });
                     telemetry.broadcast('submitted', {
                         submittedAt: item.submittedAt,
@@ -623,6 +625,8 @@ export default function StudentTestPage() {
                 logEvent('error', 'test_submit_error', { testId: effectiveTestId }, 'error');
                 scheduleOutboxRetries();
             } else {
+                // The server holds the log now; a queued/failed hand-in keeps the stored copy.
+                telemetry.confirmHandIn(submissionPayload.events ?? []);
                 logEvent('action', 'test_submitted', {
                     testId: effectiveTestId,
                     answerCount: testAnswers.length,
@@ -672,6 +676,8 @@ export default function StudentTestPage() {
     ]);
 
     const handleRetake = useCallback(() => {
+        // A retake is a new attempt: it must not inherit the failed attempt's proctor log.
+        beginAttempt();
         clearTestDraft(draftKey);
         clearTestTimer(draftKey + '_timer');
         startedAtRef.current = new Date().toISOString();
@@ -693,7 +699,7 @@ export default function StudentTestPage() {
         setSubmitError('');
         setDraftRestored(false);
         setRetakeCount((c) => c + 1);
-    }, [draftKey]);
+    }, [draftKey, beginAttempt]);
 
     const handleCopy = useCallback(() => {
         copyText(submissionCode);
@@ -855,7 +861,9 @@ export default function StudentTestPage() {
                     background: 'var(--bg)',
                     fontFamily: 'var(--font, Inter, system-ui, sans-serif)',
                     color: 'var(--text)',
-                    paddingBottom: 80,
+                    // The timeline bar is fixed to the bottom and wraps on narrow screens; leave room
+                    // for it so the last question and the hand-in button never sit underneath it.
+                    paddingBottom: 'calc(170px + env(safe-area-inset-bottom, 0px))',
                 }}
             >
                 {/* Draft restored banner */}

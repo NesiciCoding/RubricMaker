@@ -19,6 +19,127 @@ const TAB_SWITCH_DEDUPE_MS = 750;
 // fast cadence but a monitor that went away stops it.
 const SPOTLIGHT_LEASE_MS = 15_000;
 
+// Proctor events are broadcast live, but a reload before hand-in would otherwise lose them: the
+// monitor would forget a tab switch or a paste that already happened. Keep the meaningful ones in
+// localStorage until the submission claims them, so a reload, a flaky connection or a long test
+// still hands in the whole log. Heartbeats are periodic noise and are deliberately not stored.
+const EVENT_STORAGE_PREFIX = 'rm_monitor_events:';
+const EVENT_STORAGE_LIMIT = 200;
+// The stored log is a recovery buffer, not a record: events nobody claims within a day belong to no
+// hand-in a teacher will ever read, so they are dropped instead of sitting in storage forever.
+const EVENT_STORAGE_TTL_MS = 24 * 60 * 60 * 1000;
+const PERSISTED_EVENT_TYPES = new Set(['tab_switch', 'copy', 'cut', 'paste', 'battery', 'seb_status', 'nudge']);
+
+function eventStorageKey(kind: 'test' | 'essay', assignmentKey: string): string {
+    return `${EVENT_STORAGE_PREFIX}${kind}:${assignmentKey}`;
+}
+
+function isPersistedEvent(event: unknown): event is ProctorEvent {
+    return (
+        !!event &&
+        typeof event === 'object' &&
+        typeof (event as { type?: unknown }).type === 'string' &&
+        typeof (event as { at?: unknown }).at === 'string' &&
+        PERSISTED_EVENT_TYPES.has((event as { type: string }).type)
+    );
+}
+
+/**
+ * The events no submission has claimed yet. `orphaned` marks leftovers of a hand-in the server
+ * already accepted: they are in no accepted payload, so a later hand-in can still deliver them —
+ * unlike an unclaimed log whose hand-in may still be retried from the outbox, which must not be
+ * handed in a second time. A bare array is the format from before hand-ins tracked their leftovers.
+ */
+interface StoredEventLog {
+    events: ProctorEvent[];
+    orphaned: boolean;
+    updatedAt: number | null;
+}
+
+function parseStoredLog(raw: string): StoredEventLog | null {
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed)) return { events: parsed.filter(isPersistedEvent), orphaned: false, updatedAt: null };
+    if (!parsed || typeof parsed !== 'object') return null;
+    const record = parsed as { events?: unknown; orphaned?: unknown; updatedAt?: unknown };
+    if (!Array.isArray(record.events)) return null;
+    return {
+        events: record.events.filter(isPersistedEvent),
+        orphaned: record.orphaned === true,
+        updatedAt: typeof record.updatedAt === 'number' ? record.updatedAt : null,
+    };
+}
+
+function isExpired(log: StoredEventLog): boolean {
+    return log.updatedAt !== null && Date.now() - log.updatedAt > EVENT_STORAGE_TTL_MS;
+}
+
+function clearStoredEvents(key: string): void {
+    try {
+        localStorage.removeItem(key);
+    } catch {
+        // Nothing to clear when storage is unavailable.
+    }
+}
+
+function readStoredLog(key: string): StoredEventLog | null {
+    let raw: string | null;
+    try {
+        raw = localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+    if (!raw) return null;
+    try {
+        const log = parseStoredLog(raw);
+        if (log && !isExpired(log)) {
+            // Stamp the older bare-array format so it ages like everything else.
+            if (log.updatedAt === null) writeStoredLog(key, { events: log.events, orphaned: log.orphaned });
+            return log;
+        }
+    } catch {
+        // Corrupt or hand-edited: nothing can be restored from it.
+    }
+    clearStoredEvents(key);
+    return null;
+}
+
+function writeStoredLog(key: string, log: Omit<StoredEventLog, 'updatedAt'>): void {
+    try {
+        localStorage.setItem(
+            key,
+            JSON.stringify({
+                events: log.events.slice(-EVENT_STORAGE_LIMIT),
+                orphaned: log.orphaned,
+                updatedAt: Date.now(),
+            })
+        );
+    } catch {
+        // Storage full or unavailable: live monitoring still works, only reload recovery is lost.
+    }
+}
+
+/** An assignment that is never reopened would otherwise keep its last log forever. */
+function pruneExpiredLogs(): void {
+    try {
+        const expired: string[] = [];
+        for (let i = 0; i < localStorage.length; i += 1) {
+            const key = localStorage.key(i);
+            if (!key?.startsWith(EVENT_STORAGE_PREFIX)) continue;
+            try {
+                const raw = localStorage.getItem(key);
+                const log = raw ? parseStoredLog(raw) : null;
+                if (log && !isExpired(log)) continue;
+            } catch {
+                // Unreadable: drop it below.
+            }
+            expired.push(key);
+        }
+        for (const key of expired) localStorage.removeItem(key);
+    } catch {
+        // Storage unavailable: nothing to prune.
+    }
+}
+
 interface BatteryManagerLike {
     level: number;
     charging: boolean;
@@ -70,8 +191,22 @@ export interface UseLiveSessionTelemetryReturn {
     events: ProctorEvent[];
     /** True while a teacher is watching this session in the spotlight view (fast snapshots). */
     spotlighted: boolean;
-    /** Returns the accumulated event log (excluding ephemeral snapshots) and clears it. */
+    /**
+     * Returns the accumulated event log (excluding ephemeral snapshots) and clears the in-memory
+     * copy. The persisted log survives so a failed hand-in can be retried with the same events.
+     */
     flush: () => ProctorEvent[];
+    /**
+     * Drops the events the server accepted — only those. Anything recorded while the hand-in was in
+     * flight stays durable rather than being deleted with the accepted log.
+     */
+    confirmHandIn: (accepted: ProctorEvent[]) => void;
+    /**
+     * Starts a fresh attempt (a retake): the current attempt's unclaimed log is abandoned with its
+     * hand-in, while leftovers of an accepted hand-in are carried into the new attempt so its
+     * hand-in can still deliver them. The attempt lives in storage, so a reload keeps it.
+     */
+    beginAttempt: () => void;
     /** Appends an application-level event (e.g. an audio play) to the log and broadcasts it. */
     recordEvent: (event: ProctorEvent) => void;
     /** True once a Realtime broadcast channel is active (DB mode, enabled). */
@@ -179,6 +314,15 @@ export function useLiveSessionTelemetry({
     // Mirrors `events` so flush() can read the latest log synchronously —
     // setState updaters are not guaranteed to run before flush() returns.
     const eventsRef = useRef<ProctorEvent[]>([]);
+    // The subset written to storage, kept separately so heartbeat noise never bloats the restored log.
+    const storedEventsRef = useRef<ProctorEvent[]>([]);
+    // True while the stored log holds leftovers of a hand-in the server accepted: no submission owns
+    // them, so the next attempt may still deliver them with its own hand-in.
+    const orphanedRef = useRef(false);
+    // A hand-in that fails can be retried, so the flushed log is held until the submission lands.
+    const pendingHandInRef = useRef<ProctorEvent[] | null>(null);
+    const storageKey = eventStorageKey(kind, assignmentKey);
+    const storageKeyRef = useRef(storageKey);
     // Mirrors `onNudge` so the channel-setup effect doesn't need it in its deps (avoids resubscribing on every render).
     const onNudgeRef = useRef(onNudge);
     useEffect(() => {
@@ -193,6 +337,27 @@ export function useLiveSessionTelemetry({
     }, [persistDraftText]);
 
     const hasDb = !!(supabaseUrl && supabaseAnonKey);
+
+    // Only a monitored (DB) session has a log worth restoring: without a monitor nobody reads it.
+    // A reload restores whatever is still unclaimed — the attempt that wrote it may be a retake the
+    // page no longer remembers, and discarding its log would silently lose those events. Starting a
+    // genuinely new attempt is an explicit action instead (see `beginAttempt`).
+    useEffect(() => {
+        storageKeyRef.current = storageKey;
+        pendingHandInRef.current = null;
+        if (!hasDb || !enabled) return;
+        const stored = readStoredLog(storageKey);
+        const restored = stored?.events ?? [];
+        orphanedRef.current = stored?.orphaned ?? false;
+        storedEventsRef.current = restored;
+        eventsRef.current = restored;
+        setEvents(restored);
+    }, [storageKey, hasDb, enabled]);
+
+    // Logs of assignments this student never returns to have no hand-in left to reach.
+    useEffect(() => {
+        pruneExpiredLogs();
+    }, []);
 
     // Broadcasts that fired before the channel finished joining (or during a reconnect gap) are
     // held here and flushed once it's joined — see wsSend / the subscribe handler below.
@@ -222,11 +387,19 @@ export function useLiveSessionTelemetry({
 
     const pushEvent = useCallback(
         (event: ProctorEvent) => {
+            if (hasDb && PERSISTED_EVENT_TYPES.has(event.type)) {
+                storedEventsRef.current = [...storedEventsRef.current, event].slice(-EVENT_STORAGE_LIMIT);
+                // A new notice is part of no hand-in yet either way, so the flag describes the log.
+                writeStoredLog(storageKeyRef.current, {
+                    events: storedEventsRef.current,
+                    orphaned: orphanedRef.current,
+                });
+            }
             eventsRef.current = [...eventsRef.current, event];
             setEvents(eventsRef.current);
             wsSend('event', event, { buffer: true });
         },
-        [wsSend]
+        [hasDb, wsSend]
     );
 
     const broadcast = useCallback((event: string, payload?: unknown): Promise<'ok' | 'timed out' | 'error'> => {
@@ -237,11 +410,57 @@ export function useLiveSessionTelemetry({
     }, []);
 
     const flush = useCallback((): ProctorEvent[] => {
-        const result = eventsRef.current;
+        // The log is handed to the submission but the persisted copy stays until `confirmHandIn`,
+        // so a hand-in that fails keeps its tab-switch and paste notices for the retry — including
+        // anything that happened between the failed attempt and the retry.
+        const pending = pendingHandInRef.current;
+        const fresh = eventsRef.current;
+        const result = pending ? (fresh.length > 0 ? [...pending, ...fresh] : pending) : fresh;
+        if (hasDb) {
+            pendingHandInRef.current = result;
+            // This log now travels with a hand-in — and a hand-in that fails is retried from the
+            // outbox, so the next attempt must not hand its events in a second time.
+            orphanedRef.current = false;
+            if (storedEventsRef.current.length > 0) {
+                writeStoredLog(storageKeyRef.current, { events: storedEventsRef.current, orphaned: false });
+            }
+        }
         eventsRef.current = [];
         setEvents([]);
         return result;
+    }, [hasDb]);
+
+    /**
+     * Only after the server accepted the hand-in: the events in that payload are now part of the
+     * submission. Anything recorded while the request was in flight was broadcast live but is in no
+     * accepted payload, so it is kept instead of being deleted with the accepted log.
+     */
+    const confirmHandIn = useCallback((accepted: ProctorEvent[]) => {
+        pendingHandInRef.current = null;
+        const acceptedKeys = new Set(accepted.map((event) => JSON.stringify(event)));
+        const kept = storedEventsRef.current.filter((event) => !acceptedKeys.has(JSON.stringify(event)));
+        storedEventsRef.current = kept;
+        // What is left arrived while the request was in flight and is in no submission at all, so a
+        // later hand-in can still deliver it.
+        orphanedRef.current = kept.length > 0;
+        if (kept.length > 0) writeStoredLog(storageKeyRef.current, { events: kept, orphaned: true });
+        else clearStoredEvents(storageKeyRef.current);
     }, []);
+
+    const beginAttempt = useCallback(() => {
+        // A retake starts empty so it cannot inherit a log whose hand-in is queued for retry — but
+        // leftovers of an accepted hand-in are in no submission yet, and this attempt's hand-in is
+        // their only way to reach the teacher.
+        const carried = orphanedRef.current ? storedEventsRef.current : [];
+        pendingHandInRef.current = null;
+        orphanedRef.current = false;
+        storedEventsRef.current = carried;
+        eventsRef.current = carried;
+        setEvents(carried);
+        if (!hasDb) return;
+        if (carried.length > 0) writeStoredLog(storageKeyRef.current, { events: carried, orphaned: false });
+        else clearStoredEvents(storageKeyRef.current);
+    }, [hasDb]);
 
     // ── Realtime channel setup (DB mode only) ────────────────────────────────
     useEffect(() => {
@@ -507,5 +726,14 @@ export function useLiveSessionTelemetry({
         return () => clearInterval(interval);
     }, [enabled, getSnapshot, hasDb, isBroadcasting, spotlighted, wsSend]);
 
-    return { events, flush, recordEvent: pushEvent, isBroadcasting, spotlighted, broadcast };
+    return {
+        events,
+        flush,
+        confirmHandIn,
+        beginAttempt,
+        recordEvent: pushEvent,
+        isBroadcasting,
+        spotlighted,
+        broadcast,
+    };
 }

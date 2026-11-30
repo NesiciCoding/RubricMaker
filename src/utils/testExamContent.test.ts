@@ -18,6 +18,7 @@ import {
     subItemCount,
     answerSheetQrPayload,
     clozeBookletParts,
+    clozeDropdownBookletData,
     groupQuestionsBySection,
     hotTextFallbackText,
     hotTextMirrorParts,
@@ -495,6 +496,44 @@ describe('matrix and cloze-bank paper helpers', () => {
         const letterOf = (text: string) => tiles.find((t) => t.text === text)!.letter;
         expect(answerKeyText(bank)).toBe(`1→${letterOf('cat')}; 2→${letterOf('dog')}`);
         expect(subItemCount(bank)).toBe(2);
+    });
+});
+
+describe('cloze-dropdown paper options', () => {
+    const dropdown = q({
+        id: 'qdd',
+        type: 'cloze-dropdown',
+        points: 2,
+        prompt: "She {{=doesn't|=does not|~don't}} likes {{=tea}}.",
+    });
+
+    it('prints each gap’s choices as lettered options', () => {
+        const [first, second] = clozeDropdownBookletData(dropdown);
+        expect(first.number).toBe(1);
+        expect(first.options.map((option) => [option.letter, option.text])).toEqual([
+            ['A', "doesn't"],
+            ['B', 'does not'],
+            ['C', "don't"],
+        ]);
+        expect(second.options.map((option) => option.letter)).toEqual(['A']);
+        expect(subItemCount(dropdown)).toBe(2);
+    });
+
+    it('keys the accepted answers as the printed letters', () => {
+        expect(answerKeyText(dropdown)).toBe('1→A/B; 2→A');
+    });
+
+    it('deduplicates repeated options case-insensitively', () => {
+        const repeated = { ...dropdown, prompt: 'Pick {{=cat|Cat|dog}}.' };
+        expect(clozeDropdownBookletData(repeated)[0].options).toEqual([
+            { letter: 'A', text: 'cat' },
+            { letter: 'B', text: 'dog' },
+        ]);
+    });
+
+    it('keeps rich-text markup out of the printed option text', () => {
+        const rich = { ...dropdown, prompt: '<p>She {{=does not|~do not}} likes tea.</p>' };
+        expect(clozeDropdownBookletData(rich)[0].options.map((option) => option.text)).toEqual(['does not', 'do not']);
     });
 });
 

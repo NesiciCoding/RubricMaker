@@ -49,6 +49,8 @@ const stickyLeft: React.CSSProperties = {
     zIndex: 1,
 };
 
+const stickyHeader: React.CSSProperties = { ...stickyLeft, zIndex: 3 };
+
 /**
  * Adaptive placement (staircase / generator) grid. Every student sees a different set of
  * questions, so columns align on CEFR level rather than question identity: each cell is a
@@ -145,7 +147,7 @@ export default function LevelResponsesGrid({
             <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.85rem' }}>
                 <thead>
                     <tr>
-                        <th style={{ ...th, ...stickyLeft, textAlign: 'left', color: 'var(--text-muted)' }}>
+                        <th style={{ ...th, ...stickyHeader, textAlign: 'left', color: 'var(--text-muted)' }}>
                             {t('tests.monitor.grid.student')}
                         </th>
                         <th style={{ ...th, textAlign: 'center', color: 'var(--text-muted)' }}>
@@ -164,7 +166,14 @@ export default function LevelResponsesGrid({
                     </tr>
                     {showClassProgress && (
                         <tr style={{ background: 'var(--bg-elevated)' }} data-testid="class-progress-row">
-                            <td style={{ ...stickyLeft, padding: '4px 8px', fontWeight: 700 }}>
+                            <td
+                                style={{
+                                    ...stickyHeader,
+                                    padding: '4px 8px',
+                                    fontWeight: 700,
+                                    whiteSpace: 'nowrap',
+                                }}
+                            >
                                 {t('tests.monitor.grid.class_reached')}
                             </td>
                             <td style={{ padding: '4px 8px' }}>

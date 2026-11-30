@@ -125,6 +125,9 @@ const RubricPreviewPage = lazy(() => import('./pages/RubricPreviewPage'));
 const StudentEssayPage = lazy(() => import('./pages/StudentEssayPage'));
 const StudentTestPage = lazy(() => import('./pages/StudentTestPage'));
 const StudentLiveWritePage = lazy(() => import('./pages/StudentLiveWritePage'));
+// The projector is its own window, not a dashboard page: keeping it out of AppProvider avoids a
+// full database hydration cycle every time a teacher opens it on the second screen.
+const LiveWritingProjectorPage = lazy(() => import('./pages/LiveWritingProjectorPage'));
 
 function handleUnhandledRejection(event: PromiseRejectionEvent) {
     console.error('[unhandled rejection]', event.reason);
@@ -217,6 +220,16 @@ const router = createHashRouter([
             <Suspense fallback={<StudentTaskSkeleton />}>
                 <StudentLiveWritePage />
             </Suspense>
+        ),
+    },
+    {
+        path: '/live/:sessionId/project',
+        element: (
+            <ToastProvider>
+                <Suspense fallback={<BootShellSkeleton />}>
+                    <LiveWritingProjectorPage />
+                </Suspense>
+            </ToastProvider>
         ),
     },
     {

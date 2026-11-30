@@ -4,11 +4,32 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Eye, EyeOff, Pause, Play, Plus, SkipForward, Square, Users } from 'lucide-react';
 import QRCode from 'qrcode';
 import CefrBadge from '../components/CEFR/CefrBadge';
-import { useClasses } from '../context/AppContext';
 import { useToast } from '../hooks/useToast';
+import { loadStore } from '../store/storage';
 import { LiveWritingAdapter, type LiveWritingProgressRow } from '../services/database/LiveWritingAdapter';
+import { loadSupabaseConfig } from '../services/database/supabaseConfig';
+import { loadDb } from '../services/database/lazyDb';
 import type { LiveWritingParticipant, LiveWritingSession, LiveWritingTimerSnapshot } from '../types';
 import { liveWritingJoinLink, liveWritingStatusKey } from '../utils/liveWriting';
+
+/**
+ * The session row already carries the authoritative phase and timer columns, so the projector can
+ * render every phase from it. This is the fallback when the timer RPC has not answered yet (or is
+ * failing): without it a started session would look like a load failure and never leave the lobby.
+ */
+function timerFromSession(session: LiveWritingSession): LiveWritingTimerSnapshot {
+    return {
+        status: session.status,
+        timerState: session.timerState,
+        remainingMs: session.timerRemainingMs,
+        endsAt: session.timerEndsAt,
+        serverNow: new Date().toISOString(),
+        currentRound: session.currentRound,
+        roundCount: session.roundCount,
+        minutesPerRound: session.minutesPerRound,
+        showProgressBoard: session.showProgressBoard,
+    };
+}
 
 function formatCountdown(ms: number): string {
     const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
@@ -26,12 +47,41 @@ function formatCountdown(ms: number): string {
 export default function LiveWritingProjectorPage() {
     const { t } = useTranslation();
     const { sessionId } = useParams<{ sessionId: string }>();
-    const { classes } = useClasses();
     const { showToast } = useToast();
-    const adapter = useMemo(() => LiveWritingAdapter.forTeacher(), []);
+    const [adapter, setAdapter] = useState<LiveWritingAdapter | null>(null);
+    const [configState, setConfigState] = useState<'pending' | 'ready' | 'missing' | 'failed'>('pending');
+
+    // This route renders outside AppProvider, so a window that opens the projector directly (or
+    // reloads it) has no Supabase client yet. Configure the saved connection first and only then
+    // build the adapter, rather than caching a null one for the life of the mount.
+    useEffect(() => {
+        let cancelled = false;
+        void (async () => {
+            const config = loadSupabaseConfig();
+            if (!config) {
+                if (!cancelled) setConfigState('missing');
+                return;
+            }
+            const { storageSync } = await loadDb();
+            const connected = storageSync.adapter.getClient() ? true : await storageSync.configure(config);
+            const next = connected ? LiveWritingAdapter.forTeacher() : null;
+            if (cancelled) return;
+            if (!next) {
+                setConfigState('failed');
+                return;
+            }
+            setAdapter(next);
+            setConfigState('ready');
+        })().catch(() => {
+            if (!cancelled) setConfigState('failed');
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     const [session, setSession] = useState<LiveWritingSession | null>(null);
-    const [timer, setTimer] = useState<LiveWritingTimerSnapshot | null>(null);
+    const [timerFromDb, setTimer] = useState<LiveWritingTimerSnapshot | null>(null);
     const [participants, setParticipants] = useState<LiveWritingParticipant[]>([]);
     const [progress, setProgress] = useState<LiveWritingProgressRow[]>([]);
     const [qr, setQr] = useState('');
@@ -41,6 +91,27 @@ export default function LiveWritingProjectorPage() {
     const [failed, setFailed] = useState(false);
     const [busy, setBusy] = useState(false);
     const inFlightRef = useRef(false);
+    const loadedOnceRef = useRef(false);
+
+    // The session row is authoritative for the phase, so a timer RPC that lags or fails can never
+    // pin the projector to a stale phase (classic case: the lobby never notices writing started).
+    const derivedTimer = useMemo(() => (session ? timerFromSession(session) : null), [session]);
+    const timer: LiveWritingTimerSnapshot | null = useMemo(() => {
+        if (!derivedTimer) return timerFromDb;
+        if (!timerFromDb) return derivedTimer;
+        if (timerFromDb.status !== derivedTimer.status || timerFromDb.currentRound !== derivedTimer.currentRound) {
+            return derivedTimer;
+        }
+        return timerFromDb;
+    }, [derivedTimer, timerFromDb]);
+
+    // The projector runs outside AppProvider (opening it must not trigger a full hydration cycle),
+    // so the class name comes from the local store rather than the app's classes context.
+    const classId = session?.classId;
+    const className = useMemo(
+        () => (classId ? (loadStore().classes.find((cls) => cls.id === classId)?.name ?? '') : ''),
+        [classId]
+    );
 
     const applyTimer = useCallback((next: LiveWritingTimerSnapshot) => {
         const serverNow = Date.parse(next.serverNow);
@@ -64,19 +135,27 @@ export default function LiveWritingProjectorPage() {
         if (!adapter || !sessionId || inFlightRef.current) return;
         inFlightRef.current = true;
         try {
-            const nextTimer = await adapter.getTimer(sessionId);
-            applyTimer(nextTimer);
-            const [nextSession, people, rows] = await Promise.all([
-                adapter.getSession(sessionId),
-                adapter.listParticipants(sessionId),
-                adapter.fetchProgress(sessionId, nextTimer.currentRound),
-            ]);
+            // Load the session first: a timer hiccup must not blank the lobby (which only needs the
+            // join code), so the timer request is allowed to fail on its own.
+            const nextSession = await adapter.getSession(sessionId);
             setSession(nextSession);
+            const [people, rows, nextTimer] = await Promise.all([
+                adapter.listParticipants(sessionId),
+                adapter.fetchProgress(sessionId, nextSession.currentRound),
+                adapter.getTimer(sessionId).catch(() => null),
+            ]);
             setParticipants(people);
             setProgress(rows);
+            if (nextTimer) applyTimer(nextTimer);
+            // A failed timer request must fall back to the session row: keeping the previous RPC
+            // snapshot would keep counting down a pause made from another window.
+            else setTimer(null);
+            loadedOnceRef.current = true;
             setFailed(false);
         } catch {
-            setFailed(true);
+            // Once a phase is on screen, a transient error must not replace the room for a second;
+            // the next poll recovers silently. Only a first load that never succeeded shows an error.
+            if (!loadedOnceRef.current) setFailed(true);
         } finally {
             inFlightRef.current = false;
         }
@@ -105,6 +184,21 @@ export default function LiveWritingProjectorPage() {
         if (!adapter || !sessionId) return;
         return adapter.subscribeToSession(sessionId, () => void refresh());
     }, [adapter, sessionId, refresh]);
+
+    // A projector window can lose focus (teacher works in the console) or be backgrounded, where
+    // browsers throttle the poll to about once a minute. Refresh as soon as it is visible again so
+    // a phase change made in the console is picked up immediately, not a minute later.
+    useEffect(() => {
+        const catchUp = () => {
+            if (document.visibilityState === 'visible') void refresh();
+        };
+        document.addEventListener('visibilitychange', catchUp);
+        window.addEventListener('focus', catchUp);
+        return () => {
+            document.removeEventListener('visibilitychange', catchUp);
+            window.removeEventListener('focus', catchUp);
+        };
+    }, [refresh]);
 
     useEffect(() => {
         const interval = setInterval(() => setClock(Date.now()), 250);
@@ -184,10 +278,32 @@ export default function LiveWritingProjectorPage() {
         }
     }
 
-    if (!adapter) {
+    if (configState === 'missing') {
         return (
             <div style={fullScreen}>
                 <p className="text-muted">{t('liveWriting.db_required')}</p>
+            </div>
+        );
+    }
+
+    if (configState === 'pending') {
+        return (
+            <div style={fullScreen}>
+                <p className="text-muted">{t('liveWriting.loading')}</p>
+            </div>
+        );
+    }
+
+    // A connection that exists but could not be opened is a load failure, not a missing database.
+    if (configState === 'failed' || !adapter) {
+        return (
+            <div style={fullScreen}>
+                <p className="text-muted" role="alert">
+                    {t('liveWriting.load_failed')}
+                </p>
+                <Link to={`/live/${sessionId ?? ''}`} className="btn btn-ghost" style={{ marginTop: 16 }}>
+                    <ArrowLeft size={16} /> {t('liveWriting.projector_back_console')}
+                </Link>
             </div>
         );
     }
@@ -220,7 +336,6 @@ export default function LiveWritingProjectorPage() {
             : timer.remainingMs;
     const totalWords = progress.reduce((sum, row) => sum + row.wordCount, 0);
     const maxWords = Math.max(1, ...progress.map((row) => row.wordCount));
-    const className = classes.find((cls) => cls.id === session.classId)?.name ?? '';
     const promptImageUrl = session.imagePath ? adapter.promptImageUrl(session.imagePath) : undefined;
     const joinLink = liveWritingJoinLink(session.joinCode);
 
@@ -735,7 +850,10 @@ function ProgressBoard({
 }
 
 const fullScreen = {
-    minHeight: '100vh',
+    // The projector sits inside .main-area, which is viewport-height with overflow hidden — so it
+    // owns the scroll. A tall progress board must stay reachable instead of being clipped.
+    height: '100vh',
+    overflowY: 'auto',
     background: 'var(--bg)',
     color: 'var(--text)',
     padding: 'clamp(20px, 4vw, 56px)',
