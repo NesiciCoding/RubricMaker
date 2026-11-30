@@ -3393,6 +3393,29 @@
             "type-style": "Schriftstil",
             "align": "Ausrichtung",
             "advisory": "Rückfrage"
+        },
+        "picker_label": "Markierung hinzufügen",
+        "mark_chip_label": "Markierung {{label}} ({{code}}) — Kommentar ansehen",
+        "codes": {
+            "sp": "Rechtschreibung",
+            "del": "Löschen",
+            "ins": "Einfügen",
+            "tr": "Umstellen",
+            "lc": "Kleinbuchstaben",
+            "caps": "Großbuchstaben",
+            "ital": "Kursiv",
+            "bf": "Fett",
+            "ul": "Unterstrichen",
+            "¶": "Neuer Absatz",
+            ",": "Komma einfügen",
+            ".": "Punkt einfügen",
+            "'": "Apostroph einfügen"
+        },
+        "rail": {
+            "label": "Korrekturzeichen",
+            "chipLabel_one": "{{count}} Korrekturzeichen in Zeile {{line}}: {{symbols}}",
+            "chipLabel_other": "{{count}} Korrekturzeichen in Zeile {{line}}: {{symbols}}",
+            "spansLines": "reicht über mehrere Zeilen"
         }
     },
     "pwa": {
@@ -4062,25 +4085,6 @@
         "too_large_local_hint": "Ohne Datenbankverbindung werden Dateien in diesem Browser gespeichert, der wenig Platz hat. Verbinden Sie sich mit einer Datenbank, um größere Dateien anzuhängen.",
         "delete_title": "Anhang löschen",
         "delete_message": "Dieser Anhang wird dauerhaft entfernt."
-    },
-    "proofMarks": {
-        "picker_label": "Markierung hinzufügen",
-        "mark_chip_label": "Markierung {{label}} ({{code}}) — Kommentar ansehen",
-        "codes": {
-            "sp": "Rechtschreibung",
-            "del": "Löschen",
-            "ins": "Einfügen",
-            "tr": "Umstellen",
-            "lc": "Kleinbuchstaben",
-            "caps": "Großbuchstaben",
-            "ital": "Kursiv",
-            "bf": "Fett",
-            "ul": "Unterstrichen",
-            "¶": "Neuer Absatz",
-            ",": "Komma einfügen",
-            ".": "Punkt einfügen",
-            "'": "Apostroph einfügen"
-        }
     },
     "exportPage": {
         "rubric_section_title": "Rubriknoten",

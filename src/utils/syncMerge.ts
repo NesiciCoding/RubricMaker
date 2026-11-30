@@ -11,7 +11,12 @@ export interface MergeCollectionOptions<T> {
     mergeRemoteWin?(remote: T, local: T): T;
 }
 
-function parseTime(value: string | undefined): number | null {
+/**
+ * Exported so other call sites that need the same last-write-wins ordering (e.g.
+ * StorageSync's pending-queue staleness check) compare timestamps the same way
+ * mergeCollection does, instead of re-parsing dates with slightly different rules.
+ */
+export function parseTime(value: string | undefined): number | null {
     if (!value) return null;
     const t = Date.parse(value);
     return Number.isNaN(t) ? null : t;
@@ -234,6 +239,12 @@ const COLLECTIONS: CollectionSpec[] = [
         entity: 'documentComment',
         getId: (c: { id: string }) => c.id,
         getUpdatedAt: (c: { updatedAt?: string }) => c.updatedAt,
+    },
+    {
+        key: 'documentMarks',
+        entity: 'documentMark',
+        getId: (m: { id: string }) => m.id,
+        getUpdatedAt: (m: { updatedAt?: string }) => m.updatedAt,
     },
     {
         key: 'notificationDismissals',
