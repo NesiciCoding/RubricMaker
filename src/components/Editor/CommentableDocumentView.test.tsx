@@ -2,14 +2,19 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import CommentableDocumentView from './CommentableDocumentView';
-import type { DocumentComment } from '../../types';
+import type { DocumentComment, DocumentMark } from '../../types';
 
 const fakeEditor = vi.hoisted(() => ({
     state: { selection: { from: 3, to: 8, empty: false } },
     commands: {
         setDocumentComments: vi.fn(),
         setActiveDocumentComment: vi.fn(),
+        setDocumentMarks: vi.fn(),
+        setActiveDocumentMarks: vi.fn(),
     },
+    // useProofRail listens for the doc-changed signal directly on the editor instance.
+    on: vi.fn(),
+    off: vi.fn(),
 }));
 
 const mockCommentHighlightConfig = vi.hoisted(() => ({
@@ -22,9 +27,11 @@ const mockDeleteDocumentComment = vi.fn();
 const mockGetCurrentDatabaseUserId = vi.fn(() => 'user-1');
 
 const mockDocumentComments: DocumentComment[] = [];
+const mockDocumentMarks: DocumentMark[] = [];
 
 const makeAppValue = () => ({
     documentComments: mockDocumentComments,
+    documentMarks: mockDocumentMarks,
     addDocumentComment: mockAddDocumentComment,
     resolveDocumentComment: mockResolveDocumentComment,
     deleteDocumentComment: mockDeleteDocumentComment,
@@ -50,9 +57,13 @@ vi.mock('./EssayEditor', () => {
     const MockEssayEditor = ({
         onEditorReady,
         onChange,
+        allowPageMode,
+        defaultPageMode,
     }: {
         onEditorReady?: (editor: typeof fakeEditor | null) => void;
         onChange?: (html: string) => void;
+        allowPageMode?: boolean;
+        defaultPageMode?: boolean;
     }) => {
         React.useEffect(() => {
             onEditorReady?.(fakeEditor);
@@ -60,7 +71,13 @@ vi.mock('./EssayEditor', () => {
             onChange?.('<p>edited</p>');
             return () => onEditorReady?.(null);
         }, [onEditorReady, onChange]);
-        return <div data-testid="mock-essay-editor" />;
+        return (
+            <div
+                data-testid="mock-essay-editor"
+                data-allow-page-mode={allowPageMode ? 'true' : 'false'}
+                data-page-mode={defaultPageMode ? 'true' : 'false'}
+            />
+        );
     };
     return { default: MockEssayEditor };
 });
@@ -93,6 +110,19 @@ vi.mock('./commentDecorations', async (importOriginal) => {
     };
 });
 
+function makeMark(overrides: Partial<DocumentMark> = {}): DocumentMark {
+    return {
+        id: 'm1',
+        attachmentId: 'att-1',
+        authorId: 'user-1',
+        symbolId: 'sp',
+        anchor: { from: 0, to: 5 },
+        status: 'noted',
+        createdAt: '2024-01-01T00:00:00Z',
+        ...overrides,
+    };
+}
+
 function makeComment(overrides: Partial<DocumentComment> = {}): DocumentComment {
     return {
         id: 'c1',
@@ -110,9 +140,12 @@ describe('CommentableDocumentView', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockDocumentComments.length = 0;
+        mockDocumentMarks.length = 0;
         mockGetCurrentDatabaseUserId.mockReturnValue('user-1');
         fakeEditor.commands.setDocumentComments.mockClear();
         fakeEditor.commands.setActiveDocumentComment.mockClear();
+        fakeEditor.commands.setDocumentMarks.mockClear();
+        fakeEditor.commands.setActiveDocumentMarks.mockClear();
     });
 
     it('renders the document and pushes only matching comments to the editor', async () => {
@@ -130,6 +163,61 @@ describe('CommentableDocumentView', () => {
         expect(screen.getByTestId('mock-essay-editor')).toBeInTheDocument();
         expect(screen.getByText('Nice work')).toBeInTheDocument();
         expect(screen.queryByText('Other doc')).not.toBeInTheDocument();
+    });
+
+    it('pushes only the marks for this attachment to the editor', async () => {
+        render(
+            <CommentableDocumentView
+                content="<p>Hello</p>"
+                attachmentId="att-1"
+                marks={[makeMark({ id: 'm1' }), makeMark({ id: 'm2', attachmentId: 'att-other' })]}
+            />
+        );
+
+        await waitFor(() => {
+            expect(fakeEditor.commands.setDocumentMarks).toHaveBeenCalledWith([expect.objectContaining({ id: 'm1' })]);
+        });
+        expect(fakeEditor.commands.setActiveDocumentMarks).toHaveBeenCalledWith([]);
+    });
+
+    it('draws the stored marks for this document when no marks prop is passed', async () => {
+        mockDocumentMarks.push(makeMark({ id: 'stored-1' }), makeMark({ id: 'stored-2', attachmentId: 'att-other' }));
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
+
+        await waitFor(() => {
+            expect(fakeEditor.commands.setDocumentMarks).toHaveBeenCalledWith([
+                expect.objectContaining({ id: 'stored-1' }),
+            ]);
+        });
+    });
+
+    it('sends no marks when the document has none', async () => {
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
+
+        await waitFor(() => expect(fakeEditor.commands.setDocumentMarks).toHaveBeenCalledWith([]));
+    });
+
+    it('switches the editor to page mode when marks arrive for this document', () => {
+        const { rerender } = render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
+        const editor = () => screen.getByTestId('mock-essay-editor');
+
+        // The document mounts before its marks load, so it starts compact.
+        expect(editor()).toHaveAttribute('data-allow-page-mode', 'false');
+        expect(editor()).toHaveAttribute('data-page-mode', 'false');
+
+        // Marks for another attachment do not give this document a margin rail.
+        rerender(
+            <CommentableDocumentView
+                content="<p>Hello</p>"
+                attachmentId="att-1"
+                marks={[makeMark({ attachmentId: 'att-other' })]}
+            />
+        );
+        expect(editor()).toHaveAttribute('data-page-mode', 'false');
+
+        rerender(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" marks={[makeMark()]} />);
+        expect(editor()).toHaveAttribute('data-allow-page-mode', 'true');
+        expect(editor()).toHaveAttribute('data-page-mode', 'true');
     });
 
     it('shows the empty state when there are no comments for the attachment', async () => {
@@ -170,6 +258,32 @@ describe('CommentableDocumentView', () => {
             text: 'A new comment',
             anchor: { from: 3, to: 8 },
         });
+        promptSpy.mockRestore();
+    });
+
+    it('prefills the prompt with the chosen proofreading code', async () => {
+        const promptSpy = vi.spyOn(window, 'prompt').mockReturnValue('sp recieve → receive');
+        mockDocumentComments.push(makeComment({ id: 'c1' }));
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
+
+        fireEvent.click(await screen.findByText('sp'));
+        expect(promptSpy).toHaveBeenCalledWith('attachments.comment_prompt', 'sp ');
+        expect(mockAddDocumentComment).toHaveBeenCalledWith({
+            attachmentId: 'att-1',
+            authorId: 'user-1',
+            text: 'sp recieve → receive',
+            anchor: { from: 3, to: 8 },
+        });
+        promptSpy.mockRestore();
+    });
+
+    it('adds the chosen code when the teacher deletes the prefilled one', async () => {
+        const promptSpy = vi.spyOn(window, 'prompt').mockReturnValue('recieve → receive');
+        mockDocumentComments.push(makeComment({ id: 'c1' }));
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
+
+        fireEvent.click(await screen.findByText('del'));
+        expect(mockAddDocumentComment).toHaveBeenCalledWith(expect.objectContaining({ text: 'del recieve → receive' }));
         promptSpy.mockRestore();
     });
 
