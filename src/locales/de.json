@@ -3427,7 +3427,18 @@
             "label": "Korrekturzeichen",
             "chipLabel_one": "{{count}} Korrekturzeichen in Zeile {{line}}: {{symbols}}",
             "chipLabel_other": "{{count}} Korrekturzeichen in Zeile {{line}}: {{symbols}}",
-            "spansLines": "reicht über mehrere Zeilen"
+            "spansLines": "reicht über mehrere Zeilen",
+            "summaryMarks_one": "{{count}} Markierung",
+            "summaryMarks_other": "{{count}} Markierungen",
+            "summaryLines_one": "{{count}} Zeile",
+            "summaryLines_other": "{{count}} Zeilen",
+            "summary": "{{marks}} in {{lines}}"
+        },
+        "panel": {
+            "title_one": "1 Markierung in Zeile {{line}}",
+            "title_other": "{{count}} Markierungen in Zeile {{line}}",
+            "close": "Markierungsfenster schließen",
+            "listLabel": "Markierungen in dieser Zeile"
         }
     },
     "pwa": {
