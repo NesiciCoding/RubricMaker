@@ -431,19 +431,23 @@ Dropped on purpose, to be recorded in the registry: hair space, letterspacing an
 
 **Goal.** Define what happens when the page runs out of _lines_, not just marks.
 
+**Decision (implemented in #1358).** One chip per line is the policy, and there is no two-column rail. Grouping already caps a page at one chip per line, so chips cannot outnumber lines, and a second column needs ~150 px — more than the page's 96 px right padding — so it would shrink the writing column to solve a case that cannot occur.
+
+There is no overflow to guard against: the rail's container is as tall as the content box, so a chip stays on its line however long the essay gets. Beyond one printed A4 sheet the marks are therefore _listed_ as a readability choice, not as a layout fix — a margin column beside a multi-page draft is harder to scan than the grouped list, and print renders that list anyway.
+
 **Steps.**
 
-1. Establish the thresholds from Phase 0: one chip per line holds ~33–40 chips on A4 at 28 px pitch; grouping makes mark count irrelevant. The real limits are (a) more chips than lines and (b) multiple pages.
-2. Two-column rail behind a measurement check: requires ~150 px, i.e. the page's whole right padding — measure first, never assume.
-3. Multi-page: the page box grows with content (`minHeight: 1123`), so verify the rail re-anchors per page and does not assume a single sheet; if print pagination is added later, split marks per page.
-4. Stress fixture: the spike's 200-mark variant to prove the rail still cannot exceed the line count.
-5. Document the rule in the epic and in code comments where the thresholds live.
+1. Thresholds from Phase 0: one chip per line holds ~40 chips on A4 at the 28 px pitch; grouping makes mark count irrelevant.
+2. Two-column rail: decided against (see above) — not built.
+3. Multi-page: `useProofRail` measures the **page box** (not the content box) and reports `sheetCount` (`ceil(pageHeight / 1123)`, 2 px tolerance); `shouldUseCompactRail` lists the marks when it exceeds 1. There is deliberately no row-capacity guard — one chip per line keeps rows under any measured height.
+4. Stress fixture: `src/data/proofMarkStress.ts` — 56 paragraphs, 200 marks, roughly 3.2 A4 sheets — with every mark resolved against the parsed essay.
+5. Rule recorded in `src/utils/proofRail.ts` beside `A4_PAGE_HEIGHT` and `COMPACT_RAIL_MAX_WIDTH`, and in the DocsPage Essays tab.
 
-**Files.** `src/components/Editor/ProofRail.tsx`, `src/utils/proofRail.ts`, `spike/article.ts` (stress fixture), tests.
+**Files.** `src/utils/proofRail.ts`, `src/components/Editor/useProofRail.ts`, `src/components/Editor/CommentableDocumentView.tsx`, `src/data/proofMarkStress.ts` (fixture) and its test, `src/utils/proofRail.capacity.test.ts`.
 
-**Done when.** A pathological essay (marks on every line for 3 pages) renders without drift, overlap or off-page chips.
+**Done when.** A pathological essay (marks on every line for 3 pages) stays on its lines without drift or overlap, and past one sheet its marks are listed for readability.
 
-**Tests.** 200-mark stress test; multi-page measurement test.
+**Tests.** The 200-mark/three-sheet fixture, the `countSheets` / `shouldUseCompactRail` unit tests, the hook's page-box cases, and the view's renderer-selection tests.
 
 ---
 

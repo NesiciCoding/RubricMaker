@@ -4,6 +4,7 @@ import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { useProofRail } from './useProofRail';
 import type { DocumentMark } from '../../types';
+import { A4_PAGE_HEIGHT } from '../../utils/proofRail';
 
 const KIT = StarterKit.configure({
     bold: false,
@@ -67,17 +68,17 @@ function rectList() {
     return Object.assign([rect], { item: (index: number) => (index === 0 ? rect : null) }) as unknown as DOMRectList;
 }
 
-function makeEditor() {
+function makeEditor(contentHeight = A4_PAGE_HEIGHT) {
     const editor = new Editor({ extensions: [KIT], content: '<p>Hello world</p>' });
     vi.spyOn(editor.view.dom, 'getBoundingClientRect').mockReturnValue(
-        domRect({ top: 96, left: 96, right: 794, height: 1123 })
+        domRect({ top: 96, left: 96, right: 794, height: contentHeight })
     );
     return editor;
 }
 
-function makePage() {
+function makePage(height = A4_PAGE_HEIGHT) {
     const page = document.createElement('div');
-    vi.spyOn(page, 'getBoundingClientRect').mockReturnValue(domRect({ top: 0, left: 0, right: 800, height: 1200 }));
+    vi.spyOn(page, 'getBoundingClientRect').mockReturnValue(domRect({ top: 0, left: 0, right: 800, height }));
     return page;
 }
 
@@ -195,6 +196,45 @@ describe('useProofRail', () => {
         lineTop = 300;
         act(() => callbacks[0]!([], {} as ResizeObserver));
         expect(result.current.rows[0]!.top).toBe(204);
+        editor.destroy();
+    });
+
+    it('reports one sheet for a page box that fits one A4 sheet', () => {
+        const editor = makeEditor();
+        const page = makePage();
+        const { result } = renderHook(() => useProofRail({ editor, pageElement: page, marks: ONE_MARK }));
+
+        expect(result.current.sheetCount).toBe(1);
+        editor.destroy();
+    });
+
+    it('counts sheets from the page box, not the content box', () => {
+        // The content stays one sheet tall; only the page grows into more sheets.
+        const editor = makeEditor(A4_PAGE_HEIGHT);
+        const page = makePage(A4_PAGE_HEIGHT * 3);
+        const { result } = renderHook(() => useProofRail({ editor, pageElement: page, marks: ONE_MARK }));
+
+        expect(result.current.sheetCount).toBe(3);
+        editor.destroy();
+    });
+
+    it('counts a single sheet when the surface is not paged', () => {
+        const editor = makeEditor();
+        const page = makePage(A4_PAGE_HEIGHT * 3);
+        const { result } = renderHook(() =>
+            useProofRail({ editor, pageElement: page, marks: ONE_MARK, sheetHeight: 0 })
+        );
+
+        expect(result.current.sheetCount).toBe(1);
+        editor.destroy();
+    });
+
+    it('reports one sheet before anything is measured', () => {
+        const editor = makeEditor();
+        const page = makePage(A4_PAGE_HEIGHT * 3);
+        const { result } = renderHook(() => useProofRail({ editor, pageElement: page, marks: NO_MARKS }));
+
+        expect(result.current.sheetCount).toBe(1);
         editor.destroy();
     });
 });

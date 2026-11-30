@@ -13,7 +13,7 @@ import ProofMarkPalette from './ProofMarkPalette';
 
 import ProofMarkEditor from './ProofMarkEditor';
 import UnanchoredMarks from './UnanchoredMarks';
-import { resolveMarkRange, shouldUseCompactRail } from '../../utils/proofRail';
+import { A4_PAGE_HEIGHT, resolveMarkRange, shouldUseCompactRail } from '../../utils/proofRail';
 import { useEditorSelection } from './useEditorSelection';
 import { useMarkMutations } from './useMarkMutations';
 import { useMarkSuggestions } from './useMarkSuggestions';
@@ -143,7 +143,14 @@ export default function CommentableDocumentView({
     const onCommentClick = useCallback((id: string) => setActiveCommentId(id), []);
     const extraExtensions = useMemo(() => [CommentHighlight.configure({ onCommentClick }), MarkCues], [onCommentClick]);
 
-    const { rows, box, dir } = useProofRail({ editor, pageElement: shell, marks: anchoredMarks });
+    const { rows, box, dir, sheetCount } = useProofRail({
+        editor,
+        pageElement: shell,
+        marks: anchoredMarks,
+        // The compact column is not a paged surface: its box is the editor column, not a sheet, so
+        // counting it would report phantom pages for a long draft.
+        sheetHeight: pageMode === false ? 0 : A4_PAGE_HEIGHT,
+    });
 
     // The panel shows the words a mark is on. Read them from the document rather than storing
     // them on the mark: the essay stays the single source of truth and no snippet is duplicated.
@@ -167,7 +174,12 @@ export default function CommentableDocumentView({
 
     // The rail needs the page's margin. When the page is too narrow, or the teacher switched to the
     // compact view, the same rows are listed below the text instead of pushed off to the side.
-    const compact = shouldUseCompactRail({ width: box.width, pageMode, hasMarks: rows.length > 0 });
+    const compact = shouldUseCompactRail({
+        width: box.width,
+        pageMode,
+        hasMarks: rows.length > 0,
+        sheetCount,
+    });
 
     useEffect(() => {
         setActiveLine(null);

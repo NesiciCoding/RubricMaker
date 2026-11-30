@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import type { DocumentMark } from '../../types';
-import { firstLineBox, planRail, resolveMarkRange, type RailRow } from '../../utils/proofRail';
+import {
+    A4_PAGE_HEIGHT,
+    countSheets,
+    firstLineBox,
+    planRail,
+    resolveMarkRange,
+    type RailRow,
+} from '../../utils/proofRail';
 
 export interface ProofRailRow extends RailRow {
     marks: DocumentMark[];
@@ -31,12 +38,16 @@ export interface UseProofRailOptions {
     gap?: number;
     /** CSS `zoom` factor, when the caller scales its stage; browser zoom needs no correction. */
     zoom?: number;
+    /** Height of one sheet; 0 when the surface is not paged (the compact editor column). */
+    sheetHeight?: number;
 }
 
 export interface UseProofRailResult {
     rows: ProofRailRow[];
     box: ProofRailBox;
     dir: 'ltr' | 'rtl';
+    /** A4 sheets the measured page box spans; 1 for anything that fits one, or when not paged. */
+    sheetCount: number;
     remeasure: () => void;
 }
 
@@ -58,9 +69,11 @@ export function useProofRail({
     chipHeight = 20,
     gap = 4,
     zoom = 1,
+    sheetHeight = A4_PAGE_HEIGHT,
 }: UseProofRailOptions): UseProofRailResult {
     const [rows, setRows] = useState<ProofRailRow[]>([]);
     const [box, setBox] = useState<ProofRailBox>(EMPTY_BOX);
+    const [sheetCount, setSheetCount] = useState(1);
     const [dir, setDir] = useState<'ltr' | 'rtl'>('ltr');
 
     const measure = useCallback(() => {
@@ -68,6 +81,7 @@ export function useProofRail({
         if (!editor || !pageElement || !content || marks.length === 0) {
             setRows([]);
             setBox(EMPTY_BOX);
+            setSheetCount(1);
             return;
         }
 
@@ -116,10 +130,13 @@ export function useProofRail({
             height,
             width: (origin.right - origin.left) / zoom,
         });
+        // The page box, not the content box: the rail container already follows the content, so the
+        // only thing that can grow into another sheet is the page itself.
+        setSheetCount(countSheets(origin.height / zoom, sheetHeight));
         setDir(window.getComputedStyle(content).direction === 'rtl' ? 'rtl' : 'ltr');
         // `marks` must be a stable array (memoize it at the call site): measuring sets layout state,
         // so a fresh array on every render would re-measure on the render it just caused.
-    }, [editor, pageElement, marks, chipHeight, gap, zoom]);
+    }, [editor, pageElement, marks, chipHeight, gap, zoom, sheetHeight]);
 
     useLayoutEffect(() => {
         measure();
@@ -164,5 +181,11 @@ export function useProofRail({
         };
     }, [measure]);
 
-    return { rows, box, dir, remeasure: measure };
+    return {
+        rows,
+        box,
+        dir,
+        sheetCount,
+        remeasure: measure,
+    };
 }

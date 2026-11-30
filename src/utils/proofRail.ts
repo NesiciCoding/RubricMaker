@@ -270,20 +270,51 @@ export const PANEL_SHEET_MAX_WIDTH = 640;
  */
 export const COMPACT_RAIL_MAX_WIDTH = 900;
 
+/** The A4 page box the review surface paints (`EssayEditor`'s page `minHeight`). It grows with content. */
+export const A4_PAGE_HEIGHT = 1123;
+
+/** Phase 0's line pitch: a 20 px chip plus a 4 px gap under one 28 px line. */
+export const RAIL_LINE_PITCH = 28;
+
+/**
+ * Sheets are counted with a tolerance so a sub-pixel overhang (rounding, a border) never reports a
+ * second sheet, which would drop a whole document into the list for no reason.
+ */
+export const SHEET_COUNT_TOLERANCE = 2;
+
+/**
+ * How many A4 sheets a measured page box spans. Pass the page box (`pageElement`), not the content
+ * box: the page box is what grows into a second sheet, while the rail's own container already
+ * follows the content, so this count is never an overflow guard. A `sheetHeight` of 0 means "not a
+ * paged surface" - the compact editor column - which is always one page.
+ */
+export function countSheets(pageHeight: number, sheetHeight = A4_PAGE_HEIGHT): number {
+    if (!Number.isFinite(pageHeight) || pageHeight <= 0 || sheetHeight <= 0) return 1;
+    return Math.max(1, Math.ceil((pageHeight - SHEET_COUNT_TOLERANCE) / sheetHeight));
+}
+
 /**
  * Whether the marks belong below the text rather than in the margin. `pageMode` is `null` before the
  * editor has reported, in which case only the width can decide.
+ *
+ * A document longer than one printed sheet is listed as a readability choice, not as an overflow
+ * guard: the rail's container follows the content box, so one chip per line fits any density and no
+ * chip can leave it. A margin column beside a multi-page draft is simply harder to scan than the
+ * grouped list, and print already renders that list.
  */
 export function shouldUseCompactRail({
     width,
     pageMode,
     hasMarks,
+    sheetCount = 1,
 }: {
     width: number;
     pageMode: boolean | null;
     hasMarks: boolean;
+    sheetCount?: number;
 }): boolean {
     if (!hasMarks) return false;
+    if (sheetCount > 1) return true;
     return pageMode === false || (width > 0 && width < COMPACT_RAIL_MAX_WIDTH);
 }
 
