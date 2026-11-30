@@ -143,12 +143,12 @@ export default function CommentableDocumentView({
     const onCommentClick = useCallback((id: string) => setActiveCommentId(id), []);
     const extraExtensions = useMemo(() => [CommentHighlight.configure({ onCommentClick }), MarkCues], [onCommentClick]);
 
-    const { rows, box, dir, sheetCount, availableLines } = useProofRail({
+    const { rows, box, dir, sheetCount } = useProofRail({
         editor,
         pageElement: shell,
         marks: anchoredMarks,
-        // The compact column is not a paged surface: counting sheets against it would drop long
-        // drafts into the list for the wrong reason.
+        // The compact column is not a paged surface: its box is the editor column, not a sheet, so
+        // counting it would report phantom pages for a long draft.
         sheetHeight: pageMode === false ? 0 : A4_PAGE_HEIGHT,
     });
 
@@ -179,8 +179,6 @@ export default function CommentableDocumentView({
         pageMode,
         hasMarks: rows.length > 0,
         sheetCount,
-        rowCount: rows.length,
-        availableLines,
     });
 
     useEffect(() => {

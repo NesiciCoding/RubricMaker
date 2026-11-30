@@ -6,7 +6,6 @@ import {
     countSheets,
     firstLineBox,
     planRail,
-    railLineCapacity,
     resolveMarkRange,
     type RailRow,
 } from '../../utils/proofRail';
@@ -26,13 +25,6 @@ export interface ProofRailBox {
 }
 
 const EMPTY_BOX: ProofRailBox = { top: 0, left: 0, height: 0, width: 0 };
-
-interface ProofRailCapacity {
-    sheetCount: number;
-    availableLines: number;
-}
-
-const EMPTY_CAPACITY: ProofRailCapacity = { sheetCount: 1, availableLines: 0 };
 
 /** Gap between the text block and the chips, in rail px. */
 const RAIL_INSET = 10;
@@ -54,10 +46,8 @@ export interface UseProofRailResult {
     rows: ProofRailRow[];
     box: ProofRailBox;
     dir: 'ltr' | 'rtl';
-    /** A4 sheets the measured content box spans; 1 for anything that fits one, or when not paged. */
+    /** A4 sheets the measured page box spans; 1 for anything that fits one, or when not paged. */
     sheetCount: number;
-    /** Whole chip rows the rail can hold at the measured height; 0 before anything is measured. */
-    availableLines: number;
     remeasure: () => void;
 }
 
@@ -83,7 +73,7 @@ export function useProofRail({
 }: UseProofRailOptions): UseProofRailResult {
     const [rows, setRows] = useState<ProofRailRow[]>([]);
     const [box, setBox] = useState<ProofRailBox>(EMPTY_BOX);
-    const [capacity, setCapacity] = useState<ProofRailCapacity>(EMPTY_CAPACITY);
+    const [sheetCount, setSheetCount] = useState(1);
     const [dir, setDir] = useState<'ltr' | 'rtl'>('ltr');
 
     const measure = useCallback(() => {
@@ -91,7 +81,7 @@ export function useProofRail({
         if (!editor || !pageElement || !content || marks.length === 0) {
             setRows([]);
             setBox(EMPTY_BOX);
-            setCapacity(EMPTY_CAPACITY);
+            setSheetCount(1);
             return;
         }
 
@@ -140,10 +130,9 @@ export function useProofRail({
             height,
             width: (origin.right - origin.left) / zoom,
         });
-        setCapacity({
-            sheetCount: countSheets(height, sheetHeight),
-            availableLines: railLineCapacity(height),
-        });
+        // The page box, not the content box: the rail container already follows the content, so the
+        // only thing that can grow into another sheet is the page itself.
+        setSheetCount(countSheets(origin.height / zoom, sheetHeight));
         setDir(window.getComputedStyle(content).direction === 'rtl' ? 'rtl' : 'ltr');
         // `marks` must be a stable array (memoize it at the call site): measuring sets layout state,
         // so a fresh array on every render would re-measure on the render it just caused.
@@ -196,8 +185,7 @@ export function useProofRail({
         rows,
         box,
         dir,
-        sheetCount: capacity.sheetCount,
-        availableLines: capacity.availableLines,
+        sheetCount,
         remeasure: measure,
     };
 }

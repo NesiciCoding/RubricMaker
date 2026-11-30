@@ -6,8 +6,9 @@ import { hashSnippet } from '../utils/proofRail';
  *
  * The demo fixture (`proofMarkDemo.ts`) is one A4 sheet of 40 marks - the case Phase 0 proved. This
  * one is deliberately pathological: enough paragraphs that the page box grows past three sheets, and
- * 200 marks spread evenly through them, so several lines carry more than one mark and the whole
- * document is far beyond a single-sheet rail. It is test-only: nothing in the app imports it.
+ * 200 marks spread evenly through them, so several lines carry more than one mark and the document
+ * crosses the multi-sheet threshold that switches the rail to the list. It is test-only: nothing in
+ * the app imports it.
  *
  * Positions are ProseMirror positions for a document of top-level paragraphs, exactly like the demo
  * fixture, and `proofMarkStress.test.ts` resolves every mark against the parsed essay.

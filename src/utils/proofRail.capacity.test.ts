@@ -2,15 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
     A4_PAGE_HEIGHT,
     COMPACT_RAIL_MAX_WIDTH,
-    RAIL_LINE_PITCH,
     SHEET_COUNT_TOLERANCE,
     countSheets,
-    railLineCapacity,
     shouldUseCompactRail,
 } from './proofRail';
 
 describe('countSheets', () => {
-    it('counts A4 sheets, tolerating a rounding overhang', () => {
+    it('counts A4 sheets in a measured page box, tolerating a rounding overhang', () => {
         expect(countSheets(0)).toBe(1);
         expect(countSheets(A4_PAGE_HEIGHT)).toBe(1);
         expect(countSheets(A4_PAGE_HEIGHT + SHEET_COUNT_TOLERANCE)).toBe(1);
@@ -23,15 +21,7 @@ describe('countSheets', () => {
     });
 });
 
-describe('railLineCapacity', () => {
-    it('counts whole chip rows at the measured line pitch', () => {
-        expect(railLineCapacity(0)).toBe(0);
-        expect(railLineCapacity(RAIL_LINE_PITCH * 40)).toBe(40);
-        expect(railLineCapacity(RAIL_LINE_PITCH * 40 + RAIL_LINE_PITCH - 1)).toBe(40);
-    });
-});
-
-describe('shouldUseCompactRail with measured capacity', () => {
+describe('shouldUseCompactRail with a measured page box', () => {
     it('lists the marks when the page spans more than one sheet', () => {
         const wide = { width: 1280, pageMode: true, hasMarks: true };
         expect(shouldUseCompactRail({ ...wide, sheetCount: 2 })).toBe(true);
@@ -39,17 +29,11 @@ describe('shouldUseCompactRail with measured capacity', () => {
         expect(shouldUseCompactRail({ ...wide, sheetCount: 1 })).toBe(false);
     });
 
-    it('lists the marks when there are more rows than the rail can hold', () => {
-        const wide = { width: 1280, pageMode: true, hasMarks: true };
-        expect(shouldUseCompactRail({ ...wide, rowCount: 41, availableLines: 40 })).toBe(true);
-        expect(shouldUseCompactRail({ ...wide, rowCount: 40, availableLines: 40 })).toBe(false);
-        // Not measured yet: 0 capacity must never decide on its own.
-        expect(shouldUseCompactRail({ ...wide, rowCount: 40, availableLines: 0 })).toBe(false);
-    });
-
     it('lets a narrow or non-page-mode surface still decide', () => {
         expect(shouldUseCompactRail({ width: COMPACT_RAIL_MAX_WIDTH - 1, pageMode: true, hasMarks: true })).toBe(true);
         expect(shouldUseCompactRail({ width: 1280, pageMode: false, hasMarks: true })).toBe(true);
+        // Before measurement or when the editor has not reported, neither can decide.
+        expect(shouldUseCompactRail({ width: 0, pageMode: null, hasMarks: true })).toBe(false);
     });
 
     it('never lists anything when the document has no marks', () => {

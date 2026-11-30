@@ -283,48 +283,38 @@ export const RAIL_LINE_PITCH = 28;
 export const SHEET_COUNT_TOLERANCE = 2;
 
 /**
- * How many A4 sheets the measured content box spans. A `sheetHeight` of 0 means "not a paged
- * surface" - the compact editor column - which is always one page.
+ * How many A4 sheets a measured page box spans. Pass the page box (`pageElement`), not the content
+ * box: the page box is what grows into a second sheet, while the rail's own container already
+ * follows the content, so this count is never an overflow guard. A `sheetHeight` of 0 means "not a
+ * paged surface" - the compact editor column - which is always one page.
  */
-export function countSheets(contentHeight: number, sheetHeight = A4_PAGE_HEIGHT): number {
-    if (!Number.isFinite(contentHeight) || contentHeight <= 0 || sheetHeight <= 0) return 1;
-    return Math.max(1, Math.ceil((contentHeight - SHEET_COUNT_TOLERANCE) / sheetHeight));
-}
-
-/** Whole chip rows a rail of this height can hold, at the measured line pitch. */
-export function railLineCapacity(railHeight: number): number {
-    if (!Number.isFinite(railHeight) || railHeight <= 0) return 0;
-    return Math.floor(railHeight / RAIL_LINE_PITCH);
+export function countSheets(pageHeight: number, sheetHeight = A4_PAGE_HEIGHT): number {
+    if (!Number.isFinite(pageHeight) || pageHeight <= 0 || sheetHeight <= 0) return 1;
+    return Math.max(1, Math.ceil((pageHeight - SHEET_COUNT_TOLERANCE) / sheetHeight));
 }
 
 /**
  * Whether the marks belong below the text rather than in the margin. `pageMode` is `null` before the
  * editor has reported, in which case only the width can decide.
  *
- * A document spanning more than one sheet is listed too: the rail is measured against the page box,
- * which grows with content, so chips on a third sheet would sit thousands of pixels below a rail
- * container sized for one. The row-count guard is belt-and-braces - one chip per line already keeps
- * rows under the capacity - but a future stacking change should surface as a list rather than as
- * overlapping chips. `availableLines` of 0 means "not measured yet", which must not decide.
+ * A document longer than one printed sheet is listed as a readability choice, not as an overflow
+ * guard: the rail's container follows the content box, so one chip per line fits any density and no
+ * chip can leave it. A margin column beside a multi-page draft is simply harder to scan than the
+ * grouped list, and print already renders that list.
  */
 export function shouldUseCompactRail({
     width,
     pageMode,
     hasMarks,
     sheetCount = 1,
-    rowCount = 0,
-    availableLines = 0,
 }: {
     width: number;
     pageMode: boolean | null;
     hasMarks: boolean;
     sheetCount?: number;
-    rowCount?: number;
-    availableLines?: number;
 }): boolean {
     if (!hasMarks) return false;
     if (sheetCount > 1) return true;
-    if (availableLines > 0 && rowCount > availableLines) return true;
     return pageMode === false || (width > 0 && width < COMPACT_RAIL_MAX_WIDTH);
 }
 

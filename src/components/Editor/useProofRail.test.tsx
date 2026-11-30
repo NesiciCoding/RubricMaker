@@ -76,9 +76,9 @@ function makeEditor(contentHeight = A4_PAGE_HEIGHT) {
     return editor;
 }
 
-function makePage() {
+function makePage(height = A4_PAGE_HEIGHT) {
     const page = document.createElement('div');
-    vi.spyOn(page, 'getBoundingClientRect').mockReturnValue(domRect({ top: 0, left: 0, right: 800, height: 1200 }));
+    vi.spyOn(page, 'getBoundingClientRect').mockReturnValue(domRect({ top: 0, left: 0, right: 800, height }));
     return page;
 }
 
@@ -199,29 +199,28 @@ describe('useProofRail', () => {
         editor.destroy();
     });
 
-    it('reports one sheet and its line capacity for a single A4 page', () => {
+    it('reports one sheet for a page box that fits one A4 sheet', () => {
         const editor = makeEditor();
         const page = makePage();
         const { result } = renderHook(() => useProofRail({ editor, pageElement: page, marks: ONE_MARK }));
 
         expect(result.current.sheetCount).toBe(1);
-        expect(result.current.availableLines).toBe(40);
         editor.destroy();
     });
 
-    it('reports three sheets once the content box spans three A4 pages', () => {
-        const editor = makeEditor(A4_PAGE_HEIGHT * 3);
-        const page = makePage();
+    it('counts sheets from the page box, not the content box', () => {
+        // The content stays one sheet tall; only the page grows into more sheets.
+        const editor = makeEditor(A4_PAGE_HEIGHT);
+        const page = makePage(A4_PAGE_HEIGHT * 3);
         const { result } = renderHook(() => useProofRail({ editor, pageElement: page, marks: ONE_MARK }));
 
         expect(result.current.sheetCount).toBe(3);
-        expect(result.current.availableLines).toBe(120);
         editor.destroy();
     });
 
     it('counts a single sheet when the surface is not paged', () => {
-        const editor = makeEditor(A4_PAGE_HEIGHT * 3);
-        const page = makePage();
+        const editor = makeEditor();
+        const page = makePage(A4_PAGE_HEIGHT * 3);
         const { result } = renderHook(() =>
             useProofRail({ editor, pageElement: page, marks: ONE_MARK, sheetHeight: 0 })
         );
@@ -230,13 +229,12 @@ describe('useProofRail', () => {
         editor.destroy();
     });
 
-    it('reports no capacity before anything is measured', () => {
+    it('reports one sheet before anything is measured', () => {
         const editor = makeEditor();
-        const page = makePage();
+        const page = makePage(A4_PAGE_HEIGHT * 3);
         const { result } = renderHook(() => useProofRail({ editor, pageElement: page, marks: NO_MARKS }));
 
         expect(result.current.sheetCount).toBe(1);
-        expect(result.current.availableLines).toBe(0);
         editor.destroy();
     });
 });
