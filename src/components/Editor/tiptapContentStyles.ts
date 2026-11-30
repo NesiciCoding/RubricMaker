@@ -30,6 +30,10 @@ export const TIPTAP_CONTENT_STYLES = `
     .essay-editor-content ul[data-type="taskList"] li > label { margin-top: 0.2em; flex-shrink: 0; cursor: pointer; }
     .essay-editor-content ul[data-type="taskList"] li > div { flex: 1; }
     .essay-editor-content .is-empty::before { content: attr(data-placeholder); color: var(--text-dim, #94a3b8); pointer-events: none; position: absolute; }
+    /* Page mode's sheet is white in every theme, so inside the A4 page box the placeholder
+       needs the fixed page-scoped tone instead of the theme token above — the compact editor
+       (and the read-only RichContent renderer, which never renders a page box) keep --text-dim. */
+    [data-testid="essay-page"] .essay-editor-content .is-empty::before { color: var(--page-dim-ink, #475569); }
     .essay-editor-content img { max-width: 100%; height: auto; border-radius: 4px; }
     .essay-editor-content sup { font-size: 0.72em; vertical-align: super; }
     .essay-editor-content sub { font-size: 0.72em; vertical-align: sub; }

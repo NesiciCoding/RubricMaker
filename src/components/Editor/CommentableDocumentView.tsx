@@ -7,9 +7,13 @@ import CommentSidebar from './CommentSidebar';
 import { CommentHighlight } from './commentDecorations';
 import { MarkCues } from './markCues';
 import ProofRail from './ProofRail';
+import ProofMarkList from './ProofMarkList';
 import { useProofRail } from './useProofRail';
-import { resolveMarkRange } from '../../utils/proofRail';
+import ProofMarkPalette from './ProofMarkPalette';
+import { resolveMarkRange, shouldUseCompactRail } from '../../utils/proofRail';
 import type { DocumentMark } from '../../types';
+import type { ProofMarkId } from '../../data/proofMarks';
+import { draftProofMark } from '../../utils/proofMarkDraft';
 import { useAssessment, usePlatform } from '../../context/AppContext';
 import { withProofCode, type ProofCode } from '../../utils/proofCode';
 
@@ -21,6 +25,12 @@ interface CommentableDocumentViewProps {
     attachmentId: string;
     /** Override for the marks to draw; stored marks for this attachment are used when omitted. */
     marks?: readonly DocumentMark[];
+    /**
+     * Stores a mark the palette created — the grading attachment view passes the store's
+     * `addDocumentMark`. Without it the surface has nowhere to write a mark, so the palette is not
+     * offered rather than offering a control that silently does nothing.
+     */
+    onCreateMark?: (mark: Omit<DocumentMark, 'id' | 'createdAt'>) => void;
 }
 
 const noop = () => {};
@@ -36,6 +46,7 @@ export default function CommentableDocumentView({
     content,
     attachmentId,
     marks: propMarks,
+    onCreateMark,
 }: CommentableDocumentViewProps) {
     const { t } = useTranslation();
     const { documentComments, documentMarks, addDocumentComment, resolveDocumentComment, deleteDocumentComment } =
@@ -47,6 +58,8 @@ export default function CommentableDocumentView({
     const containerRef = useRef<HTMLDivElement | null>(null);
     const [shell, setShell] = useState<HTMLDivElement | null>(null);
     const [activeLine, setActiveLine] = useState<number | null>(null);
+    // `null` until the editor reports, so the first render never guesses against a page-mode essay.
+    const [pageMode, setPageMode] = useState<boolean | null>(null);
 
     // A callback ref, not `containerRef.current`: the rail hook needs the element itself, and refs
     // are not a render input, so reading `.current` would leave the first render measuring nothing.
@@ -84,6 +97,10 @@ export default function CommentableDocumentView({
         [editor]
     );
     const activeMarkIds = useMemo(() => rows.find((row) => row.line === activeLine)?.ids ?? NO_IDS, [rows, activeLine]);
+
+    // The rail needs the page's margin. When the page is too narrow, or the teacher switched to the
+    // compact view, the same rows are listed below the text instead of pushed off to the side.
+    const compact = shouldUseCompactRail({ width: box.width, pageMode, hasMarks: rows.length > 0 });
 
     useEffect(() => {
         setActiveLine(null);
@@ -131,6 +148,23 @@ export default function CommentableDocumentView({
         [editor, attachmentId, currentUserId, addDocumentComment, t]
     );
 
+    const handlePlaceMark = useCallback(
+        (symbolId: ProofMarkId) => {
+            /* v8 ignore next -- the palette only renders once the editor is ready */
+            if (!editor || !onCreateMark) return;
+            const { from, to } = editor.state.selection;
+            const draft = draftProofMark({
+                attachmentId,
+                authorId: currentUserId,
+                symbolId,
+                selection: { from, to },
+                text: editor.state.doc.textBetween(from, to, ' ', ' '),
+            });
+            if (draft.ok) onCreateMark(draft.mark);
+        },
+        [editor, onCreateMark, attachmentId, currentUserId]
+    );
+
     return (
         <div ref={setContainer} style={{ position: 'relative' }}>
             {editor && (
@@ -162,6 +196,7 @@ export default function CommentableDocumentView({
                                 </button>
                             ))}
                         </div>
+                        {onCreateMark && <ProofMarkPalette onPlaceMark={handlePlaceMark} />}
                     </div>
                 </BubbleMenu>
             )}
@@ -174,9 +209,30 @@ export default function CommentableDocumentView({
                 defaultPageMode={marks.length > 0}
                 allowPageMode={marks.length > 0}
                 extraExtensions={extraExtensions}
+                onPageModeChange={setPageMode}
                 onEditorReady={setEditor}
             />
+            {compact && (
+                <ProofMarkList
+                    rows={rows}
+                    dir={dir}
+                    activeLine={activeLine}
+                    onSelectLine={setActiveLine}
+                    snippetFor={snippetFor}
+                />
+            )}
+            {/* Paper gets every mark, whether or not the screen is showing the rail or the list. */}
             {rows.length > 0 && (
+                <ProofMarkList
+                    rows={rows}
+                    variant="print"
+                    dir={dir}
+                    activeLine={activeLine}
+                    onSelectLine={setActiveLine}
+                    snippetFor={snippetFor}
+                />
+            )}
+            {!compact && rows.length > 0 && (
                 <ProofRail
                     rows={rows}
                     box={box}
