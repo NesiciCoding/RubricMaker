@@ -6026,7 +6026,8 @@
         "close_nav": "Cerrar el menú de navegación",
         "loading": "Cargando",
         "settings_sections": "Secciones de ajustes",
-        "cefr_level": "Nivel MCER"
+        "cefr_level": "Nivel MCER",
+        "cefr_level_for": "Nivel MCER para {{criterion}} — {{level}}"
     },
     "help": {
         "score_modifier_title": "Modificadores de nota",

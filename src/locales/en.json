@@ -6026,7 +6026,8 @@
         "close_nav": "Close navigation menu",
         "loading": "Loading",
         "settings_sections": "Settings sections",
-        "cefr_level": "CEFR level"
+        "cefr_level": "CEFR level",
+        "cefr_level_for": "CEFR level for {{criterion}} — {{level}}"
     },
     "help": {
         "score_modifier_title": "Score Modifiers",

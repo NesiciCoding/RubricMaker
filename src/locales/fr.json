@@ -6026,7 +6026,8 @@
         "close_nav": "Fermer le menu de navigation",
         "loading": "Chargement",
         "settings_sections": "Sections des paramètres",
-        "cefr_level": "Niveau CECRL"
+        "cefr_level": "Niveau CECRL",
+        "cefr_level_for": "Niveau CECRL pour {{criterion}} — {{level}}"
     },
     "help": {
         "score_modifier_title": "Modificateurs de note",
