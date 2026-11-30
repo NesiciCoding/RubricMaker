@@ -35,6 +35,7 @@ import {
     answerSheetGeometry,
     categorizeBookletData,
     clozeBookletParts,
+    clozeDropdownBookletData,
     groupQuestionsBySection,
     hotTextFallbackText,
     hotTextMirrorParts,
@@ -549,6 +550,23 @@ async function questionParagraphs(
                 })
             );
             break;
+        case 'cloze-dropdown':
+            // One lettered option line per gap, matching the HTML booklet and the key's letters.
+            for (const gap of clozeDropdownBookletData(question)) {
+                blocks.push(
+                    new Paragraph({
+                        children: [
+                            new TextRun({ text: `(${gap.number})  `, bold: true }),
+                            ...gap.options.flatMap((o) => [
+                                new TextRun({ text: `${o.letter} `, bold: true }),
+                                new TextRun(`${o.text}    `),
+                            ]),
+                        ],
+                        indent: { left: 360 },
+                    })
+                );
+            }
+            break;
         case 'matrix': {
             const data = matrixBookletData(question);
             blocks.push(
@@ -606,7 +624,7 @@ async function questionParagraphs(
             );
             break;
         default:
-            // short-answer / open / numeric / (cloze prompt already carries its blanks): no extra booklet content — writing space lives on the answer sheet.
+            // short-answer / open / numeric: no extra booklet content — writing space lives on the answer sheet.
             break;
     }
 
