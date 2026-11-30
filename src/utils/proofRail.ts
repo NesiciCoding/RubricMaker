@@ -270,20 +270,61 @@ export const PANEL_SHEET_MAX_WIDTH = 640;
  */
 export const COMPACT_RAIL_MAX_WIDTH = 900;
 
+/** The A4 page box the review surface paints (`EssayEditor`'s page `minHeight`). It grows with content. */
+export const A4_PAGE_HEIGHT = 1123;
+
+/** Phase 0's line pitch: a 20 px chip plus a 4 px gap under one 28 px line. */
+export const RAIL_LINE_PITCH = 28;
+
+/**
+ * Sheets are counted with a tolerance so a sub-pixel overhang (rounding, a border) never reports a
+ * second sheet, which would drop a whole document into the list for no reason.
+ */
+export const SHEET_COUNT_TOLERANCE = 2;
+
+/**
+ * How many A4 sheets the measured content box spans. A `sheetHeight` of 0 means "not a paged
+ * surface" - the compact editor column - which is always one page.
+ */
+export function countSheets(contentHeight: number, sheetHeight = A4_PAGE_HEIGHT): number {
+    if (!Number.isFinite(contentHeight) || contentHeight <= 0 || sheetHeight <= 0) return 1;
+    return Math.max(1, Math.ceil((contentHeight - SHEET_COUNT_TOLERANCE) / sheetHeight));
+}
+
+/** Whole chip rows a rail of this height can hold, at the measured line pitch. */
+export function railLineCapacity(railHeight: number): number {
+    if (!Number.isFinite(railHeight) || railHeight <= 0) return 0;
+    return Math.floor(railHeight / RAIL_LINE_PITCH);
+}
+
 /**
  * Whether the marks belong below the text rather than in the margin. `pageMode` is `null` before the
  * editor has reported, in which case only the width can decide.
+ *
+ * A document spanning more than one sheet is listed too: the rail is measured against the page box,
+ * which grows with content, so chips on a third sheet would sit thousands of pixels below a rail
+ * container sized for one. The row-count guard is belt-and-braces - one chip per line already keeps
+ * rows under the capacity - but a future stacking change should surface as a list rather than as
+ * overlapping chips. `availableLines` of 0 means "not measured yet", which must not decide.
  */
 export function shouldUseCompactRail({
     width,
     pageMode,
     hasMarks,
+    sheetCount = 1,
+    rowCount = 0,
+    availableLines = 0,
 }: {
     width: number;
     pageMode: boolean | null;
     hasMarks: boolean;
+    sheetCount?: number;
+    rowCount?: number;
+    availableLines?: number;
 }): boolean {
     if (!hasMarks) return false;
+    if (sheetCount > 1) return true;
+    if (availableLines > 0 && rowCount > availableLines) return true;
     return pageMode === false || (width > 0 && width < COMPACT_RAIL_MAX_WIDTH);
 }
 

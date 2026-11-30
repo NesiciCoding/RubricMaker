@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import type { DocumentMark } from '../../types';
-import { firstLineBox, planRail, resolveMarkRange, type RailRow } from '../../utils/proofRail';
+import {
+    A4_PAGE_HEIGHT,
+    countSheets,
+    firstLineBox,
+    planRail,
+    railLineCapacity,
+    resolveMarkRange,
+    type RailRow,
+} from '../../utils/proofRail';
 
 export interface ProofRailRow extends RailRow {
     marks: DocumentMark[];
@@ -19,6 +27,13 @@ export interface ProofRailBox {
 
 const EMPTY_BOX: ProofRailBox = { top: 0, left: 0, height: 0, width: 0 };
 
+interface ProofRailCapacity {
+    sheetCount: number;
+    availableLines: number;
+}
+
+const EMPTY_CAPACITY: ProofRailCapacity = { sheetCount: 1, availableLines: 0 };
+
 /** Gap between the text block and the chips, in rail px. */
 const RAIL_INSET = 10;
 
@@ -31,12 +46,18 @@ export interface UseProofRailOptions {
     gap?: number;
     /** CSS `zoom` factor, when the caller scales its stage; browser zoom needs no correction. */
     zoom?: number;
+    /** Height of one sheet; 0 when the surface is not paged (the compact editor column). */
+    sheetHeight?: number;
 }
 
 export interface UseProofRailResult {
     rows: ProofRailRow[];
     box: ProofRailBox;
     dir: 'ltr' | 'rtl';
+    /** A4 sheets the measured content box spans; 1 for anything that fits one, or when not paged. */
+    sheetCount: number;
+    /** Whole chip rows the rail can hold at the measured height; 0 before anything is measured. */
+    availableLines: number;
     remeasure: () => void;
 }
 
@@ -58,9 +79,11 @@ export function useProofRail({
     chipHeight = 20,
     gap = 4,
     zoom = 1,
+    sheetHeight = A4_PAGE_HEIGHT,
 }: UseProofRailOptions): UseProofRailResult {
     const [rows, setRows] = useState<ProofRailRow[]>([]);
     const [box, setBox] = useState<ProofRailBox>(EMPTY_BOX);
+    const [capacity, setCapacity] = useState<ProofRailCapacity>(EMPTY_CAPACITY);
     const [dir, setDir] = useState<'ltr' | 'rtl'>('ltr');
 
     const measure = useCallback(() => {
@@ -68,6 +91,7 @@ export function useProofRail({
         if (!editor || !pageElement || !content || marks.length === 0) {
             setRows([]);
             setBox(EMPTY_BOX);
+            setCapacity(EMPTY_CAPACITY);
             return;
         }
 
@@ -116,10 +140,14 @@ export function useProofRail({
             height,
             width: (origin.right - origin.left) / zoom,
         });
+        setCapacity({
+            sheetCount: countSheets(height, sheetHeight),
+            availableLines: railLineCapacity(height),
+        });
         setDir(window.getComputedStyle(content).direction === 'rtl' ? 'rtl' : 'ltr');
         // `marks` must be a stable array (memoize it at the call site): measuring sets layout state,
         // so a fresh array on every render would re-measure on the render it just caused.
-    }, [editor, pageElement, marks, chipHeight, gap, zoom]);
+    }, [editor, pageElement, marks, chipHeight, gap, zoom, sheetHeight]);
 
     useLayoutEffect(() => {
         measure();
@@ -164,5 +192,12 @@ export function useProofRail({
         };
     }, [measure]);
 
-    return { rows, box, dir, remeasure: measure };
+    return {
+        rows,
+        box,
+        dir,
+        sheetCount: capacity.sheetCount,
+        availableLines: capacity.availableLines,
+        remeasure: measure,
+    };
 }

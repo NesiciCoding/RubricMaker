@@ -140,12 +140,15 @@ beforeEach(() => {
 // jsdom has no layout, so the rail's measurement finds no line boxes. The editor panel is what is
 // under test here, so the measured rows are supplied directly.
 const mockRailRows = vi.hoisted(() => ({ rows: [] as unknown[] }));
+const mockRailCapacity = vi.hoisted(() => ({ sheetCount: 1, availableLines: 0 }));
 
 vi.mock('./useProofRail', () => ({
     useProofRail: () => ({
         rows: mockRailRows.rows,
-        box: { top: 0, left: 0, height: 0 },
+        box: { top: 0, left: 0, height: 0, width: 0 },
         dir: 'ltr',
+        sheetCount: mockRailCapacity.sheetCount,
+        availableLines: mockRailCapacity.availableLines,
         remeasure: vi.fn(),
     }),
 }));
@@ -256,6 +259,8 @@ describe('CommentableDocumentView', () => {
         mockDocumentComments.length = 0;
         mockDocumentMarks.length = 0;
         mockRailRows.rows = [];
+        mockRailCapacity.sheetCount = 1;
+        mockRailCapacity.availableLines = 0;
         mockGetCurrentDatabaseUserId.mockReturnValue('user-1');
         fakeEditor.commands.setDocumentComments.mockClear();
         fakeEditor.commands.setActiveDocumentComment.mockClear();
@@ -310,6 +315,38 @@ describe('CommentableDocumentView', () => {
         render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" />);
 
         await waitFor(() => expect(fakeEditor.commands.setDocumentMarks).toHaveBeenCalledWith([]));
+    });
+
+    it('lists the marks instead of drawing the rail when the page spans several sheets', () => {
+        const mark = makeMark({ id: 'm1' });
+        mockRailRows.rows = [railRowFor([mark])];
+        mockRailCapacity.sheetCount = 3;
+
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" marks={[mark]} />);
+
+        expect(screen.getByTestId('proof-mark-list')).toBeInTheDocument();
+        expect(screen.queryByTestId('proof-rail')).not.toBeInTheDocument();
+    });
+
+    it('keeps the rail for a marked document that fits one sheet', () => {
+        const mark = makeMark({ id: 'm1' });
+        mockRailRows.rows = [railRowFor([mark])];
+
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" marks={[mark]} />);
+
+        expect(screen.getByTestId('proof-rail')).toBeInTheDocument();
+        expect(screen.queryByTestId('proof-mark-list')).not.toBeInTheDocument();
+    });
+
+    it('lists the marks when the rail cannot hold every row', () => {
+        const mark = makeMark({ id: 'm1' });
+        mockRailCapacity.availableLines = 1;
+        mockRailRows.rows = [railRowFor([mark]), { ...railRowFor([mark]), id: '2', line: 2 }];
+
+        render(<CommentableDocumentView content="<p>Hello</p>" attachmentId="att-1" marks={[mark]} />);
+
+        expect(screen.getByTestId('proof-mark-list')).toBeInTheDocument();
+        expect(screen.queryByTestId('proof-rail')).not.toBeInTheDocument();
     });
 
     it('switches the editor to page mode when marks arrive for this document', () => {
