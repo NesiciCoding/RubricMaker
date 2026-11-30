@@ -142,9 +142,14 @@ on the default branch, whose `k6-summary` artifacts the workflow collects first.
 It appends a labelled, informational row plus a GitHub warning annotation when a
 run is over the reference, more than `P95_DRIFT_PCT` (default 25%) slower than the
 baseline, or both. The baseline needs `P95_HISTORY_MIN` (default 3) healthy
-samples; until then only the references apply. The script always exits 0, so it
-can never turn runner noise into a red run. Set `EDGE_P95_REF_MS` /
-`REST_P95_REF_MS` to compare against a different target.
+samples; until then only the references apply. Each summary is tagged with the
+value in [`k6/harness-version`](harness-version) and the baseline only samples
+runs carrying the same tag, so measurements from different request shapes are
+never averaged together — bump that file when the measured payload or workload
+changes materially (the `select=data` hydrate read is v2; older untagged runs
+are ignored). The script always exits 0, so it can never turn runner noise into
+a red run. Set `EDGE_P95_REF_MS` / `REST_P95_REF_MS` to compare against a
+different target.
 
 `stress`/`spike` deliberately overload the target, so they report numbers without
 pass/fail thresholds — read the summary to find the knee.

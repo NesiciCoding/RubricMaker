@@ -102,6 +102,17 @@ jobs:
           DURATION: ${{ github.event.inputs.duration || '60s' }}
           LATENCY_GATE: 'off'
 
+      # Tag the exported summary with the harness version so the rolling
+      # baseline only compares runs that measured the same request shape. Bump
+      # k6/harness-version when the payload or workload changes materially.
+      - name: Tag harness version
+        if: always()
+        run: |
+          if [ -f k6-summary.json ]; then
+            VERSION="$(cat k6/harness-version)"
+            node -e "const fs=require('fs');const p='k6-summary.json';const d=JSON.parse(fs.readFileSync(p,'utf8'));d.harness={version:process.argv[1]};fs.writeFileSync(p,JSON.stringify(d));" "$VERSION"
+          fi
+
       # Rolling baseline for the drift report: pull the summaries of recent
       # completed runs on the default branch. Best-effort — no history simply
       # falls back to the fixed reference budgets.

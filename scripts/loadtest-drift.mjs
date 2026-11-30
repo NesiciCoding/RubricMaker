@@ -47,11 +47,21 @@ const MAX_HISTORY = 10;
 
 function parseSummary(path) {
     try {
-        const parsed = JSON.parse(readFileSync(path, 'utf8'));
-        return parsed.metrics ?? parsed;
+        return JSON.parse(readFileSync(path, 'utf8'));
     } catch {
         return null;
     }
+}
+
+const metricsOf = (summary) => summary.metrics ?? summary;
+
+// Tagged summaries are only comparable with history carrying the same harness
+// version; an untagged summary (e.g. a local run) only compares with untagged
+// history.
+function sameHarness(summary, version) {
+    const tag = summary?.harness?.version;
+    if (version === undefined) return tag === undefined;
+    return tag !== undefined && String(tag) === String(version);
 }
 
 function summaryFiles(dir) {
@@ -93,19 +103,8 @@ function median(values) {
     return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-const history = { edge_get_test_assignment: [], rest_tests_read: [] };
-if (historyDir) {
-    for (const file of summaryFiles(historyDir)) {
-        const metrics = parseSummary(file);
-        if (!metrics || !healthy(metrics)) continue;
-        for (const name of Object.keys(history)) {
-            const value = metrics[name]?.['p(95)'];
-            if (typeof value === 'number' && Number.isFinite(value)) history[name].push(value);
-        }
-    }
-}
-
-const metrics = parseSummary(summaryPath);
+const current = parseSummary(summaryPath);
+const metrics = current ? metricsOf(current) : null;
 if (!metrics) {
     let reason = 'could not be read';
     try {
@@ -116,6 +115,21 @@ if (!metrics) {
     console.log(`::warning title=k6 p95 drift::summary ${summaryPath} ${reason}; p95 drift was not evaluated`);
     console.error(`loadtest-drift: summary ${summaryPath} ${reason}`);
     process.exit(0);
+}
+
+const harnessVersion = current.harness?.version;
+const history = { edge_get_test_assignment: [], rest_tests_read: [] };
+if (historyDir) {
+    for (const file of summaryFiles(historyDir)) {
+        const summary = parseSummary(file);
+        if (!summary || !sameHarness(summary, harnessVersion)) continue;
+        const pastMetrics = metricsOf(summary);
+        if (!healthy(pastMetrics)) continue;
+        for (const name of Object.keys(history)) {
+            const value = pastMetrics[name]?.['p(95)'];
+            if (typeof value === 'number' && Number.isFinite(value)) history[name].push(value);
+        }
+    }
 }
 
 const ms = (v) => `${Math.round(v)}ms`;
@@ -153,7 +167,7 @@ for (const [name, ref] of Object.entries(refs)) {
             ms(ref),
             `${pct(vsRef)} — ${overRef ? 'over reference' : 'within reference'}`,
             baseline === null
-                ? `— (${samples.length} runs, need ${MIN_HISTORY})`
+                ? `— (${samples.length} run${samples.length === 1 ? '' : 's'}, need ${MIN_HISTORY})`
                 : `${ms(baseline)} (${samples.length} runs)`,
             vsBaseline === null
                 ? '—'
@@ -175,6 +189,10 @@ const anyBaseline = Object.values(history).some((samples) => samples.length >= M
 const baselineNote = anyBaseline
     ? `Rolling baseline: median of recent healthy runs (up to ${MAX_HISTORY}); drift warns above ${DRIFT_PCT}%.`
     : `Rolling baseline: not enough history yet (needs ${MIN_HISTORY} healthy runs); only the fixed references apply.`;
+const harnessNote =
+    harnessVersion === undefined
+        ? 'Harness: untagged — the baseline only compares untagged summaries.'
+        : `Harness: v${harnessVersion} — the baseline only samples runs tagged with the same version.`;
 
 const markdown = [
     '### p95 vs reference and recent history (informational)',
@@ -188,6 +206,7 @@ const markdown = [
     `Reference: ${ms(refs.edge_get_test_assignment)} edge / ${ms(refs.rest_tests_read)} PostgREST — the local/staging budgets in \`k6/load-test.js\`. CI runs co-located, so its p95 also reflects runner load.`,
     '',
     baselineNote,
+    harnessNote,
     '',
 ].join('\n');
 
