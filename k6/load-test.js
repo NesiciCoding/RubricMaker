@@ -4,8 +4,9 @@
 //   1. get-test-assignment edge function — auth.getUser + 2 Postgres reads +
 //      the student-safe transform. The endpoint a whole class hits when opening
 //      a test. Idempotent, so safe to hammer.
-//   2. PostgREST RLS read of `tests` — the sync/hydrate path every connected
-//      session drives on boot and after edits.
+//   2. PostgREST RLS read of `tests.data` — the exact column `fetchTests()`
+//      hydrates on boot and after edits, so the payload is what a real session
+//      pulls rather than a projection that skips the JSON.
 //
 // Reads are spread across a seeded POOL of assignments/tests (not one hot row),
 // so Postgres and the edge runtime see a realistic access distribution rather
@@ -300,7 +301,7 @@ export default function (data) {
 
     if (DO_REST) {
         const rest = http.get(
-            `${SUPABASE_URL}/rest/v1/tests?owner_id=eq.${data.ownerId}&select=id`,
+            `${SUPABASE_URL}/rest/v1/tests?owner_id=eq.${data.ownerId}&select=data`,
             { headers: authHeaders, tags: { name: 'tests-read' } }
         );
         restLatency.add(rest.timings.duration);
@@ -308,7 +309,18 @@ export default function (data) {
             'rest 200': (r) => r.status === 200,
             'rest returns seeded tests': (r) => {
                 try {
-                    return Array.isArray(r.json()) && r.json().length >= 1;
+                    const rows = r.json();
+                    return (
+                        Array.isArray(rows) &&
+                        rows.length >= 1 &&
+                        rows.every(
+                            (row) =>
+                                row &&
+                                typeof row.data === 'object' &&
+                                row.data !== null &&
+                                Array.isArray(row.data.questions)
+                        )
+                    );
                 } catch {
                     return false;
                 }
