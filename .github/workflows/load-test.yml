@@ -38,6 +38,7 @@ jobs:
     permissions:
       contents: read
       packages: read
+      actions: read # read prior k6-summary artifacts for the rolling p95 baseline
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,15 +87,53 @@ jobs:
           echo "SUPABASE_ANON_KEY=$ANON_KEY" >> $GITHUB_ENV
           echo "SUPABASE_SERVICE_KEY=$SVC_KEY" >> $GITHUB_ENV
 
+      # The k6 generator and the whole Supabase stack share this runner's CPU,
+      # so p95 swings with host contention (observed 1.35s on a quiet runner,
+      # 2.57s under load). This smoke therefore gates only on what the run
+      # controls — error rate and response shape — while LATENCY_GATE=off still
+      # reports edge/rest/http p95 as numbers in the job summary and artifact.
+      # A real latency regression is caught on a staging target, where the gate
+      # stays on (see k6/README.md).
       - name: Run k6 load test
         run: k6 run --summary-export=k6-summary.json k6/load-test.js
         env:
           PROFILE: load
           VUS: ${{ github.event.inputs.vus || '50' }}
           DURATION: ${{ github.event.inputs.duration || '60s' }}
+          LATENCY_GATE: 'off'
+
+      # Tag the exported summary with the harness version so the rolling
+      # baseline only compares runs that measured the same request shape. Bump
+      # k6/harness-version when the payload or workload changes materially.
+      - name: Tag harness version
+        if: always()
+        run: |
+          if [ -f k6-summary.json ]; then
+            VERSION="$(cat k6/harness-version)"
+            node -e "const fs=require('fs');const p='k6-summary.json';const d=JSON.parse(fs.readFileSync(p,'utf8'));d.harness={version:process.argv[1]};fs.writeFileSync(p,JSON.stringify(d));" "$VERSION"
+          fi
+
+      # Rolling baseline for the drift report: pull the summaries of recent
+      # completed runs on the default branch. Best-effort — no history simply
+      # falls back to the fixed reference budgets.
+      - name: Collect recent p95 history
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          mkdir -p k6-history
+          RUNS=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/load-test.yml/runs?branch=${DEFAULT_BRANCH}&status=completed&per_page=10" --jq '.workflow_runs[].id' 2>/dev/null || true)
+          for id in $RUNS; do
+            gh run download "$id" -R "$GITHUB_REPOSITORY" -n k6-summary -D "k6-history/$id" >/dev/null 2>&1 || true
+          done
+          echo "p95 history summaries: $(find k6-history -name 'k6-summary.json' | wc -l)"
 
       # Render the run's headline metrics into the job summary (node is
       # preinstalled on the runner). Runs even if thresholds failed the step above.
+      # The drift step also prints warning annotations when p95 is over the
+      # reference budget or the recent baseline; it is informational and never
+      # changes the run's result.
       - name: Summarize result
         if: always()
         env:
@@ -104,7 +143,8 @@ jobs:
         run: |
           if [ -f k6-summary.json ]; then
             node scripts/loadtest-report.mjs k6-summary.json load-test-row.md >/dev/null || true
-            { echo "### Load test result"; echo; cat load-test-row.md; } >> "$GITHUB_STEP_SUMMARY" || true
+            node scripts/loadtest-drift.mjs k6-summary.json load-test-drift.md k6-history || true
+            { echo "### Load test result"; echo; cat load-test-row.md; echo; cat load-test-drift.md; } >> "$GITHUB_STEP_SUMMARY" || true
           fi
 
       - name: Stop local Supabase stack

@@ -4,8 +4,9 @@
 //   1. get-test-assignment edge function — auth.getUser + 2 Postgres reads +
 //      the student-safe transform. The endpoint a whole class hits when opening
 //      a test. Idempotent, so safe to hammer.
-//   2. PostgREST RLS read of `tests` — the sync/hydrate path every connected
-//      session drives on boot and after edits.
+//   2. PostgREST RLS read of `tests.data` — the exact column `fetchTests()`
+//      hydrates on boot and after edits, so the payload is what a real session
+//      pulls rather than a projection that skips the JSON.
 //
 // Reads are spread across a seeded POOL of assignments/tests (not one hot row),
 // so Postgres and the edge runtime see a realistic access distribution rather
@@ -26,6 +27,9 @@
 //   TARGET                 both | edge | rest    (default both)
 //   VUS                    override the profile's peak virtual users
 //   DURATION               override the profile's hold time (e.g. 90s, 5m)
+//   EDGE_P95_MS            edge p95 budget       (default 1500)
+//   REST_P95_MS            PostgREST p95 budget  (default 1000)
+//   LATENCY_GATE           on | off              (default on — off reports p95, never fails on it)
 //   SEED_TESTS             tests to seed          (default 5)
 //   SEED_ASSIGNMENTS       assignments to seed    (default 40 — ~a class+)
 //
@@ -146,8 +150,15 @@ function buildThresholds() {
         http_req_failed: ['rate<0.01'],
         checks: ['rate>0.99'],
     };
-    if (DO_EDGE) t.edge_get_test_assignment = ['p(95)<1500'];
-    if (DO_REST) t.rest_tests_read = ['p(95)<1000'];
+    // p95 is reported by every run, but it is only a fair pass/fail budget when
+    // the generator does not share a CPU with the stack it measures. Keep the
+    // gate for a local/staging target; a co-located setup (the weekly CI smoke)
+    // sets LATENCY_GATE=off and reads the number from the summary instead.
+    const latencyGate = String(__ENV.LATENCY_GATE || 'on').toLowerCase() !== 'off';
+    if (latencyGate) {
+        if (DO_EDGE) t.edge_get_test_assignment = [`p(95)<${Number(__ENV.EDGE_P95_MS || 1500)}`];
+        if (DO_REST) t.rest_tests_read = [`p(95)<${Number(__ENV.REST_P95_MS || 1000)}`];
+    }
     return t;
 }
 
@@ -290,7 +301,7 @@ export default function (data) {
 
     if (DO_REST) {
         const rest = http.get(
-            `${SUPABASE_URL}/rest/v1/tests?owner_id=eq.${data.ownerId}&select=id`,
+            `${SUPABASE_URL}/rest/v1/tests?owner_id=eq.${data.ownerId}&select=data`,
             { headers: authHeaders, tags: { name: 'tests-read' } }
         );
         restLatency.add(rest.timings.duration);
@@ -298,7 +309,18 @@ export default function (data) {
             'rest 200': (r) => r.status === 200,
             'rest returns seeded tests': (r) => {
                 try {
-                    return Array.isArray(r.json()) && r.json().length >= 1;
+                    const rows = r.json();
+                    return (
+                        Array.isArray(rows) &&
+                        rows.length >= 1 &&
+                        rows.every(
+                            (row) =>
+                                row &&
+                                typeof row.data === 'object' &&
+                                row.data !== null &&
+                                Array.isArray(row.data.questions)
+                        )
+                    );
                 } catch {
                     return false;
                 }

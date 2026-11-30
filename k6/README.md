@@ -118,7 +118,39 @@ assignments via the service key; prints how to delete the seeded auth users). On
 a throwaway VM, reverting a snapshot is simpler.
 
 Steady profiles (`smoke`/`load`/`soak`) enforce **thresholds** that make the run
-pass/fail: error rate < 1%, response-shape checks > 99%, and generous p95 bounds.
+pass/fail. Two are always on: error rate < 1% and response-shape checks > 99%.
+Latency gates by default too — edge p95 < 1500 ms, PostgREST p95 < 1000 ms — since
+on a local or staging target a latency regression is worth failing on. Override
+the budgets when the target is slower than your laptop's stack:
+
+```bash
+EDGE_P95_MS=3000 REST_P95_MS=2000 npm run loadtest   # slower target, still gated
+LATENCY_GATE=off npm run loadtest                    # report p95, never fail on it
+```
+
+An absolute p95 budget only means something when the k6 generator does not share
+a CPU with the stack it measures. The weekly CI job runs both on one hosted
+runner, so it sets `LATENCY_GATE=off`: the smoke gates on error rate and response
+shape only, and edge/rest/http p95 still land in the job summary and the
+`k6-summary` artifact as plain numbers. Use that mode for any co-located setup;
+keep the gate where the generator is a separate machine.
+
+CI still surfaces slowdowns without failing on them: `scripts/loadtest-drift.mjs`
+compares each p95 with the reference budgets (1500 ms edge, 1000 ms PostgREST)
+**and** with a rolling baseline — the median p95 of up to ten recent healthy runs
+on the default branch, whose `k6-summary` artifacts the workflow collects first.
+It appends a labelled, informational row plus a GitHub warning annotation when a
+run is over the reference, more than `P95_DRIFT_PCT` (default 25%) slower than the
+baseline, or both. The baseline needs `P95_HISTORY_MIN` (default 3) healthy
+samples; until then only the references apply. Each summary is tagged with the
+value in [`k6/harness-version`](harness-version) and the baseline only samples
+runs carrying the same tag, so measurements from different request shapes are
+never averaged together — bump that file when the measured payload or workload
+changes materially (the `select=data` hydrate read is v2; older untagged runs
+are ignored). The script always exits 0, so it can never turn runner noise into
+a red run. Set `EDGE_P95_REF_MS` / `REST_P95_REF_MS` to compare against a
+different target.
+
 `stress`/`spike` deliberately overload the target, so they report numbers without
 pass/fail thresholds — read the summary to find the knee.
 
