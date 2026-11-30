@@ -118,16 +118,22 @@ assignments via the service key; prints how to delete the seeded auth users). On
 a throwaway VM, reverting a snapshot is simpler.
 
 Steady profiles (`smoke`/`load`/`soak`) enforce **thresholds** that make the run
-pass/fail: error rate < 1%, response-shape checks > 99%, and generous p95 bounds
-(1500 ms edge, 1000 ms PostgREST). The latency bounds are per-machine budgets, so
-override them when the target is slower than your laptop's local stack — the
-weekly CI job runs at `EDGE_P95_MS=5000 REST_P95_MS=3000` because the generator
-and the whole stack share one hosted runner and its p95 varies with host load:
+pass/fail. Two are always on: error rate < 1% and response-shape checks > 99%.
+Latency gates by default too — edge p95 < 1500 ms, PostgREST p95 < 1000 ms — since
+on a local or staging target a latency regression is worth failing on. Override
+the budgets when the target is slower than your laptop's stack:
 
 ```bash
-EDGE_P95_MS=3000 REST_P95_MS=2000 npm run loadtest          # slower target
-EDGE_P95_MS=5000 REST_P95_MS=3000 npm run loadtest:soak     # sustained run
+EDGE_P95_MS=3000 REST_P95_MS=2000 npm run loadtest   # slower target, still gated
+LATENCY_GATE=off npm run loadtest                    # report p95, never fail on it
 ```
+
+An absolute p95 budget only means something when the k6 generator does not share
+a CPU with the stack it measures. The weekly CI job runs both on one hosted
+runner, so it sets `LATENCY_GATE=off`: the smoke gates on error rate and response
+shape only, and edge/rest/http p95 still land in the job summary and the
+`k6-summary` artifact as plain numbers. Use that mode for any co-located setup;
+keep the gate where the generator is a separate machine.
 
 `stress`/`spike` deliberately overload the target, so they report numbers without
 pass/fail thresholds — read the summary to find the knee.

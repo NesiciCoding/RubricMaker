@@ -28,6 +28,7 @@
 //   DURATION               override the profile's hold time (e.g. 90s, 5m)
 //   EDGE_P95_MS            edge p95 budget       (default 1500)
 //   REST_P95_MS            PostgREST p95 budget  (default 1000)
+//   LATENCY_GATE           on | off              (default on — off reports p95, never fails on it)
 //   SEED_TESTS             tests to seed          (default 5)
 //   SEED_ASSIGNMENTS       assignments to seed    (default 40 — ~a class+)
 //
@@ -148,13 +149,15 @@ function buildThresholds() {
         http_req_failed: ['rate<0.01'],
         checks: ['rate>0.99'],
     };
-    // Latency budgets are absolute, so they only mean something on the machine
-    // class they were measured on. The CI job co-locates the generator and the
-    // whole stack on one shared runner, where p95 swings with host contention;
-    // it widens these via env instead of failing on that noise. Keep the
-    // defaults for a local/staging target, where they are the real budget.
-    if (DO_EDGE) t.edge_get_test_assignment = [`p(95)<${Number(__ENV.EDGE_P95_MS || 1500)}`];
-    if (DO_REST) t.rest_tests_read = [`p(95)<${Number(__ENV.REST_P95_MS || 1000)}`];
+    // p95 is reported by every run, but it is only a fair pass/fail budget when
+    // the generator does not share a CPU with the stack it measures. Keep the
+    // gate for a local/staging target; a co-located setup (the weekly CI smoke)
+    // sets LATENCY_GATE=off and reads the number from the summary instead.
+    const latencyGate = String(__ENV.LATENCY_GATE || 'on').toLowerCase() !== 'off';
+    if (latencyGate) {
+        if (DO_EDGE) t.edge_get_test_assignment = [`p(95)<${Number(__ENV.EDGE_P95_MS || 1500)}`];
+        if (DO_REST) t.rest_tests_read = [`p(95)<${Number(__ENV.REST_P95_MS || 1000)}`];
+    }
     return t;
 }
 
