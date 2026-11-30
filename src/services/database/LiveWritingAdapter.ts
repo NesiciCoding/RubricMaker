@@ -421,9 +421,18 @@ export class LiveWritingAdapter {
             : this.client.storage.from('live-writing').getPublicUrl(path).data.publicUrl;
     }
 
-    /** Best-effort cleanup of a replaced image; the session row is the source of truth. */
+    /**
+     * Best-effort cleanup of a replaced image; the session row is the source of truth. A duplicated
+     * session shares its object path, so the object goes only once no session still references it —
+     * and a failed reference check keeps the file rather than risk deleting a shared prompt image.
+     */
     async removePromptImage(path: string): Promise<void> {
         if (!path || /^https?:\/\//i.test(path)) return;
+        const { count, error } = await this.client
+            .from('live_writing_sessions')
+            .select('id', { count: 'exact', head: true })
+            .eq('image_path', path);
+        if (error || (count ?? 0) > 0) return;
         await this.client.storage.from('live-writing').remove([path]);
     }
 
@@ -742,8 +751,20 @@ export class LiveWritingAdapter {
         const { error: submissionError } = await this.client.from('essay_submissions').delete().eq('id', submissionId);
         throwIfError(submissionError);
 
-        const { error: assignmentError } = await this.client.from('essay_assignments').delete().eq('id', assignmentId);
-        throwIfError(assignmentError);
+        // The assignment is shared by every round of a participant (and its submissions cascade),
+        // so it may only go once no other round still has a submission under it.
+        const { count, error: countError } = await this.client
+            .from('essay_submissions')
+            .select('id', { count: 'exact', head: true })
+            .eq('assignment_id', assignmentId);
+        throwIfError(countError);
+        if (count === 0) {
+            const { error: assignmentError } = await this.client
+                .from('essay_assignments')
+                .delete()
+                .eq('id', assignmentId);
+            throwIfError(assignmentError);
+        }
     }
 
     async getVoteResults(sessionId: string, roundIndex: number): Promise<LiveWritingVoteResult[]> {

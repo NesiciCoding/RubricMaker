@@ -778,9 +778,11 @@ describe('useLiveSessionTelemetry', () => {
         expect(second.result.current.events.filter((e) => e.type === 'tab_switch')).toHaveLength(1);
         expect(second.result.current.events.filter((e) => e.type === 'paste')).toHaveLength(1);
 
+        let flushed: ReturnType<typeof second.result.current.flush> = [];
         act(() => {
-            expect(second.result.current.flush().filter((e) => e.type === 'tab_switch')).toHaveLength(1);
+            flushed = second.result.current.flush();
         });
+        expect(flushed.filter((e) => e.type === 'tab_switch')).toHaveLength(1);
         second.unmount();
 
         // The hand-in has not landed yet, so a reload must still show what happened.
@@ -788,7 +790,7 @@ describe('useLiveSessionTelemetry', () => {
         expect(retry.result.current.events.filter((e) => e.type === 'tab_switch')).toHaveLength(1);
         expect(retry.result.current.events.filter((e) => e.type === 'paste')).toHaveLength(1);
         act(() => {
-            retry.result.current.confirmHandIn();
+            retry.result.current.confirmHandIn(flushed);
         });
         retry.unmount();
 
@@ -828,13 +830,135 @@ describe('useLiveSessionTelemetry', () => {
         expect(secondAttempt.filter((e) => e.type === 'paste')).toHaveLength(1);
 
         act(() => {
-            result.current.confirmHandIn();
+            result.current.confirmHandIn(secondAttempt);
         });
         let afterConfirm: ReturnType<typeof result.current.flush> = [];
         act(() => {
             afterConfirm = result.current.flush();
         });
         expect(afterConfirm.filter((e) => e.type === 'tab_switch')).toHaveLength(0);
+    });
+
+    it('starts a retake with an empty log and still restores that retake after a reload', () => {
+        const options = {
+            kind: 'test' as const,
+            assignmentKey: 'retake-attempt-key',
+            enabled: true,
+            supabaseUrl: 'https://example.supabase.co',
+            supabaseAnonKey: 'anon-key',
+        };
+        const { result } = renderHook(() => useLiveSessionTelemetry(options));
+        act(() => {
+            window.dispatchEvent(new Event('blur'));
+        });
+        expect(result.current.events.filter((e) => e.type === 'tab_switch')).toHaveLength(1);
+
+        // The hand-in failed and the student retakes: what was flushed belongs to the queued hand-in.
+        act(() => {
+            result.current.flush();
+            result.current.beginAttempt();
+        });
+        expect(result.current.events.filter((e) => e.type === 'tab_switch')).toHaveLength(0);
+
+        // The retake's own notices survive a reload even though the page starts over at attempt 0 —
+        // the attempt lives in storage next to the log rather than in component state.
+        act(() => {
+            document.dispatchEvent(new Event('paste'));
+        });
+        const reloaded = renderHook(() => useLiveSessionTelemetry(options));
+        expect(reloaded.result.current.events.filter((e) => e.type === 'paste')).toHaveLength(1);
+        expect(reloaded.result.current.events.filter((e) => e.type === 'tab_switch')).toHaveLength(0);
+        reloaded.unmount();
+    });
+
+    it('keeps an in-flight event out of the accepted log and lets the next attempt deliver it', () => {
+        const options = {
+            kind: 'test' as const,
+            assignmentKey: 'in-flight-key',
+            enabled: true,
+            supabaseUrl: 'https://example.supabase.co',
+            supabaseAnonKey: 'anon-key',
+        };
+        const { result } = renderHook(() => useLiveSessionTelemetry(options));
+        act(() => {
+            window.dispatchEvent(new Event('blur'));
+        });
+        let accepted: ReturnType<typeof result.current.flush> = [];
+        act(() => {
+            accepted = result.current.flush();
+        });
+        act(() => {
+            document.dispatchEvent(new Event('paste'));
+        });
+        act(() => {
+            result.current.confirmHandIn(accepted);
+        });
+        expect(accepted.filter((e) => e.type === 'tab_switch')).toHaveLength(1);
+        expect(accepted.filter((e) => e.type === 'paste')).toHaveLength(0);
+        expect(result.current.events.filter((e) => e.type === 'paste')).toHaveLength(1);
+
+        // The late paste was in no accepted payload, so a reload of the handed-in attempt still has it.
+        const reloaded = renderHook(() => useLiveSessionTelemetry(options));
+        expect(reloaded.result.current.events.filter((e) => e.type === 'paste')).toHaveLength(1);
+        expect(reloaded.result.current.events.filter((e) => e.type === 'tab_switch')).toHaveLength(0);
+        reloaded.unmount();
+
+        // A retake carries it rather than dropping it: the retake's hand-in is the only one left that
+        // can deliver an event no submission holds.
+        const retake = renderHook(() => useLiveSessionTelemetry(options));
+        act(() => {
+            retake.result.current.beginAttempt();
+        });
+        let next: ReturnType<typeof retake.result.current.flush> = [];
+        act(() => {
+            next = retake.result.current.flush();
+        });
+        expect(next.filter((e) => e.type === 'paste')).toHaveLength(1);
+        expect(next.filter((e) => e.type === 'tab_switch')).toHaveLength(0);
+        retake.unmount();
+    });
+
+    it('drops a stored log that no hand-in claimed within a day', () => {
+        localStorage.setItem(
+            'rm_monitor_events:test:stale-key',
+            JSON.stringify({
+                events: [{ type: 'tab_switch', at: '2026-01-01T00:00:00Z' }],
+                orphaned: true,
+                updatedAt: Date.now() - 25 * 60 * 60 * 1000,
+            })
+        );
+        const { result } = renderHook(() =>
+            useLiveSessionTelemetry({
+                kind: 'test',
+                assignmentKey: 'stale-key',
+                enabled: true,
+                supabaseUrl: 'https://example.supabase.co',
+                supabaseAnonKey: 'anon-key',
+            })
+        );
+        expect(result.current.events.filter((e) => e.type === 'tab_switch')).toHaveLength(0);
+        expect(localStorage.getItem('rm_monitor_events:test:stale-key')).not.toContain('tab_switch');
+    });
+
+    it('prunes a stale log of an assignment the student never reopened', () => {
+        localStorage.setItem(
+            'rm_monitor_events:test:abandoned-key',
+            JSON.stringify({
+                events: [{ type: 'tab_switch', at: '2026-01-01T00:00:00Z' }],
+                orphaned: false,
+                updatedAt: Date.now() - 25 * 60 * 60 * 1000,
+            })
+        );
+        renderHook(() =>
+            useLiveSessionTelemetry({
+                kind: 'test',
+                assignmentKey: 'another-key',
+                enabled: true,
+                supabaseUrl: 'https://example.supabase.co',
+                supabaseAnonKey: 'anon-key',
+            })
+        );
+        expect(localStorage.getItem('rm_monitor_events:test:abandoned-key')).toBeNull();
     });
 
     it('does not restore events for an unmonitored session', () => {

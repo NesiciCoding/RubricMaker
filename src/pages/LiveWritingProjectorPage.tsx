@@ -7,6 +7,8 @@ import CefrBadge from '../components/CEFR/CefrBadge';
 import { useToast } from '../hooks/useToast';
 import { loadStore } from '../store/storage';
 import { LiveWritingAdapter, type LiveWritingProgressRow } from '../services/database/LiveWritingAdapter';
+import { loadSupabaseConfig } from '../services/database/supabaseConfig';
+import { loadDb } from '../services/database/lazyDb';
 import type { LiveWritingParticipant, LiveWritingSession, LiveWritingTimerSnapshot } from '../types';
 import { liveWritingJoinLink, liveWritingStatusKey } from '../utils/liveWriting';
 
@@ -46,7 +48,37 @@ export default function LiveWritingProjectorPage() {
     const { t } = useTranslation();
     const { sessionId } = useParams<{ sessionId: string }>();
     const { showToast } = useToast();
-    const adapter = useMemo(() => LiveWritingAdapter.forTeacher(), []);
+    const [adapter, setAdapter] = useState<LiveWritingAdapter | null>(null);
+    const [configState, setConfigState] = useState<'pending' | 'ready' | 'missing' | 'failed'>('pending');
+
+    // This route renders outside AppProvider, so a window that opens the projector directly (or
+    // reloads it) has no Supabase client yet. Configure the saved connection first and only then
+    // build the adapter, rather than caching a null one for the life of the mount.
+    useEffect(() => {
+        let cancelled = false;
+        void (async () => {
+            const config = loadSupabaseConfig();
+            if (!config) {
+                if (!cancelled) setConfigState('missing');
+                return;
+            }
+            const { storageSync } = await loadDb();
+            const connected = storageSync.adapter.getClient() ? true : await storageSync.configure(config);
+            const next = connected ? LiveWritingAdapter.forTeacher() : null;
+            if (cancelled) return;
+            if (!next) {
+                setConfigState('failed');
+                return;
+            }
+            setAdapter(next);
+            setConfigState('ready');
+        })().catch(() => {
+            if (!cancelled) setConfigState('failed');
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     const [session, setSession] = useState<LiveWritingSession | null>(null);
     const [timerFromDb, setTimer] = useState<LiveWritingTimerSnapshot | null>(null);
@@ -115,6 +147,9 @@ export default function LiveWritingProjectorPage() {
             setParticipants(people);
             setProgress(rows);
             if (nextTimer) applyTimer(nextTimer);
+            // A failed timer request must fall back to the session row: keeping the previous RPC
+            // snapshot would keep counting down a pause made from another window.
+            else setTimer(null);
             loadedOnceRef.current = true;
             setFailed(false);
         } catch {
@@ -243,10 +278,32 @@ export default function LiveWritingProjectorPage() {
         }
     }
 
-    if (!adapter) {
+    if (configState === 'missing') {
         return (
             <div style={fullScreen}>
                 <p className="text-muted">{t('liveWriting.db_required')}</p>
+            </div>
+        );
+    }
+
+    if (configState === 'pending') {
+        return (
+            <div style={fullScreen}>
+                <p className="text-muted">{t('liveWriting.loading')}</p>
+            </div>
+        );
+    }
+
+    // A connection that exists but could not be opened is a load failure, not a missing database.
+    if (configState === 'failed' || !adapter) {
+        return (
+            <div style={fullScreen}>
+                <p className="text-muted" role="alert">
+                    {t('liveWriting.load_failed')}
+                </p>
+                <Link to={`/live/${sessionId ?? ''}`} className="btn btn-ghost" style={{ marginTop: 16 }}>
+                    <ArrowLeft size={16} /> {t('liveWriting.projector_back_console')}
+                </Link>
             </div>
         );
     }

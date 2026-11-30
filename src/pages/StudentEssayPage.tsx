@@ -512,7 +512,7 @@ export default function StudentEssayPage() {
                 return;
             }
             // Only now is the log part of the accepted submission; a failed attempt keeps it.
-            telemetry.confirmHandIn();
+            telemetry.confirmHandIn(submissionObj.events ?? []);
             logEvent('action', 'essay_submitted', { teacherKey: assignment.teacherKey, wordCount });
             adapter.clearStoredEmail();
             // Tell the teacher's live monitor the essay was handed in — the last

@@ -6979,7 +6979,7 @@
         "roster_hint": "Kies je naam uit deze klas. Vraag je docent als je naam ontbreekt.",
         "not_in_class": "Geen namen gevonden voor deze code.",
         "join_failed": "Deelnemen mislukt. Controleer de code en probeer opnieuw.",
-        "session_closed": "Deze sessie is al afgelopen. Vraag je docent om een nieuwe code.",
+        "session_closed": "Aanmelden voor deze sessie kan niet meer. Vraag je docent om een nieuwe code.",
         "delete_session": "Verwijderen",
         "delete_confirm": "‘{{title}}’ verwijderen? Hiermee verwijder je de sessie en alle antwoorden en stemmen van leerlingen.",
         "deleted_toast": "Sessie voor live schrijven verwijderd.",

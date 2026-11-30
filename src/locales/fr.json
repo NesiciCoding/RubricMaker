@@ -6979,7 +6979,7 @@
         "roster_hint": "Choisissez votre nom dans cette classe. Demandez à votre enseignant s'il manque.",
         "not_in_class": "Aucun nom trouvé pour ce code.",
         "join_failed": "Impossible de rejoindre. Vérifiez le code et réessayez.",
-        "session_closed": "Cette session est déjà terminée. Demande un nouveau code à ton professeur.",
+        "session_closed": "L'inscription à cette session est fermée. Demande un nouveau code à ton professeur.",
         "delete_session": "Supprimer",
         "delete_confirm": "Supprimer « {{title}} » ? Cela supprime la session ainsi que toutes les réponses et tous les votes des élèves.",
         "deleted_toast": "Session d’écriture en direct supprimée.",

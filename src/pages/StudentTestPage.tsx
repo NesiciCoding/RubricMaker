@@ -434,6 +434,7 @@ export default function StudentTestPage() {
         supabaseAnonKey: hasDb ? assignment?.supabaseAnonKey : undefined,
         onNudge: (message) => showToast(message, 'info'),
     });
+    const { beginAttempt } = telemetry;
 
     const handleAudioPlay = useCallback(
         (key: string, count: number) => {
@@ -470,7 +471,7 @@ export default function StudentTestPage() {
                 if (item.assignmentId === assignment.teacherKey) {
                     setSubmitError('');
                     setSubmitted(true);
-                    telemetry.confirmHandIn();
+                    telemetry.confirmHandIn(item.events ?? []);
                     logEvent('action', 'test_submitted_retry', { answerCount: item.answers.length });
                     telemetry.broadcast('submitted', {
                         submittedAt: item.submittedAt,
@@ -625,7 +626,7 @@ export default function StudentTestPage() {
                 scheduleOutboxRetries();
             } else {
                 // The server holds the log now; a queued/failed hand-in keeps the stored copy.
-                telemetry.confirmHandIn();
+                telemetry.confirmHandIn(submissionPayload.events ?? []);
                 logEvent('action', 'test_submitted', {
                     testId: effectiveTestId,
                     answerCount: testAnswers.length,
@@ -675,6 +676,8 @@ export default function StudentTestPage() {
     ]);
 
     const handleRetake = useCallback(() => {
+        // A retake is a new attempt: it must not inherit the failed attempt's proctor log.
+        beginAttempt();
         clearTestDraft(draftKey);
         clearTestTimer(draftKey + '_timer');
         startedAtRef.current = new Date().toISOString();
@@ -696,7 +699,7 @@ export default function StudentTestPage() {
         setSubmitError('');
         setDraftRestored(false);
         setRetakeCount((c) => c + 1);
-    }, [draftKey]);
+    }, [draftKey, beginAttempt]);
 
     const handleCopy = useCallback(() => {
         copyText(submissionCode);

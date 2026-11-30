@@ -6979,7 +6979,7 @@
         "roster_hint": "Pick your name from this class. Ask your teacher if it is missing.",
         "not_in_class": "No names found for this code.",
         "join_failed": "Could not join. Check the code and try again.",
-        "session_closed": "This session has already finished. Ask your teacher for a new code.",
+        "session_closed": "Joining has closed for this session. Ask your teacher for a new code.",
         "delete_session": "Delete",
         "delete_confirm": "Delete “{{title}}”? This removes the session and all of its student responses and votes.",
         "deleted_toast": "Live writing session deleted.",

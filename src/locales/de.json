@@ -6979,7 +6979,7 @@
         "roster_hint": "Wähle deinen Namen aus dieser Klasse. Frag deine Lehrkraft, wenn er fehlt.",
         "not_in_class": "Für diesen Code wurden keine Namen gefunden.",
         "join_failed": "Beitritt fehlgeschlagen. Prüfe den Code und versuche es erneut.",
-        "session_closed": "Diese Sitzung ist bereits beendet. Bitte deine Lehrkraft um einen neuen Code.",
+        "session_closed": "Die Anmeldung zu dieser Sitzung ist geschlossen. Bitte deine Lehrkraft um einen neuen Code.",
         "delete_session": "Löschen",
         "delete_confirm": "„{{title}}“ löschen? Damit werden die Sitzung sowie alle Antworten und Stimmen der Schüler entfernt.",
         "deleted_toast": "Live-Schreib-Sitzung gelöscht.",
