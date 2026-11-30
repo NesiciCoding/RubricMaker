@@ -3439,6 +3439,16 @@
             "title_other": "{{count}} markeringen op regel {{line}}",
             "close": "Sluit het markeringenpaneel",
             "listLabel": "Markeringen op deze regel"
+        },
+        "list": {
+            "label": "Proefleesmarkeringen in de tekst",
+            "title_one": "1 markering in dit essay",
+            "title_other": "{{count}} markeringen in dit essay",
+            "paragraph": "¶{{index}}",
+            "showAll": "Alle {{count}} markeringen tonen",
+            "showFewer": "Minder markeringen tonen",
+            "more_one": "1 markering meer",
+            "more_other": "{{count}} markeringen meer"
         }
     },
     "pwa": {
@@ -5233,11 +5243,14 @@
         "gr_document_view_title": "Documentweergave",
         "gr_document_view_body": "Essayinzendingen en geüploade Word-bijlagen (.docx) worden weergegeven in dezelfde opgemaakte, gepagineerde documentweergave, zowel bij individuele als vergelijkende beoordeling — geen rauwe HTML-dump of afwijkende Word-viewer meer. Voor .docx-bestanden schakelt een knop \"Weergeven zoals verzonden\" over naar de originele bestandsweergave als de opgemaakte conversie lay-outdetails verliest.",
         "gr_document_comments_body": "Selecteer tekst in die documentweergave om een inline opmerking te plaatsen, direct verankerd aan de passage waar hij over gaat. Opmerkingen verschijnen in een zijbalk onder het document — handel ze af of verwijder ze naar wens. Dit is een beoordelingstool voor de docent; leerlingen zien deze opmerkingen niet en kunnen er niet op reageren.",
-        "gr_proof_marks_title": "Correctietekens",
-        "gr_proof_marks_body": "Een correctiecode is een afkorting voor een gewone documentopmerking, geen eigen functie: hij verandert alleen hoe die ene opmerking wordt getoond, en de tekst van de inzending wordt nooit aangepast. Elke code heeft een gewone uitleg in jouw taal, dus je hoeft niet te onthouden wat hij betekent.",
+        "gr_proof_marks_title": "Proefleesmarkeringen",
+        "gr_proof_marks_body": "Markeringen vormen een tweede laag over het essay, geen bewerking ervan: elke markering legt een correctieteken vast bij de passage die het verbetert, en de HTML van de inzending blijft precies zoals de leerling hem schreef. Elk teken heeft een gewone uitleg in jouw taal, dus je hoeft geen code te onthouden.",
         "gr_proof_marks_item_picker": "Begin een opmerking met een code — sp, del, ins, tr, lc, caps, ¶ en meer — of kies er een uit de rij boven het opmerkingenveld; een opmerking die niet met een herkende code begint, blijft ongewijzigd.",
         "gr_proof_marks_item_mark": "Een herkende code verschijnt als klein merkteken aan het einde van de gemarkeerde passage. Het merkteken is met het toetsenbord te bedienen — selecteer het om de bijbehorende regel in de opmerkingenbalk onder het document te markeren, waar je hem kunt afhandelen of verwijderen zoals elke opmerking.",
-        "gr_proof_marks_item_sync": "Markeringen worden samen met het document bewaard en gesynchroniseerd, dus ze overleven een herlaadbeurt en gaan mee naar een ander apparaat; leerlingen zien ze niet.",
+        "gr_proof_marks_item_rail": "De kantlijnbalk zet een chip op elke regel met een markering; een chip met meerdere markeringen toont een aantal en opent een paneel met alle markeringen.",
+        "gr_proof_marks_item_panel": "Het paneel noemt elke markering, citeert de tekst eronder en toont de vervanging als die er is; sluiten kan met Escape, de knop Sluiten of een klik ergens anders.",
+        "gr_proof_marks_item_narrow": "Op een smal scherm wordt de balk een lijst onder het essay, met dezelfde markeringen bereikbaar met een tik; bij afdrukken komt diezelfde lijst als één blok na het essay, niet verdeeld per pagina.",
+        "gr_proof_marks_item_sync": "Markeringen worden samen met het essay bewaard en gesynchroniseerd, dus ze overleven een herlaadbeurt en gaan mee naar een ander apparaat; leerlingen zien ze niet.",
         "gr_comparative_title": "Vergelijkend beoordelen",
         "gr_comparative_body_prefix": "Klik op",
         "gr_comparative_button": "Vergelijken",
@@ -6894,6 +6907,8 @@
             "peer_review_desc": "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
             "live_writing_title": "Live schrijven",
             "live_writing_desc": "Start een getimede schrijfsessie in de klas: leerlingen nemen deel met een korte code, kiezen hun naam en schrijven — zonder account en zonder AI.",
+            "proofreading_marks_title": "Proefleesmarkeringen",
+            "proofreading_marks_desc": "Bekijk correctietekens die al op een essay zijn gezet — kantlijnbalk, lijst op smalle schermen en afdruk — zonder ooit de eigen woorden van de leerling te wijzigen.",
             "live_writing_student_title": "Live schrijven",
             "live_writing_student_desc": "Doe mee met een schrijfsprint van de klas via een code, kies je naam, schrijf met de klassentimer en docenthints, en doe daarna een zelfcheck en stem op twee anonieme teksten. Geen account nodig.",
             "proofreading_marks_title": "Correctietekens",
