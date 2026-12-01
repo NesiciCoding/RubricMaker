@@ -225,6 +225,13 @@ const STUDENT_FEATURES = [
         color: '#f59e0b',
     },
     {
+        icon: FileText,
+        key: 'marked_essays',
+        title: 'Marked Essays',
+        desc: 'Read your marked essays with every correction symbol explained, so you know what to fix next time.',
+        color: '#ef4444',
+    },
+    {
         icon: Star,
         key: 'self_assessment',
         title: 'Self-Assessment',

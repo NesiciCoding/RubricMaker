@@ -47,6 +47,8 @@ import { getCefrStudentOverview, aggregateCefrProgress } from '../utils/cefrStud
 import { getStudentMasteryProfile, withEvidenceOnly } from '../utils/masteryProfileAggregator';
 import { getWeakWritingCriteria } from '../utils/writingTrendAggregator';
 import { StudentWritingTrendsCard } from '../components/Essay/WritingTrendsCard';
+import MarkSummaryCard from '../components/Essay/MarkSummaryCard';
+import { marksForStudent, summarizeMarks } from '../utils/markAggregation';
 import { findGrammarTarget, getCefrSkillTargetProgress, withGrammarTargets } from '../utils/masteryTargetAnalysis';
 import {
     MIN_CALIBRATION_SAMPLES,
@@ -85,6 +87,8 @@ export default function StudentProfilePage() {
         flashcardAssignments,
         flashcardReviews,
         essayAssignments,
+        attachments,
+        documentMarks,
         settings,
     } = useStoreSelector((s) => ({
         students: s.students,
@@ -101,6 +105,8 @@ export default function StudentProfilePage() {
         flashcardAssignments: s.flashcardAssignments,
         flashcardReviews: s.flashcardReviews,
         essayAssignments: s.essayAssignments,
+        attachments: s.attachments,
+        documentMarks: s.documentMarks,
         settings: s.settings,
     }));
     // Naming/grouping and rubric filters also need colleague rubrics/tests used in a
@@ -1476,6 +1482,13 @@ export default function StudentProfilePage() {
                     ))}
 
                 {activeTab === 'overview' && <StudentWritingTrendsCard trends={writingTrends} />}
+                {activeTab === 'overview' && id && (
+                    <MarkSummaryCard
+                        summary={summarizeMarks(marksForStudent(documentMarks, attachments, id))}
+                        title={t('markSummary.studentTitle')}
+                        intro={t('markSummary.studentIntro')}
+                    />
+                )}
 
                 {/* Cross-Domain Mastery Profile (roadmap 24.3) — independent of rubric grade history above */}
                 {activeTab === 'overview' && masteryProfile.length > 0 && (

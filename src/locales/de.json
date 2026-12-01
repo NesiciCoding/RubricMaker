@@ -3376,6 +3376,27 @@
         "voice_feedback_dropped": "Die Bewertungen wurden gespeichert, aber {{count}} Sprachaufnahme(n) passten nicht in den Speicher dieses Geräts und gehen beim Neuladen verloren. Verbinden Sie sich mit der Cloud oder entfernen Sie alte Aufnahmen, um sie zu behalten.",
         "sync_not_allowed": "Der Server hat die Änderung abgelehnt: Du kannst nur deine eigenen Klassen ändern. Es ist nichts verloren gegangen."
     },
+    "markSummary": {
+        "studentTitle": "Wiederkehrende Korrekturen",
+        "studentIntro": "Korrekturzeichen in den korrigierten Aufsätzen dieser Schülerin bzw. dieses Schülers, häufigste zuerst.",
+        "classTitle": "Wiederkehrende Korrekturen in dieser Klasse",
+        "classIntro": "Welche Korrekturzeichen in den korrigierten Aufsätzen der Klasse am häufigsten vorkommen.",
+        "totals": "{{total}} Zeichen, {{accepted}} akzeptiert"
+    },
+    "studentMarks": {
+        "link_one": "1 Aufsatz mit Korrekturzeichen",
+        "link_other": "{{count}} Aufsätze mit Korrekturzeichen",
+        "title": "Meine korrigierten Aufsätze",
+        "intro": "Deine Lehrkraft hat diese Aufsätze korrigiert. Jedes Symbol im Text hat eine Bedeutung; die Legende und die Liste unten erklären alle.",
+        "back": "Zurück zu meinem Portal",
+        "legend_title": "Was die Symbole bedeuten",
+        "list_title_one": "1 Zeichen in diesem Aufsatz",
+        "list_title_other": "{{count}} Zeichen in diesem Aufsatz",
+        "loading": "Deine korrigierten Aufsätze werden geladen…",
+        "load_failed": "Deine korrigierten Aufsätze konnten nicht geladen werden. Versuche es später erneut.",
+        "empty_title": "Noch keine korrigierten Aufsätze",
+        "empty_body": "Sobald deine Lehrkraft einen Aufsatz korrigiert, erscheint er hier."
+    },
     "proofMarks": {
         "apply": {
             "propose": "Vorschlagen",
@@ -5569,6 +5590,8 @@
         "es_editor_item_emoji": "Tippen Sie :shortcode: (z. B. :smile:) oder fügen Sie ein Emoji direkt ein, für eine konsistente, plattformübergreifende Emoji-Darstellung.",
         "es_editor_item_invisibles": "Die Schaltfläche \"Formatierungszeichen anzeigen\" in der Symbolleiste zeigt Leerzeichen, Tabulatoren und Absatzumbrüche zum Korrekturlesen an.",
         "es_marks_title": "Korrekturzeichen in Kommentaren",
+        "route_student_marks_label": "Korrigierte Aufsätze",
+        "route_student_marks_desc": "Schreibgeschützte Ansicht der von der Lehrkraft korrigierten Aufsätze mit Symbollegende",
         "es_marks_body": "Beginne einen Kommentar mit einem Korrekturzeichen — sp, del, ins, tr, lc, caps oder ¶ — oder wähle eines aus der Reihe über dem Kommentarfeld. Das Zeichen erscheint als kleine Markierung an den hervorgehobenen Wörtern, und der Kommentar enthält die vollständige Anweisung, sodass die Markierung und die zugehörige Stelle für dich zusammen bleiben. Das ist ein Werkzeug für die Korrektur: Schüler sehen diese Kommentare und Markierungen nie. Kommentare, die nicht mit einem bekannten Zeichen beginnen, bleiben unverändert. Bei der Korrektur erscheinen die Markierungen außerdem im Rand neben der Seite; ein Text, der länger als eine A4-Seite ist, zeigt sie als Liste unter dem Text, was sich bei einem langen Text leichter überblicken lässt.",
         "es_editor_item_image": "Lehrkräfte können ein Bild direkt in einen Testtext oder eine Fragestellung ziehen oder einfügen, um es inline einzubetten (im Schüler-Aufsatzeditor nicht verfügbar).",
         "es_doc_analysis_title": "Dokumentenanalyse",
@@ -5593,6 +5616,8 @@
         "es_export_item_ics": "Exportieren Sie die Frist jeder Aufsatzaufgabe als herunterladbare .ics-Kalenderdatei",
         "es_export_item_styling": "Textfarbe, Hervorhebungen, Schriftarten, Links, Tabellen und Checklisten aus dem Editor bleiben in DOCX- und Markdown-Exporten erhalten (Markdown speichert Farben und Hervorhebungen als Inline-HTML), nicht nur im PDF. Absatzausrichtung, Zeilenabstand und Rechts-nach-links-Schreibrichtung bleiben in DOCX und PDF erhalten; Markdown kann sie nicht speichern.",
         "es_export_item_marks": "Korrekturzeichen werden mit dem Aufsatz exportiert: DOCX und PDF zeigen jedes Zeichen als Durchstreichung, Unterstreichung und kleines Symbol an den markierten Wörtern, gefolgt von einer Liste je Absatz mit dem, was jedes Zeichen verlangt. Markdown fügt nur die Liste hinzu. Zeichen, die nicht mehr zum Text passen, entfallen.",
+        "es_marks_title": "Schüleransicht und wiederkehrende Korrekturen",
+        "es_marks_body": "Schülerinnen und Schüler öffnen in ihrem Portal Meine korrigierten Aufsätze, um einen von der Lehrkraft korrigierten Aufsatz zu lesen, mit den Zeichen an den Wörtern, einer Legende aller verwendeten Symbole und einer Liste, was jedes Zeichen verlangt. Notizen der Lehrkraft werden Schülern nie angezeigt, und Zeichen können nicht akzeptiert oder verworfen werden. Nur Aufsätze mit einer korrigierten Kopie werden geteilt. Schülerprofil und Klassenstatistik zählen die Zeichen je Symbol, sodass wiederkehrende Korrekturen auffallen.",
         "an_portfolio_title": "Schülerportfolio-Ansicht",
         "an_portfolio_body_prefix": "Öffne einen Schüler von der Seite",
         "an_portfolio_students_nav": "Schüler",

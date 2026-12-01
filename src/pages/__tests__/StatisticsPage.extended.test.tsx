@@ -359,6 +359,8 @@ const mockAppValue: Record<string, unknown> = {
     studentTests: studentTestsArr,
     standardMasteryTargets: masteryTargetsArr,
     essayAssignments: [],
+    attachments: [],
+    documentMarks: [],
 };
 
 vi.mock('../../context/AppContext', () => ({

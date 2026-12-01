@@ -3376,6 +3376,27 @@
         "voice_feedback_dropped": "Grades were saved, but {{count}} voice recording(s) did not fit in this device's storage and will be lost on reload. Connect to the cloud or remove old recordings to keep them.",
         "sync_not_allowed": "That change was refused by the server: you can only change your own classes. Nothing was lost."
     },
+    "markSummary": {
+        "studentTitle": "Recurring corrections",
+        "studentIntro": "Proofreading marks across this student's marked essays, most frequent first.",
+        "classTitle": "Recurring corrections in this class",
+        "classIntro": "Which proofreading marks come up most across the class's marked essays.",
+        "totals": "{{total}} marks, {{accepted}} accepted"
+    },
+    "studentMarks": {
+        "link_one": "1 essay with feedback marks",
+        "link_other": "{{count}} essays with feedback marks",
+        "title": "My marked essays",
+        "intro": "Your teacher marked these essays. Each symbol in the text has a meaning; the legend and the list below explain every one.",
+        "back": "Back to my portal",
+        "legend_title": "What the symbols mean",
+        "list_title_one": "1 mark in this essay",
+        "list_title_other": "{{count}} marks in this essay",
+        "loading": "Loading your marked essays…",
+        "load_failed": "Your marked essays could not be loaded. Try again later.",
+        "empty_title": "No marked essays yet",
+        "empty_body": "When your teacher marks an essay, it shows up here."
+    },
     "proofMarks": {
         "apply": {
             "propose": "Propose",
@@ -5567,6 +5588,8 @@
         "es_editor_item_emoji": "Type :shortcode: (e.g. :smile:) or paste an emoji directly for consistent, cross-platform emoji rendering.",
         "es_editor_item_invisibles": "The \"show formatting marks\" toolbar button reveals spaces, tabs, and paragraph breaks for proofreading.",
         "es_marks_title": "Proofreading marks in comments",
+        "route_student_marks_label": "Marked essays",
+        "route_student_marks_desc": "Read-only view of essays the teacher marked, with a legend of the symbols",
         "es_marks_body": "Start a comment with a proofreading code — sp, del, ins, tr, lc, caps or ¶ — or pick one from the row above the comment box. The code shows as a small mark on the highlighted words, and the comment keeps the full instruction, so the mark and what it refers to stay together for you. This is a grading-side tool: students never see these comments or marks. Comments that do not start with a known code are left exactly as written. When a marked essay is reviewed, its marks also appear in the margin beside the page; an essay longer than one A4 sheet shows them as a list under the text instead, which is easier to scan on a long draft.",
         "es_editor_item_image": "Teachers can drop or paste an image directly into a test passage or question prompt to embed it inline (not available in the student essay editor).",
         "es_doc_analysis_title": "Document analysis",
@@ -5591,6 +5614,8 @@
         "es_export_item_ics": "Export every essay assignment's deadline as a downloadable .ics calendar file",
         "es_export_item_styling": "Text color, highlights, fonts, links, tables, and checklists from the editor are preserved in DOCX and Markdown exports (Markdown keeps colors and highlights as inline HTML), not just PDF. Paragraph alignment, line spacing and right-to-left text direction are kept in DOCX and PDF; Markdown has no way to store them.",
         "es_export_item_marks": "Proofreading marks go with the essay: DOCX and PDF show each mark as a strike, underline and small symbol on the marked words, followed by a per-paragraph list of what each mark asks for. Markdown adds the list only. Marks that no longer match the text are left out.",
+        "es_marks_title": "Student view and recurring corrections",
+        "es_marks_body": "Students open My marked essays from their portal to read an essay their teacher corrected, with the marks drawn on the words, a legend of every symbol used and a list of what each mark asks for. Teacher notes are never shown to students, and students cannot accept or dismiss marks. Only essays with a corrected copy are shared. The student profile and the class statistics count marks per symbol, so recurring corrections stand out.",
         "an_portfolio_title": "Student portfolio view",
         "an_portfolio_body_prefix": "Open a student from the",
         "an_portfolio_students_nav": "Students",

@@ -352,6 +352,13 @@ export function getRouteTree(t: TFunction): RouteNode[] {
             badge: 'public',
             children: [
                 {
+                    path: '/portal/:studentId/marks',
+                    label: t('docs.route_student_marks_label'),
+                    description: t('docs.route_student_marks_desc'),
+                    color: '#ef4444',
+                    badge: 'student',
+                },
+                {
                     path: '/portal/:studentId/flashcards/:deckId',
                     label: t('docs.route_flashcard_study_label'),
                     description: t('docs.route_flashcard_study_desc'),
@@ -2071,6 +2078,12 @@ function EssaysTab() {
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6 }}>
                     {t('docs.es_submission_body3_prefix')} <strong>{t('docs.es_submission_download_button')}</strong>{' '}
                     {t('docs.es_submission_body3_suffix')}
+                </p>
+            </FeatureSection>
+
+            <FeatureSection icon={FileText} title={t('docs.es_marks_title')} color="#ef4444">
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6 }}>
+                    {t('docs.es_marks_body')}
                 </p>
             </FeatureSection>
 

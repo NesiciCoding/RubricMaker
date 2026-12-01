@@ -368,6 +368,7 @@ export const A11Y_ROUTES: readonly A11yRoute[] = [
     { path: `/flashcards/${DECK_ID}`, label: 'Flashcard deck' },
     { path: '/news-flashes', label: 'News flashes' },
     { path: `/portal/${STUDENT_ID}`, label: 'Student portal' },
+    { path: `/portal/${STUDENT_ID}/marks`, label: 'Student marked essays' },
     { path: `/portal/${STUDENT_ID}/flashcards/${DECK_ID}`, label: 'Student flashcard study' },
     { path: '/attachments', label: 'Attachments' },
     { path: '/export', label: 'Export' },

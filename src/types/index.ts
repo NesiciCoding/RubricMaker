@@ -1468,6 +1468,23 @@ export interface StudentEssayAssignmentSummary {
     submission: { submittedAt: string; wordCount: number } | null;
 }
 
+/**
+ * A mark as a student may see it: the field-level projection of `get_my_marked_documents()`. No `note`,
+ * no `authorId` — the database never sends them, and this type has no place for them.
+ */
+export type StudentVisibleMark = Pick<
+    DocumentMark,
+    'id' | 'attachmentId' | 'symbolId' | 'anchor' | 'extraAnchor' | 'snippetHash' | 'payload' | 'status'
+>;
+
+export interface StudentMarkedDocument {
+    attachmentId: string;
+    studentId: string;
+    name: string;
+    correctedHtml: string;
+    marks: StudentVisibleMark[];
+}
+
 // ─── Testing Environment ──────────────────────────────────────────────────────
 
 export type TestQuestionType =

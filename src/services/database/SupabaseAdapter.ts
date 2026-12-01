@@ -23,6 +23,8 @@ import type {
     EssayTemplate,
     GradingTask,
     StudentEssayAssignmentSummary,
+    StudentMarkedDocument,
+    StudentVisibleMark,
     Test,
     StudentTest,
     TestAssignment,
@@ -2527,6 +2529,26 @@ export class SupabaseAdapter {
      * Also returns whether the student has already submitted each assignment so the portal
      * can distinguish pending from completed.
      */
+    async fetchMyMarkedDocuments(): Promise<StudentMarkedDocument[]> {
+        const { data, error } = await this.db().rpc('get_my_marked_documents');
+        if (error || !data) return [];
+        return (
+            data as Array<{
+                attachment_id: string;
+                student_id: string;
+                name: string | null;
+                corrected_html: string;
+                marks: StudentVisibleMark[] | null;
+            }>
+        ).map((row) => ({
+            attachmentId: row.attachment_id,
+            studentId: row.student_id,
+            name: row.name ?? '',
+            correctedHtml: row.corrected_html,
+            marks: row.marks ?? [],
+        }));
+    }
+
     async fetchMyEssayAssignments(): Promise<StudentEssayAssignmentSummary[]> {
         const { data, error } = await this.db()
             .from('essay_assignments')

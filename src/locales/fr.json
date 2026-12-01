@@ -3376,6 +3376,27 @@
         "voice_feedback_dropped": "Les notes ont été enregistrées, mais le stockage de cet appareil n'a pas pu conserver {{count}} enregistrement(s) vocal(aux), qui seront perdus au rechargement. Connectez-vous au cloud ou supprimez d'anciens enregistrements pour les conserver.",
         "sync_not_allowed": "Le serveur a refusé cette modification : vous ne pouvez modifier que vos propres classes. Rien n'a été perdu."
     },
+    "markSummary": {
+        "studentTitle": "Corrections récurrentes",
+        "studentIntro": "Signes de correction dans les rédactions corrigées de cet élève, du plus fréquent au moins fréquent.",
+        "classTitle": "Corrections récurrentes dans cette classe",
+        "classIntro": "Les signes de correction les plus fréquents dans les rédactions corrigées de la classe.",
+        "totals": "{{total}} signes, {{accepted}} acceptés"
+    },
+    "studentMarks": {
+        "link_one": "1 rédaction avec des signes de correction",
+        "link_other": "{{count}} rédactions avec des signes de correction",
+        "title": "Mes rédactions corrigées",
+        "intro": "Votre enseignant a corrigé ces rédactions. Chaque symbole du texte a un sens ; la légende et la liste ci-dessous les expliquent tous.",
+        "back": "Retour à mon portail",
+        "legend_title": "Signification des symboles",
+        "list_title_one": "1 signe dans cette rédaction",
+        "list_title_other": "{{count}} signes dans cette rédaction",
+        "loading": "Chargement de vos rédactions corrigées…",
+        "load_failed": "Vos rédactions corrigées n'ont pas pu être chargées. Réessayez plus tard.",
+        "empty_title": "Aucune rédaction corrigée pour l'instant",
+        "empty_body": "Quand votre enseignant corrige une rédaction, elle apparaît ici."
+    },
     "proofMarks": {
         "apply": {
             "propose": "Proposer",
@@ -5569,6 +5590,8 @@
         "es_editor_item_emoji": "Tapez :shortcode: (ex. :smile:) ou collez directement un emoji pour un rendu cohérent sur toutes les plateformes.",
         "es_editor_item_invisibles": "Le bouton \"afficher les marques de mise en forme\" révèle les espaces, tabulations et sauts de paragraphe pour la relecture.",
         "es_marks_title": "Marques de correction dans les commentaires",
+        "route_student_marks_label": "Rédactions corrigées",
+        "route_student_marks_desc": "Vue en lecture seule des rédactions corrigées par l'enseignant, avec la légende des symboles",
         "es_marks_body": "Commencez un commentaire par un code de correction — sp, del, ins, tr, lc, caps ou ¶ — ou choisissez-en un dans la rangée au-dessus du champ de commentaire. Le code apparaît comme une petite marque sur les mots surlignés et le commentaire conserve l'instruction complète, afin que la marque et ce à quoi elle se rapporte restent liés pour vous. C'est un outil réservé à la correction : les élèves ne voient jamais ces commentaires ni ces marques. Les commentaires qui ne commencent pas par un code connu restent inchangés. Lors de la correction, les marques apparaissent aussi dans la marge à côté de la page ; un texte de plus d'une page A4 les affiche sous forme de liste sous le texte, plus facile à parcourir dans un texte long.",
         "es_editor_item_image": "Les enseignants peuvent glisser-déposer ou coller une image directement dans un texte de test ou un énoncé de question pour l'intégrer en ligne (non disponible dans l'éditeur d'essai des élèves).",
         "es_doc_analysis_title": "Analyse de documents",
@@ -5593,6 +5616,8 @@
         "es_export_item_ics": "Exportez l'échéance de chaque devoir de dissertation sous forme de fichier calendrier .ics téléchargeable",
         "es_export_item_styling": "La couleur du texte, le surlignage, les polices, les liens, les tableaux et les listes de contrôle de l'éditeur sont conservés dans les exports DOCX et Markdown (Markdown garde les couleurs et le surlignage en HTML intégré), pas seulement en PDF. L'alignement des paragraphes, l'interligne et le sens d'écriture de droite à gauche sont conservés en DOCX et en PDF ; Markdown ne peut pas les stocker.",
         "es_export_item_marks": "Les signes de correction accompagnent la rédaction : le DOCX et le PDF montrent chaque signe par un barré, un soulignement et un petit symbole sur les mots concernés, suivis d'une liste par paragraphe de ce que demande chaque signe. Le Markdown n'ajoute que la liste. Les signes qui ne correspondent plus au texte sont omis.",
+        "es_marks_title": "Vue élève et corrections récurrentes",
+        "es_marks_body": "Les élèves ouvrent Mes rédactions corrigées depuis leur portail pour lire une rédaction corrigée par l'enseignant, avec les signes sur les mots, une légende de tous les symboles utilisés et la liste de ce que demande chaque signe. Les notes de l'enseignant ne sont jamais montrées aux élèves, qui ne peuvent ni accepter ni rejeter les signes. Seules les rédactions ayant une copie corrigée sont partagées. Le profil de l'élève et les statistiques de classe comptent les signes par symbole pour faire ressortir les corrections récurrentes.",
         "an_portfolio_title": "Vue du portfolio de l'élève",
         "an_portfolio_body_prefix": "Ouvrez un élève depuis la page",
         "an_portfolio_students_nav": "Élèves",
