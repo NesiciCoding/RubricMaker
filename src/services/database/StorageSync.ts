@@ -1321,10 +1321,20 @@ class StorageSyncService {
         this.setStatus('syncing');
         try {
             const a = this.adapter;
+            // Bounded, so some writes only start after others finish. If the signed-in account
+            // changed by then they must not run: they would write this account's rows into the new one.
+            const owner = a.getCurrentUserId();
+            const runOwned = <T>(tasks: Array<() => Promise<T>>) =>
+                runBounded(
+                    tasks.map((task) => async () => {
+                        if (a.getCurrentUserId() !== owner) throw new Error('Signed-in account changed during upload');
+                        return task();
+                    })
+                );
             const batchOf = (entity: string) => (chunk: unknown[]) => a.upsertBatch(entity, chunk);
             // Grade rows are only accepted for students that already exist server-side.
             const prereqFailure = (
-                await runBounded([
+                await runOwned([
                     ...this.chunkTasks(state.rubrics, (r) => a.upsertRubric(r), batchOf('rubric')),
                     ...this.chunkTasks(
                         state.classes,
@@ -1418,7 +1428,7 @@ class StorageSyncService {
                 ),
                 () => a.saveSettings(state.settings),
             ];
-            await runBounded(ups);
+            await runOwned(ups);
 
             // Upload file attachments (sequential to avoid memory spikes)
             for (const att of state.attachments) {

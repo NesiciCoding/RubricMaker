@@ -92,6 +92,7 @@ vi.mock('../store/storage', () => {
         'upsertRubricVersion',
         'deleteRubricVersions',
         'isCollectionPersisted',
+        'currentPersistGeneration',
         'markCollectionPersisted',
         'forgetPersistedCollection',
         'storageWriteFailureCount',

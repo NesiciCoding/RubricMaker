@@ -956,16 +956,23 @@ function notifyQuotaExceeded(): void {
 // finds the same array again has nothing new to persist; anything else (a failed write, a wipe,
 // a different array) falls through to a normal write.
 const persistedCollections = new Map<string, unknown>();
+// Bumped by every wipe, so a save that was already awaiting when the wipe happened cannot record its
+// (now removed) data as persisted afterwards.
+let persistGeneration = 0;
+export function currentPersistGeneration(): number {
+    return persistGeneration;
+}
 export function isCollectionPersisted(key: string, value: unknown): boolean {
     return typeof value === 'object' && value !== null && persistedCollections.get(key) === value;
 }
-export function markCollectionPersisted(key: string, value: unknown): void {
-    persistedCollections.set(key, value);
+export function markCollectionPersisted(key: string, value: unknown, generation: number): void {
+    if (generation === persistGeneration) persistedCollections.set(key, value);
 }
 export function forgetPersistedCollection(key: string): void {
     persistedCollections.delete(key);
 }
 export function resetPersistedCollections(): void {
+    persistGeneration++;
     persistedCollections.clear();
 }
 
@@ -1459,6 +1466,8 @@ function saveStudentRubricsCacheToLocalStorage(srs: StudentRubric[]): void {
         tryWrite(best);
         console.warn(`[storage] rm_student_rubrics cache trimmed to ${best}/${newestFirst.length} records (quota)`);
     } else {
+        // Nothing was stored: count it, so the next hydrate retries instead of treating it as saved.
+        writeFailures++;
         console.warn('[storage] rm_student_rubrics cache skipped (quota); data remains in Supabase');
     }
 }

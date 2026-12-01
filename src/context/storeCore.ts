@@ -88,6 +88,7 @@ import {
     saveUserTemplates,
     upsertRubricVersion,
     isCollectionPersisted,
+    currentPersistGeneration,
     markCollectionPersisted,
     forgetPersistedCollection,
     storageWriteFailureCount,
@@ -1473,8 +1474,9 @@ export async function flushToLocalStorage(merged: StoreData, changedKeys?: Set<k
         // repeat hydrate skips re-serialising it. Only a write that fully landed is remembered.
         if (isCollectionPersisted(key, merged[key])) continue;
         const failuresBefore = storageWriteFailureCount();
+        const generation = currentPersistGeneration();
         await COLLECTION_SAVERS[key]?.(merged);
-        if (storageWriteFailureCount() === failuresBefore) markCollectionPersisted(key, merged[key]);
+        if (storageWriteFailureCount() === failuresBefore) markCollectionPersisted(key, merged[key], generation);
         else forgetPersistedCollection(key);
     }
 

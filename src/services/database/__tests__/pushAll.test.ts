@@ -79,4 +79,29 @@ describe('StorageSync.pushAll concurrency', () => {
         expect(peak).toBeLessThanOrEqual(100);
         expect(peak).toBeGreaterThan(1);
     });
+
+    it('stops writing when the signed-in account changes mid-upload', async () => {
+        let owner = 'account-a';
+        let calls = 0;
+        vi.spyOn(adapter, 'isConnected').mockReturnValue(true);
+        vi.spyOn(adapter, 'getCurrentUserId').mockImplementation(() => owner);
+        vi.spyOn(adapter, 'saveSettings').mockResolvedValue({ success: true });
+        vi.spyOn(adapter, 'upsertFavoriteStandard').mockImplementation(async () => {
+            if (++calls === 5) owner = 'account-b';
+            await new Promise((r) => setTimeout(r, 2));
+            return { success: true };
+        });
+        const empty = Object.fromEntries(
+            Object.entries(loadStore()).map(([k, v]) => [k, Array.isArray(v) ? [] : v])
+        ) as ReturnType<typeof loadStore>;
+        const favoriteStandards = Array.from({ length: 400 }, (_, i) => ({ guid: `g${i}` }));
+
+        const result = await storageSync.pushAll({
+            ...empty,
+            favoriteStandards,
+        } as unknown as ReturnType<typeof loadStore>);
+
+        expect(result.success).toBe(false);
+        expect(calls).toBeLessThanOrEqual(100);
+    });
 });

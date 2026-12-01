@@ -304,15 +304,18 @@ describe.skipIf(!process.env.SYNC_BASELINE)('sync baseline', () => {
                 );
                 await measure('3 partial hydrate: rubrics', () => storageSync.hydratePartial(new Set(['rubrics'])));
 
-                const local = loadStore();
+                // First pass persists the account; the measured pass then replays the same cloud
+                // snapshot against that already-persisted state, which is the no-change case.
+                const first = mergeStoreData(loadStore(), data!, []);
+                await flushToLocalStorage(first).catch(() => {});
                 const t0 = performance.now();
-                const merged = mergeStoreData(local, data!, []);
-                out['4 mergeStoreData (ms, jsdom)'] = Math.round(performance.now() - t0);
+                const merged = mergeStoreData(first, data!, []);
+                out['4 mergeStoreData, unchanged cloud data (ms, jsdom)'] = Math.round(performance.now() - t0);
                 const setItem = vi.spyOn(Storage.prototype, 'setItem');
                 const t1 = performance.now();
                 await flushToLocalStorage(merged).catch(() => {});
                 const writes = setItem.mock.calls;
-                out['5 flushToLocalStorage full (no-change data)'] = {
+                out['5 flushToLocalStorage, unchanged cloud data'] = {
                     ms: Math.round(performance.now() - t1),
                     setItemCalls: writes.length,
                     kbWritten: Math.round(writes.reduce((a, c) => a + String(c[1]).length, 0) / 1024),

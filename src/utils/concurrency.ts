@@ -2,13 +2,16 @@
 export function createLimiter(limit: number): <T>(task: () => Promise<T>) => Promise<T> {
     let active = 0;
     const waiting: Array<() => void> = [];
+    // A finishing task hands its slot straight to the next waiter; dropping `active` first would
+    // let a call that arrives before the waiter resumes start a task beyond the limit.
     const release = () => {
-        active--;
-        waiting.shift()?.();
+        const next = waiting.shift();
+        if (next) next();
+        else active--;
     };
     return async <T>(task: () => Promise<T>): Promise<T> => {
-        if (active >= limit) await new Promise<void>((resolve) => waiting.push(resolve));
-        active++;
+        if (active < limit) active++;
+        else await new Promise<void>((resolve) => waiting.push(resolve));
         try {
             return await task();
         } finally {

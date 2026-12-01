@@ -56,4 +56,31 @@ describe('flushToLocalStorage', () => {
         await flushToLocalStorage(store, new Set(['rubrics']));
         expect(spy).toHaveBeenCalledTimes(1);
     });
+
+    it('does not remember a collection whose save was overtaken by a wipe', async () => {
+        const store = rubricStore();
+        const inFlight = flushToLocalStorage(store, new Set(['rubrics']));
+        clearLocalData();
+        await inFlight;
+
+        const spy = writes();
+        await flushToLocalStorage(store, new Set(['rubrics']));
+        expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    it('retries the student rubric cache when it had to be skipped for quota', async () => {
+        const store = { ...loadStore(), studentRubrics: [{ id: 'g1', entries: [] } as never] };
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const quota = new DOMException('full', 'QuotaExceededError');
+        const failing = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+            throw quota;
+        });
+        await flushToLocalStorage(store, new Set(['studentRubrics']));
+        failing.mockRestore();
+
+        const spy = writes();
+        await flushToLocalStorage(store, new Set(['studentRubrics']));
+        expect(spy).toHaveBeenCalled();
+    });
 });

@@ -81,6 +81,7 @@ const mockEmptyState = vi.hoisted(() => (): StoreData => ({
 
 vi.mock('../store/storage', () => ({
     isCollectionPersisted: vi.fn(() => false),
+    currentPersistGeneration: vi.fn(() => 0),
     markCollectionPersisted: vi.fn(),
     forgetPersistedCollection: vi.fn(),
     storageWriteFailureCount: vi.fn(() => 0),
