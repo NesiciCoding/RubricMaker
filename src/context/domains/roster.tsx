@@ -55,6 +55,7 @@ export type RosterValue = Pick<
     | 'addAttachment'
     | 'deleteAttachment'
     | 'updateAttachmentCorrection'
+    | 'setAttachmentMarksShared'
     | 'setStudentPassword'
     | 'addComparativeMatchup'
 >;
@@ -96,6 +97,7 @@ export type GradingValue = Pick<
     | 'addAttachment'
     | 'deleteAttachment'
     | 'updateAttachmentCorrection'
+    | 'setAttachmentMarksShared'
     | 'addComparativeMatchup'
 >;
 
@@ -123,6 +125,7 @@ export type RosterActions = Pick<
     | 'addAttachment'
     | 'deleteAttachment'
     | 'updateAttachmentCorrection'
+    | 'setAttachmentMarksShared'
     | 'setStudentPassword'
     | 'anonymizeStudent'
     | 'eraseStudent'
@@ -320,6 +323,8 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
     const deleteAttachment = (id: string) => dispatch({ type: 'DELETE_ATTACHMENT', id });
     const updateAttachmentCorrection = (id: string, html: string | null) =>
         dispatch({ type: 'UPDATE_ATTACHMENT_CORRECTION', id, html });
+    const setAttachmentMarksShared = (id: string, shared: boolean) =>
+        dispatch({ type: 'SET_ATTACHMENT_MARKS_SHARED', id, shared });
     const addComparativeMatchup = (rubricId: string, studentAId: string, studentBId: string) => {
         const matchup: ComparativeMatchup = {
             id: nanoid(),
@@ -382,6 +387,7 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         addAttachment,
         deleteAttachment,
         updateAttachmentCorrection,
+        setAttachmentMarksShared,
         setStudentPassword,
         anonymizeStudent,
         eraseStudent,
@@ -451,6 +457,7 @@ export function useRosterValue(
             addAttachment: actions.addAttachment,
             deleteAttachment: actions.deleteAttachment,
             updateAttachmentCorrection: actions.updateAttachmentCorrection,
+            setAttachmentMarksShared: actions.setAttachmentMarksShared,
             addComparativeMatchup: actions.addComparativeMatchup,
         }),
         [activeStudentRubrics, deletedStudentRubrics, state.attachments, state.comparativeMatchups, actions]

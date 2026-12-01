@@ -221,6 +221,7 @@ export type Action =
     | { type: 'RESOLVE_DOCUMENT_COMMENT'; id: string; resolved: boolean }
     | { type: 'DELETE_DOCUMENT_COMMENT'; id: string }
     | { type: 'UPDATE_ATTACHMENT_CORRECTION'; id: string; html: string | null }
+    | { type: 'SET_ATTACHMENT_MARKS_SHARED'; id: string; shared: boolean }
     | {
           type: 'REMAP_DOCUMENT_ANCHORS';
           attachmentId: string;
@@ -568,6 +569,18 @@ export function reducer(state: StoreData, action: Action): StoreData {
                     return original;
                 }
                 return { ...a, correctedHtml: action.html, correctedAt };
+            });
+            if (isOffline()) saveAttachments(next);
+            return { ...state, attachments: next };
+        }
+        case 'SET_ATTACHMENT_MARKS_SHARED': {
+            const next = state.attachments.map((a) => {
+                if (a.id !== action.id) return a;
+                if (!action.shared) {
+                    const { marksSharedAt: _at, ...rest } = a;
+                    return rest;
+                }
+                return { ...a, marksSharedAt: new Date().toISOString() };
             });
             if (isOffline()) saveAttachments(next);
             return { ...state, attachments: next };
@@ -1213,6 +1226,8 @@ export interface AppContextValue extends StoreData {
     deleteAttachment: (id: string) => void;
     /** Writes (or clears) the teacher's corrected copy; the original attachment is untouched. */
     updateAttachmentCorrection: (id: string, html: string | null) => void;
+    /** Releases (or withdraws) a document's proofreading marks to its student. */
+    setAttachmentMarksShared: (id: string, shared: boolean) => void;
     addGradeScale: (gs: Omit<GradeScale, 'id'>) => GradeScale;
     updateGradeScale: (gs: GradeScale) => void;
     deleteGradeScale: (id: string) => void;

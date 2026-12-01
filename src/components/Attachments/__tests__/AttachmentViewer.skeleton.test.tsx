@@ -17,8 +17,8 @@ vi.mock('../../Editor/CommentableDocumentView', () => ({
     ),
 }));
 vi.mock('../../../context/AppContext', () => ({
-    useAssessment: () => ({ addDocumentMark: vi.fn() }),
-    useRoster: () => ({ updateAttachmentCorrection: vi.fn() }),
+    useAssessment: () => ({ addDocumentMark: vi.fn(), documentMarks: [] }),
+    useRoster: () => ({ updateAttachmentCorrection: vi.fn(), setAttachmentMarksShared: vi.fn() }),
 }));
 
 import AttachmentViewer from '../AttachmentViewer';

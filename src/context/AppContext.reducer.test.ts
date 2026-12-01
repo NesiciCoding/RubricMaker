@@ -584,6 +584,31 @@ describe('AppContext reducer — settings, standards, comment bank, templates', 
         expect(state.attachments[0]).not.toHaveProperty('correctedAt');
     });
 
+    it('releases and withdraws a document’s marks without touching anything else on it', () => {
+        const original: Attachment = {
+            id: 'a1',
+            name: 'Essay.html',
+            mimeType: 'text/html',
+            dataUrl: 'data:text/html;base64,PGgxPk9yaWdpbmFsPC9oMT4=',
+            size: 20,
+            studentId: 's1',
+            addedAt: now,
+            correctedHtml: '<p>Corrected</p>',
+        };
+        let state = makeState({ attachments: [original, { ...original, id: 'a2' }] });
+
+        state = run(state, { type: 'SET_ATTACHMENT_MARKS_SHARED', id: 'a1', shared: true });
+        expect(state.attachments[0]).toMatchObject({
+            correctedHtml: '<p>Corrected</p>',
+            marksSharedAt: expect.any(String),
+        });
+        expect(state.attachments[1]).not.toHaveProperty('marksSharedAt');
+
+        state = run(state, { type: 'SET_ATTACHMENT_MARKS_SHARED', id: 'a1', shared: false });
+        expect(state.attachments[0]).not.toHaveProperty('marksSharedAt');
+        expect(state.attachments[0].correctedHtml).toBe('<p>Corrected</p>');
+    });
+
     it('remaps only the named attachment’s anchors and keeps the snippet hash', () => {
         const mark: DocumentMark = {
             id: 'm1',

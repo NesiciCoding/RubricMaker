@@ -308,6 +308,12 @@ export interface Attachment {
     correctedHtml?: string;
     /** ISO timestamp of the last accepted correction in the copy. */
     correctedAt?: string;
+    /**
+     * Set when the teacher released this document's proofreading marks to the student. Marks are
+     * invisible to the student until then, so half-finished marking is never published; the
+     * student-facing read path (migration 117) refuses a document without it.
+     */
+    marksSharedAt?: string;
     rubricId?: string; // if attached to a rubric globally
     studentId?: string; // if attached to a specific student
     size: number; // bytes

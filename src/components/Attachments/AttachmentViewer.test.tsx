@@ -6,13 +6,18 @@ import type { Attachment } from '../../types';
 
 const mocks = vi.hoisted(() => ({
     updateAttachmentCorrection: vi.fn(),
+    setAttachmentMarksShared: vi.fn(),
+    documentMarks: [] as { id: string; attachmentId: string; status: string }[],
     addDocumentMark: vi.fn(),
     commentable: null as { content: string; onApplyContent?: (html: string) => void } | null,
 }));
 
 vi.mock('../../context/AppContext', () => ({
-    useAssessment: () => ({ addDocumentMark: mocks.addDocumentMark }),
-    useRoster: () => ({ updateAttachmentCorrection: mocks.updateAttachmentCorrection }),
+    useAssessment: () => ({ addDocumentMark: mocks.addDocumentMark, documentMarks: mocks.documentMarks }),
+    useRoster: () => ({
+        updateAttachmentCorrection: mocks.updateAttachmentCorrection,
+        setAttachmentMarksShared: mocks.setAttachmentMarksShared,
+    }),
 }));
 
 vi.mock('react-i18next', () => ({
@@ -53,6 +58,7 @@ describe('AttachmentViewer corrected copy', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mocks.commentable = null;
+        mocks.documentMarks = [];
     });
 
     it('renders the corrected copy and hands the writer to the document view', () => {
@@ -115,5 +121,47 @@ describe('AttachmentViewer corrected copy', () => {
         await waitFor(() => expect(mocks.commentable).not.toBeNull());
         expect(mocks.commentable?.content).toContain('Word document');
         expect(mocks.commentable?.onApplyContent).toBeUndefined();
+    });
+});
+
+describe('AttachmentViewer marks release', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mocks.documentMarks = [];
+    });
+
+    it('offers nothing to release while the document has no marks', () => {
+        render(<AttachmentViewer attachment={attachment()} commentable />);
+        expect(screen.queryByTestId('marks-share-bar')).not.toBeInTheDocument();
+    });
+
+    it('keeps marks private until the teacher shares them, then lets them stop', () => {
+        mocks.documentMarks = [{ id: 'm1', attachmentId: 'a1', status: 'noted' }];
+        const { rerender } = render(<AttachmentViewer attachment={attachment()} commentable />);
+        expect(screen.getByText('attachments.marks_private_hint')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('attachments.marks_share'));
+        expect(mocks.setAttachmentMarksShared).toHaveBeenCalledWith('a1', true);
+
+        rerender(
+            <AttachmentViewer attachment={attachment({ marksSharedAt: '2026-12-01T00:00:00.000Z' })} commentable />
+        );
+        expect(screen.getByText('attachments.marks_shared_badge')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('attachments.marks_unshare'));
+        expect(mocks.setAttachmentMarksShared).toHaveBeenLastCalledWith('a1', false);
+    });
+
+    it('ignores withdrawn marks and other documents', () => {
+        mocks.documentMarks = [
+            { id: 'm1', attachmentId: 'a1', status: 'rejected' },
+            { id: 'm2', attachmentId: 'other', status: 'noted' },
+        ];
+        render(<AttachmentViewer attachment={attachment()} commentable />);
+        expect(screen.queryByTestId('marks-share-bar')).not.toBeInTheDocument();
+    });
+
+    it('never offers release outside the grading view', () => {
+        mocks.documentMarks = [{ id: 'm1', attachmentId: 'a1', status: 'noted' }];
+        render(<AttachmentViewer attachment={attachment()} />);
+        expect(screen.queryByTestId('marks-share-bar')).not.toBeInTheDocument();
     });
 });

@@ -19,8 +19,8 @@ const noop = () => {};
 
 export default function AttachmentViewer({ attachment, commentable = false }: Props) {
     const { t } = useTranslation();
-    const { addDocumentMark } = useAssessment();
-    const { updateAttachmentCorrection } = useRoster();
+    const { addDocumentMark, documentMarks } = useAssessment();
+    const { updateAttachmentCorrection, setAttachmentMarksShared } = useRoster();
     const docxRef = useRef<HTMLDivElement>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -66,6 +66,12 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
     // Only a student's HTML essay has a teacher-owned copy to correct; rubric materials, DOCX and
     // non-commentable viewers keep accepting hidden rather than writing into something surprising.
     const canCorrect = commentable && isHtml && !!attachment.studentId;
+    // Releasing marks is the teacher's call, per document; with nothing to show there is nothing to release.
+    const markCount = useMemo(
+        () => documentMarks.filter((m) => m.attachmentId === attachment.id && m.status !== 'rejected').length,
+        [documentMarks, attachment.id]
+    );
+    const canShareMarks = canCorrect && (markCount > 0 || !!attachment.marksSharedAt);
 
     // Mammoth's semantic HTML conversion feeds the shared read-only page view (default).
     useEffect(() => {
@@ -336,6 +342,36 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                                     {t('attachments.corrected_revert')}
                                 </button>
                             )}
+                        </div>
+                    )}
+                    {canShareMarks && (
+                        <div
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                flexWrap: 'wrap',
+                                gap: 8,
+                                padding: '6px 8px',
+                                borderBottom: '1px solid var(--border)',
+                                background: 'var(--bg-elevated)',
+                                fontSize: '0.8rem',
+                            }}
+                            data-testid="marks-share-bar"
+                        >
+                            {attachment.marksSharedAt ? (
+                                <span className="badge">{t('attachments.marks_shared_badge')}</span>
+                            ) : (
+                                <span className="text-muted">{t('attachments.marks_private_hint')}</span>
+                            )}
+                            <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                onClick={() => setAttachmentMarksShared(attachment.id, !attachment.marksSharedAt)}
+                            >
+                                {attachment.marksSharedAt
+                                    ? t('attachments.marks_unshare')
+                                    : t('attachments.marks_share')}
+                            </button>
                         </div>
                     )}
                     {commentable ? (
