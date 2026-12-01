@@ -112,4 +112,43 @@ describe('useBuilderHistory', () => {
     it('defaults to a 50-step history', () => {
         expect(BUILDER_HISTORY_LIMIT).toBe(50);
     });
+
+    it('makes a forced break its own step, even for edits that keep the signature', () => {
+        const { result } = renderHook(() => useHarness({ text: '', shape: 'q1' }));
+
+        act(() => result.current.edit({ text: 'typed' }));
+        act(() => result.current.breakStep());
+        act(() => result.current.edit({ text: 'bulk one' }));
+        act(() => result.current.breakStep());
+        act(() => result.current.edit({ text: 'bulk two' }));
+
+        act(() => result.current.undo());
+        expect(result.current.form.text).toBe('bulk one');
+        act(() => result.current.undo());
+        expect(result.current.form.text).toBe('typed');
+        act(() => result.current.undo());
+        expect(result.current.form.text).toBe('');
+    });
+
+    it('keeps typing after a forced break out of the bulk step', () => {
+        const { result } = renderHook(() => useHarness({ text: '', shape: 'q1' }));
+
+        act(() => result.current.breakStep());
+        act(() => result.current.edit({ text: 'bulk' }));
+        act(() => result.current.edit({ text: 'bulk then typed' }));
+        act(() => result.current.edit({ text: 'bulk then typed more' }));
+
+        act(() => result.current.undo());
+        expect(result.current.form.text).toBe('bulk');
+        act(() => result.current.undo());
+        expect(result.current.form.text).toBe('');
+    });
+
+    it('does not carry a break over a restore or into an unchanged form', () => {
+        const { result } = renderHook(() => useHarness({ text: '', shape: 'q1' }));
+
+        act(() => result.current.breakStep());
+        act(() => result.current.edit({ text: '' }));
+        expect(result.current.canUndo).toBe(false);
+    });
 });

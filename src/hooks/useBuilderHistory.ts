@@ -17,6 +17,12 @@ interface HistoryControls {
     canRedo: boolean;
     undo: () => void;
     redo: () => void;
+    /**
+     * Makes the next change its own undo step, and the one after it too. Edits that keep the form's
+     * signature otherwise merge into one step, which is right for typing but wrong for a bulk action
+     * that must undo by itself even when it follows, or repeats, another edit of the same kind.
+     */
+    breakStep: () => void;
 }
 
 /**
@@ -40,6 +46,7 @@ export function useBuilderHistory<T>({
     const lastSignatureRef = useRef<string | null>(null);
     /** A change that altered the signature (add, delete, reorder, retype) is one step on its own. */
     const structuralChangeRef = useRef(false);
+    const forcedBreakRef = useRef(false);
     const onRestoreRef = useRef(onRestore);
     const limitRef = useRef(limit);
     /** Mirrors the stacks' depth for rendering; the stacks themselves stay in refs. */
@@ -63,7 +70,9 @@ export function useBuilderHistory<T>({
         }
         if (key === liveKeyRef.current) return;
         const structural = lastSignatureRef.current !== null && lastSignatureRef.current !== signature;
-        const sameStep = lastSignatureRef.current === signature && !structuralChangeRef.current;
+        const forced = forcedBreakRef.current;
+        forcedBreakRef.current = false;
+        const sameStep = lastSignatureRef.current === signature && !structuralChangeRef.current && !forced;
         if (!sameStep) {
             pastRef.current = [...pastRef.current, liveRef.current].slice(-limitRef.current);
         }
@@ -72,7 +81,7 @@ export function useBuilderHistory<T>({
         liveRef.current = snapshot;
         liveKeyRef.current = key;
         lastSignatureRef.current = signature;
-        structuralChangeRef.current = structural;
+        structuralChangeRef.current = structural || forced;
         if (!sameStep || hadFuture) syncDepth();
     }, [snapshot, signature, syncDepth]);
 
@@ -104,10 +113,15 @@ export function useBuilderHistory<T>({
         syncDepth();
     }, [restore, syncDepth]);
 
+    const breakStep = useCallback(() => {
+        forcedBreakRef.current = true;
+    }, []);
+
     return {
         canUndo: depth.past > 0,
         canRedo: depth.future > 0,
         undo,
         redo,
+        breakStep,
     };
 }

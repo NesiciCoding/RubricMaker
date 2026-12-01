@@ -1,6 +1,15 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, ChevronDown, ChevronRight, Maximize2, Minimize2, Plus, Settings } from 'lucide-react';
+import {
+    AlertCircle,
+    CheckSquare,
+    ChevronDown,
+    ChevronRight,
+    Maximize2,
+    Minimize2,
+    Plus,
+    Settings,
+} from 'lucide-react';
 import { plainQuestionPromptText } from '../../utils/clozeParse';
 import { htmlToPlainText } from '../../utils/essayUtils';
 import { questionTypeLabelKey } from '../../utils/questionTypeKey';
@@ -22,6 +31,14 @@ interface Props {
     /** Section whose workspace is open in the focus pane. */
     activeSectionId?: string | null;
     onSelect: (questionId: string) => void;
+    /** Questions picked for a bulk action; absent for a rail that cannot act on several at once. */
+    pickedIds?: ReadonlySet<string>;
+    /** Ctrl/Cmd-click toggles a row, Shift-click picks the range from the last pick. */
+    onPick?: (questionId: string, mode: 'toggle' | 'range') => void;
+    /** Picks every question of a section (or the uncategorised group) shown in the rail. */
+    onPickGroup?: (questionIds: string[]) => void;
+    /** The sticky bulk-action bar; receives the ids the current filter leaves visible. */
+    bulkBar?: (visibleIds: ReadonlySet<string>) => ReactNode;
     /** Actions offered for a question row by right-click (and the ⋯ button on touch); omit for a read-only rail. */
     questionMenu?: (question: TestQuestion) => ContextMenuItem[];
     /** Opens a section's workspace; the uncategorised group has none to open. */
@@ -49,6 +66,10 @@ export default function TestOutlineRail({
     activeId,
     activeSectionId,
     onSelect,
+    pickedIds,
+    onPick,
+    onPickGroup,
+    bulkBar,
     questionMenu,
     onSelectSection,
     onAdd,
@@ -151,7 +172,24 @@ export default function TestOutlineRail({
         }
         if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
-            row.click();
+            // A bare row.click() drops the held modifier, which is what turns a click into a pick.
+            row.dispatchEvent(
+                new MouseEvent('click', {
+                    bubbles: true,
+                    cancelable: true,
+                    ctrlKey: event.ctrlKey,
+                    metaKey: event.metaKey,
+                    shiftKey: event.shiftKey,
+                })
+            );
+            return;
+        }
+        // The standard select-all: every question of the focused row's section (or the uncategorised group).
+        if ((event.key === 'a' || event.key === 'A') && (event.ctrlKey || event.metaKey) && onPickGroup) {
+            event.preventDefault();
+            const groupId = row.dataset.sectionId;
+            const group = groups.find((g) => g.id === groupId);
+            if (group && group.questions.length > 0) onPickGroup(group.questions.map((q) => q.id));
             return;
         }
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -267,6 +305,8 @@ export default function TestOutlineRail({
                 </p>
             )}
 
+            {pickedIds && pickedIds.size > 0 && bulkBar?.(new Set(groups.flatMap((g) => g.questions.map((q) => q.id))))}
+
             {(() => {
                 const collapsibleGroupIds = groups
                     .filter((group) => !!onSelectSection && group.id !== '__none__')
@@ -284,7 +324,13 @@ export default function TestOutlineRail({
                     (visibleQuestionIds[0] ? `q:${visibleQuestionIds[0]}` : undefined) ??
                     (collapsibleGroupIds[0] ? `s:${collapsibleGroupIds[0]}` : undefined);
                 return (
-                    <div role="tree" aria-labelledby="test-outline-heading" ref={treeRef} onKeyDown={handleTreeKeyDown}>
+                    <div
+                        role="tree"
+                        aria-labelledby="test-outline-heading"
+                        aria-multiselectable={onPick ? true : undefined}
+                        ref={treeRef}
+                        onKeyDown={handleTreeKeyDown}
+                    >
                         {groups.map((group) => {
                             const sectionActive = group.id === activeSectionId;
                             const collapsible = !!onSelectSection && group.id !== '__none__';
@@ -316,7 +362,16 @@ export default function TestOutlineRail({
                                                 data-tree-row="true"
                                                 data-row-kind="section"
                                                 data-section-id={group.id}
-                                                onClick={() => onSelectSection?.(group.id)}
+                                                onClick={(event) => {
+                                                    if (
+                                                        onPickGroup &&
+                                                        (event.ctrlKey || event.metaKey || event.shiftKey)
+                                                    ) {
+                                                        onPickGroup(group.questions.map((q) => q.id));
+                                                    } else {
+                                                        onSelectSection?.(group.id);
+                                                    }
+                                                }}
                                                 title={group.title}
                                                 data-testid={`outline-section-${group.id}`}
                                                 style={{
@@ -340,6 +395,20 @@ export default function TestOutlineRail({
                                             >
                                                 {sectionLabel}
                                             </button>
+                                            {onPickGroup && group.questions.length > 0 && (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-ghost btn-icon btn-sm"
+                                                    tabIndex={-1}
+                                                    aria-label={t('tests.bulk_select_group', { name: group.title })}
+                                                    title={t('tests.bulk_select_group', { name: group.title })}
+                                                    data-testid={`outline-pick-group-${group.id}`}
+                                                    onClick={() => onPickGroup(group.questions.map((q) => q.id))}
+                                                    style={{ padding: 2, minHeight: 20, minWidth: 20 }}
+                                                >
+                                                    <CheckSquare size={12} aria-hidden="true" />
+                                                </button>
+                                            )}
                                             <button
                                                 type="button"
                                                 className="btn btn-ghost btn-icon btn-sm"
@@ -368,25 +437,44 @@ export default function TestOutlineRail({
                                             </button>
                                         </div>
                                     ) : (
-                                        <p
-                                            className="text-xs"
-                                            style={{
-                                                margin: '0 0 4px 6px',
-                                                fontWeight: 600,
-                                                color: 'var(--text-muted)',
-                                                overflow: 'hidden',
-                                                textOverflow: 'ellipsis',
-                                                whiteSpace: 'nowrap',
-                                            }}
-                                            title={group.title}
-                                        >
-                                            {group.title}
-                                        </p>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                                            <p
+                                                className="text-xs"
+                                                style={{
+                                                    margin: '0 0 4px 6px',
+                                                    flex: 1,
+                                                    minWidth: 0,
+                                                    fontWeight: 600,
+                                                    color: 'var(--text-muted)',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
+                                                    whiteSpace: 'nowrap',
+                                                }}
+                                                title={group.title}
+                                            >
+                                                {group.title}
+                                            </p>
+                                            {onPickGroup && group.questions.length > 0 && (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-ghost btn-icon btn-sm"
+                                                    tabIndex={-1}
+                                                    aria-label={t('tests.bulk_select_group', { name: group.title })}
+                                                    title={t('tests.bulk_select_group', { name: group.title })}
+                                                    data-testid={`outline-pick-group-${group.id}`}
+                                                    onClick={() => onPickGroup(group.questions.map((q) => q.id))}
+                                                    style={{ padding: 2, minHeight: 20, minWidth: 20 }}
+                                                >
+                                                    <CheckSquare size={12} aria-hidden="true" />
+                                                </button>
+                                            )}
+                                        </div>
                                     )}
                                     {!collapsed && (
                                         <div role="group">
                                             {group.questions.map((question) => {
                                                 const active = question.id === activeId;
+                                                const picked = pickedIds?.has(question.id) ?? false;
                                                 const issues = issuesByQuestion.get(question.id) ?? [];
                                                 const insight = insights?.byQuestion.get(question.id);
                                                 const openMenu = (event: React.MouseEvent) =>
@@ -405,13 +493,24 @@ export default function TestOutlineRail({
                                                         <button
                                                             type="button"
                                                             role="treeitem"
-                                                            aria-selected={active}
+                                                            aria-selected={onPick ? picked : active}
                                                             aria-current={active ? 'true' : undefined}
+                                                            data-picked={picked ? 'true' : undefined}
                                                             tabIndex={treeTabStop === `q:${question.id}` ? 0 : -1}
                                                             data-tree-row="true"
                                                             data-row-kind="question"
                                                             data-section-id={group.id}
-                                                            onClick={() => onSelect(question.id)}
+                                                            onClick={(event) => {
+                                                                // A keyboard click carries the held modifier too, so Shift+Space
+                                                                // and Ctrl+Space reach the same two paths without a handler of their own.
+                                                                if (onPick && (event.ctrlKey || event.metaKey)) {
+                                                                    onPick(question.id, 'toggle');
+                                                                } else if (onPick && event.shiftKey) {
+                                                                    onPick(question.id, 'range');
+                                                                } else {
+                                                                    onSelect(question.id);
+                                                                }
+                                                            }}
                                                             title={labelFor(question)}
                                                             data-testid={`outline-question-${question.id}`}
                                                             style={{
@@ -426,7 +525,12 @@ export default function TestOutlineRail({
                                                                 borderRadius: 6,
                                                                 background: active
                                                                     ? 'color-mix(in srgb, var(--accent) 14%, transparent)'
-                                                                    : 'none',
+                                                                    : picked
+                                                                      ? 'color-mix(in srgb, var(--accent) 24%, transparent)'
+                                                                      : 'none',
+                                                                boxShadow: picked
+                                                                    ? 'inset 3px 0 0 var(--accent)'
+                                                                    : undefined,
                                                                 color: 'var(--text)',
                                                                 font: 'inherit',
                                                                 fontSize: '0.8rem',

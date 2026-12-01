@@ -38,6 +38,19 @@ import TestSectionWorkspace from '../components/Tests/TestSectionWorkspace';
 import QuestionBankModal from '../components/Tests/QuestionBankModal';
 import TagFilterChips from '../components/Tests/TagFilterChips';
 import { cloneBankItemIntoTest, duplicateQuestion, newQuestion } from '../utils/testQuestionClone';
+import {
+    bulkCopyMeta,
+    bulkDuplicate,
+    bulkMoveToSection,
+    bulkRemove,
+    bulkSetLanguage,
+    bulkSetPoints,
+    describeSelection,
+    pruneSelection,
+    rangeBetween,
+    type BulkMetaField,
+} from '../utils/testBulkOps';
+import TestBulkBar from '../components/Tests/TestBulkBar';
 import { buildEasierClozeVariant, type ClozeVariantKind } from '../utils/clozeVariant';
 import { testAssignBlockers, type TestQuestionIssue } from '../utils/testQuestionIssues';
 import type {
@@ -543,7 +556,7 @@ function TestBuilderEditor({
         [setChecksOpen]
     );
 
-    const { canUndo, canRedo, undo, redo } = useBuilderHistory({
+    const { canUndo, canRedo, undo, redo, breakStep } = useBuilderHistory({
         snapshot: form,
         signature: builderFormSignature(form),
         onRestore: applyForm,
@@ -722,6 +735,15 @@ function TestBuilderEditor({
         // v8 ignore next 1 -- sectionGroups has an entry for every section
         return [...uncategorised, ...sections.flatMap((s) => sectionGroups[s.id] ?? [])];
     }
+
+    useEffect(() => {
+        setPickedIds(new Set());
+        setPickAnchor(null);
+    }, [id]);
+
+    useEffect(() => {
+        setPickedIds((prev) => pruneSelection(prev, questions));
+    }, [questions]);
 
     const displayOrderedQuestions = flattenGroups(
         questionsFor(null),
@@ -921,6 +943,80 @@ function TestBuilderEditor({
         const card = document.getElementById(`question-card-${qid}`);
         (card ?? heading)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
         heading?.focus({ preventScroll: true });
+    }
+
+    // ── Bulk selection (outline rail) ───────────────────────────────────────────
+    // Lives here, not in the rail, so the sticky bar and the focus pane act on the same set. It is
+    // deliberately not persisted: a reload, another test or a plain click starts from nothing.
+    const [pickedIds, setPickedIds] = useState<ReadonlySet<string>>(new Set());
+    const [pickAnchor, setPickAnchor] = useState<string | null>(null);
+    const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+
+    function clearPicks() {
+        setPickedIds(new Set());
+        setPickAnchor(null);
+    }
+
+    function pickQuestion(qid: string, mode: 'toggle' | 'range') {
+        setPickedIds((prev) => {
+            const next = new Set(prev);
+            if (mode === 'range') {
+                for (const rangeId of rangeBetween(
+                    displayOrderedQuestions.map((q) => q.id),
+                    pickAnchor ?? selectedQuestionId,
+                    qid
+                )) {
+                    next.add(rangeId);
+                }
+            } else if (next.has(qid)) {
+                next.delete(qid);
+            } else {
+                next.add(qid);
+            }
+            return next;
+        });
+        if (mode === 'toggle') setPickAnchor(qid);
+    }
+
+    function pickGroup(ids: string[]) {
+        setPickedIds((prev) => new Set([...prev, ...ids]));
+        setPickAnchor(ids[ids.length - 1] ?? null);
+    }
+
+    /** One state change, one autosave; the toast's undo only applies while nothing else has edited since. */
+    function applyBulk(next: TestQuestion[], messageKey: string, count: number, extra = '') {
+        const before = questions;
+        if (next !== before) breakStep();
+        setQuestions(next);
+        showToast(`${t(messageKey, { count })}${extra}`, 'success', {
+            action: {
+                label: t('common.undo'),
+                onClick: () => setQuestions((current) => (current === next ? before : current)),
+            },
+        });
+    }
+
+    function bulkIssueNote() {
+        const { withIssues } = describeSelection(pickedIds, new Set(), issuesByQuestion);
+        return withIssues > 0 ? ` ${t('tests.bulk_issues', { count: withIssues })}` : '';
+    }
+
+    function bulkDuplicateSelected() {
+        const { questions: next, copyIds } = bulkDuplicate(questions, pickedIds);
+        applyBulk(next, 'tests.bulk_done_duplicate', copyIds.length);
+        setPickedIds(new Set(copyIds));
+        setPickAnchor(copyIds[copyIds.length - 1] ?? null);
+    }
+
+    function bulkRemoveSelected() {
+        const count = pickedIds.size;
+        const next = bulkRemove(questions, pickedIds);
+        if (selectedQuestionId && pickedIds.has(selectedQuestionId)) {
+            setSelectedQuestionId(next[0]?.id ?? null);
+        }
+        applyBulk(next, 'tests.bulk_done_delete', count);
+        clearPicks();
+        setBulkDeleteOpen(false);
     }
 
     function copyQuestion(qid: string) {
@@ -1666,7 +1762,75 @@ function TestBuilderEditor({
                         insights={itemInsights}
                         activeId={selectedQuestionId}
                         activeSectionId={selectedSectionId}
-                        onSelect={jumpToQuestion}
+                        onSelect={(qid) => {
+                            clearPicks();
+                            jumpToQuestion(qid);
+                        }}
+                        pickedIds={readOnly ? undefined : pickedIds}
+                        onPick={readOnly ? undefined : pickQuestion}
+                        onPickGroup={readOnly ? undefined : pickGroup}
+                        bulkBar={
+                            readOnly
+                                ? undefined
+                                : (visibleIds) => {
+                                      const summary = describeSelection(pickedIds, visibleIds, issuesByQuestion);
+                                      const source = questions.find((q) => q.id === selectedQuestionId);
+                                      // The open question is the source, never a target: copying onto itself
+                                      // changes nothing and must not be counted or offered.
+                                      const copyTargets = new Set([...pickedIds].filter((qid) => qid !== source?.id));
+                                      return (
+                                          <TestBulkBar
+                                              count={summary.total}
+                                              hidden={summary.hidden}
+                                              withIssues={summary.withIssues}
+                                              sections={sections}
+                                              sourceLabel={
+                                                  source && copyTargets.size > 0
+                                                      ? t('tests.bulk_source_label', {
+                                                            number: displayOrderedQuestions.indexOf(source) + 1,
+                                                        })
+                                                      : null
+                                              }
+                                              onDuplicate={bulkDuplicateSelected}
+                                              onMoveTo={(sectionId) =>
+                                                  applyBulk(
+                                                      bulkMoveToSection(questions, pickedIds, sectionId),
+                                                      'tests.bulk_done_move',
+                                                      pickedIds.size,
+                                                      bulkIssueNote()
+                                                  )
+                                              }
+                                              onRemove={() => setBulkDeleteOpen(true)}
+                                              onSetPoints={(points) =>
+                                                  applyBulk(
+                                                      bulkSetPoints(questions, pickedIds, points),
+                                                      'tests.bulk_done_points',
+                                                      pickedIds.size,
+                                                      bulkIssueNote()
+                                                  )
+                                              }
+                                              onSetLanguage={(language) =>
+                                                  applyBulk(
+                                                      bulkSetLanguage(questions, pickedIds, language),
+                                                      'tests.bulk_done_language',
+                                                      pickedIds.size,
+                                                      bulkIssueNote()
+                                                  )
+                                              }
+                                              onCopyFromOpen={(fields: BulkMetaField[]) =>
+                                                  source &&
+                                                  applyBulk(
+                                                      bulkCopyMeta(questions, pickedIds, source, fields),
+                                                      'tests.bulk_done_copy',
+                                                      copyTargets.size,
+                                                      bulkIssueNote()
+                                                  )
+                                              }
+                                              onClear={clearPicks}
+                                          />
+                                      );
+                                  }
+                        }
                         questionMenu={
                             readOnly
                                 ? undefined
@@ -2758,6 +2922,14 @@ function TestBuilderEditor({
                     onClose={() => setChangeTypeFor(null)}
                 />
             )}
+            <ConfirmDialog
+                open={bulkDeleteOpen}
+                title={t('tests.bulk_delete_confirm_title', { count: pickedIds.size })}
+                message={t('tests.bulk_delete_confirm_body')}
+                confirmLabel={t('tests.bulk_delete')}
+                onConfirm={bulkRemoveSelected}
+                onCancel={() => setBulkDeleteOpen(false)}
+            />
             <ConfirmDialog
                 open={pendingTypeChange !== null}
                 danger={false}
