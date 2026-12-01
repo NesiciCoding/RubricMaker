@@ -87,6 +87,8 @@ interface EssayEditorProps {
     allowPageMode?: boolean;
     /** id of an external <label> describing this editor, forwarded to the content-editable region for screen readers. */
     ariaLabelledBy?: string;
+    /** Names the textbox when no visible heading can be pointed at with `ariaLabelledBy`. */
+    ariaLabel?: string;
     /** Language of the text written in the editor, for spellcheck and screen readers; defaults to the page language. */
     lang?: string;
     /** Additional TipTap extensions appended to the shared set (e.g. comment decorations). */
@@ -164,6 +166,7 @@ export default function EssayEditor({
     minHeight = 420,
     allowPageMode = true,
     ariaLabelledBy,
+    ariaLabel,
     lang,
     extraExtensions,
     onPageModeChange,
@@ -210,6 +213,7 @@ export default function EssayEditor({
             attributes: {
                 class: 'essay-editor-content',
                 ...(ariaLabelledBy ? { 'aria-labelledby': ariaLabelledBy } : {}),
+                ...(!ariaLabelledBy && ariaLabel ? { 'aria-label': ariaLabel } : {}),
                 ...(lang ? { lang } : {}),
             },
         },
@@ -671,6 +675,7 @@ export default function EssayEditor({
                         >
                             <div
                                 data-testid="essay-page"
+                                data-essay-page=""
                                 style={{
                                     width: '100%',
                                     maxWidth: 794,

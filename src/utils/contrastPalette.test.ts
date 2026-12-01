@@ -349,3 +349,50 @@ describe('page-mode ink is fixed and clear of the AAA floor on the white sheet',
         expect(source).toContain(`const PAGE_INK = '${page['page-ink']}';`);
     });
 });
+
+describe('proofreading-mark ink on the highlight tints it is drawn over (PM-15)', () => {
+    const contentStyles = readFileSync(join(srcDir, 'components/Editor/tiptapContentStyles.ts'), 'utf8');
+    const ink = tokens(cssBlocks(css).find((block) => tokens(block.body)['page-ink'] !== undefined)?.body ?? '')[
+        'page-mark-ink'
+    ];
+
+    /** The page is white, so a translucent tint blends onto #ffffff. */
+    function overWhite(rgba: string): string {
+        const m = rgba.match(/rgba\(\s*(\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\s*\)/);
+        if (!m) throw new Error(`not an rgba colour: ${rgba}`);
+        const alpha = Number(m[4]);
+        const channel = (v: string) =>
+            Math.round(Number(v) * alpha + 255 * (1 - alpha))
+                .toString(16)
+                .padStart(2, '0');
+        return `#${channel(m[1])}${channel(m[2])}${channel(m[3])}`;
+    }
+
+    it('reads the active-cue tint and the rejected-cue ink from the real stylesheet', () => {
+        expect(contentStyles).toMatch(/\.proof-cue-active \{ background: rgba\(/);
+        expect(contentStyles).toMatch(/\.proof-cue-rejected \{ text-decoration-color: #[0-9a-f]{6}/i);
+    });
+
+    it('the mark ink clears AAA as text on the open-row and chip tints', () => {
+        for (const tint of ['#fde8e8', '#fef2f2']) {
+            expect(contrastRatio(ink, tint), `${ink} on ${tint}`).toBeGreaterThanOrEqual(AAA_NORMAL);
+        }
+    });
+
+    it('the mark ink, which only draws the cue line on the active tint, keeps 3:1 there', () => {
+        // 6.7:1 — below the 7:1 text floor, which does not apply: no text is set in the ink on this tint,
+        // the words keep the page ink (asserted next). Non-text contrast (1.4.11) needs 3:1.
+        const activeTint = overWhite(contentStyles.match(/\.proof-cue-active \{ background: (rgba\([^)]*\))/)![1]);
+        expect(contrastRatio(ink, activeTint)).toBeGreaterThanOrEqual(3);
+    });
+
+    it('the page text itself stays AAA on the active-cue tint', () => {
+        const activeTint = overWhite(contentStyles.match(/\.proof-cue-active \{ background: (rgba\([^)]*\))/)![1]);
+        expect(contrastRatio('#0f172a', activeTint)).toBeGreaterThanOrEqual(AAA_NORMAL);
+    });
+
+    it('the rejected-cue underline keeps a 3:1 non-text contrast on white', () => {
+        const rejected = contentStyles.match(/\.proof-cue-rejected \{ text-decoration-color: (#[0-9a-f]{6})/i)![1];
+        expect(contrastRatio(rejected, '#ffffff')).toBeGreaterThanOrEqual(3);
+    });
+});

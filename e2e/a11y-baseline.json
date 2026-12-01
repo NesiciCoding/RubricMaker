@@ -183,12 +183,32 @@
       "violations": []
     },
     {
+      "route": "/join/RM-ABC123",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/join/RM-ABC123",
+      "theme": "light",
+      "violations": []
+    },
+    {
       "route": "/live",
       "theme": "dark",
       "violations": []
     },
     {
       "route": "/live",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/live/live-session-a11y-1",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/live/live-session-a11y-1",
       "theme": "light",
       "violations": []
     },
@@ -289,6 +309,16 @@
     },
     {
       "route": "/portal/student-a11y-1/flashcards/deck-a11y-1",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/portal/student-a11y-1/marks",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/portal/student-a11y-1/marks",
       "theme": "light",
       "violations": []
     },
@@ -549,26 +579,6 @@
     },
     {
       "route": "/vocabulary",
-      "theme": "light",
-      "violations": []
-    },
-    {
-      "route": "/join/RM-ABC123",
-      "theme": "dark",
-      "violations": []
-    },
-    {
-      "route": "/join/RM-ABC123",
-      "theme": "light",
-      "violations": []
-    },
-    {
-      "route": "/live/live-session-a11y-1",
-      "theme": "dark",
-      "violations": []
-    },
-    {
-      "route": "/live/live-session-a11y-1",
       "theme": "light",
       "violations": []
     }

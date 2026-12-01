@@ -218,6 +218,21 @@ describe('useProofRail', () => {
         editor.destroy();
     });
 
+    it('counts the sheet, not the grey mat around it, when the editor marks its page', () => {
+        // The shell (pageElement) is a sheet plus the mat around it, so it is taller than one sheet.
+        const editor = makeEditor(A4_PAGE_HEIGHT);
+        const shell = makePage(A4_PAGE_HEIGHT + 64);
+        const sheet = document.createElement('div');
+        sheet.setAttribute('data-essay-page', '');
+        vi.spyOn(sheet, 'getBoundingClientRect').mockReturnValue(domRect({ top: 32, height: A4_PAGE_HEIGHT }));
+        shell.appendChild(sheet);
+        sheet.appendChild(editor.view.dom);
+        const { result } = renderHook(() => useProofRail({ editor, pageElement: shell, marks: ONE_MARK }));
+
+        expect(result.current.sheetCount).toBe(1);
+        editor.destroy();
+    });
+
     it('counts a single sheet when the surface is not paged', () => {
         const editor = makeEditor();
         const page = makePage(A4_PAGE_HEIGHT * 3);

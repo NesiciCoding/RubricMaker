@@ -239,6 +239,7 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                                     <CommentableDocumentView
                                         content={docxHtml}
                                         attachmentId={attachment.id}
+                                        label={attachment.name}
                                         onCreateMark={addDocumentMark}
                                     />
                                 ) : (
@@ -343,6 +344,7 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                             key={showOriginalHtml ? 'original' : 'corrected'}
                             content={essayHtml}
                             attachmentId={attachment.id}
+                            label={attachment.name}
                             onCreateMark={addDocumentMark}
                             onApplyContent={
                                 canCorrect ? (html) => updateAttachmentCorrection(attachment.id, html) : undefined
