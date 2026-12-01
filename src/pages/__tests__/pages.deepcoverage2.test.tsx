@@ -98,6 +98,7 @@ const mockUseApp = {
     speakingSessions: [],
     analysisResults: [],
     essayAssignments: [],
+    documentMarks: [],
     essaySubmissions: [],
     tests: [],
     studentTests: [],

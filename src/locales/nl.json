@@ -3385,6 +3385,27 @@
         "voice_feedback_dropped": "De cijfers zijn opgeslagen, maar {{count}} spraakopname(n) pasten niet in de opslag van dit apparaat en gaan verloren bij herladen. Maak verbinding met de cloud of verwijder oude opnames om ze te bewaren.",
         "sync_not_allowed": "De server heeft die wijziging geweigerd: je kunt alleen je eigen klassen aanpassen. Er is niets verloren gegaan."
     },
+    "markSummary": {
+        "studentTitle": "Terugkerende correcties",
+        "studentIntro": "Correctietekens in de nagekeken essays van deze leerling, meest voorkomend eerst.",
+        "classTitle": "Terugkerende correcties in deze klas",
+        "classIntro": "Welke correctietekens het vaakst voorkomen in de nagekeken essays van de klas.",
+        "totals": "{{total}} tekens, {{accepted}} geaccepteerd"
+    },
+    "studentMarks": {
+        "link_one": "1 essay met correctietekens",
+        "link_other": "{{count}} essays met correctietekens",
+        "title": "Mijn nagekeken essays",
+        "intro": "Je docent heeft deze essays nagekeken. Elk symbool in de tekst heeft een betekenis; de legenda en de lijst hieronder leggen ze allemaal uit.",
+        "back": "Terug naar mijn portaal",
+        "legend_title": "Wat de symbolen betekenen",
+        "list_title_one": "1 teken in dit essay",
+        "list_title_other": "{{count}} tekens in dit essay",
+        "loading": "Je nagekeken essays worden geladen…",
+        "load_failed": "Je nagekeken essays konden niet worden geladen. Probeer het later opnieuw.",
+        "empty_title": "Nog geen nagekeken essays",
+        "empty_body": "Zodra je docent een essay nakijkt, verschijnt het hier."
+    },
     "proofMarks": {
         "apply": {
             "propose": "Voorstellen",
@@ -5578,6 +5599,8 @@
         "es_editor_item_emoji": "Typ :shortcode: (bijv. :smile:) of plak een emoji direct voor consistente emoji-weergave op elk platform.",
         "es_editor_item_invisibles": "De knop \"opmaaktekens tonen\" in de werkbalk toont spaties, tabs en alinea-einden voor het nalezen.",
         "es_marks_title": "Proefleesmarkeringen in opmerkingen",
+        "route_student_marks_label": "Nagekeken essays",
+        "route_student_marks_desc": "Alleen-lezen weergave van door de docent nagekeken essays, met een legenda van de symbolen",
         "es_marks_body": "Begin een opmerking met een proefleescodering — sp, del, ins, tr, lc, caps of ¶ — of kies er een uit de rij boven het opmerkingenveld. De code verschijnt als klein merkteken op de gemarkeerde woorden en de opmerking bevat de volledige instructie, zodat het merkteken en waar het naar verwijst voor jou bij elkaar blijven. Dit is een hulpmiddel voor de beoordelaar: leerlingen zien deze opmerkingen en merktekens nooit. Opmerkingen die niet met een bekende code beginnen, blijven ongewijzigd. Bij het beoordelen verschijnen de merktekens ook in de kantlijn naast de pagina; een tekst die langer is dan één A4'tje toont ze als lijst onder de tekst, wat op een lang stuk prettiger scannen is.",
         "es_editor_item_image": "Docenten kunnen een afbeelding direct in een toetstekst of vraagprompt slepen of plakken om deze inline in te sluiten (niet beschikbaar in de leerling-essay-editor).",
         "es_doc_analysis_title": "Documentanalyse",
@@ -5601,6 +5624,9 @@
         "es_export_item_combined": "Voeg optioneel het rubriekcijfer en de grammatica-/woordenschatanalyse van de leerling toe aan het essay (alleen DOCX of PDF)",
         "es_export_item_ics": "Exporteer de deadline van elke essayopdracht als een downloadbaar .ics-agendabestand",
         "es_export_item_styling": "Tekstkleur, markeringen, lettertypen, links, tabellen en checklists uit de editor blijven behouden in DOCX- en Markdown-exports (Markdown bewaart kleuren en markeringen als inline HTML), niet alleen in PDF. Alinea-uitlijning, regelafstand en tekstrichting van rechts naar links blijven behouden in DOCX en PDF; Markdown kan die niet opslaan.",
+        "es_export_item_marks": "Correctietekens gaan mee met het essay: DOCX en PDF tonen elk teken als doorhaling, onderstreping en klein symbool bij de gemarkeerde woorden, gevolgd door een lijst per alinea met wat elk teken vraagt. Markdown voegt alleen de lijst toe. Tekens die niet meer bij de tekst passen blijven weg.",
+        "es_marks_title": "Leerlingweergave en terugkerende correcties",
+        "es_marks_body": "Leerlingen openen Mijn nagekeken essays in hun portaal om een door de docent gecorrigeerd essay te lezen, met de tekens bij de woorden, een legenda van alle gebruikte symbolen en een lijst van wat elk teken vraagt. Notities van de docent worden nooit aan leerlingen getoond en leerlingen kunnen tekens niet accepteren of afwijzen. Alleen essays met een gecorrigeerde kopie worden gedeeld. Het leerlingprofiel en de klasstatistieken tellen tekens per symbool, zodat terugkerende correcties opvallen.",
         "an_portfolio_title": "Leerlingportfolioweergave",
         "an_portfolio_body_prefix": "Open een leerling vanaf de pagina",
         "an_portfolio_students_nav": "Leerlingen",

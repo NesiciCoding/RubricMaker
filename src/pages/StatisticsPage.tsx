@@ -52,6 +52,8 @@ import {
 import { getClassGoalScores } from '../utils/learningGoalsAggregator';
 import { getClassWeakWritingCriteria } from '../utils/writingTrendAggregator';
 import { ClassWritingTrendsCard } from '../components/Essay/WritingTrendsCard';
+import MarkSummaryCard from '../components/Essay/MarkSummaryCard';
+import { summarizeClass } from '../utils/markAggregation';
 import LearningGoalChart from '../components/Statistics/LearningGoalChart';
 import CriterionRadarChart, { type CriterionRadarDataPoint } from '../components/Statistics/CriterionRadarChart';
 import ScoreHistogram from '../components/Statistics/ScoreHistogram';
@@ -115,6 +117,8 @@ export default function StatisticsPage() {
         studentTests,
         standardMasteryTargets,
         essayAssignments,
+        attachments,
+        documentMarks,
         settings,
     } = useStoreSelector((s) => ({
         students: s.students,
@@ -126,6 +130,8 @@ export default function StatisticsPage() {
         studentTests: s.studentTests,
         standardMasteryTargets: s.standardMasteryTargets,
         essayAssignments: s.essayAssignments,
+        attachments: s.attachments,
+        documentMarks: s.documentMarks,
         settings: s.settings,
     }));
     // Statistics and rubric filters/pickers also cover colleague rubrics/tests used in a
@@ -1253,6 +1259,17 @@ export default function StatisticsPage() {
                             <ClassWritingTrendsCard
                                 rows={classWritingWeak}
                                 students={students.filter((s) => s.classId === selectedClassId)}
+                            />
+                        )}
+                        {show('writingTrends') && selectedClassId !== 'all' && (
+                            <MarkSummaryCard
+                                summary={summarizeClass(
+                                    documentMarks,
+                                    attachments,
+                                    students.filter((s) => s.classId === selectedClassId).map((s) => s.id)
+                                )}
+                                title={t('markSummary.classTitle')}
+                                intro={t('markSummary.classIntro')}
                             />
                         )}
 

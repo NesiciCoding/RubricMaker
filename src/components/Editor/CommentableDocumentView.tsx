@@ -32,6 +32,8 @@ const QUICK_CODES: readonly ProofCode[] = ['sp', 'del', 'ins', 'tr', 'lc', 'caps
 interface CommentableDocumentViewProps {
     content: string;
     attachmentId: string;
+    /** The document's name, which becomes the accessible name of its text. */
+    label?: string;
     /** Override for the marks to draw; stored marks for this attachment are used when omitted. */
     marks?: readonly DocumentMark[];
     /**
@@ -62,6 +64,7 @@ const NO_MARKS: DocumentMark[] = [];
 export default function CommentableDocumentView({
     content,
     attachmentId,
+    label,
     marks: propMarks,
     onCreateMark,
     onApplyContent,
@@ -370,6 +373,7 @@ export default function CommentableDocumentView({
                 content={content}
                 onChange={onApplyContent ? scheduleSave : noop}
                 editable={false}
+                ariaLabel={label}
                 // The rail lives in the page's 96 px right padding, so marked documents open on the
                 // A4 sheet. Comment-only documents keep the compact flow they have always had.
                 defaultPageMode={anchoredMarks.length > 0}

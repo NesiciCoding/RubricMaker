@@ -67,6 +67,7 @@ for (const theme of A11Y_THEMES) {
                 await seedApp(page, theme);
                 await page.goto(`/#${route.path}`);
                 await waitForRoute(page);
+                await route.prepare?.(page);
 
                 const results = await runAxe(page);
                 const scan = toScan(route, theme, page.url(), results);

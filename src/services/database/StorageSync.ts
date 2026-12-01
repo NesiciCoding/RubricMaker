@@ -620,6 +620,10 @@ class StorageSyncService {
         return this.adapter.fetchAllEssaySubmissions();
     }
 
+    async fetchMyMarkedDocuments() {
+        return this.adapter.fetchMyMarkedDocuments();
+    }
+
     async fetchMyEssayAssignments() {
         return this.adapter.fetchMyEssayAssignments();
     }

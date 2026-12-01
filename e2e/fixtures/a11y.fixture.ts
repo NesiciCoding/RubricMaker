@@ -18,6 +18,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { AxeResults, ImpactValue, Result } from 'axe-core';
 import type { Page } from '@playwright/test';
+import { PROOF_MARK_DEMO_ESSAY, buildProofMarkDemo } from '../../src/data/proofMarkDemo';
 
 const require = createRequire(path.resolve('package.json'));
 const AXE_SOURCE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
@@ -62,7 +63,12 @@ export type A11yTheme = (typeof A11Y_THEMES)[number];
  */
 export const A11Y_WIDE_VIEWPORT = { width: 1500, height: 1000 } as const;
 
-export type A11yRoute = { path: string; label: string };
+export type A11yRoute = {
+    path: string;
+    label: string;
+    /** Brings a hidden surface on screen (a menu-opened panel) before the page is scanned. */
+    prepare?: (page: Page) => Promise<void>;
+};
 
 const now = new Date('2026-10-18T09:00:00.000Z').toISOString();
 const uid = (prefix: string) => `${prefix}-a11y-1`;
@@ -73,6 +79,7 @@ const RUBRIC2_ID = uid('rubric2');
 const STUDENT_ID = uid('student');
 const TEST_ID = uid('test');
 const DECK_ID = uid('deck');
+const PROOF_ATTACHMENT_ID = uid('proof-attachment');
 const STUDENT_TEST_ID = uid('student-test');
 const ESSAY_KEY = uid('essay');
 const LIVE_SESSION_ID = uid('live-session');
@@ -262,6 +269,20 @@ export function buildA11ySeed(theme: A11yTheme) {
                 createdAt: now,
             },
         ],
+        // A marked essay on the student's grading page, so the gate sees the margin rail, its chips
+        // and the mark cues instead of an unmarked document.
+        rm_attachments: [
+            {
+                id: PROOF_ATTACHMENT_ID,
+                name: 'Marked essay.html',
+                mimeType: 'text/html',
+                dataUrl: `data:text/html;base64,${Buffer.from(PROOF_MARK_DEMO_ESSAY, 'utf8').toString('base64')}`,
+                studentId: STUDENT_ID,
+                size: PROOF_MARK_DEMO_ESSAY.length,
+                addedAt: now,
+            },
+        ],
+        rm_document_marks: buildProofMarkDemo(PROOF_ATTACHMENT_ID, 'a11y-teacher', now),
         rm_flashcard_decks: [
             {
                 id: DECK_ID,
@@ -332,7 +353,17 @@ export const A11Y_ROUTES: readonly A11yRoute[] = [
     { path: '/rubrics/new', label: 'Rubric builder (new)' },
     { path: `/rubrics/${RUBRIC_ID}`, label: 'Rubric builder (edit)' },
     { path: `/rubrics/${RUBRIC_ID}/grade`, label: 'Grading queue' },
-    { path: `/rubrics/${RUBRIC_ID}/grade/${STUDENT_ID}`, label: 'Grading' },
+    {
+        path: `/rubrics/${RUBRIC_ID}/grade/${STUDENT_ID}`,
+        label: 'Grading',
+        // The marked essay lives in the attachments panel, so open it: the gate then sees the margin
+        // rail, its chips and the mark cues instead of an unmarked page.
+        prepare: async (page) => {
+            await page.getByRole('button', { name: /more actions/i }).click();
+            await page.getByRole('menuitem', { name: /attachments/i }).click();
+            await page.getByTestId('proof-rail').waitFor({ state: 'visible', timeout: 15_000 });
+        },
+    },
     { path: `/rubrics/${RUBRIC_ID}/peer-review`, label: 'Peer review roster' },
     { path: `/rubrics/${RUBRIC_ID}/peer-review/${STUDENT_ID}`, label: 'Peer review' },
     { path: `/peer-analytics/${RUBRIC_ID}`, label: 'Peer analytics' },
@@ -368,6 +399,7 @@ export const A11Y_ROUTES: readonly A11yRoute[] = [
     { path: `/flashcards/${DECK_ID}`, label: 'Flashcard deck' },
     { path: '/news-flashes', label: 'News flashes' },
     { path: `/portal/${STUDENT_ID}`, label: 'Student portal' },
+    { path: `/portal/${STUDENT_ID}/marks`, label: 'Student marked essays' },
     { path: `/portal/${STUDENT_ID}/flashcards/${DECK_ID}`, label: 'Student flashcard study' },
     { path: '/attachments', label: 'Attachments' },
     { path: '/export', label: 'Export' },

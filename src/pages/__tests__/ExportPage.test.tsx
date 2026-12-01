@@ -184,6 +184,7 @@ vi.mock('../../utils/essayExport', () => ({
     exportEssaysBatch: (...args: unknown[]) => mockExportEssaysBatch(...args),
     exportEssayWithRubric: (...args: unknown[]) => mockExportEssayWithRubric(...args),
     exportEssaysWithRubricBatch: (...args: unknown[]) => mockExportEssaysWithRubricBatch(...args),
+    marksForSubmission: () => [],
 }));
 
 const mockBuildIcs = vi.fn((..._args: unknown[]) => 'BEGIN:VCALENDAR');

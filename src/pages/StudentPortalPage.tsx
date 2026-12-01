@@ -65,6 +65,7 @@ import { searchPortal } from '../utils/portalSearch';
 import { liveStudentRubrics } from '../utils/liveStudentRubrics';
 import PortalSearchBar from '../components/Students/PortalSearchBar';
 import NewsFlashTimeline from '../components/Students/NewsFlashTimeline';
+import MarkedEssaysLink from '../components/Students/MarkedEssaysLink';
 import { InlineSkeleton, ChartSkeleton } from '../components/ui/Skeleton';
 import StudentDecksSection from '../components/Students/StudentDecksSection';
 import { PortalCriterionFeedback } from '../components/Students/PortalCriterionFeedback';
@@ -1161,6 +1162,8 @@ export default function StudentPortalPage() {
                             <PortalLiveWritingJoin />
                         </Section>
                     )}
+
+                {isTab('assignments') && <MarkedEssaysLink studentId={student.id} />}
 
                 {(hasWork || workLoading) && isTab('assignments') && (
                     <Section id="portal-section-work" title={t('studentPortal.my_work')}>

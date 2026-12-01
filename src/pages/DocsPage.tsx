@@ -352,6 +352,13 @@ export function getRouteTree(t: TFunction): RouteNode[] {
             badge: 'public',
             children: [
                 {
+                    path: '/portal/:studentId/marks',
+                    label: t('docs.route_student_marks_label'),
+                    description: t('docs.route_student_marks_desc'),
+                    color: '#ef4444',
+                    badge: 'student',
+                },
+                {
                     path: '/portal/:studentId/flashcards/:deckId',
                     label: t('docs.route_flashcard_study_label'),
                     description: t('docs.route_flashcard_study_desc'),
@@ -2074,6 +2081,12 @@ function EssaysTab() {
                 </p>
             </FeatureSection>
 
+            <FeatureSection icon={FileText} title={t('docs.es_marks_title')} color="#ef4444">
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6 }}>
+                    {t('docs.es_marks_body')}
+                </p>
+            </FeatureSection>
+
             <FeatureSection icon={Download} title={t('docs.es_export_title')} color="#10b981">
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 16 }}>
                     {t('docs.es_export_intro_prefix')} <strong>{t('docs.es_export_nav')}</strong>{' '}
@@ -2086,6 +2099,7 @@ function EssaysTab() {
                         t('docs.es_export_item_combined'),
                         t('docs.es_export_item_ics'),
                         t('docs.es_export_item_styling'),
+                        t('docs.es_export_item_marks'),
                     ]}
                 />
             </FeatureSection>

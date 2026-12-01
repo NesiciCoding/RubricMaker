@@ -132,7 +132,11 @@ export function useProofRail({
         });
         // The page box, not the content box: the rail container already follows the content, so the
         // only thing that can grow into another sheet is the page itself.
-        setSheetCount(countSheets(origin.height / zoom, sheetHeight));
+        // `pageElement` is the surrounding shell: it also holds the grey mat around the sheet, so it is
+        // always taller than one sheet and would report a second one for every essay. The sheet is
+        // the element EssayEditor marks as the page; the shell stays the fallback for other hosts.
+        const sheet = content.closest<HTMLElement>('[data-essay-page]') ?? pageElement;
+        setSheetCount(countSheets(sheet.getBoundingClientRect().height / zoom, sheetHeight));
         setDir(window.getComputedStyle(content).direction === 'rtl' ? 'rtl' : 'ltr');
         // `marks` must be a stable array (memoize it at the call site): measuring sets layout state,
         // so a fresh array on every render would re-measure on the render it just caused.

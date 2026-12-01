@@ -77,6 +77,7 @@ const MessagesPage = lazy(() => import('./pages/MessagesPage'));
 const FlashcardsPage = lazy(() => import('./pages/FlashcardsPage'));
 const FlashcardDeckPage = lazy(() => import('./pages/FlashcardDeckPage'));
 const StudentFlashcardStudyPage = lazy(() => import('./pages/StudentFlashcardStudyPage'));
+const StudentMarkedEssaysPage = lazy(() => import('./pages/StudentMarkedEssaysPage'));
 const NewsFlashesPage = lazy(() => import('./pages/NewsFlashesPage'));
 
 // Forces GradeStudent to remount when studentId changes so useState re-initialises.
@@ -220,6 +221,16 @@ export default function App() {
                                 <OwnPortalGuard ownStudentId={linkedStudent.id}>
                                     <main id="portal-main-content" tabIndex={-1}>
                                         <StudentPortalPage />
+                                    </main>
+                                </OwnPortalGuard>
+                            }
+                        />
+                        <Route
+                            path="/portal/:studentId/marks"
+                            element={
+                                <OwnPortalGuard ownStudentId={linkedStudent.id}>
+                                    <main id="portal-main-content" tabIndex={-1}>
+                                        <StudentMarkedEssaysPage />
                                     </main>
                                 </OwnPortalGuard>
                             }
@@ -386,6 +397,7 @@ export default function App() {
                                     <Route path="/flashcards/:id" element={<FlashcardDeckPage />} />
                                     <Route path="/news-flashes" element={<NewsFlashesPage />} />
                                     <Route path="/portal/:studentId" element={<StudentPortalPage />} />
+                                    <Route path="/portal/:studentId/marks" element={<StudentMarkedEssaysPage />} />
                                     <Route
                                         path="/portal/:studentId/flashcards/:deckId"
                                         element={<StudentFlashcardStudyPage />}

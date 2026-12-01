@@ -3385,6 +3385,27 @@
         "voice_feedback_dropped": "Las calificaciones se guardaron, pero {{count}} grabación(es) de voz no cabían en el almacenamiento de este dispositivo y se perderán al recargar. Conéctate a la nube o elimina grabaciones antiguas para conservarlas.",
         "sync_not_allowed": "El servidor rechazó ese cambio: solo puedes modificar tus propias clases. No se ha perdido nada."
     },
+    "markSummary": {
+        "studentTitle": "Correcciones recurrentes",
+        "studentIntro": "Marcas de corrección en los ensayos corregidos de este alumno, de más a menos frecuente.",
+        "classTitle": "Correcciones recurrentes en esta clase",
+        "classIntro": "Qué marcas de corrección aparecen más en los ensayos corregidos de la clase.",
+        "totals": "{{total}} marcas, {{accepted}} aceptadas"
+    },
+    "studentMarks": {
+        "link_one": "1 ensayo con marcas de corrección",
+        "link_other": "{{count}} ensayos con marcas de corrección",
+        "title": "Mis ensayos corregidos",
+        "intro": "Tu profesor ha corregido estos ensayos. Cada símbolo del texto tiene un significado; la leyenda y la lista de abajo los explican todos.",
+        "back": "Volver a mi portal",
+        "legend_title": "Qué significan los símbolos",
+        "list_title_one": "1 marca en este ensayo",
+        "list_title_other": "{{count}} marcas en este ensayo",
+        "loading": "Cargando tus ensayos corregidos…",
+        "load_failed": "No se pudieron cargar tus ensayos corregidos. Inténtalo más tarde.",
+        "empty_title": "Aún no hay ensayos corregidos",
+        "empty_body": "Cuando tu profesor corrija un ensayo, aparecerá aquí."
+    },
     "proofMarks": {
         "apply": {
             "propose": "Proponer",
@@ -5578,6 +5599,8 @@
         "es_editor_item_emoji": "Escribe :shortcode: (p. ej. :smile:) o pega un emoji directamente para una representación consistente entre plataformas.",
         "es_editor_item_invisibles": "El botón \"mostrar marcas de formato\" de la barra de herramientas revela espacios, tabulaciones y saltos de párrafo para la revisión.",
         "es_marks_title": "Marcas de corrección en los comentarios",
+        "route_student_marks_label": "Ensayos corregidos",
+        "route_student_marks_desc": "Vista de solo lectura de los ensayos corregidos por el profesor, con la leyenda de símbolos",
         "es_marks_body": "Empieza un comentario con un código de corrección — sp, del, ins, tr, lc, caps o ¶ — o elige uno de la fila encima del cuadro de comentario. El código aparece como una pequeña marca sobre las palabras resaltadas y el comentario conserva la instrucción completa, de modo que la marca y lo que corrige quedan juntos para ti. Esta es una herramienta de corrección: el alumnado nunca ve estos comentarios ni estas marcas. Los comentarios que no empiezan por un código conocido se quedan tal cual. Al corregir, las marcas también aparecen en el margen junto a la página; un texto de más de una hoja A4 las muestra como una lista bajo el texto, que resulta más fácil de revisar en un texto largo.",
         "es_editor_item_image": "Los profesores pueden soltar o pegar una imagen directamente en un texto de examen o en el enunciado de una pregunta para incrustarla en línea (no disponible en el editor de redacción del estudiante).",
         "es_doc_analysis_title": "Análisis de documentos",
@@ -5601,6 +5624,9 @@
         "es_export_item_combined": "Incluye opcionalmente la calificación de la rúbrica y el análisis de gramática/vocabulario del alumno junto con el ensayo (solo DOCX o PDF)",
         "es_export_item_ics": "Exporta la fecha límite de cada tarea de ensayo como un archivo de calendario .ics descargable",
         "es_export_item_styling": "El color del texto, los resaltados, las fuentes, los enlaces, las tablas y las listas de verificación del editor se conservan en las exportaciones DOCX y Markdown (Markdown guarda los colores y resaltados como HTML en línea), no solo en PDF. La alineación de párrafos, el interlineado y la dirección de texto de derecha a izquierda se conservan en DOCX y PDF; Markdown no puede guardarlos.",
+        "es_export_item_marks": "Las marcas de corrección acompañan al ensayo: el DOCX y el PDF muestran cada marca como tachado, subrayado y un pequeño símbolo sobre las palabras marcadas, seguidos de una lista por párrafo con lo que pide cada marca. Markdown añade solo la lista. Las marcas que ya no coinciden con el texto se omiten.",
+        "es_marks_title": "Vista del alumno y correcciones recurrentes",
+        "es_marks_body": "Los alumnos abren Mis ensayos corregidos desde su portal para leer un ensayo corregido por el profesor, con las marcas sobre las palabras, una leyenda de todos los símbolos usados y una lista de lo que pide cada marca. Las notas del profesor nunca se muestran a los alumnos, y estos no pueden aceptar ni descartar marcas. Solo se comparten los ensayos con una copia corregida. El perfil del alumno y las estadísticas de clase cuentan las marcas por símbolo para destacar las correcciones recurrentes.",
         "an_portfolio_title": "Vista del portafolio del alumno",
         "an_portfolio_body_prefix": "Abre un alumno desde la página",
         "an_portfolio_students_nav": "Alumnos",
