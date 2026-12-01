@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
+import { vi } from 'vitest';
 import QueueAnswer from '../QueueAnswer';
 import type { TestQuestion } from '../../../types';
 
@@ -84,5 +85,46 @@ describe('QueueAnswer', () => {
         unmount();
         const { container: model } = render(<QueueAnswer question={shortAnswer} />);
         expect(model.textContent).toBe('Paris / paris');
+    });
+
+    it('colours each cloze gap green, orange or red by the credit it earns', () => {
+        const question: TestQuestion = {
+            ...cloze,
+            prompt: '{{a}} {{b}} {{c}}',
+            gapPartials: [{ gap: 1, answer: 'bb', credit: 0.5 }],
+        };
+        const { container } = render(
+            <QueueAnswer question={question} response={JSON.stringify({ 0: 'a', 1: 'bb', 2: 'zz' })} />
+        );
+        const verdicts = [...container.querySelectorAll('[data-gap-verdict]')].map((el) =>
+            el.getAttribute('data-gap-verdict')
+        );
+        expect(verdicts).toEqual(['correct', 'partial', 'wrong']);
+    });
+
+    it('does not colour the model answer', () => {
+        const { container } = render(<QueueAnswer question={cloze} />);
+        expect(container.querySelector('[data-gap-verdict]')).toBeNull();
+    });
+
+    it('lets the teacher click a wrong gap and shows the chosen credit instead', () => {
+        const onGapClick = vi.fn();
+        const question: TestQuestion = { ...cloze, prompt: '{{a}} {{b}}' };
+        const { container, rerender } = render(
+            <QueueAnswer question={question} response={JSON.stringify({ 0: 'a', 1: 'zz' })} onGapClick={onGapClick} />
+        );
+        const buttons = container.querySelectorAll('button');
+        expect(buttons).toHaveLength(1);
+        fireEvent.click(buttons[0]);
+        expect(onGapClick).toHaveBeenCalledWith(1, 0);
+        rerender(
+            <QueueAnswer
+                question={question}
+                response={JSON.stringify({ 0: 'a', 1: 'zz' })}
+                gapCredits={{ 1: 0.5 }}
+                onGapClick={onGapClick}
+            />
+        );
+        expect(container.querySelector('button')?.getAttribute('data-gap-verdict')).toBe('partial');
     });
 });

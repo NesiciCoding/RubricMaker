@@ -25,6 +25,8 @@ export interface ScorableQuestion {
     hotTextCorrectIndices?: number[];
     expectedAnswer?: string;
     expectedAnswers?: string[];
+    partialAnswers?: { answer: string; points: number }[];
+    gapPartials?: { gap: number; answer: string; credit: number }[];
     expectedNumericValue?: number;
     numericTolerance?: number;
     numericTolerancePercent?: number;
@@ -405,8 +407,17 @@ export function scoreShortAnswerExact(question: ScorableQuestion, response: stri
         : question.expectedAnswer
           ? [question.expectedAnswer]
           : [];
-    if (question.type !== 'short-answer' || answers.length === 0) return null;
-    return answers.some((a) => answersMatch(a, response, question.answerTolerance)) ? question.points : 0;
+    if (question.type !== 'short-answer') return null;
+    if (answers.some((a) => answersMatch(a, response, question.answerTolerance))) return question.points;
+    const recorded = partialAnswerPoints(question, response);
+    if (recorded !== null) return recorded;
+    return answers.length === 0 ? null : 0;
+}
+
+/** Points a teacher recorded for this exact answer while grading (less than full marks), or null when none. */
+export function partialAnswerPoints(question: ScorableQuestion, response: string): number | null {
+    const hit = question.partialAnswers?.find((p) => answersMatch(p.answer, response, question.answerTolerance));
+    return hit ? Math.min(Math.max(hit.points, 0), question.points) : null;
 }
 
 /** Auto-score for a numeric question: full points when the response is within ± numericTolerance of expectedNumericValue. */
@@ -454,15 +465,39 @@ export function scoreCloze(question: ScorableQuestion, response: string): number
     if (question.partialCredit === false) {
         return correct.every((ok, i) => ok || weights[i] === 0) ? question.points : 0;
     }
+    const credits = clozeGapCredits(question, response);
     // Scaled by the largest weight so huge authored values cannot overflow the sum to Infinity.
     const peak = Math.max(...weights);
     const scaled = weights.map((weight) => weight / peak);
-    const earned = scaled.reduce((sum, weight, i) => sum + (correct[i] ? weight : 0), 0);
+    const earned = scaled.reduce((sum, weight, i) => sum + weight * credits[i], 0);
     return partialOrAll(
         question,
         earned,
         scaled.reduce((sum, weight) => sum + weight, 0)
     );
+}
+
+/** The grade a teacher recorded for this exact (wrong) answer in this gap, if any. */
+export function recordedGapPartial(
+    question: ScorableQuestion,
+    gapIndex: number,
+    given: string
+): { gap: number; answer: string; credit: number } | undefined {
+    if (!given.trim()) return undefined;
+    const tolerance = question.type === 'cloze-dropdown' ? undefined : question.answerTolerance;
+    return question.gapPartials?.find((p) => p.gap === gapIndex && answersMatch(p.answer, given, tolerance));
+}
+
+/** Per-gap credit in gap order: 1 for an accepted answer, a teacher-recorded fraction for a known partial one, else 0. */
+export function clozeGapCredits(question: ScorableQuestion, response: string): number[] {
+    const answers = parseJsonRecord(response);
+    const correct = clozeGapCorrectness(question, response);
+    return parseClozeGaps(question.prompt).map((gap, i) => {
+        if (correct[i]) return 1;
+        const raw = answers[gap.index];
+        const hit = recordedGapPartial(question, gap.index, typeof raw === 'string' ? raw : '');
+        return hit ? Math.min(Math.max(hit.credit, 0), 1) : 0;
+    });
 }
 
 /** Each gap's relative worth: the authored weights when there is one per gap and all are usable, otherwise 1 each. */
@@ -936,6 +971,10 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
     if (!isOption && !typed && !isTileOrder) {
         return { score, confident: false, reason: 'manual-type' };
     }
+    const recorded = ['short-answer', 'key-word-transformation'].includes(question.type)
+        ? partialAnswerPoints(question, response)
+        : null;
+    if (recorded !== null && score < question.points) return { score, confident: true };
     if (!hasAnswerModel(question)) return { score, confident: false, reason: 'no-answer-model' };
 
     if (question.type === 'short-answer' && score < question.points) {
@@ -947,7 +986,12 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
         const unsure = parseClozeGaps(question.prompt).some((gap) => {
             const raw = answers[gap.index];
             const given = typeof raw === 'string' ? raw.trim() : '';
-            return !!given && !correct[gap.index] && isNearMiss(gap.alternatives, given);
+            return (
+                !!given &&
+                !correct[gap.index] &&
+                !recordedGapPartial(question, gap.index, given) &&
+                isNearMiss(gap.alternatives, given)
+            );
         });
         if (unsure) return { score, confident: false, reason: 'near-miss' };
     }
@@ -998,8 +1042,10 @@ export function autoScoreResponse(question: ScorableQuestion, response: string):
             return scoreErrorCorrection(question, response);
         case 'sentence-builder':
             return scoreSentenceBuilder(question, response);
-        case 'key-word-transformation':
-            return scoreKeyWordTransformation(question, response);
+        case 'key-word-transformation': {
+            const chunked = scoreKeyWordTransformation(question, response);
+            return chunked >= question.points ? chunked : (partialAnswerPoints(question, response) ?? chunked);
+        }
         case 'dictation':
             return scoreDictation(question, response);
         case 'matching':

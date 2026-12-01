@@ -29,7 +29,17 @@ import { SkeletonRow } from '../components/ui/Skeleton';
 import { formatCorrectAnswer, pickLatestAttempt } from '../utils/testAnswerText';
 import QueueAnswer from '../components/Tests/QueueAnswer';
 import { useToast } from '../hooks/useToast';
-import { canAdoptAnswer, markAdoptedAnswersCorrect, withAdoptedAnswer } from '../utils/answerKey';
+import {
+    canAdoptAnswer,
+    canAdoptPartial,
+    isClozeAnswerKeyType,
+    markAdoptedAnswersCorrect,
+    markClozeGapAnswers,
+    pointsWithGapCredits,
+    withAdoptedMarks,
+    withClozeGapCredits,
+    type GapCreditChoices,
+} from '../utils/answerKey';
 import { findNextUndecided } from '../utils/gradingQueueNavigation';
 import {
     clearGradeQueueSession,
@@ -122,6 +132,7 @@ export default function TestGradingQueuePage() {
     const [stepIndex, setStepIndex] = useState(0);
     const [selectedIdx, setSelectedIdx] = useState(0);
     const [draftPoints, setDraftPoints] = useState<Record<string, string>>({});
+    const [gapChoices, setGapChoices] = useState<Record<string, GapCreditChoices>>({});
     const [feedbackDrafts, setFeedbackDrafts] = useState<Record<string, string>>({});
     const [skipped, setSkipped] = useState<Set<string>>(new Set());
     const [commentBankFor, setCommentBankFor] = useState<string | null>(null);
@@ -416,6 +427,10 @@ export default function TestGradingQueuePage() {
             const { [step.key]: _omit, ...rest } = prev;
             return rest;
         });
+        setGapChoices((prev) => {
+            const { [step.key]: _omit, ...rest } = prev;
+            return rest;
+        });
         setFeedbackDrafts((prev) => {
             const { [step.key]: _omit, ...rest } = prev;
             return rest;
@@ -443,19 +458,38 @@ export default function TestGradingQueuePage() {
         if (!step || readOnly || !test || !answerKeyEditable) return;
         const answer = step.response.trim();
         if (!answer) return;
-        const nextTest = withAdoptedAnswer(test, step.questionId, answer);
+        const points = clamp(
+            Number(draftPoints[step.key] ?? step.savedPoints ?? step.autoScore ?? 0) || 0,
+            0,
+            step.question.points
+        );
+        const choices = gapChoices[step.key];
+        const gapMode = !!choices && Object.keys(choices).length > 0 && isClozeAnswerKeyType(step.question);
+        const nextTest = gapMode
+            ? withClozeGapCredits(test, step.questionId, answer, choices)
+            : withAdoptedMarks(test, step.questionId, answer, points);
         if (nextTest !== test) updateTest(nextTest);
         // Propagation writes locally before the server agrees, so only touch students this teacher may grade.
         const editableAttempts = attempts.filter((a) =>
             canEditStudentWork(students.find((s) => s.id === a.studentId)?.classId)
         );
-        const { attempts: propagated, matched } = markAdoptedAnswersCorrect(
-            nextTest,
-            step.questionId,
-            answer,
-            editableAttempts,
-            step.studentTestId
-        );
+        const { attempts: propagated, matched } = gapMode
+            ? markClozeGapAnswers(
+                  nextTest,
+                  nextTest.questions.find((q) => q.id === step.questionId) ?? step.question,
+                  answer,
+                  editableAttempts,
+                  step.studentTestId,
+                  Object.keys(choices).map(Number)
+              )
+            : markAdoptedAnswersCorrect(
+                  nextTest,
+                  step.questionId,
+                  answer,
+                  editableAttempts,
+                  step.studentTestId,
+                  points
+              );
         const previousPropagated = editableAttempts.filter((a) => propagated.some((p) => p.id === a.id));
         propagated.forEach((attempt) => saveStudentTest(attempt));
         handleSaveCurrent({
@@ -472,7 +506,44 @@ export default function TestGradingQueuePage() {
                   }
                 : current
         );
-        showToast(t('tests.queue.answer_key_applied', { count: matched }), 'success');
+        showToast(
+            t(
+                gapMode || (isClozeAnswerKeyType(step.question) && points < step.question.points)
+                    ? 'tests.queue.answer_key_gap_applied'
+                    : points >= step.question.points
+                      ? 'tests.queue.answer_key_applied'
+                      : 'tests.queue.answer_key_partial_applied',
+                {
+                    count: matched,
+                    points,
+                    max: step.question.points,
+                }
+            ),
+            'success'
+        );
+    }
+
+    /** A typed total no longer matches earlier gap clicks, so the typed value takes over. */
+    function editDraftPoints(stepKey: string, value: string) {
+        setDraftPoints((prev) => ({ ...prev, [stepKey]: value }));
+        setGapChoices((prev) => {
+            if (!prev[stepKey]) return prev;
+            const { [stepKey]: _omit, ...rest } = prev;
+            return rest;
+        });
+    }
+
+    /** Cycles one wrong gap through none → half → full credit and moves the points box with it. */
+    function handleGapClick(gapIndex: number, currentCredit: number) {
+        const step = detailStep;
+        if (!step || readOnly) return;
+        const next = currentCredit < 0.5 ? 0.5 : currentCredit < 1 ? 1 : 0;
+        const choices = { ...gapChoices[step.key], [gapIndex]: next };
+        setGapChoices((prev) => ({ ...prev, [step.key]: choices }));
+        setDraftPoints((prev) => ({
+            ...prev,
+            [step.key]: String(pointsWithGapCredits(step.question, step.response, choices)),
+        }));
     }
 
     function handleInsertComment(item: CommentBankItem) {
@@ -678,7 +749,7 @@ export default function TestGradingQueuePage() {
                 setSkipped((prev) => new Set(prev).add(detailStep.key));
                 detailNext();
             } else if (!inPointsField && /^[0-9]$/.test(e.key) && detailStep.question.points <= 9) {
-                setDraftPoints((prev) => ({ ...prev, [detailStep.key]: e.key }));
+                editDraftPoints(detailStep.key, e.key);
             }
         }
         window.addEventListener('keydown', onKey);
@@ -752,6 +823,10 @@ export default function TestGradingQueuePage() {
         : '';
     const draftIsFullMarks =
         !!detailStep && detailStep.question.points > 0 && (Number(draft) || 0) >= detailStep.question.points;
+    const draftAdoptable =
+        draftIsFullMarks ||
+        (!!detailStep && Object.keys(gapChoices[detailStep.key] ?? {}).length > 0) ||
+        (!!detailStep && canAdoptPartial(detailStep.question) && draft.trim() !== '');
     // Adopting an answer rewrites the test itself, which a view-only shared copy must not allow.
     const answerKeyEditable = !sharedEntry || sharedEntry.access === 'edit';
 
@@ -863,7 +938,12 @@ export default function TestGradingQueuePage() {
                 <div>
                     <div className="text-muted text-xs">{t('tests.queue.student_answer_label')}</div>
                     <div style={{ margin: '4px 0', whiteSpace: 'pre-wrap' }}>
-                        <QueueAnswer question={detailStep.question} response={detailStep.response} />
+                        <QueueAnswer
+                            question={detailStep.question}
+                            response={detailStep.response}
+                            gapCredits={gapChoices[detailStep.key]}
+                            onGapClick={!readOnly && canAdoptPartial(detailStep.question) ? handleGapClick : undefined}
+                        />
                     </div>
                 </div>
 
@@ -879,7 +959,7 @@ export default function TestGradingQueuePage() {
                             max={detailStep.question.points}
                             value={draft}
                             disabled={readOnly}
-                            onChange={(e) => setDraftPoints((prev) => ({ ...prev, [detailStep.key]: e.target.value }))}
+                            onChange={(e) => editDraftPoints(detailStep.key, e.target.value)}
                             style={{ width: 120 }}
                             aria-label={t('tests.queue.points_aria', {
                                 name: detailStep.studentName,
@@ -899,17 +979,23 @@ export default function TestGradingQueuePage() {
                         <button
                             type="button"
                             className="btn btn-secondary btn-sm"
-                            disabled={readOnly || !answerKeyEditable || !draftIsFullMarks}
+                            disabled={readOnly || !answerKeyEditable || !draftAdoptable}
                             title={
                                 !answerKeyEditable
                                     ? t('tests.queue.answer_key_no_permission')
-                                    : !draftIsFullMarks
+                                    : !draftAdoptable
                                       ? t('tests.queue.answer_key_needs_full')
                                       : undefined
                             }
                             onClick={handleAdoptAnswer}
                         >
-                            <KeyRound size={13} /> {t('tests.queue.accept_answer')}
+                            <KeyRound size={13} />{' '}
+                            {draftIsFullMarks
+                                ? t('tests.queue.accept_answer')
+                                : t('tests.queue.accept_answer_partial', {
+                                      points: Number(draft) || 0,
+                                      max: detailStep.question.points,
+                                  })}
                         </button>
                     )}
                     {lastSave && (

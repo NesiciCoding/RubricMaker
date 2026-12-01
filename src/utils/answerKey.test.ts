@@ -8,7 +8,13 @@ import {
     normaliseAnswer,
     withAcceptedAnswer,
     withAdoptedAnswer,
+    markClozeGapAnswers,
+    pointsWithGapCredits,
+    withAdoptedMarks,
+    withClozeGapCredits,
 } from './answerKey';
+import { clozeGapCredits, scoreCloze } from '../../supabase/functions/_shared/testScoring';
+import { autoGradeVerdict, autoScoreResponse } from '../../supabase/functions/_shared/testScoring';
 
 const shortAnswer: TestQuestion = {
     id: 'q1',
@@ -183,5 +189,187 @@ describe('cloze answer-key adoption', () => {
         expect(markAdoptedAnswersCorrect(test, 'q1', 'Paris', [other]).matched).toBe(1);
         expect(markAdoptedAnswersCorrect(clozeTest, 'c1', '{}', [other])).toEqual({ attempts: [], matched: 0 });
         expect(markAdoptedAnswersCorrect(test, 'missing', 'x', [other])).toEqual({ attempts: [], matched: 0 });
+    });
+});
+
+describe('partial answers', () => {
+    it('records a below-full grade and scores that answer the same way next time', () => {
+        const next = withAdoptedMarks(test, 'q1', ' Lyon ', 1);
+        expect(next.questions[0].partialAnswers).toEqual([{ answer: 'Lyon', points: 1 }]);
+        expect(next.questions[0].expectedAnswers).toEqual(['Paris']);
+        const q = next.questions[0];
+        expect(autoScoreResponse(q, 'lyon')).toBe(1);
+        expect(autoGradeVerdict(q, 'lyon')).toMatchObject({ score: 1, confident: true });
+    });
+
+    it('updates the points of an answer that was already recorded', () => {
+        const once = withAdoptedMarks(test, 'q1', 'Lyon', 1);
+        expect(withAdoptedMarks(once, 'q1', 'lyon', 1)).toBe(once);
+        expect(withAdoptedMarks(once, 'q1', 'lyon', 0).questions[0].partialAnswers).toEqual([
+            { answer: 'lyon', points: 0 },
+        ]);
+    });
+
+    it('lets full marks supersede an earlier partial grade', () => {
+        const partial = withAdoptedMarks(test, 'q1', 'Lyon', 1);
+        const full = withAdoptedMarks(partial, 'q1', 'Lyon', 2);
+        expect(full.questions[0].expectedAnswers).toEqual(['Paris', 'Lyon']);
+        expect(full.questions[0].partialAnswers).toBeUndefined();
+    });
+
+    it('does not record an answer that is already fully accepted', () => {
+        expect(withAdoptedMarks(test, 'q1', 'paris', 1)).toBe(test);
+    });
+
+    it('marks matching undecided answers with the partial points', () => {
+        const graded = withAdoptedMarks(test, 'q1', 'Lyon', 1);
+        const { attempts, matched } = markAdoptedAnswersCorrect(
+            graded,
+            'q1',
+            'Lyon',
+            [attempt('a', 's1', [{ questionId: 'q1', response: 'lyon' }])],
+            undefined,
+            1
+        );
+        expect(matched).toBe(1);
+        expect(attempts[0].answers[0].pointsEarned).toBe(1);
+    });
+});
+
+describe('partial answers without a key', () => {
+    it('scores and auto-confirms a recorded partial on a short answer that has no expected answer', () => {
+        const bare: TestQuestion = { id: 'qb', type: 'short-answer', prompt: 'Name a city', points: 2 };
+        const next = withAdoptedMarks({ ...test, questions: [bare] }, 'qb', 'Lyon', 1);
+        const q = next.questions[0];
+        expect(autoScoreResponse(q, 'lyon')).toBe(1);
+        expect(autoGradeVerdict(q, 'lyon')).toMatchObject({ score: 1, confident: true });
+        expect(autoGradeVerdict(q, 'Paris')).toMatchObject({ confident: false, reason: 'no-answer-model' });
+    });
+});
+
+describe('cloze partial answers', () => {
+    const cloze: TestQuestion = {
+        id: 'qc',
+        type: 'cloze',
+        prompt: 'She {{went}} to {{school}}.',
+        points: 2,
+    };
+    const clozeTest: Test = { ...test, questions: [cloze] };
+    const response = JSON.stringify({ 0: 'goed', 1: 'school' });
+
+    it('spreads the surplus over the gaps counted wrong and scores them next time', () => {
+        const next = withAdoptedMarks(clozeTest, 'qc', response, 1.5);
+        expect(next.questions[0].gapPartials).toEqual([{ gap: 0, answer: 'goed', credit: 0.5 }]);
+        expect(clozeGapCredits(next.questions[0], response)).toEqual([0.5, 1]);
+        expect(scoreCloze(next.questions[0], response)).toBe(1.5);
+    });
+
+    it('records the answer as plainly wrong when the teacher confirms the auto-score', () => {
+        const next = withAdoptedMarks(clozeTest, 'qc', response, 1);
+        expect(next.questions[0].gapPartials).toEqual([{ gap: 0, answer: 'goed', credit: 0 }]);
+        expect(autoGradeVerdict(next.questions[0], response).confident).toBe(true);
+    });
+
+    it('leaves the key alone when the teacher awards less than the auto-score', () => {
+        expect(withAdoptedMarks(clozeTest, 'qc', response, 0.5)).toBe(clozeTest);
+    });
+
+    it('applies the new key to other undecided answers with the same gap answer', () => {
+        const next = withAdoptedMarks(clozeTest, 'qc', response, 1.5);
+        const { attempts, matched } = markAdoptedAnswersCorrect(
+            next,
+            'qc',
+            response,
+            [
+                attempt('a', 's1', [{ questionId: 'qc', response: JSON.stringify({ 0: 'Goed', 1: 'home' }) }]),
+                attempt('b', 's2', [{ questionId: 'qc', response: JSON.stringify({ 0: 'xx', 1: 'school' }) }]),
+            ],
+            undefined,
+            1.5
+        );
+        expect(matched).toBe(1);
+        expect(attempts[0].answers[0].pointsEarned).toBe(0.5);
+    });
+});
+
+describe('per-gap credit choices', () => {
+    const cloze: TestQuestion = { id: 'qg', type: 'cloze', prompt: '{{a}} {{b}} {{c}} {{d}}', points: 4 };
+    const gapTest: Test = { ...test, questions: [cloze] };
+    const response = JSON.stringify({ 0: 'a', 1: 'bb', 2: 'cc', 3: 'd' });
+
+    it('prices the points box from the chosen credits', () => {
+        expect(pointsWithGapCredits(cloze, response, {})).toBe(2);
+        expect(pointsWithGapCredits(cloze, response, { 1: 0.5 })).toBe(2.5);
+        expect(pointsWithGapCredits(cloze, response, { 1: 1, 2: 0.5 })).toBe(3.5);
+    });
+
+    it('credits only the gap the teacher picked', () => {
+        const next = withClozeGapCredits(gapTest, 'qg', response, { 1: 0.5, 2: 0 });
+        expect(next.questions[0].gapPartials).toEqual([
+            { gap: 1, answer: 'bb', credit: 0.5 },
+            { gap: 2, answer: 'cc', credit: 0 },
+        ]);
+        expect(scoreCloze(next.questions[0], response)).toBe(2.5);
+    });
+
+    it('adds a fully credited gap answer as an accepted alternative', () => {
+        const next = withClozeGapCredits(gapTest, 'qg', response, { 1: 1 });
+        expect(next.questions[0].prompt).toContain('b|bb');
+        expect(scoreCloze(next.questions[0], response)).toBe(3);
+    });
+
+    it('re-scores other students who gave the same answer in a chosen gap', () => {
+        const next = withClozeGapCredits(gapTest, 'qg', response, { 1: 0.5 });
+        const { attempts, matched } = markClozeGapAnswers(
+            next,
+            next.questions[0],
+            response,
+            [
+                attempt('a', 's1', [
+                    { questionId: 'qg', response: JSON.stringify({ 0: 'a', 1: 'bb', 2: 'x', 3: 'd' }) },
+                ]),
+                attempt('b', 's2', [
+                    { questionId: 'qg', response: JSON.stringify({ 0: 'a', 1: 'zz', 2: 'c', 3: 'd' }) },
+                ]),
+            ],
+            undefined,
+            [1]
+        );
+        expect(matched).toBe(1);
+        expect(attempts[0].answers[0].pointsEarned).toBe(2.5);
+    });
+
+    it('revises an already recorded gap partial when the teacher changes the points', () => {
+        const once = withAdoptedMarks(gapTest, 'qg', response, 2.5);
+        expect(once.questions[0].gapPartials).toEqual([
+            { gap: 1, answer: 'bb', credit: 0.25 },
+            { gap: 2, answer: 'cc', credit: 0.25 },
+        ]);
+        const revised = withAdoptedMarks(once, 'qg', response, 3);
+        expect(scoreCloze(revised.questions[0], response)).toBe(3);
+        expect(revised.questions[0].gapPartials).toHaveLength(2);
+    });
+
+    it('keeps huge gap weights from producing NaN', () => {
+        const heavy: Test = { ...test, questions: [{ ...cloze, gapWeights: [1e308, 1e308, 1e308, 1e308] }] };
+        expect(pointsWithGapCredits(heavy.questions[0], response, { 1: 0.5 })).toBe(2.5);
+        const next = withAdoptedMarks(heavy, 'qg', response, 3);
+        expect(next.questions[0].gapPartials?.every((p) => Number.isFinite(p.credit))).toBe(true);
+    });
+
+    it('leaves answers that still have a near-miss gap in the queue', () => {
+        const typo: TestQuestion = { id: 'qt', type: 'cloze', prompt: '{{went}} {{school}}', points: 2 };
+        const typoTest: Test = { ...test, questions: [typo] };
+        const source = JSON.stringify({ 0: 'goed', 1: 'school' });
+        const next = withAdoptedMarks(typoTest, 'qt', source, 1.5);
+        const { matched } = markClozeGapAnswers(
+            next,
+            next.questions[0],
+            source,
+            [attempt('a', 's1', [{ questionId: 'qt', response: JSON.stringify({ 0: 'goed', 1: 'schoo' }) }])],
+            undefined,
+            [0]
+        );
+        expect(matched).toBe(0);
     });
 });
