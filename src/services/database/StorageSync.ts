@@ -660,6 +660,14 @@ class StorageSyncService {
         return this.adapter.fetchMyMessages();
     }
 
+    async fetchMyMarkedDocuments() {
+        return this.adapter.fetchMyMarkedDocuments();
+    }
+
+    async downloadMarkedDocumentText(storagePath: string) {
+        return this.adapter.downloadMarkedDocumentText(storagePath);
+    }
+
     async sendMessageAsStudent(m: Message): Promise<SyncResult> {
         return this.adapter.sendMessageAsStudent(m);
     }

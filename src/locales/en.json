@@ -3759,6 +3759,19 @@
         "skip": "Skip tour"
     },
     "studentPortal": {
+        "marked": {
+            "section_title": "Marked work",
+            "intro": "Your teacher marked these documents. Read each mark, find the words it points to and work out the fix yourself.",
+            "open": "Open",
+            "close": "Close",
+            "untitled": "Untitled document",
+            "loading": "Loading your document…",
+            "load_failed": "This document could not be loaded. Try again later.",
+            "legend_title": "What the marks mean",
+            "list_title_one": "{{count}} mark",
+            "list_title_other": "{{count}} marks",
+            "words_unplaced": "The words for this mark have changed since it was placed."
+        },
         "language_label": "Interface language",
         "not_found": "Student not found.",
         "no_linked_account": "No student account linked to this email.",
@@ -5357,7 +5370,7 @@
         "gr_proof_marks_item_rail": "The margin rail puts a chip on each line that carries a mark; a chip with several marks shows a count, and its badge opens a panel listing them all.",
         "gr_proof_marks_item_panel": "The panel names each mark, quotes the text under it and shows the replacement when there is one, and closes with Escape, its Close button or a click elsewhere.",
         "gr_proof_marks_item_narrow": "On a narrow screen the rail becomes a list under the essay, with the same marks reachable from a tap; printing adds that same list as one block after the essay, not split per page.",
-        "gr_proof_marks_item_sync": "Marks are stored and synced with the essay, so they survive a reload and follow it to another device; students do not see them.",
+        "gr_proof_marks_item_sync": "Marks are stored and synced with the essay, so they survive a reload and follow it to another device. Students cannot see them until you choose “Share marks with student” on that document; they then get a read-only view in the portal's Feedback tab, without suggested replacements and without your corrected copy. You can stop sharing at any time.",
         "gr_proof_marks_item_export": "On the Export page, tick “Include proofreading marks” for essay DOCX/PDF exports: deleted words are struck through, other marks underlined with a [code] after them, followed by a per-paragraph list of what each mark asks. Marks whose text no longer matches are listed, not drawn. Markdown exports leave marks out.",
         "gr_document_correction_title": "Corrected copy",
         "gr_document_correction_body": "The commentable document view doubles as a correction surface for a student's HTML essay: accept a proof mark and it is applied to a saved corrected copy, never to the submission you received. The copy lives in the attachment's metadata, so correcting never re-uploads the file and the copy follows the essay onto every device. Students keep seeing their original submission — the corrected copy is a grading-side record for you.",
@@ -5800,7 +5813,7 @@
         "es_stats_info": "The grammar range panel needs the English UD parser model, which is not bundled because it is licensed CC BY-NC-SA (non-commercial). Self-hosters download it once into public/models/ (see the README there); without it the panel stays hidden. It is a range indicator, not a grade: the parser is less accurate on some constructions, so use it alongside your own judgement.",
         "an_trends_title": "Writing trends",
         "an_proof_marks_title": "Proofreading mark counts",
-        "an_proof_marks_body": "The student profile (Overview tab) and the class view in Statistics list which proofreading marks you have placed, how many times each, and how many corrections you accepted. Each symbol is shown with the same plain-language label as in the margin. These are plain counts; withdrawn marks are not counted. Students do not see them.",
+        "an_proof_marks_body": "The student profile (Overview tab) and the class view in Statistics list which proofreading marks you have placed, how many times each, and how many corrections you accepted. Each symbol is shown with the same plain-language label as in the margin. These are plain counts; withdrawn marks are not counted. Students only see them once you share a document's marks.",
         "an_trends_body": "On a student's profile (Overview tab) and on the Statistics page for a class, RubricMaker follows each rubric criterion across the student's graded essays and flags criteria that are persistently weak or declining. It is rule-based: a criterion is weak when its last three essays are all at or below 60%. Only graded, handed-in essays (with an essay assignment) count.",
         "es_stats_item_linker": "Grammar linker: when the parser model is hosted, grammar structures linked to rubric criteria are checked against the parse, so more structures (question tags, wish clauses, causatives, inversion…) can be checked automatically instead of manually. Without the model the regex checks are used as before.",
         "an_vocab_item_flashcards": "Flashcards view: progress across every deck in one table — assigned and active students, a stage bar, cards due and last-studied date — so you don't have to open each deck.",

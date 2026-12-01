@@ -3759,6 +3759,19 @@
         "skip": "Rondleiding overslaan"
     },
     "studentPortal": {
+        "marked": {
+            "section_title": "Nagekeken werk",
+            "intro": "Je docent heeft deze documenten nagekeken. Lees elk teken, zoek de woorden waar het naar wijst en bedenk zelf hoe het beter kan.",
+            "open": "Openen",
+            "close": "Sluiten",
+            "untitled": "Naamloos document",
+            "loading": "Je document wordt geladen…",
+            "load_failed": "Dit document kon niet worden geladen. Probeer het later opnieuw.",
+            "legend_title": "Wat de tekens betekenen",
+            "list_title_one": "{{count}} teken",
+            "list_title_other": "{{count}} tekens",
+            "words_unplaced": "De woorden bij dit teken zijn veranderd sinds het is geplaatst."
+        },
         "language_label": "Taal van de interface",
         "not_found": "Leerling niet gevonden.",
         "no_linked_account": "Er is geen leerlingaccount gekoppeld aan dit e-mailadres.",
@@ -5359,7 +5372,7 @@
         "gr_proof_marks_item_rail": "De kantlijnbalk zet een chip op elke regel met een markering; een chip met meerdere markeringen toont een aantal en opent een paneel met alle markeringen.",
         "gr_proof_marks_item_panel": "Het paneel noemt elke markering, citeert de tekst eronder en toont de vervanging als die er is; sluiten kan met Escape, de knop Sluiten of een klik ergens anders.",
         "gr_proof_marks_item_narrow": "Op een smal scherm wordt de balk een lijst onder het essay, met dezelfde markeringen bereikbaar met een tik; bij afdrukken komt diezelfde lijst als één blok na het essay, niet verdeeld per pagina.",
-        "gr_proof_marks_item_sync": "Markeringen worden samen met het essay bewaard en gesynchroniseerd, dus ze overleven een herlaadbeurt en gaan mee naar een ander apparaat; leerlingen zien ze niet.",
+        "gr_proof_marks_item_sync": "Markeringen worden samen met het essay bewaard en gesynchroniseerd, dus ze overleven een herlaadbeurt en gaan mee naar een ander apparaat. Leerlingen zien ze pas als je bij dat document “Tekens delen met leerling” kiest; ze krijgen dan een alleen-lezen weergave op het tabblad Feedback van het portaal, zonder voorgestelde verbeteringen en zonder jouw gecorrigeerde kopie. Je kunt het delen op elk moment stoppen.",
         "gr_proof_marks_item_export": "Op de Exportpagina vink je “Correctietekens toevoegen” aan voor DOCX/PDF-exports van essays: verwijderde woorden worden doorgehaald, andere tekens onderstreept met een [code] erachter, gevolgd door een lijst per alinea van wat elk teken vraagt. Tekens die niet meer bij de tekst passen staan alleen in de lijst. Markdown-exports laten tekens weg.",
         "gr_document_correction_title": "Gecorrigeerde versie",
         "gr_document_correction_body": "De documentweergave met opmerkingen is ook een correctieoppervlak voor het HTML-essay van een leerling: keur je een correctieteken goed, dan wordt het toegepast op een bewaarde gecorrigeerde versie, nooit op de inzending die je hebt ontvangen. Die versie staat in de metadata van de bijlage, dus corrigeren uploadt het bestand nooit opnieuw en de versie volgt het essay naar elk apparaat. Leerlingen blijven hun originele inzending zien — de gecorrigeerde versie is een beoordelingsadministratie voor jou.",
@@ -5802,7 +5815,7 @@
         "es_stats_info": "Het paneel voor grammaticaal bereik heeft het Engelse UD-parsermodel nodig. Dat is niet meegeleverd omdat het onder CC BY-NC-SA (niet-commercieel) valt. Zelf-hosters downloaden het één keer in public/models/ (zie de README daar); zonder model blijft het paneel verborgen. Het is een indicatie van het bereik, geen cijfer: de parser is bij sommige constructies minder nauwkeurig, gebruik het naast je eigen oordeel.",
         "an_trends_title": "Schrijftrends",
         "an_proof_marks_title": "Aantallen correctietekens",
-        "an_proof_marks_body": "Het leerlingprofiel (tabblad Overzicht) en de klasweergave in Statistieken tonen welke correctietekens je hebt geplaatst, hoe vaak, en hoeveel correcties je hebt geaccepteerd. Elk teken staat er met dezelfde uitleg in gewone taal als in de kantlijn. Het zijn gewone tellingen; ingetrokken tekens tellen niet mee. Leerlingen zien ze niet.",
+        "an_proof_marks_body": "Het leerlingprofiel (tabblad Overzicht) en de klasweergave in Statistieken tonen welke correctietekens je hebt geplaatst, hoe vaak, en hoeveel correcties je hebt geaccepteerd. Elk teken staat er met dezelfde uitleg in gewone taal als in de kantlijn. Het zijn gewone tellingen; ingetrokken tekens tellen niet mee. Leerlingen zien ze pas als je de tekens van een document deelt.",
         "an_trends_body": "Op het profiel van een leerling (tabblad Overzicht) en op de Statistiekenpagina voor een klas volgt RubricMaker elk rubriccriterium over de beoordeelde essays van de leerling en markeert criteria die aanhoudend zwak zijn of dalen. Dit is regelgebaseerd: een criterium is zwak als de laatste drie essays allemaal op of onder 60% liggen. Alleen beoordeelde, ingeleverde essays (met een essayopdracht) tellen mee.",
         "es_stats_item_linker": "Grammaticakoppeling: als het parsermodel beschikbaar is, worden aan rubriccriteria gekoppelde grammaticastructuren gecontroleerd met de parse, zodat meer structuren (vraagtags, wish-zinnen, causatieven, inversie…) automatisch in plaats van handmatig kunnen worden gecontroleerd. Zonder model worden de regex-controles gebruikt zoals eerder.",
         "an_vocab_item_flashcards": "Flashcardweergave: de voortgang van alle sets in één tabel — toegewezen en actieve leerlingen, een fasebalk, te herhalen kaarten en laatste leerdatum — zonder elke set te openen.",

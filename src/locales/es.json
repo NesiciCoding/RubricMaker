@@ -3759,6 +3759,19 @@
         "skip": "Omitir recorrido"
     },
     "studentPortal": {
+        "marked": {
+            "section_title": "Trabajos corregidos",
+            "intro": "Tu docente ha marcado estos documentos. Lee cada marca, busca las palabras a las que señala y descubre tú mismo cómo corregirlas.",
+            "open": "Abrir",
+            "close": "Cerrar",
+            "untitled": "Documento sin título",
+            "loading": "Cargando tu documento…",
+            "load_failed": "No se pudo cargar este documento. Inténtalo más tarde.",
+            "legend_title": "Qué significan las marcas",
+            "list_title_one": "{{count}} marca",
+            "list_title_other": "{{count}} marcas",
+            "words_unplaced": "Las palabras de esta marca han cambiado desde que se colocó."
+        },
         "language_label": "Idioma de la interfaz",
         "not_found": "Estudiante no encontrado.",
         "no_linked_account": "No hay ninguna cuenta de estudiante vinculada a este correo electrónico.",
@@ -5359,7 +5372,7 @@
         "gr_proof_marks_item_rail": "La barra del margen coloca una ficha en cada línea que lleva una marca; una ficha con varias marcas muestra un número, y su distintivo abre un panel que las lista todas.",
         "gr_proof_marks_item_panel": "El panel nombra cada marca, cita el texto debajo de ella y muestra el reemplazo cuando lo hay; se cierra con Escape, su botón Cerrar o un clic en otro lugar.",
         "gr_proof_marks_item_narrow": "En una pantalla estrecha la barra se convierte en una lista debajo del ensayo, con las mismas marcas accesibles con un toque; al imprimir, esa misma lista se añade como un solo bloque después del ensayo, sin dividirse por página.",
-        "gr_proof_marks_item_sync": "Las marcas se guardan y se sincronizan con el ensayo, así que sobreviven a una recarga y pasan a otro dispositivo; los estudiantes no las ven.",
+        "gr_proof_marks_item_sync": "Las marcas se guardan y se sincronizan con el ensayo, así que sobreviven a una recarga y pasan a otro dispositivo. Los estudiantes no las ven hasta que eliges «Compartir marcas con el estudiante» en ese documento; entonces obtienen una vista de solo lectura en la pestaña Comentarios del portal, sin correcciones sugeridas y sin tu copia corregida. Puedes dejar de compartir en cualquier momento.",
         "gr_proof_marks_item_export": "En la página Exportar, marca «Incluir marcas de corrección» en las exportaciones DOCX/PDF de ensayos: las palabras a eliminar se tachan, las demás marcas se subrayan con un [código] detrás, seguidas de una lista por párrafo de lo que pide cada marca. Las marcas que ya no coinciden con el texto se listan, no se dibujan. Las exportaciones Markdown las omiten.",
         "gr_document_correction_title": "Copia corregida",
         "gr_document_correction_body": "La vista de documento con comentarios también sirve para corregir el ensayo HTML de un alumno: al aceptar una marca de corrección, se aplica a una copia corregida guardada, nunca a la entrega que recibiste. Esa copia vive en los metadatos del adjunto, así que corregir nunca vuelve a subir el archivo y la copia acompaña al ensayo en todos los dispositivos. Los alumnos siguen viendo su entrega original: la copia corregida es un registro de corrección para ti.",
@@ -5802,7 +5815,7 @@
         "es_stats_info": "El panel de alcance gramatical necesita el modelo de analizador UD en inglés, que no se incluye porque tiene licencia CC BY-NC-SA (no comercial). Quien aloja la aplicación lo descarga una vez en public/models/ (véase el README); sin él, el panel permanece oculto. Es un indicador de alcance, no una calificación: el analizador es menos preciso en algunas construcciones, úsalo junto con tu propio criterio.",
         "an_trends_title": "Tendencias de escritura",
         "an_proof_marks_title": "Recuento de marcas de corrección",
-        "an_proof_marks_body": "El perfil del estudiante (pestaña Resumen) y la vista de clase en Estadísticas muestran qué marcas de corrección has puesto, cuántas veces y cuántas correcciones has aceptado. Cada símbolo lleva la misma etiqueta en lenguaje claro que en el margen. Son recuentos simples; las marcas retiradas no cuentan. Los estudiantes no las ven.",
+        "an_proof_marks_body": "El perfil del estudiante (pestaña Resumen) y la vista de clase en Estadísticas muestran qué marcas de corrección has puesto, cuántas veces y cuántas correcciones has aceptado. Cada símbolo lleva la misma etiqueta en lenguaje claro que en el margen. Son recuentos simples; las marcas retiradas no cuentan. Los estudiantes solo las ven cuando compartes las marcas de un documento.",
         "an_trends_body": "En el perfil de un estudiante (pestaña Resumen) y en la página de Estadísticas de una clase, RubricMaker sigue cada criterio de la rúbrica a lo largo de los ensayos calificados y señala los criterios persistentemente débiles o en descenso. Se basa en reglas: un criterio es débil cuando sus últimos tres ensayos están todos en el 60 % o menos. Solo cuentan los ensayos calificados y entregados (con tarea de ensayo).",
         "es_stats_item_linker": "Vinculación gramatical: cuando el modelo del analizador está alojado, las estructuras gramaticales vinculadas a criterios de la rúbrica se comprueban con el análisis, de modo que más estructuras (question tags, wish, causativas, inversión…) se comprueban automáticamente en lugar de manualmente. Sin el modelo se usan las comprobaciones con expresiones regulares como antes.",
         "an_vocab_item_flashcards": "Vista de tarjetas: el progreso de todos los mazos en una tabla — estudiantes asignados y activos, barra de etapas, tarjetas pendientes y fecha del último estudio — sin abrir cada mazo.",

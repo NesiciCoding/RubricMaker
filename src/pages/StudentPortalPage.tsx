@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
+import { useMyMarkedDocuments } from '../hooks/useMyMarkedDocuments';
+import StudentMarkedWork from '../components/Students/StudentMarkedWork';
 import { Link, useParams } from 'react-router-dom';
 import {
     BookOpen,
@@ -344,6 +346,7 @@ export default function StudentPortalPage() {
     };
 
     const student = students.find((s) => s.id === studentId);
+    const markedDocuments = useMyMarkedDocuments(studentId);
     const cls = classes.find((c) => c.id === student?.classId);
 
     // Settings → Student portal: when a test or essay is linked to other classes and not to this
@@ -1568,6 +1571,12 @@ export default function StudentPortalPage() {
                                 ))}
                             </div>
                         )}
+                    </Section>
+                )}
+
+                {markedDocuments.length > 0 && isTab('feedback') && (
+                    <Section id="portal-section-marked" title={t('studentPortal.marked.section_title')}>
+                        <StudentMarkedWork documents={markedDocuments} />
                     </Section>
                 )}
 

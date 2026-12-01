@@ -36,13 +36,14 @@ $$;
 REVOKE ALL ON FUNCTION public.try_numeric(text) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.get_my_marked_documents()
-RETURNS TABLE (attachment_id text, name text, storage_path text, shared_at text, marks jsonb)
+RETURNS TABLE (attachment_id text, student_id text, name text, storage_path text, shared_at text, marks jsonb)
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT a.id,
+         a.data ->> 'studentId',
          a.data ->> 'name',
          a.storage_path,
          a.data ->> 'marksSharedAt',
@@ -69,7 +70,7 @@ AS $$
     AND  a.storage_path IS NOT NULL
     AND  (a.data ->> 'mimeType' = 'text/html' OR lower(a.data ->> 'name') LIKE '%.html')
     AND  coalesce(m.data ->> 'status', 'noted') <> 'rejected'
-  GROUP BY a.id, a.data ->> 'name', a.storage_path, a.data ->> 'marksSharedAt'
+  GROUP BY a.id, a.data ->> 'studentId', a.data ->> 'name', a.storage_path, a.data ->> 'marksSharedAt'
 $$;
 
 REVOKE ALL ON FUNCTION public.get_my_marked_documents() FROM PUBLIC, anon;

@@ -3759,6 +3759,19 @@
         "skip": "Tour überspringen"
     },
     "studentPortal": {
+        "marked": {
+            "section_title": "Korrigierte Arbeiten",
+            "intro": "Deine Lehrkraft hat diese Dokumente korrigiert. Lies jedes Zeichen, finde die Wörter, auf die es zeigt, und überlege selbst, wie es richtig heißt.",
+            "open": "Öffnen",
+            "close": "Schließen",
+            "untitled": "Dokument ohne Titel",
+            "loading": "Dein Dokument wird geladen…",
+            "load_failed": "Dieses Dokument konnte nicht geladen werden. Versuche es später erneut.",
+            "legend_title": "Was die Zeichen bedeuten",
+            "list_title_one": "{{count}} Zeichen",
+            "list_title_other": "{{count}} Zeichen",
+            "words_unplaced": "Die Wörter zu diesem Zeichen haben sich seit dem Setzen geändert."
+        },
         "language_label": "Sprache der Oberfläche",
         "not_found": "Schüler nicht gefunden.",
         "no_linked_account": "Kein Schülerkonto mit dieser E-Mail verknüpft.",
@@ -5359,7 +5372,7 @@
         "gr_proof_marks_item_rail": "Die Randleiste setzt ein Chip-Symbol auf jede Zeile mit einer Markierung; ein Chip mit mehreren Markierungen zeigt eine Anzahl, und sein Badge öffnet ein Panel, das sie alle aufführt.",
         "gr_proof_marks_item_panel": "Das Panel benennt jede Markierung, zitiert den Text darunter und zeigt die Ersetzung, wenn es eine gibt; schließen kannst du mit Escape, der Schaltfläche Schließen oder einem Klick woanders.",
         "gr_proof_marks_item_narrow": "Auf einem schmalen Bildschirm wird die Randleiste zu einer Liste unter dem Aufsatz, mit denselben Markierungen per Tipp erreichbar; beim Drucken wird dieselbe Liste als ein Block nach dem Aufsatz angefügt, nicht pro Seite aufgeteilt.",
-        "gr_proof_marks_item_sync": "Markierungen werden zusammen mit dem Aufsatz gespeichert und synchronisiert, sie überleben also ein Neuladen und folgen auf ein anderes Gerät; Schüler sehen sie nicht.",
+        "gr_proof_marks_item_sync": "Markierungen werden zusammen mit dem Aufsatz gespeichert und synchronisiert, sie überleben also ein Neuladen und folgen auf ein anderes Gerät. Schüler sehen sie erst, wenn Sie bei diesem Dokument „Zeichen mit Schüler teilen“ wählen; sie erhalten dann eine schreibgeschützte Ansicht im Tab Feedback des Portals, ohne Korrekturvorschläge und ohne Ihre korrigierte Kopie. Sie können das Teilen jederzeit beenden.",
         "gr_proof_marks_item_export": "Auf der Exportseite „Korrekturzeichen einbeziehen“ für DOCX/PDF-Exporte von Aufsätzen ankreuzen: gelöschte Wörter werden durchgestrichen, andere Zeichen unterstrichen mit einem [Code] dahinter, gefolgt von einer Liste pro Absatz, was jedes Zeichen verlangt. Zeichen, die nicht mehr zum Text passen, werden nur aufgelistet. Markdown-Exporte lassen Zeichen weg.",
         "gr_document_correction_title": "Korrigierte Fassung",
         "gr_document_correction_body": "Die kommentierbare Dokumentenansicht ist zugleich Korrekturfläche für den HTML-Aufsatz eines Schülers: Wird ein Korrekturzeichen akzeptiert, landet es in einer gespeicherten korrigierten Fassung — nie in der eingereichten Abgabe. Diese Fassung liegt in den Metadaten des Anhangs, das Korrigieren lädt die Datei also nie erneut hoch, und die Fassung folgt dem Aufsatz auf jedes Gerät. Schüler sehen weiterhin ihre ursprüngliche Abgabe — die korrigierte Fassung ist dein Bewertungsvermerk.",
@@ -5802,7 +5815,7 @@
         "es_stats_info": "Das Panel zur grammatischen Bandbreite benötigt das englische UD-Parsermodell. Es ist nicht enthalten, da es unter CC BY-NC-SA (nicht kommerziell) lizenziert ist. Selbst-Hoster laden es einmal nach public/models/ herunter (siehe README dort); ohne Modell bleibt das Panel ausgeblendet. Es ist ein Bandbreiten-Indikator, keine Note: Der Parser ist bei einigen Konstruktionen weniger genau, nutzen Sie ihn zusammen mit Ihrem eigenen Urteil.",
         "an_trends_title": "Schreibtrends",
         "an_proof_marks_title": "Anzahl der Korrekturzeichen",
-        "an_proof_marks_body": "Das Schülerprofil (Tab Übersicht) und die Klassenansicht unter Statistiken zeigen, welche Korrekturzeichen Sie gesetzt haben, wie oft, und wie viele Korrekturen Sie akzeptiert haben. Jedes Zeichen trägt dieselbe Klartext-Bezeichnung wie am Rand. Es sind einfache Zählungen; zurückgenommene Zeichen zählen nicht. Schüler sehen sie nicht.",
+        "an_proof_marks_body": "Das Schülerprofil (Tab Übersicht) und die Klassenansicht unter Statistiken zeigen, welche Korrekturzeichen Sie gesetzt haben, wie oft, und wie viele Korrekturen Sie akzeptiert haben. Jedes Zeichen trägt dieselbe Klartext-Bezeichnung wie am Rand. Es sind einfache Zählungen; zurückgenommene Zeichen zählen nicht. Schüler sehen sie erst, wenn Sie die Zeichen eines Dokuments teilen.",
         "an_trends_body": "Im Profil einer Person (Tab Übersicht) und auf der Statistikseite einer Klasse verfolgt RubricMaker jedes Rasterkriterium über die bewerteten Aufsätze und markiert Kriterien, die anhaltend schwach sind oder nachlassen. Regelbasiert: Ein Kriterium ist schwach, wenn seine letzten drei Aufsätze alle bei höchstens 60 % liegen. Nur bewertete, abgegebene Aufsätze (mit Aufsatzauftrag) zählen.",
         "es_stats_item_linker": "Grammatikverknüpfung: Ist das Parsermodell gehostet, werden mit Rasterkriterien verknüpfte Grammatikstrukturen anhand der Analyse geprüft, sodass mehr Strukturen (Question Tags, Wish-Sätze, Kausative, Inversion…) automatisch statt manuell geprüft werden können. Ohne Modell werden wie bisher die Regex-Prüfungen verwendet.",
         "an_vocab_item_flashcards": "Karteikarten-Ansicht: der Fortschritt aller Stapel in einer Tabelle — zugewiesene und aktive Schüler, Stufenbalken, fällige Karten und letztes Lerndatum — ohne jeden Stapel einzeln zu öffnen.",

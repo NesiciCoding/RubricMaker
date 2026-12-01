@@ -218,6 +218,13 @@ const STUDENT_FEATURES = [
         color: '#10b981',
     },
     {
+        icon: Eye,
+        key: 'marked_work',
+        title: 'Read Your Marked Work',
+        desc: 'When your teacher shares it, open your marked essay in the portal: each mark sits under the words it points to, with a plain-language explanation so you can work out the fix yourself.',
+        color: '#991b1b',
+    },
+    {
         icon: FileText,
         key: 'submit_essays',
         title: 'Submit Essays',

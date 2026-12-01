@@ -1105,6 +1105,23 @@ export class SupabaseAdapter {
         return error ? null : (data?.signedUrl ?? null);
     }
 
+    /**
+     * The caller's own released documents with their marks (migration 117). The function decides
+     * what a student may see — this only reads its rows — so it returns nothing for a teacher.
+     */
+    async fetchMyMarkedDocuments(): Promise<unknown[]> {
+        const { data, error } = await this.db().rpc('get_my_marked_documents');
+        if (error || !Array.isArray(data)) return [];
+        return data;
+    }
+
+    /** Reads a released document's original file as text; the storage policy allows only those. */
+    async downloadMarkedDocumentText(storagePath: string): Promise<string | null> {
+        const { data, error } = await this.db().storage.from('attachments').download(storagePath);
+        if (error || !data) return null;
+        return data.text();
+    }
+
     // ── Grade Scales ──────────────────────────────────────────────────────────
 
     async fetchGradeScales(): Promise<GradeScale[]> {

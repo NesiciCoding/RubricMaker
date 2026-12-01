@@ -3759,6 +3759,19 @@
         "skip": "Passer la visite"
     },
     "studentPortal": {
+        "marked": {
+            "section_title": "Travaux corrigés",
+            "intro": "Votre enseignant a annoté ces documents. Lisez chaque signe, retrouvez les mots visés et trouvez vous-même la correction.",
+            "open": "Ouvrir",
+            "close": "Fermer",
+            "untitled": "Document sans titre",
+            "loading": "Chargement de votre document…",
+            "load_failed": "Ce document n'a pas pu être chargé. Réessayez plus tard.",
+            "legend_title": "Signification des signes",
+            "list_title_one": "{{count}} signe",
+            "list_title_other": "{{count}} signes",
+            "words_unplaced": "Les mots visés par ce signe ont changé depuis sa pose."
+        },
         "language_label": "Langue de l'interface",
         "not_found": "Élève introuvable.",
         "no_linked_account": "Aucun compte élève lié à cet e-mail.",
@@ -5359,7 +5372,7 @@
         "gr_proof_marks_item_rail": "La barre de marge place une puce sur chaque ligne qui porte une marque ; une puce portant plusieurs marques affiche un nombre, et son badge ouvre un panneau qui les liste toutes.",
         "gr_proof_marks_item_panel": "Le panneau nomme chaque marque, cite le texte qu'elle concerne et affiche le remplacement s'il y en a un ; il se ferme avec Échap, son bouton Fermer ou un clic ailleurs.",
         "gr_proof_marks_item_narrow": "Sur un petit écran, la barre devient une liste sous la copie, avec les mêmes marques accessibles d'un geste ; à l'impression, cette même liste s'ajoute en un seul bloc après la copie, sans être répartie par page.",
-        "gr_proof_marks_item_sync": "Les marques sont enregistrées et synchronisées avec la copie, elles survivent donc à un rechargement et suivent sur un autre appareil ; les élèves ne les voient pas.",
+        "gr_proof_marks_item_sync": "Les marques sont enregistrées et synchronisées avec la copie, elles survivent donc à un rechargement et suivent sur un autre appareil. Les élèves ne les voient qu'après « Partager les signes avec l'élève » sur ce document ; ils obtiennent alors une vue en lecture seule dans l'onglet Retours du portail, sans correction suggérée ni votre copie corrigée. Vous pouvez arrêter le partage à tout moment.",
         "gr_proof_marks_item_export": "Sur la page Export, cochez « Inclure les signes de correction » pour les exports DOCX/PDF des copies : les mots à supprimer sont barrés, les autres signes soulignés avec un [code] derrière, suivis d'une liste par paragraphe de ce que demande chaque signe. Les signes qui ne correspondent plus au texte sont listés, pas dessinés. Les exports Markdown les omettent.",
         "gr_document_correction_title": "Copie corrigée",
         "gr_document_correction_body": "La vue de document annotable sert aussi de surface de correction pour l'essai HTML d'un élève : acceptez une marque de correction et elle s'applique à une copie corrigée enregistrée, jamais à la copie que vous avez reçue. Cette copie vit dans les métadonnées de la pièce jointe : corriger ne renvoie donc jamais le fichier et la copie suit l'essai sur tous les appareils. Les élèves continuent de voir leur copie d'origine — la copie corrigée est un document de travail côté enseignant.",
@@ -5802,7 +5815,7 @@
         "es_stats_info": "Le panneau d'étendue grammaticale nécessite le modèle d'analyseur UD anglais, non inclus car sous licence CC BY-NC-SA (non commerciale). Les auto-hébergeurs le téléchargent une fois dans public/models/ (voir le README) ; sans lui, le panneau reste masqué. C'est un indicateur d'étendue, pas une note : l'analyseur est moins précis sur certaines constructions, à utiliser avec votre propre jugement.",
         "an_trends_title": "Tendances d'écriture",
         "an_proof_marks_title": "Décompte des signes de correction",
-        "an_proof_marks_body": "Le profil de l'élève (onglet Aperçu) et la vue de classe dans Statistiques indiquent quels signes de correction vous avez placés, combien de fois, et combien de corrections vous avez acceptées. Chaque symbole porte le même libellé en langage clair que dans la marge. Ce sont de simples décomptes ; les signes retirés ne sont pas comptés. Les élèves ne les voient pas.",
+        "an_proof_marks_body": "Le profil de l'élève (onglet Aperçu) et la vue de classe dans Statistiques indiquent quels signes de correction vous avez placés, combien de fois, et combien de corrections vous avez acceptées. Chaque symbole porte le même libellé en langage clair que dans la marge. Ce sont de simples décomptes ; les signes retirés ne sont pas comptés. Les élèves ne les voient qu'une fois les signes d'un document partagés.",
         "an_trends_body": "Sur le profil d'un élève (onglet Aperçu) et sur la page Statistiques d'une classe, RubricMaker suit chaque critère de la grille sur les essais notés de l'élève et signale les critères durablement faibles ou en baisse. C'est basé sur des règles : un critère est faible lorsque ses trois derniers essais sont tous à 60 % ou moins. Seuls les essais notés et rendus (avec une consigne d'essai) comptent.",
         "es_stats_item_linker": "Lien grammaire : lorsque le modèle d'analyseur est hébergé, les structures grammaticales liées aux critères sont vérifiées avec l'analyse, ce qui permet de contrôler automatiquement plus de structures (question tags, wish, causatifs, inversion…) au lieu de le faire à la main. Sans le modèle, les contrôles par expressions régulières sont utilisés comme avant.",
         "an_vocab_item_flashcards": "Vue Cartes mémoire : la progression de tous les paquets dans un seul tableau — élèves assignés et actifs, barre d'étapes, cartes à revoir et date de dernière étude — sans ouvrir chaque paquet.",

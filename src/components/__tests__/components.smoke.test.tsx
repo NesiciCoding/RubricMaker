@@ -32,6 +32,7 @@ vi.mock('react-i18next', () => ({
 const makeAppContextMock = () => ({
     commentBank: [{ id: 'cb1', text: 'Well done!', tags: ['positive'], createdAt: '2024-01-01' }],
     classes: [],
+    documentMarks: [],
     addStudent: vi.fn(),
     addClass: vi.fn(),
     addCommentBankItem: vi.fn(),
