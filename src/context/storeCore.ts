@@ -92,6 +92,10 @@ import {
     markCollectionPersisted,
     forgetPersistedCollection,
     storageWriteFailureCount,
+    storagePartialWriteCount,
+    commitWatermarks,
+    invalidateWatermark,
+    type CollectionWatermark,
 } from '../store/storage';
 import { nanoid } from '../utils/nanoid';
 import { dedupeStudentRubrics } from '../utils/syncMerge';
@@ -1466,18 +1470,43 @@ export const COLLECTION_SAVERS: Partial<Record<keyof StoreData, (m: StoreData) =
     comparativeMatchups: (m) => saveComparativeMatchups(m.comparativeMatchups),
 };
 
-export async function flushToLocalStorage(merged: StoreData, changedKeys?: Set<keyof StoreData>) {
-    const keys = changedKeys ?? (Object.keys(COLLECTION_SAVERS) as (keyof StoreData)[]);
+/** Watermarks a hydrate wants recorded once its collections are safely in the local cache. */
+export interface HydrateWatermarks {
+    userId: string;
+    collections: Record<string, CollectionWatermark>;
+}
+
+export async function flushToLocalStorage(
+    merged: StoreData,
+    changedKeys?: Set<keyof StoreData>,
+    watermarks?: HydrateWatermarks
+) {
+    const keys = new Set<keyof StoreData>(changedKeys ?? (Object.keys(COLLECTION_SAVERS) as (keyof StoreData)[]));
+    // A watermark vouches for the whole cache of its collection, so the collection is persisted
+    // (or confirmed already persisted) before it is recorded — even when this hydrate changed nothing
+    // in it, because edits made locally since the last write are not in the cache yet.
+    for (const key of Object.keys(watermarks?.collections ?? {})) keys.add(key as keyof StoreData);
     markCloudHydrated();
     for (const key of keys) {
         // The merge hands back the very same array for a collection the cloud did not change, so a
         // repeat hydrate skips re-serialising it. Only a write that fully landed is remembered.
-        if (isCollectionPersisted(key, merged[key])) continue;
-        const failuresBefore = storageWriteFailureCount();
-        const generation = currentPersistGeneration();
-        await COLLECTION_SAVERS[key]?.(merged);
-        if (storageWriteFailureCount() === failuresBefore) markCollectionPersisted(key, merged[key], generation);
-        else forgetPersistedCollection(key);
+        let intact = true;
+        if (!isCollectionPersisted(key, merged[key])) {
+            const failuresBefore = storageWriteFailureCount();
+            const partialBefore = storagePartialWriteCount();
+            const generation = currentPersistGeneration();
+            await COLLECTION_SAVERS[key]?.(merged);
+            // A trimmed cache is not a failure to retry loudly, but it is no longer the whole
+            // collection: never remember it as persisted, and never vouch for it.
+            intact = storageWriteFailureCount() === failuresBefore && storagePartialWriteCount() === partialBefore;
+            if (intact) markCollectionPersisted(key, merged[key], generation);
+            else forgetPersistedCollection(key);
+        }
+        const watermark = watermarks?.collections[key];
+        if (watermark) {
+            if (intact) commitWatermarks(watermarks!.userId, { [key]: watermark });
+            else invalidateWatermark(key);
+        }
     }
 
     // Best-effort: a recording blob whose session was deleted on another device has no

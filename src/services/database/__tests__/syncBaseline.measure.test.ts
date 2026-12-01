@@ -10,7 +10,7 @@
 import { describe, it, beforeAll, beforeEach, expect, vi } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { storageSync } from '../StorageSync';
-import { addToPendingQueue, loadStore, storageWriteFailureCount } from '../../../store/storage';
+import { addToPendingQueue, commitWatermarks, loadStore, storageWriteFailureCount } from '../../../store/storage';
 import { mergeStoreData } from '../../../utils/syncMerge';
 import { flushToLocalStorage } from '../../../context/storeCore';
 
@@ -46,12 +46,20 @@ class Query implements PromiseLike<unknown> {
     private payload: Row[] = [];
     private returning = false;
     private one = false;
+    private orders: Array<[string, boolean]> = [];
+    private columns: string[] | null = null;
+    private countMode = false;
+    private headOnly = false;
     constructor(
         private db: FakeDb,
         private table: string
     ) {}
-    select() {
+    select(columns?: string, options?: { count?: string; head?: boolean }) {
         if (this.op !== 'select') this.returning = true;
+        // PostgREST returns only the named columns, so the bytes below match what the wire would carry.
+        if (columns && columns !== '*') this.columns = columns.split(',').map((c) => c.trim());
+        if (options?.count) this.countMode = true;
+        if (options?.head) this.headOnly = true;
         return this;
     }
     upsert(p: Row | Row[]) {
@@ -93,7 +101,8 @@ class Query implements PromiseLike<unknown> {
     or() {
         return this;
     }
-    gt() {
+    gt(col: string, val: string) {
+        this.filters.push((r) => !(col in r) || String(r[col]) > val);
         return this;
     }
     gte() {
@@ -105,7 +114,8 @@ class Query implements PromiseLike<unknown> {
     lte() {
         return this;
     }
-    order() {
+    order(col: string, opts?: { ascending?: boolean }) {
+        this.orders.push([col, opts?.ascending !== false]);
         return this;
     }
     limit(n: number) {
@@ -134,10 +144,25 @@ class Query implements PromiseLike<unknown> {
         let data: unknown = null;
         let touched = 0;
         const up = this.op === 'upsert' ? JSON.stringify(this.payload).length : 0;
+        let count: number | null = null;
         if (this.op === 'select') {
-            const page = matches.slice(this.from_, Math.min(this.to_ + 1, this.from_ + MAX_ROWS));
+            if (this.countMode) count = matches.length;
+            if (this.orders.length > 0) {
+                matches.sort((a, b) => {
+                    for (const [col, asc] of this.orders) {
+                        const x = String(a[col] ?? '');
+                        const y = String(b[col] ?? '');
+                        if (x !== y) return (x < y ? -1 : 1) * (asc ? 1 : -1);
+                    }
+                    return 0;
+                });
+            }
+            const page = this.headOnly ? [] : matches.slice(this.from_, Math.min(this.to_ + 1, this.from_ + MAX_ROWS));
             touched = page.length;
-            data = this.one ? (page[0] ?? null) : page;
+            const projected = this.columns
+                ? page.map((r) => Object.fromEntries(this.columns!.filter((c) => c in r).map((c) => [c, r[c]])))
+                : page;
+            data = this.one ? (projected[0] ?? null) : projected;
         } else if (this.op === 'upsert') {
             for (const p of this.payload) {
                 const i = rows.findIndex((r) => r.id === p.id);
@@ -162,12 +187,15 @@ class Query implements PromiseLike<unknown> {
         await new Promise((r) => setTimeout(r, Math.max(0, done - start)));
         this.db.inflight--;
         this.db.log.push({ table: this.table, op: this.op, rows: touched, down, up, start, end: performance.now() });
-        return { data, error: null, count: null, status: 200 };
+        return { data, error: null, count, status: 200 };
     }
 }
 
 const pad = (n: number) => 'x'.repeat(n);
 const iso = '2026-11-01T10:00:00.000Z';
+// Rows were last changed one minute apart, like real use; a table whose rows share one instant would
+// sit entirely inside the incremental pull's safety margin.
+const spread = (i: number) => new Date(Date.parse('2026-10-01T00:00:00.000Z') + i * 60_000).toISOString();
 
 function seed(
     db: FakeDb,
@@ -185,12 +213,14 @@ function seed(
     db.tables.classes = Array.from({ length: scale.classes }, (_, i) => ({
         id: `c${i}`,
         owner_id: owner,
+        updated_at: spread(i),
         data: { id: `c${i}`, name: `Class ${i}`, createdAt: iso },
     }));
     db.tables.students = Array.from({ length: scale.students }, (_, i) => ({
         id: `s${i}`,
         owner_id: owner,
         class_id: `c${i % scale.classes}`,
+        updated_at: spread(i),
         data: { id: `s${i}`, name: `Student ${i}`, classId: `c${i % scale.classes}`, pad: pad(300) },
     }));
     db.tables.student_rubrics = Array.from({ length: scale.grades }, (_, i) => ({
@@ -199,6 +229,7 @@ function seed(
         rubric_id: `r${i % 40}`,
         student_id: `s${i % scale.students}`,
         is_peer_review: false,
+        updated_at: spread(i),
         data: {
             id: `g${i}`,
             rubricId: `r${i % 40}`,
@@ -368,6 +399,47 @@ describe.skipIf(!process.env.SYNC_BASELINE)('sync baseline', () => {
                 off();
                 offTables();
                 sync.stopRealtimeSync();
+            });
+
+            it('warm boot: a second hydrate after 1% of grades changed elsewhere', { timeout: 300_000 }, async () => {
+                // A first, cold hydrate stands in for the previous session: its result is what the local
+                // cache holds, and its watermarks are what was recorded once that cache was persisted.
+                const cold = await storageSync.hydrate();
+                const cached = cold.data!;
+                commitWatermarks('user1', cold.watermarks!.collections);
+                storageSync.setLocalSnapshotProvider(() => cached as never);
+
+                const grades = db.tables.student_rubrics;
+                const edited = Math.max(1, Math.round(grades.length * 0.01));
+                const later = '2026-12-01T00:00:00.000Z';
+                for (let i = 0; i < edited; i++) {
+                    grades[i].updated_at = later;
+                    grades[i].data = { ...(grades[i].data as object), edited: true };
+                }
+                grades.splice(-5, 5);
+                for (let i = 0; i < 5; i++) {
+                    grades.push({
+                        id: `new${i}`,
+                        grader_id: 'user1',
+                        rubric_id: 'r0',
+                        student_id: 's0',
+                        is_peer_review: false,
+                        updated_at: later,
+                        data: { id: `new${i}`, rubricId: 'r0', studentId: 's0', entries: [], pad: pad(2500) },
+                    });
+                }
+
+                db.reset();
+                const t = performance.now();
+                const warm = await storageSync.hydrate();
+                const wall = performance.now() - t;
+                await db.idle();
+                out['14 warm boot hydrate (1% of grades changed, 5 deleted, 5 added)'] = {
+                    ...summarise(db, wall),
+                    gradeRowChanges: warm.incremental?.filter((c) => c.key === 'studentRubrics').length ?? 0,
+                    gradesRefetchedInFull: 'studentRubrics' in (warm.data ?? {}),
+                };
+                storageSync.setLocalSnapshotProvider(null);
             });
 
             it('push / flush', { timeout: 300_000 }, async () => {

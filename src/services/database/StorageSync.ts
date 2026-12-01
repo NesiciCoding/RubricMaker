@@ -16,6 +16,8 @@ import {
     loadPendingQueue,
     removePendingWrites,
     clearLocalData,
+    loadWatermarks,
+    type CollectionWatermark,
     DEFAULT_SETTINGS,
     migrateLegacyRubricVersions,
     mergeLegacyCommentSnippets,
@@ -23,7 +25,14 @@ import {
 import { parseTime } from '../../utils/syncMerge';
 import { createLimiter, mapLimit } from '../../utils/concurrency';
 import { BATCH_CHUNK_SIZE } from './batchEntities';
-import { canApplyRow, decodeRealtimeEvent, ROSTER_SCOPED_TABLES } from './realtimeRows';
+import { canApplyRow, decodeRealtimeEvent, decodeRow, ROSTER_SCOPED_TABLES } from './realtimeRows';
+import {
+    INCREMENTAL_SPECS,
+    FULL_REFRESH_AFTER_MS,
+    WATERMARK_OVERLAP_MS,
+    MAX_RECONCILED_ROWS,
+    type IncrementalSpec,
+} from './incrementalSpecs';
 import type { RowChange } from '../../utils/syncMerge';
 import { logEvent } from '../logging/clientLogger';
 import type {
@@ -86,6 +95,23 @@ function skipFailed<T extends readonly unknown[] | []>(
 // pool at once.
 const PUSH_ALL_CONCURRENCY = 100;
 const runBounded = <T>(tasks: Array<() => Promise<T>>) => mapLimit(tasks, PUSH_ALL_CONCURRENCY, (task) => task());
+
+/**
+ * What a hydrate hands back. Collections fetched in full are in `data` as before. A collection topped
+ * up incrementally is not: its `incremental` row changes are laid over the current state by the
+ * caller, and `watermarks` are recorded once the merged result is safely in the local cache.
+ */
+export interface HydrateResult {
+    data: Partial<StoreData> | null;
+    error?: string;
+    incremental?: RowChange[];
+    watermarks?: { userId: string; collections: Record<string, CollectionWatermark> };
+}
+
+interface IncrementalOutput {
+    changes: RowChange[];
+    watermarks: Record<string, CollectionWatermark>;
+}
 
 class StorageSyncService {
     readonly adapter = new SupabaseAdapter();
@@ -290,7 +316,7 @@ class StorageSyncService {
     }
 
     /** Receives the result of a hydrate() that outlived its timeout (see hydrate()). */
-    onLateHydrate(cb: (result: { data: Partial<StoreData> | null; error?: string }) => void): () => void {
+    onLateHydrate(cb: (result: HydrateResult) => void): () => void {
         this.lateHydrateListeners.add(cb);
         return () => this.lateHydrateListeners.delete(cb);
     }
@@ -900,7 +926,7 @@ class StorageSyncService {
         return roster && roster.classIds.length > 0 ? roster : undefined;
     }
 
-    async hydrate(): Promise<{ data: Partial<StoreData> | null; error?: string }> {
+    async hydrate(): Promise<HydrateResult> {
         const gen = ++this.hydrationGeneration;
         const impl = this._hydrateImpl(gen);
         this.hydrateSettled = impl.then(
@@ -955,7 +981,7 @@ class StorageSyncService {
         return Promise.all(fetches);
     }
 
-    private async _hydrateImpl(gen: number): Promise<{ data: Partial<StoreData> | null; error?: string }> {
+    private async _hydrateImpl(gen: number): Promise<HydrateResult> {
         if (!this.adapter.isConnected()) {
             this.hydrateProgress = null;
             return { data: null };
@@ -972,6 +998,14 @@ class StorageSyncService {
             const limit = createLimiter(StorageSyncService.HYDRATE_CONCURRENCY);
             const a = this.adapter;
             const rosterPromise = this.myRoster();
+            const topped: IncrementalOutput = { changes: [], watermarks: {} };
+            // Runs inside a pool slot already (via `scoped` or `limit`), so it must not take another.
+            const topUp = <T>(id: IncrementalSpec['id'], full: () => Promise<T[]>) =>
+                this.fetchIncrementally(
+                    INCREMENTAL_SPECS.find((s) => s.id === id)!,
+                    full,
+                    topped
+                );
             const scoped = async <T>(fetch: (roster: MyRoster | undefined) => Promise<T>) => {
                 const roster = await rosterPromise;
                 return limit(() => fetch(roster));
@@ -1016,24 +1050,24 @@ class StorageSyncService {
             ] = await this.trackHydrate(
                 gen,
                 skipFailed(fetchErrors, [
-                    scoped((r) => a.fetchStudentRubrics(r)),
-                    scoped((r) => a.fetchPeerReviews(r)),
-                    scoped((r) => a.fetchStudents(r)),
+                    scoped((r) => topUp('studentRubrics', () => a.fetchStudentRubrics(r))),
+                    scoped((r) => topUp('peerReviews', () => a.fetchPeerReviews(r))),
+                    scoped((r) => topUp('students', () => a.fetchStudents(r))),
                     limit(() => a.fetchFlashcardReviews()),
                     limit(() => a.fetchStudentTests()),
                     limit(() => this.attachmentSync.hydrateAttachments()),
                     limit(() => a.fetchRubrics()),
                     limit(() => a.fetchMessages()),
                     limit(() => a.fetchFolders()),
-                    scoped((r) => a.fetchClasses(r)),
+                    scoped((r) => topUp('classes', () => a.fetchClasses(r))),
                     limit(() => a.fetchGradeScales()),
                     limit(() => a.fetchCommentSnippets()),
                     limit(() => a.fetchCommentBank()),
                     limit(() => this.attachmentSync.hydrateExportTemplates()),
                     limit(() => a.fetchFavoriteStandards()),
-                    limit(() => a.fetchSelfAssessments()),
-                    limit(() => a.fetchSpeakingSessions()),
-                    limit(() => a.fetchAnalysisResults()),
+                    limit(() => topUp('selfAssessments', () => a.fetchSelfAssessments())),
+                    limit(() => topUp('speakingSessions', () => a.fetchSpeakingSessions())),
+                    limit(() => topUp('analysisResults', () => a.fetchAnalysisResults())),
                     limit(() => a.fetchTests()),
                     limit(() => a.fetchEssayTemplates()),
                     limit(() => a.fetchGradingTasks()),
@@ -1181,13 +1215,17 @@ class StorageSyncService {
                 );
                 this.hydrateProgress = null;
                 this.setStatus('error');
-                return { data: result, error: `${fetchErrors.length} collection(s) failed to load` };
+                return {
+                    data: result,
+                    error: `${fetchErrors.length} collection(s) failed to load`,
+                    ...this.incrementalExtras(topped),
+                };
             }
             this.stampLastSync();
             this.hydrateProgress = null;
             this.setStatus('idle');
 
-            return { data: result };
+            return { data: result, ...this.incrementalExtras(topped) };
         } catch (e) {
             console.error('[sync] hydrate failed', e);
             logEvent('sync', 'hydrate', { error: String(e) }, 'error');
@@ -1197,6 +1235,130 @@ class StorageSyncService {
             }
             return { data: null, error: String(e) };
         }
+    }
+
+    /** Reads the app's current collections, so a delta can be checked against what the cache holds. */
+    private localSnapshotProvider: (() => Partial<StoreData>) | null = null;
+
+    setLocalSnapshotProvider(provider: (() => Partial<StoreData>) | null): void {
+        this.localSnapshotProvider = provider;
+    }
+
+    private incrementalExtras(out: IncrementalOutput): Pick<HydrateResult, 'incremental' | 'watermarks'> {
+        const userId = this.adapter.getCurrentUserId();
+        return {
+            ...(out.changes.length > 0 ? { incremental: out.changes } : {}),
+            ...(userId && Object.keys(out.watermarks).length > 0
+                ? { watermarks: { userId, collections: out.watermarks } }
+                : {}),
+        };
+    }
+
+    /**
+     * Brings one collection up to date: topped up from the rows changed since its watermark when the
+     * local cache can be vouched for, otherwise fetched in full. Resolves with the collection's rows
+     * for a full fetch, or undefined when the changes went into `out` instead.
+     *
+     * The server's newest `updated_at` is read first, before any rows, so every row at or below that
+     * mark is in whatever is fetched next; the mark becomes the new watermark once the caller has
+     * the result safely persisted. Any failure of the delta path falls back to the full fetch.
+     */
+    private async fetchIncrementally<T>(
+        spec: IncrementalSpec,
+        full: () => Promise<T[]>,
+        out: IncrementalOutput
+    ): Promise<T[] | undefined> {
+        const userId = this.adapter.getCurrentUserId();
+        // A narrowed admin view fetches only part of the table, so no watermark can describe it.
+        const trackable = !!userId && this.rosterFetch === 'all';
+        let horizon: string | null = null;
+        if (trackable) {
+            try {
+                horizon = await this.adapter.fetchMaxUpdatedAt(spec);
+            } catch {
+                horizon = null;
+            }
+        }
+
+        const saved = trackable && userId ? loadWatermarks(userId)[spec.id] : undefined;
+        const local = this.localSnapshotProvider?.()[spec.id] as Array<{ id: string }> | undefined;
+        const fresh =
+            !!saved &&
+            Number.isFinite(Date.parse(saved.fullAt)) &&
+            Date.now() - Date.parse(saved.fullAt) < FULL_REFRESH_AFTER_MS;
+        if (horizon && saved && fresh && local) {
+            try {
+                const changes = await this.deltaChanges(spec, saved.wm, local);
+                if (changes) {
+                    out.changes.push(...changes);
+                    out.watermarks[spec.id] = { wm: horizon, fullAt: saved.fullAt };
+                    return undefined;
+                }
+            } catch (e) {
+                console.warn(`[sync] incremental ${spec.id} failed, fetching in full`, e);
+            }
+        }
+
+        const rows = await full();
+        if (horizon) out.watermarks[spec.id] = { wm: horizon, fullAt: new Date().toISOString() };
+        return rows;
+    }
+
+    /**
+     * The row changes that bring `local` up to date, or null when the delta cannot be trusted and the
+     * collection should be refetched whole.
+     *
+     * Rows changed since the watermark come straight from `updated_at`. A row that was deleted leaves
+     * no trace there, so the server's exact row count is compared with what the cache will hold: when
+     * they agree nothing was deleted (every surviving row is either unchanged and cached, or in the
+     * delta); when they differ the ids are compared to find the deleted rows and any the cache lacks.
+     */
+    private async deltaChanges(
+        spec: IncrementalSpec,
+        watermark: string,
+        local: Array<{ id: string }>
+    ): Promise<RowChange[] | null> {
+        const since = new Date(Date.parse(watermark) - WATERMARK_OVERLAP_MS).toISOString();
+        const changes: RowChange[] = [];
+        const seen = new Set<string>();
+        const upsert = (row: Record<string, unknown>): boolean => {
+            const decoded = decodeRow(spec.table, row);
+            if (!decoded || decoded.key !== spec.id || typeof row.id !== 'string') return false;
+            changes.push({ key: spec.id, action: 'upsert', id: row.id, item: decoded.item });
+            seen.add(row.id);
+            return true;
+        };
+        for (const row of await this.adapter.fetchChangedRows(spec, since)) if (!upsert(row)) return null;
+
+        // Unsent local creations are not on the server yet, so they must not count against it.
+        const unsent = new Set<string>();
+        for (const op of loadPendingQueue()) {
+            if (op.entity !== spec.pendingEntity || op.action !== 'upsert') continue;
+            const id = op.entityId ?? (op.payload as { id?: string } | null)?.id;
+            if (id) unsent.add(id);
+        }
+        const localIds = new Set(local.map((item) => item.id));
+        const expected = new Set(seen);
+        for (const id of localIds) if (!unsent.has(id)) expected.add(id);
+
+        if (expected.size !== (await this.adapter.countRows(spec))) {
+            const remoteIds = new Set(await this.adapter.fetchRowIds(spec));
+            for (const id of localIds) {
+                if (!unsent.has(id) && !remoteIds.has(id)) changes.push({ key: spec.id, action: 'delete', id });
+            }
+            const missing = [...remoteIds].filter((id) => !localIds.has(id) && !seen.has(id));
+            // A cache missing a large share of a large collection is cheaper to rebuild than to patch.
+            if (
+                missing.length > MAX_RECONCILED_ROWS ||
+                (remoteIds.size >= 100 && missing.length > remoteIds.size * 0.2)
+            ) {
+                return null;
+            }
+            if (missing.length > 0) {
+                for (const row of await this.adapter.fetchRowsByIds(spec, missing)) if (!upsert(row)) return null;
+            }
+        }
+        return changes;
     }
 
     /**
