@@ -25,6 +25,7 @@ export interface ScorableQuestion {
     hotTextCorrectIndices?: number[];
     expectedAnswer?: string;
     expectedAnswers?: string[];
+    partialAnswers?: { answer: string; points: number }[];
     expectedNumericValue?: number;
     numericTolerance?: number;
     numericTolerancePercent?: number;
@@ -406,7 +407,14 @@ export function scoreShortAnswerExact(question: ScorableQuestion, response: stri
           ? [question.expectedAnswer]
           : [];
     if (question.type !== 'short-answer' || answers.length === 0) return null;
-    return answers.some((a) => answersMatch(a, response, question.answerTolerance)) ? question.points : 0;
+    if (answers.some((a) => answersMatch(a, response, question.answerTolerance))) return question.points;
+    return partialAnswerPoints(question, response) ?? 0;
+}
+
+/** Points a teacher recorded for this exact answer while grading (less than full marks), or null when none. */
+export function partialAnswerPoints(question: ScorableQuestion, response: string): number | null {
+    const hit = question.partialAnswers?.find((p) => answersMatch(p.answer, response, question.answerTolerance));
+    return hit ? Math.min(Math.max(hit.points, 0), question.points) : null;
 }
 
 /** Auto-score for a numeric question: full points when the response is within ± numericTolerance of expectedNumericValue. */
@@ -938,6 +946,10 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
     }
     if (!hasAnswerModel(question)) return { score, confident: false, reason: 'no-answer-model' };
 
+    const recorded = ['short-answer', 'key-word-transformation'].includes(question.type)
+        ? partialAnswerPoints(question, response)
+        : null;
+    if (recorded !== null && score < question.points) return { score, confident: true };
     if (question.type === 'short-answer' && score < question.points) {
         if (isNearMiss(acceptedAnswers(question), response)) return { score, confident: false, reason: 'near-miss' };
     }
@@ -998,8 +1010,10 @@ export function autoScoreResponse(question: ScorableQuestion, response: string):
             return scoreErrorCorrection(question, response);
         case 'sentence-builder':
             return scoreSentenceBuilder(question, response);
-        case 'key-word-transformation':
-            return scoreKeyWordTransformation(question, response);
+        case 'key-word-transformation': {
+            const chunked = scoreKeyWordTransformation(question, response);
+            return chunked >= question.points ? chunked : (partialAnswerPoints(question, response) ?? chunked);
+        }
         case 'dictation':
             return scoreDictation(question, response);
         case 'matching':

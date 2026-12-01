@@ -45,11 +45,43 @@ export function withAcceptedAnswer(test: Test, questionId: string, answer: strin
     if (!text || !question) return test;
     const accepted = acceptedAnswersOf(question);
     if (accepted.some((existing) => normaliseAnswer(existing) === normaliseAnswer(text))) return test;
+    // Full marks supersede an earlier partial grade for the same answer.
+    const partials = (question.partialAnswers ?? []).filter((p) => normaliseAnswer(p.answer) !== normaliseAnswer(text));
     return {
         ...test,
         questions: test.questions.map((q) =>
-            q.id === questionId ? { ...q, expectedAnswers: [...accepted, text] } : q
+            q.id === questionId
+                ? {
+                      ...q,
+                      expectedAnswers: [...accepted, text],
+                      partialAnswers: partials.length ? partials : undefined,
+                  }
+                : q
         ),
+        updatedAt: new Date().toISOString(),
+    };
+}
+
+/** Whole-text types can remember a below-full grade; cloze marks gaps individually, so it has no single partial mark. */
+export function canAdoptPartial(question: TestQuestion): boolean {
+    return canAdoptAnswer(question) && !isClozeAnswerKeyType(question);
+}
+
+/** Records `answer` as worth `points` (below full marks); returns the input test unchanged when nothing changes. */
+export function withPartialAnswer(test: Test, questionId: string, answer: string, points: number): Test {
+    const text = answer.trim();
+    const question = test.questions.find((q) => q.id === questionId);
+    if (!text || !question || !canAdoptPartial(question)) return test;
+    const key = normaliseAnswer(text);
+    if (acceptedAnswersOf(question).some((existing) => normaliseAnswer(existing) === key)) return test;
+    const earned = Math.min(Math.max(points, 0), question.points);
+    const partials = question.partialAnswers ?? [];
+    const current = partials.find((p) => normaliseAnswer(p.answer) === key);
+    if (current?.points === earned) return test;
+    const next = [...partials.filter((p) => p !== current), { answer: text, points: earned }];
+    return {
+        ...test,
+        questions: test.questions.map((q) => (q.id === questionId ? { ...q, partialAnswers: next } : q)),
         updatedAt: new Date().toISOString(),
     };
 }
@@ -109,7 +141,8 @@ function markMatchingAttempts(
     question: TestQuestion,
     attempts: StudentTest[],
     excludeStudentTestId: string | undefined,
-    matches: (answer: TestAnswer) => boolean
+    matches: (answer: TestAnswer) => boolean,
+    points: number = question.points
 ): AdoptedAnswersResult {
     if (question.points <= 0) return { attempts: [], matched: 0 };
     const updated: StudentTest[] = [];
@@ -120,7 +153,7 @@ function markMatchingAttempts(
         const given = attempt.answers[lastIndex];
         if (given.pointsEarned !== undefined || !matches(given)) continue;
 
-        const answers = attempt.answers.map((a, i) => (i === lastIndex ? { ...a, pointsEarned: question.points } : a));
+        const answers = attempt.answers.map((a, i) => (i === lastIndex ? { ...a, pointsEarned: points } : a));
         updated.push({
             ...attempt,
             answers,
@@ -139,7 +172,8 @@ export function markMatchingAnswersCorrect(
     questionId: string,
     answer: string,
     attempts: StudentTest[],
-    excludeStudentTestId?: string
+    excludeStudentTestId?: string,
+    points?: number
 ): AdoptedAnswersResult {
     const question = test.questions.find((q) => q.id === questionId);
     const target = normaliseAnswer(answer);
@@ -149,7 +183,8 @@ export function markMatchingAnswersCorrect(
         question,
         attempts,
         excludeStudentTestId,
-        (given) => normaliseAnswer(given.response) === target
+        (given) => normaliseAnswer(given.response) === target,
+        points
     );
 }
 
@@ -184,11 +219,21 @@ export function markAdoptedAnswersCorrect(
     questionId: string,
     response: string,
     attempts: StudentTest[],
-    excludeStudentTestId?: string
+    excludeStudentTestId?: string,
+    points?: number
 ): AdoptedAnswersResult {
     const question = test.questions.find((q) => q.id === questionId);
     if (!question) return { attempts: [], matched: 0 };
     return isClozeAnswerKeyType(question)
         ? markClozeAnswersCorrect(test, questionId, response, attempts, excludeStudentTestId)
-        : markMatchingAnswersCorrect(test, questionId, response, attempts, excludeStudentTestId);
+        : markMatchingAnswersCorrect(test, questionId, response, attempts, excludeStudentTestId, points);
+}
+
+/** Adopts a graded answer into the key: full marks as an accepted answer, anything lower as a recorded partial. */
+export function withAdoptedMarks(test: Test, questionId: string, response: string, points: number): Test {
+    const question = test.questions.find((q) => q.id === questionId);
+    if (!question) return test;
+    return points >= question.points
+        ? withAdoptedAnswer(test, questionId, response)
+        : withPartialAnswer(test, questionId, response, points);
 }

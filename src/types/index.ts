@@ -1586,6 +1586,8 @@ export interface TestQuestion {
     expectedAnswer?: string;
     /** Accepted alternative answers for exact-match auto-scoring of short-answer questions; supersedes expectedAnswer when set */
     expectedAnswers?: string[];
+    /** Answers a teacher graded below full marks from the grading queue, each with the points it earned; checked after expectedAnswers */
+    partialAnswers?: { answer: string; points: number }[];
     /** Correct value for numeric questions; response is scored correct within ± numericTolerance */
     expectedNumericValue?: number;
     /** Accepted margin of error around expectedNumericValue (default 0 = exact match) */

@@ -29,7 +29,7 @@ import { SkeletonRow } from '../components/ui/Skeleton';
 import { formatCorrectAnswer, pickLatestAttempt } from '../utils/testAnswerText';
 import QueueAnswer from '../components/Tests/QueueAnswer';
 import { useToast } from '../hooks/useToast';
-import { canAdoptAnswer, markAdoptedAnswersCorrect, withAdoptedAnswer } from '../utils/answerKey';
+import { canAdoptAnswer, canAdoptPartial, markAdoptedAnswersCorrect, withAdoptedMarks } from '../utils/answerKey';
 import { findNextUndecided } from '../utils/gradingQueueNavigation';
 import {
     clearGradeQueueSession,
@@ -443,7 +443,12 @@ export default function TestGradingQueuePage() {
         if (!step || readOnly || !test || !answerKeyEditable) return;
         const answer = step.response.trim();
         if (!answer) return;
-        const nextTest = withAdoptedAnswer(test, step.questionId, answer);
+        const points = clamp(
+            Number(draftPoints[step.key] ?? step.savedPoints ?? step.autoScore ?? 0) || 0,
+            0,
+            step.question.points
+        );
+        const nextTest = withAdoptedMarks(test, step.questionId, answer, points);
         if (nextTest !== test) updateTest(nextTest);
         // Propagation writes locally before the server agrees, so only touch students this teacher may grade.
         const editableAttempts = attempts.filter((a) =>
@@ -454,7 +459,8 @@ export default function TestGradingQueuePage() {
             step.questionId,
             answer,
             editableAttempts,
-            step.studentTestId
+            step.studentTestId,
+            points
         );
         const previousPropagated = editableAttempts.filter((a) => propagated.some((p) => p.id === a.id));
         propagated.forEach((attempt) => saveStudentTest(attempt));
@@ -472,7 +478,19 @@ export default function TestGradingQueuePage() {
                   }
                 : current
         );
-        showToast(t('tests.queue.answer_key_applied', { count: matched }), 'success');
+        showToast(
+            t(
+                points >= step.question.points
+                    ? 'tests.queue.answer_key_applied'
+                    : 'tests.queue.answer_key_partial_applied',
+                {
+                    count: matched,
+                    points,
+                    max: step.question.points,
+                }
+            ),
+            'success'
+        );
     }
 
     function handleInsertComment(item: CommentBankItem) {
@@ -752,6 +770,8 @@ export default function TestGradingQueuePage() {
         : '';
     const draftIsFullMarks =
         !!detailStep && detailStep.question.points > 0 && (Number(draft) || 0) >= detailStep.question.points;
+    const draftAdoptable =
+        draftIsFullMarks || (!!detailStep && canAdoptPartial(detailStep.question) && draft.trim() !== '');
     // Adopting an answer rewrites the test itself, which a view-only shared copy must not allow.
     const answerKeyEditable = !sharedEntry || sharedEntry.access === 'edit';
 
@@ -899,17 +919,23 @@ export default function TestGradingQueuePage() {
                         <button
                             type="button"
                             className="btn btn-secondary btn-sm"
-                            disabled={readOnly || !answerKeyEditable || !draftIsFullMarks}
+                            disabled={readOnly || !answerKeyEditable || !draftAdoptable}
                             title={
                                 !answerKeyEditable
                                     ? t('tests.queue.answer_key_no_permission')
-                                    : !draftIsFullMarks
+                                    : !draftAdoptable
                                       ? t('tests.queue.answer_key_needs_full')
                                       : undefined
                             }
                             onClick={handleAdoptAnswer}
                         >
-                            <KeyRound size={13} /> {t('tests.queue.accept_answer')}
+                            <KeyRound size={13} />{' '}
+                            {draftIsFullMarks
+                                ? t('tests.queue.accept_answer')
+                                : t('tests.queue.accept_answer_partial', {
+                                      points: Number(draft) || 0,
+                                      max: detailStep.question.points,
+                                  })}
                         </button>
                     )}
                     {lastSave && (

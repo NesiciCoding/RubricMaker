@@ -8,7 +8,9 @@ import {
     normaliseAnswer,
     withAcceptedAnswer,
     withAdoptedAnswer,
+    withAdoptedMarks,
 } from './answerKey';
+import { autoGradeVerdict, autoScoreResponse } from '../../supabase/functions/_shared/testScoring';
 
 const shortAnswer: TestQuestion = {
     id: 'q1',
@@ -183,5 +185,49 @@ describe('cloze answer-key adoption', () => {
         expect(markAdoptedAnswersCorrect(test, 'q1', 'Paris', [other]).matched).toBe(1);
         expect(markAdoptedAnswersCorrect(clozeTest, 'c1', '{}', [other])).toEqual({ attempts: [], matched: 0 });
         expect(markAdoptedAnswersCorrect(test, 'missing', 'x', [other])).toEqual({ attempts: [], matched: 0 });
+    });
+});
+
+describe('partial answers', () => {
+    it('records a below-full grade and scores that answer the same way next time', () => {
+        const next = withAdoptedMarks(test, 'q1', ' Lyon ', 1);
+        expect(next.questions[0].partialAnswers).toEqual([{ answer: 'Lyon', points: 1 }]);
+        expect(next.questions[0].expectedAnswers).toEqual(['Paris']);
+        const q = next.questions[0];
+        expect(autoScoreResponse(q, 'lyon')).toBe(1);
+        expect(autoGradeVerdict(q, 'lyon')).toMatchObject({ score: 1, confident: true });
+    });
+
+    it('updates the points of an answer that was already recorded', () => {
+        const once = withAdoptedMarks(test, 'q1', 'Lyon', 1);
+        expect(withAdoptedMarks(once, 'q1', 'lyon', 1)).toBe(once);
+        expect(withAdoptedMarks(once, 'q1', 'lyon', 0).questions[0].partialAnswers).toEqual([
+            { answer: 'lyon', points: 0 },
+        ]);
+    });
+
+    it('lets full marks supersede an earlier partial grade', () => {
+        const partial = withAdoptedMarks(test, 'q1', 'Lyon', 1);
+        const full = withAdoptedMarks(partial, 'q1', 'Lyon', 2);
+        expect(full.questions[0].expectedAnswers).toEqual(['Paris', 'Lyon']);
+        expect(full.questions[0].partialAnswers).toBeUndefined();
+    });
+
+    it('does not record an answer that is already fully accepted', () => {
+        expect(withAdoptedMarks(test, 'q1', 'paris', 1)).toBe(test);
+    });
+
+    it('marks matching undecided answers with the partial points', () => {
+        const graded = withAdoptedMarks(test, 'q1', 'Lyon', 1);
+        const { attempts, matched } = markAdoptedAnswersCorrect(
+            graded,
+            'q1',
+            'Lyon',
+            [attempt('a', 's1', [{ questionId: 'q1', response: 'lyon' }])],
+            undefined,
+            1
+        );
+        expect(matched).toBe(1);
+        expect(attempts[0].answers[0].pointsEarned).toBe(1);
     });
 });
