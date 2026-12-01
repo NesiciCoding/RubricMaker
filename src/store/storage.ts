@@ -1980,13 +1980,26 @@ function pendingKey(op: Pick<PendingWrite, 'entity' | 'action' | 'payload' | 'en
     return `${op.entity}:${eid ?? 'singleton'}`;
 }
 
+// Parsing the whole queue on every call is the cost that made a long outage quadratic: each failed
+// push re-read and re-parsed up to 500 payloads. Entries are never mutated in place, so the parse
+// can be reused for as long as the stored string is unchanged.
+let pendingCache: { raw: string; parsed: PendingWrite[] } | null = null;
+
 export function loadPendingQueue(): PendingWrite[] {
     try {
         const raw = localStorage.getItem(PENDING_SYNC_KEY);
-        return raw ? (JSON.parse(raw) as PendingWrite[]) : [];
+        if (!raw) return [];
+        if (pendingCache?.raw !== raw) pendingCache = { raw, parsed: JSON.parse(raw) as PendingWrite[] };
+        return pendingCache.parsed.slice();
     } catch {
         return [];
     }
+}
+
+function savePendingQueue(queue: PendingWrite[]): void {
+    const raw = JSON.stringify(queue);
+    localStorage.setItem(PENDING_SYNC_KEY, raw);
+    pendingCache = { raw, parsed: queue.slice() };
 }
 
 // One entry per entity:id (upserts are deduped), so the cap is only reached after
@@ -2016,7 +2029,7 @@ export function addToPendingQueue(op: Omit<PendingWrite, 'id' | 'queuedAt'>): vo
             }
             queue.push(entry);
         }
-        localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(queue));
+        savePendingQueue(queue);
     } catch (e) {
         // The queued edit now exists only in memory — surface it instead of losing it silently.
         console.error('[storage] pending-sync queue write failed:', e);
@@ -2028,7 +2041,7 @@ export function removePendingWrites(ids: string[]): void {
     try {
         const idSet = new Set(ids);
         const queue = loadPendingQueue().filter((q) => !idSet.has(q.id));
-        localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(queue));
+        savePendingQueue(queue);
     } catch {
         // ignore
     }

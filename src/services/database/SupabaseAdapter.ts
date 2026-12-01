@@ -57,6 +57,7 @@ import type {
 import type { DatabaseConfig, DbUser, SyncResult } from './types';
 import type { ConvergedPlacementSession } from '../../utils/placementRecovery';
 import { nanoid } from '../../utils/nanoid';
+import { mapLimit } from '../../utils/concurrency';
 import type { SharedEntry } from '../../utils/materialSharing';
 
 /** A school write that RLS silently filtered to 0 rows (not permitted, or already gone). */
@@ -102,6 +103,9 @@ export interface MyRoster {
 }
 
 /** `in.(…)` filters travel in the URL, so a large roster is split into small id lists. */
+const PAGE_WAVE = 4;
+const CHUNK_CONCURRENCY = 4;
+
 function chunkIds(ids: string[], size = 100): string[][] {
     const chunks: string[][] = [];
     for (let i = 0; i < ids.length; i += size) chunks.push(ids.slice(i, i + size));
@@ -703,13 +707,15 @@ export class SupabaseAdapter {
         // additional RLS visibility (individual / co-teacher / school shares) for
         // fetchSharedMaterials() — an unscoped select here would let those same rows leak
         // into "my rubrics" with owner-only controls.
-        const { data, error } = await this.db()
-            .from('rubrics')
-            .select('data')
-            .eq('owner_id', this.uid())
-            .order('created_at', { ascending: false });
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as Rubric);
+        const rows = await this.fetchPaged<{ data: Rubric }>(() =>
+            this.db()
+                .from('rubrics')
+                .select('data')
+                .eq('owner_id', this.uid())
+                .order('created_at', { ascending: false })
+                .order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertRubric(r: Rubric): Promise<SyncResult> {
@@ -734,9 +740,10 @@ export class SupabaseAdapter {
     // ── Folders (#850) ────────────────────────────────────────────────────────
 
     async fetchFolders(): Promise<Folder[]> {
-        const { data, error } = await this.db().from('folders').select('data').eq('owner_id', this.uid());
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as Folder);
+        const rows = await this.fetchPaged<{ data: Folder }>(() =>
+            this.db().from('folders').select('data').eq('owner_id', this.uid()).order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertFolder(f: Folder): Promise<SyncResult> {
@@ -815,12 +822,14 @@ export class SupabaseAdapter {
         if (error) throw error;
         const classIds = [...new Set([...sharedIds, ...(data ?? []).map((r) => r.id as string)])];
         if (classIds.length === 0) return { classIds, studentIds: [] };
-        const { data: students, error: studentError } = await this.db()
-            .from('students')
-            .select('id')
-            .in('class_id', classIds);
-        if (studentError) throw studentError;
-        return { classIds, studentIds: (students ?? []).map((r) => r.id as string) };
+        const studentRows = (
+            await mapLimit(chunkIds(classIds), CHUNK_CONCURRENCY, (ids) =>
+                this.fetchPaged<{ id: string }>(() =>
+                    this.db().from('students').select('id').in('class_id', ids).order('id')
+                )
+            )
+        ).flat();
+        return { classIds, studentIds: studentRows.map((r) => r.id) };
     }
 
     // ── Classes ───────────────────────────────────────────────────────────────
@@ -828,10 +837,18 @@ export class SupabaseAdapter {
     async fetchClasses(roster?: MyRoster): Promise<Class[]> {
         // owner_id rides along so the client can tell "my classes" apart from a colleague's.
         if (roster && roster.classIds.length === 0) return [];
-        const query = this.db().from('classes').select('data, owner_id');
-        const { data, error } = roster ? await query.in('id', roster.classIds) : await query;
-        if (error) throw error;
-        return (data ?? []).map((r) => ({ ...(r.data as Class), ownerId: r.owner_id as string }));
+        const chunks = await mapLimit(
+            roster ? chunkIds(roster.classIds) : [undefined],
+            CHUNK_CONCURRENCY,
+            async (ids) => {
+                const rows = await this.fetchPaged<{ data: Class; owner_id: string }>(() => {
+                    const query = this.db().from('classes').select('data, owner_id');
+                    return (ids ? query.in('id', ids) : query).order('id');
+                });
+                return rows.map((r) => ({ ...r.data, ownerId: r.owner_id }));
+            }
+        );
+        return chunks.flat();
     }
 
     async upsertClass(c: Class): Promise<SyncResult> {
@@ -881,10 +898,18 @@ export class SupabaseAdapter {
 
     async fetchStudents(roster?: MyRoster): Promise<Student[]> {
         if (roster && roster.classIds.length === 0) return [];
-        const query = this.db().from('students').select('data, owner_id');
-        const { data, error } = roster ? await query.in('class_id', roster.classIds) : await query;
-        if (error) throw error;
-        return (data ?? []).map((r) => ({ ...(r.data as Student), ownerId: r.owner_id as string }));
+        const chunks = await mapLimit(
+            roster ? chunkIds(roster.classIds) : [undefined],
+            CHUNK_CONCURRENCY,
+            async (ids) => {
+                const rows = await this.fetchPaged<{ data: Student; owner_id: string }>(() => {
+                    const query = this.db().from('students').select('data, owner_id');
+                    return (ids ? query.in('class_id', ids) : query).order('id');
+                });
+                return rows.map((r) => ({ ...r.data, ownerId: r.owner_id }));
+            }
+        );
+        return chunks.flat();
     }
 
     async upsertStudent(s: Student): Promise<SyncResult> {
@@ -936,36 +961,49 @@ export class SupabaseAdapter {
 
     // Page through a select so the heaviest tables aren't silently capped at PostgREST's default
     // 1000-row limit. `makeQuery` must return a fresh filter builder each call (a builder can't be
-    // reused after it's awaited).
+    // reused after it's awaited) and order by a unique key, or pages can overlap or skip rows.
+    // Once the first page comes back full, the rest are fetched in small parallel waves: the total
+    // is unknown up front, so the last wave can overshoot by a few empty pages, but a long table no longer
+    // costs one serial round trip per thousand rows.
     private async fetchPaged<Row>(
         makeQuery: () => {
             range(from: number, to: number): PromiseLike<{ data: Row[] | null; error: unknown }>;
         },
         pageSize = 1000
     ): Promise<Row[]> {
-        const out: Row[] = [];
-        for (let from = 0; ; from += pageSize) {
-            const { data, error } = await makeQuery().range(from, from + pageSize - 1);
+        const page = async (index: number): Promise<Row[]> => {
+            const { data, error } = await makeQuery().range(index * pageSize, (index + 1) * pageSize - 1);
             if (error) throw error;
-            const rows = data ?? [];
-            out.push(...rows);
-            if (rows.length < pageSize) break;
+            return data ?? [];
+        };
+        const first = await page(0);
+        if (first.length < pageSize) return first;
+        const out = [...first];
+        // The first wave is small so a table just over one page doesn't pay for a full wave of empties.
+        for (let next = 1, size = 2; ; next += size, size = PAGE_WAVE) {
+            const wave = await Promise.all(Array.from({ length: size }, (_, i) => page(next + i)));
+            for (const rows of wave) {
+                out.push(...rows);
+                if (rows.length < pageSize) return out;
+            }
         }
-        return out;
     }
 
     /** One grade collection, narrowed to the given students when a roster is passed. */
     private async fetchGrades(peerReview: boolean, studentIds?: string[]): Promise<StudentRubric[]> {
         if (studentIds && studentIds.length === 0) return [];
-        const out: StudentRubric[] = [];
-        for (const ids of studentIds ? chunkIds(studentIds) : [undefined]) {
-            const rows = await this.fetchPaged<{ data: StudentRubric }>(() => {
-                const query = this.db().from('student_rubrics').select('data').eq('is_peer_review', peerReview);
-                return (ids ? query.in('student_id', ids) : query).order('id');
-            });
-            out.push(...rows.map((r) => r.data));
-        }
-        return out;
+        const chunks = await mapLimit(
+            studentIds ? chunkIds(studentIds) : [undefined],
+            CHUNK_CONCURRENCY,
+            async (ids) => {
+                const rows = await this.fetchPaged<{ data: StudentRubric }>(() => {
+                    const query = this.db().from('student_rubrics').select('data').eq('is_peer_review', peerReview);
+                    return (ids ? query.in('student_id', ids) : query).order('id');
+                });
+                return rows.map((r) => r.data);
+            }
+        );
+        return chunks.flat();
     }
 
     async fetchStudentRubrics(roster?: MyRoster): Promise<StudentRubric[]> {
@@ -1110,9 +1148,10 @@ export class SupabaseAdapter {
     // ── Grade Scales ──────────────────────────────────────────────────────────
 
     async fetchGradeScales(): Promise<GradeScale[]> {
-        const { data, error } = await this.db().from('grade_scales').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as GradeScale);
+        const rows = await this.fetchPaged<{ data: GradeScale }>(() =>
+            this.db().from('grade_scales').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertGradeScale(gs: GradeScale): Promise<SyncResult> {
@@ -1138,9 +1177,10 @@ export class SupabaseAdapter {
     // can lift any pre-existing rows into `comment_bank` on hydrate (see StorageSync).
 
     async fetchCommentSnippets(): Promise<CommentSnippet[]> {
-        const { data, error } = await this.db().from('comment_snippets').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as CommentSnippet);
+        const rows = await this.fetchPaged<{ data: CommentSnippet }>(() =>
+            this.db().from('comment_snippets').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     // ── Comment Bank ──────────────────────────────────────────────────────────
@@ -1164,9 +1204,10 @@ export class SupabaseAdapter {
         // grants RLS visibility into a colleague's shared items for
         // fetchSchoolSharedCommentBank(), and an unscoped select here would let those
         // same rows leak into "my comment bank" with owner-only edit/delete controls.
-        const { data, error } = await this.db().from('comment_bank').select('data').eq('owner_id', this.uid());
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as CommentBankItem);
+        const rows = await this.fetchPaged<{ data: CommentBankItem }>(() =>
+            this.db().from('comment_bank').select('data').eq('owner_id', this.uid()).order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertCommentBankItem(item: CommentBankItem): Promise<SyncResult> {
@@ -1214,9 +1255,10 @@ export class SupabaseAdapter {
     // comment_bank_school_select (041_school_sharing.sql).
 
     async fetchQuestionBank(): Promise<QuestionBankItem[]> {
-        const { data, error } = await this.db().from('question_bank_items').select('data').eq('owner_id', this.uid());
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as QuestionBankItem);
+        const rows = await this.fetchPaged<{ data: QuestionBankItem }>(() =>
+            this.db().from('question_bank_items').select('data').eq('owner_id', this.uid()).order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertQuestionBankItem(item: QuestionBankItem): Promise<SyncResult> {
@@ -1240,9 +1282,10 @@ export class SupabaseAdapter {
     // Owner-only — grading-side annotations, no student read/write path.
 
     async fetchDocumentComments(): Promise<DocumentComment[]> {
-        const { data, error } = await this.db().from('document_comments').select('data').eq('owner_id', this.uid());
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as DocumentComment);
+        const rows = await this.fetchPaged<{ data: DocumentComment }>(() =>
+            this.db().from('document_comments').select('data').eq('owner_id', this.uid()).order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertDocumentComment(comment: DocumentComment): Promise<SyncResult> {
@@ -1295,12 +1338,10 @@ export class SupabaseAdapter {
     // messages need no table here; Message.readByTeacher is already real, synced state.
 
     async fetchNotificationDismissals(): Promise<NotificationDismissal[]> {
-        const { data, error } = await this.db()
-            .from('notification_dismissals')
-            .select('data')
-            .eq('owner_id', this.uid());
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as NotificationDismissal);
+        const rows = await this.fetchPaged<{ data: NotificationDismissal }>(() =>
+            this.db().from('notification_dismissals').select('data').eq('owner_id', this.uid()).order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertNotificationDismissal(dismissal: NotificationDismissal): Promise<SyncResult> {
@@ -1329,9 +1370,10 @@ export class SupabaseAdapter {
     // so per-student/per-rubric matchup counts persist across devices and reloads.
 
     async fetchComparativeMatchups(): Promise<ComparativeMatchup[]> {
-        const { data, error } = await this.db().from('comparative_matchups').select('data').eq('owner_id', this.uid());
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as ComparativeMatchup);
+        const rows = await this.fetchPaged<{ data: ComparativeMatchup }>(() =>
+            this.db().from('comparative_matchups').select('data').eq('owner_id', this.uid()).order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertComparativeMatchup(matchup: ComparativeMatchup): Promise<SyncResult> {
@@ -1354,11 +1396,12 @@ export class SupabaseAdapter {
     // ── Export Templates ──────────────────────────────────────────────────────
 
     async fetchExportTemplates(): Promise<Array<Omit<ExportTemplate, 'dataUrl'> & { storagePath?: string }>> {
-        const { data, error } = await this.db().from('export_templates').select('data, storage_path');
-        if (error) throw error;
-        return (data ?? []).map((r) => ({
+        const rows = await this.fetchPaged<{ data: unknown; storage_path: string | null }>(() =>
+            this.db().from('export_templates').select('data, storage_path').order('id')
+        );
+        return rows.map((r) => ({
             ...(r.data as Omit<ExportTemplate, 'dataUrl'>),
-            storagePath: r.storage_path,
+            storagePath: r.storage_path ?? undefined,
         }));
     }
 
@@ -1406,9 +1449,10 @@ export class SupabaseAdapter {
     // ── Favorite Standards ────────────────────────────────────────────────────
 
     async fetchFavoriteStandards(): Promise<LinkedStandard[]> {
-        const { data, error } = await this.db().from('favorite_standards').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as LinkedStandard);
+        const rows = await this.fetchPaged<{ data: LinkedStandard }>(() =>
+            this.db().from('favorite_standards').select('data').order('owner_id').order('guid')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertFavoriteStandard(s: LinkedStandard): Promise<SyncResult> {
@@ -1435,9 +1479,10 @@ export class SupabaseAdapter {
     // ── Self Assessments ──────────────────────────────────────────────────────
 
     async fetchSelfAssessments(): Promise<SelfAssessment[]> {
-        const { data, error } = await this.db().from('self_assessments').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as SelfAssessment);
+        const rows = await this.fetchPaged<{ data: SelfAssessment }>(() =>
+            this.db().from('self_assessments').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertSelfAssessment(sa: SelfAssessment): Promise<SyncResult> {
@@ -1462,9 +1507,10 @@ export class SupabaseAdapter {
     // ── Speaking Sessions ─────────────────────────────────────────────────────
 
     async fetchSpeakingSessions(): Promise<SpeakingSession[]> {
-        const { data, error } = await this.db().from('speaking_sessions').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as SpeakingSession);
+        const rows = await this.fetchPaged<{ data: SpeakingSession }>(() =>
+            this.db().from('speaking_sessions').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertSpeakingSession(s: SpeakingSession): Promise<SyncResult> {
@@ -1681,9 +1727,10 @@ export class SupabaseAdapter {
     async fetchTests(): Promise<Test[]> {
         // Scoped to owned rows: tests_material_select (migration 095) lets colleagues read shared
         // tests, which must only reach the "Shared with me" view, never "my tests".
-        const { data, error } = await this.db().from('tests').select('data').eq('owner_id', this.uid());
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as Test);
+        const rows = await this.fetchPaged<{ data: Test }>(() =>
+            this.db().from('tests').select('data').eq('owner_id', this.uid()).order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertTest(t: Test): Promise<SyncResult> {
@@ -1706,9 +1753,10 @@ export class SupabaseAdapter {
     // ── Student Tests ─────────────────────────────────────────────────────────
 
     async fetchStudentTests(): Promise<StudentTest[]> {
-        const { data, error } = await this.db().from('student_tests').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as StudentTest);
+        const rows = await this.fetchPaged<{ data: StudentTest }>(() =>
+            this.db().from('student_tests').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertStudentTest(st: StudentTest): Promise<SyncResult> {
@@ -1954,14 +2002,16 @@ export class SupabaseAdapter {
 
     /** Teacher's full inbox — every thread across every student, RLS-scoped to owner_id. */
     async fetchMessages(): Promise<Message[]> {
-        const { data, error } = await this.db()
-            .from('messages')
-            .select(
-                'id, student_id, context_type, context_id, context_label, sender, body, created_at, read_by_teacher, read_by_student'
-            )
-            .order('created_at', { ascending: true });
-        if (error) throw error;
-        return (data ?? []).map(SupabaseAdapter.rowToMessage);
+        const rows = await this.fetchPaged<Parameters<typeof SupabaseAdapter.rowToMessage>[0]>(() =>
+            this.db()
+                .from('messages')
+                .select(
+                    'id, student_id, context_type, context_id, context_label, sender, body, created_at, read_by_teacher, read_by_student'
+                )
+                .order('created_at', { ascending: true })
+                .order('id')
+        );
+        return rows.map(SupabaseAdapter.rowToMessage);
     }
 
     /** Teacher sends a reply or starts a new thread. */
@@ -2032,9 +2082,10 @@ export class SupabaseAdapter {
     // ── Flashcards (vocabulary spaced repetition) ─────────────────────────────
 
     async fetchFlashcardDecks(): Promise<FlashcardDeck[]> {
-        const { data, error } = await this.db().from('flashcard_decks').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as FlashcardDeck);
+        const rows = await this.fetchPaged<{ data: FlashcardDeck }>(() =>
+            this.db().from('flashcard_decks').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertFlashcardDeck(d: FlashcardDeck): Promise<SyncResult> {
@@ -2078,9 +2129,10 @@ export class SupabaseAdapter {
     // ── Standard mastery targets (CEFR/SLO progress by track/year) ───────────
 
     async fetchStandardMasteryTargets(): Promise<MasteryTarget[]> {
-        const { data, error } = await this.db().from('standard_mastery_targets').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as MasteryTarget);
+        const rows = await this.fetchPaged<{ data: MasteryTarget }>(() =>
+            this.db().from('standard_mastery_targets').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertStandardMasteryTarget(t: MasteryTarget): Promise<SyncResult> {
@@ -2100,9 +2152,10 @@ export class SupabaseAdapter {
     }
 
     async fetchFlashcardAssignments(): Promise<FlashcardAssignment[]> {
-        const { data, error } = await this.db().from('flashcard_assignments').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as FlashcardAssignment);
+        const rows = await this.fetchPaged<{ data: FlashcardAssignment }>(() =>
+            this.db().from('flashcard_assignments').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertFlashcardAssignment(a: FlashcardAssignment): Promise<SyncResult> {
@@ -2131,9 +2184,10 @@ export class SupabaseAdapter {
     }
 
     async fetchFlashcardReviews(): Promise<FlashcardReview[]> {
-        const { data, error } = await this.db().from('flashcard_reviews').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as FlashcardReview);
+        const rows = await this.fetchPaged<{ data: FlashcardReview }>(() =>
+            this.db().from('flashcard_reviews').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     /** Teacher-session upsert (initial pushAll migration of local-mode study data). */
@@ -2193,15 +2247,17 @@ export class SupabaseAdapter {
     // ── News flashes (curated links/resources) ────────────────────────────────
 
     async fetchNewsFlashReads(): Promise<NewsFlashRead[]> {
-        const { data, error } = await this.db().from('news_flash_reads').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as NewsFlashRead);
+        const rows = await this.fetchPaged<{ data: NewsFlashRead }>(() =>
+            this.db().from('news_flash_reads').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async fetchNewsFlashes(): Promise<NewsFlash[]> {
-        const { data, error } = await this.db().from('news_flashes').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as NewsFlash);
+        const rows = await this.fetchPaged<{ data: NewsFlash }>(() =>
+            this.db().from('news_flashes').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertNewsFlash(f: NewsFlash): Promise<SyncResult> {
@@ -2247,9 +2303,10 @@ export class SupabaseAdapter {
     // ── Analysis Results ──────────────────────────────────────────────────────
 
     async fetchAnalysisResults(): Promise<DocumentAnalysisResult[]> {
-        const { data, error } = await this.db().from('analysis_results').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as DocumentAnalysisResult);
+        const rows = await this.fetchPaged<{ data: DocumentAnalysisResult }>(() =>
+            this.db().from('analysis_results').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertAnalysisResult(r: DocumentAnalysisResult): Promise<SyncResult> {
@@ -2274,9 +2331,10 @@ export class SupabaseAdapter {
     // ── Essay templates (saved configs, not yet assigned to students) ─────────
 
     async fetchEssayTemplates(): Promise<EssayTemplate[]> {
-        const { data, error } = await this.db().from('essay_templates').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as EssayTemplate);
+        const rows = await this.fetchPaged<{ data: EssayTemplate }>(() =>
+            this.db().from('essay_templates').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertEssayTemplate(t: EssayTemplate): Promise<SyncResult> {
@@ -2294,9 +2352,10 @@ export class SupabaseAdapter {
     // ── Essay batch assignments (class-assignment tracking, distinct from essay_assignments) ──
 
     async fetchEssayBatchAssignments(): Promise<EssayAssignment[]> {
-        const { data, error } = await this.db().from('essay_batch_assignments').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as EssayAssignment);
+        const rows = await this.fetchPaged<{ data: EssayAssignment }>(() =>
+            this.db().from('essay_batch_assignments').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertEssayBatchAssignment(id: string, a: EssayAssignment): Promise<SyncResult> {
@@ -2318,9 +2377,10 @@ export class SupabaseAdapter {
     // ── Essay offline submissions (share-code import, distinct from essay_submissions) ──
 
     async fetchEssayOfflineSubmissions(): Promise<EssaySubmission[]> {
-        const { data, error } = await this.db().from('essay_offline_submissions').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as EssaySubmission);
+        const rows = await this.fetchPaged<{ data: EssaySubmission }>(() =>
+            this.db().from('essay_offline_submissions').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertEssayOfflineSubmission(s: EssaySubmission): Promise<SyncResult> {
@@ -2342,9 +2402,10 @@ export class SupabaseAdapter {
     // ── User templates (saved rubric templates) ──────────────────────────────
 
     async fetchUserTemplates(): Promise<UserTemplate[]> {
-        const { data, error } = await this.db().from('user_templates').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as UserTemplate);
+        const rows = await this.fetchPaged<{ data: UserTemplate }>(() =>
+            this.db().from('user_templates').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertUserTemplate(t: UserTemplate): Promise<SyncResult> {
@@ -2360,9 +2421,10 @@ export class SupabaseAdapter {
     }
 
     async fetchGradingTasks(): Promise<GradingTask[]> {
-        const { data, error } = await this.db().from('grading_tasks').select('data');
-        if (error) throw error;
-        return (data ?? []).map((r) => r.data as GradingTask);
+        const rows = await this.fetchPaged<{ data: GradingTask }>(() =>
+            this.db().from('grading_tasks').select('data').order('id')
+        );
+        return rows.map((r) => r.data);
     }
 
     async upsertGradingTask(t: GradingTask): Promise<SyncResult> {

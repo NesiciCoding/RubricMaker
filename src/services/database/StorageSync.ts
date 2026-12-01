@@ -21,6 +21,7 @@ import {
     mergeLegacyCommentSnippets,
 } from '../../store/storage';
 import { parseTime } from '../../utils/syncMerge';
+import { createLimiter, mapLimit } from '../../utils/concurrency';
 import { logEvent } from '../logging/clientLogger';
 import type {
     Rubric,
@@ -77,6 +78,11 @@ function skipFailed<T extends readonly unknown[] | []>(
         })
     ) as { -readonly [K in keyof T]: Promise<Awaited<T[K]> | undefined> };
 }
+
+// A whole-account push is thousands of single-row writes; unbounded, they all hit the connection
+// pool at once.
+const PUSH_ALL_CONCURRENCY = 100;
+const runBounded = <T>(tasks: Array<() => Promise<T>>) => mapLimit(tasks, PUSH_ALL_CONCURRENCY, (task) => task());
 
 class StorageSyncService {
     readonly adapter = new SupabaseAdapter();
@@ -730,8 +736,9 @@ class StorageSyncService {
     // ── Hydration (DB → app state) ────────────────────────────────────────────
 
     private static readonly HYDRATE_TIMEOUT_MS = 8000;
-    // Number of fetches tracked across both hydrate waves — a unit test pins done === total.
+    // Number of fetches tracked across the hydrate pool — a unit test pins done === total.
     static readonly HYDRATE_FETCH_COUNT = 36;
+    private static readonly HYDRATE_CONCURRENCY = 18;
     private hydrationGeneration = 0;
     private rosterFetch: RosterFetchMode = 'all';
     /** Settles when the last started full pull does — see the wait in hydratePartial. */
@@ -832,14 +839,29 @@ class StorageSyncService {
         this.setStatus('syncing');
         const fetchErrors: unknown[] = [];
         try {
-            const roster = await this.myRoster();
+            // One bounded pool for every collection rather than two serial waves: the second wave's
+            // eleven requests no longer wait on the slowest of the first, the roster lookup only
+            // delays the four roster-scoped pulls, and the heaviest tables start first. The cap keeps
+            // the burst at or below the old first wave's size, which a flaky offline-sync e2e once
+            // objected to.
+            const limit = createLimiter(StorageSyncService.HYDRATE_CONCURRENCY);
+            const a = this.adapter;
+            const rosterPromise = this.myRoster();
+            const scoped = async <T>(fetch: (roster: MyRoster | undefined) => Promise<T>) => {
+                const roster = await rosterPromise;
+                return limit(() => fetch(roster));
+            };
             const [
-                rubrics,
-                folders,
-                classes,
-                students,
                 studentRubrics,
                 peerReviews,
+                students,
+                flashcardReviews,
+                studentTests,
+                attachments,
+                rubrics,
+                messages,
+                folders,
+                classes,
                 gradeScales,
                 commentSnippets,
                 commentBank,
@@ -849,46 +871,64 @@ class StorageSyncService {
                 speakingSessions,
                 analysisResults,
                 tests,
-                studentTests,
                 essayTemplates,
                 gradingTasks,
                 essayAssignments,
                 essaySubmissions,
                 userTemplates,
-                messages,
-                attachments,
                 settings,
                 profileFull,
+                flashcardDecks,
+                flashcardAssignments,
+                standardMasteryTargets,
+                newsFlashes,
+                newsFlashReads,
+                questionBank,
+                documentComments,
+                documentMarks,
+                notificationDismissals,
+                comparativeMatchups,
             ] = await this.trackHydrate(
                 gen,
                 skipFailed(fetchErrors, [
-                    this.adapter.fetchRubrics(),
-                    this.adapter.fetchFolders(),
-                    this.adapter.fetchClasses(roster),
-                    this.adapter.fetchStudents(roster),
-                    this.adapter.fetchStudentRubrics(roster),
-                    this.adapter.fetchPeerReviews(roster),
-                    this.adapter.fetchGradeScales(),
-                    this.adapter.fetchCommentSnippets(),
-                    this.adapter.fetchCommentBank(),
-                    this.attachmentSync.hydrateExportTemplates(),
-                    this.adapter.fetchFavoriteStandards(),
-                    this.adapter.fetchSelfAssessments(),
-                    this.adapter.fetchSpeakingSessions(),
-                    this.adapter.fetchAnalysisResults(),
-                    this.adapter.fetchTests(),
-                    this.adapter.fetchStudentTests(),
-                    this.adapter.fetchEssayTemplates(),
-                    this.adapter.fetchGradingTasks(),
-                    this.adapter.fetchEssayBatchAssignments(),
-                    this.adapter.fetchEssayOfflineSubmissions(),
-                    this.adapter.fetchUserTemplates(),
-                    this.adapter.fetchMessages(),
-                    this.attachmentSync.hydrateAttachments(),
-                    this.adapter.fetchSettings(),
+                    scoped((r) => a.fetchStudentRubrics(r)),
+                    scoped((r) => a.fetchPeerReviews(r)),
+                    scoped((r) => a.fetchStudents(r)),
+                    limit(() => a.fetchFlashcardReviews()),
+                    limit(() => a.fetchStudentTests()),
+                    limit(() => this.attachmentSync.hydrateAttachments()),
+                    limit(() => a.fetchRubrics()),
+                    limit(() => a.fetchMessages()),
+                    limit(() => a.fetchFolders()),
+                    scoped((r) => a.fetchClasses(r)),
+                    limit(() => a.fetchGradeScales()),
+                    limit(() => a.fetchCommentSnippets()),
+                    limit(() => a.fetchCommentBank()),
+                    limit(() => this.attachmentSync.hydrateExportTemplates()),
+                    limit(() => a.fetchFavoriteStandards()),
+                    limit(() => a.fetchSelfAssessments()),
+                    limit(() => a.fetchSpeakingSessions()),
+                    limit(() => a.fetchAnalysisResults()),
+                    limit(() => a.fetchTests()),
+                    limit(() => a.fetchEssayTemplates()),
+                    limit(() => a.fetchGradingTasks()),
+                    limit(() => a.fetchEssayBatchAssignments()),
+                    limit(() => a.fetchEssayOfflineSubmissions()),
+                    limit(() => a.fetchUserTemplates()),
+                    limit(() => a.fetchSettings()),
                     // school-aware profile fetched in-parallel here (one round-trip), rather than a
-                    // second sequential profiles query after the waves.
-                    this.adapter.fetchMyProfileWithSchool(),
+                    // second sequential profiles query after the fetches.
+                    limit(() => a.fetchMyProfileWithSchool()),
+                    limit(() => a.fetchFlashcardDecks()),
+                    limit(() => a.fetchFlashcardAssignments()),
+                    limit(() => a.fetchStandardMasteryTargets()),
+                    limit(() => a.fetchNewsFlashes()),
+                    limit(() => a.fetchNewsFlashReads()),
+                    limit(() => a.fetchQuestionBank()),
+                    limit(() => a.fetchDocumentComments()),
+                    limit(() => a.fetchDocumentMarks()),
+                    limit(() => a.fetchNotificationDismissals()),
+                    limit(() => a.fetchComparativeMatchups()),
                 ])
             );
 
@@ -916,39 +956,6 @@ class StorageSyncService {
                     .filter((item) => !existingIds.has(item.id))
                     .forEach((item) => this.adapter.upsertCommentBankItem(item));
             }
-
-            // Fetched as a second, sequential wave rather than joining the burst of ~20
-            // requests above — a fresh feature's tables competing for the same local
-            // connection pool at that exact startup instant was implicated in a
-            // (previously fragile, timing-sensitive) offline-sync-merge E2E failure.
-            const [
-                flashcardDecks,
-                flashcardAssignments,
-                flashcardReviews,
-                standardMasteryTargets,
-                newsFlashes,
-                newsFlashReads,
-                questionBank,
-                documentComments,
-                documentMarks,
-                notificationDismissals,
-                comparativeMatchups,
-            ] = await this.trackHydrate(
-                gen,
-                skipFailed(fetchErrors, [
-                    this.adapter.fetchFlashcardDecks(),
-                    this.adapter.fetchFlashcardAssignments(),
-                    this.adapter.fetchFlashcardReviews(),
-                    this.adapter.fetchStandardMasteryTargets(),
-                    this.adapter.fetchNewsFlashes(),
-                    this.adapter.fetchNewsFlashReads(),
-                    this.adapter.fetchQuestionBank(),
-                    this.adapter.fetchDocumentComments(),
-                    this.adapter.fetchDocumentMarks(),
-                    this.adapter.fetchNotificationDismissals(),
-                    this.adapter.fetchComparativeMatchups(),
-                ])
-            );
 
             // The profile.role is authoritative; always override whatever userRole
             // is stored in user_settings so the DB is the single source of truth.
@@ -1238,48 +1245,49 @@ class StorageSyncService {
         try {
             // Grade rows are only accepted for students that already exist server-side.
             const prereqFailure = (
-                await Promise.all([
-                    ...state.rubrics.map((r) => this.adapter.upsertRubric(r)),
-                    ...state.classes.map((c) => this.adapter.upsertClass(c)),
-                    ...state.students.map((s) => this.adapter.upsertStudent(s)),
+                await runBounded([
+                    ...state.rubrics.map((r) => () => this.adapter.upsertRubric(r)),
+                    ...state.classes.map((c) => () => this.adapter.upsertClass(c)),
+                    ...state.students.map((s) => () => this.adapter.upsertStudent(s)),
                 ])
             ).find((r) => !r.success);
-            const ups = [
-                ...state.folders.map((f) => this.adapter.upsertFolder(f)),
-                ...state.studentRubrics.map((sr) =>
-                    this.feedbackAudioSync.prepareForPush(sr).then((p) => this.adapter.upsertStudentRubric(p))
+            const ups: Array<() => Promise<unknown>> = [
+                ...state.folders.map((f) => () => this.adapter.upsertFolder(f)),
+                ...state.studentRubrics.map(
+                    (sr) => () =>
+                        this.feedbackAudioSync.prepareForPush(sr).then((p) => this.adapter.upsertStudentRubric(p))
                 ),
-                ...state.peerReviews.map((sr) => this.adapter.upsertPeerReview(sr)),
-                ...state.gradeScales.map((gs) => this.adapter.upsertGradeScale(gs)),
-                ...state.commentBank.map((cb) => this.adapter.upsertCommentBankItem(cb)),
-                ...state.favoriteStandards.map((fs) => this.adapter.upsertFavoriteStandard(fs)),
-                ...state.selfAssessments.map((sa) => this.adapter.upsertSelfAssessment(sa)),
-                ...state.speakingSessions.map((ss) => this.adapter.upsertSpeakingSession(ss)),
-                ...state.analysisResults.map((ar) => this.adapter.upsertAnalysisResult(ar)),
-                ...state.tests.map((t) => this.adapter.upsertTest(t)),
-                ...state.studentTests.map((st) => this.adapter.upsertStudentTest(st)),
-                ...state.essayTemplates.map((et) => this.adapter.upsertEssayTemplate(et)),
-                ...state.gradingTasks.map((gt) => this.adapter.upsertGradingTask(gt)),
-                ...state.essayAssignments.map((a) =>
-                    this.adapter.upsertEssayBatchAssignment(`${a.teacherKey}:${a.studentId}`, a)
+                ...state.peerReviews.map((sr) => () => this.adapter.upsertPeerReview(sr)),
+                ...state.gradeScales.map((gs) => () => this.adapter.upsertGradeScale(gs)),
+                ...state.commentBank.map((cb) => () => this.adapter.upsertCommentBankItem(cb)),
+                ...state.favoriteStandards.map((fs) => () => this.adapter.upsertFavoriteStandard(fs)),
+                ...state.selfAssessments.map((sa) => () => this.adapter.upsertSelfAssessment(sa)),
+                ...state.speakingSessions.map((ss) => () => this.adapter.upsertSpeakingSession(ss)),
+                ...state.analysisResults.map((ar) => () => this.adapter.upsertAnalysisResult(ar)),
+                ...state.tests.map((t) => () => this.adapter.upsertTest(t)),
+                ...state.studentTests.map((st) => () => this.adapter.upsertStudentTest(st)),
+                ...state.essayTemplates.map((et) => () => this.adapter.upsertEssayTemplate(et)),
+                ...state.gradingTasks.map((gt) => () => this.adapter.upsertGradingTask(gt)),
+                ...state.essayAssignments.map(
+                    (a) => () => this.adapter.upsertEssayBatchAssignment(`${a.teacherKey}:${a.studentId}`, a)
                 ),
-                ...state.essaySubmissions.map((s) => this.adapter.upsertEssayOfflineSubmission(s)),
-                ...state.userTemplates.map((ut) => this.adapter.upsertUserTemplate(ut)),
-                ...state.messages.map((m) => this.adapter.upsertMessage(m)),
-                ...state.flashcardDecks.map((d) => this.adapter.upsertFlashcardDeck(d)),
-                ...state.flashcardAssignments.map((a) => this.adapter.upsertFlashcardAssignment(a)),
-                ...state.flashcardReviews.map((r) => this.adapter.upsertFlashcardReview(r)),
-                ...state.standardMasteryTargets.map((t) => this.adapter.upsertStandardMasteryTarget(t)),
-                ...state.newsFlashes.map((f) => this.adapter.upsertNewsFlash(f)),
-                ...state.newsFlashReads.map((r) => this.adapter.upsertNewsFlashRead(r)),
-                ...state.questionBank.map((q) => this.adapter.upsertQuestionBankItem(q)),
-                ...state.documentComments.map((c) => this.adapter.upsertDocumentComment(c)),
-                ...state.documentMarks.map((m) => this.adapter.upsertDocumentMark(m)),
-                ...state.notificationDismissals.map((d) => this.adapter.upsertNotificationDismissal(d)),
-                ...state.comparativeMatchups.map((m) => this.adapter.upsertComparativeMatchup(m)),
-                this.adapter.saveSettings(state.settings),
+                ...state.essaySubmissions.map((s) => () => this.adapter.upsertEssayOfflineSubmission(s)),
+                ...state.userTemplates.map((ut) => () => this.adapter.upsertUserTemplate(ut)),
+                ...state.messages.map((m) => () => this.adapter.upsertMessage(m)),
+                ...state.flashcardDecks.map((d) => () => this.adapter.upsertFlashcardDeck(d)),
+                ...state.flashcardAssignments.map((a) => () => this.adapter.upsertFlashcardAssignment(a)),
+                ...state.flashcardReviews.map((r) => () => this.adapter.upsertFlashcardReview(r)),
+                ...state.standardMasteryTargets.map((t) => () => this.adapter.upsertStandardMasteryTarget(t)),
+                ...state.newsFlashes.map((f) => () => this.adapter.upsertNewsFlash(f)),
+                ...state.newsFlashReads.map((r) => () => this.adapter.upsertNewsFlashRead(r)),
+                ...state.questionBank.map((q) => () => this.adapter.upsertQuestionBankItem(q)),
+                ...state.documentComments.map((c) => () => this.adapter.upsertDocumentComment(c)),
+                ...state.documentMarks.map((m) => () => this.adapter.upsertDocumentMark(m)),
+                ...state.notificationDismissals.map((d) => () => this.adapter.upsertNotificationDismissal(d)),
+                ...state.comparativeMatchups.map((m) => () => this.adapter.upsertComparativeMatchup(m)),
+                () => this.adapter.saveSettings(state.settings),
             ];
-            await Promise.all(ups);
+            await runBounded(ups);
 
             // Upload file attachments (sequential to avoid memory spikes)
             for (const att of state.attachments) {

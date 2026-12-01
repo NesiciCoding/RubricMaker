@@ -28,8 +28,10 @@ class FakeDb {
         return new Query(this, table);
     }
     inflight = 0;
+    pipeFreeAt = 0;
     reset() {
         this.log = [];
+        this.pipeFreeAt = 0;
     }
     async idle() {
         while (this.inflight > 0) await new Promise((r) => setTimeout(r, 5));
@@ -153,7 +155,11 @@ class Query implements PromiseLike<unknown> {
         const down = data == null ? 0 : JSON.stringify(data).length;
         const start = performance.now();
         this.db.inflight++;
-        await new Promise((r) => setTimeout(r, RTT_MS + (down + up) / BYTES_PER_MS));
+        // One shared link: bodies queue behind each other, only the round trip overlaps.
+        const arrive = start + RTT_MS;
+        const done = Math.max(arrive, this.db.pipeFreeAt) + (down + up) / BYTES_PER_MS;
+        this.db.pipeFreeAt = done;
+        await new Promise((r) => setTimeout(r, Math.max(0, done - start)));
         this.db.inflight--;
         this.db.log.push({ table: this.table, op: this.op, rows: touched, down, up, start, end: performance.now() });
         return { data, error: null, count: null, status: 200 };
@@ -358,6 +364,16 @@ describe.skipIf(!process.env.SYNC_BASELINE)('sync baseline', () => {
                 await measure('10 flushPendingQueue: 100 queued ops (offline→online)', () =>
                     storageSync.flushPendingQueue()
                 );
+                const t0 = performance.now();
+                for (let i = 0; i < 500; i++) {
+                    addToPendingQueue({
+                        entity: 'studentRubric',
+                        action: 'upsert',
+                        payload: { ...(grade as object), id: `o${i}` },
+                        entityId: `o${i}`,
+                    });
+                }
+                out['12 addToPendingQueue x500 (outage, ms, jsdom)'] = Math.round(performance.now() - t0);
                 expect(true).toBe(true);
             });
 

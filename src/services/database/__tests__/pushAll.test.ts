@@ -55,3 +55,28 @@ describe('StorageSync.pushAll', () => {
         expect(result).toEqual({ success: true });
     });
 });
+
+describe('StorageSync.pushAll concurrency', () => {
+    it('never has more than a bounded number of writes in flight', async () => {
+        let active = 0;
+        let peak = 0;
+        vi.spyOn(adapter, 'isConnected').mockReturnValue(true);
+        vi.spyOn(adapter, 'saveSettings').mockResolvedValue({ success: true });
+        vi.spyOn(adapter, 'upsertFolder').mockImplementation(async () => {
+            peak = Math.max(peak, ++active);
+            await new Promise((r) => setTimeout(r, 1));
+            active--;
+            return { success: true };
+        });
+        const empty = Object.fromEntries(
+            Object.entries(loadStore()).map(([k, v]) => [k, Array.isArray(v) ? [] : v])
+        ) as ReturnType<typeof loadStore>;
+        const folders = Array.from({ length: 400 }, (_, i) => ({ id: `f${i}`, name: `F${i}` }));
+
+        const result = await storageSync.pushAll({ ...empty, folders } as unknown as ReturnType<typeof loadStore>);
+
+        expect(result.success).toBe(true);
+        expect(peak).toBeLessThanOrEqual(100);
+        expect(peak).toBeGreaterThan(1);
+    });
+});
