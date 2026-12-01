@@ -104,4 +104,53 @@ describe('StorageSync.pushAll concurrency', () => {
         expect(result.success).toBe(false);
         expect(calls).toBeLessThanOrEqual(100);
     });
+
+    const emptyState = () =>
+        Object.fromEntries(Object.entries(loadStore()).map(([k, v]) => [k, Array.isArray(v) ? [] : v])) as ReturnType<
+            typeof loadStore
+        >;
+
+    it('does not retry a failed batch row by row once the account has changed', async () => {
+        let owner = 'account-a';
+        vi.spyOn(adapter, 'isConnected').mockReturnValue(true);
+        vi.spyOn(adapter, 'getCurrentUserId').mockImplementation(() => owner);
+        vi.spyOn(adapter, 'saveSettings').mockResolvedValue({ success: true });
+        vi.spyOn(adapter, 'upsertBatch').mockImplementation(async () => {
+            owner = 'account-b';
+            return { success: false, error: 'rls' };
+        });
+        const single = vi.spyOn(adapter, 'upsertFolder').mockResolvedValue({ success: true });
+        const folders = Array.from({ length: 5 }, (_, i) => ({ id: `f${i}`, name: `F${i}` }));
+
+        const result = await storageSync.pushAll({
+            ...emptyState(),
+            folders,
+        } as unknown as ReturnType<typeof loadStore>);
+
+        expect(result.success).toBe(false);
+        expect(single).not.toHaveBeenCalled();
+    });
+
+    it('does not write grades once the account changed while their audio was being prepared', async () => {
+        let owner = 'account-a';
+        vi.spyOn(adapter, 'isConnected').mockReturnValue(true);
+        vi.spyOn(adapter, 'getCurrentUserId').mockImplementation(() => owner);
+        vi.spyOn(adapter, 'saveSettings').mockResolvedValue({ success: true });
+        vi.spyOn(storageSync.feedbackAudioSync, 'prepareForPush').mockImplementation(async (sr) => {
+            owner = 'account-b';
+            return sr;
+        });
+        const batch = vi.spyOn(adapter, 'upsertStudentRubrics').mockResolvedValue({ success: true });
+        const single = vi.spyOn(adapter, 'upsertStudentRubric').mockResolvedValue({ success: true });
+        const studentRubrics = [{ id: 'g1', rubricId: 'r1', studentId: 's1', entries: [] }];
+
+        const result = await storageSync.pushAll({
+            ...emptyState(),
+            studentRubrics,
+        } as unknown as ReturnType<typeof loadStore>);
+
+        expect(result.success).toBe(false);
+        expect(batch).not.toHaveBeenCalled();
+        expect(single).not.toHaveBeenCalled();
+    });
 });

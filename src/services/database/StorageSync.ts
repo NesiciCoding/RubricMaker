@@ -1370,13 +1370,17 @@ class StorageSyncService {
     private chunkTasks<T>(
         items: T[],
         perRow: (item: T) => Promise<SyncResult>,
-        batch: ((chunk: T[]) => Promise<SyncResult>) | null
+        batch: ((chunk: T[]) => Promise<SyncResult>) | null,
+        guard: () => void = () => {}
     ): Array<() => Promise<SyncResult[]>> {
         const tasks: Array<() => Promise<SyncResult[]>> = [];
         const size = batch ? BATCH_CHUNK_SIZE : 1;
         for (let i = 0; i < items.length; i += size) {
             const chunk = items.slice(i, i + size);
             tasks.push(async () => {
+                // `guard` throws if the work must not continue (the signed-in account changed); it is
+                // checked before every write, including each retry after a failed batch.
+                guard();
                 if (batch) {
                     try {
                         const res = await batch(chunk);
@@ -1386,7 +1390,10 @@ class StorageSyncService {
                     }
                 }
                 const results: SyncResult[] = [];
-                for (const item of chunk) results.push(await perRow(item));
+                for (const item of chunk) {
+                    guard();
+                    results.push(await perRow(item));
+                }
                 return results;
             });
         }
@@ -1403,24 +1410,32 @@ class StorageSyncService {
             // Bounded, so some writes only start after others finish. If the signed-in account
             // changed by then they must not run: they would write this account's rows into the new one.
             const owner = a.getCurrentUserId();
+            const assertOwner = () => {
+                if (a.getCurrentUserId() !== owner) throw new Error('Signed-in account changed during upload');
+            };
             const runOwned = <T>(tasks: Array<() => Promise<T>>) =>
                 runBounded(
                     tasks.map((task) => async () => {
-                        if (a.getCurrentUserId() !== owner) throw new Error('Signed-in account changed during upload');
+                        assertOwner();
                         return task();
                     })
                 );
+            const chunks = <T>(
+                items: T[],
+                perRow: (item: T) => Promise<SyncResult>,
+                batch: ((chunk: T[]) => Promise<SyncResult>) | null
+            ) => this.chunkTasks(items, perRow, batch, assertOwner);
             const batchOf = (entity: string) => (chunk: unknown[]) => a.upsertBatch(entity, chunk);
             // Grade rows are only accepted for students that already exist server-side.
             const prereqFailure = (
                 await runOwned([
-                    ...this.chunkTasks(state.rubrics, (r) => a.upsertRubric(r), batchOf('rubric')),
-                    ...this.chunkTasks(
+                    ...chunks(state.rubrics, (r) => a.upsertRubric(r), batchOf('rubric')),
+                    ...chunks(
                         state.classes,
                         (c) => a.upsertClass(c),
                         (c) => a.upsertClasses(c)
                     ),
-                    ...this.chunkTasks(
+                    ...chunks(
                         state.students,
                         (s) => a.upsertStudent(s),
                         (c) => a.upsertStudents(c)
@@ -1430,77 +1445,68 @@ class StorageSyncService {
                 .flat()
                 .find((r) => !r.success);
             const ups: Array<() => Promise<unknown>> = [
-                ...this.chunkTasks(state.folders, (f) => a.upsertFolder(f), batchOf('folder')),
-                ...this.chunkTasks(
+                ...chunks(state.folders, (f) => a.upsertFolder(f), batchOf('folder')),
+                ...chunks(
                     state.studentRubrics,
-                    (sr) => this.feedbackAudioSync.prepareForPush(sr).then((p) => a.upsertStudentRubric(p)),
-                    async (chunk) =>
-                        a.upsertStudentRubrics(
-                            await Promise.all(chunk.map((sr) => this.feedbackAudioSync.prepareForPush(sr)))
-                        )
+                    async (sr) => {
+                        const prepared = await this.feedbackAudioSync.prepareForPush(sr);
+                        assertOwner();
+                        return a.upsertStudentRubric(prepared);
+                    },
+                    async (chunk) => {
+                        const prepared = await Promise.all(
+                            chunk.map((sr) => this.feedbackAudioSync.prepareForPush(sr))
+                        );
+                        assertOwner();
+                        return a.upsertStudentRubrics(prepared);
+                    }
                 ),
-                ...this.chunkTasks(state.peerReviews, (sr) => a.upsertPeerReview(sr), batchOf('peerReview')),
-                ...this.chunkTasks(state.gradeScales, (gs) => a.upsertGradeScale(gs), batchOf('gradeScale')),
-                ...this.chunkTasks(state.commentBank, (cb) => a.upsertCommentBankItem(cb), batchOf('commentBankItem')),
-                ...this.chunkTasks(state.favoriteStandards, (fs) => a.upsertFavoriteStandard(fs), null),
-                ...this.chunkTasks(
-                    state.selfAssessments,
-                    (sa) => a.upsertSelfAssessment(sa),
-                    batchOf('selfAssessment')
-                ),
-                ...this.chunkTasks(state.speakingSessions, (ss) => a.upsertSpeakingSession(ss), null),
-                ...this.chunkTasks(
-                    state.analysisResults,
-                    (ar) => a.upsertAnalysisResult(ar),
-                    batchOf('analysisResult')
-                ),
-                ...this.chunkTasks(state.tests, (t) => a.upsertTest(t), batchOf('test')),
-                ...this.chunkTasks(state.studentTests, (st) => a.upsertStudentTest(st), batchOf('studentTest')),
-                ...this.chunkTasks(state.essayTemplates, (et) => a.upsertEssayTemplate(et), batchOf('essayTemplate')),
-                ...this.chunkTasks(state.gradingTasks, (gt) => a.upsertGradingTask(gt), batchOf('gradingTask')),
-                ...this.chunkTasks(
+                ...chunks(state.peerReviews, (sr) => a.upsertPeerReview(sr), batchOf('peerReview')),
+                ...chunks(state.gradeScales, (gs) => a.upsertGradeScale(gs), batchOf('gradeScale')),
+                ...chunks(state.commentBank, (cb) => a.upsertCommentBankItem(cb), batchOf('commentBankItem')),
+                ...chunks(state.favoriteStandards, (fs) => a.upsertFavoriteStandard(fs), null),
+                ...chunks(state.selfAssessments, (sa) => a.upsertSelfAssessment(sa), batchOf('selfAssessment')),
+                ...chunks(state.speakingSessions, (ss) => a.upsertSpeakingSession(ss), null),
+                ...chunks(state.analysisResults, (ar) => a.upsertAnalysisResult(ar), batchOf('analysisResult')),
+                ...chunks(state.tests, (t) => a.upsertTest(t), batchOf('test')),
+                ...chunks(state.studentTests, (st) => a.upsertStudentTest(st), batchOf('studentTest')),
+                ...chunks(state.essayTemplates, (et) => a.upsertEssayTemplate(et), batchOf('essayTemplate')),
+                ...chunks(state.gradingTasks, (gt) => a.upsertGradingTask(gt), batchOf('gradingTask')),
+                ...chunks(
                     state.essayAssignments,
                     (x) => a.upsertEssayBatchAssignment(`${x.teacherKey}:${x.studentId}`, x),
                     batchOf('essayBatchAssignment')
                 ),
-                ...this.chunkTasks(
+                ...chunks(
                     state.essaySubmissions,
                     (x) => a.upsertEssayOfflineSubmission(x),
                     batchOf('essayOfflineSubmission')
                 ),
-                ...this.chunkTasks(state.userTemplates, (ut) => a.upsertUserTemplate(ut), batchOf('userTemplate')),
-                ...this.chunkTasks(state.messages, (m) => a.upsertMessage(m), null),
-                ...this.chunkTasks(state.flashcardDecks, (d) => a.upsertFlashcardDeck(d), batchOf('flashcardDeck')),
-                ...this.chunkTasks(
+                ...chunks(state.userTemplates, (ut) => a.upsertUserTemplate(ut), batchOf('userTemplate')),
+                ...chunks(state.messages, (m) => a.upsertMessage(m), null),
+                ...chunks(state.flashcardDecks, (d) => a.upsertFlashcardDeck(d), batchOf('flashcardDeck')),
+                ...chunks(
                     state.flashcardAssignments,
                     (x) => a.upsertFlashcardAssignment(x),
                     batchOf('flashcardAssignment')
                 ),
-                ...this.chunkTasks(
-                    state.flashcardReviews,
-                    (r) => a.upsertFlashcardReview(r),
-                    batchOf('flashcardReview')
-                ),
-                ...this.chunkTasks(
+                ...chunks(state.flashcardReviews, (r) => a.upsertFlashcardReview(r), batchOf('flashcardReview')),
+                ...chunks(
                     state.standardMasteryTargets,
                     (t) => a.upsertStandardMasteryTarget(t),
                     batchOf('standardMasteryTarget')
                 ),
-                ...this.chunkTasks(state.newsFlashes, (f) => a.upsertNewsFlash(f), batchOf('newsFlash')),
-                ...this.chunkTasks(state.newsFlashReads, (r) => a.upsertNewsFlashRead(r), batchOf('newsFlashRead')),
-                ...this.chunkTasks(state.questionBank, (q) => a.upsertQuestionBankItem(q), batchOf('questionBankItem')),
-                ...this.chunkTasks(
-                    state.documentComments,
-                    (c) => a.upsertDocumentComment(c),
-                    batchOf('documentComment')
-                ),
-                ...this.chunkTasks(state.documentMarks, (m) => a.upsertDocumentMark(m), batchOf('documentMark')),
-                ...this.chunkTasks(
+                ...chunks(state.newsFlashes, (f) => a.upsertNewsFlash(f), batchOf('newsFlash')),
+                ...chunks(state.newsFlashReads, (r) => a.upsertNewsFlashRead(r), batchOf('newsFlashRead')),
+                ...chunks(state.questionBank, (q) => a.upsertQuestionBankItem(q), batchOf('questionBankItem')),
+                ...chunks(state.documentComments, (c) => a.upsertDocumentComment(c), batchOf('documentComment')),
+                ...chunks(state.documentMarks, (m) => a.upsertDocumentMark(m), batchOf('documentMark')),
+                ...chunks(
                     state.notificationDismissals,
                     (d) => a.upsertNotificationDismissal(d),
                     batchOf('notificationDismissal')
                 ),
-                ...this.chunkTasks(
+                ...chunks(
                     state.comparativeMatchups,
                     (m) => a.upsertComparativeMatchup(m),
                     batchOf('comparativeMatchup')

@@ -10,7 +10,7 @@
 import { describe, it, beforeAll, beforeEach, expect, vi } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { storageSync } from '../StorageSync';
-import { addToPendingQueue, loadStore } from '../../../store/storage';
+import { addToPendingQueue, loadStore, storageWriteFailureCount } from '../../../store/storage';
 import { mergeStoreData } from '../../../utils/syncMerge';
 import { flushToLocalStorage } from '../../../context/storeCore';
 
@@ -307,13 +307,18 @@ describe.skipIf(!process.env.SYNC_BASELINE)('sync baseline', () => {
                 // First pass persists the account; the measured pass then replays the same cloud
                 // snapshot against that already-persisted state, which is the no-change case.
                 const first = mergeStoreData(loadStore(), data!, []);
-                await flushToLocalStorage(first).catch(() => {});
+                const failuresBefore = storageWriteFailureCount();
+                await flushToLocalStorage(first);
+                // jsdom has a 5 MB localStorage quota and no IndexedDB, so a large grade cache can fail
+                // to persist here; a collection that did not persist is (correctly) retried by the
+                // measured flush below, so report the count instead of letting it pass unnoticed.
+                out['4a first flush: writes dropped for quota'] = storageWriteFailureCount() - failuresBefore;
                 const t0 = performance.now();
                 const merged = mergeStoreData(first, data!, []);
                 out['4 mergeStoreData, unchanged cloud data (ms, jsdom)'] = Math.round(performance.now() - t0);
                 const setItem = vi.spyOn(Storage.prototype, 'setItem');
                 const t1 = performance.now();
-                await flushToLocalStorage(merged).catch(() => {});
+                await flushToLocalStorage(merged);
                 const writes = setItem.mock.calls;
                 out['5 flushToLocalStorage, unchanged cloud data'] = {
                     ms: Math.round(performance.now() - t1),
