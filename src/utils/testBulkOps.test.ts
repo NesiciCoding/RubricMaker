@@ -136,6 +136,17 @@ describe('bulkCopyMeta', () => {
             expect(out[1].linkedGrammarItemIds).toEqual([G1]);
         });
 
+        it('copies what the readers see when the source ids and chips disagree: the ids win', () => {
+            const conflicted = q('c', {
+                linkedGrammarItemIds: [G1],
+                linkedGrammarItemId: G1,
+                frameworkDescriptors: [{ ...(stale as object), descriptorId: G2 } as never],
+            });
+            const out = bulkCopyMeta([conflicted, q('t')], pick('t'), conflicted, ['grammar']);
+            expect(out[1].frameworkDescriptors?.map((d) => d.descriptorId)).toEqual([G1]);
+            expect(out[1].linkedGrammarItemIds).toEqual([G1]);
+        });
+
         it('clears the target grammar when the source has none, so the reader no longer returns it', () => {
             const target = q('t', {
                 frameworkDescriptors: [ib, stale],

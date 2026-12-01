@@ -42,18 +42,18 @@ export function describeSelection(
 }
 
 /**
- * The source's grammar as framework chips: the chips it has, plus one for every id it only carries in
- * the legacy fields, in the same order `getQuestionGrammarIds` reads them.
+ * The source's grammar as framework chips, for exactly the ids `getQuestionGrammarIds` reads from it: the
+ * id fields take precedence over the chips, so a chip the ids no longer name is stale and is not copied,
+ * and an id with no chip gets one built from the grammar data.
  */
 function effectiveGrammarChips(source: TestQuestion): LinkedFrameworkDescriptor[] {
-    const chips = (source.frameworkDescriptors ?? []).filter((d) => d.framework === 'grammar');
-    const have = new Set(chips.map((d) => d.descriptorId));
-    const restored = getQuestionGrammarIds(source).flatMap((id) => {
-        if (have.has(id)) return [];
-        const descriptor = grammarItemToFrameworkDescriptor(id);
-        return descriptor ? [descriptor] : [];
+    const chips = new Map(
+        (source.frameworkDescriptors ?? []).filter((d) => d.framework === 'grammar').map((d) => [d.descriptorId, d])
+    );
+    return getQuestionGrammarIds(source).flatMap((id) => {
+        const chip = chips.get(id) ?? grammarItemToFrameworkDescriptor(id);
+        return chip ? [chip] : [];
     });
-    return [...chips, ...restored];
 }
 
 const within = (selected: ReadonlySet<string>, q: TestQuestion) => selected.has(q.id);
