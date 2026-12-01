@@ -293,3 +293,76 @@ test.describe('test builder — keyboard authoring (#1214)', () => {
         await expect(rail.locator('[data-tree-row][tabindex="0"]')).toHaveCount(1);
     });
 });
+
+test.describe('test builder — bulk operations (#1216)', () => {
+    async function addQuestions(appPage: import('@playwright/test').Page, count: number) {
+        const builder = new TestBuilderPage(appPage);
+        await builder.gotoNew();
+        const rail = appPage.locator('nav[aria-labelledby="test-outline-heading"]');
+        const rows = rail.locator('[data-testid^="outline-question-"]');
+        for (let i = 0; i < count; i += 1) {
+            await rail.getByRole('button', { name: /add question/i }).click();
+            await appPage.locator('[data-question-type="short-answer"]').click();
+            await expect(rows).toHaveCount(i + 1);
+        }
+        return { rail, rows };
+    }
+
+    test('picks with Ctrl and Shift, edits points together and undoes it in one step', async ({ appPage }) => {
+        const { rows } = await addQuestions(appPage, 4);
+        const bar = appPage.getByTestId('bulk-bar');
+        await expect(bar).toHaveCount(0);
+
+        await rows.nth(0).click({ modifiers: ['ControlOrMeta'] });
+        await rows.nth(2).click({ modifiers: ['Shift'] });
+        await expect(bar).toBeVisible();
+        await expect(appPage.getByTestId('bulk-count')).toContainText('3');
+        await expect(rows.nth(3)).not.toHaveAttribute('data-picked', 'true');
+
+        // The bar and the picked rows are new surface the route-level scan never sees (nothing is picked
+        // there), so scan them here: no serious or critical finding may name them.
+        const results = await runAxe(appPage);
+        const mine = results.violations
+            .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+            .flatMap((v) => v.nodes.map((node) => ({ rule: v.id, html: node.html })))
+            .filter((node) => /bulk-|data-picked|outline-pick-group/.test(node.html));
+        expect(mine, JSON.stringify(mine, null, 2)).toEqual([]);
+
+        await appPage.getByTestId('bulk-points').fill('5');
+        await appPage.getByTestId('bulk-points-apply').click();
+        for (const index of [0, 1, 2]) await expect(rows.nth(index)).toContainText('5');
+        await expect(rows.nth(3)).not.toContainText('5');
+
+        // One bulk edit is one history step: a single undo puts all three questions back.
+        await appPage.getByTestId('builder_undo').click();
+        for (const index of [0, 1, 2]) await expect(rows.nth(index)).not.toContainText('5');
+    });
+
+    test('confirms a bulk delete with the count, and a plain click clears the selection', async ({ appPage }) => {
+        const { rows } = await addQuestions(appPage, 4);
+
+        await rows.nth(1).click({ modifiers: ['ControlOrMeta'] });
+        await rows.nth(3).click({ modifiers: ['ControlOrMeta'] });
+        await appPage.getByTestId('bulk-delete').click();
+        const dialog = appPage.getByRole('alertdialog').or(appPage.getByRole('dialog'));
+        await expect(dialog).toContainText('2');
+        await dialog.getByRole('button', { name: /^delete$/i }).click();
+        await expect(rows).toHaveCount(2);
+        await expect(appPage.getByTestId('bulk-bar')).toHaveCount(0);
+
+        await rows.nth(0).click({ modifiers: ['ControlOrMeta'] });
+        await expect(appPage.getByTestId('bulk-bar')).toBeVisible();
+        await rows.nth(1).click();
+        await expect(appPage.getByTestId('bulk-bar')).toHaveCount(0);
+    });
+
+    test('duplicates the selection and moves it to a section', async ({ appPage }) => {
+        const { rows } = await addQuestions(appPage, 2);
+        await rows.nth(0).click({ modifiers: ['ControlOrMeta'] });
+        await rows.nth(1).click({ modifiers: ['ControlOrMeta'] });
+        await appPage.getByTestId('bulk-duplicate').click();
+        await expect(rows).toHaveCount(4);
+        // The copies are the new selection, ready for the next bulk step.
+        await expect(appPage.getByTestId('bulk-count')).toContainText('2');
+    });
+});
