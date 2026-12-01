@@ -1691,6 +1691,7 @@
             "gap_correct": "Correct",
             "gap_partial": "Partly correct",
             "gap_wrong": "Wrong",
+            "gap_click_hint": "Click to change the credit for this gap",
             "undo_last_save": "Undo last save",
             "points_label": "Points (max {{max}})",
             "session_restored": "Resumed your grading session",

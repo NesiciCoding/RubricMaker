@@ -44,13 +44,17 @@ interface Props {
     question: TestQuestion;
     /** The stored student response; omit it to render the model answer instead. */
     response?: string;
+    /** Credit (0–1) the teacher chose per gap index, shown instead of the auto-score for that gap. */
+    gapCredits?: Record<number, number>;
+    /** Makes wrong gaps clickable so the teacher can cycle the credit they deserve. */
+    onGapClick?: (gapIndex: number, currentCredit: number) => void;
 }
 
 /**
  * Grading-queue rendering of one answer. Cloze gaps and sentence-builder tiles become inline pills so a
  * stored JSON response never reaches the teacher as raw `{"0":"went"}` / `["The","cat"]` text.
  */
-export default function QueueAnswer({ question, response }: Props) {
+export default function QueueAnswer({ question, response, gapCredits, onGapClick }: Props) {
     const { t } = useTranslation();
     if (CLOZE_TYPES.has(question.type)) {
         const segments = renderClozeSegments(stripHtmlTags(question.prompt));
@@ -70,7 +74,8 @@ export default function QueueAnswer({ question, response }: Props) {
                         response === undefined
                             ? gapCorrectAnswers(segment.gap, question.type === 'cloze-dropdown').join(' / ') || '___'
                             : given || '___';
-                    const credit = credits?.get(segment.gap.index);
+                    const autoCredit = credits?.get(segment.gap.index);
+                    const credit = gapCredits?.[segment.gap.index] ?? autoCredit;
                     const verdict = credit === undefined ? undefined : gapVerdict(credit);
                     const base = response === undefined || given ? PILL : BLANK_PILL;
                     const style: CSSProperties = verdict
@@ -81,13 +86,23 @@ export default function QueueAnswer({ question, response }: Props) {
                               color: 'var(--text)',
                           }
                         : base;
+                    const title = verdict ? t(`tests.queue.gap_${verdict}`) : undefined;
+                    if (onGapClick && given && autoCredit !== undefined && autoCredit < 1 && credit !== undefined) {
+                        return (
+                            <button
+                                key={i}
+                                type="button"
+                                style={{ ...style, font: 'inherit', fontWeight: 600, cursor: 'pointer' }}
+                                data-gap-verdict={verdict}
+                                title={`${title} — ${t('tests.queue.gap_click_hint')}`}
+                                onClick={() => onGapClick(segment.gap.index, credit)}
+                            >
+                                {text}
+                            </button>
+                        );
+                    }
                     return (
-                        <span
-                            key={i}
-                            style={style}
-                            data-gap-verdict={verdict}
-                            title={verdict ? t(`tests.queue.gap_${verdict}`) : undefined}
-                        >
+                        <span key={i} style={style} data-gap-verdict={verdict} title={title}>
                             {text}
                         </span>
                     );

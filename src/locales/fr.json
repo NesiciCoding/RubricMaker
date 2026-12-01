@@ -2386,6 +2386,7 @@
             "gap_correct": "Correct",
             "gap_partial": "Partiellement correct",
             "gap_wrong": "Faux",
+            "gap_click_hint": "Cliquez pour modifier le crédit de ce blanc",
             "undo_last_save": "Annuler le dernier enregistrement",
             "points_label": "Points (max. {{max}})",
             "session_restored": "Votre session de notation a été reprise",

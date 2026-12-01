@@ -2386,6 +2386,7 @@
             "gap_correct": "Correcto",
             "gap_partial": "Parcialmente correcto",
             "gap_wrong": "Incorrecto",
+            "gap_click_hint": "Haz clic para cambiar el crédito de este hueco",
             "undo_last_save": "Deshacer el último guardado",
             "points_label": "Puntos (máx. {{max}})",
             "session_restored": "Se ha reanudado tu sesión de calificación",

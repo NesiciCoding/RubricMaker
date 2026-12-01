@@ -2386,6 +2386,7 @@
             "gap_correct": "Richtig",
             "gap_partial": "Teilweise richtig",
             "gap_wrong": "Falsch",
+            "gap_click_hint": "Klicken, um die Punkte für diese Lücke zu ändern",
             "undo_last_save": "Letzte Speicherung rückgängig",
             "points_label": "Punkte (max. {{max}})",
             "session_restored": "Deine Bewertungssitzung wurde fortgesetzt",

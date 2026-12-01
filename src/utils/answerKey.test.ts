@@ -8,7 +8,10 @@ import {
     normaliseAnswer,
     withAcceptedAnswer,
     withAdoptedAnswer,
+    markClozeGapAnswers,
+    pointsWithGapCredits,
     withAdoptedMarks,
+    withClozeGapCredits,
 } from './answerKey';
 import { clozeGapCredits, scoreCloze } from '../../supabase/functions/_shared/testScoring';
 import { autoGradeVerdict, autoScoreResponse } from '../../supabase/functions/_shared/testScoring';
@@ -275,5 +278,53 @@ describe('cloze partial answers', () => {
         );
         expect(matched).toBe(1);
         expect(attempts[0].answers[0].pointsEarned).toBe(0.5);
+    });
+});
+
+describe('per-gap credit choices', () => {
+    const cloze: TestQuestion = { id: 'qg', type: 'cloze', prompt: '{{a}} {{b}} {{c}} {{d}}', points: 4 };
+    const gapTest: Test = { ...test, questions: [cloze] };
+    const response = JSON.stringify({ 0: 'a', 1: 'bb', 2: 'cc', 3: 'd' });
+
+    it('prices the points box from the chosen credits', () => {
+        expect(pointsWithGapCredits(cloze, response, {})).toBe(2);
+        expect(pointsWithGapCredits(cloze, response, { 1: 0.5 })).toBe(2.5);
+        expect(pointsWithGapCredits(cloze, response, { 1: 1, 2: 0.5 })).toBe(3.5);
+    });
+
+    it('credits only the gap the teacher picked', () => {
+        const next = withClozeGapCredits(gapTest, 'qg', response, { 1: 0.5, 2: 0 });
+        expect(next.questions[0].gapPartials).toEqual([
+            { gap: 1, answer: 'bb', credit: 0.5 },
+            { gap: 2, answer: 'cc', credit: 0 },
+        ]);
+        expect(scoreCloze(next.questions[0], response)).toBe(2.5);
+    });
+
+    it('adds a fully credited gap answer as an accepted alternative', () => {
+        const next = withClozeGapCredits(gapTest, 'qg', response, { 1: 1 });
+        expect(next.questions[0].prompt).toContain('b|bb');
+        expect(scoreCloze(next.questions[0], response)).toBe(3);
+    });
+
+    it('re-scores other students who gave the same answer in a chosen gap', () => {
+        const next = withClozeGapCredits(gapTest, 'qg', response, { 1: 0.5 });
+        const { attempts, matched } = markClozeGapAnswers(
+            next,
+            next.questions[0],
+            response,
+            [
+                attempt('a', 's1', [
+                    { questionId: 'qg', response: JSON.stringify({ 0: 'a', 1: 'bb', 2: 'x', 3: 'd' }) },
+                ]),
+                attempt('b', 's2', [
+                    { questionId: 'qg', response: JSON.stringify({ 0: 'a', 1: 'zz', 2: 'c', 3: 'd' }) },
+                ]),
+            ],
+            undefined,
+            [1]
+        );
+        expect(matched).toBe(1);
+        expect(attempts[0].answers[0].pointsEarned).toBe(2.5);
     });
 });

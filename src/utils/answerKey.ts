@@ -272,6 +272,27 @@ function markClozePartialAnswers(
     const recorded = parseClozeGaps(question.prompt).filter((gap) =>
         recordedGapPartial(question, gap.index, source[gap.index] ?? '')
     );
+    return markClozeGapAnswers(
+        test,
+        question,
+        response,
+        attempts,
+        excludeStudentTestId,
+        recorded.map((g) => g.index)
+    );
+}
+
+/** Gives other students' undecided answers the new auto-score when they filled one of the given gaps like the source did. */
+export function markClozeGapAnswers(
+    test: Test,
+    question: TestQuestion,
+    response: string,
+    attempts: StudentTest[],
+    excludeStudentTestId: string | undefined,
+    gapIndexes: number[]
+): AdoptedAnswersResult {
+    const source = parseClozeAnswers(response);
+    const recorded = gapIndexes.filter((index) => (source[index] ?? '').trim() !== '');
     if (recorded.length === 0) return { attempts: [], matched: 0 };
     return markMatchingAttempts(
         test,
@@ -281,7 +302,7 @@ function markClozePartialAnswers(
         (given) => {
             const typed = parseClozeAnswers(given.response);
             return recorded.some(
-                (gap) => normaliseAnswer(typed[gap.index] ?? '') === normaliseAnswer(source[gap.index] ?? '')
+                (index) => normaliseAnswer(typed[index] ?? '') === normaliseAnswer(source[index] ?? '')
             );
         },
         (given) => Math.round(scoreCloze(question, given.response) * 100) / 100
@@ -315,4 +336,65 @@ export function withAdoptedMarks(test: Test, questionId: string, response: strin
     return isClozeAnswerKeyType(question)
         ? withClozeGapPartials(test, questionId, response, points)
         : withPartialAnswer(test, questionId, response, points);
+}
+
+/** Teacher-chosen credit (0–1) per gap index, for gaps the auto-score did not fully accept. */
+export type GapCreditChoices = Record<number, number>;
+
+/** What the whole question is worth once the chosen gap credits replace what the auto-score gave those gaps. */
+export function pointsWithGapCredits(question: TestQuestion, response: string, choices: GapCreditChoices): number {
+    const gaps = parseClozeGaps(question.prompt);
+    const credits = clozeGapCredits(question, response);
+    const weights = effectiveGapWeights(question, gaps.length);
+    const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+    let points = scoreCloze(question, response);
+    if (totalWeight > 0) {
+        gaps.forEach((gap, i) => {
+            const chosen = choices[gap.index];
+            if (chosen !== undefined) points += (chosen - credits[i]) * ((question.points * weights[i]) / totalWeight);
+        });
+    }
+    return Math.round(Math.min(Math.max(points, 0), question.points) * 100) / 100;
+}
+
+/**
+ * Stores the teacher's per-gap verdicts: full credit adds the typed answer to that gap's accepted answers,
+ * anything less is recorded as a partial (0 = plainly wrong). Gaps without a choice are left alone.
+ */
+export function withClozeGapCredits(test: Test, questionId: string, response: string, choices: GapCreditChoices): Test {
+    const question = test.questions.find((q) => q.id === questionId);
+    if (!question || !isClozeAnswerKeyType(question)) return test;
+    const dropdown = question.type === 'cloze-dropdown';
+    const answers = parseClozeAnswers(response);
+    const gaps = parseClozeGaps(question.prompt);
+    let prompt = question.prompt;
+    let partials = [...(question.gapPartials ?? [])];
+    for (const [key, credit] of Object.entries(choices)) {
+        const index = Number(key);
+        const given = (answers[index] ?? '').trim();
+        const gap = gaps.find((g) => g.index === index);
+        if (!given || !gap) continue;
+        partials = partials.filter((p) => !(p.gap === index && normaliseAnswer(p.answer) === normaliseAnswer(given)));
+        if (credit >= 1) {
+            const accepted = gapCorrectAnswers(gap, dropdown).some(
+                (alt) => normaliseAnswer(alt) === normaliseAnswer(given)
+            );
+            if (!accepted) {
+                prompt = dropdown
+                    ? addDropdownCorrectAnswer(prompt, index, given)
+                    : addGapAlternative(prompt, index, given);
+            }
+        } else if (canAdoptPartial(question)) {
+            partials.push({ gap: index, answer: given, credit: Math.min(Math.max(credit, 0), 1) });
+        }
+    }
+    const before = JSON.stringify(question.gapPartials ?? []);
+    if (prompt === question.prompt && JSON.stringify(partials) === before) return test;
+    return {
+        ...test,
+        questions: test.questions.map((q) =>
+            q.id === questionId ? { ...q, prompt, gapPartials: partials.length ? partials : undefined } : q
+        ),
+        updatedAt: new Date().toISOString(),
+    };
 }

@@ -2386,6 +2386,7 @@
             "gap_correct": "Goed",
             "gap_partial": "Gedeeltelijk goed",
             "gap_wrong": "Fout",
+            "gap_click_hint": "Klik om de score voor deze open plek te wijzigen",
             "undo_last_save": "Laatste opslag ongedaan maken",
             "points_label": "Punten (max. {{max}})",
             "session_restored": "Je beoordelingssessie is hervat",

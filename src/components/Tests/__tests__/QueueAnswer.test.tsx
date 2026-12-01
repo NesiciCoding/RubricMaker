@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
+import { vi } from 'vitest';
 import QueueAnswer from '../QueueAnswer';
 import type { TestQuestion } from '../../../types';
 
@@ -104,5 +105,26 @@ describe('QueueAnswer', () => {
     it('does not colour the model answer', () => {
         const { container } = render(<QueueAnswer question={cloze} />);
         expect(container.querySelector('[data-gap-verdict]')).toBeNull();
+    });
+
+    it('lets the teacher click a wrong gap and shows the chosen credit instead', () => {
+        const onGapClick = vi.fn();
+        const question: TestQuestion = { ...cloze, prompt: '{{a}} {{b}}' };
+        const { container, rerender } = render(
+            <QueueAnswer question={question} response={JSON.stringify({ 0: 'a', 1: 'zz' })} onGapClick={onGapClick} />
+        );
+        const buttons = container.querySelectorAll('button');
+        expect(buttons).toHaveLength(1);
+        fireEvent.click(buttons[0]);
+        expect(onGapClick).toHaveBeenCalledWith(1, 0);
+        rerender(
+            <QueueAnswer
+                question={question}
+                response={JSON.stringify({ 0: 'a', 1: 'zz' })}
+                gapCredits={{ 1: 0.5 }}
+                onGapClick={onGapClick}
+            />
+        );
+        expect(container.querySelector('button')?.getAttribute('data-gap-verdict')).toBe('partial');
     });
 });
