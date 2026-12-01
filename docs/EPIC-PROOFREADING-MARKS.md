@@ -565,6 +565,14 @@ There is no overflow to guard against: the rail's container is as tall as the co
 
 **Files.** `spike/zoom-gate.mjs` → `e2e/specs/` (or a workflow), `e2e/fixtures/a11y.fixture.ts`, `e2e/a11y-baseline.json`, `src/utils/contrastPalette.test.ts`.
 
+**Status.** Built and green on **Chromium only**; Firefox and WebKit still have to run in CI before step 5 can be recorded — they cannot launch in the sandbox, so nothing here claims them.
+
+- `e2e/specs/62-proof-marks-gate.spec.ts` runs in the default `chromium`, `firefox` and `webkit` projects (no config change needed). It seeds a one-sheet marked essay, opens the grading attachments panel and asserts, at 100 %, 125 % and 150 % (fractional device pixel ratio, which is how browser zoom rounds), that the rail renders with ≤ 1.5 px drift, no overlaps and no chip off the page; that the chips are operable by keyboard alone (arrows, Home/End, Enter opens, Escape closes and returns focus); and that axe finds no serious/critical violation in the marks UI in light and dark.
+- Step 2 differs from the plan: the rail only exists after opening the attachment inside the grading page, so it cannot be an `A11Y_ROUTES` entry (those are scanned on load). The spec carries the scan instead, with no baseline.
+- Step 4 was already covered by `contrastPalette.test.ts` ("proof-mark chip inks clear AAA…").
+- **Bug found by the gate.** `useProofRail` counted sheets from the shell, which includes the page's 32 px desk padding, so every one-sheet essay read as two and the marks were always listed — the margin rail never rendered after #1390. It now measures the `essay-page` element.
+- Not verified: screen-reader announcements in any browser, and the spec's behaviour on Firefox/WebKit.
+
 **Done when.** All three engines pass the gate in CI, and the review route is in the axe route list with zero new violations.
 
 ---

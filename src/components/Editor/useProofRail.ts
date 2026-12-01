@@ -131,8 +131,10 @@ export function useProofRail({
             width: (origin.right - origin.left) / zoom,
         });
         // The page box, not the content box: the rail container already follows the content, so the
-        // only thing that can grow into another sheet is the page itself.
-        setSheetCount(countSheets(origin.height / zoom, sheetHeight));
+        // only thing that can grow into another sheet is the page itself. `pageElement` also holds the
+        // surround (the grey desk padding), which would read a single A4 sheet as two.
+        const sheet = pageElement.querySelector<HTMLElement>('[data-testid="essay-page"]') ?? pageElement;
+        setSheetCount(countSheets(sheet.getBoundingClientRect().height / zoom, sheetHeight));
         setDir(window.getComputedStyle(content).direction === 'rtl' ? 'rtl' : 'ltr');
         // `marks` must be a stable array (memoize it at the call site): measuring sets layout state,
         // so a fresh array on every render would re-measure on the render it just caused.

@@ -218,6 +218,23 @@ describe('useProofRail', () => {
         editor.destroy();
     });
 
+    it('counts the A4 sheet inside the shell, not the grey desk padding around it', () => {
+        // EssayEditor wraps the 1123 px sheet in 32 px of padding, so the shell is taller than one
+        // sheet even when the essay fits it; reading the shell made every single-sheet essay "two".
+        const editor = makeEditor();
+        const shell = makePage(A4_PAGE_HEIGHT + 64);
+        const sheet = document.createElement('div');
+        sheet.setAttribute('data-testid', 'essay-page');
+        vi.spyOn(sheet, 'getBoundingClientRect').mockReturnValue(
+            domRect({ top: 32, left: 0, right: 794, height: A4_PAGE_HEIGHT })
+        );
+        shell.appendChild(sheet);
+        const { result } = renderHook(() => useProofRail({ editor, pageElement: shell, marks: ONE_MARK }));
+
+        expect(result.current.sheetCount).toBe(1);
+        editor.destroy();
+    });
+
     it('counts a single sheet when the surface is not paged', () => {
         const editor = makeEditor();
         const page = makePage(A4_PAGE_HEIGHT * 3);

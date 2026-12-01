@@ -68,9 +68,9 @@ const now = new Date('2026-10-18T09:00:00.000Z').toISOString();
 const uid = (prefix: string) => `${prefix}-a11y-1`;
 
 const CLASS_ID = uid('class');
-const RUBRIC_ID = uid('rubric');
+export const RUBRIC_ID = uid('rubric');
 const RUBRIC2_ID = uid('rubric2');
-const STUDENT_ID = uid('student');
+export const STUDENT_ID = uid('student');
 const TEST_ID = uid('test');
 const DECK_ID = uid('deck');
 const STUDENT_TEST_ID = uid('student-test');
