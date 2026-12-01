@@ -18,7 +18,7 @@ export class RecordingSync {
     }
 
     /** Upload the local blob (if present) and upsert its metadata for a recording belonging to a session. */
-    async pushRecording(rec: SessionRecording, sessionId: string): Promise<SessionRecording> {
+    async pushRecording(rec: SessionRecording, sessionId: string, guard?: () => void): Promise<SessionRecording> {
         let storagePath = rec.storagePath;
         const record = await getBlob(rec.id);
         if (record) {
@@ -26,6 +26,8 @@ export class RecordingSync {
             if (path) storagePath = path;
         }
         const synced = !!storagePath;
+        // The metadata row belongs to whoever is signed in now, so re-check after the upload.
+        guard?.();
         const result = await this.adapter.upsertRecordingMetadata(rec, sessionId, storagePath);
         if (!result.success) throw new Error(result.error ?? 'Failed to upsert recording metadata');
         return { ...rec, storagePath, synced };
@@ -39,14 +41,19 @@ export class RecordingSync {
     }
 
     /** Push every recording of a session (sequential to avoid memory spikes). Returns updated recordings with sync state. */
-    async pushSessionRecordings(recordings: SessionRecording[], sessionId: string): Promise<SessionRecording[]> {
+    async pushSessionRecordings(
+        recordings: SessionRecording[],
+        sessionId: string,
+        guard?: () => void
+    ): Promise<SessionRecording[]> {
         const result: SessionRecording[] = [];
         for (const rec of recordings) {
             if (rec.synced && rec.storagePath) {
                 result.push(rec);
                 continue;
             }
-            result.push(await this.pushRecording(rec, sessionId));
+            guard?.();
+            result.push(await this.pushRecording(rec, sessionId, guard));
         }
         return result;
     }

@@ -122,3 +122,30 @@ describe('RecordingSync', () => {
         expect(adapter.deleteRecordingMetadata).toHaveBeenCalledWith('rec2');
     });
 });
+
+describe('RecordingSync push guards', () => {
+    it('writes no metadata if the account changed while the recording was uploading', async () => {
+        const adapter = makeAdapter();
+        await putBlob('rec1', new Blob(['x']), 'audio/webm');
+        let calls = 0;
+        await expect(
+            new RecordingSync(adapter).pushRecording(recording, 's1', () => {
+                if (++calls === 1) throw new Error('account changed');
+            })
+        ).rejects.toThrow('account changed');
+        expect(adapter.upsertRecordingMetadata).not.toHaveBeenCalled();
+    });
+
+    it('checks the guard before each recording of a session', async () => {
+        const adapter = makeAdapter();
+        const second = { ...recording, id: 'rec2' };
+        let calls = 0;
+        await expect(
+            new RecordingSync(adapter).pushSessionRecordings([recording, second], 's1', () => {
+                // Once before the first recording, once after its upload, once before the second.
+                if (++calls === 3) throw new Error('account changed');
+            })
+        ).rejects.toThrow('account changed');
+        expect(adapter.upsertRecordingMetadata).toHaveBeenCalledTimes(1);
+    });
+});

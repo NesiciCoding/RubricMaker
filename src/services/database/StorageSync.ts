@@ -1449,13 +1449,13 @@ class StorageSyncService {
                 ...chunks(
                     state.studentRubrics,
                     async (sr) => {
-                        const prepared = await this.feedbackAudioSync.prepareForPush(sr);
+                        const prepared = await this.feedbackAudioSync.prepareForPush(sr, assertOwner);
                         assertOwner();
                         return a.upsertStudentRubric(prepared);
                     },
                     async (chunk) => {
                         const prepared = await Promise.all(
-                            chunk.map((sr) => this.feedbackAudioSync.prepareForPush(sr))
+                            chunk.map((sr) => this.feedbackAudioSync.prepareForPush(sr, assertOwner))
                         );
                         assertOwner();
                         return a.upsertStudentRubrics(prepared);
@@ -1517,14 +1517,14 @@ class StorageSyncService {
 
             // Upload file attachments (sequential to avoid memory spikes)
             for (const att of state.attachments) {
-                await this.attachmentSync.pushAttachment(att);
+                await this.attachmentSync.pushAttachment(att, assertOwner);
             }
             for (const tpl of state.exportTemplates) {
-                await this.attachmentSync.pushExportTemplate(tpl);
+                await this.attachmentSync.pushExportTemplate(tpl, assertOwner);
             }
             for (const ss of state.speakingSessions) {
                 if (ss.recordings?.length) {
-                    await this.recordingSync.pushSessionRecordings(ss.recordings, ss.id);
+                    await this.recordingSync.pushSessionRecordings(ss.recordings, ss.id, assertOwner);
                 }
             }
 

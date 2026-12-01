@@ -101,3 +101,61 @@ describe('AttachmentSync.updateAttachmentMeta', () => {
         );
     });
 });
+
+describe('AttachmentSync push guards', () => {
+    const att = {
+        id: 'a1',
+        name: 'file',
+        mimeType: 'text/plain',
+        size: 1,
+        addedAt: '2026-01-01T00:00:00.000Z',
+        dataUrl: 'data:text/plain;base64,' + btoa('hello'),
+    } as Attachment;
+    const adapter = () =>
+        ({
+            uploadAttachmentFile: vi.fn(async () => 'user1/a1'),
+            upsertAttachment: vi.fn(async () => ({ success: true })),
+            uploadExportTemplateFile: vi.fn(async () => 'user1/t1'),
+            upsertExportTemplate: vi.fn(async () => ({ success: true })),
+        }) as unknown as SupabaseAdapter;
+
+    it('writes no metadata row if the account changed while the file was uploading', async () => {
+        const a = adapter();
+        let calls = 0;
+        const guard = () => {
+            if (++calls === 2) throw new Error('account changed');
+        };
+        await expect(new AttachmentSync(a).pushAttachment(att, guard)).rejects.toThrow('account changed');
+        expect(a.uploadAttachmentFile).toHaveBeenCalledTimes(1);
+        expect(a.upsertAttachment).not.toHaveBeenCalled();
+    });
+
+    it('uploads nothing if the account is already different', async () => {
+        const a = adapter();
+        await expect(
+            new AttachmentSync(a).pushAttachment(att, () => {
+                throw new Error('account changed');
+            })
+        ).rejects.toThrow();
+        expect(a.uploadAttachmentFile).not.toHaveBeenCalled();
+    });
+
+    it('guards export templates the same way', async () => {
+        const a = adapter();
+        let calls = 0;
+        const tpl = { id: 't1', name: 't', size: 1, addedAt: 'x', levelHeaders: [], dataUrl: att.dataUrl } as never;
+        await expect(
+            new AttachmentSync(a).pushExportTemplate(tpl, () => {
+                if (++calls === 2) throw new Error('account changed');
+            })
+        ).rejects.toThrow('account changed');
+        expect(a.upsertExportTemplate).not.toHaveBeenCalled();
+    });
+
+    it('still pushes normally when the guard allows it, and when none is given', async () => {
+        const a = adapter();
+        await new AttachmentSync(a).pushAttachment(att, () => {});
+        await new AttachmentSync(a).pushAttachment(att);
+        expect(a.upsertAttachment).toHaveBeenCalledTimes(2);
+    });
+});
