@@ -7,6 +7,7 @@ import {
     gapAccepts,
     gapCorrectAnswers,
     recordedGapPartial,
+    autoGradeVerdict,
     scoreCloze,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseClozeAnswers } from './answerResponseParsers';
@@ -76,6 +77,13 @@ export function canAdoptPartial(question: TestQuestion): boolean {
 
 const EPSILON = 1e-6;
 
+/** Gap weights scaled by the largest one, so huge authored values cannot overflow the sum to Infinity. */
+function scaledGapWeights(question: TestQuestion, gapCount: number): number[] {
+    const weights = effectiveGapWeights(question, gapCount);
+    const peak = Math.max(...weights);
+    return peak > 0 ? weights.map((w) => w / peak) : weights;
+}
+
 /**
  * Cloze equivalent of withPartialAnswer. The teacher graded the whole question, so the points the auto-score
  * did not already give are spread over the gaps it counted wrong (each filled-in, not yet recorded gap gets
@@ -87,28 +95,32 @@ export function withClozeGapPartials(test: Test, questionId: string, response: s
     const gaps = parseClozeGaps(question.prompt);
     const answers = parseClozeAnswers(response);
     const credits = clozeGapCredits(question, response);
-    const candidates = gaps.filter((gap, i) => {
-        const given = (answers[gap.index] ?? '').trim();
-        return given !== '' && credits[i] === 0 && !recordedGapPartial(question, gap.index, given);
-    });
-    const surplus = Math.min(points, question.points) - scoreCloze(question, response);
-    if (candidates.length === 0 || surplus < -EPSILON) return test;
-
-    const weights = effectiveGapWeights(question, gaps.length);
+    const weights = scaledGapWeights(question, gaps.length);
     const totalWeight = weights.reduce((sum, w) => sum + w, 0);
     if (totalWeight <= 0) return test;
-    const candidateWorth = candidates.reduce(
-        (sum, gap) => sum + (question.points * weights[gaps.indexOf(gap)]) / totalWeight,
-        0
-    );
+    const worth = (i: number) => (question.points * weights[i]) / totalWeight;
+    // Gaps already recorded count as candidates too, so a revised mark replaces the earlier one.
+    const candidates = gaps
+        .map((gap, i) => ({ gap, i, given: (answers[gap.index] ?? '').trim() }))
+        .filter(({ given, i }) => given !== '' && credits[i] < 1);
+    const settled = candidates.reduce((sum, { i }) => sum + credits[i] * worth(i), 0);
+    const needed = Math.min(points, question.points) - (scoreCloze(question, response) - settled);
+    if (candidates.length === 0 || needed < -EPSILON) return test;
+
+    const candidateWorth = candidates.reduce((sum, { i }) => sum + worth(i), 0);
     const credit =
-        surplus <= EPSILON || candidateWorth <= 0 ? 0 : Math.round(Math.min(1, surplus / candidateWorth) * 1000) / 1000;
-    const added = candidates.map((gap) => ({ gap: gap.index, answer: (answers[gap.index] ?? '').trim(), credit }));
+        needed <= EPSILON || candidateWorth <= 0 ? 0 : Math.round(Math.min(1, needed / candidateWorth) * 1000) / 1000;
+    const replaced = (question.gapPartials ?? []).filter(
+        (p) =>
+            !candidates.some(
+                ({ gap, given }) => p.gap === gap.index && normaliseAnswer(p.answer) === normaliseAnswer(given)
+            )
+    );
+    const next = [...replaced, ...candidates.map(({ gap, given }) => ({ gap: gap.index, answer: given, credit }))];
+    if (JSON.stringify(next) === JSON.stringify(question.gapPartials ?? [])) return test;
     return {
         ...test,
-        questions: test.questions.map((q) =>
-            q.id === questionId ? { ...q, gapPartials: [...(q.gapPartials ?? []), ...added] } : q
-        ),
+        questions: test.questions.map((q) => (q.id === questionId ? { ...q, gapPartials: next } : q)),
         updatedAt: new Date().toISOString(),
     };
 }
@@ -301,8 +313,11 @@ export function markClozeGapAnswers(
         excludeStudentTestId,
         (given) => {
             const typed = parseClozeAnswers(given.response);
-            return recorded.some(
-                (index) => normaliseAnswer(typed[index] ?? '') === normaliseAnswer(source[index] ?? '')
+            // An answer with a gap still needing a human look (near miss) stays in the queue.
+            return (
+                recorded.some(
+                    (index) => normaliseAnswer(typed[index] ?? '') === normaliseAnswer(source[index] ?? '')
+                ) && autoGradeVerdict(question, given.response).confident
             );
         },
         (given) => Math.round(scoreCloze(question, given.response) * 100) / 100
@@ -345,7 +360,7 @@ export type GapCreditChoices = Record<number, number>;
 export function pointsWithGapCredits(question: TestQuestion, response: string, choices: GapCreditChoices): number {
     const gaps = parseClozeGaps(question.prompt);
     const credits = clozeGapCredits(question, response);
-    const weights = effectiveGapWeights(question, gaps.length);
+    const weights = scaledGapWeights(question, gaps.length);
     const totalWeight = weights.reduce((sum, w) => sum + w, 0);
     let points = scoreCloze(question, response);
     if (totalWeight > 0) {

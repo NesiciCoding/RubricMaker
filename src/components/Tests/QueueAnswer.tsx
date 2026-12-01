@@ -61,10 +61,11 @@ export default function QueueAnswer({ question, response, gapCredits, onGapClick
         const answers = response === undefined ? {} : parseClozeAnswers(response);
         const gaps = parseClozeGaps(question.prompt);
         // Colouring needs an answer model for every gap, otherwise "wrong" would just mean "not keyed yet".
-        const credits =
+        const gapScores =
             response !== undefined && gaps.length > 0 && gaps.every((g) => g.alternatives.length > 0)
-                ? new Map(gaps.map((gap, i) => [gap.index, clozeGapCredits(question, response)[i]]))
+                ? clozeGapCredits(question, response)
                 : undefined;
+        const credits = gapScores && new Map(gaps.map((gap, i) => [gap.index, gapScores[i]]));
         return (
             <p style={{ margin: 0, lineHeight: 2.4 }}>
                 {segments.map((segment, i) => {

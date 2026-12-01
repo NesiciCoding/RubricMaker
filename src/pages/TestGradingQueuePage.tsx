@@ -508,9 +508,11 @@ export default function TestGradingQueuePage() {
         );
         showToast(
             t(
-                points >= step.question.points
-                    ? 'tests.queue.answer_key_applied'
-                    : 'tests.queue.answer_key_partial_applied',
+                gapMode
+                    ? 'tests.queue.answer_key_gap_applied'
+                    : points >= step.question.points
+                      ? 'tests.queue.answer_key_applied'
+                      : 'tests.queue.answer_key_partial_applied',
                 {
                     count: matched,
                     points,
@@ -519,6 +521,16 @@ export default function TestGradingQueuePage() {
             ),
             'success'
         );
+    }
+
+    /** A typed total no longer matches earlier gap clicks, so the typed value takes over. */
+    function editDraftPoints(stepKey: string, value: string) {
+        setDraftPoints((prev) => ({ ...prev, [stepKey]: value }));
+        setGapChoices((prev) => {
+            if (!prev[stepKey]) return prev;
+            const { [stepKey]: _omit, ...rest } = prev;
+            return rest;
+        });
     }
 
     /** Cycles one wrong gap through none → half → full credit and moves the points box with it. */
@@ -737,7 +749,7 @@ export default function TestGradingQueuePage() {
                 setSkipped((prev) => new Set(prev).add(detailStep.key));
                 detailNext();
             } else if (!inPointsField && /^[0-9]$/.test(e.key) && detailStep.question.points <= 9) {
-                setDraftPoints((prev) => ({ ...prev, [detailStep.key]: e.key }));
+                editDraftPoints(detailStep.key, e.key);
             }
         }
         window.addEventListener('keydown', onKey);
@@ -947,7 +959,7 @@ export default function TestGradingQueuePage() {
                             max={detailStep.question.points}
                             value={draft}
                             disabled={readOnly}
-                            onChange={(e) => setDraftPoints((prev) => ({ ...prev, [detailStep.key]: e.target.value }))}
+                            onChange={(e) => editDraftPoints(detailStep.key, e.target.value)}
                             style={{ width: 120 }}
                             aria-label={t('tests.queue.points_aria', {
                                 name: detailStep.studentName,

@@ -1688,6 +1688,8 @@
             "accept_answer_partial": "Save to answer key as {{points}}/{{max}}",
             "answer_key_partial_applied_one": "Answer saved to the answer key as {{points}}/{{max}} · {{count}} other answer marked the same",
             "answer_key_partial_applied_other": "Answer saved to the answer key as {{points}}/{{max}} · {{count}} other answers marked the same",
+            "answer_key_gap_applied_one": "Answer key updated · {{count}} other answer rescored",
+            "answer_key_gap_applied_other": "Answer key updated · {{count}} other answers rescored",
             "gap_correct": "Correct",
             "gap_partial": "Partly correct",
             "gap_wrong": "Wrong",

@@ -327,4 +327,38 @@ describe('per-gap credit choices', () => {
         expect(matched).toBe(1);
         expect(attempts[0].answers[0].pointsEarned).toBe(2.5);
     });
+
+    it('revises an already recorded gap partial when the teacher changes the points', () => {
+        const once = withAdoptedMarks(gapTest, 'qg', response, 2.5);
+        expect(once.questions[0].gapPartials).toEqual([
+            { gap: 1, answer: 'bb', credit: 0.25 },
+            { gap: 2, answer: 'cc', credit: 0.25 },
+        ]);
+        const revised = withAdoptedMarks(once, 'qg', response, 3);
+        expect(scoreCloze(revised.questions[0], response)).toBe(3);
+        expect(revised.questions[0].gapPartials).toHaveLength(2);
+    });
+
+    it('keeps huge gap weights from producing NaN', () => {
+        const heavy: Test = { ...test, questions: [{ ...cloze, gapWeights: [1e308, 1e308, 1e308, 1e308] }] };
+        expect(pointsWithGapCredits(heavy.questions[0], response, { 1: 0.5 })).toBe(2.5);
+        const next = withAdoptedMarks(heavy, 'qg', response, 3);
+        expect(next.questions[0].gapPartials?.every((p) => Number.isFinite(p.credit))).toBe(true);
+    });
+
+    it('leaves answers that still have a near-miss gap in the queue', () => {
+        const typo: TestQuestion = { id: 'qt', type: 'cloze', prompt: '{{went}} {{school}}', points: 2 };
+        const typoTest: Test = { ...test, questions: [typo] };
+        const source = JSON.stringify({ 0: 'goed', 1: 'school' });
+        const next = withAdoptedMarks(typoTest, 'qt', source, 1.5);
+        const { matched } = markClozeGapAnswers(
+            next,
+            next.questions[0],
+            source,
+            [attempt('a', 's1', [{ questionId: 'qt', response: JSON.stringify({ 0: 'goed', 1: 'schoo' }) }])],
+            undefined,
+            [0]
+        );
+        expect(matched).toBe(0);
+    });
 });

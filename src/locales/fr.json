@@ -2383,6 +2383,8 @@
             "accept_answer_partial": "Enregistrer dans la clé de réponses ({{points}}/{{max}})",
             "answer_key_partial_applied_one": "Réponse enregistrée dans la clé de réponses ({{points}}/{{max}}) · {{count}} autre réponse notée pareil",
             "answer_key_partial_applied_other": "Réponse enregistrée dans la clé de réponses ({{points}}/{{max}}) · {{count}} autres réponses notées pareil",
+            "answer_key_gap_applied_one": "Clé de réponses mise à jour · {{count}} autre réponse renotée",
+            "answer_key_gap_applied_other": "Clé de réponses mise à jour · {{count}} autres réponses renotées",
             "gap_correct": "Correct",
             "gap_partial": "Partiellement correct",
             "gap_wrong": "Faux",
