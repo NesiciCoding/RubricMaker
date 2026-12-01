@@ -236,6 +236,17 @@ describe('partial answers', () => {
     });
 });
 
+describe('partial answers without a key', () => {
+    it('scores and auto-confirms a recorded partial on a short answer that has no expected answer', () => {
+        const bare: TestQuestion = { id: 'qb', type: 'short-answer', prompt: 'Name a city', points: 2 };
+        const next = withAdoptedMarks({ ...test, questions: [bare] }, 'qb', 'Lyon', 1);
+        const q = next.questions[0];
+        expect(autoScoreResponse(q, 'lyon')).toBe(1);
+        expect(autoGradeVerdict(q, 'lyon')).toMatchObject({ score: 1, confident: true });
+        expect(autoGradeVerdict(q, 'Paris')).toMatchObject({ confident: false, reason: 'no-answer-model' });
+    });
+});
+
 describe('cloze partial answers', () => {
     const cloze: TestQuestion = {
         id: 'qc',

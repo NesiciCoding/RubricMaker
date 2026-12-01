@@ -407,9 +407,11 @@ export function scoreShortAnswerExact(question: ScorableQuestion, response: stri
         : question.expectedAnswer
           ? [question.expectedAnswer]
           : [];
-    if (question.type !== 'short-answer' || answers.length === 0) return null;
+    if (question.type !== 'short-answer') return null;
     if (answers.some((a) => answersMatch(a, response, question.answerTolerance))) return question.points;
-    return partialAnswerPoints(question, response) ?? 0;
+    const recorded = partialAnswerPoints(question, response);
+    if (recorded !== null) return recorded;
+    return answers.length === 0 ? null : 0;
 }
 
 /** Points a teacher recorded for this exact answer while grading (less than full marks), or null when none. */
@@ -969,12 +971,12 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
     if (!isOption && !typed && !isTileOrder) {
         return { score, confident: false, reason: 'manual-type' };
     }
-    if (!hasAnswerModel(question)) return { score, confident: false, reason: 'no-answer-model' };
-
     const recorded = ['short-answer', 'key-word-transformation'].includes(question.type)
         ? partialAnswerPoints(question, response)
         : null;
     if (recorded !== null && score < question.points) return { score, confident: true };
+    if (!hasAnswerModel(question)) return { score, confident: false, reason: 'no-answer-model' };
+
     if (question.type === 'short-answer' && score < question.points) {
         if (isNearMiss(acceptedAnswers(question), response)) return { score, confident: false, reason: 'near-miss' };
     }
