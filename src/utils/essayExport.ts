@@ -27,12 +27,21 @@ import type {
     DocumentAnalysisResult,
     VocabularyItem,
     ExportTemplate,
+    DocumentMark,
 } from '../types';
 import { buildDocxStyles, buildRubricGridDocxChildren } from './docxExport';
 import { printForExport, buildRubricHTML } from './pdfExport';
 import { sanitizeFilename } from './exportDataPrep';
 import { saveZippedFiles } from './zipExport';
 import { safeHref } from './safeUrl';
+import {
+    buildMarkedEssay,
+    formatMarkLine,
+    groupMarkList,
+    markListParagraphLabel,
+    markListTitle,
+    type MarkListItem,
+} from './markExport';
 
 type EssayLike = Pick<EssayAssignment, 'title'>;
 
@@ -555,17 +564,101 @@ function essayDocxHeader(assignment: EssayLike, student: Student, submission: Es
     ];
 }
 
-function essayHtmlHeader(assignment: EssayLike, student: Student, submission: EssaySubmission): string {
+/** The marks that belong to one essay: drawn on its attachment, or on its body via `essayId`. */
+export function marksForSubmission(
+    marks: readonly DocumentMark[],
+    submission: Pick<EssaySubmission, 'id'>,
+    attachmentId?: string
+): DocumentMark[] {
+    return marks.filter(
+        (m) => (attachmentId !== undefined && m.attachmentId === attachmentId) || m.essayId === submission.id
+    );
+}
+
+function markedEssay(submission: EssaySubmission, marks: readonly DocumentMark[]) {
+    return buildMarkedEssay({ html: submission.contentHtml, marks });
+}
+
+function markListHtml(items: readonly MarkListItem[]): string {
+    if (items.length === 0) return '';
+    const groups = groupMarkList(items)
+        .map(
+            (group) =>
+                `<li class="proof-mark-list-group" style="break-inside:avoid;margin:2px 0">` +
+                `<p class="proof-mark-list-para" style="margin:0;font-size:11px;color:#6b6357">${escapeHtml(markListParagraphLabel(group.block))}</p>` +
+                `<ul style="margin:0;padding:0 0 0 12px;list-style:none">${group.items
+                    .map(
+                        (item) =>
+                            `<li class="proof-mark-list-item" style="font-size:12px;line-height:1.35">${escapeHtml(formatMarkLine(item))}</li>`
+                    )
+                    .join('')}</ul></li>`
+        )
+        .join('');
+    return (
+        `<section class="proof-mark-list proof-mark-list--print" style="margin-top:16px;color:#1e293b">` +
+        `<h3 class="proof-mark-list-title" style="margin:0 0 6px;font-size:12px;font-weight:600">${escapeHtml(markListTitle(items.length))}</h3>` +
+        `<ol style="margin:0;padding:0;list-style:none">${groups}</ol></section>`
+    );
+}
+
+function markListDocxChildren(items: readonly MarkListItem[]): Paragraph[] {
+    if (items.length === 0) return [];
+    return [
+        new Paragraph({
+            text: markListTitle(items.length),
+            heading: HeadingLevel.HEADING_3,
+            spacing: { before: 240, after: 80 },
+        }),
+        ...groupMarkList(items).flatMap((group) => [
+            new Paragraph({
+                children: [new TextRun({ text: markListParagraphLabel(group.block), color: '6b6357', size: 20 })],
+                spacing: { before: 80, after: 20 },
+                keepNext: true,
+            }),
+            ...group.items.map(
+                (item) =>
+                    new Paragraph({
+                        children: [new TextRun({ text: formatMarkLine(item), size: 22 })],
+                        indent: { left: 240 },
+                        spacing: { after: 20 },
+                    })
+            ),
+        ]),
+    ];
+}
+
+function markListMarkdown(items: readonly MarkListItem[]): string {
+    if (items.length === 0) return '';
+    const lines = groupMarkList(items).flatMap((group) => [
+        `**${markListParagraphLabel(group.block)}**`,
+        ...group.items.map((item) => `- ${formatMarkLine(item)}`),
+    ]);
+    return `\n\n### ${markListTitle(items.length)}\n\n${lines.join('\n')}`;
+}
+
+function essayHtmlHeader(
+    assignment: EssayLike,
+    student: Student,
+    submission: EssaySubmission,
+    marks: readonly DocumentMark[] = []
+): string {
+    const marked = markedEssay(submission, marks);
     return `
   <div class="print-page" style="page-break-after: always; color: #1e293b; background: #fff;">
     <h1 style="margin:0 0 4px;font-size:20px">${escapeHtml(assignment.title)}</h1>
     <div style="color:#6b7280;font-size:13px;margin-bottom:18px">${escapeHtml(essayHeaderLine(assignment, student, submission))}</div>
-    ${DOMPurify.sanitize(submission.contentHtml)}
+    ${DOMPurify.sanitize(marked.html)}${markListHtml(marked.listByParagraph)}
   </div>`;
 }
 
-function buildEssayMarkdown(assignment: EssayLike, student: Student, submission: EssaySubmission) {
-    const md = `# ${assignment.title}\n\n_${essayHeaderLine(assignment, student, submission)}_\n\n${htmlToMarkdown(submission.contentHtml)}\n`;
+function buildEssayMarkdown(
+    assignment: EssayLike,
+    student: Student,
+    submission: EssaySubmission,
+    marks: readonly DocumentMark[] = []
+) {
+    const list = markListMarkdown(markedEssay(submission, marks).listByParagraph);
+    const md = `# ${assignment.title}\n\n_${essayHeaderLine(assignment, student, submission)}_\n\n${htmlToMarkdown(submission.contentHtml)}${list}\n`;
     return {
         name: `${sanitizeFilename(student.name)}_${sanitizeFilename(assignment.title)}.md`,
         blob: new Blob([md], { type: 'text/markdown' }),
@@ -576,15 +669,18 @@ async function buildEssayDocx(
     assignment: EssayLike,
     student: Student,
     submission: EssaySubmission,
-    styleTemplate?: ExportTemplate
+    styleTemplate?: ExportTemplate,
+    marks: readonly DocumentMark[] = []
 ) {
+    const marked = markedEssay(submission, marks);
     const doc = new Document({
         styles: buildDocxStyles(undefined, styleTemplate),
         sections: [
             {
                 children: [
                     ...essayDocxHeader(assignment, student, submission),
-                    ...htmlToDocxChildren(submission.contentHtml),
+                    ...htmlToDocxChildren(marked.html),
+                    ...markListDocxChildren(marked.listByParagraph),
                 ],
             },
         ],
@@ -599,9 +695,10 @@ export async function exportEssayMarkdown(
     assignment: EssayLike,
     student: Student,
     submission: EssaySubmission,
-    claimFilename: (name: string) => string = (name) => name
+    claimFilename: (name: string) => string = (name) => name,
+    marks: readonly DocumentMark[] = []
 ) {
-    const { name, blob } = buildEssayMarkdown(assignment, student, submission);
+    const { name, blob } = buildEssayMarkdown(assignment, student, submission, marks);
     saveAs(blob, claimFilename(name));
 }
 
@@ -610,9 +707,10 @@ export async function exportEssayDocx(
     student: Student,
     submission: EssaySubmission,
     styleTemplate?: ExportTemplate,
-    claimFilename: (name: string) => string = (name) => name
+    claimFilename: (name: string) => string = (name) => name,
+    marks: readonly DocumentMark[] = []
 ) {
-    const { name, blob } = await buildEssayDocx(assignment, student, submission, styleTemplate);
+    const { name, blob } = await buildEssayDocx(assignment, student, submission, styleTemplate, marks);
     saveAs(blob, claimFilename(name));
 }
 
@@ -620,15 +718,18 @@ export async function exportEssayPdf(
     assignment: EssayLike,
     student: Student,
     submission: EssaySubmission,
-    styleTemplate?: ExportTemplate
+    styleTemplate?: ExportTemplate,
+    marks: readonly DocumentMark[] = []
 ) {
-    await printForExport(essayHtmlHeader(assignment, student, submission), 'portrait', undefined, styleTemplate);
+    await printForExport(essayHtmlHeader(assignment, student, submission, marks), 'portrait', undefined, styleTemplate);
 }
 
 interface EssayBatchEntry {
     assignment: EssayLike;
     student: Student;
     submission: EssaySubmission;
+    /** This essay's own marks (see `marksForSubmission`); omitted means an unmarked export. */
+    marks?: readonly DocumentMark[];
 }
 
 export async function exportEssaysBatch(
@@ -647,17 +748,17 @@ export async function exportEssaysBatch(
         // browser prompt for (or block) everything after the first (#701). PDFs stay one dialog each —
         // the point of that mode is a print job per essay.
         if (format === 'pdf') {
-            for (const { assignment, student, submission } of entries) {
-                await exportEssayPdf(assignment, student, submission, styleTemplate);
+            for (const { assignment, student, submission, marks } of entries) {
+                await exportEssayPdf(assignment, student, submission, styleTemplate, marks);
             }
             return;
         }
         const files = [];
-        for (const { assignment, student, submission } of entries) {
+        for (const { assignment, student, submission, marks } of entries) {
             files.push(
                 format === 'markdown'
-                    ? buildEssayMarkdown(assignment, student, submission)
-                    : await buildEssayDocx(assignment, student, submission, styleTemplate)
+                    ? buildEssayMarkdown(assignment, student, submission, marks)
+                    : await buildEssayDocx(assignment, student, submission, styleTemplate, marks)
             );
         }
         await saveZippedFiles(files, zip);
@@ -667,8 +768,8 @@ export async function exportEssaysBatch(
     if (format === 'markdown') {
         const md = entries
             .map(
-                ({ assignment, student, submission }) =>
-                    `# ${assignment.title}\n\n_${essayHeaderLine(assignment, student, submission)}_\n\n${htmlToMarkdown(submission.contentHtml)}`
+                ({ assignment, student, submission, marks }) =>
+                    `# ${assignment.title}\n\n_${essayHeaderLine(assignment, student, submission)}_\n\n${htmlToMarkdown(submission.contentHtml)}${markListMarkdown(markedEssay(submission, marks ?? []).listByParagraph)}`
             )
             .join('\n\n---\n\n');
         saveAs(new Blob([md], { type: 'text/markdown' }), `${scope}_batch.md`);
@@ -676,11 +777,15 @@ export async function exportEssaysBatch(
     }
 
     if (format === 'docx') {
-        const children = entries.flatMap(({ assignment, student, submission }, idx) => [
-            ...(idx > 0 ? [new Paragraph({ children: [new PageBreak()] })] : []),
-            ...essayDocxHeader(assignment, student, submission),
-            ...htmlToDocxChildren(submission.contentHtml),
-        ]);
+        const children = entries.flatMap(({ assignment, student, submission, marks }, idx) => {
+            const marked = markedEssay(submission, marks ?? []);
+            return [
+                ...(idx > 0 ? [new Paragraph({ children: [new PageBreak()] })] : []),
+                ...essayDocxHeader(assignment, student, submission),
+                ...htmlToDocxChildren(marked.html),
+                ...markListDocxChildren(marked.listByParagraph),
+            ];
+        });
         const doc = new Document({ styles: buildDocxStyles(undefined, styleTemplate), sections: [{ children }] });
         const blob = await Packer.toBlob(doc);
         saveAs(blob, `${scope}_batch.docx`);
@@ -688,7 +793,7 @@ export async function exportEssaysBatch(
     }
 
     const html = entries
-        .map(({ assignment, student, submission }) => essayHtmlHeader(assignment, student, submission))
+        .map(({ assignment, student, submission, marks }) => essayHtmlHeader(assignment, student, submission, marks))
         .join('');
     await printForExport(html, 'portrait', undefined, styleTemplate);
 }
@@ -746,14 +851,18 @@ export interface EssayWithRubricEntry {
     rubric: Rubric;
     scale: GradeScale | null;
     analysis?: DocumentAnalysisResult;
+    /** This essay's own marks (see `marksForSubmission`); omitted means an unmarked export. */
+    marks?: readonly DocumentMark[];
 }
 
 async function buildEssayWithRubricDocx(entry: EssayWithRubricEntry, styleTemplate?: ExportTemplate) {
     const { assignment, student, submission, studentRubric, rubric, scale, analysis } = entry;
     const vocabularyItems = rubric.vocabularyItems ?? [];
+    const marked = markedEssay(submission, entry.marks ?? []);
     const children: (Paragraph | Table)[] = [
         ...essayDocxHeader(assignment, student, submission),
-        ...htmlToDocxChildren(submission.contentHtml),
+        ...htmlToDocxChildren(marked.html),
+        ...markListDocxChildren(marked.listByParagraph),
         new Paragraph({ children: [new PageBreak()] }),
         ...buildRubricGridDocxChildren(rubric, studentRubric, scale, student),
         ...(analysis ? analysisDocxChildren(analysis, vocabularyItems) : []),
@@ -771,7 +880,7 @@ async function buildEssayWithRubricDocx(entry: EssayWithRubricEntry, styleTempla
 function essayWithRubricHtml(entry: EssayWithRubricEntry): string {
     const { assignment, student, submission, studentRubric, rubric, scale, analysis } = entry;
     return (
-        essayHtmlHeader(assignment, student, submission) +
+        essayHtmlHeader(assignment, student, submission, entry.marks) +
         buildRubricHTML(studentRubric, rubric, student, scale) +
         (analysis ? analysisHtml(analysis, rubric.vocabularyItems ?? []) : '')
     );
@@ -787,7 +896,8 @@ export async function exportEssayWithRubric(
     scale: GradeScale | null,
     format: 'docx' | 'pdf',
     analysis?: DocumentAnalysisResult,
-    styleTemplate?: ExportTemplate
+    styleTemplate?: ExportTemplate,
+    marks: readonly DocumentMark[] = []
 ) {
     const entry: EssayWithRubricEntry = {
         assignment,
@@ -797,6 +907,7 @@ export async function exportEssayWithRubric(
         rubric,
         scale,
         analysis,
+        marks,
     };
 
     if (format === 'docx') {

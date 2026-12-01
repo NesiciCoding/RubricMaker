@@ -5590,6 +5590,7 @@
         "es_export_item_combined": "Optionally include the student's rubric grade and grammar/vocabulary analysis alongside the essay (DOCX or PDF only)",
         "es_export_item_ics": "Export every essay assignment's deadline as a downloadable .ics calendar file",
         "es_export_item_styling": "Text color, highlights, fonts, links, tables, and checklists from the editor are preserved in DOCX and Markdown exports (Markdown keeps colors and highlights as inline HTML), not just PDF. Paragraph alignment, line spacing and right-to-left text direction are kept in DOCX and PDF; Markdown has no way to store them.",
+        "es_export_item_marks": "Proofreading marks go with the essay: DOCX and PDF show each mark as a strike, underline and small symbol on the marked words, followed by a per-paragraph list of what each mark asks for. Markdown adds the list only. Marks that no longer match the text are left out.",
         "an_portfolio_title": "Student portfolio view",
         "an_portfolio_body_prefix": "Open a student from the",
         "an_portfolio_students_nav": "Students",

@@ -5592,6 +5592,7 @@
         "es_export_item_combined": "Voeg optioneel het rubriekcijfer en de grammatica-/woordenschatanalyse van de leerling toe aan het essay (alleen DOCX of PDF)",
         "es_export_item_ics": "Exporteer de deadline van elke essayopdracht als een downloadbaar .ics-agendabestand",
         "es_export_item_styling": "Tekstkleur, markeringen, lettertypen, links, tabellen en checklists uit de editor blijven behouden in DOCX- en Markdown-exports (Markdown bewaart kleuren en markeringen als inline HTML), niet alleen in PDF. Alinea-uitlijning, regelafstand en tekstrichting van rechts naar links blijven behouden in DOCX en PDF; Markdown kan die niet opslaan.",
+        "es_export_item_marks": "Correctietekens gaan mee met het essay: DOCX en PDF tonen elk teken als doorhaling, onderstreping en klein symbool bij de gemarkeerde woorden, gevolgd door een lijst per alinea met wat elk teken vraagt. Markdown voegt alleen de lijst toe. Tekens die niet meer bij de tekst passen blijven weg.",
         "an_portfolio_title": "Leerlingportfolioweergave",
         "an_portfolio_body_prefix": "Open een leerling vanaf de pagina",
         "an_portfolio_students_nav": "Leerlingen",

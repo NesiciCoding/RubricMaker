@@ -2086,6 +2086,7 @@ function EssaysTab() {
                         t('docs.es_export_item_combined'),
                         t('docs.es_export_item_ics'),
                         t('docs.es_export_item_styling'),
+                        t('docs.es_export_item_marks'),
                     ]}
                 />
             </FeatureSection>

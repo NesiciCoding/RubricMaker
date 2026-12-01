@@ -5592,6 +5592,7 @@
         "es_export_item_combined": "Fügen Sie optional die Rubrik-Note und die Grammatik-/Vokabelanalyse des Schülers zum Aufsatz hinzu (nur DOCX oder PDF)",
         "es_export_item_ics": "Exportieren Sie die Frist jeder Aufsatzaufgabe als herunterladbare .ics-Kalenderdatei",
         "es_export_item_styling": "Textfarbe, Hervorhebungen, Schriftarten, Links, Tabellen und Checklisten aus dem Editor bleiben in DOCX- und Markdown-Exporten erhalten (Markdown speichert Farben und Hervorhebungen als Inline-HTML), nicht nur im PDF. Absatzausrichtung, Zeilenabstand und Rechts-nach-links-Schreibrichtung bleiben in DOCX und PDF erhalten; Markdown kann sie nicht speichern.",
+        "es_export_item_marks": "Korrekturzeichen werden mit dem Aufsatz exportiert: DOCX und PDF zeigen jedes Zeichen als Durchstreichung, Unterstreichung und kleines Symbol an den markierten Wörtern, gefolgt von einer Liste je Absatz mit dem, was jedes Zeichen verlangt. Markdown fügt nur die Liste hinzu. Zeichen, die nicht mehr zum Text passen, entfallen.",
         "an_portfolio_title": "Schülerportfolio-Ansicht",
         "an_portfolio_body_prefix": "Öffne einen Schüler von der Seite",
         "an_portfolio_students_nav": "Schüler",

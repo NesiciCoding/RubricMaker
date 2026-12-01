@@ -5592,6 +5592,7 @@
         "es_export_item_combined": "Incluye opcionalmente la calificación de la rúbrica y el análisis de gramática/vocabulario del alumno junto con el ensayo (solo DOCX o PDF)",
         "es_export_item_ics": "Exporta la fecha límite de cada tarea de ensayo como un archivo de calendario .ics descargable",
         "es_export_item_styling": "El color del texto, los resaltados, las fuentes, los enlaces, las tablas y las listas de verificación del editor se conservan en las exportaciones DOCX y Markdown (Markdown guarda los colores y resaltados como HTML en línea), no solo en PDF. La alineación de párrafos, el interlineado y la dirección de texto de derecha a izquierda se conservan en DOCX y PDF; Markdown no puede guardarlos.",
+        "es_export_item_marks": "Las marcas de corrección acompañan al ensayo: el DOCX y el PDF muestran cada marca como tachado, subrayado y un pequeño símbolo sobre las palabras marcadas, seguidos de una lista por párrafo con lo que pide cada marca. Markdown añade solo la lista. Las marcas que ya no coinciden con el texto se omiten.",
         "an_portfolio_title": "Vista del portafolio del alumno",
         "an_portfolio_body_prefix": "Abre un alumno desde la página",
         "an_portfolio_students_nav": "Alumnos",

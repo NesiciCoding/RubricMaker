@@ -101,6 +101,7 @@ export default function ExportPage() {
         studentTests,
         essayAssignments,
         essaySubmissions,
+        documentMarks,
         settings,
     } = useStoreSelector((s) => ({
         students: s.students,
@@ -115,6 +116,7 @@ export default function ExportPage() {
         studentTests: s.studentTests,
         essayAssignments: s.essayAssignments,
         essaySubmissions: s.essaySubmissions,
+        documentMarks: s.documentMarks,
         settings: s.settings,
     }));
     // A co-teacher exports grades/results given with the class owner's rubric/test too — merge in
@@ -308,7 +310,7 @@ export default function ExportPage() {
             let exportedCount = 0;
             const skippedNames: string[] = [];
             if (includeRubricAnalysis && (essayFormat === 'docx' || essayFormat === 'pdf')) {
-                const { exportEssaysWithRubricBatch } = await import('../utils/essayExport');
+                const { exportEssaysWithRubricBatch, marksForSubmission } = await import('../utils/essayExport');
                 const items: import('../utils/essayExport').EssayWithRubricEntry[] = [];
                 for (const { assignment, student, submission } of toExport) {
                     const sr = studentRubrics.find(
@@ -336,6 +338,7 @@ export default function ExportPage() {
                         rubric: essayRubric,
                         scale: essayScale,
                         analysis,
+                        marks: marksForSubmission(documentMarks, submission),
                     });
                 }
                 // One zip / one print job for the whole selection: a download or dialog per student is
@@ -351,8 +354,13 @@ export default function ExportPage() {
                     showToast(t('exportPage.essays_skipped_ungraded', { names: skippedNames.join(', ') }), 'error');
                 }
             } else {
-                const { exportEssaysBatch } = await import('../utils/essayExport');
-                await exportEssaysBatch(toExport, essayFormat, essayBatchMode, activeStyleTemplate);
+                const { exportEssaysBatch, marksForSubmission } = await import('../utils/essayExport');
+                await exportEssaysBatch(
+                    toExport.map((entry) => ({ ...entry, marks: marksForSubmission(documentMarks, entry.submission) })),
+                    essayFormat,
+                    essayBatchMode,
+                    activeStyleTemplate
+                );
                 exportedCount = toExport.length;
             }
             logAuditEvent('export', `export_essays_${essayFormat}`, 'essay', essayTeacherKey, {
