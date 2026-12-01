@@ -338,6 +338,33 @@ test.describe('test builder — bulk operations (#1216)', () => {
         for (const index of [0, 1, 2]) await expect(rows.nth(index)).not.toContainText('5');
     });
 
+    test('two bulk edits in a row are two undo steps', async ({ appPage }) => {
+        const { rows } = await addQuestions(appPage, 3);
+        await rows.nth(0).click({ modifiers: ['ControlOrMeta'] });
+        await rows.nth(1).click({ modifiers: ['ControlOrMeta'] });
+
+        await appPage.getByTestId('bulk-points').fill('4');
+        await appPage.getByTestId('bulk-points-apply').click();
+        await expect(rows.nth(0)).toContainText('4');
+        await appPage.getByTestId('bulk-points').fill('7');
+        await appPage.getByTestId('bulk-points-apply').click();
+        await expect(rows.nth(0)).toContainText('7');
+
+        await appPage.getByTestId('builder_undo').click();
+        await expect(rows.nth(0)).toContainText('4');
+        await appPage.getByTestId('builder_undo').click();
+        await expect(rows.nth(0)).not.toContainText('4');
+        await expect(rows.nth(0)).not.toContainText('7');
+    });
+
+    test('picks a whole group from the keyboard with Ctrl+A', async ({ appPage }) => {
+        const { rows } = await addQuestions(appPage, 3);
+        await rows.nth(0).focus();
+        await appPage.keyboard.press('ControlOrMeta+a');
+        await expect(appPage.getByTestId('bulk-count')).toContainText('3');
+        for (const index of [0, 1, 2]) await expect(rows.nth(index)).toHaveAttribute('data-picked', 'true');
+    });
+
     test('confirms a bulk delete with the count, and a plain click clears the selection', async ({ appPage }) => {
         const { rows } = await addQuestions(appPage, 4);
 
@@ -362,7 +389,11 @@ test.describe('test builder — bulk operations (#1216)', () => {
         await rows.nth(1).click({ modifiers: ['ControlOrMeta'] });
         await appPage.getByTestId('bulk-duplicate').click();
         await expect(rows).toHaveCount(4);
-        // The copies are the new selection, ready for the next bulk step.
+        // The copies are the new selection, ready for the next bulk step: rows 1 and 3, not the originals.
         await expect(appPage.getByTestId('bulk-count')).toContainText('2');
+        await expect(rows.nth(1)).toHaveAttribute('data-picked', 'true');
+        await expect(rows.nth(3)).toHaveAttribute('data-picked', 'true');
+        await expect(rows.nth(0)).not.toHaveAttribute('data-picked', 'true');
+        await expect(rows.nth(2)).not.toHaveAttribute('data-picked', 'true');
     });
 });

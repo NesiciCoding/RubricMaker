@@ -82,10 +82,12 @@ describe('bulkDuplicate', () => {
 });
 
 describe('bulkCopyMeta', () => {
+    const G1 = 'gr-be-present-affirmative';
+    const G2 = 'gr-be-present-negative';
     const source = q('src', {
         linkedStandards: [{ id: 'std', name: 'S' } as never],
-        linkedGrammarItemIds: ['g1', 'g2'],
-        linkedGrammarItemId: 'g1',
+        linkedGrammarItemIds: [G1, G2],
+        linkedGrammarItemId: G1,
         contentLanguage: 'fr',
     });
     const all = [source, q('x', { contentLanguage: 'en' }), q('y')];
@@ -93,8 +95,8 @@ describe('bulkCopyMeta', () => {
     it('copies only the chosen fields and leaves the source and unselected questions alone', () => {
         const out = bulkCopyMeta(all, pick('src', 'x'), source, ['grammar', 'language']);
         expect(out[0]).toBe(source);
-        expect(out[1].linkedGrammarItemIds).toEqual(['g1', 'g2']);
-        expect(out[1].linkedGrammarItemId).toBe('g1');
+        expect(out[1].linkedGrammarItemIds).toEqual([G1, G2]);
+        expect(out[1].linkedGrammarItemId).toBe(G1);
         expect(out[1].contentLanguage).toBe('fr');
         expect(out[1].linkedStandards).toBeUndefined();
         expect(out[2]).toBe(all[2]);
@@ -108,5 +110,43 @@ describe('bulkCopyMeta', () => {
         const bare = q('bare');
         const out = bulkCopyMeta([bare, source], pick('src'), bare, ['language', 'cefr']);
         expect(out[1].contentLanguage).toBeUndefined();
+    });
+
+    describe('grammar lives in the framework chips', () => {
+        const ib = { descriptorId: 'ib-1', framework: 'ib' } as never;
+        const stale = { descriptorId: G2, framework: 'grammar' } as never;
+
+        it('replaces the target grammar chips as a set and keeps its other framework links', () => {
+            const target = q('t', {
+                frameworkDescriptors: [ib, stale],
+                linkedGrammarItemIds: [G2],
+                linkedGrammarItemId: G2,
+            });
+            const only = q('src2', { linkedGrammarItemId: G1 });
+            const out = bulkCopyMeta([only, target], pick('t'), only, ['grammar']);
+            const result = out[1];
+            expect(result.frameworkDescriptors?.map((d) => d.descriptorId)).toEqual(['ib-1', G1]);
+            expect(result.linkedGrammarItemIds).toEqual([G1]);
+            expect(result.linkedGrammarItemId).toBe(G1);
+        });
+
+        it('copies grammar the source holds only as chips', () => {
+            const chipSource = q('c', { frameworkDescriptors: [{ ...(stale as object), descriptorId: G1 } as never] });
+            const out = bulkCopyMeta([chipSource, q('t')], pick('t'), chipSource, ['grammar']);
+            expect(out[1].linkedGrammarItemIds).toEqual([G1]);
+        });
+
+        it('clears the target grammar when the source has none, so the reader no longer returns it', () => {
+            const target = q('t', {
+                frameworkDescriptors: [ib, stale],
+                linkedGrammarItemIds: [G2],
+                linkedGrammarItemId: G2,
+            });
+            const bare = q('bare');
+            const out = bulkCopyMeta([bare, target], pick('t'), bare, ['grammar']);
+            expect(out[1].frameworkDescriptors?.map((d) => d.descriptorId)).toEqual(['ib-1']);
+            expect(out[1].linkedGrammarItemIds).toBeUndefined();
+            expect(out[1].linkedGrammarItemId).toBeUndefined();
+        });
     });
 });

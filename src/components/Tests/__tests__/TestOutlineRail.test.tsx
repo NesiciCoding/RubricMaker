@@ -334,6 +334,47 @@ describe('TestOutlineRail item insights', () => {
             expect(screen.getByText('First question').closest('button')).toHaveAttribute('aria-selected', 'false');
         });
 
+        it('keeps the bulk selection separate from the open question', () => {
+            const { onPick, onPickGroup } = picks();
+            renderRail({ activeId: 'q1', pickedIds: new Set(['q2']), onPick, onPickGroup });
+            const open = screen.getByText('First question').closest('button');
+            expect(open).toHaveAttribute('aria-current', 'true');
+            expect(open).toHaveAttribute('aria-selected', 'false');
+            expect(screen.getByText('Second question').closest('button')).toHaveAttribute('aria-selected', 'true');
+        });
+
+        it('picks from the keyboard: Ctrl+Space toggles, Shift+Space takes a range', () => {
+            const { onPick, onPickGroup } = picks();
+            const { onSelect } = renderRail({ pickedIds: new Set(), onPick, onPickGroup });
+            const row = screen.getByText('First question').closest('button')!;
+            fireEvent.keyDown(row, { key: ' ', ctrlKey: true });
+            fireEvent.keyDown(row, { key: 'Enter', shiftKey: true });
+            expect(onPick.mock.calls).toEqual([
+                ['q1', 'toggle'],
+                ['q1', 'range'],
+            ]);
+            fireEvent.keyDown(row, { key: ' ' });
+            expect(onSelect).toHaveBeenCalledWith('q1');
+        });
+
+        it('picks a whole group from the keyboard: Ctrl+A on a question row, Ctrl+Enter on a section row', () => {
+            const { onPick, onPickGroup } = picks();
+            renderRail({ pickedIds: new Set(), onPick, onPickGroup, onSelectSection: vi.fn() });
+            fireEvent.keyDown(screen.getByText('Second question').closest('button')!, { key: 'a', ctrlKey: true });
+            fireEvent.keyDown(screen.getByText('First question').closest('button')!, { key: 'A', metaKey: true });
+            fireEvent.keyDown(screen.getByTestId('outline-section-s1'), { key: 'Enter', ctrlKey: true });
+            expect(onPickGroup.mock.calls).toEqual([[['q2', 'q3']], [['q1']], [['q2', 'q3']]]);
+        });
+
+        it('a plain Enter on a section row still opens it', () => {
+            const { onPick, onPickGroup } = picks();
+            const onSelectSection = vi.fn();
+            renderRail({ pickedIds: new Set(), onPick, onPickGroup, onSelectSection });
+            fireEvent.keyDown(screen.getByTestId('outline-section-s1'), { key: 'Enter' });
+            expect(onSelectSection).toHaveBeenCalledWith('s1');
+            expect(onPickGroup).not.toHaveBeenCalled();
+        });
+
         it('picks every question of a section, and of the uncategorised group', () => {
             const { onPick, onPickGroup } = picks();
             renderRail({ pickedIds: new Set(), onPick, onPickGroup });

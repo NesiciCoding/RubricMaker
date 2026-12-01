@@ -172,7 +172,24 @@ export default function TestOutlineRail({
         }
         if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
-            row.click();
+            // A bare row.click() drops the held modifier, which is what turns a click into a pick.
+            row.dispatchEvent(
+                new MouseEvent('click', {
+                    bubbles: true,
+                    cancelable: true,
+                    ctrlKey: event.ctrlKey,
+                    metaKey: event.metaKey,
+                    shiftKey: event.shiftKey,
+                })
+            );
+            return;
+        }
+        // The standard select-all: every question of the focused row's section (or the uncategorised group).
+        if ((event.key === 'a' || event.key === 'A') && (event.ctrlKey || event.metaKey) && onPickGroup) {
+            event.preventDefault();
+            const groupId = row.dataset.sectionId;
+            const group = groups.find((g) => g.id === groupId);
+            if (group && group.questions.length > 0) onPickGroup(group.questions.map((q) => q.id));
             return;
         }
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -345,7 +362,16 @@ export default function TestOutlineRail({
                                                 data-tree-row="true"
                                                 data-row-kind="section"
                                                 data-section-id={group.id}
-                                                onClick={() => onSelectSection?.(group.id)}
+                                                onClick={(event) => {
+                                                    if (
+                                                        onPickGroup &&
+                                                        (event.ctrlKey || event.metaKey || event.shiftKey)
+                                                    ) {
+                                                        onPickGroup(group.questions.map((q) => q.id));
+                                                    } else {
+                                                        onSelectSection?.(group.id);
+                                                    }
+                                                }}
                                                 title={group.title}
                                                 data-testid={`outline-section-${group.id}`}
                                                 style={{
@@ -467,7 +493,7 @@ export default function TestOutlineRail({
                                                         <button
                                                             type="button"
                                                             role="treeitem"
-                                                            aria-selected={active || picked}
+                                                            aria-selected={onPick ? picked : active}
                                                             aria-current={active ? 'true' : undefined}
                                                             data-picked={picked ? 'true' : undefined}
                                                             tabIndex={treeTabStop === `q:${question.id}` ? 0 : -1}

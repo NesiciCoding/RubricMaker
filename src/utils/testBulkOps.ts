@@ -1,5 +1,7 @@
+import { grammarItemToFrameworkDescriptor } from '../data/grammarStandards';
+import { getQuestionGrammarIds, withGrammarIds } from './grammarLinks';
 import { duplicateQuestion } from './testQuestionClone';
-import type { TestQuestion } from '../types';
+import type { LinkedFrameworkDescriptor, TestQuestion } from '../types';
 
 /** The metadata a bulk "apply from the open question" can copy; none of it changes how a question scores. */
 export type BulkMetaField = 'standards' | 'cefr' | 'grammar' | 'language';
@@ -37,6 +39,21 @@ export function describeSelection(
         if ((issuesByQuestion.get(id)?.length ?? 0) > 0) withIssues += 1;
     }
     return { total: selected.size, hidden, withIssues };
+}
+
+/**
+ * The source's grammar as framework chips: the chips it has, plus one for every id it only carries in
+ * the legacy fields, in the same order `getQuestionGrammarIds` reads them.
+ */
+function effectiveGrammarChips(source: TestQuestion): LinkedFrameworkDescriptor[] {
+    const chips = (source.frameworkDescriptors ?? []).filter((d) => d.framework === 'grammar');
+    const have = new Set(chips.map((d) => d.descriptorId));
+    const restored = getQuestionGrammarIds(source).flatMap((id) => {
+        if (have.has(id)) return [];
+        const descriptor = grammarItemToFrameworkDescriptor(id);
+        return descriptor ? [descriptor] : [];
+    });
+    return [...chips, ...restored];
 }
 
 const within = (selected: ReadonlySet<string>, q: TestQuestion) => selected.has(q.id);
@@ -97,10 +114,15 @@ export function bulkCopyMeta(
     const patch: Partial<TestQuestion> = {};
     if (fields.includes('standards')) patch.linkedStandards = source.linkedStandards?.map((s) => ({ ...s }));
     if (fields.includes('cefr')) patch.linkedCefrDescriptors = source.linkedCefrDescriptors?.map((d) => ({ ...d }));
-    if (fields.includes('grammar')) {
-        patch.linkedGrammarItemIds = source.linkedGrammarItemIds ? [...source.linkedGrammarItemIds] : undefined;
-        patch.linkedGrammarItemId = source.linkedGrammarItemId;
-    }
     if (fields.includes('language')) patch.contentLanguage = source.contentLanguage;
-    return questions.map((q) => (within(selected, q) && q.id !== source.id ? { ...q, ...patch } : q));
+    const sourceGrammar = fields.includes('grammar') ? effectiveGrammarChips(source) : null;
+    return questions.map((q) => {
+        if (!within(selected, q) || q.id === source.id) return q;
+        const patched = { ...q, ...patch };
+        if (!sourceGrammar) return patched;
+        // Grammar lives in the framework chips (the ids are derived from them), so the target's own grammar
+        // chips are replaced as a set and its other framework links are kept.
+        const kept = (patched.frameworkDescriptors ?? []).filter((d) => d.framework !== 'grammar');
+        return withGrammarIds(patched, [...kept, ...sourceGrammar.map((d) => ({ ...d }))]);
+    });
 }

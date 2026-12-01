@@ -556,7 +556,7 @@ function TestBuilderEditor({
         [setChecksOpen]
     );
 
-    const { canUndo, canRedo, undo, redo } = useBuilderHistory({
+    const { canUndo, canRedo, undo, redo, breakStep } = useBuilderHistory({
         snapshot: form,
         signature: builderFormSignature(form),
         onRestore: applyForm,
@@ -986,6 +986,7 @@ function TestBuilderEditor({
     /** One state change, one autosave; the toast's undo only applies while nothing else has edited since. */
     function applyBulk(next: TestQuestion[], messageKey: string, count: number, extra = '') {
         const before = questions;
+        if (next !== before) breakStep();
         setQuestions(next);
         showToast(`${t(messageKey, { count })}${extra}`, 'success', {
             action: {
@@ -1774,6 +1775,9 @@ function TestBuilderEditor({
                                 : (visibleIds) => {
                                       const summary = describeSelection(pickedIds, visibleIds, issuesByQuestion);
                                       const source = questions.find((q) => q.id === selectedQuestionId);
+                                      // The open question is the source, never a target: copying onto itself
+                                      // changes nothing and must not be counted or offered.
+                                      const copyTargets = new Set([...pickedIds].filter((qid) => qid !== source?.id));
                                       return (
                                           <TestBulkBar
                                               count={summary.total}
@@ -1781,7 +1785,7 @@ function TestBuilderEditor({
                                               withIssues={summary.withIssues}
                                               sections={sections}
                                               sourceLabel={
-                                                  source
+                                                  source && copyTargets.size > 0
                                                       ? t('tests.bulk_source_label', {
                                                             number: displayOrderedQuestions.indexOf(source) + 1,
                                                         })
@@ -1818,7 +1822,7 @@ function TestBuilderEditor({
                                                   applyBulk(
                                                       bulkCopyMeta(questions, pickedIds, source, fields),
                                                       'tests.bulk_done_copy',
-                                                      pickedIds.size,
+                                                      copyTargets.size,
                                                       bulkIssueNote()
                                                   )
                                               }
