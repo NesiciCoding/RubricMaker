@@ -323,6 +323,48 @@ describe.skipIf(!process.env.SYNC_BASELINE)('sync baseline', () => {
                 setItem.mockRestore();
             });
 
+            it('realtime: one remote grade edit', { timeout: 300_000 }, async () => {
+                // Before row-level events, every event refetched the whole table (scenario 2). Now an
+                // event for a decodable table is applied from its own payload.
+                const handlers = new Map<string, (payload: unknown) => void>();
+                const channel = {
+                    on: (_e: string, cfg: { table: string }, h: (payload: unknown) => void) => {
+                        handlers.set(cfg.table, h);
+                        return channel;
+                    },
+                    subscribe: () => channel,
+                };
+                const sync = storageSync as unknown as { startRealtimeSync(): void; stopRealtimeSync(): void };
+                vi.spyOn(storageSync.adapter, 'getClient').mockReturnValue({
+                    channel: () => channel,
+                    removeChannel: () => {},
+                } as never);
+                vi.spyOn(storageSync.adapter, 'getCurrentUserId').mockReturnValue('user1');
+                sync.startRealtimeSync();
+                const applied: unknown[] = [];
+                const off = storageSync.onRealtimeRows((c) => applied.push(...c));
+                const offTables = storageSync.onRealtimeChange(async (t) => {
+                    await storageSync.hydratePartial(new Set(t));
+                });
+                const row = db.tables.student_rubrics[0];
+                const event = { eventType: 'UPDATE', new: row, old: { id: row.id }, errors: null };
+
+                db.reset();
+                const t = performance.now();
+                handlers.get('student_rubrics')!(event);
+                await new Promise((r) => setTimeout(r, 1000));
+                await db.idle();
+                const summary = summarise(db, performance.now() - t);
+                out['13 realtime event for 1 grade (requests it triggers)'] = {
+                    ...summary,
+                    eventPayloadKB: Math.round((JSON.stringify(event).length / 1024) * 10) / 10,
+                    appliedAsRows: applied.length,
+                };
+                off();
+                offTables();
+                sync.stopRealtimeSync();
+            });
+
             it('push / flush', { timeout: 300_000 }, async () => {
                 const grade = db.tables.student_rubrics[0].data;
                 await measure('6 pushOne: 1 grade edit', () =>

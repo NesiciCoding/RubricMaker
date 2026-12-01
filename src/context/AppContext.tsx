@@ -48,7 +48,7 @@ import {
 } from '../store/storage';
 import { withSettingsDefaults } from '../utils/settingsDefaults';
 import { loadSupabaseConfig, saveSupabaseConfig } from '../services/database/supabaseConfig';
-import { dedupeStudentRubrics, mergeStoreData } from '../utils/syncMerge';
+import { applyRowChanges, dedupeStudentRubrics, mergeStoreData } from '../utils/syncMerge';
 import { diffCollection } from '../utils/syncDiff';
 import { deepEqual } from '../utils/deepEqual';
 import { buildAccentScale, ACCENT_SCALE_STEPS } from '../utils/accentScale';
@@ -474,6 +474,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 );
                 // A login/connect hydrate that outlived its timeout let the user into the app on
                 // local data; merge the cloud snapshot in as soon as it lands.
+                // Row-level realtime changes go through the same merge as a refetch (pending-write
+                // protection, last-write-wins), then only touch state when something really changed —
+                // the echo of this device's own write is equal to what is already here and ends here.
+                unsubs.push(
+                    storageSync.onRealtimeRows(async (changes) => {
+                        if (!storageSync.isConnected() || !navigator.onLine) return;
+                        const current = currentStateRef.current;
+                        const fresh = applyRowChanges(current, changes);
+                        const merged = mergeStoreData(current, fresh, loadPendingQueue());
+                        const changedKeys = new Set(
+                            (Object.keys(fresh) as (keyof StoreData)[]).filter((key) => merged[key] !== current[key])
+                        );
+                        if (changedKeys.size === 0) return;
+                        const reconciled = applyHydrated(merged, true);
+                        try {
+                            await flushToLocalStorage(reconciled, changedKeys);
+                        } catch {
+                            // quota error — non-fatal, same as the refetch path
+                        }
+                    })
+                );
                 unsubs.push(
                     storageSync.onLateHydrate(async ({ data, error }) => {
                         if (error) showToast(t('toast.sync_load_failed'), 'warning');

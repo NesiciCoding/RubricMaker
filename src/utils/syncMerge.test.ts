@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { dedupeStudentRubrics, mergeCollection, mergeStoreData } from './syncMerge';
+import { applyRowChanges, dedupeStudentRubrics, mergeCollection, mergeStoreData } from './syncMerge';
+import type { RowChange } from './syncMerge';
 import type { StoreData, PendingWrite } from '../store/storage';
 import type {
     Rubric,
@@ -1003,5 +1004,89 @@ describe('mergeStoreData reference stability', () => {
         const local = baseStoreData({});
         const remote: Partial<StoreData> = { settings: { ...local.settings, userRole: 'admin' } };
         expect(mergeStoreData(local, remote, []).settings).toEqual(remote.settings);
+    });
+});
+
+describe('applyRowChanges', () => {
+    const upsert = (key: RowChange['key'], id: string, item: unknown): RowChange => ({
+        key,
+        action: 'upsert',
+        id,
+        item,
+    });
+    const remove = (key: RowChange['key'], id: string): RowChange => ({ key, action: 'delete', id });
+
+    it('replaces a row in place, appends a new one and leaves other collections out', () => {
+        const local = baseStoreData({ students: [makeStudent('a', 'A'), makeStudent('b', 'B')] });
+        const result = applyRowChanges(local, [
+            upsert('students', 'b', makeStudent('b', 'B2')),
+            upsert('students', 'c', makeStudent('c', 'C')),
+        ]);
+        expect(Object.keys(result)).toEqual(['students']);
+        expect(result.students!.map((s) => s.name)).toEqual(['A', 'B2', 'C']);
+        expect(result.students![0]).toBe(local.students[0]);
+    });
+
+    it('removes a deleted row and ignores a delete for a row it does not hold', () => {
+        const local = baseStoreData({ students: [makeStudent('a', 'A'), makeStudent('b', 'B')] });
+        const result = applyRowChanges(local, [remove('students', 'a'), remove('students', 'zzz')]);
+        expect(result.students!.map((s) => s.id)).toEqual(['b']);
+    });
+
+    it('lets the latest event for a row win, in arrival order', () => {
+        const local = baseStoreData({ students: [makeStudent('a', 'A')] });
+        const gone = applyRowChanges(local, [upsert('students', 'a', makeStudent('a', 'A2')), remove('students', 'a')]);
+        expect(gone.students).toEqual([]);
+        const back = applyRowChanges(local, [remove('students', 'a'), upsert('students', 'a', makeStudent('a', 'A3'))]);
+        expect(back.students!.map((s) => s.name)).toEqual(['A3']);
+        const created = applyRowChanges(local, [
+            upsert('students', 'n', makeStudent('n', 'N')),
+            remove('students', 'n'),
+        ]);
+        expect(created.students!.map((s) => s.id)).toEqual(['a']);
+    });
+
+    it('keys favourite standards and composite-id collections by what the merge uses', () => {
+        const fav = { guid: 'g1', title: 'x' } as unknown as LinkedStandard;
+        const local = baseStoreData({ favoriteStandards: [fav] });
+        const result = applyRowChanges(local, [remove('favoriteStandards', 'g1')]);
+        expect(result.favoriteStandards).toEqual([]);
+    });
+});
+
+describe('applying row changes through mergeStoreData', () => {
+    const upsert = (id: string, item: Student): RowChange => ({ key: 'students', action: 'upsert', id, item });
+
+    it('treats the echo of an already-held row as no change at all', () => {
+        const local = baseStoreData({ students: [makeStudent('a', 'A')] });
+        const fresh = applyRowChanges(local, [upsert('a', { ...makeStudent('a', 'A') })]);
+        expect(mergeStoreData(local, fresh, []).students).toBe(local.students);
+    });
+
+    it('keeps a locally pending edit over a remote change to the same row', () => {
+        const local = baseStoreData({ students: [makeStudent('a', 'Mine')] });
+        const fresh = applyRowChanges(local, [upsert('a', makeStudent('a', 'Theirs'))]);
+        const queue = [
+            pendingWrite({ entity: 'student', action: 'upsert', entityId: 'a', payload: local.students[0] }),
+        ];
+        expect(mergeStoreData(local, fresh, queue).students[0].name).toBe('Mine');
+    });
+
+    it('does not let a remote delete drop a row with an unsent local edit', () => {
+        const local = baseStoreData({ students: [makeStudent('a', 'Mine')] });
+        const fresh = applyRowChanges(local, [{ key: 'students', action: 'delete', id: 'a' }]);
+        const queue = [
+            pendingWrite({ entity: 'student', action: 'upsert', entityId: 'a', payload: local.students[0] }),
+        ];
+        expect(mergeStoreData(local, fresh, queue).students).toHaveLength(1);
+        expect(mergeStoreData(local, fresh, []).students).toHaveLength(0);
+    });
+
+    it('applies a remote edit and leaves the untouched rows by reference', () => {
+        const local = baseStoreData({ students: [makeStudent('a', 'A'), makeStudent('b', 'B')] });
+        const fresh = applyRowChanges(local, [upsert('b', makeStudent('b', 'B2'))]);
+        const merged = mergeStoreData(local, fresh, []);
+        expect(merged.students[0]).toBe(local.students[0]);
+        expect(merged.students[1].name).toBe('B2');
     });
 });

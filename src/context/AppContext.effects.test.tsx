@@ -17,6 +17,7 @@ const authHandlers = vi.hoisted(() => [] as Array<(user: unknown) => void>);
 const reconnectHandlers = vi.hoisted(() => [] as Array<() => void>);
 const lateHydrateHandlers = vi.hoisted(() => [] as Array<(r: { data: unknown; error?: string }) => Promise<void>>);
 const realtimeHandlers = vi.hoisted(() => [] as Array<(tables: string[]) => void>);
+const rowHandlers = vi.hoisted(() => [] as Array<(changes: unknown[]) => Promise<void>>);
 
 const loadStoreValue = vi.hoisted(() => ({ current: null as ReturnType<typeof mockEmptyState> | null }));
 
@@ -159,6 +160,10 @@ vi.mock('../services/database', () => ({
             realtimeHandlers.push(handler);
             return () => {};
         }),
+        onRealtimeRows: vi.fn((handler: (changes: unknown[]) => Promise<void>) => {
+            rowHandlers.push(handler);
+            return () => {};
+        }),
         onLateHydrate: vi.fn((handler: (r: { data: unknown; error?: string }) => Promise<void>) => {
             lateHydrateHandlers.push(handler);
             return () => {};
@@ -215,6 +220,7 @@ describe('AppContext startup effects', () => {
         authHandlers.length = 0;
         reconnectHandlers.length = 0;
         realtimeHandlers.length = 0;
+        rowHandlers.length = 0;
         lateHydrateHandlers.length = 0;
         localStorage.clear();
         const { storageSync } = (await import('../services/database')) as unknown as {
@@ -1010,6 +1016,73 @@ describe('AppContext startup effects', () => {
         expect(storage.saveClasses).toHaveBeenCalled();
     });
 
+    it('applies realtime row changes without refetching, and ignores the echo of what is already there', async () => {
+        const { storageSync } = (await import('../services/database')) as unknown as {
+            storageSync: { isConnected: Mock; hydrate: Mock; hydratePartial: Mock };
+        };
+        const existing = { id: 's1', name: 'Local', classId: 'c1' };
+        renderProvider({ ...mockEmptyState(), students: [existing] } as ReturnType<typeof mockEmptyState>);
+        await act(async () => {});
+        vi.mocked(storageSync.isConnected).mockReturnValue(true);
+        vi.mocked(storage.saveStudents).mockClear();
+
+        // The echo of this device's own write: equal content, fresh object.
+        await act(async () => {
+            await Promise.all(
+                rowHandlers.map((h) => h([{ key: 'students', action: 'upsert', id: 's1', item: { ...existing } }]))
+            );
+        });
+        expect(storage.saveStudents).not.toHaveBeenCalled();
+
+        // A genuine remote edit and a new row.
+        await act(async () => {
+            await Promise.all(
+                rowHandlers.map((h) =>
+                    h([
+                        { key: 'students', action: 'upsert', id: 's1', item: { ...existing, name: 'Remote' } },
+                        { key: 'students', action: 'upsert', id: 's2', item: { id: 's2', name: 'New', classId: 'c1' } },
+                    ])
+                )
+            );
+        });
+        expect(storage.saveStudents).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(storage.saveStudents).mock.calls[0][0].map((s: { name: string }) => s.name)).toEqual([
+            'Remote',
+            'New',
+        ]);
+        expect(storageSync.hydratePartial).not.toHaveBeenCalled();
+        expect(storageSync.hydrate).not.toHaveBeenCalled();
+
+        // A remote delete.
+        await act(async () => {
+            await Promise.all(rowHandlers.map((h) => h([{ key: 'students', action: 'delete', id: 's2' }])));
+        });
+        expect(
+            vi
+                .mocked(storage.saveStudents)
+                .mock.calls.at(-1)![0]
+                .map((s: { id: string }) => s.id)
+        ).toEqual(['s1']);
+    });
+
+    it('ignores realtime row changes while disconnected', async () => {
+        const { storageSync } = (await import('../services/database')) as unknown as {
+            storageSync: { isConnected: Mock };
+        };
+        renderProvider();
+        await act(async () => {});
+        vi.mocked(storageSync.isConnected).mockReturnValue(false);
+        vi.mocked(storage.saveStudents).mockClear();
+        await act(async () => {
+            await Promise.all(
+                rowHandlers.map((h) =>
+                    h([{ key: 'students', action: 'upsert', id: 's9', item: { id: 's9', name: 'X', classId: 'c' } }])
+                )
+            );
+        });
+        expect(storage.saveStudents).not.toHaveBeenCalled();
+    });
+
     it('queues realtime tables arriving during an in-flight refresh instead of dropping them', async () => {
         const { storageSync } = (await import('../services/database')) as unknown as {
             storageSync: {
@@ -1699,6 +1772,7 @@ describe('AppContext edge paths', () => {
         authHandlers.length = 0;
         reconnectHandlers.length = 0;
         realtimeHandlers.length = 0;
+        rowHandlers.length = 0;
         lateHydrateHandlers.length = 0;
         localStorage.clear();
         const { storageSync } = (await import('../services/database')) as unknown as {

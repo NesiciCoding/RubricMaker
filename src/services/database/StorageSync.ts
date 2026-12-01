@@ -23,6 +23,8 @@ import {
 import { parseTime } from '../../utils/syncMerge';
 import { createLimiter, mapLimit } from '../../utils/concurrency';
 import { BATCH_CHUNK_SIZE } from './batchEntities';
+import { canApplyRow, decodeRealtimeEvent, ROSTER_SCOPED_TABLES } from './realtimeRows';
+import type { RowChange } from '../../utils/syncMerge';
 import { logEvent } from '../logging/clientLogger';
 import type {
     Rubric,
@@ -120,6 +122,13 @@ class StorageSyncService {
     private pendingSharedMaterialTables: Set<string> = new Set();
     private sharedMaterialDebounceTimer: ReturnType<typeof setTimeout> | null = null;
     private sharedMaterialListeners: Set<(tables: string[]) => void> = new Set();
+    private realtimeRowListeners: Set<(changes: RowChange[]) => void> = new Set();
+    // Raw events per table since the last tick, decoded when the debounce fires.
+    private pendingRealtimeEvents: Map<string, unknown[]> = new Map();
+    // True once the channel has dropped, so the next SUBSCRIBED knows events may have been missed.
+    private realtimeGap = false;
+    // More row events than this in one tick for a table is cheaper to refetch than to apply.
+    private static readonly REALTIME_MAX_ROWS_PER_TABLE = 50;
 
     // Every table backing a StoreData collection, with the RLS-scoping column to filter change
     // events by so a client only receives events for rows it can already read. `filterColumn: null`
@@ -297,6 +306,15 @@ class StorageSyncService {
     }
 
     /**
+     * Row-level changes decoded straight from realtime events, for the tables that can be applied
+     * without refetching. Without a listener every event falls back to a table refresh, as before.
+     */
+    onRealtimeRows(cb: (changes: RowChange[]) => void): () => void {
+        this.realtimeRowListeners.add(cb);
+        return () => this.realtimeRowListeners.delete(cb);
+    }
+
+    /**
      * Fires when a colleague's shared or co-taught rubric, test or folder changes (see
      * SHARED_MATERIAL_TABLES) — never the teacher's own rows, which go through
      * onRealtimeChange/hydratePartial instead. useSharedMaterials uses this to refresh its cache
@@ -465,10 +483,7 @@ class StorageSyncService {
                 filterColumn
                     ? { event: '*', schema: 'public', table, filter: `${filterColumn}=eq.${uid}` }
                     : { event: '*', schema: 'public', table },
-                () => {
-                    this.pendingRealtimeTables.add(table);
-                    this.scheduleRealtimeRefresh();
-                }
+                (payload?: unknown) => this.onRealtimeEvent(table, payload)
             );
         }
         // Second binding, same channel: a colleague's row on rubrics/tests/folders (owner_id <>
@@ -484,7 +499,21 @@ class StorageSyncService {
                 }
             );
         }
-        channel.subscribe();
+        this.realtimeGap = false;
+        channel.subscribe((status: string) => {
+            // A channel we already tore down (sign-out, owner switch) is not a dropped connection.
+            if (this.realtimeChannel !== channel) return;
+            if (status === 'SUBSCRIBED') {
+                // Events sent while the channel was down are never replayed, and a row-level apply
+                // cannot repair a gap the way a whole-table refetch did — so re-sync everything.
+                if (this.realtimeGap) {
+                    this.realtimeGap = false;
+                    this.notifyReconnect();
+                }
+            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+                this.realtimeGap = true;
+            }
+        });
         this.realtimeChannel = channel;
     }
 
@@ -498,10 +527,13 @@ class StorageSyncService {
             this.sharedMaterialDebounceTimer = null;
         }
         this.pendingRealtimeTables.clear();
+        this.pendingRealtimeEvents.clear();
         this.pendingSharedMaterialTables.clear();
         if (this.realtimeChannel) {
-            this.adapter.getClient()?.removeChannel(this.realtimeChannel);
+            const channel = this.realtimeChannel;
+            // Detach first so the CLOSED this triggers is not mistaken for a dropped connection.
             this.realtimeChannel = null;
+            this.adapter.getClient()?.removeChannel(channel);
         }
     }
 
@@ -515,22 +547,69 @@ class StorageSyncService {
         }, StorageSyncService.REALTIME_DEBOUNCE_MS);
     }
 
+    private onRealtimeEvent(table: string, payload?: unknown): void {
+        if (!payload || this.realtimeRowListeners.size === 0 || !this.canApplyRows(table)) {
+            this.pendingRealtimeTables.add(table);
+        } else {
+            const events = this.pendingRealtimeEvents.get(table) ?? [];
+            events.push(payload);
+            this.pendingRealtimeEvents.set(table, events);
+        }
+        this.scheduleRealtimeRefresh();
+    }
+
+    /** Roster-scoped pulls narrow their rows for an admin's "mine" view; an event can't know that. */
+    private canApplyRows(table: string): boolean {
+        if (!canApplyRow(table)) return false;
+        return !(this.rosterFetch !== 'all' && ROSTER_SCOPED_TABLES.has(table));
+    }
+
     private scheduleRealtimeRefresh(): void {
         if (this.realtimeDebounceTimer) clearTimeout(this.realtimeDebounceTimer);
         this.realtimeDebounceTimer = setTimeout(() => {
             this.realtimeDebounceTimer = null;
-            const changed = Array.from(this.pendingRealtimeTables);
+            const refetch = new Set(this.pendingRealtimeTables);
             this.pendingRealtimeTables.clear();
+            const rowChanges: RowChange[] = [];
+            for (const [table, events] of this.pendingRealtimeEvents) {
+                const decoded =
+                    events.length > StorageSyncService.REALTIME_MAX_ROWS_PER_TABLE
+                        ? null
+                        : this.decodeAll(table, events);
+                if (decoded) rowChanges.push(...decoded);
+                else refetch.add(table);
+            }
+            this.pendingRealtimeEvents.clear();
+
+            if (rowChanges.length > 0) this.realtimeRowListeners.forEach((cb) => cb(rowChanges));
+            if (refetch.size === 0) return;
             // Prefer the targeted path: refresh only the collections whose tables changed
             // (a remote edit to one rubric shouldn't re-pull all ~30 tables). If nothing is
             // registered for it, fall back to a full-hydrate reconnect, which — like
             // onNetworkReconnect — hydrates, merges against pending writes, and flushes.
-            if (this.realtimeListeners.size > 0 && changed.length > 0) {
+            const changed = Array.from(refetch);
+            if (this.realtimeListeners.size > 0) {
                 this.realtimeListeners.forEach((cb) => cb(changed));
             } else {
                 this.notifyReconnect();
             }
         }, StorageSyncService.REALTIME_DEBOUNCE_MS);
+    }
+
+    /** Every event for a table decoded, or null if any of them can't be applied safely. */
+    private decodeAll(table: string, events: unknown[]): RowChange[] | null {
+        const out: RowChange[] = [];
+        for (const event of events) {
+            let changes: RowChange[] | null;
+            try {
+                changes = decodeRealtimeEvent(table, event as never);
+            } catch {
+                changes = null;
+            }
+            if (!changes) return null;
+            out.push(...changes);
+        }
+        return out;
     }
 
     private wipedLocalDataOnConfigure = false;

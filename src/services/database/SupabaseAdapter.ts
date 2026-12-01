@@ -2021,7 +2021,7 @@ export class SupabaseAdapter {
 
     // ── Messages (student <-> teacher, portal-authenticated students only) ────
 
-    private static rowToMessage(r: {
+    static rowToMessage(r: {
         id: string;
         student_id: string;
         context_type: string;
