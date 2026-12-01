@@ -1,5 +1,5 @@
 // Generated from src/context/AppContext.tsx by the domain-split refactor.
-import React, { createContext, useMemo, ReactNode } from 'react';
+import React, { createContext, useContext, useMemo, ReactNode } from 'react';
 import { AppContextValue, StoreActionsCtx, useContextOrThrow } from '../storeCore';
 import type { AppSettings, GradeScale } from '../../types';
 import { StoreData } from '../../store/storage';
@@ -45,6 +45,11 @@ export function SettingsProvider({
     const actions = useMemo(() => createSettingsActions(ctx), [ctx]);
     const value = useSettingsValue(state, actions);
     return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
+}
+
+/** Like useSettings, but null outside the provider — for shared widgets that can fall back to defaults. */
+export function useOptionalSettings(): SettingsValue | null {
+    return useContext(SettingsContext);
 }
 
 export function useSettings(): SettingsValue {

@@ -13,6 +13,8 @@ import {
 import { IB_ATTRIBUTES } from '../../data/ibLearnerProfile';
 import { BLOOM_LEVELS } from '../../data/bloomsTaxonomy';
 import { GRAMMAR_CATEGORIES } from '../../data/grammarStandards';
+import { getVocabThemeCategories, vocabThemeToFrameworkDescriptor } from '../../data/vocabThemes';
+import { useOptionalSettings } from '../../context/domains/settings';
 import { SLO_KERNDOELEN, SLO_PHASES, sloGoalToFrameworkDescriptor, type SloPhase } from '../../data/sloKerndoelen';
 import type {
     CefrLevel,
@@ -24,7 +26,21 @@ import type {
 import { textOnTheme } from '../../utils/contrastCheck';
 import { EmptyState } from '../ui/EmptyState';
 
-type ActiveFramework = 'cefr' | AssessmentFramework;
+type ActiveFramework = 'all' | 'cefr' | AssessmentFramework;
+
+const MAX_SEARCH_RESULTS = 150;
+
+interface SearchEntry {
+    key: string;
+    framework: Exclude<ActiveFramework, 'all'>;
+    id: string;
+    text: string;
+    sublabel: string;
+    /** Lower-cased text in both languages plus category, so a query can hit any of them. */
+    haystack: string;
+    cefr?: ReturnType<typeof getCefrDescriptors>[number];
+    descriptor?: LinkedFrameworkDescriptor;
+}
 
 interface Props {
     linkedDescriptors: LinkedCefrDescriptor[];
@@ -49,6 +65,8 @@ export default function CefrPickerModal({
     const lang = i18n.language.startsWith('nl') ? 'nl' : 'en';
 
     const [activeFramework, setActiveFramework] = useState<ActiveFramework>('cefr');
+    const settingsCtx = useOptionalSettings();
+    const vocabCategories = getVocabThemeCategories(settingsCtx?.settings.vocabThemes);
 
     // ── CEFR state ──────────────────────────────────────────────────────────────
     const [selectedSkill, setSelectedSkill] = useState<CefrSkill | null>(null);
@@ -124,12 +142,152 @@ export default function CefrPickerModal({
     const totalLinked = linkedDescriptors.length + linkedFrameworkDescriptors.length;
 
     const FRAMEWORK_TABS: { id: ActiveFramework; label: string }[] = [
+        { id: 'all', label: t('framework.all_short') },
         { id: 'cefr', label: 'CEFR / ERK' },
         { id: 'ib', label: t('framework.ib_short') },
         { id: 'blooms', label: t('framework.blooms_short') },
         { id: 'grammar', label: t('framework.grammar_short') },
+        { id: 'vocab', label: t('framework.vocab_short') },
         { id: 'slo', label: t('framework.slo_short') },
     ];
+
+    // ── Cross-framework search ───────────────────────────────────────────────────
+    const searchCatalog = useMemo<SearchEntry[]>(() => {
+        const both = (en: string, nl: string) => `${en} ${nl}`.toLowerCase();
+        const entries: SearchEntry[] = [];
+        for (const d of getCefrDescriptors({})) {
+            const skillLabel = CEFR_SKILL_LABELS[d.skill][lang];
+            entries.push({
+                key: `cefr:${d.id}`,
+                framework: 'cefr',
+                id: d.id,
+                text: lang === 'nl' ? d.descriptionNl : d.descriptionEn,
+                sublabel: `CEFR / ERK — ${skillLabel} · ${d.level}`,
+                haystack: `${both(d.descriptionEn, d.descriptionNl)} ${skillLabel.toLowerCase()} ${d.level.toLowerCase()}`,
+                cefr: d,
+            });
+        }
+        for (const attr of IB_ATTRIBUTES) {
+            const attrLabel = lang === 'nl' ? attr.labelNl : attr.labelEn;
+            for (const d of attr.descriptors) {
+                entries.push({
+                    key: `ib:${d.id}`,
+                    framework: 'ib',
+                    id: d.id,
+                    text: lang === 'nl' ? d.descriptionNl : d.descriptionEn,
+                    sublabel: `IB — ${attrLabel}`,
+                    haystack: `${both(d.descriptionEn, d.descriptionNl)} ${both(attr.labelEn, attr.labelNl)}`,
+                    descriptor: {
+                        descriptorId: d.id,
+                        framework: 'ib',
+                        categoryId: attr.id,
+                        categoryLabelEn: attr.labelEn,
+                        categoryLabelNl: attr.labelNl,
+                        categoryColor: attr.color,
+                        descriptionEn: d.descriptionEn,
+                        descriptionNl: d.descriptionNl,
+                    },
+                });
+            }
+        }
+        for (const level of BLOOM_LEVELS) {
+            const levelLabel = lang === 'nl' ? level.labelNl : level.labelEn;
+            for (const d of level.descriptors) {
+                entries.push({
+                    key: `blooms:${d.id}`,
+                    framework: 'blooms',
+                    id: d.id,
+                    text: lang === 'nl' ? d.descriptionNl : d.descriptionEn,
+                    sublabel: `Bloom's — ${levelLabel}`,
+                    haystack: `${both(d.descriptionEn, d.descriptionNl)} ${both(level.labelEn, level.labelNl)}`,
+                    descriptor: {
+                        descriptorId: d.id,
+                        framework: 'blooms',
+                        categoryId: level.id,
+                        categoryLabelEn: level.labelEn,
+                        categoryLabelNl: level.labelNl,
+                        categoryColor: level.color,
+                        descriptionEn: d.descriptionEn,
+                        descriptionNl: d.descriptionNl,
+                    },
+                });
+            }
+        }
+        for (const cat of GRAMMAR_CATEGORIES) {
+            const catLabel = lang === 'nl' ? cat.labelNl : cat.labelEn;
+            for (const item of cat.items) {
+                entries.push({
+                    key: `grammar:${item.id}`,
+                    framework: 'grammar',
+                    id: item.id,
+                    text: lang === 'nl' ? item.labelNl : item.labelEn,
+                    sublabel: `${catLabel} · ${item.level}`,
+                    haystack: `${both(cat.labelEn, cat.labelNl)} ${both(item.labelEn, item.labelNl)} ${(item.examplesEn ?? []).join(' ').toLowerCase()} ${item.level.toLowerCase()}`,
+                    descriptor: {
+                        descriptorId: item.id,
+                        framework: 'grammar',
+                        categoryId: cat.id,
+                        categoryLabelEn: cat.labelEn,
+                        categoryLabelNl: cat.labelNl,
+                        categoryColor: cat.color,
+                        descriptionEn: item.labelEn,
+                        descriptionNl: item.labelNl,
+                        level: item.level,
+                    },
+                });
+            }
+        }
+        for (const cat of vocabCategories) {
+            const catLabel = lang === 'nl' ? cat.labelNl : cat.labelEn;
+            for (const item of cat.items) {
+                entries.push({
+                    key: `vocab:${item.id}`,
+                    framework: 'vocab',
+                    id: item.id,
+                    text: lang === 'nl' ? item.labelNl || item.labelEn : item.labelEn,
+                    sublabel: catLabel,
+                    haystack: `${both(cat.labelEn, cat.labelNl)} ${both(item.labelEn, item.labelNl)} ${(item.examplesEn ?? []).join(' ').toLowerCase()}`,
+                    descriptor: vocabThemeToFrameworkDescriptor(cat, item),
+                });
+            }
+        }
+        for (const kd of SLO_KERNDOELEN) {
+            const kdLabel = lang === 'nl' ? kd.labelNl : kd.labelEn;
+            for (const goal of kd.goals) {
+                entries.push({
+                    key: `slo:${goal.id}`,
+                    framework: 'slo',
+                    id: goal.id,
+                    text: `${goal.code} — ${lang === 'nl' ? goal.descriptionNl : goal.descriptionEn}`,
+                    sublabel: `SLO — ${kdLabel}`,
+                    haystack: `${goal.code} ${both(goal.descriptionEn, goal.descriptionNl)} ${both(kd.labelEn, kd.labelNl)} ${both(kd.titleEn, kd.titleNl)}`,
+                    descriptor: sloGoalToFrameworkDescriptor(kd, goal),
+                });
+            }
+        }
+        return entries;
+    }, [lang, vocabCategories]);
+
+    // Every word must appear somewhere, so "present continuous question" finds the item whose category and
+    // label each hold part of it.
+    const searchResults = useMemo(() => {
+        const tokens = search.toLowerCase().split(/\s+/).filter(Boolean);
+        if (tokens.length === 0) return [];
+        return searchCatalog.filter((e) => tokens.every((tok) => e.haystack.includes(tok)));
+    }, [search, searchCatalog]);
+
+    function toggleSearchEntry(entry: SearchEntry) {
+        if (entry.cefr) toggleCefr(entry.cefr);
+        else toggleFramework(entry.descriptor!);
+    }
+
+    const searchGroups = useMemo(() => {
+        const visible = searchResults.slice(0, MAX_SEARCH_RESULTS);
+        return FRAMEWORK_TABS.filter((tab) => tab.id !== 'all')
+            .map((tab) => ({ tab, entries: visible.filter((e) => e.framework === tab.id) }))
+            .filter((g) => g.entries.length > 0);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [searchResults, lang]);
 
     return (
         <Modal
@@ -330,7 +488,11 @@ export default function CefrPickerModal({
                     <input
                         className="input"
                         style={{ paddingLeft: 32, width: '100%' }}
-                        placeholder={t('cefr.search_placeholder')}
+                        placeholder={
+                            activeFramework === 'all'
+                                ? t('framework.search_all_placeholder')
+                                : t('cefr.search_placeholder')
+                        }
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         autoFocus
@@ -338,8 +500,65 @@ export default function CefrPickerModal({
                 </div>
             </div>
 
+            {activeFramework !== 'all' && search.trim() && searchResults.length > 0 && (
+                <div style={{ padding: '6px 20px', borderBottom: '1px solid var(--border)' }}>
+                    <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => setActiveFramework('all')}
+                        style={{ padding: 0 }}
+                    >
+                        {t('framework.search_all_banner', { count: searchResults.length })}
+                    </button>
+                </div>
+            )}
+
             {/* Descriptor list */}
             <div style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
+                {/* ── All frameworks: one aggregated result list ── */}
+                {activeFramework === 'all' &&
+                    (!search.trim() ? (
+                        <EmptyState style={{ padding: 40 }} description={t('framework.all_prompt')} />
+                    ) : searchResults.length === 0 ? (
+                        <EmptyState style={{ padding: 40 }} description={t('cefr.no_results')} />
+                    ) : (
+                        <>
+                            {searchGroups.map(({ tab, entries }) => (
+                                <div key={tab.id}>
+                                    <div
+                                        style={{
+                                            padding: '6px 20px',
+                                            background: 'var(--bg-elevated)',
+                                            fontSize: 12,
+                                            fontWeight: 700,
+                                            color: 'var(--text-muted)',
+                                        }}
+                                    >
+                                        {tab.label} · {searchResults.filter((e) => e.framework === tab.id).length}
+                                    </div>
+                                    {entries.map((entry) => (
+                                        <DescriptorRow
+                                            key={entry.key}
+                                            isLinked={
+                                                entry.cefr
+                                                    ? linkedCefrIds.has(entry.id)
+                                                    : linkedFrameworkIds.has(entry.id)
+                                            }
+                                            text={entry.text}
+                                            sublabel={entry.sublabel}
+                                            onClick={() => toggleSearchEntry(entry)}
+                                        />
+                                    ))}
+                                </div>
+                            ))}
+                            {searchResults.length > MAX_SEARCH_RESULTS && (
+                                <p className="text-muted text-xs" style={{ padding: '8px 20px', margin: 0 }}>
+                                    {t('framework.search_all_truncated', { count: MAX_SEARCH_RESULTS })}
+                                </p>
+                            )}
+                        </>
+                    ))}
+
                 {/* ── CEFR list ── */}
                 {activeFramework === 'cefr' && (
                     <>
@@ -565,6 +784,53 @@ export default function CefrPickerModal({
                                                     level: item.level,
                                                 })
                                             }
+                                        />
+                                    ))}
+                                </CategorySection>
+                            );
+                        });
+                    })()}
+
+                {/* ── Vocabulary themes list ── */}
+                {activeFramework === 'vocab' &&
+                    (() => {
+                        if (vocabCategories.every((cat) => cat.items.length === 0)) {
+                            return <EmptyState style={{ padding: 40 }} description={t('framework.vocab_empty')} />;
+                        }
+                        const visibleCategories = vocabCategories
+                            .map((cat) => {
+                                const categoryMatches = matchesSearch(cat.labelEn, cat.labelNl);
+                                return {
+                                    cat,
+                                    items: cat.items.filter(
+                                        (item) => categoryMatches || matchesSearch(item.labelEn, item.labelNl)
+                                    ),
+                                };
+                            })
+                            .filter((g) => g.items.length > 0);
+
+                        if (visibleCategories.length === 0) {
+                            return <EmptyState style={{ padding: 40 }} description={t('cefr.no_results')} />;
+                        }
+
+                        return visibleCategories.map(({ cat, items }) => {
+                            const catLabel = lang === 'nl' ? cat.labelNl : cat.labelEn;
+                            return (
+                                <CategorySection
+                                    key={cat.id}
+                                    color={cat.color}
+                                    label={catLabel}
+                                    linkedCount={items.filter((i) => linkedFrameworkIds.has(i.id)).length}
+                                    expanded={expandedSections.has(cat.id)}
+                                    onToggle={() => toggleSection(cat.id)}
+                                >
+                                    {items.map((item) => (
+                                        <DescriptorRow
+                                            key={item.id}
+                                            isLinked={linkedFrameworkIds.has(item.id)}
+                                            text={lang === 'nl' ? item.labelNl || item.labelEn : item.labelEn}
+                                            sublabel={catLabel}
+                                            onClick={() => toggleFramework(vocabThemeToFrameworkDescriptor(cat, item))}
                                         />
                                     ))}
                                 </CategorySection>

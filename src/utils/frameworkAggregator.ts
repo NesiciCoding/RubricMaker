@@ -3,7 +3,8 @@ import { BLOOM_LEVELS } from '../data/bloomsTaxonomy';
 import { IB_ATTRIBUTES } from '../data/ibLearnerProfile';
 import { GRAMMAR_CATEGORIES } from '../data/grammarStandards';
 import { SLO_KERNDOELEN } from '../data/sloKerndoelen';
-import type { AssessmentFramework, RubricCriterion, StudentRubric } from '../types';
+import { DEFAULT_VOCAB_THEME_CATEGORIES } from '../data/vocabThemes';
+import type { AssessmentFramework, RubricCriterion, StudentRubric, VocabThemeCategory } from '../types';
 
 export interface FrameworkBucket {
     categoryId: string;
@@ -21,12 +22,15 @@ const CANONICAL_CATEGORIES: Record<AssessmentFramework, CategoryMeta[]> = {
     ib: IB_ATTRIBUTES,
     grammar: GRAMMAR_CATEGORIES,
     slo: SLO_KERNDOELEN,
+    vocab: DEFAULT_VOCAB_THEME_CATEGORIES,
 };
 
 export function aggregateFrameworkScores(
     framework: AssessmentFramework,
     studentRubrics: StudentRubric[],
-    criteria: RubricCriterion[]
+    criteria: RubricCriterion[],
+    /** The school's own theme list; vocabulary is the one framework whose categories are not fixed. */
+    vocabCategories?: VocabThemeCategory[]
 ): FrameworkBucket[] {
     const buckets = new Map<string, { scores: number[]; labelEn: string; labelNl: string; color: string }>();
 
@@ -60,7 +64,7 @@ export function aggregateFrameworkScores(
         }
     }
 
-    const canonical = CANONICAL_CATEGORIES[framework];
+    const canonical = framework === 'vocab' && vocabCategories ? vocabCategories : CANONICAL_CATEGORIES[framework];
 
     return canonical.map((meta) => {
         const id = meta.id;

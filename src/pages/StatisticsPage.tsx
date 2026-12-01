@@ -18,6 +18,7 @@ import { BLOOM_LEVELS } from '../data/bloomsTaxonomy';
 import { IB_ATTRIBUTES } from '../data/ibLearnerProfile';
 import { SLO_KERNDOELEN } from '../data/sloKerndoelen';
 import { aggregateFrameworkScores } from '../utils/frameworkAggregator';
+import { getVocabThemeCategories } from '../data/vocabThemes';
 import BloomsPyramidChart from '../components/Statistics/BloomsPyramidChart';
 import FrameworkRoseChart from '../components/Statistics/FrameworkRoseChart';
 import Papa from 'papaparse';
@@ -338,6 +339,23 @@ export default function StatisticsPage() {
         return aggregateFrameworkScores('slo', filteredRubricStudentRubrics, rubric?.criteria ?? []);
         /* v8 ignore stop */
     }, [rubric, filteredRubricStudentRubrics]);
+
+    const vocabThemeCategories = settings.vocabThemes;
+    const vocabData = useMemo(() => {
+        const hasVocab = (c: { frameworkDescriptors?: { framework: string }[] }) =>
+            c.frameworkDescriptors?.some((fd) => fd.framework === 'vocab');
+        const inCriteria = rubric?.criteria.some(hasVocab);
+        const inSnapshots = filteredRubricStudentRubrics.some((sr) => sr.rubricSnapshot?.criteria.some(hasVocab));
+        if (!inCriteria && !inSnapshots) return null;
+        /* v8 ignore start -- criteria is required on Rubric; a missing rubric is caught by the guard above */
+        return aggregateFrameworkScores(
+            'vocab',
+            filteredRubricStudentRubrics,
+            rubric?.criteria ?? [],
+            getVocabThemeCategories(vocabThemeCategories)
+        );
+        /* v8 ignore stop */
+    }, [rubric, filteredRubricStudentRubrics, vocabThemeCategories]);
 
     const classGoals = useMemo(() => {
         if (selectedClassId === 'all') return [];
@@ -1680,6 +1698,65 @@ export default function StatisticsPage() {
                                                 )}
                                                 <ul
                                                     aria-label={t('statistics.slo_title')}
+                                                    style={{
+                                                        listStyle: 'none',
+                                                        margin: 0,
+                                                        padding: 0,
+                                                        display: 'flex',
+                                                        flexDirection: 'column',
+                                                        gap: 6,
+                                                    }}
+                                                >
+                                                    {scored.map((bucket) => (
+                                                        <li
+                                                            key={bucket.categoryId}
+                                                            style={{
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                gap: 8,
+                                                                fontSize: 13,
+                                                            }}
+                                                        >
+                                                            <span
+                                                                aria-hidden="true"
+                                                                style={{
+                                                                    width: 10,
+                                                                    height: 10,
+                                                                    borderRadius: 2,
+                                                                    background: bucket.categoryColor,
+                                                                    flexShrink: 0,
+                                                                }}
+                                                            />
+                                                            <span style={{ flex: 1 }}>
+                                                                {lang === 'nl'
+                                                                    ? bucket.categoryLabelNl
+                                                                    : bucket.categoryLabelEn}
+                                                            </span>
+                                                            <strong>{Math.round(bucket.avgPercentage)}%</strong>
+                                                            <span className="text-muted text-xs">
+                                                                {t('statistics.slo_scored_count', {
+                                                                    count: bucket.count,
+                                                                })}
+                                                            </span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        );
+                                    })()}
+
+                                {/* Vocabulary themes — only the themes this rubric links to */}
+                                {show('frameworks') &&
+                                    vocabData &&
+                                    summaries.length > 0 &&
+                                    (() => {
+                                        const scored = vocabData.filter((bucket) => bucket.count > 0);
+                                        if (scored.length === 0) return null;
+                                        return (
+                                            <div className="card" style={{ marginBottom: 20 }}>
+                                                <h2 style={{ marginBottom: 16 }}>{t('statistics.vocab_title')}</h2>
+                                                <ul
+                                                    aria-label={t('statistics.vocab_title')}
                                                     style={{
                                                         listStyle: 'none',
                                                         margin: 0,

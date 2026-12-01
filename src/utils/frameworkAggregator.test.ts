@@ -216,3 +216,23 @@ describe('aggregateFrameworkScores', () => {
         result.forEach((b) => expect(b.count).toBe(0));
     });
 });
+
+describe('aggregateFrameworkScores — vocabulary themes', () => {
+    const custom = [{ id: 'vt-own', labelEn: 'Own', labelNl: 'Eigen', color: '#123456', items: [] }];
+
+    it('returns the starter categories when the school has none of its own', () => {
+        const result = aggregateFrameworkScores('vocab', [], []);
+        expect(result.map((b) => b.categoryId)).toContain('vt-food');
+    });
+
+    it('buckets scores by the school list when one is supplied', () => {
+        const result = aggregateFrameworkScores(
+            'vocab',
+            [sr('a', 'c1', 'l-best', 5)],
+            [criterion('c1', 'vt-own', 'vocab')],
+            custom
+        );
+        expect(result).toHaveLength(1);
+        expect(result[0]).toMatchObject({ categoryId: 'vt-own', count: 1, avgPercentage: 50 });
+    });
+});

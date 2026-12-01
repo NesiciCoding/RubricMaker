@@ -100,7 +100,7 @@ export interface LinkedCefrDescriptor {
 }
 
 /** Framework type for non-CEFR assessment frameworks */
-export type AssessmentFramework = 'ib' | 'blooms' | 'grammar' | 'slo';
+export type AssessmentFramework = 'ib' | 'blooms' | 'grammar' | 'slo' | 'vocab';
 
 /** A descriptor from IB Learner Profile, Bloom's Taxonomy, the grammar linker or the SLO kerndoelen, linked to a rubric criterion */
 export interface LinkedFrameworkDescriptor {
@@ -114,6 +114,26 @@ export interface LinkedFrameworkDescriptor {
     descriptionNl: string;
     /** CEFR level — set for grammar descriptors so chips can show their level */
     level?: CefrLevel;
+}
+
+/** A teacher-defined vocabulary theme (e.g. "Fruit & vegetables") that questions and rubric criteria can be linked to. */
+export interface VocabTheme {
+    id: string;
+    labelEn: string;
+    /** Falls back to `labelEn` when the school has no Dutch name for the theme. */
+    labelNl: string;
+    /** CEFR level the theme is usually taught at; optional because many themes span levels. */
+    level?: CefrLevel;
+    examplesEn?: string[];
+}
+
+/** A group of vocabulary themes, the unit statistics roll up to — the vocabulary counterpart of GrammarCategory. */
+export interface VocabThemeCategory {
+    id: string;
+    labelEn: string;
+    labelNl: string;
+    color: string;
+    items: VocabTheme[];
 }
 
 /** A single English grammar standard (e.g. "Past Simple — irregular verbs"). */
@@ -1094,6 +1114,8 @@ export interface MarketplaceListing {
 }
 
 export interface AppSettings {
+    /** The school's vocabulary theme list; undefined means the built-in starter set. */
+    vocabThemes?: VocabThemeCategory[];
     defaultGradeScaleId: string;
     theme: 'light' | 'dark';
     language: string;

@@ -64,6 +64,7 @@ import { MIN_CEFR_CALIBRATION_STUDENTS, CEFR_CALIBRATION_AGREEMENT } from '../ut
 import { buildCalibrationCohorts } from '../utils/calibrationCohorts';
 import { VO_TRACK_LABELS } from '../data/voTracks';
 import { getGrammarItemById, grammarItemToFrameworkDescriptor } from '../data/grammarStandards';
+import VocabThemesSettings from '../components/Vocabulary/VocabThemesSettings';
 import { CEFR_SKILL_LABELS } from '../data/cefrDescriptors';
 import { CEFR_SUBLEVEL_LABELS } from '../utils/cefrOrdinal';
 
@@ -1437,6 +1438,8 @@ export default function SettingsPage() {
                                 </div>
                             </div>
                         </div>
+
+                        <VocabThemesSettings />
 
                         {/* Standard mastery targets (CEFR/SLO progress by track/year, roadmap 15.2) */}
                         <div className="card" style={{ marginBottom: 24 }}>
