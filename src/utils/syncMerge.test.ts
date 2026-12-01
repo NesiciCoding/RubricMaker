@@ -290,6 +290,52 @@ function pendingWrite(overrides: Partial<PendingWrite>): PendingWrite {
     };
 }
 
+describe('mergeCollection reference stability', () => {
+    it('hands back the same array when every remote row equals its local row', () => {
+        const local = [item('a', 'A', '2024-01-01'), item('b', 'B', '2024-01-01')];
+        const remote = [item('a', 'A', '2024-01-01'), item('b', 'B', '2024-01-01')];
+        const result = mergeCollection(local, remote, lwwOpts());
+        expect(result).toBe(local);
+    });
+
+    it('keeps the local object for an unchanged row but takes the changed one', () => {
+        const local = [item('a', 'A', '2024-01-01'), item('b', 'B', '2024-01-01')];
+        const remote = [item('a', 'A', '2024-01-01'), item('b', 'B2', '2024-02-01')];
+        const result = mergeCollection(local, remote, lwwOpts());
+        expect(result).not.toBe(local);
+        expect(result[0]).toBe(local[0]);
+        expect(result[1]).toEqual(item('b', 'B2', '2024-02-01'));
+    });
+
+    it('returns a new array when rows are added, removed or reordered', () => {
+        const a = item('a', 'A');
+        const b = item('b', 'B');
+        expect(mergeCollection([a], [item('a', 'A'), item('b', 'B')], idOpts)).not.toBe([a]);
+        expect(mergeCollection([a, b], [item('a', 'A')], idOpts)).toEqual([a]);
+        const reordered = mergeCollection([a, b], [item('b', 'B'), item('a', 'A')], idOpts);
+        expect(reordered).toEqual([b, a]);
+        expect(reordered[0]).toBe(b);
+    });
+
+    it('does not treat a row as unchanged just because its timestamp matches', () => {
+        const local = [item('a', 'old', '2024-01-01')];
+        const result = mergeCollection(local, [item('a', 'new', '2024-01-01')], lwwOpts());
+        expect(result).not.toBe(local);
+        expect(result[0].label).toBe('new');
+    });
+
+    it('compares after mergeRemoteWin, so carried-over local fields do not read as a change', () => {
+        type Row = { id: string; v: number; keep?: string };
+        const local: Row[] = [{ id: 'a', v: 1, keep: 'mine' }];
+        const result = mergeCollection(local, [{ id: 'a', v: 1 }] as Row[], {
+            getId: (x) => x.id,
+            pendingIds: new Set<string>(),
+            mergeRemoteWin: (remote, loc) => ({ ...remote, keep: loc.keep }),
+        });
+        expect(result).toBe(local);
+    });
+});
+
 describe('mergeStoreData', () => {
     it('protects a local-only rubric when a pending upsert references it', () => {
         const localRubric = makeRubric('r1', '2024-01-01T00:00:00.000Z');
@@ -935,5 +981,27 @@ describe('studentTests merge keeps teacher-authored fields', () => {
         const remote = submission({ updatedAt: '2026-01-02T00:00:00.000Z', reviewFlags: ['q2'] });
 
         expect(mergeOne(local, remote).reviewFlags).toEqual(['q2']);
+    });
+});
+
+describe('mergeStoreData reference stability', () => {
+    it('keeps every untouched collection and the settings object identical', () => {
+        const rubric = makeRubric('r1', '2024-01-01T00:00:00.000Z');
+        const local = baseStoreData({ rubrics: [rubric] });
+        const remote: Partial<StoreData> = {
+            rubrics: [{ ...rubric }],
+            settings: { ...local.settings },
+            students: [],
+        };
+        const result = mergeStoreData(local, remote, []);
+        expect(result.rubrics).toBe(local.rubrics);
+        expect(result.students).toBe(local.students);
+        expect(result.settings).toBe(local.settings);
+    });
+
+    it('replaces settings when the cloud copy differs', () => {
+        const local = baseStoreData({});
+        const remote: Partial<StoreData> = { settings: { ...local.settings, userRole: 'admin' } };
+        expect(mergeStoreData(local, remote, []).settings).toEqual(remote.settings);
     });
 });

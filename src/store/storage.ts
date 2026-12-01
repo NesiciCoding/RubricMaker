@@ -53,12 +53,15 @@ export { DEFAULT_SETTINGS, withSettingsDefaults };
  * today) rather than crashing type-narrowed code that assumes a valid enum member.
  */
 export function sanitizeClassYears(classes: Class[]): Class[] {
-    return classes.map((c) => {
+    let changed = false;
+    const sanitized = classes.map((c) => {
         const year = c.year && !SCHOOL_YEARS.includes(c.year) ? undefined : c.year;
         const years = c.years?.filter((y) => SCHOOL_YEARS.includes(y));
         if (year === c.year && years?.length === c.years?.length) return c;
+        changed = true;
         return { ...c, year, years: years?.length ? years : undefined };
     });
+    return changed ? sanitized : classes;
 }
 
 // ─── Default Grade Scales ──────────────────────────────────────────────────────
@@ -939,6 +942,33 @@ function isQuotaExceededError(e: unknown): boolean {
 
 let quotaExceededHandler: (() => void) | null = null;
 
+// Counts writes dropped for quota, so a caller can tell whether the writes it just made all landed.
+let writeFailures = 0;
+export function storageWriteFailureCount(): number {
+    return writeFailures;
+}
+function notifyQuotaExceeded(): void {
+    writeFailures++;
+    quotaExceededHandler?.();
+}
+
+// Collections a hydrate has already written, by the exact array it wrote. A later hydrate that
+// finds the same array again has nothing new to persist; anything else (a failed write, a wipe,
+// a different array) falls through to a normal write.
+const persistedCollections = new Map<string, unknown>();
+export function isCollectionPersisted(key: string, value: unknown): boolean {
+    return typeof value === 'object' && value !== null && persistedCollections.get(key) === value;
+}
+export function markCollectionPersisted(key: string, value: unknown): void {
+    persistedCollections.set(key, value);
+}
+export function forgetPersistedCollection(key: string): void {
+    persistedCollections.delete(key);
+}
+export function resetPersistedCollections(): void {
+    persistedCollections.clear();
+}
+
 /** Registers a callback fired whenever a write is dropped due to a full localStorage quota. */
 export function onStorageQuotaExceeded(handler: () => void): void {
     quotaExceededHandler = handler;
@@ -1001,7 +1031,7 @@ function reportQuotaFailure(key: string, value: unknown, cause: unknown): void {
         `valueChars=${valueChars} usedChars=${localStorageUsedChars()}`,
         cause
     );
-    quotaExceededHandler?.();
+    notifyQuotaExceeded();
 }
 
 function save<T>(key: string, value: T): void {
@@ -1333,7 +1363,7 @@ export function saveStudentRubrics(srs: StudentRubric[]) {
                 KEYS.studentRubrics,
                 e2
             );
-            quotaExceededHandler?.();
+            notifyQuotaExceeded();
         }
     }
 }
@@ -1560,6 +1590,7 @@ export function clearLocalData(): void {
     } catch {
         // storage unavailable — nothing to wipe
     }
+    resetPersistedCollections();
     void clearSnapshots();
 }
 

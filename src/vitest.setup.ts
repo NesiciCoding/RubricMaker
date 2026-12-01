@@ -1,5 +1,10 @@
 /// <reference types="vitest/globals" />
 import '@testing-library/jest-dom/vitest';
+import { afterEach } from 'vitest';
+import { resetPersistedCollections } from './store/storage';
+
+// Tests clear localStorage between cases; the memory of what a hydrate already wrote must go with it.
+afterEach(() => resetPersistedCollections());
 
 // Recharts' ResponsiveContainer uses ResizeObserver which doesn't exist in jsdom
 global.ResizeObserver = class ResizeObserver {

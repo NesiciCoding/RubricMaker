@@ -50,6 +50,7 @@ import { withSettingsDefaults } from '../utils/settingsDefaults';
 import { loadSupabaseConfig, saveSupabaseConfig } from '../services/database/supabaseConfig';
 import { dedupeStudentRubrics, mergeStoreData } from '../utils/syncMerge';
 import { diffCollection } from '../utils/syncDiff';
+import { deepEqual } from '../utils/deepEqual';
 import { buildAccentScale, ACCENT_SCALE_STEPS } from '../utils/accentScale';
 import { isRtlLanguage } from '../utils/rtlLanguages';
 import { baseLanguage, chosenUiLanguage } from '../utils/uiLanguage';
@@ -103,11 +104,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const { records: studentRubrics, dropped } = dedupeStudentRubrics(mergedIn.studentRubrics, {
             unconfirmedIds: unconfirmedWriteIds('studentRubric'),
         });
+        const settings = withSettingsDefaults(mergedIn.settings);
         const merged = {
             ...mergedIn,
             studentRubrics,
             classes: sanitizeClassYears(mergedIn.classes),
-            settings: withSettingsDefaults(mergedIn.settings),
+            settings: deepEqual(settings, mergedIn.settings) ? mergedIn.settings : settings,
         };
         dispatch({ type: 'SET_ALL', payload: merged });
         // Every call site hydrates with seedDiffBaseline=true — a false path is unreachable.

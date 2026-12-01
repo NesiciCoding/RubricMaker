@@ -1,5 +1,6 @@
 import type { StoreData, PendingWrite } from '../store/storage';
 import type { StudentRubric, StudentTest } from '../types';
+import { deepEqual } from './deepEqual';
 import { carryTeacherAuthoredTestFields } from '../../supabase/functions/_shared/teacherAuthoredTestFields';
 
 export interface MergeCollectionOptions<T> {
@@ -47,7 +48,11 @@ export function mergeCollection<T>(local: T[], remote: T[], opts: MergeCollectio
         if (localTime !== null && remoteTime !== null && localTime > remoteTime) {
             result.push(localItem);
         } else {
-            result.push(mergeRemoteWin ? mergeRemoteWin(remoteItem, localItem) : remoteItem);
+            const winner = mergeRemoteWin ? mergeRemoteWin(remoteItem, localItem) : remoteItem;
+            // Every fetch hands back fresh objects, so without this a hydrate that changed nothing
+            // would still look like it replaced every row — re-rendering consumers and rewriting the
+            // local cache for data that is already identical.
+            result.push(deepEqual(winner, localItem) ? localItem : winner);
         }
     }
 
@@ -57,6 +62,8 @@ export function mergeCollection<T>(local: T[], remote: T[], opts: MergeCollectio
         if (pendingIds.has(id)) result.push(localItem);
     }
 
+    // Nothing moved: hand back the same array so reference checks downstream can skip it.
+    if (result.length === local.length && result.every((item, i) => item === local[i])) return local;
     return result;
 }
 
@@ -289,7 +296,7 @@ export function mergeStoreData(local: StoreData, remote: Partial<StoreData>, pen
 
     const hasPendingSettingsWrite = pendingQueue.some((op) => op.entity === 'settings' && op.action === 'upsert');
     if (remote.settings !== undefined && !hasPendingSettingsWrite) {
-        merged.settings = remote.settings;
+        merged.settings = deepEqual(remote.settings, local.settings) ? local.settings : remote.settings;
     }
 
     return merged;

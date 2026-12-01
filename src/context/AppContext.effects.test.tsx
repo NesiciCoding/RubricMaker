@@ -80,6 +80,10 @@ const mockEmptyState = vi.hoisted(() => (): StoreData => ({
 }));
 
 vi.mock('../store/storage', () => ({
+    isCollectionPersisted: vi.fn(() => false),
+    markCollectionPersisted: vi.fn(),
+    forgetPersistedCollection: vi.fn(),
+    storageWriteFailureCount: vi.fn(() => 0),
     LOCAL_MODE_KEY: 'rm_local_mode',
     MIGRATION_DONE_KEY: 'rm_migration_done',
     isMigrationDone: vi.fn(() => false),

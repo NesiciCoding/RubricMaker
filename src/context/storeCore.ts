@@ -87,6 +87,10 @@ import {
     saveTests,
     saveUserTemplates,
     upsertRubricVersion,
+    isCollectionPersisted,
+    markCollectionPersisted,
+    forgetPersistedCollection,
+    storageWriteFailureCount,
 } from '../store/storage';
 import { nanoid } from '../utils/nanoid';
 import { dedupeStudentRubrics } from '../utils/syncMerge';
@@ -1464,7 +1468,15 @@ export const COLLECTION_SAVERS: Partial<Record<keyof StoreData, (m: StoreData) =
 export async function flushToLocalStorage(merged: StoreData, changedKeys?: Set<keyof StoreData>) {
     const keys = changedKeys ?? (Object.keys(COLLECTION_SAVERS) as (keyof StoreData)[]);
     markCloudHydrated();
-    for (const key of keys) await COLLECTION_SAVERS[key]?.(merged);
+    for (const key of keys) {
+        // The merge hands back the very same array for a collection the cloud did not change, so a
+        // repeat hydrate skips re-serialising it. Only a write that fully landed is remembered.
+        if (isCollectionPersisted(key, merged[key])) continue;
+        const failuresBefore = storageWriteFailureCount();
+        await COLLECTION_SAVERS[key]?.(merged);
+        if (storageWriteFailureCount() === failuresBefore) markCollectionPersisted(key, merged[key]);
+        else forgetPersistedCollection(key);
+    }
 
     // Best-effort: a recording blob whose session was deleted on another device has no
     // app-level delete call to clean it up locally, so sweep for orphans after a full sync
