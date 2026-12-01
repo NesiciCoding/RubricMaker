@@ -124,15 +124,29 @@ describe('RecordingSync', () => {
 });
 
 describe('RecordingSync push guards', () => {
+    it('starts no upload if the account changed while the local blob was being read', async () => {
+        const adapter = makeAdapter();
+        await putBlob('rec1', new Blob(['x']), 'audio/webm');
+        await expect(
+            new RecordingSync(adapter).pushRecording(recording, 's1', () => {
+                throw new Error('account changed');
+            })
+        ).rejects.toThrow('account changed');
+        expect(adapter.uploadRecordingFile).not.toHaveBeenCalled();
+        expect(adapter.upsertRecordingMetadata).not.toHaveBeenCalled();
+    });
+
     it('writes no metadata if the account changed while the recording was uploading', async () => {
         const adapter = makeAdapter();
         await putBlob('rec1', new Blob(['x']), 'audio/webm');
         let calls = 0;
         await expect(
             new RecordingSync(adapter).pushRecording(recording, 's1', () => {
-                if (++calls === 1) throw new Error('account changed');
+                // Once after the blob read, once after the upload.
+                if (++calls === 2) throw new Error('account changed');
             })
         ).rejects.toThrow('account changed');
+        expect(adapter.uploadRecordingFile).toHaveBeenCalledTimes(1);
         expect(adapter.upsertRecordingMetadata).not.toHaveBeenCalled();
     });
 
@@ -142,8 +156,9 @@ describe('RecordingSync push guards', () => {
         let calls = 0;
         await expect(
             new RecordingSync(adapter).pushSessionRecordings([recording, second], 's1', () => {
-                // Once before the first recording, once after its upload, once before the second.
-                if (++calls === 3) throw new Error('account changed');
+                // Before the first recording, twice inside it (after the blob read and after the upload),
+                // then before the second.
+                if (++calls === 4) throw new Error('account changed');
             })
         ).rejects.toThrow('account changed');
         expect(adapter.upsertRecordingMetadata).toHaveBeenCalledTimes(1);
