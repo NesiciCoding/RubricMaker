@@ -76,6 +76,9 @@ const mockAppValue = {
     flashcardAssignments: emptyArr,
     flashcardReviews: emptyArr,
     essayAssignments: emptyArr,
+    essaySubmissions: emptyArr,
+    attachments: emptyArr,
+    documentMarks: emptyArr,
 };
 
 vi.mock('../../context/AppContext', () => ({

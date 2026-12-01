@@ -99,6 +99,7 @@ const mockUseApp = {
     analysisResults: [],
     essayAssignments: [],
     essaySubmissions: [],
+    documentMarks: [],
     tests: [],
     studentTests: [],
     flashcardDecks: [],

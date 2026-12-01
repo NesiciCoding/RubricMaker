@@ -2200,6 +2200,12 @@ function AnalyticsTab() {
                 </p>
             </FeatureSection>
 
+            <FeatureSection icon={BarChart2} title={t('docs.an_proof_marks_title')} color="#991b1b">
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6 }}>
+                    {t('docs.an_proof_marks_body')}
+                </p>
+            </FeatureSection>
+
             <FeatureSection icon={TrendingUp} title={t('docs.an_trends_title')} color="#8b5cf6">
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 16 }}>
                     {t('docs.an_trends_body')}

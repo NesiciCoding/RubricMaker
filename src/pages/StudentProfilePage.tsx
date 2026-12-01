@@ -47,6 +47,8 @@ import { getCefrStudentOverview, aggregateCefrProgress } from '../utils/cefrStud
 import { getStudentMasteryProfile, withEvidenceOnly } from '../utils/masteryProfileAggregator';
 import { getWeakWritingCriteria } from '../utils/writingTrendAggregator';
 import { StudentWritingTrendsCard } from '../components/Essay/WritingTrendsCard';
+import ProofMarkSummaryCard from '../components/Essay/ProofMarkSummaryCard';
+import { marksForStudent, summarizeMarks } from '../utils/markAggregation';
 import { findGrammarTarget, getCefrSkillTargetProgress, withGrammarTargets } from '../utils/masteryTargetAnalysis';
 import {
     MIN_CALIBRATION_SAMPLES,
@@ -85,6 +87,9 @@ export default function StudentProfilePage() {
         flashcardAssignments,
         flashcardReviews,
         essayAssignments,
+        essaySubmissions,
+        attachments,
+        documentMarks,
         settings,
     } = useStoreSelector((s) => ({
         students: s.students,
@@ -101,6 +106,9 @@ export default function StudentProfilePage() {
         flashcardAssignments: s.flashcardAssignments,
         flashcardReviews: s.flashcardReviews,
         essayAssignments: s.essayAssignments,
+        essaySubmissions: s.essaySubmissions,
+        attachments: s.attachments,
+        documentMarks: s.documentMarks,
         settings: s.settings,
     }));
     // Naming/grouping and rubric filters also need colleague rubrics/tests used in a
@@ -125,6 +133,10 @@ export default function StudentProfilePage() {
     const lang = i18n.language.startsWith('nl') ? 'nl' : 'en';
 
     const student = students.find((s) => s.id === id);
+    const markSummary = useMemo(
+        () => summarizeMarks(id ? marksForStudent(documentMarks, id, attachments, essaySubmissions) : []),
+        [id, documentMarks, attachments, essaySubmissions]
+    );
     const cls = classes.find((c) => c.id === student?.classId);
     const effectiveTrack = getEffectiveVoTrack(student, cls);
 
@@ -1476,6 +1488,7 @@ export default function StudentProfilePage() {
                     ))}
 
                 {activeTab === 'overview' && <StudentWritingTrendsCard trends={writingTrends} />}
+                {activeTab === 'overview' && <ProofMarkSummaryCard summary={markSummary} scope="student" />}
 
                 {/* Cross-Domain Mastery Profile (roadmap 24.3) — independent of rubric grade history above */}
                 {activeTab === 'overview' && masteryProfile.length > 0 && (

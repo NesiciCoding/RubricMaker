@@ -3386,6 +3386,17 @@
         "sync_not_allowed": "Der Server hat die Änderung abgelehnt: Du kannst nur deine eigenen Klassen ändern. Es ist nichts verloren gegangen."
     },
     "proofMarks": {
+        "summary": {
+            "title_student": "Korrekturzeichen in der Arbeit dieses Schülers",
+            "title_class": "Korrekturzeichen in der ganzen Klasse",
+            "intro_one": "{{count}} Zeichen gesetzt.",
+            "intro_other": "{{count}} Zeichen gesetzt.",
+            "accepted_one": "{{count}} Korrektur akzeptiert.",
+            "accepted_other": "{{count}} Korrekturen akzeptiert.",
+            "col_mark": "Zeichen",
+            "col_count": "Anzahl",
+            "col_accepted": "Akzeptiert"
+        },
         "export": {
             "heading": "Korrekturzeichen",
             "paragraph": "Absatz {{n}}",
@@ -5786,6 +5797,8 @@
         "es_stats_item_grammar": "Grammatische Bandbreite: verwendete Konstruktionen (Zeiten, Passiv, Relativsätze, Konditionalsätze…) nach CEFR-J-Niveau, mit typischem und höchstem erreichten Niveau.",
         "es_stats_info": "Das Panel zur grammatischen Bandbreite benötigt das englische UD-Parsermodell. Es ist nicht enthalten, da es unter CC BY-NC-SA (nicht kommerziell) lizenziert ist. Selbst-Hoster laden es einmal nach public/models/ herunter (siehe README dort); ohne Modell bleibt das Panel ausgeblendet. Es ist ein Bandbreiten-Indikator, keine Note: Der Parser ist bei einigen Konstruktionen weniger genau, nutzen Sie ihn zusammen mit Ihrem eigenen Urteil.",
         "an_trends_title": "Schreibtrends",
+        "an_proof_marks_title": "Anzahl der Korrekturzeichen",
+        "an_proof_marks_body": "Das Schülerprofil (Tab Übersicht) und die Klassenansicht unter Statistiken zeigen, welche Korrekturzeichen Sie gesetzt haben, wie oft, und wie viele Korrekturen Sie akzeptiert haben. Jedes Zeichen trägt dieselbe Klartext-Bezeichnung wie am Rand. Es sind einfache Zählungen; zurückgenommene Zeichen zählen nicht. Schüler sehen sie nicht.",
         "an_trends_body": "Im Profil einer Person (Tab Übersicht) und auf der Statistikseite einer Klasse verfolgt RubricMaker jedes Rasterkriterium über die bewerteten Aufsätze und markiert Kriterien, die anhaltend schwach sind oder nachlassen. Regelbasiert: Ein Kriterium ist schwach, wenn seine letzten drei Aufsätze alle bei höchstens 60 % liegen. Nur bewertete, abgegebene Aufsätze (mit Aufsatzauftrag) zählen.",
         "es_stats_item_linker": "Grammatikverknüpfung: Ist das Parsermodell gehostet, werden mit Rasterkriterien verknüpfte Grammatikstrukturen anhand der Analyse geprüft, sodass mehr Strukturen (Question Tags, Wish-Sätze, Kausative, Inversion…) automatisch statt manuell geprüft werden können. Ohne Modell werden wie bisher die Regex-Prüfungen verwendet.",
         "an_vocab_item_flashcards": "Karteikarten-Ansicht: der Fortschritt aller Stapel in einer Tabelle — zugewiesene und aktive Schüler, Stufenbalken, fällige Karten und letztes Lerndatum — ohne jeden Stapel einzeln zu öffnen.",

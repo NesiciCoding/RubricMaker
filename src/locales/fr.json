@@ -3386,6 +3386,17 @@
         "sync_not_allowed": "Le serveur a refusé cette modification : vous ne pouvez modifier que vos propres classes. Rien n'a été perdu."
     },
     "proofMarks": {
+        "summary": {
+            "title_student": "Signes de correction dans le travail de cet élève",
+            "title_class": "Signes de correction dans toute la classe",
+            "intro_one": "{{count}} signe placé.",
+            "intro_other": "{{count}} signes placés.",
+            "accepted_one": "{{count}} correction acceptée.",
+            "accepted_other": "{{count}} corrections acceptées.",
+            "col_mark": "Signe",
+            "col_count": "Fois",
+            "col_accepted": "Acceptées"
+        },
         "export": {
             "heading": "Signes de correction",
             "paragraph": "Paragraphe {{n}}",
@@ -5786,6 +5797,8 @@
         "es_stats_item_grammar": "Étendue grammaticale : constructions utilisées (temps, passif, relatives, conditionnelles…) classées par niveau CEFR-J, avec le niveau typique et le niveau le plus élevé atteint.",
         "es_stats_info": "Le panneau d'étendue grammaticale nécessite le modèle d'analyseur UD anglais, non inclus car sous licence CC BY-NC-SA (non commerciale). Les auto-hébergeurs le téléchargent une fois dans public/models/ (voir le README) ; sans lui, le panneau reste masqué. C'est un indicateur d'étendue, pas une note : l'analyseur est moins précis sur certaines constructions, à utiliser avec votre propre jugement.",
         "an_trends_title": "Tendances d'écriture",
+        "an_proof_marks_title": "Décompte des signes de correction",
+        "an_proof_marks_body": "Le profil de l'élève (onglet Aperçu) et la vue de classe dans Statistiques indiquent quels signes de correction vous avez placés, combien de fois, et combien de corrections vous avez acceptées. Chaque symbole porte le même libellé en langage clair que dans la marge. Ce sont de simples décomptes ; les signes retirés ne sont pas comptés. Les élèves ne les voient pas.",
         "an_trends_body": "Sur le profil d'un élève (onglet Aperçu) et sur la page Statistiques d'une classe, RubricMaker suit chaque critère de la grille sur les essais notés de l'élève et signale les critères durablement faibles ou en baisse. C'est basé sur des règles : un critère est faible lorsque ses trois derniers essais sont tous à 60 % ou moins. Seuls les essais notés et rendus (avec une consigne d'essai) comptent.",
         "es_stats_item_linker": "Lien grammaire : lorsque le modèle d'analyseur est hébergé, les structures grammaticales liées aux critères sont vérifiées avec l'analyse, ce qui permet de contrôler automatiquement plus de structures (question tags, wish, causatifs, inversion…) au lieu de le faire à la main. Sans le modèle, les contrôles par expressions régulières sont utilisés comme avant.",
         "an_vocab_item_flashcards": "Vue Cartes mémoire : la progression de tous les paquets dans un seul tableau — élèves assignés et actifs, barre d'étapes, cartes à revoir et date de dernière étude — sans ouvrir chaque paquet.",

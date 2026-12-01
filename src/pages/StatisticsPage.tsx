@@ -52,6 +52,8 @@ import {
 import { getClassGoalScores } from '../utils/learningGoalsAggregator';
 import { getClassWeakWritingCriteria } from '../utils/writingTrendAggregator';
 import { ClassWritingTrendsCard } from '../components/Essay/WritingTrendsCard';
+import ProofMarkSummaryCard from '../components/Essay/ProofMarkSummaryCard';
+import { summarizeMarksForStudents } from '../utils/markAggregation';
 import LearningGoalChart from '../components/Statistics/LearningGoalChart';
 import CriterionRadarChart, { type CriterionRadarDataPoint } from '../components/Statistics/CriterionRadarChart';
 import ScoreHistogram from '../components/Statistics/ScoreHistogram';
@@ -115,6 +117,9 @@ export default function StatisticsPage() {
         studentTests,
         standardMasteryTargets,
         essayAssignments,
+        essaySubmissions,
+        attachments,
+        documentMarks,
         settings,
     } = useStoreSelector((s) => ({
         students: s.students,
@@ -126,6 +131,9 @@ export default function StatisticsPage() {
         studentTests: s.studentTests,
         standardMasteryTargets: s.standardMasteryTargets,
         essayAssignments: s.essayAssignments,
+        essaySubmissions: s.essaySubmissions,
+        attachments: s.attachments,
+        documentMarks: s.documentMarks,
         settings: s.settings,
     }));
     // Statistics and rubric filters/pickers also cover colleague rubrics/tests used in a
@@ -200,6 +208,12 @@ export default function StatisticsPage() {
     const activeCompareRubricId = rubrics.some((r) => r.id === compareRubricId)
         ? compareRubricId
         : (rubrics[0]?.id ?? '');
+
+    const classMarkSummary = useMemo(() => {
+        if (selectedClassId === 'all') return null;
+        const ids = new Set(students.filter((s) => s.classId === selectedClassId).map((s) => s.id));
+        return summarizeMarksForStudents(documentMarks, ids, attachments, essaySubmissions);
+    }, [selectedClassId, students, documentMarks, attachments, essaySubmissions]);
 
     const classWritingWeak = useMemo(() => {
         if (selectedClassId === 'all') return [];
@@ -1254,6 +1268,9 @@ export default function StatisticsPage() {
                                 rows={classWritingWeak}
                                 students={students.filter((s) => s.classId === selectedClassId)}
                             />
+                        )}
+                        {show('writingTrends') && classMarkSummary && (
+                            <ProofMarkSummaryCard summary={classMarkSummary} scope="class" />
                         )}
 
                         {/* Class trend chart */}

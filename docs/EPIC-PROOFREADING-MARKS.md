@@ -519,6 +519,10 @@ There is no overflow to guard against: the rail's container is as tall as the co
 
 **Files.** student essay route/component, `src/utils/markAggregation.ts` (new), locales, docs pages.
 
+**Status.** Teacher-side half only (step 4). `src/utils/markAggregation.ts` counts marks per student and per class — by symbol, with accepted corrections, withdrawn marks excluded — and `ProofMarkSummaryCard` shows them on the student profile (Overview) and under the class Statistics view, each symbol with its localised label, which doubles as the legend.
+
+**Not built, and why.** Steps 1–3 (student view, student-facing legend, accept/dismiss by the student) need a decision first: `document_marks` has owner-only RLS and migration 114 says no student read path exists, so showing marks to a student means a new migration/RPC that exposes teacher annotations, plus a field-level filter on teacher-only notes — and the epic's open question 1 ("who marks whom?") is still unanswered. The docs and landing page currently tell teachers students cannot see marks, so that wording would change too. Not started until that is settled; the Supabase stack was also unreachable here, so a policy change could not have been tested.
+
 **Done when.** A student can open their marked essay, understand every symbol without asking, and see which corrections they accepted.
 
 **Tests.** Aggregation unit tests; student-view render test; i18n parity; axe.

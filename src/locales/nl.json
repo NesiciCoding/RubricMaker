@@ -3386,6 +3386,17 @@
         "sync_not_allowed": "De server heeft die wijziging geweigerd: je kunt alleen je eigen klassen aanpassen. Er is niets verloren gegaan."
     },
     "proofMarks": {
+        "summary": {
+            "title_student": "Correctietekens in het werk van deze leerling",
+            "title_class": "Correctietekens in de hele klas",
+            "intro_one": "{{count}} teken geplaatst.",
+            "intro_other": "{{count}} tekens geplaatst.",
+            "accepted_one": "{{count}} correctie geaccepteerd.",
+            "accepted_other": "{{count}} correcties geaccepteerd.",
+            "col_mark": "Teken",
+            "col_count": "Keer",
+            "col_accepted": "Geaccepteerd"
+        },
         "export": {
             "heading": "Correctietekens",
             "paragraph": "Alinea {{n}}",
@@ -5786,6 +5797,8 @@
         "es_stats_item_grammar": "Grammaticaal bereik: gebruikte constructies (tijden, passief, betrekkelijke bijzinnen, voorwaardelijke zinnen…) per CEFR-J-niveau, met het typische niveau en het hoogst bereikte niveau.",
         "es_stats_info": "Het paneel voor grammaticaal bereik heeft het Engelse UD-parsermodel nodig. Dat is niet meegeleverd omdat het onder CC BY-NC-SA (niet-commercieel) valt. Zelf-hosters downloaden het één keer in public/models/ (zie de README daar); zonder model blijft het paneel verborgen. Het is een indicatie van het bereik, geen cijfer: de parser is bij sommige constructies minder nauwkeurig, gebruik het naast je eigen oordeel.",
         "an_trends_title": "Schrijftrends",
+        "an_proof_marks_title": "Aantallen correctietekens",
+        "an_proof_marks_body": "Het leerlingprofiel (tabblad Overzicht) en de klasweergave in Statistieken tonen welke correctietekens je hebt geplaatst, hoe vaak, en hoeveel correcties je hebt geaccepteerd. Elk teken staat er met dezelfde uitleg in gewone taal als in de kantlijn. Het zijn gewone tellingen; ingetrokken tekens tellen niet mee. Leerlingen zien ze niet.",
         "an_trends_body": "Op het profiel van een leerling (tabblad Overzicht) en op de Statistiekenpagina voor een klas volgt RubricMaker elk rubriccriterium over de beoordeelde essays van de leerling en markeert criteria die aanhoudend zwak zijn of dalen. Dit is regelgebaseerd: een criterium is zwak als de laatste drie essays allemaal op of onder 60% liggen. Alleen beoordeelde, ingeleverde essays (met een essayopdracht) tellen mee.",
         "es_stats_item_linker": "Grammaticakoppeling: als het parsermodel beschikbaar is, worden aan rubriccriteria gekoppelde grammaticastructuren gecontroleerd met de parse, zodat meer structuren (vraagtags, wish-zinnen, causatieven, inversie…) automatisch in plaats van handmatig kunnen worden gecontroleerd. Zonder model worden de regex-controles gebruikt zoals eerder.",
         "an_vocab_item_flashcards": "Flashcardweergave: de voortgang van alle sets in één tabel — toegewezen en actieve leerlingen, een fasebalk, te herhalen kaarten en laatste leerdatum — zonder elke set te openen.",

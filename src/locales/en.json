@@ -3386,6 +3386,17 @@
         "sync_not_allowed": "That change was refused by the server: you can only change your own classes. Nothing was lost."
     },
     "proofMarks": {
+        "summary": {
+            "title_student": "Proofreading marks on this student's work",
+            "title_class": "Proofreading marks across the class",
+            "intro_one": "{{count}} mark placed.",
+            "intro_other": "{{count}} marks placed.",
+            "accepted_one": "{{count}} correction accepted.",
+            "accepted_other": "{{count}} corrections accepted.",
+            "col_mark": "Mark",
+            "col_count": "Times",
+            "col_accepted": "Accepted"
+        },
         "export": {
             "heading": "Proofreading marks",
             "paragraph": "Paragraph {{n}}",
@@ -5784,6 +5795,8 @@
         "es_stats_item_grammar": "Grammar range: constructions used (tenses, passive, relative clauses, conditionals…) banded by CEFR-J level, with the typical level and the highest level reached.",
         "es_stats_info": "The grammar range panel needs the English UD parser model, which is not bundled because it is licensed CC BY-NC-SA (non-commercial). Self-hosters download it once into public/models/ (see the README there); without it the panel stays hidden. It is a range indicator, not a grade: the parser is less accurate on some constructions, so use it alongside your own judgement.",
         "an_trends_title": "Writing trends",
+        "an_proof_marks_title": "Proofreading mark counts",
+        "an_proof_marks_body": "The student profile (Overview tab) and the class view in Statistics list which proofreading marks you have placed, how many times each, and how many corrections you accepted. Each symbol is shown with the same plain-language label as in the margin. These are plain counts; withdrawn marks are not counted. Students do not see them.",
         "an_trends_body": "On a student's profile (Overview tab) and on the Statistics page for a class, RubricMaker follows each rubric criterion across the student's graded essays and flags criteria that are persistently weak or declining. It is rule-based: a criterion is weak when its last three essays are all at or below 60%. Only graded, handed-in essays (with an essay assignment) count.",
         "es_stats_item_linker": "Grammar linker: when the parser model is hosted, grammar structures linked to rubric criteria are checked against the parse, so more structures (question tags, wish clauses, causatives, inversion…) can be checked automatically instead of manually. Without the model the regex checks are used as before.",
         "an_vocab_item_flashcards": "Flashcards view: progress across every deck in one table — assigned and active students, a stage bar, cards due and last-studied date — so you don't have to open each deck.",

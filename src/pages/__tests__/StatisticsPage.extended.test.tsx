@@ -385,6 +385,9 @@ vi.mock('../../context/useStore', async () => {
                     cached = selector({
                         standardMasteryTargets: [],
                         essayAssignments: [],
+                        essaySubmissions: [],
+                        attachments: [],
+                        documentMarks: [],
                         ...mockAppValue,
                     });
                     cacheVersion = h.version;
