@@ -1,5 +1,7 @@
 import type { StoreData } from '../../store/storage';
 import type { RowChange } from '../../utils/syncMerge';
+import type { StudentRubric } from '../../types';
+import { internSnapshots } from '../../utils/snapshotIntern';
 import { migrateLegacyRubricVersions } from '../../store/storage';
 import { SupabaseAdapter } from './SupabaseAdapter';
 
@@ -57,7 +59,10 @@ const DECODERS: Record<string, Decoder> = {
         decode: (row) =>
             row.data === undefined || row.data === null
                 ? null
-                : { key: row.is_peer_review === true ? 'peerReviews' : 'studentRubrics', item: row.data },
+                : {
+                      key: row.is_peer_review === true ? 'peerReviews' : 'studentRubrics',
+                      item: internSnapshots(row.data as StudentRubric),
+                  },
     },
     grade_scales: data('gradeScales'),
     favorite_standards: { ...data('favoriteStandards'), idColumn: 'guid' },

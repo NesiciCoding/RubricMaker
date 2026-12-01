@@ -10,6 +10,8 @@
 import 'fake-indexeddb/auto';
 import { describe, it, beforeAll, beforeEach, expect, vi } from 'vitest';
 import { writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { serialize } from 'node:v8';
 import { storageSync } from '../StorageSync';
 import {
     addToPendingQueue,
@@ -23,7 +25,16 @@ import { mergeStoreData } from '../../../utils/syncMerge';
 import { flushToLocalStorage } from '../../../context/storeCore';
 
 type Row = Record<string, unknown>;
-type Req = { table: string; op: string; rows: number; down: number; up: number; start: number; end: number };
+type Req = {
+    table: string;
+    op: string;
+    rows: number;
+    down: number;
+    wire: number;
+    up: number;
+    start: number;
+    end: number;
+};
 
 const RTT_MS = Number(process.env.SYNC_RTT_MS ?? 40);
 const BYTES_PER_MS = Number(process.env.SYNC_KBPS ?? 5000); // ~5 MB/s
@@ -185,21 +196,108 @@ class Query implements PromiseLike<unknown> {
             touched = ids.size;
             data = this.returning ? matches.map((r) => ({ id: r.id })) : null;
         }
-        const down = data == null ? 0 : JSON.stringify(data).length;
+        // What would cross the wire: the JSON body (`down`) compressed the way a proxy serves it (`wire`).
+        // The caller gets a freshly parsed copy, like a real response, not the seeded objects.
+        const json = data == null ? '' : JSON.stringify(data);
+        const down = json.length;
+        const wire = down === 0 ? 0 : gzipSync(json).length;
+        if (down > 0) data = JSON.parse(json);
         const start = performance.now();
         this.db.inflight++;
         // One shared link: bodies queue behind each other, only the round trip overlaps.
         const arrive = start + RTT_MS;
-        const done = Math.max(arrive, this.db.pipeFreeAt) + (down + up) / BYTES_PER_MS;
+        const done = Math.max(arrive, this.db.pipeFreeAt) + (wire + up) / BYTES_PER_MS;
         this.db.pipeFreeAt = done;
         await new Promise((r) => setTimeout(r, Math.max(0, done - start)));
         this.db.inflight--;
-        this.db.log.push({ table: this.table, op: this.op, rows: touched, down, up, start, end: performance.now() });
+        this.db.log.push({
+            table: this.table,
+            op: this.op,
+            rows: touched,
+            down,
+            wire,
+            up,
+            start,
+            end: performance.now(),
+        });
         return { data, error: null, count, status: 200 };
     }
 }
 
 const pad = (n: number) => 'x'.repeat(n);
+
+// Deterministic, word-like text, so compression behaves as it does on real prose rather than on padding.
+let lcg = 7;
+const rand = () => (lcg = (lcg * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+const vocabulary = Array.from({ length: 3000 }, () =>
+    Array.from(
+        { length: 3 + Math.floor(rand() * 7) },
+        () => 'abcdefghijklmnopqrstuvwxyz'[Math.floor(rand() * 26)]
+    ).join('')
+);
+const words = (n: number) =>
+    Array.from({ length: n }, () => vocabulary[Math.floor(rand() * vocabulary.length)]).join(' ');
+const nid = () =>
+    Array.from(
+        { length: 21 },
+        () => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-'[Math.floor(rand() * 64)]
+    ).join('');
+
+/** A rubric as the app stores one: 5 criteria of 4 levels, each level with a written descriptor. */
+const realisticRubric = (n: number) => ({
+    id: `r${n}`,
+    name: words(3),
+    subject: words(1),
+    description: words(12),
+    gradeScaleId: nid(),
+    format: {
+        criterionColWidth: 200,
+        levelColWidth: 160,
+        fontSize: 14,
+        headerColor: '#1e3a5f',
+        headerTextColor: '#ffffff',
+        accentColor: '#3b82f6',
+        fontFamily: 'Inter, system-ui, sans-serif',
+        showWeights: true,
+        showPoints: true,
+        showCalculatedGrade: true,
+        levelOrder: 'best-first',
+        headerTextAlign: 'center',
+        showBorders: true,
+        rowStriping: false,
+        orientation: 'portrait',
+    },
+    attachmentIds: [],
+    createdAt: iso,
+    updatedAt: iso,
+    totalMaxPoints: 20,
+    scoringMode: 'weighted-percentage',
+    criteria: Array.from({ length: 5 }, () => ({
+        id: nid(),
+        title: words(2),
+        description: words(8),
+        weight: 20,
+        levels: Array.from({ length: 4 }, (_, k) => ({
+            id: nid(),
+            label: ['Excellent', 'Good', 'Fair', 'Poor'][k],
+            minPoints: 4 - k,
+            maxPoints: 4 - k,
+            description: words(22),
+            subItems: [],
+        })),
+    })),
+});
+const realisticScale = (n: number) => ({
+    id: `scale${n}`,
+    name: 'Letter grades',
+    type: 'letter',
+    ranges: Array.from({ length: 10 }, (_, i) => ({
+        min: i * 10,
+        max: i * 10 + 9,
+        label: 'ABCDEFGHIJ'[i],
+        color: '#abcdef',
+    })),
+});
 const iso = '2026-11-01T10:00:00.000Z';
 // Rows were last changed one minute apart, like real use; a table whose rows share one instant would
 // sit entirely inside the incremental pull's safety margin.
@@ -210,12 +308,14 @@ function seed(
     scale: { classes: number; students: number; grades: number; reviews: number; tests: number }
 ) {
     const owner = 'user1';
-    db.tables.rubrics = Array.from({ length: 40 }, (_, i) => ({
-        id: `r${i}`,
+    const rubricsData = Array.from({ length: 40 }, (_, i) => realisticRubric(i));
+    const scalesData = Array.from({ length: 40 }, (_, i) => realisticScale(i));
+    db.tables.rubrics = rubricsData.map((r) => ({
+        id: r.id,
         owner_id: owner,
         created_at: iso,
         updated_at: iso,
-        data: { id: `r${i}`, name: `Rubric ${i}`, criteria: [], createdAt: iso, updatedAt: iso, pad: pad(4000) },
+        data: r,
     }));
     db.tables.folders = Array.from({ length: 5 }, (_, i) => ({ id: `f${i}`, owner_id: owner, data: { id: `f${i}` } }));
     db.tables.classes = Array.from({ length: scale.classes }, (_, i) => ({
@@ -244,8 +344,17 @@ function seed(
             studentId: `s${i % scale.students}`,
             updatedAt: iso,
             gradedAt: iso,
-            entries: [],
-            pad: pad(2500),
+            isPeerReview: false,
+            overallComment: words(30),
+            entries: rubricsData[i % 40].criteria.map((c, k) => ({
+                criterionId: c.id,
+                levelId: c.levels[(i + k) % 4].id,
+                checkedSubItems: [],
+                comment: words(14),
+            })),
+            // Saving a grade copies the rubric and scale into it (GradeStudent, the grading queue).
+            rubricSnapshot: rubricsData[i % 40],
+            gradeScaleSnapshot: scalesData[i % 40],
         },
     }));
     db.tables.flashcard_reviews = Array.from({ length: scale.reviews }, (_, i) => ({
@@ -263,6 +372,7 @@ function seed(
 type Summary = {
     requests: number;
     kbDown: number;
+    kbWire: number;
     kbUp: number;
     rows: number;
     makespanMs: number;
@@ -284,6 +394,7 @@ function summarise(db: FakeDb, wall: number): Summary {
     return {
         requests: db.log.length,
         kbDown: Math.round(db.log.reduce((a, r) => a + r.down, 0) / 1024),
+        kbWire: Math.round(db.log.reduce((a, r) => a + r.wire, 0) / 1024),
         kbUp: Math.round(db.log.reduce((a, r) => a + r.up, 0) / 1024),
         rows: db.log.reduce((a, r) => a + r.rows, 0),
         makespanMs: Math.round(wall),
@@ -359,6 +470,11 @@ describe.skipIf(!process.env.SYNC_BASELINE)('sync baseline', () => {
                     (JSON.parse(localStorage.getItem('rm_student_rubrics') ?? '[]') as unknown[]);
                 out['4b grades in the cache / hydrated'] = `${cachedGrades.length}/${first.studentRubrics.length}`;
                 expect(cachedGrades).toHaveLength(first.studentRubrics.length);
+                // The size of what an IndexedDB write of those grades carries (a structured clone stores a
+                // shared object once, so grades sharing their rubric snapshot cost far less).
+                out['4c grades as stored in IndexedDB (KB)'] = Math.round(
+                    serialize(first.studentRubrics).length / 1024
+                );
                 const t0 = performance.now();
                 const merged = mergeStoreData(first, data!, []);
                 out['4 mergeStoreData, unchanged cloud data (ms, jsdom)'] = Math.round(performance.now() - t0);
@@ -440,7 +556,7 @@ describe.skipIf(!process.env.SYNC_BASELINE)('sync baseline', () => {
                         student_id: 's0',
                         is_peer_review: false,
                         updated_at: later,
-                        data: { id: `new${i}`, rubricId: 'r0', studentId: 's0', entries: [], pad: pad(2500) },
+                        data: { ...(grades[0].data as object), id: `new${i}`, studentId: 's0' },
                     });
                 }
 
@@ -455,6 +571,33 @@ describe.skipIf(!process.env.SYNC_BASELINE)('sync baseline', () => {
                     gradesRefetchedInFull: 'studentRubrics' in (warm.data ?? {}),
                 };
                 storageSync.setLocalSnapshotProvider(null);
+            });
+
+            it('grade pages: row order against compression', { timeout: 300_000 }, async () => {
+                // The same grade rows, paged 1000 at a time as the app fetches them, in two row orders.
+                const rows = [...db.tables.student_rubrics];
+                const byId = [...rows].sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1));
+                const byRubric = [...rows].sort((a, b) =>
+                    a.rubric_id === b.rubric_id
+                        ? String(a.id) < String(b.id)
+                            ? -1
+                            : 1
+                        : String(a.rubric_id) < String(b.rubric_id)
+                          ? -1
+                          : 1
+                );
+                const measurePages = (list: Row[]) => {
+                    let raw = 0;
+                    let wire = 0;
+                    for (let i = 0; i < list.length; i += MAX_ROWS) {
+                        const json = JSON.stringify(list.slice(i, i + MAX_ROWS).map((r) => ({ data: r.data })));
+                        raw += json.length;
+                        wire += gzipSync(json).length;
+                    }
+                    return { kbRaw: Math.round(raw / 1024), kbWire: Math.round(wire / 1024) };
+                };
+                out['15 grade pages ordered by id'] = measurePages(byId);
+                out['15 grade pages ordered by rubric_id, id'] = measurePages(byRubric);
             });
 
             it('push / flush', { timeout: 300_000 }, async () => {
