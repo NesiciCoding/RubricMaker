@@ -10,7 +10,7 @@ import type { RosterFetchMode } from '../../utils/rosterScope';
 import type { MyRoster } from './SupabaseAdapter';
 export { loadSupabaseConfig, saveSupabaseConfig, clearSupabaseConfig } from './supabaseConfig';
 import { clearSupabaseConfig } from './supabaseConfig';
-import type { StoreData } from '../../store/storage';
+import type { StoreData, PendingWrite } from '../../store/storage';
 import {
     addToPendingQueue,
     loadPendingQueue,
@@ -22,6 +22,7 @@ import {
 } from '../../store/storage';
 import { parseTime } from '../../utils/syncMerge';
 import { createLimiter, mapLimit } from '../../utils/concurrency';
+import { BATCH_CHUNK_SIZE } from './batchEntities';
 import { logEvent } from '../logging/clientLogger';
 import type {
     Rubric,
@@ -331,22 +332,67 @@ class StorageSyncService {
             return;
         }
         this.setStatus('syncing');
-        const succeeded: string[] = [];
         try {
-            for (const op of queue) {
+            // Queue order is kept (a grade needs its student to exist first), but a run of adjacent
+            // ops on the same entity and action goes out as one request where a batch shape exists.
+            // Each run is cleared from the queue as soon as it lands, so an interrupted flush does
+            // not replay what already went through.
+            let i = 0;
+            while (i < queue.length) {
                 if (!this.adapter.isConnected()) break;
-                await this.pushOne(op.entity, op.action, op.payload, op.entityId);
-                // pushOne catches errors internally and returns void — only mark as
-                // succeeded when still connected, because a disconnect during the call
-                // causes pushOne to return early without syncing or re-queuing.
-                if (!this.adapter.isConnected()) break;
-                succeeded.push(op.id);
+                let j = i + 1;
+                while (
+                    j < queue.length &&
+                    j - i < BATCH_CHUNK_SIZE &&
+                    queue[j].entity === queue[i].entity &&
+                    queue[j].action === queue[i].action
+                ) {
+                    j++;
+                }
+                const run = queue.slice(i, j);
+                i = j;
+                const landed = await this.flushRun(run);
+                if (landed.length > 0) removePendingWrites(landed);
+                if (landed.length < run.length) break;
             }
-            if (succeeded.length > 0) removePendingWrites(succeeded);
         } finally {
             this.flushInProgress = false;
             this.setStatus('idle');
         }
+    }
+
+    /** Pushes one run of queued ops; resolves with the ids of those that provably went through. */
+    private async flushRun(run: PendingWrite[]): Promise<string[]> {
+        const { entity, action } = run[0];
+        const idOf = (op: PendingWrite) =>
+            op.entityId ?? (op.payload as { id?: string } | null)?.id ?? (op.payload as { guid?: string } | null)?.guid;
+        if (run.length > 1) {
+            const ids = run.map(idOf);
+            if (ids.every((id): id is string => id !== undefined)) {
+                const keys = ids.map((id) => StorageSyncService.writeKey(entity, id));
+                const batched = await this.serialize(keys, () =>
+                    action === 'upsert'
+                        ? this.tryBatchUpsert(
+                              entity,
+                              run.map((op) => op.payload),
+                              ids
+                          )
+                        : this.tryBatchDelete(entity, ids)
+                );
+                if (batched) return this.adapter.isConnected() ? run.map((op) => op.id) : [];
+            }
+        }
+        const landed: string[] = [];
+        for (const op of run) {
+            if (!this.adapter.isConnected()) break;
+            await this.pushOne(op.entity, op.action, op.payload, op.entityId);
+            // pushOne catches errors internally and returns void — only count it when still
+            // connected, because a disconnect during the call returns early without syncing or
+            // re-queuing.
+            if (!this.adapter.isConnected()) break;
+            landed.push(op.id);
+        }
+        return landed;
     }
 
     // ── Connection ────────────────────────────────────────────────────────────
@@ -1237,55 +1283,140 @@ class StorageSyncService {
         }
     }
 
+    /**
+     * Splits `items` into request-sized chunks, one task each. A chunk goes up as one batched write
+     * when `batch` is given; if that fails, its rows are retried one by one, so a single rejected
+     * row costs only itself — as it did when every row was its own request.
+     */
+    private chunkTasks<T>(
+        items: T[],
+        perRow: (item: T) => Promise<SyncResult>,
+        batch: ((chunk: T[]) => Promise<SyncResult>) | null
+    ): Array<() => Promise<SyncResult[]>> {
+        const tasks: Array<() => Promise<SyncResult[]>> = [];
+        const size = batch ? BATCH_CHUNK_SIZE : 1;
+        for (let i = 0; i < items.length; i += size) {
+            const chunk = items.slice(i, i + size);
+            tasks.push(async () => {
+                if (batch) {
+                    try {
+                        const res = await batch(chunk);
+                        if (res.success) return [res];
+                    } catch {
+                        // fall through to per-row
+                    }
+                }
+                const results: SyncResult[] = [];
+                for (const item of chunk) results.push(await perRow(item));
+                return results;
+            });
+        }
+        return tasks;
+    }
+
     // ── Push all (local → DB, used for initial migration) ────────────────────
 
     async pushAll(state: StoreData): Promise<SyncResult> {
         if (!this.adapter.isConnected()) return { success: false, error: 'Not connected' };
         this.setStatus('syncing');
         try {
+            const a = this.adapter;
+            const batchOf = (entity: string) => (chunk: unknown[]) => a.upsertBatch(entity, chunk);
             // Grade rows are only accepted for students that already exist server-side.
             const prereqFailure = (
                 await runBounded([
-                    ...state.rubrics.map((r) => () => this.adapter.upsertRubric(r)),
-                    ...state.classes.map((c) => () => this.adapter.upsertClass(c)),
-                    ...state.students.map((s) => () => this.adapter.upsertStudent(s)),
+                    ...this.chunkTasks(state.rubrics, (r) => a.upsertRubric(r), batchOf('rubric')),
+                    ...this.chunkTasks(
+                        state.classes,
+                        (c) => a.upsertClass(c),
+                        (c) => a.upsertClasses(c)
+                    ),
+                    ...this.chunkTasks(
+                        state.students,
+                        (s) => a.upsertStudent(s),
+                        (c) => a.upsertStudents(c)
+                    ),
                 ])
-            ).find((r) => !r.success);
+            )
+                .flat()
+                .find((r) => !r.success);
             const ups: Array<() => Promise<unknown>> = [
-                ...state.folders.map((f) => () => this.adapter.upsertFolder(f)),
-                ...state.studentRubrics.map(
-                    (sr) => () =>
-                        this.feedbackAudioSync.prepareForPush(sr).then((p) => this.adapter.upsertStudentRubric(p))
+                ...this.chunkTasks(state.folders, (f) => a.upsertFolder(f), batchOf('folder')),
+                ...this.chunkTasks(
+                    state.studentRubrics,
+                    (sr) => this.feedbackAudioSync.prepareForPush(sr).then((p) => a.upsertStudentRubric(p)),
+                    async (chunk) =>
+                        a.upsertStudentRubrics(
+                            await Promise.all(chunk.map((sr) => this.feedbackAudioSync.prepareForPush(sr)))
+                        )
                 ),
-                ...state.peerReviews.map((sr) => () => this.adapter.upsertPeerReview(sr)),
-                ...state.gradeScales.map((gs) => () => this.adapter.upsertGradeScale(gs)),
-                ...state.commentBank.map((cb) => () => this.adapter.upsertCommentBankItem(cb)),
-                ...state.favoriteStandards.map((fs) => () => this.adapter.upsertFavoriteStandard(fs)),
-                ...state.selfAssessments.map((sa) => () => this.adapter.upsertSelfAssessment(sa)),
-                ...state.speakingSessions.map((ss) => () => this.adapter.upsertSpeakingSession(ss)),
-                ...state.analysisResults.map((ar) => () => this.adapter.upsertAnalysisResult(ar)),
-                ...state.tests.map((t) => () => this.adapter.upsertTest(t)),
-                ...state.studentTests.map((st) => () => this.adapter.upsertStudentTest(st)),
-                ...state.essayTemplates.map((et) => () => this.adapter.upsertEssayTemplate(et)),
-                ...state.gradingTasks.map((gt) => () => this.adapter.upsertGradingTask(gt)),
-                ...state.essayAssignments.map(
-                    (a) => () => this.adapter.upsertEssayBatchAssignment(`${a.teacherKey}:${a.studentId}`, a)
+                ...this.chunkTasks(state.peerReviews, (sr) => a.upsertPeerReview(sr), batchOf('peerReview')),
+                ...this.chunkTasks(state.gradeScales, (gs) => a.upsertGradeScale(gs), batchOf('gradeScale')),
+                ...this.chunkTasks(state.commentBank, (cb) => a.upsertCommentBankItem(cb), batchOf('commentBankItem')),
+                ...this.chunkTasks(state.favoriteStandards, (fs) => a.upsertFavoriteStandard(fs), null),
+                ...this.chunkTasks(
+                    state.selfAssessments,
+                    (sa) => a.upsertSelfAssessment(sa),
+                    batchOf('selfAssessment')
                 ),
-                ...state.essaySubmissions.map((s) => () => this.adapter.upsertEssayOfflineSubmission(s)),
-                ...state.userTemplates.map((ut) => () => this.adapter.upsertUserTemplate(ut)),
-                ...state.messages.map((m) => () => this.adapter.upsertMessage(m)),
-                ...state.flashcardDecks.map((d) => () => this.adapter.upsertFlashcardDeck(d)),
-                ...state.flashcardAssignments.map((a) => () => this.adapter.upsertFlashcardAssignment(a)),
-                ...state.flashcardReviews.map((r) => () => this.adapter.upsertFlashcardReview(r)),
-                ...state.standardMasteryTargets.map((t) => () => this.adapter.upsertStandardMasteryTarget(t)),
-                ...state.newsFlashes.map((f) => () => this.adapter.upsertNewsFlash(f)),
-                ...state.newsFlashReads.map((r) => () => this.adapter.upsertNewsFlashRead(r)),
-                ...state.questionBank.map((q) => () => this.adapter.upsertQuestionBankItem(q)),
-                ...state.documentComments.map((c) => () => this.adapter.upsertDocumentComment(c)),
-                ...state.documentMarks.map((m) => () => this.adapter.upsertDocumentMark(m)),
-                ...state.notificationDismissals.map((d) => () => this.adapter.upsertNotificationDismissal(d)),
-                ...state.comparativeMatchups.map((m) => () => this.adapter.upsertComparativeMatchup(m)),
-                () => this.adapter.saveSettings(state.settings),
+                ...this.chunkTasks(state.speakingSessions, (ss) => a.upsertSpeakingSession(ss), null),
+                ...this.chunkTasks(
+                    state.analysisResults,
+                    (ar) => a.upsertAnalysisResult(ar),
+                    batchOf('analysisResult')
+                ),
+                ...this.chunkTasks(state.tests, (t) => a.upsertTest(t), batchOf('test')),
+                ...this.chunkTasks(state.studentTests, (st) => a.upsertStudentTest(st), batchOf('studentTest')),
+                ...this.chunkTasks(state.essayTemplates, (et) => a.upsertEssayTemplate(et), batchOf('essayTemplate')),
+                ...this.chunkTasks(state.gradingTasks, (gt) => a.upsertGradingTask(gt), batchOf('gradingTask')),
+                ...this.chunkTasks(
+                    state.essayAssignments,
+                    (x) => a.upsertEssayBatchAssignment(`${x.teacherKey}:${x.studentId}`, x),
+                    batchOf('essayBatchAssignment')
+                ),
+                ...this.chunkTasks(
+                    state.essaySubmissions,
+                    (x) => a.upsertEssayOfflineSubmission(x),
+                    batchOf('essayOfflineSubmission')
+                ),
+                ...this.chunkTasks(state.userTemplates, (ut) => a.upsertUserTemplate(ut), batchOf('userTemplate')),
+                ...this.chunkTasks(state.messages, (m) => a.upsertMessage(m), null),
+                ...this.chunkTasks(state.flashcardDecks, (d) => a.upsertFlashcardDeck(d), batchOf('flashcardDeck')),
+                ...this.chunkTasks(
+                    state.flashcardAssignments,
+                    (x) => a.upsertFlashcardAssignment(x),
+                    batchOf('flashcardAssignment')
+                ),
+                ...this.chunkTasks(
+                    state.flashcardReviews,
+                    (r) => a.upsertFlashcardReview(r),
+                    batchOf('flashcardReview')
+                ),
+                ...this.chunkTasks(
+                    state.standardMasteryTargets,
+                    (t) => a.upsertStandardMasteryTarget(t),
+                    batchOf('standardMasteryTarget')
+                ),
+                ...this.chunkTasks(state.newsFlashes, (f) => a.upsertNewsFlash(f), batchOf('newsFlash')),
+                ...this.chunkTasks(state.newsFlashReads, (r) => a.upsertNewsFlashRead(r), batchOf('newsFlashRead')),
+                ...this.chunkTasks(state.questionBank, (q) => a.upsertQuestionBankItem(q), batchOf('questionBankItem')),
+                ...this.chunkTasks(
+                    state.documentComments,
+                    (c) => a.upsertDocumentComment(c),
+                    batchOf('documentComment')
+                ),
+                ...this.chunkTasks(state.documentMarks, (m) => a.upsertDocumentMark(m), batchOf('documentMark')),
+                ...this.chunkTasks(
+                    state.notificationDismissals,
+                    (d) => a.upsertNotificationDismissal(d),
+                    batchOf('notificationDismissal')
+                ),
+                ...this.chunkTasks(
+                    state.comparativeMatchups,
+                    (m) => a.upsertComparativeMatchup(m),
+                    batchOf('comparativeMatchup')
+                ),
+                () => a.saveSettings(state.settings),
             ];
             await runBounded(ups);
 
@@ -1340,7 +1471,47 @@ class StorageSyncService {
 
     // ── Push one (fire-and-forget after a mutation) ───────────────────────────
 
-    async pushOne(entity: string, action: 'upsert' | 'delete', payload: unknown, id?: string): Promise<void> {
+    /** Last write in flight for each `entity:id`, so a later write to the same row waits its turn. */
+    private writeTails = new Map<string, Promise<unknown>>();
+
+    private static writeKey(entity: string, id: string | undefined, payload?: unknown): string {
+        const fallback =
+            (payload as { id?: string; guid?: string } | null)?.id ?? (payload as { guid?: string } | null)?.guid;
+        return `${entity}:${id ?? fallback ?? 'singleton'}`;
+    }
+
+    /**
+     * Runs `run` once every earlier write to any of `keys` has settled. Two edits to one row go out
+     * in the order they were made — in flight at once, they can land out of order and leave the
+     * older one as the stored copy. Writes to different rows never wait on each other.
+     */
+    private serialize<T>(keys: string[], run: () => Promise<T>): Promise<T> {
+        const prior = keys.map((k) => this.writeTails.get(k)).filter((p): p is Promise<unknown> => p !== undefined);
+        const result = prior.length > 0 ? Promise.allSettled(prior).then(run) : run();
+        const tail = result.then(
+            () => undefined,
+            () => undefined
+        );
+        for (const k of keys) this.writeTails.set(k, tail);
+        void tail.then(() => {
+            for (const k of keys) if (this.writeTails.get(k) === tail) this.writeTails.delete(k);
+        });
+        return result;
+    }
+
+    pushOne(entity: string, action: 'upsert' | 'delete', payload: unknown, id?: string): Promise<void> {
+        if (!this.adapter.isConnected()) return Promise.resolve();
+        return this.serialize([StorageSyncService.writeKey(entity, id, payload)], () =>
+            this.pushOneNow(entity, action, payload, id)
+        );
+    }
+
+    private async pushOneNow(
+        entity: string,
+        action: 'upsert' | 'delete',
+        payload: unknown,
+        id?: string
+    ): Promise<void> {
         if (!this.adapter.isConnected()) return;
         let result: SyncResult | undefined;
         const startedAt = Date.now();
@@ -1591,19 +1762,24 @@ class StorageSyncService {
      */
     async pushMany(entity: string, action: 'upsert' | 'delete', payloads: unknown[], ids: string[]): Promise<void> {
         if (!this.adapter.isConnected()) return;
-        if (action === 'upsert' && payloads.length > 0) {
-            if (await this.tryBatchUpsert(entity, payloads)) return;
-        } else if (action === 'delete' && ids.length > 0) {
-            if (await this.tryBatchDelete(entity, ids)) return;
-        }
-        // Per-row fallback: unsupported entity, or a failed batch (pushOne re-queues on its own failure).
         const n = action === 'upsert' ? payloads.length : ids.length;
-        for (let i = 0; i < n; i++) {
-            await this.pushOne(entity, action, action === 'upsert' ? payloads[i] : null, ids[i]);
-        }
+        const keys = Array.from({ length: n }, (_, i) =>
+            StorageSyncService.writeKey(entity, ids[i], action === 'upsert' ? payloads[i] : null)
+        );
+        await this.serialize(keys, async () => {
+            if (action === 'upsert' && payloads.length > 0) {
+                if (await this.tryBatchUpsert(entity, payloads, ids)) return;
+            } else if (action === 'delete' && ids.length > 0) {
+                if (await this.tryBatchDelete(entity, ids)) return;
+            }
+            // Per-row fallback: unsupported entity, or a failed batch (pushOne re-queues on its own failure).
+            for (let i = 0; i < n; i++) {
+                await this.pushOneNow(entity, action, action === 'upsert' ? payloads[i] : null, ids[i]);
+            }
+        });
     }
 
-    private async tryBatchUpsert(entity: string, payloads: unknown[]): Promise<boolean> {
+    private async tryBatchUpsert(entity: string, payloads: unknown[], ids?: string[]): Promise<boolean> {
         try {
             if (entity === 'studentRubric') {
                 const prepared = await Promise.all(
@@ -1625,6 +1801,20 @@ class StorageSyncService {
             if (entity === 'class') {
                 const res = await this.adapter.upsertClasses(payloads as Class[]);
                 if (!res.success) throw new Error(res.error);
+                this.pushOneFailCount = 0;
+                logEvent('sync', `pushMany:${entity}:upsert`, { count: payloads.length });
+                return true;
+            }
+            if (this.adapter.canBatch(entity, 'upsert')) {
+                const res = await this.adapter.upsertBatch(entity, payloads);
+                if (!res.success) throw new Error(res.error);
+                // Same race pushOne guards against: an earlier failed edit to these marks may still
+                // be queued, and replaying it after this newer write would overwrite it.
+                if (entity === 'documentMark') {
+                    (payloads as DocumentMark[]).forEach((m, i) =>
+                        this.dropStaleQueuedWrite('documentMark', ids?.[i] ?? m.id, m.updatedAt)
+                    );
+                }
                 this.pushOneFailCount = 0;
                 logEvent('sync', `pushMany:${entity}:upsert`, { count: payloads.length });
                 return true;
@@ -1654,6 +1844,14 @@ class StorageSyncService {
             if (entity === 'class') {
                 const res = await this.adapter.deleteClasses(ids);
                 if (!res.success) throw new Error(res.error);
+                this.pushOneFailCount = 0;
+                logEvent('sync', `pushMany:${entity}:delete`, { count: ids.length });
+                return true;
+            }
+            if (this.adapter.canBatch(entity, 'delete')) {
+                const res = await this.adapter.deleteBatch(entity, ids);
+                if (!res.success) throw new Error(res.error);
+                if (entity === 'documentMark') ids.forEach((id) => this.dropStaleQueuedWrite('documentMark', id));
                 this.pushOneFailCount = 0;
                 logEvent('sync', `pushMany:${entity}:delete`, { count: ids.length });
                 return true;

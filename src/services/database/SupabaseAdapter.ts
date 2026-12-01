@@ -58,6 +58,7 @@ import type { DatabaseConfig, DbUser, SyncResult } from './types';
 import type { ConvergedPlacementSession } from '../../utils/placementRecovery';
 import { nanoid } from '../../utils/nanoid';
 import { mapLimit } from '../../utils/concurrency';
+import { BATCH_ENTITIES, BATCH_CHUNK_SIZE, isBatchEntity, type BatchSpec } from './batchEntities';
 import type { SharedEntry } from '../../utils/materialSharing';
 
 /** A school write that RLS silently filtered to 0 rows (not permitted, or already gone). */
@@ -104,6 +105,7 @@ export interface MyRoster {
 
 /** `in.(…)` filters travel in the URL, so a large roster is split into small id lists. */
 const PAGE_WAVE = 4;
+const BATCH_DELETE_CHUNK = 100;
 const CHUNK_CONCURRENCY = 4;
 
 function chunkIds(ids: string[], size = 100): string[][] {
@@ -892,6 +894,51 @@ export class SupabaseAdapter {
         if (ids.length === 0) return { success: true };
         const { data, error } = await this.db().from('classes').delete().in('id', ids).select('id');
         return writeResult(error, data);
+    }
+
+    // ── Batched writes ────────────────────────────────────────────────────────
+
+    /** Whether `entity` has a registered batch shape (see batchEntities.ts). */
+    canBatch(entity: string, action: 'upsert' | 'delete'): boolean {
+        return isBatchEntity(entity) && (action === 'upsert' || (BATCH_ENTITIES[entity] as BatchSpec<never>).deletable);
+    }
+
+    /**
+     * One array upsert per chunk instead of a request per row. Rows with the same id in one call are
+     * folded to the last one, because Postgres refuses to touch a row twice in a single upsert.
+     */
+    async upsertBatch(entity: string, items: unknown[]): Promise<SyncResult> {
+        const spec = BATCH_ENTITIES[entity] as BatchSpec<unknown> | undefined;
+        if (!spec) return { success: false, error: `no batch shape for ${entity}` };
+        if (items.length === 0) return { success: true };
+        const uid = this.uid();
+        const byId = new Map<string, Record<string, unknown>>();
+        for (const item of items) byId.set(spec.id(item), spec.row(item, uid));
+        const rows = [...byId.values()];
+        for (let i = 0; i < rows.length; i += BATCH_CHUNK_SIZE) {
+            const { error } = await this.db()
+                .from(spec.table)
+                .upsert(rows.slice(i, i + BATCH_CHUNK_SIZE), { onConflict: spec.onConflict });
+            if (error) return { success: false, error: error.message };
+        }
+        return { success: true };
+    }
+
+    /** One `delete … in (ids)` per chunk, scoped to the caller's own rows like the per-row delete. */
+    async deleteBatch(entity: string, ids: string[]): Promise<SyncResult> {
+        const spec = BATCH_ENTITIES[entity] as BatchSpec<unknown> | undefined;
+        if (!spec?.deletable) return { success: false, error: `no batch delete for ${entity}` };
+        if (ids.length === 0) return { success: true };
+        const uid = this.uid();
+        for (let i = 0; i < ids.length; i += BATCH_DELETE_CHUNK) {
+            const { error } = await this.db()
+                .from(spec.table)
+                .delete()
+                .in(spec.idColumn, ids.slice(i, i + BATCH_DELETE_CHUNK))
+                .eq(spec.ownerColumn, uid);
+            if (error) return { success: false, error: error.message };
+        }
+        return { success: true };
     }
 
     // ── Students ──────────────────────────────────────────────────────────────
