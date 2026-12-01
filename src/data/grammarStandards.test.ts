@@ -69,8 +69,23 @@ describe('grammarStandards', () => {
         expect(new Set(ids).size).toBe(ids.length);
     });
 
+    it('covers shall, and present forms used for the future', () => {
+        for (const id of ['gr-future-shall', 'gr-future-present-simple', 'gr-future-present-continuous']) {
+            expect(GRAMMAR_CATEGORIES.find((c) => c.id === 'future')!.items.map((i) => i.id)).toContain(id);
+        }
+        expect(GRAMMAR_CATEGORIES.find((c) => c.id === 'modals')!.items.map((i) => i.id)).toContain('gr-modals-shall');
+    });
+
+    it('splits Present Continuous negatives and questions', () => {
+        const ids = GRAMMAR_CATEGORIES.find((c) => c.id === 'present-continuous')!.items.map((i) => i.id);
+        expect(ids).toContain('gr-present-continuous-negative');
+        expect(ids).toContain('gr-present-continuous-question');
+        expect(ids).not.toContain('gr-present-continuous-negative-question');
+    });
+
     it('resolves ids retired by a catalog split to a surviving item', () => {
         const legacyIds = [
+            'gr-present-continuous-negative-question',
             'gr-past-simple-negative-question',
             'gr-future-continuous-perfect',
             'gr-conditional-zero-first',

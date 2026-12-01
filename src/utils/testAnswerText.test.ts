@@ -270,7 +270,7 @@ describe('calcLinkedItemAccuracies', () => {
             linkedTest.questions,
             buildAnswerRows(linkedTest, answers, linkedTest.questions)
         );
-        expect(items.map((i) => i.label)).toEqual(['CCSS.1', 'Past simple']);
+        expect(items.map((i) => i.label)).toEqual(['CCSS.1', 'Tense: Past simple']);
         expect(items.map((i) => i.accuracyPct)).toEqual([100, 0]);
     });
 
@@ -278,7 +278,7 @@ describe('calcLinkedItemAccuracies', () => {
         const out = buildTestStudentSummary(linkedTest, answers, student, linkedTest.questions);
         expect(out).toContain('Linked frameworks & grammar');
         expect(out).toContain('\n  100%  CCSS.1\n');
-        expect(out).toContain('\n    0%  Past simple');
+        expect(out).toContain('\n    0%  Tense: Past simple');
     });
 
     it('counts a link listed twice on one question only once', () => {
@@ -310,7 +310,7 @@ describe('calcLinkedItemAccuracies', () => {
             linkedTest.questions,
             buildAnswerRows(linkedTest, partial, linkedTest.questions)
         );
-        expect(items.find((i) => i.label === 'Past simple')?.accuracyPct).toBe(0);
+        expect(items.find((i) => i.label === 'Tense: Past simple')?.accuracyPct).toBe(0);
     });
 });
 

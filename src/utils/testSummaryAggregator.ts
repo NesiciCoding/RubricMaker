@@ -17,6 +17,7 @@ import {
 } from '../../supabase/functions/_shared/testScoring';
 import { parseClozeGaps } from './clozeParse';
 import { clamp } from './clamp';
+import { frameworkDescriptorLabel } from './frameworkDescriptorLabel';
 
 /** Same thresholds as gradeColor() in periodReportExport.ts — keep these in sync. */
 export function bucketForAccuracy(accuracyPct: number): TestStrengthBucket {
@@ -142,7 +143,7 @@ function skillGroupsForTest(questions: TestQuestion[]): SkillGroup[] {
             const groupId = `framework:${descriptor.framework}:${descriptor.descriptorId}`;
             const group = groups.get(groupId) ?? {
                 groupId,
-                label: descriptor.descriptionEn,
+                label: frameworkDescriptorLabel(descriptor),
                 questionIds: [],
             };
             group.questionIds.push(question.id);

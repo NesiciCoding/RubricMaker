@@ -9,6 +9,7 @@ import { parseAudioResponse } from './audioResponseCode';
 import { autoScoreResponse, calcStudentTestRawPoints, calcTestMaxPoints, calcTestPercentage } from './testCalc';
 import { estimatePlacement, type PlacementPathStep } from './placementResult';
 import { clamp } from './clamp';
+import { frameworkDescriptorLabel } from './frameworkDescriptorLabel';
 import { summarizeProctorFlags } from './proctorAggregator';
 
 /** Shorthand for the test-summary-export string namespace. */
@@ -355,7 +356,10 @@ export function calcLinkedItemAccuracies(questions: TestQuestion[], rows: TestAn
             addOnce(`cefr:${descriptor.descriptorId}`, descriptor.descriptionEn);
         }
         for (const descriptor of question.frameworkDescriptors ?? []) {
-            addOnce(`framework:${descriptor.framework}:${descriptor.descriptorId}`, descriptor.descriptionEn);
+            addOnce(
+                `framework:${descriptor.framework}:${descriptor.descriptorId}`,
+                frameworkDescriptorLabel(descriptor)
+            );
         }
     });
 

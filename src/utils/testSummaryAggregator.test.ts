@@ -258,7 +258,7 @@ describe('calcSkillBreakdowns', () => {
         const skills = calcSkillBreakdowns('s1', studentTests, test);
         expect(skills.map((s) => s.groupId)).toEqual(['std-1', 'framework:grammar:past-simple-irregular']);
         const grammarGroup = skills[1];
-        expect(grammarGroup.label).toBe('Past simple — irregular verbs');
+        expect(grammarGroup.label).toBe('Verbs: Past simple — irregular verbs');
         expect(grammarGroup.questionIds).toEqual(['q-grammar']);
         expect(grammarGroup.accuracyPct).toBe(100);
         expect(grammarGroup.bucket).toBe('strong');
