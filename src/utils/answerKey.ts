@@ -1,7 +1,14 @@
 import type { StudentTest, Test, TestAnswer, TestQuestion } from '../types';
 import { scoreStudentTest } from './studentTestScore';
 import { addDropdownCorrectAnswer, addGapAlternative, parseClozeGaps, renderClozeSegments } from './clozeParse';
-import { gapAccepts, gapCorrectAnswers } from '../../supabase/functions/_shared/testScoring';
+import {
+    clozeGapCredits,
+    effectiveGapWeights,
+    gapAccepts,
+    gapCorrectAnswers,
+    recordedGapPartial,
+    scoreCloze,
+} from '../../supabase/functions/_shared/testScoring';
 import { parseClozeAnswers } from './answerResponseParsers';
 
 /**
@@ -62,16 +69,55 @@ export function withAcceptedAnswer(test: Test, questionId: string, answer: strin
     };
 }
 
-/** Whole-text types can remember a below-full grade; cloze marks gaps individually, so it has no single partial mark. */
+/** A below-full grade can be remembered for every adoptable type; cloze marks it per gap, the others per whole answer. */
 export function canAdoptPartial(question: TestQuestion): boolean {
-    return canAdoptAnswer(question) && !isClozeAnswerKeyType(question);
+    return canAdoptAnswer(question) && question.partialCredit !== false;
+}
+
+const EPSILON = 1e-6;
+
+/**
+ * Cloze equivalent of withPartialAnswer. The teacher graded the whole question, so the points the auto-score
+ * did not already give are spread over the gaps it counted wrong (each filled-in, not yet recorded gap gets
+ * the same share of its own worth). Awarding exactly the auto-score records those answers as plain wrong.
+ */
+export function withClozeGapPartials(test: Test, questionId: string, response: string, points: number): Test {
+    const question = test.questions.find((q) => q.id === questionId);
+    if (!question || !isClozeAnswerKeyType(question) || !canAdoptPartial(question)) return test;
+    const gaps = parseClozeGaps(question.prompt);
+    const answers = parseClozeAnswers(response);
+    const credits = clozeGapCredits(question, response);
+    const candidates = gaps.filter((gap, i) => {
+        const given = (answers[gap.index] ?? '').trim();
+        return given !== '' && credits[i] === 0 && !recordedGapPartial(question, gap.index, given);
+    });
+    const surplus = Math.min(points, question.points) - scoreCloze(question, response);
+    if (candidates.length === 0 || surplus < -EPSILON) return test;
+
+    const weights = effectiveGapWeights(question, gaps.length);
+    const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+    if (totalWeight <= 0) return test;
+    const candidateWorth = candidates.reduce(
+        (sum, gap) => sum + (question.points * weights[gaps.indexOf(gap)]) / totalWeight,
+        0
+    );
+    const credit =
+        surplus <= EPSILON || candidateWorth <= 0 ? 0 : Math.round(Math.min(1, surplus / candidateWorth) * 1000) / 1000;
+    const added = candidates.map((gap) => ({ gap: gap.index, answer: (answers[gap.index] ?? '').trim(), credit }));
+    return {
+        ...test,
+        questions: test.questions.map((q) =>
+            q.id === questionId ? { ...q, gapPartials: [...(q.gapPartials ?? []), ...added] } : q
+        ),
+        updatedAt: new Date().toISOString(),
+    };
 }
 
 /** Records `answer` as worth `points` (below full marks); returns the input test unchanged when nothing changes. */
 export function withPartialAnswer(test: Test, questionId: string, answer: string, points: number): Test {
     const text = answer.trim();
     const question = test.questions.find((q) => q.id === questionId);
-    if (!text || !question || !canAdoptPartial(question)) return test;
+    if (!text || !question || !canAdoptPartial(question) || isClozeAnswerKeyType(question)) return test;
     const key = normaliseAnswer(text);
     if (acceptedAnswersOf(question).some((existing) => normaliseAnswer(existing) === key)) return test;
     const earned = Math.min(Math.max(points, 0), question.points);
@@ -142,7 +188,7 @@ function markMatchingAttempts(
     attempts: StudentTest[],
     excludeStudentTestId: string | undefined,
     matches: (answer: TestAnswer) => boolean,
-    points: number = question.points
+    points: number | ((answer: TestAnswer) => number) = question.points
 ): AdoptedAnswersResult {
     if (question.points <= 0) return { attempts: [], matched: 0 };
     const updated: StudentTest[] = [];
@@ -153,7 +199,8 @@ function markMatchingAttempts(
         const given = attempt.answers[lastIndex];
         if (given.pointsEarned !== undefined || !matches(given)) continue;
 
-        const answers = attempt.answers.map((a, i) => (i === lastIndex ? { ...a, pointsEarned: points } : a));
+        const pointsFor = typeof points === 'function' ? points(given) : points;
+        const answers = attempt.answers.map((a, i) => (i === lastIndex ? { ...a, pointsEarned: pointsFor } : a));
         updated.push({
             ...attempt,
             answers,
@@ -213,6 +260,34 @@ export function markClozeAnswersCorrect(
     });
 }
 
+/** After a cloze partial grade: attempts that gave one of the newly recorded gap answers take the new auto-score. */
+function markClozePartialAnswers(
+    test: Test,
+    question: TestQuestion,
+    response: string,
+    attempts: StudentTest[],
+    excludeStudentTestId: string | undefined
+): AdoptedAnswersResult {
+    const source = parseClozeAnswers(response);
+    const recorded = parseClozeGaps(question.prompt).filter((gap) =>
+        recordedGapPartial(question, gap.index, source[gap.index] ?? '')
+    );
+    if (recorded.length === 0) return { attempts: [], matched: 0 };
+    return markMatchingAttempts(
+        test,
+        question,
+        attempts,
+        excludeStudentTestId,
+        (given) => {
+            const typed = parseClozeAnswers(given.response);
+            return recorded.some(
+                (gap) => normaliseAnswer(typed[gap.index] ?? '') === normaliseAnswer(source[gap.index] ?? '')
+            );
+        },
+        (given) => Math.round(scoreCloze(question, given.response) * 100) / 100
+    );
+}
+
 /** Adopts a response's marks for other students using the comparison that fits the question type. */
 export function markAdoptedAnswersCorrect(
     test: Test,
@@ -224,6 +299,9 @@ export function markAdoptedAnswersCorrect(
 ): AdoptedAnswersResult {
     const question = test.questions.find((q) => q.id === questionId);
     if (!question) return { attempts: [], matched: 0 };
+    if (isClozeAnswerKeyType(question) && points !== undefined && points < question.points) {
+        return markClozePartialAnswers(test, question, response, attempts, excludeStudentTestId);
+    }
     return isClozeAnswerKeyType(question)
         ? markClozeAnswersCorrect(test, questionId, response, attempts, excludeStudentTestId)
         : markMatchingAnswersCorrect(test, questionId, response, attempts, excludeStudentTestId, points);
@@ -233,7 +311,8 @@ export function markAdoptedAnswersCorrect(
 export function withAdoptedMarks(test: Test, questionId: string, response: string, points: number): Test {
     const question = test.questions.find((q) => q.id === questionId);
     if (!question) return test;
-    return points >= question.points
-        ? withAdoptedAnswer(test, questionId, response)
+    if (points >= question.points) return withAdoptedAnswer(test, questionId, response);
+    return isClozeAnswerKeyType(question)
+        ? withClozeGapPartials(test, questionId, response, points)
         : withPartialAnswer(test, questionId, response, points);
 }

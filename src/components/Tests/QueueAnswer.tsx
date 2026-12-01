@@ -1,9 +1,10 @@
 import type { CSSProperties } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { TestQuestion } from '../../types';
-import { gapCorrectAnswers, renderClozeSegments } from '../../utils/clozeParse';
+import { gapCorrectAnswers, parseClozeGaps, renderClozeSegments } from '../../utils/clozeParse';
 import { stripHtmlTags } from '../../utils/exportDataPrep';
 import { parseClozeAnswers, parsePlacedWords } from '../../utils/answerResponseParsers';
-import { sentenceBuilderChunks } from '../../../supabase/functions/_shared/testScoring';
+import { clozeGapCredits, sentenceBuilderChunks } from '../../../supabase/functions/_shared/testScoring';
 import { formatCorrectAnswer, formatGivenAnswer } from '../../utils/testAnswerText';
 
 const PILL: CSSProperties = {
@@ -25,6 +26,18 @@ const BLANK_PILL: CSSProperties = {
     fontWeight: 400,
 };
 
+const GAP_TONES = {
+    correct: 'var(--green)',
+    partial: 'var(--yellow)',
+    wrong: 'var(--red)',
+} as const;
+
+type GapVerdict = keyof typeof GAP_TONES;
+
+function gapVerdict(credit: number): GapVerdict {
+    return credit >= 1 ? 'correct' : credit > 0 ? 'partial' : 'wrong';
+}
+
 const CLOZE_TYPES: ReadonlySet<TestQuestion['type']> = new Set(['cloze', 'cloze-dropdown', 'cloze-bank']);
 
 interface Props {
@@ -38,9 +51,16 @@ interface Props {
  * stored JSON response never reaches the teacher as raw `{"0":"went"}` / `["The","cat"]` text.
  */
 export default function QueueAnswer({ question, response }: Props) {
+    const { t } = useTranslation();
     if (CLOZE_TYPES.has(question.type)) {
         const segments = renderClozeSegments(stripHtmlTags(question.prompt));
         const answers = response === undefined ? {} : parseClozeAnswers(response);
+        const gaps = parseClozeGaps(question.prompt);
+        // Colouring needs an answer model for every gap, otherwise "wrong" would just mean "not keyed yet".
+        const credits =
+            response !== undefined && gaps.length > 0 && gaps.every((g) => g.alternatives.length > 0)
+                ? new Map(gaps.map((gap, i) => [gap.index, clozeGapCredits(question, response)[i]]))
+                : undefined;
         return (
             <p style={{ margin: 0, lineHeight: 2.4 }}>
                 {segments.map((segment, i) => {
@@ -50,8 +70,24 @@ export default function QueueAnswer({ question, response }: Props) {
                         response === undefined
                             ? gapCorrectAnswers(segment.gap, question.type === 'cloze-dropdown').join(' / ') || '___'
                             : given || '___';
+                    const credit = credits?.get(segment.gap.index);
+                    const verdict = credit === undefined ? undefined : gapVerdict(credit);
+                    const base = response === undefined || given ? PILL : BLANK_PILL;
+                    const style: CSSProperties = verdict
+                        ? {
+                              ...base,
+                              border: `1px ${given ? 'solid' : 'dashed'} ${GAP_TONES[verdict]}`,
+                              background: `color-mix(in srgb, ${GAP_TONES[verdict]} 22%, transparent)`,
+                              color: 'var(--text)',
+                          }
+                        : base;
                     return (
-                        <span key={i} style={response === undefined || given ? PILL : BLANK_PILL}>
+                        <span
+                            key={i}
+                            style={style}
+                            data-gap-verdict={verdict}
+                            title={verdict ? t(`tests.queue.gap_${verdict}`) : undefined}
+                        >
                             {text}
                         </span>
                     );

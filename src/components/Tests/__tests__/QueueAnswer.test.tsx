@@ -85,4 +85,24 @@ describe('QueueAnswer', () => {
         const { container: model } = render(<QueueAnswer question={shortAnswer} />);
         expect(model.textContent).toBe('Paris / paris');
     });
+
+    it('colours each cloze gap green, orange or red by the credit it earns', () => {
+        const question: TestQuestion = {
+            ...cloze,
+            prompt: '{{a}} {{b}} {{c}}',
+            gapPartials: [{ gap: 1, answer: 'bb', credit: 0.5 }],
+        };
+        const { container } = render(
+            <QueueAnswer question={question} response={JSON.stringify({ 0: 'a', 1: 'bb', 2: 'zz' })} />
+        );
+        const verdicts = [...container.querySelectorAll('[data-gap-verdict]')].map((el) =>
+            el.getAttribute('data-gap-verdict')
+        );
+        expect(verdicts).toEqual(['correct', 'partial', 'wrong']);
+    });
+
+    it('does not colour the model answer', () => {
+        const { container } = render(<QueueAnswer question={cloze} />);
+        expect(container.querySelector('[data-gap-verdict]')).toBeNull();
+    });
 });

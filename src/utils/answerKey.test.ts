@@ -10,6 +10,7 @@ import {
     withAdoptedAnswer,
     withAdoptedMarks,
 } from './answerKey';
+import { clozeGapCredits, scoreCloze } from '../../supabase/functions/_shared/testScoring';
 import { autoGradeVerdict, autoScoreResponse } from '../../supabase/functions/_shared/testScoring';
 
 const shortAnswer: TestQuestion = {
@@ -229,5 +230,50 @@ describe('partial answers', () => {
         );
         expect(matched).toBe(1);
         expect(attempts[0].answers[0].pointsEarned).toBe(1);
+    });
+});
+
+describe('cloze partial answers', () => {
+    const cloze: TestQuestion = {
+        id: 'qc',
+        type: 'cloze',
+        prompt: 'She {{went}} to {{school}}.',
+        points: 2,
+    };
+    const clozeTest: Test = { ...test, questions: [cloze] };
+    const response = JSON.stringify({ 0: 'goed', 1: 'school' });
+
+    it('spreads the surplus over the gaps counted wrong and scores them next time', () => {
+        const next = withAdoptedMarks(clozeTest, 'qc', response, 1.5);
+        expect(next.questions[0].gapPartials).toEqual([{ gap: 0, answer: 'goed', credit: 0.5 }]);
+        expect(clozeGapCredits(next.questions[0], response)).toEqual([0.5, 1]);
+        expect(scoreCloze(next.questions[0], response)).toBe(1.5);
+    });
+
+    it('records the answer as plainly wrong when the teacher confirms the auto-score', () => {
+        const next = withAdoptedMarks(clozeTest, 'qc', response, 1);
+        expect(next.questions[0].gapPartials).toEqual([{ gap: 0, answer: 'goed', credit: 0 }]);
+        expect(autoGradeVerdict(next.questions[0], response).confident).toBe(true);
+    });
+
+    it('leaves the key alone when the teacher awards less than the auto-score', () => {
+        expect(withAdoptedMarks(clozeTest, 'qc', response, 0.5)).toBe(clozeTest);
+    });
+
+    it('applies the new key to other undecided answers with the same gap answer', () => {
+        const next = withAdoptedMarks(clozeTest, 'qc', response, 1.5);
+        const { attempts, matched } = markAdoptedAnswersCorrect(
+            next,
+            'qc',
+            response,
+            [
+                attempt('a', 's1', [{ questionId: 'qc', response: JSON.stringify({ 0: 'Goed', 1: 'home' }) }]),
+                attempt('b', 's2', [{ questionId: 'qc', response: JSON.stringify({ 0: 'xx', 1: 'school' }) }]),
+            ],
+            undefined,
+            1.5
+        );
+        expect(matched).toBe(1);
+        expect(attempts[0].answers[0].pointsEarned).toBe(0.5);
     });
 });

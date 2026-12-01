@@ -26,6 +26,7 @@ export interface ScorableQuestion {
     expectedAnswer?: string;
     expectedAnswers?: string[];
     partialAnswers?: { answer: string; points: number }[];
+    gapPartials?: { gap: number; answer: string; credit: number }[];
     expectedNumericValue?: number;
     numericTolerance?: number;
     numericTolerancePercent?: number;
@@ -462,15 +463,39 @@ export function scoreCloze(question: ScorableQuestion, response: string): number
     if (question.partialCredit === false) {
         return correct.every((ok, i) => ok || weights[i] === 0) ? question.points : 0;
     }
+    const credits = clozeGapCredits(question, response);
     // Scaled by the largest weight so huge authored values cannot overflow the sum to Infinity.
     const peak = Math.max(...weights);
     const scaled = weights.map((weight) => weight / peak);
-    const earned = scaled.reduce((sum, weight, i) => sum + (correct[i] ? weight : 0), 0);
+    const earned = scaled.reduce((sum, weight, i) => sum + weight * credits[i], 0);
     return partialOrAll(
         question,
         earned,
         scaled.reduce((sum, weight) => sum + weight, 0)
     );
+}
+
+/** The grade a teacher recorded for this exact (wrong) answer in this gap, if any. */
+export function recordedGapPartial(
+    question: ScorableQuestion,
+    gapIndex: number,
+    given: string
+): { gap: number; answer: string; credit: number } | undefined {
+    if (!given.trim()) return undefined;
+    const tolerance = question.type === 'cloze-dropdown' ? undefined : question.answerTolerance;
+    return question.gapPartials?.find((p) => p.gap === gapIndex && answersMatch(p.answer, given, tolerance));
+}
+
+/** Per-gap credit in gap order: 1 for an accepted answer, a teacher-recorded fraction for a known partial one, else 0. */
+export function clozeGapCredits(question: ScorableQuestion, response: string): number[] {
+    const answers = parseJsonRecord(response);
+    const correct = clozeGapCorrectness(question, response);
+    return parseClozeGaps(question.prompt).map((gap, i) => {
+        if (correct[i]) return 1;
+        const raw = answers[gap.index];
+        const hit = recordedGapPartial(question, gap.index, typeof raw === 'string' ? raw : '');
+        return hit ? Math.min(Math.max(hit.credit, 0), 1) : 0;
+    });
 }
 
 /** Each gap's relative worth: the authored weights when there is one per gap and all are usable, otherwise 1 each. */
@@ -959,7 +984,12 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
         const unsure = parseClozeGaps(question.prompt).some((gap) => {
             const raw = answers[gap.index];
             const given = typeof raw === 'string' ? raw.trim() : '';
-            return !!given && !correct[gap.index] && isNearMiss(gap.alternatives, given);
+            return (
+                !!given &&
+                !correct[gap.index] &&
+                !recordedGapPartial(question, gap.index, given) &&
+                isNearMiss(gap.alternatives, given)
+            );
         });
         if (unsure) return { score, confident: false, reason: 'near-miss' };
     }

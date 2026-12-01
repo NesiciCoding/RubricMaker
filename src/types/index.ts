@@ -1588,6 +1588,8 @@ export interface TestQuestion {
     expectedAnswers?: string[];
     /** Answers a teacher graded below full marks from the grading queue, each with the points it earned; checked after expectedAnswers */
     partialAnswers?: { answer: string; points: number }[];
+    /** Cloze types: wrong gap answers a teacher graded in the queue, each earning `credit` (0–1) of that gap's worth */
+    gapPartials?: { gap: number; answer: string; credit: number }[];
     /** Correct value for numeric questions; response is scored correct within ± numericTolerance */
     expectedNumericValue?: number;
     /** Accepted margin of error around expectedNumericValue (default 0 = exact match) */
