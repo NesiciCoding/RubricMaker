@@ -508,7 +508,7 @@ export default function TestGradingQueuePage() {
         );
         showToast(
             t(
-                gapMode
+                gapMode || (isClozeAnswerKeyType(step.question) && points < step.question.points)
                     ? 'tests.queue.answer_key_gap_applied'
                     : points >= step.question.points
                       ? 'tests.queue.answer_key_applied'
