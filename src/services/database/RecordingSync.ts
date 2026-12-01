@@ -21,6 +21,9 @@ export class RecordingSync {
     async pushRecording(rec: SessionRecording, sessionId: string, guard?: () => void): Promise<SessionRecording> {
         let storagePath = rec.storagePath;
         const record = await getBlob(rec.id);
+        // The blob read can outlast an account change, and the upload below is made as whoever is
+        // signed in when it starts.
+        guard?.();
         if (record) {
             const path = await this.adapter.uploadRecordingFile(rec.id, record.blob, record.mimeType);
             if (path) storagePath = path;

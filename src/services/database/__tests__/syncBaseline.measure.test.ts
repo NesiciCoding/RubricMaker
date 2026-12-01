@@ -7,10 +7,17 @@
  * requests and uncompressed JSON bytes, honours the local `max_rows = 1000` cap, and models latency
  * as RTT + bytes/bandwidth. It measures request shape, not a real network or Postgres.
  */
+import 'fake-indexeddb/auto';
 import { describe, it, beforeAll, beforeEach, expect, vi } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { storageSync } from '../StorageSync';
-import { addToPendingQueue, loadStore, storageWriteFailureCount } from '../../../store/storage';
+import {
+    addToPendingQueue,
+    loadStore,
+    storageWriteFailureCount,
+    STUDENT_RUBRICS_SNAPSHOT_KEY,
+} from '../../../store/storage';
+import { getSnapshot } from '../../snapshotCache';
 import { mergeStoreData } from '../../../utils/syncMerge';
 import { flushToLocalStorage } from '../../../context/storeCore';
 
@@ -313,6 +320,13 @@ describe.skipIf(!process.env.SYNC_BASELINE)('sync baseline', () => {
                 // to persist here; a collection that did not persist is (correctly) retried by the
                 // measured flush below, so report the count instead of letting it pass unnoticed.
                 out['4a first flush: writes dropped for quota'] = storageWriteFailureCount() - failuresBefore;
+                // A count of zero does not prove the grade cache is whole (it can be trimmed without being
+                // counted), so compare what the cache actually holds with what was hydrated.
+                const cachedGrades =
+                    (await getSnapshot<unknown[]>(STUDENT_RUBRICS_SNAPSHOT_KEY)) ??
+                    (JSON.parse(localStorage.getItem('rm_student_rubrics') ?? '[]') as unknown[]);
+                out['4b grades in the cache / hydrated'] = `${cachedGrades.length}/${first.studentRubrics.length}`;
+                expect(cachedGrades).toHaveLength(first.studentRubrics.length);
                 const t0 = performance.now();
                 const merged = mergeStoreData(first, data!, []);
                 out['4 mergeStoreData, unchanged cloud data (ms, jsdom)'] = Math.round(performance.now() - t0);
