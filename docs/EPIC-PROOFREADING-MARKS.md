@@ -431,6 +431,8 @@ Dropped on purpose, to be recorded in the registry: hair space, letterspacing an
 
 **Goal.** Define what happens when the page runs out of _lines_, not just marks.
 
+**Status: done** (#1358, plus listing on multi-sheet essays in #1390).
+
 **Decision (implemented in #1358).** One chip per line is the policy, and there is no two-column rail. Grouping already caps a page at one chip per line, so chips cannot outnumber lines, and a second column needs ~150 px — more than the page's 96 px right padding — so it would shrink the writing column to solve a case that cannot occur.
 
 There is no overflow to guard against: the rail's container is as tall as the content box, so a chip stays on its line however long the essay gets. Beyond one printed A4 sheet the marks are therefore _listed_ as a readability choice, not as a layout fix — a margin column beside a multi-page draft is harder to scan than the grouped list, and print renders that list anyway.
@@ -540,6 +542,8 @@ There is no overflow to guard against: the rail's container is as tall as the co
 5. Test: exported DOCX contains the codes and the per-paragraph list; round-trip check with the existing docx tests.
 
 **Files.** `src/utils/essayExport.ts`, `src/utils/pdfExport.ts`, tests, `src/pages/DocsPage.tsx`.
+
+**Status.** Inline half shipped: `src/utils/essayMarkExport.ts` (`annotateEssayHtml`) draws strike/underline cues, `[code]` chips and a per-paragraph list into the essay HTML that the DOCX, PDF and with-rubric paths already consume; Export page has an "Include proofreading marks" switch (off by default; Markdown leaves marks out). Not done: the margin-column table (step 2) and a visual check of a real PDF; marks are matched to a submission by `essayId === submission.id`.
 
 **Done when.** A marked essay exports with readable cues and instructions, and the existing template tests still pass.
 

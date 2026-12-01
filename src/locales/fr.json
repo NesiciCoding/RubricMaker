@@ -3386,6 +3386,11 @@
         "sync_not_allowed": "Le serveur a refusé cette modification : vous ne pouvez modifier que vos propres classes. Rien n'a été perdu."
     },
     "proofMarks": {
+        "export": {
+            "heading": "Signes de correction",
+            "paragraph": "Paragraphe {{n}}",
+            "unplaced": "Signes qui ne correspondent plus au texte"
+        },
         "apply": {
             "propose": "Proposer",
             "proposed": "{{symbol}} proposé",
@@ -4262,6 +4267,7 @@
         "essays_mode_separate": "Fichiers séparés",
         "essays_mode_combined": "Combiner en un seul document",
         "essays_include_rubric_analysis": "Inclure la note de la grille + l'analyse",
+        "essays_include_marks": "Inclure les signes de correction",
         "essays_export_button": "Exporter les dissertations",
         "essays_skipped_ungraded": "Ignoré (pas encore noté avec cette grille) : {{names}}",
         "period_select_class": "Sélectionner une classe…",
@@ -5339,6 +5345,7 @@
         "gr_proof_marks_item_panel": "Le panneau nomme chaque marque, cite le texte qu'elle concerne et affiche le remplacement s'il y en a un ; il se ferme avec Échap, son bouton Fermer ou un clic ailleurs.",
         "gr_proof_marks_item_narrow": "Sur un petit écran, la barre devient une liste sous la copie, avec les mêmes marques accessibles d'un geste ; à l'impression, cette même liste s'ajoute en un seul bloc après la copie, sans être répartie par page.",
         "gr_proof_marks_item_sync": "Les marques sont enregistrées et synchronisées avec la copie, elles survivent donc à un rechargement et suivent sur un autre appareil ; les élèves ne les voient pas.",
+        "gr_proof_marks_item_export": "Sur la page Export, cochez « Inclure les signes de correction » pour les exports DOCX/PDF des copies : les mots à supprimer sont barrés, les autres signes soulignés avec un [code] derrière, suivis d'une liste par paragraphe de ce que demande chaque signe. Les signes qui ne correspondent plus au texte sont listés, pas dessinés. Les exports Markdown les omettent.",
         "gr_document_correction_title": "Copie corrigée",
         "gr_document_correction_body": "La vue de document annotable sert aussi de surface de correction pour l'essai HTML d'un élève : acceptez une marque de correction et elle s'applique à une copie corrigée enregistrée, jamais à la copie que vous avez reçue. Cette copie vit dans les métadonnées de la pièce jointe : corriger ne renvoie donc jamais le fichier et la copie suit l'essai sur tous les appareils. Les élèves continuent de voir leur copie d'origine — la copie corrigée est un document de travail côté enseignant.",
         "gr_document_correction_item_marks": "Acceptez une marque de correction, ou « Tout accepter » pour la mise en forme, afin de l'appliquer à la copie ; la vue enregistre le document un instant plus tard, en une seule écriture.",

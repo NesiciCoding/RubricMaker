@@ -3386,6 +3386,11 @@
         "sync_not_allowed": "Der Server hat die Änderung abgelehnt: Du kannst nur deine eigenen Klassen ändern. Es ist nichts verloren gegangen."
     },
     "proofMarks": {
+        "export": {
+            "heading": "Korrekturzeichen",
+            "paragraph": "Absatz {{n}}",
+            "unplaced": "Zeichen, die nicht mehr zum Text passen"
+        },
         "apply": {
             "propose": "Vorschlagen",
             "proposed": "{{symbol}} vorgeschlagen",
@@ -4262,6 +4267,7 @@
         "essays_mode_separate": "Einzelne Dateien",
         "essays_mode_combined": "In ein Dokument zusammenführen",
         "essays_include_rubric_analysis": "Rubrik-Note + Analyse einbeziehen",
+        "essays_include_marks": "Korrekturzeichen einbeziehen",
         "essays_export_button": "Aufsätze exportieren",
         "essays_skipped_ungraded": "Übersprungen (noch nicht mit dieser Rubrik bewertet): {{names}}",
         "period_select_class": "Klasse auswählen…",
@@ -5339,6 +5345,7 @@
         "gr_proof_marks_item_panel": "Das Panel benennt jede Markierung, zitiert den Text darunter und zeigt die Ersetzung, wenn es eine gibt; schließen kannst du mit Escape, der Schaltfläche Schließen oder einem Klick woanders.",
         "gr_proof_marks_item_narrow": "Auf einem schmalen Bildschirm wird die Randleiste zu einer Liste unter dem Aufsatz, mit denselben Markierungen per Tipp erreichbar; beim Drucken wird dieselbe Liste als ein Block nach dem Aufsatz angefügt, nicht pro Seite aufgeteilt.",
         "gr_proof_marks_item_sync": "Markierungen werden zusammen mit dem Aufsatz gespeichert und synchronisiert, sie überleben also ein Neuladen und folgen auf ein anderes Gerät; Schüler sehen sie nicht.",
+        "gr_proof_marks_item_export": "Auf der Exportseite „Korrekturzeichen einbeziehen“ für DOCX/PDF-Exporte von Aufsätzen ankreuzen: gelöschte Wörter werden durchgestrichen, andere Zeichen unterstrichen mit einem [Code] dahinter, gefolgt von einer Liste pro Absatz, was jedes Zeichen verlangt. Zeichen, die nicht mehr zum Text passen, werden nur aufgelistet. Markdown-Exporte lassen Zeichen weg.",
         "gr_document_correction_title": "Korrigierte Fassung",
         "gr_document_correction_body": "Die kommentierbare Dokumentenansicht ist zugleich Korrekturfläche für den HTML-Aufsatz eines Schülers: Wird ein Korrekturzeichen akzeptiert, landet es in einer gespeicherten korrigierten Fassung — nie in der eingereichten Abgabe. Diese Fassung liegt in den Metadaten des Anhangs, das Korrigieren lädt die Datei also nie erneut hoch, und die Fassung folgt dem Aufsatz auf jedes Gerät. Schüler sehen weiterhin ihre ursprüngliche Abgabe — die korrigierte Fassung ist dein Bewertungsvermerk.",
         "gr_document_correction_item_marks": "Akzeptiere ein einzelnes Korrekturzeichen oder „Alle Formatierungen akzeptieren“, um es auf die Fassung anzuwenden; die Ansicht speichert das Dokument kurz darauf in einem einzigen Schreibvorgang.",

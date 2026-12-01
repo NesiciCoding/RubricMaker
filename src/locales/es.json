@@ -3386,6 +3386,11 @@
         "sync_not_allowed": "El servidor rechazó ese cambio: solo puedes modificar tus propias clases. No se ha perdido nada."
     },
     "proofMarks": {
+        "export": {
+            "heading": "Marcas de corrección",
+            "paragraph": "Párrafo {{n}}",
+            "unplaced": "Marcas que ya no coinciden con el texto"
+        },
         "apply": {
             "propose": "Proponer",
             "proposed": "{{symbol}} propuesto",
@@ -4262,6 +4267,7 @@
         "essays_mode_separate": "Archivos separados",
         "essays_mode_combined": "Combinar en un solo documento",
         "essays_include_rubric_analysis": "Incluir calificación de rúbrica + análisis",
+        "essays_include_marks": "Incluir marcas de corrección",
         "essays_export_button": "Exportar ensayos",
         "essays_skipped_ungraded": "Omitido (aún no calificado con esta rúbrica): {{names}}",
         "period_select_class": "Seleccionar una clase…",
@@ -5339,6 +5345,7 @@
         "gr_proof_marks_item_panel": "El panel nombra cada marca, cita el texto debajo de ella y muestra el reemplazo cuando lo hay; se cierra con Escape, su botón Cerrar o un clic en otro lugar.",
         "gr_proof_marks_item_narrow": "En una pantalla estrecha la barra se convierte en una lista debajo del ensayo, con las mismas marcas accesibles con un toque; al imprimir, esa misma lista se añade como un solo bloque después del ensayo, sin dividirse por página.",
         "gr_proof_marks_item_sync": "Las marcas se guardan y se sincronizan con el ensayo, así que sobreviven a una recarga y pasan a otro dispositivo; los estudiantes no las ven.",
+        "gr_proof_marks_item_export": "En la página Exportar, marca «Incluir marcas de corrección» en las exportaciones DOCX/PDF de ensayos: las palabras a eliminar se tachan, las demás marcas se subrayan con un [código] detrás, seguidas de una lista por párrafo de lo que pide cada marca. Las marcas que ya no coinciden con el texto se listan, no se dibujan. Las exportaciones Markdown las omiten.",
         "gr_document_correction_title": "Copia corregida",
         "gr_document_correction_body": "La vista de documento con comentarios también sirve para corregir el ensayo HTML de un alumno: al aceptar una marca de corrección, se aplica a una copia corregida guardada, nunca a la entrega que recibiste. Esa copia vive en los metadatos del adjunto, así que corregir nunca vuelve a subir el archivo y la copia acompaña al ensayo en todos los dispositivos. Los alumnos siguen viendo su entrega original: la copia corregida es un registro de corrección para ti.",
         "gr_document_correction_item_marks": "Acepta una marca de corrección, o Aceptar todo el formato, para aplicarla a la copia; la vista guarda el documento un momento después, en una sola escritura.",

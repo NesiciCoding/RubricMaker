@@ -25,6 +25,7 @@ import type {
     Rubric,
     GradeScale,
     DocumentAnalysisResult,
+    DocumentMark,
     VocabularyItem,
     ExportTemplate,
 } from '../types';
@@ -33,6 +34,7 @@ import { printForExport, buildRubricHTML } from './pdfExport';
 import { sanitizeFilename } from './exportDataPrep';
 import { saveZippedFiles } from './zipExport';
 import { safeHref } from './safeUrl';
+import { annotateEssayHtml, type EssayMarkLabels } from './essayMarkExport';
 
 type EssayLike = Pick<EssayAssignment, 'title'>;
 
@@ -539,6 +541,17 @@ export function htmlToDocxChildren(html: string, spacingAfter?: number, images?:
     return children;
 }
 
+/** Proofreading marks to draw into one essay's export; absent or empty leaves the essay as submitted. */
+export interface EssayMarkExport {
+    marks: readonly DocumentMark[];
+    labels: EssayMarkLabels;
+}
+
+function essayBodyHtml(submission: EssaySubmission, markExport?: EssayMarkExport): string {
+    if (!markExport || markExport.marks.length === 0) return submission.contentHtml;
+    return annotateEssayHtml(submission.contentHtml, markExport.marks, markExport.labels).html;
+}
+
 function essayHeaderLine(assignment: EssayLike, student: Student, submission: EssaySubmission): string {
     return `${student.name} · ${new Date(submission.submittedAt).toLocaleDateString()} · ${submission.wordCount} words`;
 }
@@ -555,12 +568,17 @@ function essayDocxHeader(assignment: EssayLike, student: Student, submission: Es
     ];
 }
 
-function essayHtmlHeader(assignment: EssayLike, student: Student, submission: EssaySubmission): string {
+function essayHtmlHeader(
+    assignment: EssayLike,
+    student: Student,
+    submission: EssaySubmission,
+    markExport?: EssayMarkExport
+): string {
     return `
   <div class="print-page" style="page-break-after: always; color: #1e293b; background: #fff;">
     <h1 style="margin:0 0 4px;font-size:20px">${escapeHtml(assignment.title)}</h1>
     <div style="color:#6b7280;font-size:13px;margin-bottom:18px">${escapeHtml(essayHeaderLine(assignment, student, submission))}</div>
-    ${DOMPurify.sanitize(submission.contentHtml)}
+    ${DOMPurify.sanitize(essayBodyHtml(submission, markExport))}
   </div>`;
 }
 
@@ -576,7 +594,8 @@ async function buildEssayDocx(
     assignment: EssayLike,
     student: Student,
     submission: EssaySubmission,
-    styleTemplate?: ExportTemplate
+    styleTemplate?: ExportTemplate,
+    markExport?: EssayMarkExport
 ) {
     const doc = new Document({
         styles: buildDocxStyles(undefined, styleTemplate),
@@ -584,7 +603,7 @@ async function buildEssayDocx(
             {
                 children: [
                     ...essayDocxHeader(assignment, student, submission),
-                    ...htmlToDocxChildren(submission.contentHtml),
+                    ...htmlToDocxChildren(essayBodyHtml(submission, markExport)),
                 ],
             },
         ],
@@ -610,9 +629,10 @@ export async function exportEssayDocx(
     student: Student,
     submission: EssaySubmission,
     styleTemplate?: ExportTemplate,
-    claimFilename: (name: string) => string = (name) => name
+    claimFilename: (name: string) => string = (name) => name,
+    markExport?: EssayMarkExport
 ) {
-    const { name, blob } = await buildEssayDocx(assignment, student, submission, styleTemplate);
+    const { name, blob } = await buildEssayDocx(assignment, student, submission, styleTemplate, markExport);
     saveAs(blob, claimFilename(name));
 }
 
@@ -620,15 +640,22 @@ export async function exportEssayPdf(
     assignment: EssayLike,
     student: Student,
     submission: EssaySubmission,
-    styleTemplate?: ExportTemplate
+    styleTemplate?: ExportTemplate,
+    markExport?: EssayMarkExport
 ) {
-    await printForExport(essayHtmlHeader(assignment, student, submission), 'portrait', undefined, styleTemplate);
+    await printForExport(
+        essayHtmlHeader(assignment, student, submission, markExport),
+        'portrait',
+        undefined,
+        styleTemplate
+    );
 }
 
 interface EssayBatchEntry {
     assignment: EssayLike;
     student: Student;
     submission: EssaySubmission;
+    markExport?: EssayMarkExport;
 }
 
 export async function exportEssaysBatch(
@@ -647,17 +674,17 @@ export async function exportEssaysBatch(
         // browser prompt for (or block) everything after the first (#701). PDFs stay one dialog each —
         // the point of that mode is a print job per essay.
         if (format === 'pdf') {
-            for (const { assignment, student, submission } of entries) {
-                await exportEssayPdf(assignment, student, submission, styleTemplate);
+            for (const { assignment, student, submission, markExport } of entries) {
+                await exportEssayPdf(assignment, student, submission, styleTemplate, markExport);
             }
             return;
         }
         const files = [];
-        for (const { assignment, student, submission } of entries) {
+        for (const { assignment, student, submission, markExport } of entries) {
             files.push(
                 format === 'markdown'
                     ? buildEssayMarkdown(assignment, student, submission)
-                    : await buildEssayDocx(assignment, student, submission, styleTemplate)
+                    : await buildEssayDocx(assignment, student, submission, styleTemplate, markExport)
             );
         }
         await saveZippedFiles(files, zip);
@@ -676,10 +703,10 @@ export async function exportEssaysBatch(
     }
 
     if (format === 'docx') {
-        const children = entries.flatMap(({ assignment, student, submission }, idx) => [
+        const children = entries.flatMap(({ assignment, student, submission, markExport }, idx) => [
             ...(idx > 0 ? [new Paragraph({ children: [new PageBreak()] })] : []),
             ...essayDocxHeader(assignment, student, submission),
-            ...htmlToDocxChildren(submission.contentHtml),
+            ...htmlToDocxChildren(essayBodyHtml(submission, markExport)),
         ]);
         const doc = new Document({ styles: buildDocxStyles(undefined, styleTemplate), sections: [{ children }] });
         const blob = await Packer.toBlob(doc);
@@ -688,7 +715,9 @@ export async function exportEssaysBatch(
     }
 
     const html = entries
-        .map(({ assignment, student, submission }) => essayHtmlHeader(assignment, student, submission))
+        .map(({ assignment, student, submission, markExport }) =>
+            essayHtmlHeader(assignment, student, submission, markExport)
+        )
         .join('');
     await printForExport(html, 'portrait', undefined, styleTemplate);
 }
@@ -746,14 +775,15 @@ export interface EssayWithRubricEntry {
     rubric: Rubric;
     scale: GradeScale | null;
     analysis?: DocumentAnalysisResult;
+    markExport?: EssayMarkExport;
 }
 
 async function buildEssayWithRubricDocx(entry: EssayWithRubricEntry, styleTemplate?: ExportTemplate) {
-    const { assignment, student, submission, studentRubric, rubric, scale, analysis } = entry;
+    const { assignment, student, submission, studentRubric, rubric, scale, analysis, markExport } = entry;
     const vocabularyItems = rubric.vocabularyItems ?? [];
     const children: (Paragraph | Table)[] = [
         ...essayDocxHeader(assignment, student, submission),
-        ...htmlToDocxChildren(submission.contentHtml),
+        ...htmlToDocxChildren(essayBodyHtml(submission, markExport)),
         new Paragraph({ children: [new PageBreak()] }),
         ...buildRubricGridDocxChildren(rubric, studentRubric, scale, student),
         ...(analysis ? analysisDocxChildren(analysis, vocabularyItems) : []),
@@ -769,9 +799,9 @@ async function buildEssayWithRubricDocx(entry: EssayWithRubricEntry, styleTempla
 }
 
 function essayWithRubricHtml(entry: EssayWithRubricEntry): string {
-    const { assignment, student, submission, studentRubric, rubric, scale, analysis } = entry;
+    const { assignment, student, submission, studentRubric, rubric, scale, analysis, markExport } = entry;
     return (
-        essayHtmlHeader(assignment, student, submission) +
+        essayHtmlHeader(assignment, student, submission, markExport) +
         buildRubricHTML(studentRubric, rubric, student, scale) +
         (analysis ? analysisHtml(analysis, rubric.vocabularyItems ?? []) : '')
     );
@@ -787,7 +817,8 @@ export async function exportEssayWithRubric(
     scale: GradeScale | null,
     format: 'docx' | 'pdf',
     analysis?: DocumentAnalysisResult,
-    styleTemplate?: ExportTemplate
+    styleTemplate?: ExportTemplate,
+    markExport?: EssayMarkExport
 ) {
     const entry: EssayWithRubricEntry = {
         assignment,
@@ -797,6 +828,7 @@ export async function exportEssayWithRubric(
         rubric,
         scale,
         analysis,
+        markExport,
     };
 
     if (format === 'docx') {

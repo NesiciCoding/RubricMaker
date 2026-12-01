@@ -101,6 +101,7 @@ export default function ExportPage() {
         studentTests,
         essayAssignments,
         essaySubmissions,
+        documentMarks,
         settings,
     } = useStoreSelector((s) => ({
         students: s.students,
@@ -115,6 +116,7 @@ export default function ExportPage() {
         studentTests: s.studentTests,
         essayAssignments: s.essayAssignments,
         essaySubmissions: s.essaySubmissions,
+        documentMarks: s.documentMarks,
         settings: s.settings,
     }));
     // A co-teacher exports grades/results given with the class owner's rubric/test too — merge in
@@ -188,6 +190,7 @@ export default function ExportPage() {
     const [essayFormat, setEssayFormat] = useState<'markdown' | 'docx' | 'pdf'>('pdf');
     const [essayBatchMode, setEssayBatchMode] = useState<'separate' | 'combined'>('separate');
     const [includeRubricAnalysis, setIncludeRubricAnalysis] = useState(false);
+    const [includeMarks, setIncludeMarks] = useState(false);
     const [exportingEssays, setExportingEssays] = useState(false);
 
     const tableTemplates = exportTemplates.filter((t) => t.kind !== 'style');
@@ -307,6 +310,18 @@ export default function ExportPage() {
         try {
             let exportedCount = 0;
             const skippedNames: string[] = [];
+            const markExportFor = (submissionId: string) =>
+                includeMarks && essayFormat !== 'markdown'
+                    ? {
+                          marks: documentMarks.filter((m) => m.essayId === submissionId),
+                          labels: {
+                              symbol: (id: string) => t(`proofMarks.${id}.label`, { defaultValue: id }),
+                              heading: t('proofMarks.export.heading'),
+                              paragraph: (n: number) => t('proofMarks.export.paragraph', { n }),
+                              unplaced: t('proofMarks.export.unplaced'),
+                          },
+                      }
+                    : undefined;
             if (includeRubricAnalysis && (essayFormat === 'docx' || essayFormat === 'pdf')) {
                 const { exportEssaysWithRubricBatch } = await import('../utils/essayExport');
                 const items: import('../utils/essayExport').EssayWithRubricEntry[] = [];
@@ -336,6 +351,7 @@ export default function ExportPage() {
                         rubric: essayRubric,
                         scale: essayScale,
                         analysis,
+                        markExport: markExportFor(submission.id),
                     });
                 }
                 // One zip / one print job for the whole selection: a download or dialog per student is
@@ -352,7 +368,12 @@ export default function ExportPage() {
                 }
             } else {
                 const { exportEssaysBatch } = await import('../utils/essayExport');
-                await exportEssaysBatch(toExport, essayFormat, essayBatchMode, activeStyleTemplate);
+                await exportEssaysBatch(
+                    toExport.map((entry) => ({ ...entry, markExport: markExportFor(entry.submission.id) })),
+                    essayFormat,
+                    essayBatchMode,
+                    activeStyleTemplate
+                );
                 exportedCount = toExport.length;
             }
             logAuditEvent('export', `export_essays_${essayFormat}`, 'essay', essayTeacherKey, {
@@ -1419,6 +1440,15 @@ export default function ExportPage() {
                                             onChange={(e) => setIncludeRubricAnalysis(e.target.checked)}
                                         />
                                         {t('exportPage.essays_include_rubric_analysis')}
+                                    </label>
+                                    <label className="export-switch export-switch-block">
+                                        <input
+                                            type="checkbox"
+                                            checked={includeMarks}
+                                            disabled={essayFormat === 'markdown'}
+                                            onChange={(e) => setIncludeMarks(e.target.checked)}
+                                        />
+                                        {t('exportPage.essays_include_marks')}
                                     </label>
                                 </>
                             )}

@@ -1313,6 +1313,7 @@ function GradingTab() {
                         t('docs.gr_proof_marks_item_panel'),
                         t('docs.gr_proof_marks_item_narrow'),
                         t('docs.gr_proof_marks_item_sync'),
+                        t('docs.gr_proof_marks_item_export'),
                     ]}
                 />
 

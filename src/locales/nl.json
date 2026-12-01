@@ -3386,6 +3386,11 @@
         "sync_not_allowed": "De server heeft die wijziging geweigerd: je kunt alleen je eigen klassen aanpassen. Er is niets verloren gegaan."
     },
     "proofMarks": {
+        "export": {
+            "heading": "Correctietekens",
+            "paragraph": "Alinea {{n}}",
+            "unplaced": "Tekens die niet meer bij de tekst passen"
+        },
         "apply": {
             "propose": "Voorstellen",
             "proposed": "{{symbol}} voorgesteld",
@@ -4262,6 +4267,7 @@
         "essays_mode_separate": "Losse bestanden",
         "essays_mode_combined": "Combineren in één document",
         "essays_include_rubric_analysis": "Rubriekcijfer + analyse toevoegen",
+        "essays_include_marks": "Correctietekens toevoegen",
         "essays_export_button": "Essays exporteren",
         "essays_skipped_ungraded": "Overgeslagen (nog niet beoordeeld met deze rubriek): {{names}}",
         "period_select_class": "Selecteer een klas…",
@@ -5339,6 +5345,7 @@
         "gr_proof_marks_item_panel": "Het paneel noemt elke markering, citeert de tekst eronder en toont de vervanging als die er is; sluiten kan met Escape, de knop Sluiten of een klik ergens anders.",
         "gr_proof_marks_item_narrow": "Op een smal scherm wordt de balk een lijst onder het essay, met dezelfde markeringen bereikbaar met een tik; bij afdrukken komt diezelfde lijst als één blok na het essay, niet verdeeld per pagina.",
         "gr_proof_marks_item_sync": "Markeringen worden samen met het essay bewaard en gesynchroniseerd, dus ze overleven een herlaadbeurt en gaan mee naar een ander apparaat; leerlingen zien ze niet.",
+        "gr_proof_marks_item_export": "Op de Exportpagina vink je “Correctietekens toevoegen” aan voor DOCX/PDF-exports van essays: verwijderde woorden worden doorgehaald, andere tekens onderstreept met een [code] erachter, gevolgd door een lijst per alinea van wat elk teken vraagt. Tekens die niet meer bij de tekst passen staan alleen in de lijst. Markdown-exports laten tekens weg.",
         "gr_document_correction_title": "Gecorrigeerde versie",
         "gr_document_correction_body": "De documentweergave met opmerkingen is ook een correctieoppervlak voor het HTML-essay van een leerling: keur je een correctieteken goed, dan wordt het toegepast op een bewaarde gecorrigeerde versie, nooit op de inzending die je hebt ontvangen. Die versie staat in de metadata van de bijlage, dus corrigeren uploadt het bestand nooit opnieuw en de versie volgt het essay naar elk apparaat. Leerlingen blijven hun originele inzending zien — de gecorrigeerde versie is een beoordelingsadministratie voor jou.",
         "gr_document_correction_item_marks": "Keur één correctieteken goed, of Alle opmaak goedkeuren, om het op de versie toe te passen; de weergave bewaart het document even later, in één schrijfactie.",
