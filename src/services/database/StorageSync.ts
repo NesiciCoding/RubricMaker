@@ -97,6 +97,17 @@ const PUSH_ALL_CONCURRENCY = 100;
 const runBounded = <T>(tasks: Array<() => Promise<T>>) => mapLimit(tasks, PUSH_ALL_CONCURRENCY, (task) => task());
 
 /**
+ * Thrown when a push finds the signed-in account is no longer the one it started under. Callers drop
+ * the write: re-queuing it would replay one account's edit under another.
+ */
+export class AccountChangedError extends Error {
+    constructor() {
+        super('Signed-in account changed during push');
+        this.name = 'AccountChangedError';
+    }
+}
+
+/**
  * What a hydrate hands back. Collections fetched in full are in `data` as before. A collection topped
  * up incrementally is not: its `incremental` row changes are laid over the current state by the
  * caller, and `watermarks` are recorded once the merged result is safely in the local cache.
@@ -376,6 +387,8 @@ class StorageSyncService {
             return;
         }
         this.setStatus('syncing');
+        // The queue belongs to whoever is signed in as the flush starts.
+        const owner = this.adapter.getCurrentUserId();
         try {
             // Queue order is kept (a grade needs its student to exist first), but a run of adjacent
             // ops on the same entity and action goes out as one request where a batch shape exists.
@@ -395,7 +408,7 @@ class StorageSyncService {
                 }
                 const run = queue.slice(i, j);
                 i = j;
-                const landed = await this.flushRun(run);
+                const landed = await this.flushRun(run, owner);
                 if (landed.length > 0) removePendingWrites(landed);
                 if (landed.length < run.length) break;
             }
@@ -405,36 +418,47 @@ class StorageSyncService {
         }
     }
 
-    /** Pushes one run of queued ops; resolves with the ids of those that provably went through. */
-    private async flushRun(run: PendingWrite[]): Promise<string[]> {
+    /**
+     * Pushes one run of queued ops; resolves with the ids of those that provably went through. If the
+     * account changes part-way it stops there: the rest stay queued (they replay correctly if the same
+     * account signs back in, and are wiped with the local data if a different one does).
+     */
+    private async flushRun(run: PendingWrite[], owner: string | null): Promise<string[]> {
         const { entity, action } = run[0];
+        const guard = this.ownerGuard(owner);
         const idOf = (op: PendingWrite) =>
             op.entityId ?? (op.payload as { id?: string } | null)?.id ?? (op.payload as { guid?: string } | null)?.guid;
-        if (run.length > 1) {
-            const ids = run.map(idOf);
-            if (ids.every((id): id is string => id !== undefined)) {
-                const keys = ids.map((id) => StorageSyncService.writeKey(entity, id));
-                const batched = await this.serialize(keys, () =>
-                    action === 'upsert'
-                        ? this.tryBatchUpsert(
-                              entity,
-                              run.map((op) => op.payload),
-                              ids
-                          )
-                        : this.tryBatchDelete(entity, ids)
-                );
-                if (batched) return this.adapter.isConnected() ? run.map((op) => op.id) : [];
-            }
-        }
         const landed: string[] = [];
-        for (const op of run) {
-            if (!this.adapter.isConnected()) break;
-            await this.pushOne(op.entity, op.action, op.payload, op.entityId);
-            // pushOne catches errors internally and returns void — only count it when still
-            // connected, because a disconnect during the call returns early without syncing or
-            // re-queuing.
-            if (!this.adapter.isConnected()) break;
-            landed.push(op.id);
+        try {
+            if (run.length > 1) {
+                const ids = run.map(idOf);
+                if (ids.every((id): id is string => id !== undefined)) {
+                    const keys = ids.map((id) => StorageSyncService.writeKey(entity, id));
+                    const batched = await this.serialize(keys, () =>
+                        action === 'upsert'
+                            ? this.tryBatchUpsert(
+                                  entity,
+                                  run.map((op) => op.payload),
+                                  ids,
+                                  guard
+                              )
+                            : this.tryBatchDelete(entity, ids, guard)
+                    );
+                    if (batched) return this.adapter.isConnected() ? run.map((op) => op.id) : [];
+                }
+            }
+            for (const op of run) {
+                if (!this.adapter.isConnected()) break;
+                await this.pushGuarded(op.entity, op.action, op.payload, op.entityId, owner);
+                // A failed push is queued again inside pushOneNow and returns normally — only count it
+                // when still connected, because a disconnect during the call returns early without
+                // syncing or re-queuing.
+                if (!this.adapter.isConnected()) break;
+                landed.push(op.id);
+            }
+        } catch (e) {
+            if (!(e instanceof AccountChangedError)) throw e;
+            this.reportDroppedForAccount(`queued ${entity} ${action}`);
         }
         return landed;
     }
@@ -1571,10 +1595,7 @@ class StorageSyncService {
             const a = this.adapter;
             // Bounded, so some writes only start after others finish. If the signed-in account
             // changed by then they must not run: they would write this account's rows into the new one.
-            const owner = a.getCurrentUserId();
-            const assertOwner = () => {
-                if (a.getCurrentUserId() !== owner) throw new Error('Signed-in account changed during upload');
-            };
+            const assertOwner = this.ownerGuard(a.getCurrentUserId());
             const runOwned = <T>(tasks: Array<() => Promise<T>>) =>
                 runBounded(
                     tasks.map((task) => async () => {
@@ -1756,20 +1777,49 @@ class StorageSyncService {
         return result;
     }
 
+    private ownerGuard(owner: string | null): () => void {
+        return () => {
+            if (this.adapter.getCurrentUserId() !== owner) throw new AccountChangedError();
+        };
+    }
+
+    private reportDroppedForAccount(what: string): void {
+        console.warn(`[sync] ${what} dropped: the signed-in account changed`);
+        logEvent('sync', 'push:dropped-account-changed', { what }, 'warn');
+    }
+
+    /** Pushes under `owner`, letting AccountChangedError reach the caller (the queue flush needs to see it). */
+    private pushGuarded(
+        entity: string,
+        action: 'upsert' | 'delete',
+        payload: unknown,
+        id: string | undefined,
+        owner: string | null
+    ): Promise<void> {
+        return this.serialize([StorageSyncService.writeKey(entity, id, payload)], () =>
+            this.pushOneNow(entity, action, payload, id, this.ownerGuard(owner))
+        );
+    }
+
     pushOne(entity: string, action: 'upsert' | 'delete', payload: unknown, id?: string): Promise<void> {
         if (!this.adapter.isConnected()) return Promise.resolve();
-        return this.serialize([StorageSyncService.writeKey(entity, id, payload)], () =>
-            this.pushOneNow(entity, action, payload, id)
-        );
+        // The account is taken now, not when the write gets its turn: it may wait behind an earlier
+        // write to the same row, or on an upload, and the account can change in between.
+        return this.pushGuarded(entity, action, payload, id, this.adapter.getCurrentUserId()).catch((e: unknown) => {
+            if (!(e instanceof AccountChangedError)) throw e;
+            this.reportDroppedForAccount(`${entity} ${action}`);
+        });
     }
 
     private async pushOneNow(
         entity: string,
         action: 'upsert' | 'delete',
         payload: unknown,
-        id?: string
+        id: string | undefined,
+        guard: () => void
     ): Promise<void> {
         if (!this.adapter.isConnected()) return;
+        guard();
         let result: SyncResult | undefined;
         const startedAt = Date.now();
         try {
@@ -1802,11 +1852,11 @@ class StorageSyncService {
                     else if (id) result = await this.adapter.deleteStudent(id);
                     break;
                 case 'studentRubric':
-                    if (action === 'upsert')
-                        result = await this.adapter.upsertStudentRubric(
-                            await this.feedbackAudioSync.prepareForPush(payload as StudentRubric)
-                        );
-                    else if (id) result = await this.adapter.deleteStudentRubric(id);
+                    if (action === 'upsert') {
+                        const prepared = await this.feedbackAudioSync.prepareForPush(payload as StudentRubric, guard);
+                        guard();
+                        result = await this.adapter.upsertStudentRubric(prepared);
+                    } else if (id) result = await this.adapter.deleteStudentRubric(id);
                     break;
                 case 'peerReview':
                     if (action === 'upsert') result = await this.adapter.upsertPeerReview(payload as StudentRubric);
@@ -1814,7 +1864,7 @@ class StorageSyncService {
                     break;
                 case 'attachment':
                     if (action === 'upsert') {
-                        const creation = this.attachmentSync.pushAttachment(payload as Attachment);
+                        const creation = this.attachmentSync.pushAttachment(payload as Attachment, guard);
                         if (id) this.pendingAttachmentCreates.set(id, creation);
                         try {
                             await creation;
@@ -1873,7 +1923,8 @@ class StorageSyncService {
                     else if (id) result = await this.adapter.deleteComparativeMatchup(id);
                     break;
                 case 'exportTemplate':
-                    if (action === 'upsert') await this.attachmentSync.pushExportTemplate(payload as ExportTemplate);
+                    if (action === 'upsert')
+                        await this.attachmentSync.pushExportTemplate(payload as ExportTemplate, guard);
                     else if (id) result = await this.adapter.deleteExportTemplate(id);
                     break;
                 case 'favoriteStandard':
@@ -1891,7 +1942,7 @@ class StorageSyncService {
                         const session = payload as SpeakingSession;
                         result = await this.adapter.upsertSpeakingSession(session);
                         if (session.recordings?.length) {
-                            await this.recordingSync.pushSessionRecordings(session.recordings, session.id);
+                            await this.recordingSync.pushSessionRecordings(session.recordings, session.id, guard);
                         }
                     } else if (id) {
                         await this.recordingSync.deleteSessionRecordingsById(id);
@@ -2001,6 +2052,7 @@ class StorageSyncService {
             this.pushOneFailCount = 0;
             logEvent('sync', `pushOne:${entity}:${action}`, { id, ms: Date.now() - startedAt });
         } catch (e) {
+            if (e instanceof AccountChangedError) throw e;
             console.warn(`[sync] pushOne(${entity}, ${action}) failed`, e);
             logEvent('sync', `pushOne:${entity}:${action}`, { id, error: String(e) }, 'warn');
             addToPendingQueue({ entity, action, payload, entityId: id });
@@ -2019,29 +2071,43 @@ class StorageSyncService {
      */
     async pushMany(entity: string, action: 'upsert' | 'delete', payloads: unknown[], ids: string[]): Promise<void> {
         if (!this.adapter.isConnected()) return;
+        const guard = this.ownerGuard(this.adapter.getCurrentUserId());
         const n = action === 'upsert' ? payloads.length : ids.length;
         const keys = Array.from({ length: n }, (_, i) =>
             StorageSyncService.writeKey(entity, ids[i], action === 'upsert' ? payloads[i] : null)
         );
-        await this.serialize(keys, async () => {
-            if (action === 'upsert' && payloads.length > 0) {
-                if (await this.tryBatchUpsert(entity, payloads, ids)) return;
-            } else if (action === 'delete' && ids.length > 0) {
-                if (await this.tryBatchDelete(entity, ids)) return;
-            }
-            // Per-row fallback: unsupported entity, or a failed batch (pushOne re-queues on its own failure).
-            for (let i = 0; i < n; i++) {
-                await this.pushOneNow(entity, action, action === 'upsert' ? payloads[i] : null, ids[i]);
-            }
-        });
+        try {
+            await this.serialize(keys, async () => {
+                guard();
+                if (action === 'upsert' && payloads.length > 0) {
+                    if (await this.tryBatchUpsert(entity, payloads, ids, guard)) return;
+                } else if (action === 'delete' && ids.length > 0) {
+                    if (await this.tryBatchDelete(entity, ids, guard)) return;
+                }
+                // Per-row fallback: unsupported entity, or a failed batch (pushOne re-queues on its own failure).
+                for (let i = 0; i < n; i++) {
+                    await this.pushOneNow(entity, action, action === 'upsert' ? payloads[i] : null, ids[i], guard);
+                }
+            });
+        } catch (e) {
+            if (!(e instanceof AccountChangedError)) throw e;
+            this.reportDroppedForAccount(`${entity} ${action} batch`);
+        }
     }
 
-    private async tryBatchUpsert(entity: string, payloads: unknown[], ids?: string[]): Promise<boolean> {
+    private async tryBatchUpsert(
+        entity: string,
+        payloads: unknown[],
+        ids: string[] | undefined,
+        guard: () => void
+    ): Promise<boolean> {
         try {
+            guard();
             if (entity === 'studentRubric') {
                 const prepared = await Promise.all(
-                    (payloads as StudentRubric[]).map((sr) => this.feedbackAudioSync.prepareForPush(sr))
+                    (payloads as StudentRubric[]).map((sr) => this.feedbackAudioSync.prepareForPush(sr, guard))
                 );
+                guard();
                 const res = await this.adapter.upsertStudentRubrics(prepared);
                 if (!res.success) throw new Error(res.error);
                 this.pushOneFailCount = 0;
@@ -2077,13 +2143,15 @@ class StorageSyncService {
                 return true;
             }
         } catch (e) {
+            if (e instanceof AccountChangedError) throw e;
             console.warn(`[sync] batch upsert ${entity} failed, retrying per-row`, e);
         }
         return false;
     }
 
-    private async tryBatchDelete(entity: string, ids: string[]): Promise<boolean> {
+    private async tryBatchDelete(entity: string, ids: string[], guard: () => void): Promise<boolean> {
         try {
+            guard();
             if (entity === 'studentRubric') {
                 const res = await this.adapter.deleteStudentRubrics(ids);
                 if (!res.success) throw new Error(res.error);
@@ -2114,6 +2182,7 @@ class StorageSyncService {
                 return true;
             }
         } catch (e) {
+            if (e instanceof AccountChangedError) throw e;
             console.warn(`[sync] batch delete ${entity} failed, retrying per-row`, e);
         }
         return false;
