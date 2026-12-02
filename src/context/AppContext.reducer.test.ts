@@ -91,6 +91,11 @@ vi.mock('../store/storage', () => {
         'loadRubricVersions',
         'upsertRubricVersion',
         'deleteRubricVersions',
+        'isCollectionPersisted',
+        'currentPersistGeneration',
+        'markCollectionPersisted',
+        'forgetPersistedCollection',
+        'storageWriteFailureCount',
     ];
     return Object.fromEntries(names.map((n) => [n, vi.fn()]));
 });

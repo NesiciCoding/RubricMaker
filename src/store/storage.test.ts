@@ -760,6 +760,35 @@ describe('updateDefaultFormat', () => {
 });
 
 describe('pending sync queue', () => {
+    it('re-reads the queue when storage changes underneath the cached parse', () => {
+        addToPendingQueue({ entity: 'rubric', action: 'upsert', payload: { id: 'r1' } });
+        expect(loadPendingQueue()).toHaveLength(1);
+        localStorage.setItem('rm_pending_sync', '[]');
+        expect(loadPendingQueue()).toEqual([]);
+        localStorage.removeItem('rm_pending_sync');
+        expect(loadPendingQueue()).toEqual([]);
+    });
+
+    it('does not let a caller mutating the returned array corrupt later reads', () => {
+        addToPendingQueue({ entity: 'rubric', action: 'upsert', payload: { id: 'r1' } });
+        addToPendingQueue({ entity: 'rubric', action: 'upsert', payload: { id: 'r2' } });
+        loadPendingQueue().length = 0;
+        loadPendingQueue().pop();
+        expect(loadPendingQueue().map((op) => op.entityId ?? (op.payload as { id: string }).id)).toEqual(['r1', 'r2']);
+    });
+
+    it('keeps the cache consistent across add, dedupe and remove', () => {
+        addToPendingQueue({ entity: 'rubric', action: 'upsert', payload: { id: 'r1', v: 1 }, entityId: 'r1' });
+        addToPendingQueue({ entity: 'rubric', action: 'upsert', payload: { id: 'r1', v: 2 }, entityId: 'r1' });
+        addToPendingQueue({ entity: 'rubric', action: 'delete', payload: null, entityId: 'r2' });
+        const queue = loadPendingQueue();
+        expect(queue).toHaveLength(2);
+        expect((queue[0].payload as { v: number }).v).toBe(2);
+        removePendingWrites([queue[0].id]);
+        expect(loadPendingQueue().map((op) => op.entityId)).toEqual(['r2']);
+        expect(JSON.parse(localStorage.getItem('rm_pending_sync') ?? '[]')).toHaveLength(1);
+    });
+
     it('loadPendingQueue returns empty array when nothing queued', () => {
         expect(loadPendingQueue()).toEqual([]);
     });

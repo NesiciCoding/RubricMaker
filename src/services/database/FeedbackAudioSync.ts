@@ -123,8 +123,9 @@ export class FeedbackAudioSync {
      * uploaded to the bucket and swapped for `audioStoragePath`. On upload failure the base64 is kept
      * so playback still works and the next push retries. Entries already on a storage path are
      * untouched. Returns the original reference when nothing needed uploading (cheap no-op path).
+     * `guard` throws to stop before an upload that must not happen (e.g. the account changed).
      */
-    async prepareForPush(sr: StudentRubric): Promise<StudentRubric> {
+    async prepareForPush(sr: StudentRubric, guard?: () => void): Promise<StudentRubric> {
         if (!sr.entries.some((e) => e.audioDataUrl)) return sr;
 
         const entries: ScoreEntry[] = [];
@@ -143,6 +144,7 @@ export class FeedbackAudioSync {
                 const parsed = dataUrlToBlob(entry.audioDataUrl);
                 if (parsed) {
                     const suffix = `${sr.id}/${entry.criterionId}`;
+                    guard?.();
                     const path = await this.adapter.uploadFeedbackAudio(suffix, parsed.blob, parsed.mime);
                     if (path) {
                         storagePath = path;

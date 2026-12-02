@@ -74,26 +74,31 @@ export class AttachmentSync {
     }
 
     /** Push a single attachment to storage + metadata table. */
-    async pushAttachment(att: Attachment): Promise<void> {
+    async pushAttachment(att: Attachment, guard?: () => void): Promise<void> {
         const { dataUrl, ...meta } = att;
         let storagePath: string | undefined;
 
+        guard?.();
         if (dataUrl.startsWith('data:')) {
             const path = await this.uploadAttachment(att);
             storagePath = path ?? undefined;
         }
+        // The metadata row is written for whoever is signed in now, so re-check after the upload.
+        guard?.();
         await this.adapter.upsertAttachment(meta, storagePath);
     }
 
     /** Push a single export template to storage + metadata table. */
-    async pushExportTemplate(tpl: ExportTemplate): Promise<void> {
+    async pushExportTemplate(tpl: ExportTemplate, guard?: () => void): Promise<void> {
         const { dataUrl, ...meta } = tpl;
         let storagePath: string | undefined;
 
+        guard?.();
         if (dataUrl.startsWith('data:')) {
             const path = await this.uploadExportTemplate(tpl);
             storagePath = path ?? undefined;
         }
+        guard?.();
         await this.adapter.upsertExportTemplate(meta, storagePath);
     }
 

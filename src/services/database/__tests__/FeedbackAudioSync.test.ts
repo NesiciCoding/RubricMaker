@@ -178,3 +178,30 @@ describe('FeedbackAudioSync.resolvePortalUrl', () => {
         expect(await sync.resolvePortalUrl('sr1', 'c1')).toBe('');
     });
 });
+
+describe('FeedbackAudioSync.prepareForPush guard', () => {
+    it('checks the guard before each upload and stops at the first refusal', async () => {
+        const adapter = makeAdapter();
+        const sync = new FeedbackAudioSync(adapter);
+        const sr = makeSr([
+            makeEntry({ criterionId: 'c1', audioDataUrl: DATA_URL }),
+            makeEntry({ criterionId: 'c2', audioDataUrl: 'data:audio/webm;base64,' + btoa('other-bytes') }),
+        ]);
+        let calls = 0;
+        const guard = vi.fn(() => {
+            if (++calls === 2) throw new Error('account changed');
+        });
+
+        await expect(sync.prepareForPush(sr, guard)).rejects.toThrow('account changed');
+
+        expect(guard).toHaveBeenCalledTimes(2);
+        expect(adapter.uploadFeedbackAudio).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not call the guard when there is nothing to upload', async () => {
+        const guard = vi.fn();
+        const sr = makeSr([makeEntry()]);
+        await new FeedbackAudioSync(makeAdapter()).prepareForPush(sr, guard);
+        expect(guard).not.toHaveBeenCalled();
+    });
+});
