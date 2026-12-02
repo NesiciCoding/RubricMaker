@@ -92,6 +92,11 @@ const DECODERS: Record<string, Decoder> = {
 /** Tables whose rows are filtered by the admin's roster scope when it is narrowed. */
 export const ROSTER_SCOPED_TABLES: ReadonlySet<string> = new Set(['classes', 'students', 'student_rubrics']);
 
+/** One row as the matching fetch would have produced it, or null when the row is unusable. */
+export function decodeRow(table: string, row: Row): { key: CollectionKey; item: unknown } | null {
+    return DECODERS[table]?.decode(row) ?? null;
+}
+
 export function canApplyRow(table: string): boolean {
     return Object.prototype.hasOwnProperty.call(DECODERS, table);
 }
