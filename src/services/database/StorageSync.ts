@@ -1948,6 +1948,7 @@ class StorageSyncService {
                         // create leaves the update to fail and queue behind it, as before.
                         const pendingCreate = id ? this.pendingAttachmentCreates.get(id) : undefined;
                         if (pendingCreate) await pendingCreate.catch(() => {});
+                        guard();
                         result = await this.attachmentSync.updateAttachmentMeta(payload as Attachment);
                     }
                     break;
