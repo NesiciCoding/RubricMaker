@@ -1668,3 +1668,14 @@ describe('sync watermarks', () => {
         expect(loadWatermarks('u1')).toEqual({});
     });
 });
+
+describe('wiping local data forgets shared snapshots', () => {
+    it('does not hand a later account a snapshot object from the wiped one', async () => {
+        const { internSnapshots } = await import('../utils/snapshotIntern');
+        const make = () => ({ rubricSnapshot: { id: 'r', updatedAt: 'v', criteria: [] } as never });
+        const before = internSnapshots(make());
+        expect(internSnapshots(make()).rubricSnapshot).toBe(before.rubricSnapshot);
+        clearLocalData();
+        expect(internSnapshots(make()).rubricSnapshot).not.toBe(before.rubricSnapshot);
+    });
+});

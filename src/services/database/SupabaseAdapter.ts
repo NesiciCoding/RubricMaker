@@ -58,6 +58,7 @@ import type { DatabaseConfig, DbUser, SyncResult } from './types';
 import type { ConvergedPlacementSession } from '../../utils/placementRecovery';
 import { nanoid } from '../../utils/nanoid';
 import { mapLimit } from '../../utils/concurrency';
+import { internSnapshots } from '../../utils/snapshotIntern';
 import type { IncrementalSpec } from './incrementalSpecs';
 import { BATCH_ENTITIES, BATCH_CHUNK_SIZE, isBatchEntity, type BatchSpec } from './batchEntities';
 import type { SharedEntry } from '../../utils/materialSharing';
@@ -1104,9 +1105,13 @@ export class SupabaseAdapter {
             async (ids) => {
                 const rows = await this.fetchPaged<{ data: StudentRubric }>(() => {
                     const query = this.db().from('student_rubrics').select('data').eq('is_peer_review', peerReview);
-                    return (ids ? query.in('student_id', ids) : query).order('id');
+                    // Grades carry a copy of their rubric, so most of a page is the same text repeated once
+                    // per student. Grouping a rubric's grades together puts those copies within a
+                    // compressor's window; by `id` alone they are scattered and barely compress.
+                    return (ids ? query.in('student_id', ids) : query).order('rubric_id').order('id');
                 });
-                return rows.map((r) => r.data);
+                // Equal rubric/scale snapshots are shared so memory and the local cache hold each once.
+                return rows.map((r) => internSnapshots(r.data));
             }
         );
         return chunks.flat();

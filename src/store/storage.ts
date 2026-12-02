@@ -40,6 +40,7 @@ import type {
 } from '../types';
 import { DEFAULT_SETTINGS, withSettingsDefaults } from '../utils/settingsDefaults';
 import { nanoid } from '../utils/nanoid';
+import { resetSnapshotPool } from '../utils/snapshotIntern';
 import { mergeRestoredSettings, withoutProtectedSettings } from '../utils/backupSettings';
 import { SCHOOL_YEARS } from '../data/schoolYears';
 import { putSnapshot, getSnapshot, clearSnapshots, isCloudHydrated } from '../services/snapshotCache';
@@ -1609,6 +1610,7 @@ export function clearLocalData(): void {
         // storage unavailable — nothing to wipe
     }
     resetPersistedCollections();
+    resetSnapshotPool();
     void clearSnapshots();
 }
 
