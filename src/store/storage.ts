@@ -53,12 +53,15 @@ export { DEFAULT_SETTINGS, withSettingsDefaults };
  * today) rather than crashing type-narrowed code that assumes a valid enum member.
  */
 export function sanitizeClassYears(classes: Class[]): Class[] {
-    return classes.map((c) => {
+    let changed = false;
+    const sanitized = classes.map((c) => {
         const year = c.year && !SCHOOL_YEARS.includes(c.year) ? undefined : c.year;
         const years = c.years?.filter((y) => SCHOOL_YEARS.includes(y));
         if (year === c.year && years?.length === c.years?.length) return c;
+        changed = true;
         return { ...c, year, years: years?.length ? years : undefined };
     });
+    return changed ? sanitized : classes;
 }
 
 // ─── Default Grade Scales ──────────────────────────────────────────────────────
@@ -939,6 +942,40 @@ function isQuotaExceededError(e: unknown): boolean {
 
 let quotaExceededHandler: (() => void) | null = null;
 
+// Counts writes dropped for quota, so a caller can tell whether the writes it just made all landed.
+let writeFailures = 0;
+export function storageWriteFailureCount(): number {
+    return writeFailures;
+}
+function notifyQuotaExceeded(): void {
+    writeFailures++;
+    quotaExceededHandler?.();
+}
+
+// Collections a hydrate has already written, by the exact array it wrote. A later hydrate that
+// finds the same array again has nothing new to persist; anything else (a failed write, a wipe,
+// a different array) falls through to a normal write.
+const persistedCollections = new Map<string, unknown>();
+// Bumped by every wipe, so a save that was already awaiting when the wipe happened cannot record its
+// (now removed) data as persisted afterwards.
+let persistGeneration = 0;
+export function currentPersistGeneration(): number {
+    return persistGeneration;
+}
+export function isCollectionPersisted(key: string, value: unknown): boolean {
+    return typeof value === 'object' && value !== null && persistedCollections.get(key) === value;
+}
+export function markCollectionPersisted(key: string, value: unknown, generation: number): void {
+    if (generation === persistGeneration) persistedCollections.set(key, value);
+}
+export function forgetPersistedCollection(key: string): void {
+    persistedCollections.delete(key);
+}
+export function resetPersistedCollections(): void {
+    persistGeneration++;
+    persistedCollections.clear();
+}
+
 /** Registers a callback fired whenever a write is dropped due to a full localStorage quota. */
 export function onStorageQuotaExceeded(handler: () => void): void {
     quotaExceededHandler = handler;
@@ -1001,7 +1038,7 @@ function reportQuotaFailure(key: string, value: unknown, cause: unknown): void {
         `valueChars=${valueChars} usedChars=${localStorageUsedChars()}`,
         cause
     );
-    quotaExceededHandler?.();
+    notifyQuotaExceeded();
 }
 
 function save<T>(key: string, value: T): void {
@@ -1333,7 +1370,7 @@ export function saveStudentRubrics(srs: StudentRubric[]) {
                 KEYS.studentRubrics,
                 e2
             );
-            quotaExceededHandler?.();
+            notifyQuotaExceeded();
         }
     }
 }
@@ -1429,6 +1466,8 @@ function saveStudentRubricsCacheToLocalStorage(srs: StudentRubric[]): void {
         tryWrite(best);
         console.warn(`[storage] rm_student_rubrics cache trimmed to ${best}/${newestFirst.length} records (quota)`);
     } else {
+        // Nothing was stored: count it, so the next hydrate retries instead of treating it as saved.
+        writeFailures++;
         console.warn('[storage] rm_student_rubrics cache skipped (quota); data remains in Supabase');
     }
 }
@@ -1560,6 +1599,7 @@ export function clearLocalData(): void {
     } catch {
         // storage unavailable — nothing to wipe
     }
+    resetPersistedCollections();
     void clearSnapshots();
 }
 
@@ -1980,13 +2020,26 @@ function pendingKey(op: Pick<PendingWrite, 'entity' | 'action' | 'payload' | 'en
     return `${op.entity}:${eid ?? 'singleton'}`;
 }
 
+// Parsing the whole queue on every call is the cost that made a long outage quadratic: each failed
+// push re-read and re-parsed up to 500 payloads. Entries are never mutated in place, so the parse
+// can be reused for as long as the stored string is unchanged.
+let pendingCache: { raw: string; parsed: PendingWrite[] } | null = null;
+
 export function loadPendingQueue(): PendingWrite[] {
     try {
         const raw = localStorage.getItem(PENDING_SYNC_KEY);
-        return raw ? (JSON.parse(raw) as PendingWrite[]) : [];
+        if (!raw) return [];
+        if (pendingCache?.raw !== raw) pendingCache = { raw, parsed: JSON.parse(raw) as PendingWrite[] };
+        return pendingCache.parsed.slice();
     } catch {
         return [];
     }
+}
+
+function savePendingQueue(queue: PendingWrite[]): void {
+    const raw = JSON.stringify(queue);
+    localStorage.setItem(PENDING_SYNC_KEY, raw);
+    pendingCache = { raw, parsed: queue.slice() };
 }
 
 // One entry per entity:id (upserts are deduped), so the cap is only reached after
@@ -2016,7 +2069,7 @@ export function addToPendingQueue(op: Omit<PendingWrite, 'id' | 'queuedAt'>): vo
             }
             queue.push(entry);
         }
-        localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(queue));
+        savePendingQueue(queue);
     } catch (e) {
         // The queued edit now exists only in memory — surface it instead of losing it silently.
         console.error('[storage] pending-sync queue write failed:', e);
@@ -2028,7 +2081,7 @@ export function removePendingWrites(ids: string[]): void {
     try {
         const idSet = new Set(ids);
         const queue = loadPendingQueue().filter((q) => !idSet.has(q.id));
-        localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(queue));
+        savePendingQueue(queue);
     } catch {
         // ignore
     }

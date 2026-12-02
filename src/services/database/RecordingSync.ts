@@ -18,14 +18,19 @@ export class RecordingSync {
     }
 
     /** Upload the local blob (if present) and upsert its metadata for a recording belonging to a session. */
-    async pushRecording(rec: SessionRecording, sessionId: string): Promise<SessionRecording> {
+    async pushRecording(rec: SessionRecording, sessionId: string, guard?: () => void): Promise<SessionRecording> {
         let storagePath = rec.storagePath;
         const record = await getBlob(rec.id);
+        // The blob read can outlast an account change, and the upload below is made as whoever is
+        // signed in when it starts.
+        guard?.();
         if (record) {
             const path = await this.adapter.uploadRecordingFile(rec.id, record.blob, record.mimeType);
             if (path) storagePath = path;
         }
         const synced = !!storagePath;
+        // The metadata row belongs to whoever is signed in now, so re-check after the upload.
+        guard?.();
         const result = await this.adapter.upsertRecordingMetadata(rec, sessionId, storagePath);
         if (!result.success) throw new Error(result.error ?? 'Failed to upsert recording metadata');
         return { ...rec, storagePath, synced };
@@ -39,14 +44,19 @@ export class RecordingSync {
     }
 
     /** Push every recording of a session (sequential to avoid memory spikes). Returns updated recordings with sync state. */
-    async pushSessionRecordings(recordings: SessionRecording[], sessionId: string): Promise<SessionRecording[]> {
+    async pushSessionRecordings(
+        recordings: SessionRecording[],
+        sessionId: string,
+        guard?: () => void
+    ): Promise<SessionRecording[]> {
         const result: SessionRecording[] = [];
         for (const rec of recordings) {
             if (rec.synced && rec.storagePath) {
                 result.push(rec);
                 continue;
             }
-            result.push(await this.pushRecording(rec, sessionId));
+            guard?.();
+            result.push(await this.pushRecording(rec, sessionId, guard));
         }
         return result;
     }

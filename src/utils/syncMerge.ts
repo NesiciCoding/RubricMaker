@@ -1,5 +1,6 @@
 import type { StoreData, PendingWrite } from '../store/storage';
 import type { StudentRubric, StudentTest } from '../types';
+import { deepEqual } from './deepEqual';
 import { carryTeacherAuthoredTestFields } from '../../supabase/functions/_shared/teacherAuthoredTestFields';
 
 export interface MergeCollectionOptions<T> {
@@ -47,7 +48,11 @@ export function mergeCollection<T>(local: T[], remote: T[], opts: MergeCollectio
         if (localTime !== null && remoteTime !== null && localTime > remoteTime) {
             result.push(localItem);
         } else {
-            result.push(mergeRemoteWin ? mergeRemoteWin(remoteItem, localItem) : remoteItem);
+            const winner = mergeRemoteWin ? mergeRemoteWin(remoteItem, localItem) : remoteItem;
+            // Every fetch hands back fresh objects, so without this a hydrate that changed nothing
+            // would still look like it replaced every row — re-rendering consumers and rewriting the
+            // local cache for data that is already identical.
+            result.push(deepEqual(winner, localItem) ? localItem : winner);
         }
     }
 
@@ -57,6 +62,8 @@ export function mergeCollection<T>(local: T[], remote: T[], opts: MergeCollectio
         if (pendingIds.has(id)) result.push(localItem);
     }
 
+    // Nothing moved: hand back the same array so reference checks downstream can skip it.
+    if (result.length === local.length && result.every((item, i) => item === local[i])) return local;
     return result;
 }
 
@@ -271,6 +278,55 @@ const COLLECTIONS: CollectionSpec[] = [
     },
 ] as CollectionSpec[];
 
+/** One row-level change decoded from a realtime event. */
+export interface RowChange {
+    key: CollectionKey;
+    action: 'upsert' | 'delete';
+    /** Row id, which is what a delete is matched on. */
+    id: string;
+    item?: unknown;
+}
+
+/**
+ * Lays row-level changes over the current collections, producing the "remote" snapshot
+ * `mergeStoreData` expects for just the touched collections. Merging it through the normal path is
+ * what keeps pending-write protection, last-write-wins and reference stability identical to a
+ * refetch — in particular, the echo of this device's own write equals the local row and changes
+ * nothing.
+ */
+export function applyRowChanges(local: StoreData, changes: RowChange[]): Partial<StoreData> {
+    const byKey = new Map<CollectionKey, RowChange[]>();
+    for (const change of changes) {
+        const list = byKey.get(change.key);
+        if (list) list.push(change);
+        else byKey.set(change.key, [change]);
+    }
+    const out: Partial<StoreData> = {};
+    for (const [key, list] of byKey) {
+        const spec = COLLECTIONS.find((c) => c.key === key);
+        if (!spec) continue;
+        const getId = spec.getId as (x: unknown) => string;
+        // Later events for the same row win, in the order they arrived.
+        const latest = new Map<string, unknown | null>();
+        for (const change of list) latest.set(change.id, change.action === 'delete' ? null : change.item);
+        const next: unknown[] = [];
+        const seen = new Set<string>();
+        for (const item of local[key] as unknown[]) {
+            const id = getId(item);
+            if (!latest.has(id)) {
+                next.push(item);
+                continue;
+            }
+            seen.add(id);
+            const replacement = latest.get(id);
+            if (replacement !== null) next.push(replacement);
+        }
+        for (const [id, item] of latest) if (item !== null && !seen.has(id)) next.push(item);
+        (out[key] as unknown) = next;
+    }
+    return out;
+}
+
 export function mergeStoreData(local: StoreData, remote: Partial<StoreData>, pendingQueue: PendingWrite[]): StoreData {
     const merged: StoreData = { ...local };
 
@@ -289,7 +345,7 @@ export function mergeStoreData(local: StoreData, remote: Partial<StoreData>, pen
 
     const hasPendingSettingsWrite = pendingQueue.some((op) => op.entity === 'settings' && op.action === 'upsert');
     if (remote.settings !== undefined && !hasPendingSettingsWrite) {
-        merged.settings = remote.settings;
+        merged.settings = deepEqual(remote.settings, local.settings) ? local.settings : remote.settings;
     }
 
     return merged;

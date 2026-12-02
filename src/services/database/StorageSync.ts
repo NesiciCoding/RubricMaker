@@ -10,7 +10,7 @@ import type { RosterFetchMode } from '../../utils/rosterScope';
 import type { MyRoster } from './SupabaseAdapter';
 export { loadSupabaseConfig, saveSupabaseConfig, clearSupabaseConfig } from './supabaseConfig';
 import { clearSupabaseConfig } from './supabaseConfig';
-import type { StoreData } from '../../store/storage';
+import type { StoreData, PendingWrite } from '../../store/storage';
 import {
     addToPendingQueue,
     loadPendingQueue,
@@ -21,6 +21,10 @@ import {
     mergeLegacyCommentSnippets,
 } from '../../store/storage';
 import { parseTime } from '../../utils/syncMerge';
+import { createLimiter, mapLimit } from '../../utils/concurrency';
+import { BATCH_CHUNK_SIZE } from './batchEntities';
+import { canApplyRow, decodeRealtimeEvent, ROSTER_SCOPED_TABLES } from './realtimeRows';
+import type { RowChange } from '../../utils/syncMerge';
 import { logEvent } from '../logging/clientLogger';
 import type {
     Rubric,
@@ -78,6 +82,11 @@ function skipFailed<T extends readonly unknown[] | []>(
     ) as { -readonly [K in keyof T]: Promise<Awaited<T[K]> | undefined> };
 }
 
+// A whole-account push is thousands of single-row writes; unbounded, they all hit the connection
+// pool at once.
+const PUSH_ALL_CONCURRENCY = 100;
+const runBounded = <T>(tasks: Array<() => Promise<T>>) => mapLimit(tasks, PUSH_ALL_CONCURRENCY, (task) => task());
+
 class StorageSyncService {
     readonly adapter = new SupabaseAdapter();
     private attachmentSync: AttachmentSync = new AttachmentSync(this.adapter);
@@ -113,6 +122,13 @@ class StorageSyncService {
     private pendingSharedMaterialTables: Set<string> = new Set();
     private sharedMaterialDebounceTimer: ReturnType<typeof setTimeout> | null = null;
     private sharedMaterialListeners: Set<(tables: string[]) => void> = new Set();
+    private realtimeRowListeners: Set<(changes: RowChange[]) => void> = new Set();
+    // Raw events per table since the last tick, decoded when the debounce fires.
+    private pendingRealtimeEvents: Map<string, unknown[]> = new Map();
+    // True once the channel has dropped, so the next SUBSCRIBED knows events may have been missed.
+    private realtimeGap = false;
+    // More row events than this in one tick for a table is cheaper to refetch than to apply.
+    private static readonly REALTIME_MAX_ROWS_PER_TABLE = 50;
 
     // Every table backing a StoreData collection, with the RLS-scoping column to filter change
     // events by so a client only receives events for rows it can already read. `filterColumn: null`
@@ -290,6 +306,15 @@ class StorageSyncService {
     }
 
     /**
+     * Row-level changes decoded straight from realtime events, for the tables that can be applied
+     * without refetching. Without a listener every event falls back to a table refresh, as before.
+     */
+    onRealtimeRows(cb: (changes: RowChange[]) => void): () => void {
+        this.realtimeRowListeners.add(cb);
+        return () => this.realtimeRowListeners.delete(cb);
+    }
+
+    /**
      * Fires when a colleague's shared or co-taught rubric, test or folder changes (see
      * SHARED_MATERIAL_TABLES) — never the teacher's own rows, which go through
      * onRealtimeChange/hydratePartial instead. useSharedMaterials uses this to refresh its cache
@@ -325,22 +350,67 @@ class StorageSyncService {
             return;
         }
         this.setStatus('syncing');
-        const succeeded: string[] = [];
         try {
-            for (const op of queue) {
+            // Queue order is kept (a grade needs its student to exist first), but a run of adjacent
+            // ops on the same entity and action goes out as one request where a batch shape exists.
+            // Each run is cleared from the queue as soon as it lands, so an interrupted flush does
+            // not replay what already went through.
+            let i = 0;
+            while (i < queue.length) {
                 if (!this.adapter.isConnected()) break;
-                await this.pushOne(op.entity, op.action, op.payload, op.entityId);
-                // pushOne catches errors internally and returns void — only mark as
-                // succeeded when still connected, because a disconnect during the call
-                // causes pushOne to return early without syncing or re-queuing.
-                if (!this.adapter.isConnected()) break;
-                succeeded.push(op.id);
+                let j = i + 1;
+                while (
+                    j < queue.length &&
+                    j - i < BATCH_CHUNK_SIZE &&
+                    queue[j].entity === queue[i].entity &&
+                    queue[j].action === queue[i].action
+                ) {
+                    j++;
+                }
+                const run = queue.slice(i, j);
+                i = j;
+                const landed = await this.flushRun(run);
+                if (landed.length > 0) removePendingWrites(landed);
+                if (landed.length < run.length) break;
             }
-            if (succeeded.length > 0) removePendingWrites(succeeded);
         } finally {
             this.flushInProgress = false;
             this.setStatus('idle');
         }
+    }
+
+    /** Pushes one run of queued ops; resolves with the ids of those that provably went through. */
+    private async flushRun(run: PendingWrite[]): Promise<string[]> {
+        const { entity, action } = run[0];
+        const idOf = (op: PendingWrite) =>
+            op.entityId ?? (op.payload as { id?: string } | null)?.id ?? (op.payload as { guid?: string } | null)?.guid;
+        if (run.length > 1) {
+            const ids = run.map(idOf);
+            if (ids.every((id): id is string => id !== undefined)) {
+                const keys = ids.map((id) => StorageSyncService.writeKey(entity, id));
+                const batched = await this.serialize(keys, () =>
+                    action === 'upsert'
+                        ? this.tryBatchUpsert(
+                              entity,
+                              run.map((op) => op.payload),
+                              ids
+                          )
+                        : this.tryBatchDelete(entity, ids)
+                );
+                if (batched) return this.adapter.isConnected() ? run.map((op) => op.id) : [];
+            }
+        }
+        const landed: string[] = [];
+        for (const op of run) {
+            if (!this.adapter.isConnected()) break;
+            await this.pushOne(op.entity, op.action, op.payload, op.entityId);
+            // pushOne catches errors internally and returns void — only count it when still
+            // connected, because a disconnect during the call returns early without syncing or
+            // re-queuing.
+            if (!this.adapter.isConnected()) break;
+            landed.push(op.id);
+        }
+        return landed;
     }
 
     // ── Connection ────────────────────────────────────────────────────────────
@@ -413,10 +483,7 @@ class StorageSyncService {
                 filterColumn
                     ? { event: '*', schema: 'public', table, filter: `${filterColumn}=eq.${uid}` }
                     : { event: '*', schema: 'public', table },
-                () => {
-                    this.pendingRealtimeTables.add(table);
-                    this.scheduleRealtimeRefresh();
-                }
+                (payload?: unknown) => this.onRealtimeEvent(table, payload)
             );
         }
         // Second binding, same channel: a colleague's row on rubrics/tests/folders (owner_id <>
@@ -432,7 +499,21 @@ class StorageSyncService {
                 }
             );
         }
-        channel.subscribe();
+        this.realtimeGap = false;
+        channel.subscribe((status: string) => {
+            // A channel we already tore down (sign-out, owner switch) is not a dropped connection.
+            if (this.realtimeChannel !== channel) return;
+            if (status === 'SUBSCRIBED') {
+                // Events sent while the channel was down are never replayed, and a row-level apply
+                // cannot repair a gap the way a whole-table refetch did — so re-sync everything.
+                if (this.realtimeGap) {
+                    this.realtimeGap = false;
+                    this.notifyReconnect();
+                }
+            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+                this.realtimeGap = true;
+            }
+        });
         this.realtimeChannel = channel;
     }
 
@@ -446,10 +527,13 @@ class StorageSyncService {
             this.sharedMaterialDebounceTimer = null;
         }
         this.pendingRealtimeTables.clear();
+        this.pendingRealtimeEvents.clear();
         this.pendingSharedMaterialTables.clear();
         if (this.realtimeChannel) {
-            this.adapter.getClient()?.removeChannel(this.realtimeChannel);
+            const channel = this.realtimeChannel;
+            // Detach first so the CLOSED this triggers is not mistaken for a dropped connection.
             this.realtimeChannel = null;
+            this.adapter.getClient()?.removeChannel(channel);
         }
     }
 
@@ -463,22 +547,69 @@ class StorageSyncService {
         }, StorageSyncService.REALTIME_DEBOUNCE_MS);
     }
 
+    private onRealtimeEvent(table: string, payload?: unknown): void {
+        if (!payload || this.realtimeRowListeners.size === 0 || !this.canApplyRows(table)) {
+            this.pendingRealtimeTables.add(table);
+        } else {
+            const events = this.pendingRealtimeEvents.get(table) ?? [];
+            events.push(payload);
+            this.pendingRealtimeEvents.set(table, events);
+        }
+        this.scheduleRealtimeRefresh();
+    }
+
+    /** Roster-scoped pulls narrow their rows for an admin's "mine" view; an event can't know that. */
+    private canApplyRows(table: string): boolean {
+        if (!canApplyRow(table)) return false;
+        return !(this.rosterFetch !== 'all' && ROSTER_SCOPED_TABLES.has(table));
+    }
+
     private scheduleRealtimeRefresh(): void {
         if (this.realtimeDebounceTimer) clearTimeout(this.realtimeDebounceTimer);
         this.realtimeDebounceTimer = setTimeout(() => {
             this.realtimeDebounceTimer = null;
-            const changed = Array.from(this.pendingRealtimeTables);
+            const refetch = new Set(this.pendingRealtimeTables);
             this.pendingRealtimeTables.clear();
+            const rowChanges: RowChange[] = [];
+            for (const [table, events] of this.pendingRealtimeEvents) {
+                const decoded =
+                    events.length > StorageSyncService.REALTIME_MAX_ROWS_PER_TABLE
+                        ? null
+                        : this.decodeAll(table, events);
+                if (decoded) rowChanges.push(...decoded);
+                else refetch.add(table);
+            }
+            this.pendingRealtimeEvents.clear();
+
+            if (rowChanges.length > 0) this.realtimeRowListeners.forEach((cb) => cb(rowChanges));
+            if (refetch.size === 0) return;
             // Prefer the targeted path: refresh only the collections whose tables changed
             // (a remote edit to one rubric shouldn't re-pull all ~30 tables). If nothing is
             // registered for it, fall back to a full-hydrate reconnect, which — like
             // onNetworkReconnect — hydrates, merges against pending writes, and flushes.
-            if (this.realtimeListeners.size > 0 && changed.length > 0) {
+            const changed = Array.from(refetch);
+            if (this.realtimeListeners.size > 0) {
                 this.realtimeListeners.forEach((cb) => cb(changed));
             } else {
                 this.notifyReconnect();
             }
         }, StorageSyncService.REALTIME_DEBOUNCE_MS);
+    }
+
+    /** Every event for a table decoded, or null if any of them can't be applied safely. */
+    private decodeAll(table: string, events: unknown[]): RowChange[] | null {
+        const out: RowChange[] = [];
+        for (const event of events) {
+            let changes: RowChange[] | null;
+            try {
+                changes = decodeRealtimeEvent(table, event as never);
+            } catch {
+                changes = null;
+            }
+            if (!changes) return null;
+            out.push(...changes);
+        }
+        return out;
     }
 
     private wipedLocalDataOnConfigure = false;
@@ -730,8 +861,9 @@ class StorageSyncService {
     // ── Hydration (DB → app state) ────────────────────────────────────────────
 
     private static readonly HYDRATE_TIMEOUT_MS = 8000;
-    // Number of fetches tracked across both hydrate waves — a unit test pins done === total.
+    // Number of fetches tracked across the hydrate pool — a unit test pins done === total.
     static readonly HYDRATE_FETCH_COUNT = 36;
+    private static readonly HYDRATE_CONCURRENCY = 18;
     private hydrationGeneration = 0;
     private rosterFetch: RosterFetchMode = 'all';
     /** Settles when the last started full pull does — see the wait in hydratePartial. */
@@ -832,14 +964,29 @@ class StorageSyncService {
         this.setStatus('syncing');
         const fetchErrors: unknown[] = [];
         try {
-            const roster = await this.myRoster();
+            // One bounded pool for every collection rather than two serial waves: the second wave's
+            // eleven requests no longer wait on the slowest of the first, the roster lookup only
+            // delays the four roster-scoped pulls, and the heaviest tables start first. The cap keeps
+            // the burst at or below the old first wave's size, which a flaky offline-sync e2e once
+            // objected to.
+            const limit = createLimiter(StorageSyncService.HYDRATE_CONCURRENCY);
+            const a = this.adapter;
+            const rosterPromise = this.myRoster();
+            const scoped = async <T>(fetch: (roster: MyRoster | undefined) => Promise<T>) => {
+                const roster = await rosterPromise;
+                return limit(() => fetch(roster));
+            };
             const [
-                rubrics,
-                folders,
-                classes,
-                students,
                 studentRubrics,
                 peerReviews,
+                students,
+                flashcardReviews,
+                studentTests,
+                attachments,
+                rubrics,
+                messages,
+                folders,
+                classes,
                 gradeScales,
                 commentSnippets,
                 commentBank,
@@ -849,46 +996,64 @@ class StorageSyncService {
                 speakingSessions,
                 analysisResults,
                 tests,
-                studentTests,
                 essayTemplates,
                 gradingTasks,
                 essayAssignments,
                 essaySubmissions,
                 userTemplates,
-                messages,
-                attachments,
                 settings,
                 profileFull,
+                flashcardDecks,
+                flashcardAssignments,
+                standardMasteryTargets,
+                newsFlashes,
+                newsFlashReads,
+                questionBank,
+                documentComments,
+                documentMarks,
+                notificationDismissals,
+                comparativeMatchups,
             ] = await this.trackHydrate(
                 gen,
                 skipFailed(fetchErrors, [
-                    this.adapter.fetchRubrics(),
-                    this.adapter.fetchFolders(),
-                    this.adapter.fetchClasses(roster),
-                    this.adapter.fetchStudents(roster),
-                    this.adapter.fetchStudentRubrics(roster),
-                    this.adapter.fetchPeerReviews(roster),
-                    this.adapter.fetchGradeScales(),
-                    this.adapter.fetchCommentSnippets(),
-                    this.adapter.fetchCommentBank(),
-                    this.attachmentSync.hydrateExportTemplates(),
-                    this.adapter.fetchFavoriteStandards(),
-                    this.adapter.fetchSelfAssessments(),
-                    this.adapter.fetchSpeakingSessions(),
-                    this.adapter.fetchAnalysisResults(),
-                    this.adapter.fetchTests(),
-                    this.adapter.fetchStudentTests(),
-                    this.adapter.fetchEssayTemplates(),
-                    this.adapter.fetchGradingTasks(),
-                    this.adapter.fetchEssayBatchAssignments(),
-                    this.adapter.fetchEssayOfflineSubmissions(),
-                    this.adapter.fetchUserTemplates(),
-                    this.adapter.fetchMessages(),
-                    this.attachmentSync.hydrateAttachments(),
-                    this.adapter.fetchSettings(),
+                    scoped((r) => a.fetchStudentRubrics(r)),
+                    scoped((r) => a.fetchPeerReviews(r)),
+                    scoped((r) => a.fetchStudents(r)),
+                    limit(() => a.fetchFlashcardReviews()),
+                    limit(() => a.fetchStudentTests()),
+                    limit(() => this.attachmentSync.hydrateAttachments()),
+                    limit(() => a.fetchRubrics()),
+                    limit(() => a.fetchMessages()),
+                    limit(() => a.fetchFolders()),
+                    scoped((r) => a.fetchClasses(r)),
+                    limit(() => a.fetchGradeScales()),
+                    limit(() => a.fetchCommentSnippets()),
+                    limit(() => a.fetchCommentBank()),
+                    limit(() => this.attachmentSync.hydrateExportTemplates()),
+                    limit(() => a.fetchFavoriteStandards()),
+                    limit(() => a.fetchSelfAssessments()),
+                    limit(() => a.fetchSpeakingSessions()),
+                    limit(() => a.fetchAnalysisResults()),
+                    limit(() => a.fetchTests()),
+                    limit(() => a.fetchEssayTemplates()),
+                    limit(() => a.fetchGradingTasks()),
+                    limit(() => a.fetchEssayBatchAssignments()),
+                    limit(() => a.fetchEssayOfflineSubmissions()),
+                    limit(() => a.fetchUserTemplates()),
+                    limit(() => a.fetchSettings()),
                     // school-aware profile fetched in-parallel here (one round-trip), rather than a
-                    // second sequential profiles query after the waves.
-                    this.adapter.fetchMyProfileWithSchool(),
+                    // second sequential profiles query after the fetches.
+                    limit(() => a.fetchMyProfileWithSchool()),
+                    limit(() => a.fetchFlashcardDecks()),
+                    limit(() => a.fetchFlashcardAssignments()),
+                    limit(() => a.fetchStandardMasteryTargets()),
+                    limit(() => a.fetchNewsFlashes()),
+                    limit(() => a.fetchNewsFlashReads()),
+                    limit(() => a.fetchQuestionBank()),
+                    limit(() => a.fetchDocumentComments()),
+                    limit(() => a.fetchDocumentMarks()),
+                    limit(() => a.fetchNotificationDismissals()),
+                    limit(() => a.fetchComparativeMatchups()),
                 ])
             );
 
@@ -916,39 +1081,6 @@ class StorageSyncService {
                     .filter((item) => !existingIds.has(item.id))
                     .forEach((item) => this.adapter.upsertCommentBankItem(item));
             }
-
-            // Fetched as a second, sequential wave rather than joining the burst of ~20
-            // requests above — a fresh feature's tables competing for the same local
-            // connection pool at that exact startup instant was implicated in a
-            // (previously fragile, timing-sensitive) offline-sync-merge E2E failure.
-            const [
-                flashcardDecks,
-                flashcardAssignments,
-                flashcardReviews,
-                standardMasteryTargets,
-                newsFlashes,
-                newsFlashReads,
-                questionBank,
-                documentComments,
-                documentMarks,
-                notificationDismissals,
-                comparativeMatchups,
-            ] = await this.trackHydrate(
-                gen,
-                skipFailed(fetchErrors, [
-                    this.adapter.fetchFlashcardDecks(),
-                    this.adapter.fetchFlashcardAssignments(),
-                    this.adapter.fetchFlashcardReviews(),
-                    this.adapter.fetchStandardMasteryTargets(),
-                    this.adapter.fetchNewsFlashes(),
-                    this.adapter.fetchNewsFlashReads(),
-                    this.adapter.fetchQuestionBank(),
-                    this.adapter.fetchDocumentComments(),
-                    this.adapter.fetchDocumentMarks(),
-                    this.adapter.fetchNotificationDismissals(),
-                    this.adapter.fetchComparativeMatchups(),
-                ])
-            );
 
             // The profile.role is authoritative; always override whatever userRole
             // is stored in user_settings so the DB is the single source of truth.
@@ -1230,67 +1362,169 @@ class StorageSyncService {
         }
     }
 
+    /**
+     * Splits `items` into request-sized chunks, one task each. A chunk goes up as one batched write
+     * when `batch` is given; if that fails, its rows are retried one by one, so a single rejected
+     * row costs only itself — as it did when every row was its own request.
+     */
+    private chunkTasks<T>(
+        items: T[],
+        perRow: (item: T) => Promise<SyncResult>,
+        batch: ((chunk: T[]) => Promise<SyncResult>) | null,
+        guard: () => void = () => {}
+    ): Array<() => Promise<SyncResult[]>> {
+        const tasks: Array<() => Promise<SyncResult[]>> = [];
+        const size = batch ? BATCH_CHUNK_SIZE : 1;
+        for (let i = 0; i < items.length; i += size) {
+            const chunk = items.slice(i, i + size);
+            tasks.push(async () => {
+                // `guard` throws if the work must not continue (the signed-in account changed); it is
+                // checked before every write, including each retry after a failed batch.
+                guard();
+                if (batch) {
+                    try {
+                        const res = await batch(chunk);
+                        if (res.success) return [res];
+                    } catch {
+                        // fall through to per-row
+                    }
+                }
+                const results: SyncResult[] = [];
+                for (const item of chunk) {
+                    guard();
+                    results.push(await perRow(item));
+                }
+                return results;
+            });
+        }
+        return tasks;
+    }
+
     // ── Push all (local → DB, used for initial migration) ────────────────────
 
     async pushAll(state: StoreData): Promise<SyncResult> {
         if (!this.adapter.isConnected()) return { success: false, error: 'Not connected' };
         this.setStatus('syncing');
         try {
+            const a = this.adapter;
+            // Bounded, so some writes only start after others finish. If the signed-in account
+            // changed by then they must not run: they would write this account's rows into the new one.
+            const owner = a.getCurrentUserId();
+            const assertOwner = () => {
+                if (a.getCurrentUserId() !== owner) throw new Error('Signed-in account changed during upload');
+            };
+            const runOwned = <T>(tasks: Array<() => Promise<T>>) =>
+                runBounded(
+                    tasks.map((task) => async () => {
+                        assertOwner();
+                        return task();
+                    })
+                );
+            const chunks = <T>(
+                items: T[],
+                perRow: (item: T) => Promise<SyncResult>,
+                batch: ((chunk: T[]) => Promise<SyncResult>) | null
+            ) => this.chunkTasks(items, perRow, batch, assertOwner);
+            const batchOf = (entity: string) => (chunk: unknown[]) => a.upsertBatch(entity, chunk);
             // Grade rows are only accepted for students that already exist server-side.
             const prereqFailure = (
-                await Promise.all([
-                    ...state.rubrics.map((r) => this.adapter.upsertRubric(r)),
-                    ...state.classes.map((c) => this.adapter.upsertClass(c)),
-                    ...state.students.map((s) => this.adapter.upsertStudent(s)),
+                await runOwned([
+                    ...chunks(state.rubrics, (r) => a.upsertRubric(r), batchOf('rubric')),
+                    ...chunks(
+                        state.classes,
+                        (c) => a.upsertClass(c),
+                        (c) => a.upsertClasses(c)
+                    ),
+                    ...chunks(
+                        state.students,
+                        (s) => a.upsertStudent(s),
+                        (c) => a.upsertStudents(c)
+                    ),
                 ])
-            ).find((r) => !r.success);
-            const ups = [
-                ...state.folders.map((f) => this.adapter.upsertFolder(f)),
-                ...state.studentRubrics.map((sr) =>
-                    this.feedbackAudioSync.prepareForPush(sr).then((p) => this.adapter.upsertStudentRubric(p))
+            )
+                .flat()
+                .find((r) => !r.success);
+            const ups: Array<() => Promise<unknown>> = [
+                ...chunks(state.folders, (f) => a.upsertFolder(f), batchOf('folder')),
+                ...chunks(
+                    state.studentRubrics,
+                    async (sr) => {
+                        const prepared = await this.feedbackAudioSync.prepareForPush(sr, assertOwner);
+                        assertOwner();
+                        return a.upsertStudentRubric(prepared);
+                    },
+                    async (chunk) => {
+                        const prepared = await Promise.all(
+                            chunk.map((sr) => this.feedbackAudioSync.prepareForPush(sr, assertOwner))
+                        );
+                        assertOwner();
+                        return a.upsertStudentRubrics(prepared);
+                    }
                 ),
-                ...state.peerReviews.map((sr) => this.adapter.upsertPeerReview(sr)),
-                ...state.gradeScales.map((gs) => this.adapter.upsertGradeScale(gs)),
-                ...state.commentBank.map((cb) => this.adapter.upsertCommentBankItem(cb)),
-                ...state.favoriteStandards.map((fs) => this.adapter.upsertFavoriteStandard(fs)),
-                ...state.selfAssessments.map((sa) => this.adapter.upsertSelfAssessment(sa)),
-                ...state.speakingSessions.map((ss) => this.adapter.upsertSpeakingSession(ss)),
-                ...state.analysisResults.map((ar) => this.adapter.upsertAnalysisResult(ar)),
-                ...state.tests.map((t) => this.adapter.upsertTest(t)),
-                ...state.studentTests.map((st) => this.adapter.upsertStudentTest(st)),
-                ...state.essayTemplates.map((et) => this.adapter.upsertEssayTemplate(et)),
-                ...state.gradingTasks.map((gt) => this.adapter.upsertGradingTask(gt)),
-                ...state.essayAssignments.map((a) =>
-                    this.adapter.upsertEssayBatchAssignment(`${a.teacherKey}:${a.studentId}`, a)
+                ...chunks(state.peerReviews, (sr) => a.upsertPeerReview(sr), batchOf('peerReview')),
+                ...chunks(state.gradeScales, (gs) => a.upsertGradeScale(gs), batchOf('gradeScale')),
+                ...chunks(state.commentBank, (cb) => a.upsertCommentBankItem(cb), batchOf('commentBankItem')),
+                ...chunks(state.favoriteStandards, (fs) => a.upsertFavoriteStandard(fs), null),
+                ...chunks(state.selfAssessments, (sa) => a.upsertSelfAssessment(sa), batchOf('selfAssessment')),
+                ...chunks(state.speakingSessions, (ss) => a.upsertSpeakingSession(ss), null),
+                ...chunks(state.analysisResults, (ar) => a.upsertAnalysisResult(ar), batchOf('analysisResult')),
+                ...chunks(state.tests, (t) => a.upsertTest(t), batchOf('test')),
+                ...chunks(state.studentTests, (st) => a.upsertStudentTest(st), batchOf('studentTest')),
+                ...chunks(state.essayTemplates, (et) => a.upsertEssayTemplate(et), batchOf('essayTemplate')),
+                ...chunks(state.gradingTasks, (gt) => a.upsertGradingTask(gt), batchOf('gradingTask')),
+                ...chunks(
+                    state.essayAssignments,
+                    (x) => a.upsertEssayBatchAssignment(`${x.teacherKey}:${x.studentId}`, x),
+                    batchOf('essayBatchAssignment')
                 ),
-                ...state.essaySubmissions.map((s) => this.adapter.upsertEssayOfflineSubmission(s)),
-                ...state.userTemplates.map((ut) => this.adapter.upsertUserTemplate(ut)),
-                ...state.messages.map((m) => this.adapter.upsertMessage(m)),
-                ...state.flashcardDecks.map((d) => this.adapter.upsertFlashcardDeck(d)),
-                ...state.flashcardAssignments.map((a) => this.adapter.upsertFlashcardAssignment(a)),
-                ...state.flashcardReviews.map((r) => this.adapter.upsertFlashcardReview(r)),
-                ...state.standardMasteryTargets.map((t) => this.adapter.upsertStandardMasteryTarget(t)),
-                ...state.newsFlashes.map((f) => this.adapter.upsertNewsFlash(f)),
-                ...state.newsFlashReads.map((r) => this.adapter.upsertNewsFlashRead(r)),
-                ...state.questionBank.map((q) => this.adapter.upsertQuestionBankItem(q)),
-                ...state.documentComments.map((c) => this.adapter.upsertDocumentComment(c)),
-                ...state.documentMarks.map((m) => this.adapter.upsertDocumentMark(m)),
-                ...state.notificationDismissals.map((d) => this.adapter.upsertNotificationDismissal(d)),
-                ...state.comparativeMatchups.map((m) => this.adapter.upsertComparativeMatchup(m)),
-                this.adapter.saveSettings(state.settings),
+                ...chunks(
+                    state.essaySubmissions,
+                    (x) => a.upsertEssayOfflineSubmission(x),
+                    batchOf('essayOfflineSubmission')
+                ),
+                ...chunks(state.userTemplates, (ut) => a.upsertUserTemplate(ut), batchOf('userTemplate')),
+                ...chunks(state.messages, (m) => a.upsertMessage(m), null),
+                ...chunks(state.flashcardDecks, (d) => a.upsertFlashcardDeck(d), batchOf('flashcardDeck')),
+                ...chunks(
+                    state.flashcardAssignments,
+                    (x) => a.upsertFlashcardAssignment(x),
+                    batchOf('flashcardAssignment')
+                ),
+                ...chunks(state.flashcardReviews, (r) => a.upsertFlashcardReview(r), batchOf('flashcardReview')),
+                ...chunks(
+                    state.standardMasteryTargets,
+                    (t) => a.upsertStandardMasteryTarget(t),
+                    batchOf('standardMasteryTarget')
+                ),
+                ...chunks(state.newsFlashes, (f) => a.upsertNewsFlash(f), batchOf('newsFlash')),
+                ...chunks(state.newsFlashReads, (r) => a.upsertNewsFlashRead(r), batchOf('newsFlashRead')),
+                ...chunks(state.questionBank, (q) => a.upsertQuestionBankItem(q), batchOf('questionBankItem')),
+                ...chunks(state.documentComments, (c) => a.upsertDocumentComment(c), batchOf('documentComment')),
+                ...chunks(state.documentMarks, (m) => a.upsertDocumentMark(m), batchOf('documentMark')),
+                ...chunks(
+                    state.notificationDismissals,
+                    (d) => a.upsertNotificationDismissal(d),
+                    batchOf('notificationDismissal')
+                ),
+                ...chunks(
+                    state.comparativeMatchups,
+                    (m) => a.upsertComparativeMatchup(m),
+                    batchOf('comparativeMatchup')
+                ),
+                () => a.saveSettings(state.settings),
             ];
-            await Promise.all(ups);
+            await runOwned(ups);
 
             // Upload file attachments (sequential to avoid memory spikes)
             for (const att of state.attachments) {
-                await this.attachmentSync.pushAttachment(att);
+                await this.attachmentSync.pushAttachment(att, assertOwner);
             }
             for (const tpl of state.exportTemplates) {
-                await this.attachmentSync.pushExportTemplate(tpl);
+                await this.attachmentSync.pushExportTemplate(tpl, assertOwner);
             }
             for (const ss of state.speakingSessions) {
                 if (ss.recordings?.length) {
-                    await this.recordingSync.pushSessionRecordings(ss.recordings, ss.id);
+                    await this.recordingSync.pushSessionRecordings(ss.recordings, ss.id, assertOwner);
                 }
             }
 
@@ -1332,7 +1566,47 @@ class StorageSyncService {
 
     // ── Push one (fire-and-forget after a mutation) ───────────────────────────
 
-    async pushOne(entity: string, action: 'upsert' | 'delete', payload: unknown, id?: string): Promise<void> {
+    /** Last write in flight for each `entity:id`, so a later write to the same row waits its turn. */
+    private writeTails = new Map<string, Promise<unknown>>();
+
+    private static writeKey(entity: string, id: string | undefined, payload?: unknown): string {
+        const fallback =
+            (payload as { id?: string; guid?: string } | null)?.id ?? (payload as { guid?: string } | null)?.guid;
+        return `${entity}:${id ?? fallback ?? 'singleton'}`;
+    }
+
+    /**
+     * Runs `run` once every earlier write to any of `keys` has settled. Two edits to one row go out
+     * in the order they were made — in flight at once, they can land out of order and leave the
+     * older one as the stored copy. Writes to different rows never wait on each other.
+     */
+    private serialize<T>(keys: string[], run: () => Promise<T>): Promise<T> {
+        const prior = keys.map((k) => this.writeTails.get(k)).filter((p): p is Promise<unknown> => p !== undefined);
+        const result = prior.length > 0 ? Promise.allSettled(prior).then(run) : run();
+        const tail = result.then(
+            () => undefined,
+            () => undefined
+        );
+        for (const k of keys) this.writeTails.set(k, tail);
+        void tail.then(() => {
+            for (const k of keys) if (this.writeTails.get(k) === tail) this.writeTails.delete(k);
+        });
+        return result;
+    }
+
+    pushOne(entity: string, action: 'upsert' | 'delete', payload: unknown, id?: string): Promise<void> {
+        if (!this.adapter.isConnected()) return Promise.resolve();
+        return this.serialize([StorageSyncService.writeKey(entity, id, payload)], () =>
+            this.pushOneNow(entity, action, payload, id)
+        );
+    }
+
+    private async pushOneNow(
+        entity: string,
+        action: 'upsert' | 'delete',
+        payload: unknown,
+        id?: string
+    ): Promise<void> {
         if (!this.adapter.isConnected()) return;
         let result: SyncResult | undefined;
         const startedAt = Date.now();
@@ -1583,19 +1857,24 @@ class StorageSyncService {
      */
     async pushMany(entity: string, action: 'upsert' | 'delete', payloads: unknown[], ids: string[]): Promise<void> {
         if (!this.adapter.isConnected()) return;
-        if (action === 'upsert' && payloads.length > 0) {
-            if (await this.tryBatchUpsert(entity, payloads)) return;
-        } else if (action === 'delete' && ids.length > 0) {
-            if (await this.tryBatchDelete(entity, ids)) return;
-        }
-        // Per-row fallback: unsupported entity, or a failed batch (pushOne re-queues on its own failure).
         const n = action === 'upsert' ? payloads.length : ids.length;
-        for (let i = 0; i < n; i++) {
-            await this.pushOne(entity, action, action === 'upsert' ? payloads[i] : null, ids[i]);
-        }
+        const keys = Array.from({ length: n }, (_, i) =>
+            StorageSyncService.writeKey(entity, ids[i], action === 'upsert' ? payloads[i] : null)
+        );
+        await this.serialize(keys, async () => {
+            if (action === 'upsert' && payloads.length > 0) {
+                if (await this.tryBatchUpsert(entity, payloads, ids)) return;
+            } else if (action === 'delete' && ids.length > 0) {
+                if (await this.tryBatchDelete(entity, ids)) return;
+            }
+            // Per-row fallback: unsupported entity, or a failed batch (pushOne re-queues on its own failure).
+            for (let i = 0; i < n; i++) {
+                await this.pushOneNow(entity, action, action === 'upsert' ? payloads[i] : null, ids[i]);
+            }
+        });
     }
 
-    private async tryBatchUpsert(entity: string, payloads: unknown[]): Promise<boolean> {
+    private async tryBatchUpsert(entity: string, payloads: unknown[], ids?: string[]): Promise<boolean> {
         try {
             if (entity === 'studentRubric') {
                 const prepared = await Promise.all(
@@ -1617,6 +1896,20 @@ class StorageSyncService {
             if (entity === 'class') {
                 const res = await this.adapter.upsertClasses(payloads as Class[]);
                 if (!res.success) throw new Error(res.error);
+                this.pushOneFailCount = 0;
+                logEvent('sync', `pushMany:${entity}:upsert`, { count: payloads.length });
+                return true;
+            }
+            if (this.adapter.canBatch(entity, 'upsert')) {
+                const res = await this.adapter.upsertBatch(entity, payloads);
+                if (!res.success) throw new Error(res.error);
+                // Same race pushOne guards against: an earlier failed edit to these marks may still
+                // be queued, and replaying it after this newer write would overwrite it.
+                if (entity === 'documentMark') {
+                    (payloads as DocumentMark[]).forEach((m, i) =>
+                        this.dropStaleQueuedWrite('documentMark', ids?.[i] ?? m.id, m.updatedAt)
+                    );
+                }
                 this.pushOneFailCount = 0;
                 logEvent('sync', `pushMany:${entity}:upsert`, { count: payloads.length });
                 return true;
@@ -1646,6 +1939,14 @@ class StorageSyncService {
             if (entity === 'class') {
                 const res = await this.adapter.deleteClasses(ids);
                 if (!res.success) throw new Error(res.error);
+                this.pushOneFailCount = 0;
+                logEvent('sync', `pushMany:${entity}:delete`, { count: ids.length });
+                return true;
+            }
+            if (this.adapter.canBatch(entity, 'delete')) {
+                const res = await this.adapter.deleteBatch(entity, ids);
+                if (!res.success) throw new Error(res.error);
+                if (entity === 'documentMark') ids.forEach((id) => this.dropStaleQueuedWrite('documentMark', id));
                 this.pushOneFailCount = 0;
                 logEvent('sync', `pushMany:${entity}:delete`, { count: ids.length });
                 return true;

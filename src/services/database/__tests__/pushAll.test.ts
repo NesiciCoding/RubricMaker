@@ -55,3 +55,161 @@ describe('StorageSync.pushAll', () => {
         expect(result).toEqual({ success: true });
     });
 });
+
+describe('StorageSync.pushAll concurrency', () => {
+    it('never has more than a bounded number of writes in flight', async () => {
+        let active = 0;
+        let peak = 0;
+        vi.spyOn(adapter, 'isConnected').mockReturnValue(true);
+        vi.spyOn(adapter, 'saveSettings').mockResolvedValue({ success: true });
+        vi.spyOn(adapter, 'upsertFolder').mockImplementation(async () => {
+            peak = Math.max(peak, ++active);
+            await new Promise((r) => setTimeout(r, 1));
+            active--;
+            return { success: true };
+        });
+        const empty = Object.fromEntries(
+            Object.entries(loadStore()).map(([k, v]) => [k, Array.isArray(v) ? [] : v])
+        ) as ReturnType<typeof loadStore>;
+        const folders = Array.from({ length: 400 }, (_, i) => ({ id: `f${i}`, name: `F${i}` }));
+
+        const result = await storageSync.pushAll({ ...empty, folders } as unknown as ReturnType<typeof loadStore>);
+
+        expect(result.success).toBe(true);
+        expect(peak).toBeLessThanOrEqual(100);
+        expect(peak).toBeGreaterThan(1);
+    });
+
+    it('stops writing when the signed-in account changes mid-upload', async () => {
+        let owner = 'account-a';
+        let calls = 0;
+        vi.spyOn(adapter, 'isConnected').mockReturnValue(true);
+        vi.spyOn(adapter, 'getCurrentUserId').mockImplementation(() => owner);
+        vi.spyOn(adapter, 'saveSettings').mockResolvedValue({ success: true });
+        vi.spyOn(adapter, 'upsertFavoriteStandard').mockImplementation(async () => {
+            if (++calls === 5) owner = 'account-b';
+            await new Promise((r) => setTimeout(r, 2));
+            return { success: true };
+        });
+        const empty = Object.fromEntries(
+            Object.entries(loadStore()).map(([k, v]) => [k, Array.isArray(v) ? [] : v])
+        ) as ReturnType<typeof loadStore>;
+        const favoriteStandards = Array.from({ length: 400 }, (_, i) => ({ guid: `g${i}` }));
+
+        const result = await storageSync.pushAll({
+            ...empty,
+            favoriteStandards,
+        } as unknown as ReturnType<typeof loadStore>);
+
+        expect(result.success).toBe(false);
+        expect(calls).toBeLessThanOrEqual(100);
+    });
+
+    const emptyState = () =>
+        Object.fromEntries(Object.entries(loadStore()).map(([k, v]) => [k, Array.isArray(v) ? [] : v])) as ReturnType<
+            typeof loadStore
+        >;
+
+    it('does not retry a failed batch row by row once the account has changed', async () => {
+        let owner = 'account-a';
+        vi.spyOn(adapter, 'isConnected').mockReturnValue(true);
+        vi.spyOn(adapter, 'getCurrentUserId').mockImplementation(() => owner);
+        vi.spyOn(adapter, 'saveSettings').mockResolvedValue({ success: true });
+        vi.spyOn(adapter, 'upsertBatch').mockImplementation(async () => {
+            owner = 'account-b';
+            return { success: false, error: 'rls' };
+        });
+        const single = vi.spyOn(adapter, 'upsertFolder').mockResolvedValue({ success: true });
+        const folders = Array.from({ length: 5 }, (_, i) => ({ id: `f${i}`, name: `F${i}` }));
+
+        const result = await storageSync.pushAll({
+            ...emptyState(),
+            folders,
+        } as unknown as ReturnType<typeof loadStore>);
+
+        expect(result.success).toBe(false);
+        expect(single).not.toHaveBeenCalled();
+    });
+
+    it('does not write grades once the account changed while their audio was being prepared', async () => {
+        let owner = 'account-a';
+        vi.spyOn(adapter, 'isConnected').mockReturnValue(true);
+        vi.spyOn(adapter, 'getCurrentUserId').mockImplementation(() => owner);
+        vi.spyOn(adapter, 'saveSettings').mockResolvedValue({ success: true });
+        vi.spyOn(storageSync.feedbackAudioSync, 'prepareForPush').mockImplementation(async (sr) => {
+            owner = 'account-b';
+            return sr;
+        });
+        const batch = vi.spyOn(adapter, 'upsertStudentRubrics').mockResolvedValue({ success: true });
+        const single = vi.spyOn(adapter, 'upsertStudentRubric').mockResolvedValue({ success: true });
+        const studentRubrics = [{ id: 'g1', rubricId: 'r1', studentId: 's1', entries: [] }];
+
+        const result = await storageSync.pushAll({
+            ...emptyState(),
+            studentRubrics,
+        } as unknown as ReturnType<typeof loadStore>);
+
+        expect(result.success).toBe(false);
+        expect(batch).not.toHaveBeenCalled();
+        expect(single).not.toHaveBeenCalled();
+    });
+
+    it("stops uploading a grade's remaining audio once the account changes after the first file", async () => {
+        let owner = 'account-a';
+        vi.spyOn(adapter, 'isConnected').mockReturnValue(true);
+        vi.spyOn(adapter, 'getCurrentUserId').mockImplementation(() => owner);
+        vi.spyOn(adapter, 'saveSettings').mockResolvedValue({ success: true });
+        const upload = vi.spyOn(adapter, 'uploadFeedbackAudio').mockImplementation(async (suffix: string) => {
+            owner = 'account-b';
+            return `account-a/${suffix}`;
+        });
+        const batch = vi.spyOn(adapter, 'upsertStudentRubrics').mockResolvedValue({ success: true });
+        const audio = 'data:audio/webm;base64,' + btoa('bytes');
+        const studentRubrics = [
+            {
+                id: 'g1',
+                rubricId: 'r1',
+                studentId: 's1',
+                entries: [
+                    { criterionId: 'c1', audioDataUrl: audio },
+                    { criterionId: 'c2', audioDataUrl: 'data:audio/webm;base64,' + btoa('other-bytes') },
+                ],
+            },
+        ];
+
+        const result = await storageSync.pushAll({
+            ...emptyState(),
+            studentRubrics,
+        } as unknown as ReturnType<typeof loadStore>);
+
+        expect(result.success).toBe(false);
+        expect(upload).toHaveBeenCalledTimes(1);
+        expect(batch).not.toHaveBeenCalled();
+    });
+
+    it('checks the account before each sequential file upload', async () => {
+        let owner = 'account-a';
+        vi.spyOn(adapter, 'isConnected').mockReturnValue(true);
+        vi.spyOn(adapter, 'getCurrentUserId').mockImplementation(() => owner);
+        vi.spyOn(adapter, 'saveSettings').mockResolvedValue({ success: true });
+        const attachmentSync = (storageSync as unknown as { attachmentSync: { pushAttachment: unknown } })
+            .attachmentSync;
+        const push = vi
+            .spyOn(
+                attachmentSync as { pushAttachment: (a: unknown, g?: () => void) => Promise<void> },
+                'pushAttachment'
+            )
+            .mockImplementation(async (_att, guard) => {
+                owner = 'account-b';
+                guard?.();
+            });
+
+        const result = await storageSync.pushAll({
+            ...emptyState(),
+            attachments: [{ id: 'a1' }, { id: 'a2' }],
+        } as unknown as ReturnType<typeof loadStore>);
+
+        expect(result.success).toBe(false);
+        expect(push).toHaveBeenCalledTimes(1);
+    });
+});
