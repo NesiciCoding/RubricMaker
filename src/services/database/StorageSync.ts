@@ -25,6 +25,14 @@ import {
 import { parseTime } from '../../utils/syncMerge';
 import { createLimiter, mapLimit } from '../../utils/concurrency';
 import { BATCH_CHUNK_SIZE } from './batchEntities';
+import {
+    buildHydrateReport,
+    isUnexpectedFallback,
+    reportMeta,
+    type CollectionReport,
+    type FallbackReason,
+    type HydrateReport,
+} from './hydrateReport';
 import { canApplyRow, decodeRealtimeEvent, decodeRow, ROSTER_SCOPED_TABLES } from './realtimeRows';
 import {
     INCREMENTAL_SPECS,
@@ -96,9 +104,14 @@ function skipFailed<T extends readonly unknown[] | []>(
 const PUSH_ALL_CONCURRENCY = 100;
 const runBounded = <T>(tasks: Array<() => Promise<T>>) => mapLimit(tasks, PUSH_ALL_CONCURRENCY, (task) => task());
 
-class AccountChangedError extends Error {
+/**
+ * Thrown when a push finds the signed-in account is no longer the one it started under. Callers drop
+ * the write: re-queuing it would replay one account's edit under another.
+ */
+export class AccountChangedError extends Error {
     constructor() {
-        super('Signed-in account changed during upload');
+        super('Signed-in account changed during push');
+        this.name = 'AccountChangedError';
     }
 }
 
@@ -117,7 +130,10 @@ export interface HydrateResult {
 interface IncrementalOutput {
     changes: RowChange[];
     watermarks: Record<string, CollectionWatermark>;
+    reports: CollectionReport[];
 }
+
+type DeltaResult = { changes: RowChange[]; patched: number } | { fallback: FallbackReason };
 
 class StorageSyncService {
     readonly adapter = new SupabaseAdapter();
@@ -382,6 +398,8 @@ class StorageSyncService {
             return;
         }
         this.setStatus('syncing');
+        // The queue belongs to whoever is signed in as the flush starts.
+        const owner = this.adapter.getCurrentUserId();
         try {
             // Queue order is kept (a grade needs its student to exist first), but a run of adjacent
             // ops on the same entity and action goes out as one request where a batch shape exists.
@@ -401,7 +419,7 @@ class StorageSyncService {
                 }
                 const run = queue.slice(i, j);
                 i = j;
-                const landed = await this.flushRun(run);
+                const landed = await this.flushRun(run, owner);
                 if (landed.length > 0) removePendingWrites(landed);
                 if (landed.length < run.length) break;
             }
@@ -411,40 +429,47 @@ class StorageSyncService {
         }
     }
 
-    /** Pushes one run of queued ops; resolves with the ids of those that provably went through. */
-    private async flushRun(run: PendingWrite[]): Promise<string[]> {
+    /**
+     * Pushes one run of queued ops; resolves with the ids of those that provably went through. If the
+     * account changes part-way it stops there: the rest stay queued (they replay correctly if the same
+     * account signs back in, and are wiped with the local data if a different one does).
+     */
+    private async flushRun(run: PendingWrite[], owner: string | null): Promise<string[]> {
         const { entity, action } = run[0];
-        const owner = this.adapter.getCurrentUserId();
+        const guard = this.ownerGuard(owner);
         const idOf = (op: PendingWrite) =>
             op.entityId ?? (op.payload as { id?: string } | null)?.id ?? (op.payload as { guid?: string } | null)?.guid;
-        if (run.length > 1) {
-            const ids = run.map(idOf);
-            if (ids.every((id): id is string => id !== undefined)) {
-                const keys = ids.map((id) => StorageSyncService.writeKey(entity, id));
-                const batched = await this.serialize(keys, () =>
-                    action === 'upsert'
-                        ? this.tryBatchUpsert(
-                              entity,
-                              run.map((op) => op.payload),
-                              ids,
-                              owner
-                          )
-                        : this.tryBatchDelete(entity, ids)
-                );
-                if (batched) return this.adapter.isConnected() && this.ownerIs(owner) ? run.map((op) => op.id) : [];
-            }
-        }
         const landed: string[] = [];
-        for (const op of run) {
-            if (!this.adapter.isConnected() || !this.ownerIs(owner)) break;
-            await this.serialize([StorageSyncService.writeKey(op.entity, op.entityId, op.payload)], () =>
-                this.pushOneNow(op.entity, op.action, op.payload, op.entityId, owner)
-            );
-            // pushOne catches errors internally and returns void — only count it when still
-            // connected as the same account, because a disconnect or account switch during the
-            // call returns early without syncing or re-queuing.
-            if (!this.adapter.isConnected() || !this.ownerIs(owner)) break;
-            landed.push(op.id);
+        try {
+            if (run.length > 1) {
+                const ids = run.map(idOf);
+                if (ids.every((id): id is string => id !== undefined)) {
+                    const keys = ids.map((id) => StorageSyncService.writeKey(entity, id));
+                    const batched = await this.serialize(keys, () =>
+                        action === 'upsert'
+                            ? this.tryBatchUpsert(
+                                  entity,
+                                  run.map((op) => op.payload),
+                                  ids,
+                                  guard
+                              )
+                            : this.tryBatchDelete(entity, ids, guard)
+                    );
+                    if (batched) return this.adapter.isConnected() ? run.map((op) => op.id) : [];
+                }
+            }
+            for (const op of run) {
+                if (!this.adapter.isConnected()) break;
+                await this.pushGuarded(op.entity, op.action, op.payload, op.entityId, owner);
+                // A failed push is queued again inside pushOneNow and returns normally — only count it
+                // when still connected, because a disconnect during the call returns early without
+                // syncing or re-queuing.
+                if (!this.adapter.isConnected()) break;
+                landed.push(op.id);
+            }
+        } catch (e) {
+            if (!(e instanceof AccountChangedError)) throw e;
+            this.reportDroppedForAccount(`queued ${entity} ${action}`);
         }
         return landed;
     }
@@ -1008,7 +1033,8 @@ class StorageSyncService {
             const limit = createLimiter(StorageSyncService.HYDRATE_CONCURRENCY);
             const a = this.adapter;
             const rosterPromise = this.myRoster();
-            const topped: IncrementalOutput = { changes: [], watermarks: {} };
+            const startedAt = performance.now();
+            const topped: IncrementalOutput = { changes: [], watermarks: {}, reports: [] };
             // Runs inside a pool slot already (via `scoped` or `limit`), so it must not take another.
             const topUp = <T>(id: IncrementalSpec['id'], full: () => Promise<T[]>) =>
                 this.fetchIncrementally(
@@ -1215,6 +1241,7 @@ class StorageSyncService {
             // Final generation check: all async work (including post-profile fetches)
             // is complete. Only write side effects if this hydration is still active.
             if (gen !== this.hydrationGeneration) return { data: null };
+            this.publishHydrateReport(topped, startedAt);
             if (fetchErrors.length > 0) {
                 console.error('[sync] hydrate: some collections failed to load', fetchErrors);
                 logEvent(
@@ -1244,6 +1271,32 @@ class StorageSyncService {
                 this.setStatus('error');
             }
             return { data: null, error: String(e) };
+        }
+    }
+
+    private lastHydrateReport: HydrateReport | null = null;
+    // (collection, reason) pairs already sent to the error log this session, so a reconnect loop
+    // reports a persistent problem once instead of using up the session's small error allowance.
+    private reportedFallbacks = new Set<string>();
+
+    /** How the most recent full hydrate went, per collection: topped up from a watermark, or fetched in full and why. */
+    getHydrateReport(): HydrateReport | null {
+        return this.lastHydrateReport;
+    }
+
+    private publishHydrateReport(out: IncrementalOutput, startedAt: number): void {
+        const report = buildHydrateReport(out.reports, performance.now() - startedAt);
+        this.lastHydrateReport = report;
+        // Recorded only in stress-test builds; the production logger keeps `error` rows alone.
+        logEvent('sync', 'hydrate:report', reportMeta(report));
+        for (const c of report.collections) {
+            if (!c.reason || !isUnexpectedFallback(c.reason)) continue;
+            const key = `${c.id}:${c.reason}`;
+            if (this.reportedFallbacks.has(key)) continue;
+            this.reportedFallbacks.add(key);
+            // An unexpected fallback is safe but means the incremental saving is silently lost, which is
+            // worth seeing in production; the payload is two identifiers, nothing a person wrote.
+            logEvent('error', 'sync:incremental-fallback', { collection: c.id, reason: c.reason }, 'warn');
         }
     }
 
@@ -1278,44 +1331,67 @@ class StorageSyncService {
         full: () => Promise<T[]>,
         out: IncrementalOutput
     ): Promise<T[] | undefined> {
+        const started = performance.now();
         const userId = this.adapter.getCurrentUserId();
-        // A narrowed admin view fetches only part of the table, so no watermark can describe it.
-        const trackable = !!userId && this.rosterFetch === 'all';
-        let horizon: string | null = null;
-        if (trackable) {
-            try {
-                horizon = await this.adapter.fetchMaxUpdatedAt(spec);
-            } catch {
-                horizon = null;
+        const report = (r: Omit<CollectionReport, 'id' | 'ms'>) =>
+            out.reports.push({ id: spec.id, ms: Math.round(performance.now() - started), ...r });
+        const fullFetch = async (reason: FallbackReason, horizon: string | null): Promise<T[]> => {
+            const rows = await full();
+            if (horizon && userId && this.rosterFetch === 'all') {
+                out.watermarks[spec.id] = { wm: horizon, fullAt: new Date().toISOString() };
             }
+            report({ mode: 'full', reason, upserts: 0, deletes: 0, patched: 0 });
+            return rows;
+        };
+
+        // A narrowed admin view fetches only part of the table, so no watermark can describe it.
+        if (!userId || this.rosterFetch !== 'all') {
+            return fullFetch(this.rosterFetch !== 'all' ? 'roster-narrowed' : 'no-watermark', null);
+        }
+        let horizon: string | null;
+        try {
+            horizon = await this.adapter.fetchMaxUpdatedAt(spec);
+        } catch {
+            return fullFetch('horizon-failed', null);
         }
 
-        const saved = trackable && userId ? loadWatermarks(userId)[spec.id] : undefined;
+        const saved = loadWatermarks(userId)[spec.id];
         const local = this.localSnapshotProvider?.()[spec.id] as Array<{ id: string }> | undefined;
         const fresh =
             !!saved &&
             Number.isFinite(Date.parse(saved.fullAt)) &&
             Date.now() - Date.parse(saved.fullAt) < FULL_REFRESH_AFTER_MS;
-        if (horizon && saved && fresh && local) {
+        let reason: FallbackReason | null = null;
+        if (!horizon) reason = 'empty';
+        else if (!saved) reason = 'no-watermark';
+        else if (!fresh) reason = 'stale-watermark';
+        else if (!local) reason = 'no-local-state';
+
+        if (!reason && horizon && saved && local) {
             try {
-                const changes = await this.deltaChanges(spec, saved.wm, local);
-                if (changes) {
-                    out.changes.push(...changes);
+                const result = await this.deltaChanges(spec, saved.wm, local);
+                if ('changes' in result) {
+                    out.changes.push(...result.changes);
                     out.watermarks[spec.id] = { wm: horizon, fullAt: saved.fullAt };
+                    report({
+                        mode: 'delta',
+                        upserts: result.changes.filter((c) => c.action === 'upsert').length - result.patched,
+                        deletes: result.changes.filter((c) => c.action === 'delete').length,
+                        patched: result.patched,
+                    });
                     return undefined;
                 }
+                reason = result.fallback;
             } catch (e) {
                 console.warn(`[sync] incremental ${spec.id} failed, fetching in full`, e);
+                reason = 'delta-failed';
             }
         }
-
-        const rows = await full();
-        if (horizon) out.watermarks[spec.id] = { wm: horizon, fullAt: new Date().toISOString() };
-        return rows;
+        return fullFetch(reason ?? 'delta-failed', horizon);
     }
 
     /**
-     * The row changes that bring `local` up to date, or null when the delta cannot be trusted and the
+     * The row changes that bring `local` up to date, or the reason the delta cannot be trusted and the
      * collection should be refetched whole.
      *
      * Rows changed since the watermark come straight from `updated_at`. A row that was deleted leaves
@@ -1327,7 +1403,7 @@ class StorageSyncService {
         spec: IncrementalSpec,
         watermark: string,
         local: Array<{ id: string }>
-    ): Promise<RowChange[] | null> {
+    ): Promise<DeltaResult> {
         const since = new Date(Date.parse(watermark) - WATERMARK_OVERLAP_MS).toISOString();
         const changes: RowChange[] = [];
         const seen = new Set<string>();
@@ -1338,7 +1414,9 @@ class StorageSyncService {
             seen.add(row.id);
             return true;
         };
-        for (const row of await this.adapter.fetchChangedRows(spec, since)) if (!upsert(row)) return null;
+        for (const row of await this.adapter.fetchChangedRows(spec, since)) {
+            if (!upsert(row)) return { fallback: 'undecodable-row' };
+        }
 
         // Unsent local creations are not on the server yet, so they must not count against it.
         const unsent = new Set<string>();
@@ -1347,6 +1425,7 @@ class StorageSyncService {
             const id = op.entityId ?? (op.payload as { id?: string } | null)?.id;
             if (id) unsent.add(id);
         }
+        let patched = 0;
         const localIds = new Set(local.map((item) => item.id));
         const expected = new Set(seen);
         for (const id of localIds) if (!unsent.has(id)) expected.add(id);
@@ -1362,13 +1441,16 @@ class StorageSyncService {
                 missing.length > MAX_RECONCILED_ROWS ||
                 (remoteIds.size >= 100 && missing.length > remoteIds.size * 0.2)
             ) {
-                return null;
+                return { fallback: 'too-many-missing' };
             }
             if (missing.length > 0) {
-                for (const row of await this.adapter.fetchRowsByIds(spec, missing)) if (!upsert(row)) return null;
+                for (const row of await this.adapter.fetchRowsByIds(spec, missing)) {
+                    if (!upsert(row)) return { fallback: 'undecodable-row' };
+                    patched++;
+                }
             }
         }
-        return changes;
+        return { changes, patched };
     }
 
     /**
@@ -1581,10 +1663,7 @@ class StorageSyncService {
             const a = this.adapter;
             // Bounded, so some writes only start after others finish. If the signed-in account
             // changed by then they must not run: they would write this account's rows into the new one.
-            const owner = a.getCurrentUserId();
-            const assertOwner = () => {
-                if (a.getCurrentUserId() !== owner) throw new Error('Signed-in account changed during upload');
-            };
+            const assertOwner = this.ownerGuard(a.getCurrentUserId());
             const runOwned = <T>(tasks: Array<() => Promise<T>>) =>
                 runBounded(
                     tasks.map((task) => async () => {
@@ -1766,29 +1845,38 @@ class StorageSyncService {
         return result;
     }
 
-    private ownerIs(owner: string | null): boolean {
-        return this.adapter.getCurrentUserId() === owner;
-    }
-
-    /**
-     * Throws once the signed-in account is no longer `owner`. The adapter reads the account lazily
-     * at each write, so a push that straddles a sign-out or owner switch would otherwise write the
-     * previous account's data under the new one.
-     */
     private ownerGuard(owner: string | null): () => void {
         return () => {
-            if (!this.ownerIs(owner)) throw new AccountChangedError();
+            if (this.adapter.getCurrentUserId() !== owner) throw new AccountChangedError();
         };
+    }
+
+    private reportDroppedForAccount(what: string): void {
+        console.warn(`[sync] ${what} dropped: the signed-in account changed`);
+        logEvent('sync', 'push:dropped-account-changed', { what }, 'warn');
+    }
+
+    /** Pushes under `owner`, letting AccountChangedError reach the caller (the queue flush needs to see it). */
+    private pushGuarded(
+        entity: string,
+        action: 'upsert' | 'delete',
+        payload: unknown,
+        id: string | undefined,
+        owner: string | null
+    ): Promise<void> {
+        return this.serialize([StorageSyncService.writeKey(entity, id, payload)], () =>
+            this.pushOneNow(entity, action, payload, id, this.ownerGuard(owner))
+        );
     }
 
     pushOne(entity: string, action: 'upsert' | 'delete', payload: unknown, id?: string): Promise<void> {
         if (!this.adapter.isConnected()) return Promise.resolve();
-        // Captured now, not when the serialized write starts: waiting behind an earlier write is
-        // itself a window in which the account can change.
-        const owner = this.adapter.getCurrentUserId();
-        return this.serialize([StorageSyncService.writeKey(entity, id, payload)], () =>
-            this.pushOneNow(entity, action, payload, id, owner)
-        );
+        // The account is taken now, not when the write gets its turn: it may wait behind an earlier
+        // write to the same row, or on an upload, and the account can change in between.
+        return this.pushGuarded(entity, action, payload, id, this.adapter.getCurrentUserId()).catch((e: unknown) => {
+            if (!(e instanceof AccountChangedError)) throw e;
+            this.reportDroppedForAccount(`${entity} ${action}`);
+        });
     }
 
     private async pushOneNow(
@@ -1796,14 +1884,13 @@ class StorageSyncService {
         action: 'upsert' | 'delete',
         payload: unknown,
         id: string | undefined,
-        owner: string | null
+        guard: () => void
     ): Promise<void> {
         if (!this.adapter.isConnected()) return;
+        guard();
         let result: SyncResult | undefined;
         const startedAt = Date.now();
-        const guard = this.ownerGuard(owner);
         try {
-            guard();
             switch (entity) {
                 case 'rubric':
                     if (action === 'upsert') result = await this.adapter.upsertRubric(payload as Rubric);
@@ -2034,12 +2121,7 @@ class StorageSyncService {
             this.pushOneFailCount = 0;
             logEvent('sync', `pushOne:${entity}:${action}`, { id, ms: Date.now() - startedAt });
         } catch (e) {
-            if (e instanceof AccountChangedError) {
-                // Queuing would store the old account's edit for the new one; the queue is wiped on
-                // an owner switch, and a returning account's hydrate restores what was never pushed.
-                logEvent('sync', `pushOne:${entity}:${action}:account-changed`, { id }, 'warn');
-                return;
-            }
+            if (e instanceof AccountChangedError) throw e;
             console.warn(`[sync] pushOne(${entity}, ${action}) failed`, e);
             logEvent('sync', `pushOne:${entity}:${action}`, { id, error: String(e) }, 'warn');
             addToPendingQueue({ entity, action, payload, entityId: id });
@@ -2058,32 +2140,36 @@ class StorageSyncService {
      */
     async pushMany(entity: string, action: 'upsert' | 'delete', payloads: unknown[], ids: string[]): Promise<void> {
         if (!this.adapter.isConnected()) return;
-        const owner = this.adapter.getCurrentUserId();
+        const guard = this.ownerGuard(this.adapter.getCurrentUserId());
         const n = action === 'upsert' ? payloads.length : ids.length;
         const keys = Array.from({ length: n }, (_, i) =>
             StorageSyncService.writeKey(entity, ids[i], action === 'upsert' ? payloads[i] : null)
         );
-        await this.serialize(keys, async () => {
-            if (!this.ownerIs(owner)) return;
-            if (action === 'upsert' && payloads.length > 0) {
-                if (await this.tryBatchUpsert(entity, payloads, ids, owner)) return;
-            } else if (action === 'delete' && ids.length > 0) {
-                if (await this.tryBatchDelete(entity, ids)) return;
-            }
-            // Per-row fallback: unsupported entity, or a failed batch (pushOne re-queues on its own failure).
-            for (let i = 0; i < n; i++) {
-                await this.pushOneNow(entity, action, action === 'upsert' ? payloads[i] : null, ids[i], owner);
-            }
-        });
+        try {
+            await this.serialize(keys, async () => {
+                guard();
+                if (action === 'upsert' && payloads.length > 0) {
+                    if (await this.tryBatchUpsert(entity, payloads, ids, guard)) return;
+                } else if (action === 'delete' && ids.length > 0) {
+                    if (await this.tryBatchDelete(entity, ids, guard)) return;
+                }
+                // Per-row fallback: unsupported entity, or a failed batch (pushOne re-queues on its own failure).
+                for (let i = 0; i < n; i++) {
+                    await this.pushOneNow(entity, action, action === 'upsert' ? payloads[i] : null, ids[i], guard);
+                }
+            });
+        } catch (e) {
+            if (!(e instanceof AccountChangedError)) throw e;
+            this.reportDroppedForAccount(`${entity} ${action} batch`);
+        }
     }
 
     private async tryBatchUpsert(
         entity: string,
         payloads: unknown[],
         ids: string[] | undefined,
-        owner: string | null
+        guard: () => void
     ): Promise<boolean> {
-        const guard = this.ownerGuard(owner);
         try {
             guard();
             if (entity === 'studentRubric') {
@@ -2126,13 +2212,15 @@ class StorageSyncService {
                 return true;
             }
         } catch (e) {
+            if (e instanceof AccountChangedError) throw e;
             console.warn(`[sync] batch upsert ${entity} failed, retrying per-row`, e);
         }
         return false;
     }
 
-    private async tryBatchDelete(entity: string, ids: string[]): Promise<boolean> {
+    private async tryBatchDelete(entity: string, ids: string[], guard: () => void): Promise<boolean> {
         try {
+            guard();
             if (entity === 'studentRubric') {
                 const res = await this.adapter.deleteStudentRubrics(ids);
                 if (!res.success) throw new Error(res.error);
@@ -2163,6 +2251,7 @@ class StorageSyncService {
                 return true;
             }
         } catch (e) {
+            if (e instanceof AccountChangedError) throw e;
             console.warn(`[sync] batch delete ${entity} failed, retrying per-row`, e);
         }
         return false;
