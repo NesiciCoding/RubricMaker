@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { flushToLocalStorage } from './storeCore';
-import { loadStore, onStorageQuotaExceeded, clearLocalData } from '../store/storage';
+import { loadStore, onStorageQuotaExceeded, clearLocalData, loadWatermarks, commitWatermarks } from '../store/storage';
 import type { StoreData } from '../store/storage';
 
 afterEach(() => {
@@ -82,5 +82,99 @@ describe('flushToLocalStorage', () => {
         const spy = writes();
         await flushToLocalStorage(store, new Set(['studentRubrics']));
         expect(spy).toHaveBeenCalled();
+    });
+
+    describe('watermarks', () => {
+        const wm = { wm: '2026-12-01T10:00:00.000Z', fullAt: '2026-12-01T09:00:00.000Z' };
+        const studentsStore = (): StoreData => ({
+            ...loadStore(),
+            students: [{ id: 's1', name: 'S', classId: 'c1' } as StoreData['students'][number]],
+        });
+
+        it('records the watermark once the collection is in the cache', async () => {
+            await flushToLocalStorage(studentsStore(), undefined, { userId: 'u1', collections: { students: wm } });
+            expect(loadWatermarks('u1').students).toEqual(wm);
+        });
+
+        it('saves a watermarked collection the hydrate did not change, since local edits are not cached yet', async () => {
+            const store = studentsStore();
+            const spy = writes();
+            await flushToLocalStorage(store, new Set(['rubrics']), { userId: 'u1', collections: { students: wm } });
+            expect(spy.mock.calls.map((c) => c[0])).toEqual(
+                expect.arrayContaining([expect.stringContaining('students')])
+            );
+            expect(loadWatermarks('u1').students).toEqual(wm);
+        });
+
+        it('advances the watermark of a collection already persisted without rewriting it', async () => {
+            const store = studentsStore();
+            await flushToLocalStorage(store, undefined, { userId: 'u1', collections: { students: wm } });
+            const newer = { ...wm, wm: '2026-12-01T11:00:00.000Z' };
+            const spy = writes();
+            await flushToLocalStorage(store, new Set(), { userId: 'u1', collections: { students: newer } });
+            expect(spy.mock.calls.filter((c) => String(c[0]).includes('students'))).toHaveLength(0);
+            expect(loadWatermarks('u1').students).toEqual(newer);
+        });
+
+        it('withdraws the watermark when the write is dropped for quota', async () => {
+            commitWatermarks('u1', { students: wm });
+            onStorageQuotaExceeded(() => {});
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            const realSetItem = Storage.prototype.setItem;
+            const failing = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+                this: Storage,
+                key,
+                value
+            ) {
+                if (key !== 'rm_sync_watermarks') throw new DOMException('full', 'QuotaExceededError');
+                realSetItem.call(this, key, value);
+            });
+            await flushToLocalStorage(studentsStore(), undefined, {
+                userId: 'u1',
+                collections: { students: { ...wm, wm: '2026-12-01T11:00:00.000Z' } },
+            });
+            failing.mockRestore();
+            expect(loadWatermarks('u1').students).toBeUndefined();
+        });
+
+        it('withdraws the watermark, and does not remember the collection, when the cache had to be trimmed', async () => {
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+            commitWatermarks('u1', { studentRubrics: wm });
+            const grades = Array.from({ length: 12 }, (_, i) => ({
+                id: `g${i}`,
+                rubricId: 'r',
+                studentId: 's',
+                entries: [],
+                updatedAt: `2026-12-01T10:00:${String(i).padStart(2, '0')}.000Z`,
+                pad: 'x'.repeat(400),
+            }));
+            const store = { ...loadStore(), studentRubrics: grades } as unknown as StoreData;
+            const realSetItem = Storage.prototype.setItem;
+            const limited = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+                this: Storage,
+                key,
+                value
+            ) {
+                if (key === 'rm_student_rubrics' && String(value).length > 2500) {
+                    throw new DOMException('full', 'QuotaExceededError');
+                }
+                realSetItem.call(this, key, value);
+            });
+            await flushToLocalStorage(store, undefined, {
+                userId: 'u1',
+                collections: { studentRubrics: { ...wm, wm: '2026-12-01T11:00:00.000Z' } },
+            });
+            limited.mockRestore();
+
+            expect(loadWatermarks('u1').studentRubrics).toBeUndefined();
+            const spy = writes();
+            await flushToLocalStorage(store, new Set(['studentRubrics']));
+            expect(spy).toHaveBeenCalled();
+        });
+
+        it('records nothing without watermarks, as before', async () => {
+            await flushToLocalStorage(studentsStore());
+            expect(loadWatermarks('u1')).toEqual({});
+        });
     });
 });

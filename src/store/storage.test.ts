@@ -55,6 +55,9 @@ import {
     localStorageUsedChars,
     LOCAL_STORAGE_QUOTA_CHARS,
     clearLocalData,
+    loadWatermarks,
+    commitWatermarks,
+    invalidateWatermark,
     loadRubricVersions,
     upsertRubricVersion,
     deleteRubricVersions,
@@ -1608,5 +1611,71 @@ describe('document marks persistence', () => {
         clearLocalData();
         expect(importFullBackup(backup)).toBe(true);
         expect(loadStore().documentMarks).toEqual([mark]);
+    });
+});
+
+describe('sync watermarks', () => {
+    const wm = (at: string) => ({ wm: at, fullAt: '2026-12-01T00:00:00.000Z' });
+
+    it('has none until something is committed', () => {
+        expect(loadWatermarks('u1')).toEqual({});
+    });
+
+    it('keeps watermarks per account', () => {
+        commitWatermarks('u1', { students: wm('2026-12-01T10:00:00.000Z') });
+        expect(loadWatermarks('u1').students.wm).toBe('2026-12-01T10:00:00.000Z');
+        expect(loadWatermarks('u2')).toEqual({});
+    });
+
+    it('merges commits, and a different account starts over', () => {
+        commitWatermarks('u1', { students: wm('a') });
+        commitWatermarks('u1', { classes: wm('b') });
+        expect(Object.keys(loadWatermarks('u1')).sort()).toEqual(['classes', 'students']);
+        commitWatermarks('u2', { students: wm('c') });
+        expect(loadWatermarks('u1')).toEqual({});
+        expect(Object.keys(loadWatermarks('u2'))).toEqual(['students']);
+    });
+
+    it('withdraws one collection and leaves the rest', () => {
+        commitWatermarks('u1', { students: wm('a'), classes: wm('b') });
+        invalidateWatermark('students');
+        expect(Object.keys(loadWatermarks('u1'))).toEqual(['classes']);
+        invalidateWatermark('never-there');
+        expect(Object.keys(loadWatermarks('u1'))).toEqual(['classes']);
+    });
+
+    it('treats a corrupt file as no watermarks', () => {
+        localStorage.setItem('rm_sync_watermarks', 'not json');
+        expect(loadWatermarks('u1')).toEqual({});
+        localStorage.setItem('rm_sync_watermarks', JSON.stringify({ userId: 5 }));
+        expect(loadWatermarks('u1')).toEqual({});
+        commitWatermarks('u1', { students: wm('a') });
+        expect(Object.keys(loadWatermarks('u1'))).toEqual(['students']);
+    });
+
+    it('is wiped with the rest of the local data', () => {
+        commitWatermarks('u1', { students: wm('a') });
+        clearLocalData();
+        expect(loadWatermarks('u1')).toEqual({});
+    });
+
+    it('never throws when storage is full', () => {
+        const failing = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+            throw new DOMException('full', 'QuotaExceededError');
+        });
+        expect(() => commitWatermarks('u1', { students: wm('a') })).not.toThrow();
+        failing.mockRestore();
+        expect(loadWatermarks('u1')).toEqual({});
+    });
+});
+
+describe('wiping local data forgets shared snapshots', () => {
+    it('does not hand a later account a snapshot object from the wiped one', async () => {
+        const { internSnapshots } = await import('../utils/snapshotIntern');
+        const make = () => ({ rubricSnapshot: { id: 'r', updatedAt: 'v', criteria: [] } as never });
+        const before = internSnapshots(make());
+        expect(internSnapshots(make()).rubricSnapshot).toBe(before.rubricSnapshot);
+        clearLocalData();
+        expect(internSnapshots(make()).rubricSnapshot).not.toBe(before.rubricSnapshot);
     });
 });

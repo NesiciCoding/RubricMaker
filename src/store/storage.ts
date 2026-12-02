@@ -40,6 +40,7 @@ import type {
 } from '../types';
 import { DEFAULT_SETTINGS, withSettingsDefaults } from '../utils/settingsDefaults';
 import { nanoid } from '../utils/nanoid';
+import { resetSnapshotPool } from '../utils/snapshotIntern';
 import { mergeRestoredSettings, withoutProtectedSettings } from '../utils/backupSettings';
 import { SCHOOL_YEARS } from '../data/schoolYears';
 import { putSnapshot, getSnapshot, clearSnapshots, isCloudHydrated } from '../services/snapshotCache';
@@ -947,6 +948,13 @@ let writeFailures = 0;
 export function storageWriteFailureCount(): number {
     return writeFailures;
 }
+// Counts cache writes that stored only part of a collection (trimmed to fit, or skipped). Unlike a
+// dropped write the old copy may be gone, so anything that vouches for the cache's completeness —
+// the incremental-sync watermark — must be withdrawn when this moves.
+let partialWrites = 0;
+export function storagePartialWriteCount(): number {
+    return partialWrites;
+}
 function notifyQuotaExceeded(): void {
     writeFailures++;
     quotaExceededHandler?.();
@@ -1464,10 +1472,12 @@ function saveStudentRubricsCacheToLocalStorage(srs: StudentRubric[]): void {
     }
     if (best >= 0) {
         tryWrite(best);
+        partialWrites++;
         console.warn(`[storage] rm_student_rubrics cache trimmed to ${best}/${newestFirst.length} records (quota)`);
     } else {
         // Nothing was stored: count it, so the next hydrate retries instead of treating it as saved.
         writeFailures++;
+        partialWrites++;
         console.warn('[storage] rm_student_rubrics cache skipped (quota); data remains in Supabase');
     }
 }
@@ -1600,7 +1610,74 @@ export function clearLocalData(): void {
         // storage unavailable — nothing to wipe
     }
     resetPersistedCollections();
+    resetSnapshotPool();
     void clearSnapshots();
+}
+
+// ─── Incremental-sync watermarks ───────────────────────────────────────────────
+
+const WATERMARKS_KEY = 'rm_sync_watermarks';
+
+/** What a collection's local cache is known to contain, in the server's `updated_at` terms. */
+export interface CollectionWatermark {
+    /** Every row the server changed up to this instant is in the cache. */
+    wm: string;
+    /** When the cache was last rebuilt from a full fetch, not just topped up by deltas. */
+    fullAt: string;
+}
+
+interface WatermarkFile {
+    userId: string;
+    collections: Record<string, CollectionWatermark>;
+}
+
+function readWatermarkFile(): WatermarkFile | null {
+    try {
+        const raw = localStorage.getItem(WATERMARKS_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as WatermarkFile;
+        return parsed && typeof parsed.userId === 'string' && parsed.collections ? parsed : null;
+    } catch {
+        return null;
+    }
+}
+
+/** The watermarks recorded for this account; none for another account's or a wiped cache. */
+export function loadWatermarks(userId: string): Record<string, CollectionWatermark> {
+    const file = readWatermarkFile();
+    return file && file.userId === userId ? file.collections : {};
+}
+
+/**
+ * Records that `updates`' collections are now fully persisted up to their watermark. Quota-safe: a
+ * watermark that cannot be written just means the next hydrate is a full one.
+ */
+export function commitWatermarks(userId: string, updates: Record<string, CollectionWatermark>): void {
+    try {
+        const file = readWatermarkFile();
+        const collections = file && file.userId === userId ? { ...file.collections } : {};
+        Object.assign(collections, updates);
+        localStorage.setItem(WATERMARKS_KEY, JSON.stringify({ userId, collections }));
+    } catch {
+        // can't record it — the collection will simply be fetched in full next time
+    }
+}
+
+/** Withdraws a collection's watermark: its cache can no longer be vouched for. */
+export function invalidateWatermark(collection: string): void {
+    try {
+        const file = readWatermarkFile();
+        if (!file || !(collection in file.collections)) return;
+        const collections = { ...file.collections };
+        delete collections[collection];
+        localStorage.setItem(WATERMARKS_KEY, JSON.stringify({ userId: file.userId, collections }));
+    } catch {
+        try {
+            localStorage.removeItem(WATERMARKS_KEY);
+        } catch {
+            // storage unavailable
+        }
+    }
 }
 
 // ─── Full Backup / Restore ─────────────────────────────────────────────────────

@@ -1,5 +1,7 @@
 import type { StoreData } from '../../store/storage';
 import type { RowChange } from '../../utils/syncMerge';
+import type { StudentRubric } from '../../types';
+import { internSnapshots } from '../../utils/snapshotIntern';
 import { migrateLegacyRubricVersions } from '../../store/storage';
 import { SupabaseAdapter } from './SupabaseAdapter';
 
@@ -57,7 +59,10 @@ const DECODERS: Record<string, Decoder> = {
         decode: (row) =>
             row.data === undefined || row.data === null
                 ? null
-                : { key: row.is_peer_review === true ? 'peerReviews' : 'studentRubrics', item: row.data },
+                : {
+                      key: row.is_peer_review === true ? 'peerReviews' : 'studentRubrics',
+                      item: internSnapshots(row.data as StudentRubric),
+                  },
     },
     grade_scales: data('gradeScales'),
     favorite_standards: { ...data('favoriteStandards'), idColumn: 'guid' },
@@ -91,6 +96,11 @@ const DECODERS: Record<string, Decoder> = {
 
 /** Tables whose rows are filtered by the admin's roster scope when it is narrowed. */
 export const ROSTER_SCOPED_TABLES: ReadonlySet<string> = new Set(['classes', 'students', 'student_rubrics']);
+
+/** One row as the matching fetch would have produced it, or null when the row is unusable. */
+export function decodeRow(table: string, row: Row): { key: CollectionKey; item: unknown } | null {
+    return DECODERS[table]?.decode(row) ?? null;
+}
 
 export function canApplyRow(table: string): boolean {
     return Object.prototype.hasOwnProperty.call(DECODERS, table);

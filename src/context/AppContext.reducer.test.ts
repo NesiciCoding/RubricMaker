@@ -96,6 +96,9 @@ vi.mock('../store/storage', () => {
         'markCollectionPersisted',
         'forgetPersistedCollection',
         'storageWriteFailureCount',
+        'storagePartialWriteCount',
+        'commitWatermarks',
+        'invalidateWatermark',
     ];
     return Object.fromEntries(names.map((n) => [n, vi.fn()]));
 });

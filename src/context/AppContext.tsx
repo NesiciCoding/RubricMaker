@@ -49,6 +49,7 @@ import {
 import { withSettingsDefaults } from '../utils/settingsDefaults';
 import { loadSupabaseConfig, saveSupabaseConfig } from '../services/database/supabaseConfig';
 import { applyRowChanges, dedupeStudentRubrics, mergeStoreData } from '../utils/syncMerge';
+import type { HydrateResult } from '../services/database/StorageSync';
 import { diffCollection } from '../utils/syncDiff';
 import { deepEqual } from '../utils/deepEqual';
 import { buildAccentScale, ACCENT_SCALE_STEPS } from '../utils/accentScale';
@@ -67,6 +68,17 @@ export { useSettings } from './domains/settings';
 export { usePlatform } from './domains/platform';
 
 // loadStore() seeds a { id: 'default' } class when none is saved; that alone is not local user data.
+/**
+ * A hydrate's collections as the merge expects them: the ones fetched in full as they are, the ones
+ * topped up incrementally rebuilt by laying their row changes over the state they were checked against.
+ */
+function resolveHydrated(result: HydrateResult, base: StoreData): Partial<StoreData> {
+    return {
+        ...(result.data ?? {}),
+        ...(result.incremental ? applyRowChanges(base, result.incremental) : {}),
+    };
+}
+
 function hasUnmigratedLocalData(s: StoreData): boolean {
     return s.rubrics.length > 0 || s.students.length > 0 || s.classes.some((c) => c.id !== 'default');
 }
@@ -287,6 +299,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         loadDb()
             .then(({ storageSync }) => {
                 if (cancelled) return;
+                // Lets an incremental pull compare the server's row count with what is held here.
+                storageSync.setLocalSnapshotProvider(() => currentStateRef.current);
 
                 async function configureAndEnter(cfg: DatabaseConfig) {
                     if (sessionHandled) return;
@@ -304,19 +318,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
                         setLandingState('hide');
                         return;
                     }
-                    const { data: fresh, error: hydrateError } = await storageSync.hydrate();
+                    const hydrated = await storageSync.hydrate();
+                    const { data: fresh, error: hydrateError } = hydrated;
                     if (hydrateError) showToast(t('toast.sync_load_failed'), 'warning');
                     // A slow hydrate is still running (delivered via onLateHydrate, merged into current
                     // state) — drop the previous owner's in-memory data now rather than merging into it.
                     if (!fresh && storageSync.didWipeLocalData()) applyHydrated(loadStore(), true);
                     if (fresh) {
                         // After an owner switch the in-memory state still holds the previous
-                        // user's data — merge against the freshly wiped store instead.
-                        const base = storageSync.didWipeLocalData() ? loadStore() : initialStateRef.current;
-                        const merged = mergeStoreData(base, fresh, loadPendingQueue());
+                        // user's data — merge against the freshly wiped store instead. Row changes
+                        // from an incremental pull were checked against the live state, so they
+                        // are laid over that same state (a wipe always means a full pull).
+                        const base = storageSync.didWipeLocalData()
+                            ? loadStore()
+                            : hydrated.incremental
+                              ? currentStateRef.current
+                              : initialStateRef.current;
+                        const merged = mergeStoreData(base, resolveHydrated(hydrated, base), loadPendingQueue());
                         const reconciled = applyHydrated(merged, true);
                         try {
-                            await flushToLocalStorage(reconciled);
+                            await flushToLocalStorage(reconciled, undefined, hydrated.watermarks);
                         } catch {
                             showToast(t('toast.storage_full'), 'error');
                         }
@@ -410,11 +431,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         loadDb()
             .then(({ storageSync }) => {
                 if (cancelled) return;
-                const applyFresh = async (fresh: Partial<StoreData>, changedKeys?: Set<keyof StoreData>) => {
-                    const merged = mergeStoreData(currentStateRef.current, fresh, loadPendingQueue());
+                const applyFresh = async (result: HydrateResult, changedKeys?: Set<keyof StoreData>) => {
+                    const base = currentStateRef.current;
+                    const merged = mergeStoreData(base, resolveHydrated(result, base), loadPendingQueue());
                     const reconciled = applyHydrated(merged, true);
                     try {
-                        await flushToLocalStorage(reconciled, changedKeys);
+                        await flushToLocalStorage(reconciled, changedKeys, result.watermarks);
                     } catch {
                         // quota error — non-fatal on reconnect
                     }
@@ -422,8 +444,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 unsubs.push(
                     storageSync.onNetworkReconnect(async () => {
                         if (!storageSync.isConnected()) return;
-                        const { data: fresh } = await storageSync.hydrate();
-                        if (fresh) await applyFresh(fresh);
+                        const hydrated = await storageSync.hydrate();
+                        if (hydrated.data) await applyFresh(hydrated);
                     })
                 );
                 // Realtime: a remote row change refreshes only the affected collections
@@ -452,10 +474,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
                             const { data, fullFallback } = await storageSync.hydratePartial(current);
                             if (fullFallback) {
                                 if (!navigator.onLine) break;
-                                const { data: full } = await storageSync.hydrate();
-                                if (full) await applyFresh(full);
+                                const full = await storageSync.hydrate();
+                                if (full.data) await applyFresh(full);
                             } else if (data) {
-                                await applyFresh(data, new Set(Object.keys(data) as (keyof StoreData)[]));
+                                await applyFresh({ data }, new Set(Object.keys(data) as (keyof StoreData)[]));
                             }
                         }
                     } finally {
@@ -496,9 +518,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
                     })
                 );
                 unsubs.push(
-                    storageSync.onLateHydrate(async ({ data, error }) => {
-                        if (error) showToast(t('toast.sync_load_failed'), 'warning');
-                        if (data) await applyFresh(data);
+                    storageSync.onLateHydrate(async (result) => {
+                        if (result.error) showToast(t('toast.sync_load_failed'), 'warning');
+                        if (result.data) await applyFresh(result);
                     })
                 );
             })
@@ -539,15 +561,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
                         // shell must stop saying "Checking your session…".
                         setBootPhase('hydrate');
                         storageSync.setToastFn(showToast);
-                        const { data: fresh, error: hydrateError } = await storageSync.hydrate();
+                        const hydrated = await storageSync.hydrate();
+                        const { data: fresh, error: hydrateError } = hydrated;
                         if (hydrateError) showToast(t('toast.sync_load_failed'), 'warning');
                         if (!fresh && storageSync.didWipeLocalData()) applyHydrated(loadStore(), true);
                         if (fresh) {
-                            const base = storageSync.didWipeLocalData() ? loadStore() : initialStateRef.current;
-                            const merged = mergeStoreData(base, fresh, loadPendingQueue());
+                            const base = storageSync.didWipeLocalData()
+                                ? loadStore()
+                                : hydrated.incremental
+                                  ? currentStateRef.current
+                                  : initialStateRef.current;
+                            const merged = mergeStoreData(base, resolveHydrated(hydrated, base), loadPendingQueue());
                             const reconciled = applyHydrated(merged, true);
                             try {
-                                await flushToLocalStorage(reconciled);
+                                await flushToLocalStorage(reconciled, undefined, hydrated.watermarks);
                             } catch {
                                 showToast(t('toast.storage_full'), 'error');
                             }
