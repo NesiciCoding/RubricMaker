@@ -25,6 +25,14 @@ import {
 import { parseTime } from '../../utils/syncMerge';
 import { createLimiter, mapLimit } from '../../utils/concurrency';
 import { BATCH_CHUNK_SIZE } from './batchEntities';
+import {
+    buildHydrateReport,
+    isUnexpectedFallback,
+    reportMeta,
+    type CollectionReport,
+    type FallbackReason,
+    type HydrateReport,
+} from './hydrateReport';
 import { canApplyRow, decodeRealtimeEvent, decodeRow, ROSTER_SCOPED_TABLES } from './realtimeRows';
 import {
     INCREMENTAL_SPECS,
@@ -111,7 +119,10 @@ export interface HydrateResult {
 interface IncrementalOutput {
     changes: RowChange[];
     watermarks: Record<string, CollectionWatermark>;
+    reports: CollectionReport[];
 }
+
+type DeltaResult = { changes: RowChange[]; patched: number } | { fallback: FallbackReason };
 
 class StorageSyncService {
     readonly adapter = new SupabaseAdapter();
@@ -998,7 +1009,8 @@ class StorageSyncService {
             const limit = createLimiter(StorageSyncService.HYDRATE_CONCURRENCY);
             const a = this.adapter;
             const rosterPromise = this.myRoster();
-            const topped: IncrementalOutput = { changes: [], watermarks: {} };
+            const startedAt = performance.now();
+            const topped: IncrementalOutput = { changes: [], watermarks: {}, reports: [] };
             // Runs inside a pool slot already (via `scoped` or `limit`), so it must not take another.
             const topUp = <T>(id: IncrementalSpec['id'], full: () => Promise<T[]>) =>
                 this.fetchIncrementally(
@@ -1205,6 +1217,7 @@ class StorageSyncService {
             // Final generation check: all async work (including post-profile fetches)
             // is complete. Only write side effects if this hydration is still active.
             if (gen !== this.hydrationGeneration) return { data: null };
+            this.publishHydrateReport(topped, startedAt);
             if (fetchErrors.length > 0) {
                 console.error('[sync] hydrate: some collections failed to load', fetchErrors);
                 logEvent(
@@ -1234,6 +1247,32 @@ class StorageSyncService {
                 this.setStatus('error');
             }
             return { data: null, error: String(e) };
+        }
+    }
+
+    private lastHydrateReport: HydrateReport | null = null;
+    // (collection, reason) pairs already sent to the error log this session, so a reconnect loop
+    // reports a persistent problem once instead of using up the session's small error allowance.
+    private reportedFallbacks = new Set<string>();
+
+    /** How the most recent full hydrate went, per collection: topped up from a watermark, or fetched in full and why. */
+    getHydrateReport(): HydrateReport | null {
+        return this.lastHydrateReport;
+    }
+
+    private publishHydrateReport(out: IncrementalOutput, startedAt: number): void {
+        const report = buildHydrateReport(out.reports, performance.now() - startedAt);
+        this.lastHydrateReport = report;
+        // Recorded only in stress-test builds; the production logger keeps `error` rows alone.
+        logEvent('sync', 'hydrate:report', reportMeta(report));
+        for (const c of report.collections) {
+            if (!c.reason || !isUnexpectedFallback(c.reason)) continue;
+            const key = `${c.id}:${c.reason}`;
+            if (this.reportedFallbacks.has(key)) continue;
+            this.reportedFallbacks.add(key);
+            // An unexpected fallback is safe but means the incremental saving is silently lost, which is
+            // worth seeing in production; the payload is two identifiers, nothing a person wrote.
+            logEvent('error', 'sync:incremental-fallback', { collection: c.id, reason: c.reason }, 'warn');
         }
     }
 
@@ -1268,44 +1307,67 @@ class StorageSyncService {
         full: () => Promise<T[]>,
         out: IncrementalOutput
     ): Promise<T[] | undefined> {
+        const started = performance.now();
         const userId = this.adapter.getCurrentUserId();
-        // A narrowed admin view fetches only part of the table, so no watermark can describe it.
-        const trackable = !!userId && this.rosterFetch === 'all';
-        let horizon: string | null = null;
-        if (trackable) {
-            try {
-                horizon = await this.adapter.fetchMaxUpdatedAt(spec);
-            } catch {
-                horizon = null;
+        const report = (r: Omit<CollectionReport, 'id' | 'ms'>) =>
+            out.reports.push({ id: spec.id, ms: Math.round(performance.now() - started), ...r });
+        const fullFetch = async (reason: FallbackReason, horizon: string | null): Promise<T[]> => {
+            const rows = await full();
+            if (horizon && userId && this.rosterFetch === 'all') {
+                out.watermarks[spec.id] = { wm: horizon, fullAt: new Date().toISOString() };
             }
+            report({ mode: 'full', reason, upserts: 0, deletes: 0, patched: 0 });
+            return rows;
+        };
+
+        // A narrowed admin view fetches only part of the table, so no watermark can describe it.
+        if (!userId || this.rosterFetch !== 'all') {
+            return fullFetch(this.rosterFetch !== 'all' ? 'roster-narrowed' : 'no-watermark', null);
+        }
+        let horizon: string | null;
+        try {
+            horizon = await this.adapter.fetchMaxUpdatedAt(spec);
+        } catch {
+            return fullFetch('horizon-failed', null);
         }
 
-        const saved = trackable && userId ? loadWatermarks(userId)[spec.id] : undefined;
+        const saved = loadWatermarks(userId)[spec.id];
         const local = this.localSnapshotProvider?.()[spec.id] as Array<{ id: string }> | undefined;
         const fresh =
             !!saved &&
             Number.isFinite(Date.parse(saved.fullAt)) &&
             Date.now() - Date.parse(saved.fullAt) < FULL_REFRESH_AFTER_MS;
-        if (horizon && saved && fresh && local) {
+        let reason: FallbackReason | null = null;
+        if (!horizon) reason = 'empty';
+        else if (!saved) reason = 'no-watermark';
+        else if (!fresh) reason = 'stale-watermark';
+        else if (!local) reason = 'no-local-state';
+
+        if (!reason && horizon && saved && local) {
             try {
-                const changes = await this.deltaChanges(spec, saved.wm, local);
-                if (changes) {
-                    out.changes.push(...changes);
+                const result = await this.deltaChanges(spec, saved.wm, local);
+                if ('changes' in result) {
+                    out.changes.push(...result.changes);
                     out.watermarks[spec.id] = { wm: horizon, fullAt: saved.fullAt };
+                    report({
+                        mode: 'delta',
+                        upserts: result.changes.filter((c) => c.action === 'upsert').length - result.patched,
+                        deletes: result.changes.filter((c) => c.action === 'delete').length,
+                        patched: result.patched,
+                    });
                     return undefined;
                 }
+                reason = result.fallback;
             } catch (e) {
                 console.warn(`[sync] incremental ${spec.id} failed, fetching in full`, e);
+                reason = 'delta-failed';
             }
         }
-
-        const rows = await full();
-        if (horizon) out.watermarks[spec.id] = { wm: horizon, fullAt: new Date().toISOString() };
-        return rows;
+        return fullFetch(reason ?? 'delta-failed', horizon);
     }
 
     /**
-     * The row changes that bring `local` up to date, or null when the delta cannot be trusted and the
+     * The row changes that bring `local` up to date, or the reason the delta cannot be trusted and the
      * collection should be refetched whole.
      *
      * Rows changed since the watermark come straight from `updated_at`. A row that was deleted leaves
@@ -1317,7 +1379,7 @@ class StorageSyncService {
         spec: IncrementalSpec,
         watermark: string,
         local: Array<{ id: string }>
-    ): Promise<RowChange[] | null> {
+    ): Promise<DeltaResult> {
         const since = new Date(Date.parse(watermark) - WATERMARK_OVERLAP_MS).toISOString();
         const changes: RowChange[] = [];
         const seen = new Set<string>();
@@ -1328,7 +1390,9 @@ class StorageSyncService {
             seen.add(row.id);
             return true;
         };
-        for (const row of await this.adapter.fetchChangedRows(spec, since)) if (!upsert(row)) return null;
+        for (const row of await this.adapter.fetchChangedRows(spec, since)) {
+            if (!upsert(row)) return { fallback: 'undecodable-row' };
+        }
 
         // Unsent local creations are not on the server yet, so they must not count against it.
         const unsent = new Set<string>();
@@ -1337,6 +1401,7 @@ class StorageSyncService {
             const id = op.entityId ?? (op.payload as { id?: string } | null)?.id;
             if (id) unsent.add(id);
         }
+        let patched = 0;
         const localIds = new Set(local.map((item) => item.id));
         const expected = new Set(seen);
         for (const id of localIds) if (!unsent.has(id)) expected.add(id);
@@ -1352,13 +1417,16 @@ class StorageSyncService {
                 missing.length > MAX_RECONCILED_ROWS ||
                 (remoteIds.size >= 100 && missing.length > remoteIds.size * 0.2)
             ) {
-                return null;
+                return { fallback: 'too-many-missing' };
             }
             if (missing.length > 0) {
-                for (const row of await this.adapter.fetchRowsByIds(spec, missing)) if (!upsert(row)) return null;
+                for (const row of await this.adapter.fetchRowsByIds(spec, missing)) {
+                    if (!upsert(row)) return { fallback: 'undecodable-row' };
+                    patched++;
+                }
             }
         }
-        return changes;
+        return { changes, patched };
     }
 
     /**
