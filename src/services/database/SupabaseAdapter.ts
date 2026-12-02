@@ -58,6 +58,8 @@ import type { DatabaseConfig, DbUser, SyncResult } from './types';
 import type { ConvergedPlacementSession } from '../../utils/placementRecovery';
 import { nanoid } from '../../utils/nanoid';
 import { mapLimit } from '../../utils/concurrency';
+import { internSnapshots } from '../../utils/snapshotIntern';
+import type { IncrementalSpec } from './incrementalSpecs';
 import { BATCH_ENTITIES, BATCH_CHUNK_SIZE, isBatchEntity, type BatchSpec } from './batchEntities';
 import type { SharedEntry } from '../../utils/materialSharing';
 
@@ -104,6 +106,9 @@ export interface MyRoster {
 }
 
 /** `in.(…)` filters travel in the URL, so a large roster is split into small id lists. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type LooseQuery = any;
+
 const PAGE_WAVE = 4;
 const BATCH_DELETE_CHUNK = 100;
 const CHUNK_CONCURRENCY = 4;
@@ -896,6 +901,61 @@ export class SupabaseAdapter {
         return writeResult(error, data);
     }
 
+    // ── Incremental reads (see incrementalSpecs.ts) ───────────────────────────
+
+    // The select list is dynamic (it comes from the spec), which the client's typed select parser
+    // cannot follow, so the builder is typed loosely here and each caller states its row type.
+    private incrementalQuery(
+        spec: IncrementalSpec,
+        columns: string,
+        options?: { count?: 'exact'; head?: boolean }
+    ): LooseQuery {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const query = (this.db().from(spec.table) as any).select(columns, options);
+        return spec.filter ? query.eq(spec.filter.column, spec.filter.value) : query;
+    }
+
+    /** The newest `updated_at` among the collection's rows, or null when it has none. */
+    async fetchMaxUpdatedAt(spec: IncrementalSpec): Promise<string | null> {
+        const { data, error } = await this.incrementalQuery(spec, 'updated_at')
+            .order('updated_at', { ascending: false })
+            .limit(1);
+        if (error) throw error;
+        return ((data as Array<{ updated_at: string }> | null)?.[0]?.updated_at as string | undefined) ?? null;
+    }
+
+    /** Rows whose `updated_at` is after `since`, oldest first. */
+    async fetchChangedRows(spec: IncrementalSpec, since: string): Promise<Array<Record<string, unknown>>> {
+        return this.fetchPaged<Record<string, unknown>>(() =>
+            this.incrementalQuery(spec, `${spec.columns}, updated_at`)
+                .gt('updated_at', since)
+                .order('updated_at')
+                .order('id')
+        );
+    }
+
+    /** Exactly how many rows the collection has, without downloading any. */
+    async countRows(spec: IncrementalSpec): Promise<number> {
+        const { count, error } = await this.incrementalQuery(spec, 'id', { count: 'exact', head: true });
+        if (error) throw error;
+        if (typeof count !== 'number') throw new Error(`no row count for ${spec.table}`);
+        return count;
+    }
+
+    async fetchRowIds(spec: IncrementalSpec): Promise<string[]> {
+        const rows = await this.fetchPaged<{ id: string }>(() => this.incrementalQuery(spec, 'id').order('id'));
+        return rows.map((r) => r.id);
+    }
+
+    async fetchRowsByIds(spec: IncrementalSpec, ids: string[]): Promise<Array<Record<string, unknown>>> {
+        const chunks = await mapLimit(chunkIds(ids), CHUNK_CONCURRENCY, async (chunk) => {
+            const { data, error } = await this.incrementalQuery(spec, `${spec.columns}, updated_at`).in('id', chunk);
+            if (error) throw error;
+            return (data ?? []) as unknown as Array<Record<string, unknown>>;
+        });
+        return chunks.flat();
+    }
+
     // ── Batched writes ────────────────────────────────────────────────────────
 
     /** Whether `entity` has a registered batch shape (see batchEntities.ts). */
@@ -1045,9 +1105,13 @@ export class SupabaseAdapter {
             async (ids) => {
                 const rows = await this.fetchPaged<{ data: StudentRubric }>(() => {
                     const query = this.db().from('student_rubrics').select('data').eq('is_peer_review', peerReview);
-                    return (ids ? query.in('student_id', ids) : query).order('id');
+                    // Grades carry a copy of their rubric, so most of a page is the same text repeated once
+                    // per student. Grouping a rubric's grades together puts those copies within a
+                    // compressor's window; by `id` alone they are scattered and barely compress.
+                    return (ids ? query.in('student_id', ids) : query).order('rubric_id').order('id');
                 });
-                return rows.map((r) => r.data);
+                // Equal rubric/scale snapshots are shared so memory and the local cache hold each once.
+                return rows.map((r) => internSnapshots(r.data));
             }
         );
         return chunks.flat();

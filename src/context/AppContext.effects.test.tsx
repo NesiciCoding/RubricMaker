@@ -82,6 +82,9 @@ const mockEmptyState = vi.hoisted(() => (): StoreData => ({
 
 vi.mock('../store/storage', () => ({
     isCollectionPersisted: vi.fn(() => false),
+    storagePartialWriteCount: vi.fn(() => 0),
+    commitWatermarks: vi.fn(),
+    invalidateWatermark: vi.fn(),
     currentPersistGeneration: vi.fn(() => 0),
     markCollectionPersisted: vi.fn(),
     forgetPersistedCollection: vi.fn(),
@@ -160,6 +163,7 @@ vi.mock('../services/database', () => ({
             realtimeHandlers.push(handler);
             return () => {};
         }),
+        setLocalSnapshotProvider: vi.fn(),
         onRealtimeRows: vi.fn((handler: (changes: unknown[]) => Promise<void>) => {
             rowHandlers.push(handler);
             return () => {};
@@ -1063,6 +1067,72 @@ describe('AppContext startup effects', () => {
                 .mock.calls.at(-1)![0]
                 .map((s: { id: string }) => s.id)
         ).toEqual(['s1']);
+    });
+
+    it('applies an incremental hydrate over the current state and records its watermarks once persisted', async () => {
+        const { storageSync } = (await import('../services/database')) as unknown as {
+            storageSync: { isConnected: Mock; hydrate: Mock };
+        };
+        const kept = { id: 's1', name: 'Kept', classId: 'c1' };
+        const gone = { id: 's2', name: 'Gone', classId: 'c1' };
+        renderProvider({ ...mockEmptyState(), students: [kept, gone] } as ReturnType<typeof mockEmptyState>);
+        await act(async () => {});
+        vi.mocked(storageSync.isConnected).mockReturnValue(true);
+        vi.mocked(storage.saveStudents).mockClear();
+        vi.mocked(storage.commitWatermarks).mockClear();
+
+        const watermarks = {
+            userId: 'u1',
+            collections: {
+                students: { wm: '2026-12-01T11:00:00.000Z', fullAt: '2026-12-01T00:00:00.000Z' },
+                classes: { wm: '2026-12-01T11:00:00.000Z', fullAt: '2026-12-01T00:00:00.000Z' },
+            },
+        };
+        vi.mocked(storageSync.hydrate).mockResolvedValue({
+            data: {},
+            incremental: [
+                { key: 'students', action: 'upsert', id: 's3', item: { id: 's3', name: 'New', classId: 'c1' } },
+                { key: 'students', action: 'delete', id: 's2' },
+            ],
+            watermarks,
+        });
+        await act(async () => {
+            await Promise.all(reconnectHandlers.map((h) => h()));
+        });
+
+        expect(
+            vi
+                .mocked(storage.saveStudents)
+                .mock.calls.at(-1)![0]
+                .map((s: { id: string }) => s.id)
+        ).toEqual(['s1', 's3']);
+        // Both collections are recorded, including the one this hydrate did not change.
+        expect(
+            vi
+                .mocked(storage.commitWatermarks)
+                .mock.calls.map((c) => Object.keys(c[1])[0])
+                .sort()
+        ).toEqual(['classes', 'students']);
+        expect(vi.mocked(storage.commitWatermarks).mock.calls[0][0]).toBe('u1');
+    });
+
+    it('leaves collections an incremental hydrate says nothing about untouched', async () => {
+        const { storageSync } = (await import('../services/database')) as unknown as {
+            storageSync: { isConnected: Mock; hydrate: Mock };
+        };
+        renderProvider({
+            ...mockEmptyState(),
+            students: [{ id: 's1', name: 'Kept', classId: 'c1' }],
+        } as ReturnType<typeof mockEmptyState>);
+        await act(async () => {});
+        vi.mocked(storageSync.isConnected).mockReturnValue(true);
+        vi.mocked(storage.saveStudents).mockClear();
+        vi.mocked(storageSync.hydrate).mockResolvedValue({ data: {} });
+        await act(async () => {
+            await Promise.all(reconnectHandlers.map((h) => h()));
+        });
+        // Nothing fetched for students, so the existing (already cached) list is neither dropped nor rewritten.
+        expect(vi.mocked(storage.saveStudents).mock.calls.every((c) => c[0].length === 1)).toBe(true);
     });
 
     it('ignores realtime row changes while disconnected', async () => {

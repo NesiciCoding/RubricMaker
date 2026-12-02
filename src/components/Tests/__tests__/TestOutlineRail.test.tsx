@@ -297,4 +297,141 @@ describe('TestOutlineRail item insights', () => {
         expect(screen.getByText('First question')).toBeInTheDocument();
         expect(screen.getByText('Second question')).toBeInTheDocument();
     });
+    describe('TestOutlineRail bulk selection', () => {
+        const picks = () => {
+            const onPick = vi.fn();
+            const onPickGroup = vi.fn();
+            return { onPick, onPickGroup };
+        };
+
+        it('toggles a row on Ctrl/Cmd-click and takes a range on Shift-click, never opening the question', () => {
+            const { onPick, onPickGroup } = picks();
+            const { onSelect } = renderRail({ pickedIds: new Set(), onPick, onPickGroup });
+            fireEvent.click(screen.getByText('First question'), { ctrlKey: true });
+            fireEvent.click(screen.getByText('Second question'), { metaKey: true });
+            fireEvent.click(screen.getByText('Second question'), { shiftKey: true });
+            expect(onPick.mock.calls).toEqual([
+                ['q1', 'toggle'],
+                ['q2', 'toggle'],
+                ['q2', 'range'],
+            ]);
+            expect(onSelect).not.toHaveBeenCalled();
+        });
+
+        it('still opens the question on a plain click', () => {
+            const { onPick, onPickGroup } = picks();
+            const { onSelect } = renderRail({ pickedIds: new Set(), onPick, onPickGroup });
+            fireEvent.click(screen.getByText('First question'));
+            expect(onSelect).toHaveBeenCalledWith('q1');
+            expect(onPick).not.toHaveBeenCalled();
+        });
+
+        it('shows picked rows as selected and the tree as multi-select', () => {
+            const { onPick, onPickGroup } = picks();
+            renderRail({ pickedIds: new Set(['q2']), onPick, onPickGroup });
+            expect(screen.getByRole('tree')).toHaveAttribute('aria-multiselectable', 'true');
+            expect(screen.getByText('Second question').closest('button')).toHaveAttribute('aria-selected', 'true');
+            expect(screen.getByText('First question').closest('button')).toHaveAttribute('aria-selected', 'false');
+        });
+
+        it('keeps the bulk selection separate from the open question', () => {
+            const { onPick, onPickGroup } = picks();
+            renderRail({ activeId: 'q1', pickedIds: new Set(['q2']), onPick, onPickGroup });
+            const open = screen.getByText('First question').closest('button');
+            expect(open).toHaveAttribute('aria-current', 'true');
+            expect(open).toHaveAttribute('aria-selected', 'false');
+            expect(screen.getByText('Second question').closest('button')).toHaveAttribute('aria-selected', 'true');
+        });
+
+        it('picks from the keyboard: Ctrl+Space toggles, Shift+Space takes a range', () => {
+            const { onPick, onPickGroup } = picks();
+            const { onSelect } = renderRail({ pickedIds: new Set(), onPick, onPickGroup });
+            const row = screen.getByText('First question').closest('button')!;
+            fireEvent.keyDown(row, { key: ' ', ctrlKey: true });
+            fireEvent.keyDown(row, { key: 'Enter', shiftKey: true });
+            expect(onPick.mock.calls).toEqual([
+                ['q1', 'toggle'],
+                ['q1', 'range'],
+            ]);
+            fireEvent.keyDown(row, { key: ' ' });
+            expect(onSelect).toHaveBeenCalledWith('q1');
+        });
+
+        it('picks a whole group from the keyboard: Ctrl+A on a question row, Ctrl+Enter on a section row', () => {
+            const { onPick, onPickGroup } = picks();
+            renderRail({ pickedIds: new Set(), onPick, onPickGroup, onSelectSection: vi.fn() });
+            fireEvent.keyDown(screen.getByText('Second question').closest('button')!, { key: 'a', ctrlKey: true });
+            fireEvent.keyDown(screen.getByText('First question').closest('button')!, { key: 'A', metaKey: true });
+            fireEvent.keyDown(screen.getByTestId('outline-section-s1'), { key: 'Enter', ctrlKey: true });
+            expect(onPickGroup.mock.calls).toEqual([[['q2', 'q3']], [['q1']], [['q2', 'q3']]]);
+        });
+
+        it('a plain Enter on a section row still opens it', () => {
+            const { onPick, onPickGroup } = picks();
+            const onSelectSection = vi.fn();
+            renderRail({ pickedIds: new Set(), onPick, onPickGroup, onSelectSection });
+            fireEvent.keyDown(screen.getByTestId('outline-section-s1'), { key: 'Enter' });
+            expect(onSelectSection).toHaveBeenCalledWith('s1');
+            expect(onPickGroup).not.toHaveBeenCalled();
+        });
+
+        it('picks every question of a section, and of the uncategorised group', () => {
+            const { onPick, onPickGroup } = picks();
+            renderRail({ pickedIds: new Set(), onPick, onPickGroup });
+            fireEvent.click(screen.getByTestId('outline-pick-group-s1'));
+            fireEvent.click(screen.getByTestId('outline-pick-group-__none__'));
+            expect(onPickGroup.mock.calls).toEqual([[['q2', 'q3']], [['q1']]]);
+        });
+
+        it('renders the bulk bar only while something is picked, with the ids the filter leaves visible', () => {
+            const { onPick, onPickGroup } = picks();
+            const bulkBar = vi.fn(() => <div data-testid="bar" />);
+            const { rerender } = (() => {
+                const result = render(
+                    <TestOutlineRail
+                        sections={[section]}
+                        questions={questions}
+                        totalPoints={9}
+                        issuesByQuestion={new Map()}
+                        onSelect={vi.fn()}
+                        onAdd={vi.fn()}
+                        onOpenSettings={vi.fn()}
+                        pickedIds={new Set()}
+                        onPick={onPick}
+                        onPickGroup={onPickGroup}
+                        bulkBar={bulkBar}
+                    />
+                );
+                return result;
+            })();
+            expect(screen.queryByTestId('bar')).toBeNull();
+            rerender(
+                <TestOutlineRail
+                    sections={[section]}
+                    questions={questions}
+                    totalPoints={9}
+                    issuesByQuestion={new Map()}
+                    onSelect={vi.fn()}
+                    onAdd={vi.fn()}
+                    onOpenSettings={vi.fn()}
+                    pickedIds={new Set(['q1'])}
+                    onPick={onPick}
+                    onPickGroup={onPickGroup}
+                    bulkBar={bulkBar}
+                />
+            );
+            expect(screen.getByTestId('bar')).toBeInTheDocument();
+            expect([...(bulkBar.mock.calls.at(-1) as unknown as [Set<string>])[0]].sort()).toEqual(['q1', 'q2', 'q3']);
+
+            fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'second' } });
+            expect([...(bulkBar.mock.calls.at(-1) as unknown as [Set<string>])[0]]).toEqual(['q2']);
+        });
+
+        it('is a plain rail when it is read-only: no pick buttons, Ctrl-click just opens', () => {
+            const { onSelect } = renderRail();
+            expect(screen.queryByTestId('outline-pick-group-s1')).toBeNull();
+            fireEvent.click(screen.getByText('First question'), { ctrlKey: true });
+            expect(onSelect).toHaveBeenCalledWith('q1');
+        });
+    });
 });
