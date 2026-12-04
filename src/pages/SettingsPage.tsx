@@ -5,6 +5,7 @@ import { saveAs } from 'file-saver';
 import { useNavigate, Link } from 'react-router-dom';
 import SharingControl from '../components/Sharing/SharingControl';
 import { PRIVATE_SHARING } from '../utils/materialSharing';
+import { resolvePassThreshold } from '../utils/passThreshold';
 import { useTranslation, Trans } from 'react-i18next';
 import {
     Save,
@@ -1175,6 +1176,24 @@ export default function SettingsPage() {
                                             </option>
                                         ))}
                                     </select>
+                                </div>
+                                <div className="form-group">
+                                    <label htmlFor="setting-pass-threshold">{t('settings.pass_threshold_label')}</label>
+                                    <input
+                                        id="setting-pass-threshold"
+                                        type="number"
+                                        min={1}
+                                        max={100}
+                                        value={resolvePassThreshold(settings.passThreshold)}
+                                        onChange={(e) => {
+                                            const n = Number(e.target.value);
+                                            if (Number.isFinite(n) && n >= 1 && n <= 100)
+                                                updateSettings({ passThreshold: n });
+                                        }}
+                                    />
+                                    <p className="text-muted text-xs" style={{ marginTop: 4 }}>
+                                        {t('settings.pass_threshold_hint')}
+                                    </p>
                                 </div>
                                 <div className="form-group">
                                     <label htmlFor="setting-grammar-variant">

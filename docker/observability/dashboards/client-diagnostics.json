@@ -10,11 +10,18 @@
   "time": { "from": "now-24h", "to": "now" },
   "panels": [
     {
+      "id": 100,
+      "type": "text",
+      "title": "",
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "options": { "mode": "markdown", "content": "**Mixed coverage.** *JS errors*, *Top error signatures* and *Recent warnings & errors* fill in every build with error reporting. Panels marked **(stress-test only)** need `VITE_STRESS_TEST_LOGGING=true`; in a production build they read 0 or empty, and that does **not** mean everything is healthy." }
+    },
+    {
       "id": 1,
       "type": "stat",
-      "title": "Active sessions",
+      "title": "Active sessions (stress-test only)",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 3 },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
       "options": {
         "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
@@ -36,9 +43,9 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "Actions logged",
+      "title": "Actions logged (stress-test only)",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 3 },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
       "options": {
         "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
@@ -60,9 +67,9 @@
     {
       "id": 3,
       "type": "stat",
-      "title": "Sync errors",
+      "title": "Sync errors (stress-test only)",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 3 },
       "fieldConfig": {
         "defaults": {
           "unit": "short",
@@ -98,7 +105,7 @@
       "type": "stat",
       "title": "JS errors",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 3 },
       "fieldConfig": {
         "defaults": {
           "unit": "short",
@@ -132,9 +139,9 @@
     {
       "id": 5,
       "type": "stat",
-      "title": "Essay submissions",
+      "title": "Essay submissions (stress-test only)",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 3 },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
       "options": {
         "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
@@ -156,9 +163,9 @@
     {
       "id": 6,
       "type": "stat",
-      "title": "Essay submit errors",
+      "title": "Essay submit errors (stress-test only)",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 3 },
       "fieldConfig": {
         "defaults": {
           "unit": "short",
@@ -192,9 +199,9 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "Events per minute by category",
+      "title": "Events per minute by category (stress-test only)",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 7 },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
       "options": {},
       "targets": [
@@ -210,9 +217,9 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "Sync push latency (avg ms)",
+      "title": "Sync push latency (stress-test only)",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 7 },
       "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
       "options": {},
       "targets": [
@@ -228,9 +235,9 @@
     {
       "id": 9,
       "type": "table",
-      "title": "Top action types",
+      "title": "Top action types (stress-test only)",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 12 },
+      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 15 },
       "fieldConfig": { "defaults": {}, "overrides": [] },
       "options": {},
       "targets": [
@@ -248,7 +255,7 @@
       "type": "table",
       "title": "Recent warnings & errors",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 12 },
+      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 15 },
       "fieldConfig": { "defaults": {}, "overrides": [] },
       "options": {},
       "targets": [
@@ -267,7 +274,7 @@
       "title": "Top error signatures",
       "description": "Errors-only reporting groups one failure by signature (error name, message hash, top frame). Decode the frame with the sourcemaps artifact of the release shown here (docs/ERROR_REPORTING.md).",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 22 },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 25 },
       "fieldConfig": { "defaults": {}, "overrides": [] },
       "options": {},
       "targets": [

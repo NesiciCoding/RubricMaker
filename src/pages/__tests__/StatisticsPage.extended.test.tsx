@@ -458,8 +458,6 @@ describe('StatisticsPage extended', () => {
             statisticsCriterionChartType: undefined,
             statisticsDistributionMode: undefined,
             statisticsExcludeNotHandedIn: undefined,
-            statsVisiblePresetIds: undefined,
-            statsPresetColors: undefined,
             activeClassId: undefined,
         });
         h.notify(); // force the selector-store cache to rebuild with the reset settings
@@ -736,25 +734,6 @@ describe('StatisticsPage extended', () => {
         expect(options).not.toContain('s1');
     });
 
-    it('toggles preset visibility and recolors a preset', async () => {
-        renderPage();
-        await waitForCharts();
-        // Each visible preset appears twice: the checkbox label and the grid header.
-        const firstCheckbox = screen.getAllByRole('checkbox')[0];
-        const presetTitle = firstCheckbox.closest('label')!.textContent!.trim();
-        expect(screen.getAllByText(presetTitle).length).toBeGreaterThan(1);
-        fireEvent.click(firstCheckbox);
-        // Only the checkbox label remains (grid header removed).
-        expect(screen.getAllByText(presetTitle).length).toBe(1);
-        // Re-check it → header is back.
-        fireEvent.click(firstCheckbox);
-        expect(screen.getAllByText(presetTitle).length).toBeGreaterThan(1);
-        // Change a preset color (rendered when the preset has data).
-        const colorInput = document.querySelector('input[type="color"]') as HTMLInputElement;
-        fireEvent.change(colorInput, { target: { value: '#ff0000' } });
-        expect(mockSettings.statsPresetColors).toBeDefined();
-    });
-
     it('shows the no-grade-scale empty state in percentage mode with a single summary', async () => {
         renderPage();
         await waitForCharts();
@@ -766,18 +745,6 @@ describe('StatisticsPage extended', () => {
         // Switching back to letter mode updates settings.
         fireEvent.click(screen.getByText('statistics.distribution_letter'));
         expect(mockUpdateSettings).toHaveBeenCalledWith({ statisticsDistributionMode: 'letter' });
-    });
-
-    it('exports a preset chart as PNG', async () => {
-        renderPage();
-        await waitForCharts();
-        fireEvent.click(screen.getByRole('button', { name: 'Class A' }));
-        await waitForCharts();
-        const exportButtons = screen.getAllByTitle('statistics.export_chart');
-        expect(exportButtons.length).toBeGreaterThan(0);
-        fireEvent.click(exportButtons[0]);
-        await waitForCharts();
-        expect(h.saveAs).toHaveBeenCalledWith(expect.any(Blob), expect.stringContaining('.png'));
     });
 
     it('shows the elo progression chart for a student with placement attempts', async () => {

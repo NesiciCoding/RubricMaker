@@ -578,8 +578,9 @@ describe('Dashboard page', () => {
 
     it('navigates to grading from the at-risk student button', async () => {
         await renderPage();
+        // The list is worst-first: Dana's recent grades average lowest, so she is listed first.
         fireEvent.click(screen.getAllByTitle('Go to grading')[0]);
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/grade/s1');
+        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r3/grade/s4');
     });
 
     it('assigns the recommended grammar deck to an at-risk student', async () => {
@@ -617,9 +618,9 @@ describe('Dashboard page', () => {
         fireEvent.change(input, { target: { value: 'Please redo this task' } });
         fireEvent.click(screen.getByText('dashboard.at_risk_message_send'));
         expect(mockSendMessage).toHaveBeenCalledWith(
-            expect.objectContaining({ studentId: 's1', body: 'Please redo this task' })
+            expect.objectContaining({ studentId: 's4', body: 'Please redo this task' })
         );
-        expect(mockNotifyStudentMessage).toHaveBeenCalledWith('s1', null, 'Please redo this task');
+        expect(mockNotifyStudentMessage).toHaveBeenCalledWith('s4', null, 'Please redo this task');
         expect(mockShowToast).toHaveBeenCalledWith('dashboard.at_risk_message_sent', 'success');
         expect(screen.queryByLabelText('dashboard.at_risk_message_placeholder')).not.toBeInTheDocument();
     });

@@ -506,29 +506,11 @@
       ]
     },
     {
-      "id": 21,
-      "type": "table",
-      "title": "Entity counts by domain",
-      "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 21 },
-      "fieldConfig": { "defaults": {}, "overrides": [] },
-      "options": {},
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT domain, count FROM monitoring.app_entity_counts() ORDER BY 2 DESC"
-        }
-      ]
-    },
-    {
       "id": 22,
       "type": "table",
       "title": "Students & grades per school",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 21 },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 21 },
       "fieldConfig": { "defaults": {}, "overrides": [] },
       "options": {},
       "targets": [

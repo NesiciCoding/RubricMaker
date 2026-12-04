@@ -1126,10 +1126,8 @@ export interface AppSettings {
     statisticsDistributionMode?: 'letter' | 'percentage';
     /** Whether "Not handed in" students are excluded from class statistics */
     statisticsExcludeNotHandedIn?: boolean;
-    /** Which Statistics "Custom Views" preset charts are shown; undefined means all presets are shown */
-    statsVisiblePresetIds?: string[];
-    /** Per-preset bar color override for the Statistics "Custom Views" charts */
-    statsPresetColors?: Record<string, string>;
+    /** Percentage at or above which a result counts as passed; drives at-risk, class insights and the Statistics query pass rate. Undefined means 55. */
+    passThreshold?: number;
     /** Statistics cards the teacher has switched off; ids from STATS_SECTIONS. Undefined/empty shows everything. */
     statisticsHiddenSections?: string[];
     /** Live Monitor: per-student "answered / total" progress column (default off) */

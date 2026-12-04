@@ -313,6 +313,12 @@ describe('getInsights', () => {
         expect(getInsights(results, [c1, c2]).some((i) => i.kind === 'struggling')).toBe(true);
     });
 
+    it('flags struggling against a custom pass mark', () => {
+        const results = [good('a', 'Mid Class', 58, { c1: 58, c2: 58 })];
+        expect(getInsights(results, [c1, c2]).some((i) => i.kind === 'struggling')).toBe(false);
+        expect(getInsights(results, [c1, c2], 60).some((i) => i.kind === 'struggling')).toBe(true);
+    });
+
     it('does not flag struggling when avg >= 55', () => {
         const results = [good('a', 'OK Class', 70, { c1: 70, c2: 70 })];
         expect(getInsights(results, [c1, c2]).some((i) => i.kind === 'struggling')).toBe(false);

@@ -18,7 +18,6 @@ export const STATS_SECTIONS: StatsSection[] = [
     { id: 'criterionChart', view: 'rubric', titleKey: 'statistics.criterion_avg' },
     { id: 'rubricQuality', view: 'rubric', titleKey: 'statistics.rubric_quality.title' },
     { id: 'frameworks', view: 'rubric', titleKey: 'statistics.sections.frameworks' },
-    { id: 'customViews', view: 'rubric', titleKey: 'statistics.custom_views_title' },
     { id: 'heatmap', view: 'rubric', titleKey: 'statistics.heatmap' },
     { id: 'gradedRubrics', view: 'student', titleKey: 'statistics.graded_rubrics' },
     { id: 'testResults', view: 'student', titleKey: 'statistics.test_results' },

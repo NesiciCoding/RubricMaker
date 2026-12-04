@@ -1,6 +1,7 @@
 import type { StudentRubric, Student, Rubric, RubricCriterion, GradeScale, Class, StudentTest, Test } from '../types';
 import { calcGradeSummary, calcClassStats, calcEntryPoints, criterionMaxPointsOrOne } from './gradeCalc';
 import { buildAssessmentTrend, type AssessmentKind } from './assessmentTimeline';
+import { DEFAULT_PASS_THRESHOLD } from './passThreshold';
 
 export interface ClassComparisonResult {
     classId: string;
@@ -109,12 +110,16 @@ export function buildMultiClassTrend(
     return points;
 }
 
-export function getInsights(results: ClassComparisonResult[], criteria: RubricCriterion[]): Insight[] {
+export function getInsights(
+    results: ClassComparisonResult[],
+    criteria: RubricCriterion[],
+    passThreshold: number = DEFAULT_PASS_THRESHOLD
+): Insight[] {
     const insights: Insight[] = [];
 
     for (const r of results) {
         if (r.studentCount === 0) continue;
-        if (r.average < 55) {
+        if (r.average < passThreshold) {
             insights.push({
                 kind: 'struggling',
                 messageKey: 'statistics.insights.struggling',
