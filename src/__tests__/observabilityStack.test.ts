@@ -224,7 +224,14 @@ describe('Application Usage reads (migration 092)', () => {
     });
 
     it('defines every function a panel calls', () => {
-        const defined = new Set(functions.map((m) => m[1]));
+        const laterMigrations = ['118_monitoring_count_staff_only', '119_monitoring_adoption'].map((n) =>
+            read(`supabase/migrations/${n}.sql`)
+        );
+        const defined = new Set(
+            [migration, ...laterMigrations].flatMap((sql) =>
+                [...sql.matchAll(/create or replace function (monitoring\.\w+)\(/g)].map((m) => m[1])
+            )
+        );
         for (const query of queries) {
             for (const [, name] of query.matchAll(/(monitoring\.app_\w+)\(/g)) expect(defined, name).toContain(name);
         }
@@ -250,6 +257,52 @@ describe('Application Usage reads (migration 092)', () => {
         expect(migration).toContain('grant select on public.client_logs to pg_monitor;');
         expect(migration).toMatch(/on public\.client_logs for select\s+to pg_monitor\s+using \(true\);/);
         expect(read('.env.observability.example')).not.toMatch(/^#\s+GRANT SELECT ON public\.client_logs/m);
+    });
+});
+
+describe('Adoption reads (migration 119)', () => {
+    const migration = read('supabase/migrations/119_monitoring_adoption.sql');
+    const functions = [...migration.matchAll(/create or replace function (monitoring\.\w+)\(([^)]*)\)/g)];
+    const typesOf = (params: string) =>
+        params
+            .split(',')
+            .map((p) => p.trim().split(/\s+/)[1])
+            .filter(Boolean)
+            .join(', ');
+
+    it('pins search_path on every function', () => {
+        const bodies = migration.split(/create or replace function /).slice(1);
+        expect(bodies.length).toBe(5);
+        for (const body of bodies) expect(body).toMatch(/security definer\s+set search_path = ''/);
+    });
+
+    it('grants pg_monitor only the aggregate functions, never the per-person event helpers', () => {
+        for (const [, name, params] of functions) {
+            // Redefined in place: CREATE OR REPLACE keeps the grants migration 092 gave it.
+            if (name === 'monitoring.app_active_teachers') continue;
+            const sig = `${name}(${typesOf(params)})`;
+            const isHelper = /monitoring\.(teacher|student)_events$/.test(name);
+            expect(migration, name).toContain(`revoke all on function ${sig} from public;`);
+            if (isHelper) expect(migration, name).not.toContain(`grant execute on function ${sig}`);
+        }
+        expect(migration).toContain(
+            'grant execute on function monitoring.app_active_users_daily(timestamptz, timestamptz) to pg_monitor;'
+        );
+        expect(migration).toContain('grant execute on function monitoring.app_ui_hidden_items() to pg_monitor;');
+        expect(migration).not.toMatch(/to (anon|authenticated|service_role|public)\b/);
+    });
+
+    it('suppresses the hidden-items table below the minimum cohort', () => {
+        expect(migration).toMatch(/where total\.n >= monitoring\.hl_min_cohort\(\)/);
+    });
+
+    it('is read by panels through the monitoring.app_* functions only', () => {
+        const dashboard = JSON.parse(read('docker/observability/dashboards/application-usage.json'));
+        const sql: string[] = dashboard.panels.flatMap((p: { targets?: { rawSql: string }[] }) =>
+            (p.targets ?? []).map((t) => t.rawSql)
+        );
+        expect(sql.some((q) => q.includes('monitoring.app_active_users_daily('))).toBe(true);
+        expect(sql.some((q) => q.includes('monitoring.app_ui_hidden_items()'))).toBe(true);
     });
 });
 

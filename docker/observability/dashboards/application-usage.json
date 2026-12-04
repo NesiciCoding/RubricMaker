@@ -397,6 +397,7 @@
       "id": 17,
       "type": "stat",
       "title": "Active teachers (range)",
+      "description": "Distinct teachers who created a rubric or an essay assignment, or recorded a grade, in the selected range.",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
       "gridPos": { "h": 4, "w": 4, "x": 16, "y": 8 },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
@@ -556,6 +557,65 @@
           "format": "table",
           "rawQuery": true,
           "rawSql": "SELECT domain, last_activity FROM monitoring.app_latest_activity() ORDER BY 2 DESC NULLS LAST"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "timeseries",
+      "title": "Active users — daily, weekly, monthly",
+      "description": "Distinct teachers active in the trailing 1, 7 and 30 days, and distinct students (essay submitted or test started) in the trailing 7 days, per UTC day. A teacher is active when they create a rubric or essay assignment or record a grade. The totals above only ever grow; this shows whether people keep coming back.",
+      "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 37 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT day AS time, n AS teachers_daily FROM monitoring.app_active_users_daily($__timeFrom(), $__timeTo()) WHERE metric = 'teachers_1d' ORDER BY 1"
+        },
+        {
+          "refId": "B",
+          "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT day AS time, n AS teachers_weekly FROM monitoring.app_active_users_daily($__timeFrom(), $__timeTo()) WHERE metric = 'teachers_7d' ORDER BY 1"
+        },
+        {
+          "refId": "C",
+          "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT day AS time, n AS teachers_monthly FROM monitoring.app_active_users_daily($__timeFrom(), $__timeTo()) WHERE metric = 'teachers_30d' ORDER BY 1"
+        },
+        {
+          "refId": "D",
+          "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT day AS time, n AS students_weekly FROM monitoring.app_active_users_daily($__timeFrom(), $__timeTo()) WHERE metric = 'students_7d' ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "table",
+      "title": "Statistics cards and Dashboard widgets teachers switched off",
+      "description": "Per card or widget: how many teachers with saved settings have hidden it. A high share is a candidate to cut, or to hide by default. Ids of long-removed cards can still appear. Empty until at least 5 teachers have saved settings.",
+      "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 46 },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT surface, item, teachers_hidden, teachers_total, round(100.0 * teachers_hidden / teachers_total, 1) AS pct_hidden FROM monitoring.app_ui_hidden_items() ORDER BY teachers_hidden DESC, item"
         }
       ]
     }
