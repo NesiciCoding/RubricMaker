@@ -15,7 +15,7 @@ function srAtLevel(rubric: Rubric, student: Student, levelIndex: number): Studen
 test.describe('Statistics — Compare tab', () => {
     test.beforeEach(async ({ appPage, seedStorage }) => {
         // Three classes with clearly different performance levels:
-        //   Class A: high (avg ~100%)    Class B: medium (avg ~62.5%)    Class C: low (avg ~25%)
+        //   Class A: high (avg ~100%)    Class B: medium (avg 60%)    Class C: low (avg ~25%)
         // Two rubrics are seeded so the trend chart (which requires >= 2 data points) renders.
         // The rubric has 4 levels: 0=Excellent(4pts), 1=Good(3pts), 2=Adequate(2pts), 3=Poor(1pt)
         const rubric1 = buildRubric({
@@ -33,13 +33,14 @@ test.describe('Statistics — Compare tab', () => {
         const clsB = buildClass({ id: 'cls-b', name: 'Class B' });
         const clsC = buildClass({ id: 'cls-c', name: 'Class C' });
 
-        const studentsA = ['Anna', 'Bas', 'Celia', 'David'].map((n) => buildStudent(clsA.id, { name: n }));
-        const studentsB = ['Eva', 'Frank', 'Gina', 'Hank'].map((n) => buildStudent(clsB.id, { name: n }));
-        const studentsC = ['Iris', 'Jan', 'Kim', 'Lars'].map((n) => buildStudent(clsC.id, { name: n }));
+        // Five students per class: Statistics ignores classes below 5 graded students when raising insights.
+        const studentsA = ['Anna', 'Bas', 'Celia', 'David', 'Emma'].map((n) => buildStudent(clsA.id, { name: n }));
+        const studentsB = ['Eva', 'Frank', 'Gina', 'Hank', 'Ivo'].map((n) => buildStudent(clsB.id, { name: n }));
+        const studentsC = ['Iris', 'Jan', 'Kim', 'Lars', 'Mila'].map((n) => buildStudent(clsC.id, { name: n }));
         const allStudents = [...studentsA, ...studentsB, ...studentsC];
 
         const srs: StudentRubric[] = [
-            // Rubric 1 grades — Class A: 100%, Class B: ~62.5%, Class C: 25%
+            // Rubric 1 grades — Class A: 100%, Class B: 60%, Class C: 25%
             ...studentsA.map((s) => srAtLevel(rubric1, s, 0)),
             ...studentsB.slice(0, 2).map((s) => srAtLevel(rubric1, s, 1)),
             ...studentsB.slice(2).map((s) => srAtLevel(rubric1, s, 2)),
