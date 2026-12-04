@@ -5671,7 +5671,7 @@
         "an_stats_intro_suffix": "in de zijbalk. Filter op klas, niveau en jaar. Drie weergaven:",
         "an_stats_item_by_rubric": "Per rubriek — cijferverdeling, gemiddelden per criterium, scorehistogram en een klassetrend die rubriccijfers en nagekeken toetsresultaten volgt in de volgorde waarin ze zijn aangemaakt.",
         "an_stats_item_by_student": "Per leerling — de rubriccijfers en toetsresultaten van de leerling, een gecombineerde grafiek met voortgang door de tijd en een criteriumradar ter vergelijking.",
-        "an_stats_item_compare": "Vergelijken — selecteer tot 4 klassen, vergelijk gemiddelden, criteriumverschillen en trendlijnen naast elkaar. Een inklapbaar Inzichtenpaneel signaleert worstelende klassen, zwakke criteria en verschillen tussen klassen.",
+        "an_stats_item_compare": "Vergelijken — selecteer tot 4 klassen, vergelijk gemiddelden, criteriumverschillen en trendlijnen naast elkaar. Een inklapbaar Inzichtenpaneel signaleert worstelende klassen, zwakke criteria en verschillen tussen klassen. Klassen met minder dan 5 beoordeelde leerlingen leveren geen inzicht op.",
         "an_stats_item_filters": "De filters voor niveau en jaar beperken de klaskiezer tot Nederlandse VO-niveaus (VMBO/HAVO/VWO) en schooljaar.",
         "an_activity_title": "Activiteitendashboard",
         "an_activity_intro_prefix": "Ga naar",

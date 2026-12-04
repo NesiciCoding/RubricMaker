@@ -5669,7 +5669,7 @@
         "an_stats_intro_suffix": "in the sidebar. Filter by class, track, and year. Three views:",
         "an_stats_item_by_rubric": "By Rubric — grade distribution, per-criterion averages, score histogram, and a class trend that follows rubric grades and graded test results in the order they were set.",
         "an_stats_item_by_student": "By Student — the student's rubric grades and test results, a combined progress-over-time chart, and a criterion radar comparison.",
-        "an_stats_item_compare": "Compare — select up to 4 classes, compare averages, criterion gaps, and trend lines side by side. Collapsible Insights panel flags struggling classes, weak criteria, and divergence between classes.",
+        "an_stats_item_compare": "Compare — select up to 4 classes, compare averages, criterion gaps, and trend lines side by side. Collapsible Insights panel flags struggling classes, weak criteria, and divergence between classes. Classes with fewer than 5 graded students raise no insight.",
         "an_stats_item_filters": "Track and year filter dropdowns scope the class selector to Dutch VO tracks (VMBO/HAVO/VWO) and school year.",
         "an_activity_title": "Activity Dashboard",
         "an_activity_intro_prefix": "Go to",

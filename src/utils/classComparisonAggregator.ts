@@ -110,6 +110,9 @@ export function buildMultiClassTrend(
     return points;
 }
 
+/** A class average over fewer students is one or two people, not a class, so it raises no insight. */
+export const MIN_INSIGHT_STUDENTS = 5;
+
 export function getInsights(
     results: ClassComparisonResult[],
     criteria: RubricCriterion[],
@@ -118,7 +121,7 @@ export function getInsights(
     const insights: Insight[] = [];
 
     for (const r of results) {
-        if (r.studentCount === 0) continue;
+        if (r.studentCount < MIN_INSIGHT_STUDENTS) continue;
         if (r.average < passThreshold) {
             insights.push({
                 kind: 'struggling',
@@ -143,7 +146,7 @@ export function getInsights(
         }
     }
 
-    const nonEmptyResults = results.filter((r) => r.studentCount > 0);
+    const nonEmptyResults = results.filter((r) => r.studentCount >= MIN_INSIGHT_STUDENTS);
     if (nonEmptyResults.length >= 2) {
         let maxGap = 0;
         let maxGapCritTitle = '';

@@ -618,6 +618,71 @@
           "rawSql": "SELECT surface, item, teachers_hidden, teachers_total, round(100.0 * teachers_hidden / teachers_total, 1) AS pct_hidden FROM monitoring.app_ui_hidden_items() ORDER BY teachers_hidden DESC, item"
         }
       ]
+    },
+    {
+      "id": 27,
+      "type": "table",
+      "title": "Storage by bucket",
+      "description": "Objects and bytes per storage bucket (attachments, recordings, feedback audio, scans, essays). Counts and sizes only, never file names.",
+      "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
+      "gridPos": { "h": 9, "w": 8, "x": 0, "y": 55 },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "bytes" },
+            "properties": [{ "id": "unit", "value": "bytes" }]
+          }
+        ]
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT bucket, objects, bytes FROM monitoring.app_storage_usage() ORDER BY bytes DESC"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "type": "timeseries",
+      "title": "Bytes uploaded per day, by bucket",
+      "description": "Daily upload volume per bucket: shows the growth slope and the date of a spike.",
+      "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
+      "gridPos": { "h": 9, "w": 16, "x": 8, "y": 55 },
+      "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT day AS time, bucket AS metric, bytes FROM monitoring.app_storage_daily($__timeFrom(), $__timeTo()) ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "type": "table",
+      "title": "Largest tables",
+      "description": "Total size (data, indexes, TOAST) of the biggest tables in the public schema.",
+      "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 64 },
+      "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT table_name, bytes FROM monitoring.app_table_sizes(15) ORDER BY bytes DESC"
+        }
+      ]
     }
   ]
 }

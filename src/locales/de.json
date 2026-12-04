@@ -5671,7 +5671,7 @@
         "an_stats_intro_suffix": "in der Seitenleiste. Filtere nach Klasse, Profil und Jahr. Drei Ansichten:",
         "an_stats_item_by_rubric": "Nach Rubrik — Notenverteilung, Durchschnitte pro Kriterium, Punktehistogramm und ein Klassentrend, der Rubrikbewertungen und bewertete Testergebnisse in der Reihenfolge ihrer Erstellung verfolgt.",
         "an_stats_item_by_student": "Nach Schüler — Rubrikbewertungen und Testergebnisse des Schülers, ein kombiniertes Diagramm zum Fortschritt im Zeitverlauf und ein Kriterien-Radarvergleich.",
-        "an_stats_item_compare": "Vergleichen — bis zu 4 Klassen auswählen, Durchschnitte, Kriterienunterschiede und Trendlinien nebeneinander vergleichen. Ein einklappbares Einblicke-Panel kennzeichnet schwächelnde Klassen, schwache Kriterien und Abweichungen zwischen Klassen.",
+        "an_stats_item_compare": "Vergleichen — bis zu 4 Klassen auswählen, Durchschnitte, Kriterienunterschiede und Trendlinien nebeneinander vergleichen. Ein einklappbares Einblicke-Panel kennzeichnet schwächelnde Klassen, schwache Kriterien und Abweichungen zwischen Klassen. Klassen mit weniger als 5 bewerteten Schülern lösen keine Erkenntnis aus.",
         "an_stats_item_filters": "Profil- und Jahresfilter-Dropdowns beschränken die Klassenauswahl auf niederländische VO-Profile (VMBO/HAVO/VWO) und Schuljahr.",
         "an_activity_title": "Aktivitäten-Dashboard",
         "an_activity_intro_prefix": "Gehe zu",

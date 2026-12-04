@@ -5671,7 +5671,7 @@
         "an_stats_intro_suffix": "dans la barre latérale. Filtrez par classe, filière et année. Trois vues :",
         "an_stats_item_by_rubric": "Par rubrique — répartition des notes, moyennes par critère, histogramme des scores et tendance de classe qui suit les notes des grilles et les résultats des tests notés dans l’ordre de leur création.",
         "an_stats_item_by_student": "Par élève — les notes de grilles et les résultats de tests de l’élève, un graphique combiné de progression dans le temps et une comparaison radar des critères.",
-        "an_stats_item_compare": "Comparer — sélectionnez jusqu'à 4 classes, comparez les moyennes, les écarts de critères et les courbes de tendance côte à côte. Un panneau Aperçus repliable signale les classes en difficulté, les critères faibles et les divergences entre classes.",
+        "an_stats_item_compare": "Comparer — sélectionnez jusqu'à 4 classes, comparez les moyennes, les écarts de critères et les courbes de tendance côte à côte. Un panneau Aperçus repliable signale les classes en difficulté, les critères faibles et les divergences entre classes. Les classes de moins de 5 élèves évalués ne produisent aucune analyse.",
         "an_stats_item_filters": "Les listes déroulantes de filtre par filière et année limitent le sélecteur de classe aux filières néerlandaises VO (VMBO/HAVO/VWO) et à l'année scolaire.",
         "an_activity_title": "Tableau de bord d'activité",
         "an_activity_intro_prefix": "Allez à",

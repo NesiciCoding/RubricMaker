@@ -641,7 +641,7 @@ describe('StatisticsPage extended', () => {
         expect(yearSelect).toHaveValue('jaar-1');
     });
 
-    it('shows compare results, criterion gap, multi-class trend, and insights', async () => {
+    it('shows compare results, criterion gap and multi-class trend, without insights for tiny classes', async () => {
         renderPage();
         await waitForCharts();
         fireEvent.click(screen.getByText('statistics.view_compare'));
@@ -654,9 +654,8 @@ describe('StatisticsPage extended', () => {
         expect(screen.getByText('statistics.compare.avg_title')).toBeInTheDocument();
         expect(screen.getByText('statistics.compare.criterion_gap')).toBeInTheDocument();
         expect(screen.getByText('statistics.compare.trend_title')).toBeInTheDocument();
-        // Insights toggle.
-        fireEvent.click(screen.getByText(/statistics\.insights\.title/));
-        expect(screen.getAllByText(/statistics\.insights\./).length).toBeGreaterThan(0);
+        // These classes hold only a student or two, too few for insights to mean anything.
+        expect(screen.queryByText(/statistics\.insights\.title/)).not.toBeInTheDocument();
         // Change the compared rubric.
         fireEvent.change(screen.getByLabelText('statistics.label_rubric'), { target: { value: 'r2' } });
         await waitForCharts();

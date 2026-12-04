@@ -5671,7 +5671,7 @@
         "an_stats_intro_suffix": "en la barra lateral. Filtra por clase, itinerario y año. Tres vistas:",
         "an_stats_item_by_rubric": "Por rúbrica — distribución de notas, promedios por criterio, histograma de puntuaciones y una tendencia de clase que sigue las notas de rúbricas y los resultados de pruebas calificadas en el orden en que se crearon.",
         "an_stats_item_by_student": "Por alumno — las notas de rúbricas y los resultados de pruebas del alumno, un gráfico combinado de progreso a lo largo del tiempo y una comparación radar de criterios.",
-        "an_stats_item_compare": "Comparar — selecciona hasta 4 clases, compara promedios, diferencias de criterios y líneas de tendencia en paralelo. Un panel de Información colapsable señala clases con dificultades, criterios débiles y divergencias entre clases.",
+        "an_stats_item_compare": "Comparar — selecciona hasta 4 clases, compara promedios, diferencias de criterios y líneas de tendencia en paralelo. Un panel de Información colapsable señala clases con dificultades, criterios débiles y divergencias entre clases. Las clases con menos de 5 estudiantes evaluados no generan análisis.",
         "an_stats_item_filters": "Los desplegables de filtro de itinerario y año limitan el selector de clase a los itinerarios neerlandeses VO (VMBO/HAVO/VWO) y al curso escolar.",
         "an_activity_title": "Panel de actividad",
         "an_activity_intro_prefix": "Ve a",

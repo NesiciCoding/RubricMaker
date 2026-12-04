@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { compareClasses, buildMultiClassTrend, getInsights } from './classComparisonAggregator';
+import { compareClasses, buildMultiClassTrend, getInsights, MIN_INSIGHT_STUDENTS } from './classComparisonAggregator';
 import type {
     Rubric,
     StudentRubric,
@@ -407,6 +407,14 @@ describe('getInsights', () => {
         // The missing criterion's ?? 0 fires in both loops; weak_criterion flags it, and c1 still drives divergence.
         expect(insights.some((i) => i.kind === 'weak_criterion' && i.messageParams.criterion === 'Missing')).toBe(true);
         expect(insights.some((i) => i.kind === 'divergence')).toBe(true);
+    });
+
+    it('raises no insight for a class under the minimum sample, including in the cross-class divergence', () => {
+        const tiny = { ...good('t', 'Tiny', 20, { c1: 20, c2: 20 }), studentCount: MIN_INSIGHT_STUDENTS - 1 };
+        const big = good('b', 'Big', 80, { c1: 80, c2: 80 });
+        expect(getInsights([tiny, big], [c1, c2])).toEqual([]);
+        const enough = { ...tiny, studentCount: MIN_INSIGHT_STUDENTS };
+        expect(getInsights([enough, big], [c1, c2]).some((i) => i.kind === 'struggling')).toBe(true);
     });
 
     it('does not flag struggling or weak_criterion for class with studentCount 0', () => {

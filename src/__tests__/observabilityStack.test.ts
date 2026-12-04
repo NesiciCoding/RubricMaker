@@ -224,9 +224,11 @@ describe('Application Usage reads (migration 092)', () => {
     });
 
     it('defines every function a panel calls', () => {
-        const laterMigrations = ['118_monitoring_count_staff_only', '119_monitoring_adoption'].map((n) =>
-            read(`supabase/migrations/${n}.sql`)
-        );
+        const laterMigrations = [
+            '118_monitoring_count_staff_only',
+            '119_monitoring_adoption',
+            '120_monitoring_storage',
+        ].map((n) => read(`supabase/migrations/${n}.sql`));
         const defined = new Set(
             [migration, ...laterMigrations].flatMap((sql) =>
                 [...sql.matchAll(/create or replace function (monitoring\.\w+)\(/g)].map((m) => m[1])
@@ -303,6 +305,32 @@ describe('Adoption reads (migration 119)', () => {
         );
         expect(sql.some((q) => q.includes('monitoring.app_active_users_daily('))).toBe(true);
         expect(sql.some((q) => q.includes('monitoring.app_ui_hidden_items()'))).toBe(true);
+    });
+});
+
+describe('Storage reads (migration 120)', () => {
+    const migration = read('supabase/migrations/120_monitoring_storage.sql');
+    const functions = [...migration.matchAll(/create or replace function (monitoring\.\w+)\(([^)]*)\)/g)];
+
+    it('pins search_path and lets only pg_monitor call every function', () => {
+        expect(functions.length).toBe(3);
+        const bodies = migration.split(/create or replace function /).slice(1);
+        for (const body of bodies) expect(body).toMatch(/security definer\s+set search_path = ''/);
+        for (const [, name, params] of functions) {
+            const types = params
+                .split(',')
+                .map((p) => p.trim().split(/\s+/)[1])
+                .filter(Boolean)
+                .join(', ');
+            expect(migration).toContain(`revoke all on function ${name}(${types}) from public;`);
+            expect(migration).toContain(`grant execute on function ${name}(${types}) to pg_monitor;`);
+        }
+        expect(migration).not.toMatch(/to (anon|authenticated|service_role|public)\b/);
+    });
+
+    it('returns sizes and counts only, never object names, paths or owners', () => {
+        const returns = [...migration.matchAll(/returns table \(([^)]*)\)/g)].map((m) => m[1]).join(' ');
+        expect(returns).not.toMatch(/\b(name|path|owner)\b/);
     });
 });
 
