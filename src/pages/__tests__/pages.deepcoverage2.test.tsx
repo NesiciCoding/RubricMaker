@@ -397,9 +397,9 @@ describe('SettingsPage deep coverage', () => {
     it('comparisons limit input calls updateSettings with parsed number', () => {
         renderPage(<SettingsPage />);
         fireEvent.click(screen.getByRole('tab', { name: /teaching/i }));
-        const numberInputs = screen.getAllByRole('spinbutton');
-        expect(numberInputs.length).toBeGreaterThan(0);
-        fireEvent.change(numberInputs[0], { target: { value: '10' } });
+        const limitInput = document.getElementById('setting-matchup-limit') as HTMLInputElement;
+        expect(limitInput).toBeInTheDocument();
+        fireEvent.change(limitInput, { target: { value: '10' } });
         expect(mockUpdateSettings).toHaveBeenCalledWith(expect.objectContaining({ comparativeMatchupLimit: 10 }));
     });
 
