@@ -10,11 +10,18 @@
   "time": { "from": "now-24h", "to": "now" },
   "panels": [
     {
+      "id": 100,
+      "type": "text",
+      "title": "",
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "options": { "mode": "markdown", "content": "**Stress-test builds only.** Page views and web vitals are recorded only when the app is built with `VITE_STRESS_TEST_LOGGING=true`. Production builds (errors-only, `VITE_ERROR_REPORTING`) record none of them, so every panel here stays empty. See `docs/OBSERVABILITY_DASHBOARDS.md`." }
+    },
+    {
       "id": 1,
       "type": "stat",
       "title": "Pageviews (range)",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 3 },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
       "options": {
         "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
@@ -38,7 +45,7 @@
       "type": "stat",
       "title": "Active sessions (range)",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 3 },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
       "options": {
         "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
@@ -62,7 +69,7 @@
       "type": "stat",
       "title": "Distinct pages (range)",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 3 },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
       "options": {
         "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
@@ -86,7 +93,7 @@
       "type": "stat",
       "title": "Avg page load (ms)",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 3 },
       "fieldConfig": { "defaults": { "unit": "ms", "decimals": 0 }, "overrides": [] },
       "options": {
         "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
@@ -110,7 +117,7 @@
       "type": "stat",
       "title": "p75 LCP (ms)",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 3 },
       "fieldConfig": { "defaults": { "unit": "ms", "decimals": 0 }, "overrides": [] },
       "options": {
         "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
@@ -134,7 +141,7 @@
       "type": "stat",
       "title": "p75 FID (ms)",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 3 },
       "fieldConfig": { "defaults": { "unit": "ms", "decimals": 0 }, "overrides": [] },
       "options": {
         "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
@@ -158,7 +165,7 @@
       "type": "timeseries",
       "title": "Pageviews per minute by page",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 7 },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
       "options": {},
       "targets": [
@@ -176,7 +183,7 @@
       "type": "timeseries",
       "title": "Web vitals (p75, ms)",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 7 },
       "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
       "options": {},
       "targets": [
@@ -215,7 +222,7 @@
       "type": "table",
       "title": "Slowest pages (avg page load)",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 12 },
+      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 15 },
       "fieldConfig": { "defaults": {}, "overrides": [] },
       "options": {},
       "targets": [
@@ -233,7 +240,7 @@
       "type": "table",
       "title": "Web vitals summary",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 12 },
+      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 15 },
       "fieldConfig": { "defaults": {}, "overrides": [] },
       "options": {},
       "targets": [
@@ -251,7 +258,7 @@
       "type": "table",
       "title": "Sessions by role",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 22 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 25 },
       "fieldConfig": { "defaults": {}, "overrides": [] },
       "options": {},
       "targets": [
@@ -269,7 +276,7 @@
       "type": "table",
       "title": "Recent pageviews",
       "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 22 },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 25 },
       "fieldConfig": { "defaults": {}, "overrides": [] },
       "options": {},
       "targets": [

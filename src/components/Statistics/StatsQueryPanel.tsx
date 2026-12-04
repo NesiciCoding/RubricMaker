@@ -24,6 +24,8 @@ interface Props {
     records: AssessmentRecord[];
     classes: Class[];
     savedQueries: SavedStatsQuery[];
+    /** The teacher's pass mark, used wherever the query itself sets none. */
+    passThreshold?: number;
     onSavedQueriesChange: (queries: SavedStatsQuery[]) => void;
 }
 
@@ -36,7 +38,13 @@ function parseOptionalNumber(value: string): number | undefined {
 }
 
 /** Filter → group → aggregate over every rubric grade and graded test result, with saved and example queries. */
-export default function StatsQueryPanel({ records, classes, savedQueries, onSavedQueriesChange }: Props) {
+export default function StatsQueryPanel({
+    records,
+    classes,
+    savedQueries,
+    onSavedQueriesChange,
+    passThreshold = DEFAULT_PASS_THRESHOLD,
+}: Props) {
     const { t, i18n } = useTranslation();
     const [query, setQuery] = useState<StatsQuery>(DEFAULT_STATS_QUERY);
     const [saveName, setSaveName] = useState('');
@@ -58,7 +66,10 @@ export default function StatsQueryPanel({ records, classes, savedQueries, onSave
         [records]
     );
 
-    const result = useMemo(() => runStatsQuery(records, query), [records, query]);
+    const result = useMemo(
+        () => runStatsQuery(records, { ...query, passThreshold: query.passThreshold ?? passThreshold }),
+        [records, query, passThreshold]
+    );
 
     const monthFormat = useMemo(
         () => new Intl.DateTimeFormat(i18n.language, { year: 'numeric', month: 'long' }),
@@ -123,7 +134,16 @@ export default function StatsQueryPanel({ records, classes, savedQueries, onSave
                             key={ex.id}
                             type="button"
                             className="btn btn-secondary btn-sm"
-                            onClick={() => setQuery({ ...ex.query, classIds: query.classIds })}
+                            onClick={() =>
+                                setQuery({
+                                    ...ex.query,
+                                    condition:
+                                        ex.id === 'at_risk' && ex.query.condition
+                                            ? { ...ex.query.condition, value: passThreshold }
+                                            : ex.query.condition,
+                                    classIds: query.classIds,
+                                })
+                            }
                         >
                             {t(`statistics.query.example_${ex.id}`)}
                         </button>
@@ -228,7 +248,7 @@ export default function StatsQueryPanel({ records, classes, savedQueries, onSave
                                 type="number"
                                 min={0}
                                 max={100}
-                                value={query.passThreshold ?? DEFAULT_PASS_THRESHOLD}
+                                value={query.passThreshold ?? passThreshold}
                                 onChange={(e) => update({ passThreshold: parseOptionalNumber(e.target.value) })}
                             />
                         </div>
@@ -300,7 +320,7 @@ export default function StatsQueryPanel({ records, classes, savedQueries, onSave
                                     condition: e.target.value
                                         ? {
                                               op: e.target.value as 'lt' | 'gt',
-                                              value: query.condition?.value ?? DEFAULT_PASS_THRESHOLD,
+                                              value: query.condition?.value ?? passThreshold,
                                           }
                                         : undefined,
                                 })

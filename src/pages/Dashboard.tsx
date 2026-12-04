@@ -31,6 +31,8 @@ import { QUICK_START_TEMPLATES } from '../data/templates';
 import { calcGradeSummary } from '../utils/gradeCalc';
 import { liveStudentRubrics } from '../utils/liveStudentRubrics';
 import { aggregateClassCriterionAverages } from '../utils/classCriterionAggregator';
+import { rankAtRiskStudents, type RecentGrade } from '../utils/atRiskStudents';
+import { resolvePassThreshold } from '../utils/passThreshold';
 import { getGrammarRecommendations } from '../utils/learningPathAggregator';
 import { nanoid } from '../utils/nanoid';
 import { useToast } from '../hooks/useToast';
@@ -63,6 +65,8 @@ function greetingKey(hour: number): string {
     if (hour < 18) return 'dashboard.greeting_afternoon';
     return 'dashboard.greeting_evening';
 }
+
+const AT_RISK_DISPLAY_LIMIT = 6;
 
 function isWithinLastWeek(iso: string | undefined): boolean {
     if (!iso) return false;
@@ -288,13 +292,11 @@ export default function Dashboard() {
         [classes, settings.activeClassId]
     );
 
-    // At-risk: students with 2+ recent grades below 55%, plus feedback age per student
-    const { atRiskStudents, feedbackAge } = useMemo(() => {
-        const AT_RISK_THRESHOLD = 55;
-        const AT_RISK_MIN_GRADES = 2;
+    const passThreshold = resolvePassThreshold(settings.passThreshold);
 
-        // Map studentId → sorted list of recent grades (newest first)
-        const gradesByStudent = new Map<string, { pct: number; gradedAt: string; rubricId: string }[]>();
+    // At-risk: students with 2+ of their last 3 grades below the pass mark (worst first), plus feedback age per student
+    const { atRiskStudents, atRiskTotal, feedbackAge } = useMemo(() => {
+        const gradesByStudent = new Map<string, RecentGrade[]>();
         for (const sr of studentRubrics) {
             if (sr.notHandedIn || !sr.gradedAt) continue;
             const rubric = sr.rubricSnapshot ?? rubrics.find((r) => r.id === sr.rubricId);
@@ -310,31 +312,20 @@ export default function Dashboard() {
             gradesByStudent.set(sr.studentId, list);
         }
 
-        const atRisk: { student: (typeof students)[0]; recentPct: number; gradedAt: string; rubricId: string }[] = [];
-        const feedbackAgeMap = new Map<string, number>(); // studentId → days
-
-        for (const [sid, grades] of gradesByStudent) {
-            grades.sort((a, b) => b.gradedAt.localeCompare(a.gradedAt));
-            const latest = grades[0];
-            const daysSince = Math.floor((Date.now() - new Date(latest.gradedAt).getTime()) / 86_400_000);
-            feedbackAgeMap.set(sid, daysSince);
-
-            const recent = grades.slice(0, 3);
-            const belowThreshold = recent.filter((g) => g.pct < AT_RISK_THRESHOLD);
-            if (belowThreshold.length >= AT_RISK_MIN_GRADES) {
-                const student = students.find((s) => s.id === sid);
-                if (student)
-                    atRisk.push({
-                        student,
-                        recentPct: latest.pct,
-                        gradedAt: latest.gradedAt,
-                        rubricId: latest.rubricId,
-                    });
-            }
-        }
-
-        return { atRiskStudents: atRisk.slice(0, 6), feedbackAge: feedbackAgeMap };
-    }, [studentRubrics, rubrics, students, gradeScales, scale]);
+        const ranked = rankAtRiskStudents(gradesByStudent, passThreshold, Number.POSITIVE_INFINITY);
+        const studentById = new Map(students.map((s) => [s.id, s]));
+        const atRisk = ranked.atRisk.flatMap((entry) => {
+            const student = studentById.get(entry.studentId);
+            return student
+                ? [{ student, recentPct: entry.recentPct, gradedAt: entry.gradedAt, rubricId: entry.rubricId }]
+                : [];
+        });
+        return {
+            atRiskStudents: atRisk.slice(0, AT_RISK_DISPLAY_LIMIT),
+            atRiskTotal: atRisk.length,
+            feedbackAge: ranked.daysSinceGraded,
+        };
+    }, [studentRubrics, rubrics, students, gradeScales, scale, passThreshold]);
 
     // studentId → first recommended grammar deck id, when the at-risk student's low-score
     // streak has an existing deck to assign (reuses the Phase 16.1 recommendation engine)
@@ -640,7 +631,7 @@ export default function Dashboard() {
                     <AlertTriangle size={16} style={{ color: 'var(--red-text)' }} />
                     <h3 style={{ margin: 0, color: 'var(--red-text)' }}>{t('dashboard.at_risk_title')}</h3>
                     <span className="text-muted text-xs" style={{ marginLeft: 4 }}>
-                        {t('dashboard.at_risk_subtitle')}
+                        {t('dashboard.at_risk_subtitle', { threshold: passThreshold })}
                     </span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -729,6 +720,11 @@ export default function Dashboard() {
                         </div>
                     ))}
                 </div>
+                {atRiskTotal > atRiskStudents.length && (
+                    <p className="text-muted text-xs" style={{ margin: '8px 0 0' }}>
+                        {t('dashboard.at_risk_more', { count: atRiskTotal - atRiskStudents.length })}
+                    </p>
+                )}
             </div>
         ) : null;
 

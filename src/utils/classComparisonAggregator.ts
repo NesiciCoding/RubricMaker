@@ -1,6 +1,7 @@
 import type { StudentRubric, Student, Rubric, RubricCriterion, GradeScale, Class, StudentTest, Test } from '../types';
 import { calcGradeSummary, calcClassStats, calcEntryPoints, criterionMaxPointsOrOne } from './gradeCalc';
 import { buildAssessmentTrend, type AssessmentKind } from './assessmentTimeline';
+import { DEFAULT_PASS_THRESHOLD } from './passThreshold';
 
 export interface ClassComparisonResult {
     classId: string;
@@ -109,12 +110,19 @@ export function buildMultiClassTrend(
     return points;
 }
 
-export function getInsights(results: ClassComparisonResult[], criteria: RubricCriterion[]): Insight[] {
+/** A class average over fewer students is one or two people, not a class, so it raises no insight. */
+export const MIN_INSIGHT_STUDENTS = 5;
+
+export function getInsights(
+    results: ClassComparisonResult[],
+    criteria: RubricCriterion[],
+    passThreshold: number = DEFAULT_PASS_THRESHOLD
+): Insight[] {
     const insights: Insight[] = [];
 
     for (const r of results) {
-        if (r.studentCount === 0) continue;
-        if (r.average < 55) {
+        if (r.studentCount < MIN_INSIGHT_STUDENTS) continue;
+        if (r.average < passThreshold) {
             insights.push({
                 kind: 'struggling',
                 messageKey: 'statistics.insights.struggling',
@@ -138,7 +146,7 @@ export function getInsights(results: ClassComparisonResult[], criteria: RubricCr
         }
     }
 
-    const nonEmptyResults = results.filter((r) => r.studentCount > 0);
+    const nonEmptyResults = results.filter((r) => r.studentCount >= MIN_INSIGHT_STUDENTS);
     if (nonEmptyResults.length >= 2) {
         let maxGap = 0;
         let maxGapCritTitle = '';

@@ -13,7 +13,9 @@ import type {
 import { calcGradeSummary } from './gradeCalc';
 import { scaleForRubric, scoredTestResults, type AssessmentKind } from './assessmentTimeline';
 
-export const DEFAULT_PASS_THRESHOLD = 55;
+import { DEFAULT_PASS_THRESHOLD } from './passThreshold';
+
+export { DEFAULT_PASS_THRESHOLD };
 
 export const QUERY_GROUP_BYS: StatsQueryGroupBy[] = ['student', 'class', 'assessment', 'subject', 'month', 'kind'];
 export const QUERY_METRICS: StatsQueryMetric[] = [

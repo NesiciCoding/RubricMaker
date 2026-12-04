@@ -27,7 +27,7 @@ import {
     toggleReviewFlag,
     validateCell,
 } from '../../../utils/scoreSheet';
-import { pValueColor } from '../ItemAnalysisPanel';
+import { pValueColor } from './qualityColors';
 import { asTextColor } from './qualityColors';
 import type { ItemQuality } from '../../../utils/testQualityMetrics';
 import { useToast } from '../../../hooks/useToast';

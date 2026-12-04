@@ -35,21 +35,27 @@ are arriving before debugging the dashboard.
 
 ## 2. Client Diagnostics (`client_logs`)
 
-**Source:** the "Supabase Postgres (client_logs)" datasource, always listed by
-Grafana. Set `SUPABASE_DB_HOST` (and the other `SUPABASE_DB_*` vars) in
-`.env.observability` so its health check can pass. Most panels populate only while
-the app is built with `VITE_STRESS_TEST_LOGGING=true`; the error panels (JS errors and Top error signatures)
+**Source:** the "Supabase Postgres (client*logs)" datasource, always listed by
+Grafana. Set `SUPABASE_DB_HOST` (and the other `SUPABASE_DB*\*`vars) in`.env.observability`so its health check can pass. Most panels populate only while
+the app is built with`VITE_STRESS_TEST_LOGGING=true`; the error panels (JS errors and Top error signatures)
 also fill from errors-only builds (`VITE_ERROR_REPORTING=true`, `docs/ERROR_REPORTING.md`) — see README →
 "Stress-test logging" for what gets logged and the privacy guarantees
-(ids/counts/durations only, never free-text content). `client_logs` has
-row-level security; migration `092_monitoring_dashboard_reads.sql` adds the
-read policy for `pg_monitor`, so the role in `SUPABASE_DB_USER` needs
-`IN ROLE pg_monitor` (a `GRANT SELECT` alone still returns no rows).
+(ids/counts/durations only, never free-text content). `client_logs`has
+row-level security; migration`092_monitoring_dashboard_reads.sql`adds the
+read policy for`pg_monitor`, so the role in `SUPABASE_DB_USER`needs`IN ROLE pg_monitor`(a`GRANT SELECT` alone still returns no rows).
 
 If those variables are unset the datasource stays listed but its health check
 fails, so these panels cannot query `client_logs` — expected for deployments
 that don't use the stress-test logging feature. The Loki dashboards on this
 stack are unaffected.
+
+**What a production (errors-only) build fills in.** Only the JS errors,
+Top error signatures and Recent warnings & errors panels. Every panel titled
+"(stress-test only)" reads 0 or stays empty, and a 0 there does **not** mean
+healthy: in particular, sync errors are not recorded in errors-only builds, so
+that panel cannot show a sync failure. The dashboard carries a banner saying
+so. Likewise the whole Performance & Web Vitals dashboard (section 4) is empty
+unless the build sets `VITE_STRESS_TEST_LOGGING=true`.
 
 | Panel                         | What it shows                                                                                                                                                                                                    |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -132,8 +138,8 @@ the UI, so they survive a `docker compose down -v`.
 
 ## 3. Application Usage & Data Health
 
-**Source:** the "Supabase Postgres (client_logs)" datasource, through the
-`monitoring.app_*` functions (migration `092_monitoring_dashboard_reads.sql`).
+**Source:** the "Supabase Postgres (client*logs)" datasource, through the
+`monitoring.app*\*`functions (migration`092_monitoring_dashboard_reads.sql`).
 No app instrumentation required, so it works for any deployment with a
 reachable database (including existing/legacy data), regardless of
 `VITE_STRESS_TEST_LOGGING`.
@@ -148,15 +154,19 @@ in `SUPABASE_DB_USER` needs `IN ROLE pg_monitor` and nothing else. New panels
 need a new function in a migration; don't query the tables directly or give
 the role `BYPASSRLS`.
 
-| Panel                            | What it shows                                                                                                                                                                                                                                                                                         |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Stat rows (18 panels)            | Total row counts per domain: teachers, schools, classes, students, rubrics, grades, tests, test attempts, essay assignments/submissions, flashcard decks/reviews, marketplace listings, messages, question-bank items, peer reviews, grading tasks — plus distinct active teachers in the time range. |
-| Daily activity — content created | Rubrics created, grades recorded (`gradedAt`/`updatedAt`), essay submissions, and test attempts per day — the shape of teacher/student work over time.                                                                                                                                                |
-| Signups & marketplace per day    | New `profiles` and published marketplace listings per day.                                                                                                                                                                                                                                            |
-| Entity counts by domain          | One table ranking every domain by row count, so a silent table (e.g. a broken sync path that stopped writing) is visible at a glance.                                                                                                                                                                 |
-| Students & grades per school     | Multi-tenant breakdown — students and grades attributable to each school.                                                                                                                                                                                                                             |
-| Most active teachers (grades)    | Teachers ranked by grades recorded, with last-graded timestamp.                                                                                                                                                                                                                                       |
-| Latest activity per domain       | Most recent write per domain — spot a domain whose last activity is stale.                                                                                                                                                                                                                            |
+| Panel                                                        | What it shows                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stat rows (18 panels)                                        | Total row counts per domain: teachers, schools, classes, students, rubrics, grades, tests, test attempts, essay assignments/submissions, flashcard decks/reviews, marketplace listings, messages, question-bank items, peer reviews, grading tasks — plus distinct active teachers in the time range.                                                                   |
+| Daily activity — content created                             | Rubrics created, grades recorded (`gradedAt`/`updatedAt`), essay submissions, and test attempts per day — the shape of teacher/student work over time.                                                                                                                                                                                                                  |
+| Active users — daily, weekly, monthly                        | Distinct teachers active in the trailing 1, 7 and 30 days, and distinct students (essay submitted or test started) in the trailing 7 days, per UTC day. A teacher is active when they create a rubric or essay assignment or record a grade (`app_active_users_daily`, migration 119). The stat tiles above only ever grow; this shows whether people keep coming back. |
+| Statistics cards and Dashboard widgets teachers switched off | How many teachers with saved settings hid each Statistics card or Dashboard widget (`app_ui_hidden_items`). A high share marks a card to cut or hide by default. Empty until 5 teachers have saved settings; ids of long-removed cards can still appear.                                                                                                                |
+| Storage by bucket                                            | Objects and bytes per storage bucket (attachments, recordings, feedback audio, scans, essays) from `app_storage_usage` (migration 120). Counts and sizes only, never file names.                                                                                                                                                                                        |
+| Bytes uploaded per day, by bucket                            | Daily upload volume per bucket (`app_storage_daily`): the growth slope, and the date of a spike.                                                                                                                                                                                                                                                                        |
+| Largest tables                                               | Total size (data, indexes, TOAST) of the biggest `public` tables (`app_table_sizes`). The Postgres dashboard only shows total database size.                                                                                                                                                                                                                            |
+| Signups & marketplace per day                                | New `profiles` and published marketplace listings per day.                                                                                                                                                                                                                                                                                                              |
+| Students & grades per school                                 | Multi-tenant breakdown — students and grades attributable to each school.                                                                                                                                                                                                                                                                                               |
+| Most active teachers (grades)                                | Teachers ranked by grades recorded, with last-graded timestamp.                                                                                                                                                                                                                                                                                                         |
+| Latest activity per domain                                   | Most recent write per domain — spot a domain whose last activity is stale.                                                                                                                                                                                                                                                                                              |
 
 Many of the jsonb-document tables (`student_rubrics`, `tests`,
 `student_tests`, `flashcard_*`) have no real `created_at` column, so the
@@ -224,8 +234,8 @@ shows DOWN and the other panels stay empty.
 
 ## 7. School Highlights (wall display)
 
-**Source:** the "Supabase Postgres (client_logs)" datasource, through the `monitoring.hl_*` functions
-(migration `109_school_highlights.sql`). Built for a school-wide screen: large, anonymous, fun-but-useful
+**Source:** the "Supabase Postgres (client*logs)" datasource, through the `monitoring.hl*\*`functions
+(migration`109_school_highlights.sql`). Built for a school-wide screen: large, anonymous, fun-but-useful
 numbers. Needs the same `pg_monitor` datasource role as Application Usage.
 
 CEFR level and grammar mastery are computed in the browser, so each teacher's client pushes a small

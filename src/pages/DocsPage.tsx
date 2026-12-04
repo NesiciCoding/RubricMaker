@@ -2259,7 +2259,6 @@ function AnalyticsTab() {
                         t('docs.an_stats_item_query'),
                         t('docs.an_stats_item_customize'),
                         t('docs.an_stats_item_filters'),
-                        t('docs.an_stats_item_custom_views'),
                         t('docs.an_stats_item_elo_chart'),
                     ]}
                 />

@@ -1,7 +1,8 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import ItemAnalysisPanel, { discriminationColor } from '../ItemAnalysisPanel';
+import ItemAnalysisPanel from '../ItemAnalysisPanel';
+import { discriminationColor } from '../ScoreSheet/qualityColors';
 import type { Test as RmTest, StudentTest } from '../../../types';
 
 vi.mock('react-i18next', () => ({

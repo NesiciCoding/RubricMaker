@@ -1,11 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import HelpPopover from '../HelpPopover';
-import { discriminationColor, pValueColor } from '../ItemAnalysisPanel';
+import ItemPValueChart from '../ItemPValueChart';
 import { formatPoints } from '../../../utils/scoreSheet';
 import type { ItemQualityFlag, ItemQualityReport } from '../../../utils/testQualityMetrics';
-import { asTextColor, ritColor } from './qualityColors';
+import { asTextColor, discriminationColor, pValueColor, ritColor } from './qualityColors';
 
 interface Props {
     report: ItemQualityReport;
@@ -40,31 +39,10 @@ export default function ItemQualityTable({ report, itemLabel, firstColumn, headi
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0 0 4px' }}>
                 {t('tests.results.item_analysis_pvalue_chart_title')}
             </div>
-            <ResponsiveContainer width="100%" height={160}>
-                <BarChart
-                    data={items.map((it, i) => ({ label: itemLabel(i), p: it.pValue }))}
-                    margin={{ top: 4, right: 8, bottom: 0, left: -16 }}
-                >
-                    <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
-                    <YAxis domain={[0, 1]} tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
-                    <Tooltip
-                        contentStyle={{
-                            background: 'var(--bg-card)',
-                            border: '1px solid var(--border)',
-                            borderRadius: 8,
-                        }}
-                        formatter={(value: unknown) => [
-                            typeof value === 'number' ? value.toFixed(2) : '—',
-                            t('tests.quality.p_value'),
-                        ]}
-                    />
-                    <Bar dataKey="p" radius={[4, 4, 0, 0]}>
-                        {items.map((it, i) => (
-                            <Cell key={i} fill={pValueColor(it.pValue)} fillOpacity={0.8} />
-                        ))}
-                    </Bar>
-                </BarChart>
-            </ResponsiveContainer>
+            <ItemPValueChart
+                items={items.map((it, i) => ({ label: itemLabel(i), pValue: it.pValue }))}
+                valueLabel={t('tests.quality.p_value')}
+            />
             <div style={{ overflowX: 'auto', marginTop: 12 }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
                     <thead>
