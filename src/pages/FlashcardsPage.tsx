@@ -13,11 +13,13 @@ import CardTile from '../components/ui/CardTile';
 import CardGrip from '../components/ui/CardGrip';
 import { EmptyState } from '../components/ui/EmptyState';
 import FolderBar from '../components/Folders/FolderBar';
+import MoveToMenu from '../components/Folders/MoveToMenu';
 import FolderNameModal from '../components/Folders/FolderNameModal';
 import { useConfirm } from '../hooks/useConfirm';
 import { useFolderDropTarget } from '../hooks/useFolderDropTarget';
 import { useToast } from '../hooks/useToast';
 import { ALL_FOLDERS, filterByFolder, foldersForKind, nextFolderOrder } from '../utils/folders';
+import { resolveListDrop } from '../utils/folderDrop';
 import { UNTITLED_DECK_NAMES } from '../utils/flashcardDecks';
 import type { Folder } from '../types';
 
@@ -91,24 +93,20 @@ export default function FlashcardsPage() {
     const deckFolders = foldersForKind(folders, 'flashcard');
     const visibleDecks = filterByFolder(sorted, activeFolder);
 
-    function fileIntoFolder(deckId: string | undefined, folderId: string) {
+    function moveDeck(deckId: string | undefined, folderId: string | undefined) {
         const deck = flashcardDecks.find((d) => d.id === deckId);
         // A shared student deck is read-only for teachers: filing it would change local state and
         // then be dropped by RLS on the next sync, so the card looked filed while it was not.
-        if (!deck || deck.ownerStudentId || deck.folderId === folderId) return;
+        if (!deck || deck.ownerStudentId || (deck.folderId ?? undefined) === folderId) return;
         updateFlashcardDeck({ ...deck, folderId });
-        const folder = deckFolders.find((f) => f.id === folderId);
-        if (folder) showToast(t('folders.moved_toast', { name: folder.name }), 'success');
+        const folder = folderId ? deckFolders.find((f) => f.id === folderId) : undefined;
+        showToast(t('folders.moved_toast', { name: folder ? folder.name : t('folders.move_to_unfiled') }), 'success');
     }
 
     function handleDragEnd(result: DropResult) {
-        // The pointer decides which folder was under the card: @hello-pangea/dnd only sees the
-        // dragged card's centre, which never reaches a folder tile from a corner grab.
-        const pointerFolderId = endFolderDrop();
-        // `reason` guards Escape: a cancelled drag still reports where the pointer was.
-        if (pointerFolderId && result.reason === 'DROP')
-            fileIntoFolder(visibleDecks[result.source.index]?.id, pointerFolderId);
-        // Decks keep their newest-first order, so a drop outside a folder changes nothing.
+        // Decks keep their newest-first order, so only a drop on a folder or a crumb changes anything.
+        const drop = resolveListDrop(result, endFolderDrop(), 'flashcard-deck-list');
+        if (drop?.kind === 'file') moveDeck(visibleDecks[drop.index]?.id, drop.folderId);
     }
 
     function moveFolder(folder: Folder, parentId: string | undefined) {
@@ -309,6 +307,15 @@ export default function FlashcardsPage() {
                                                                 >
                                                                     {!deck.ownerStudentId && (
                                                                         <>
+                                                                            <MoveToMenu
+                                                                                folders={deckFolders}
+                                                                                kind="flashcard"
+                                                                                currentFolderId={deck.folderId}
+                                                                                rootLabel={t('folders.move_to_unfiled')}
+                                                                                onMove={(folderId) =>
+                                                                                    moveDeck(deck.id, folderId)
+                                                                                }
+                                                                            />
                                                                             <button
                                                                                 type="button"
                                                                                 className="btn btn-ghost btn-icon btn-sm"

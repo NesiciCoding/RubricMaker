@@ -128,4 +128,26 @@ describe('useFolderDropTarget', () => {
 
         expect(result.current.dropFolderId).toBe('folder-a');
     });
+
+    it('reports a lifted table row and pins its cells until the drop', () => {
+        document.body.innerHTML =
+            '<table><tbody><tr data-rfd-draggable-id="row-1"><td>a</td></tr></tbody></table><div data-rfd-draggable-id="card-1"></div>';
+        const cell = document.querySelector('td') as HTMLElement;
+        const { result } = renderHook(() => useFolderDropTarget());
+
+        act(() => result.current.startFolderDrop({ draggableId: 'row-1', mode: 'FLUID' }));
+        expect(result.current.draggingRow).toBe(true);
+        expect(cell.style.boxSizing).toBe('border-box');
+
+        act(() => {
+            result.current.endFolderDrop();
+        });
+        expect(cell.style.boxSizing).toBe('');
+        // Still reported after the drop, while the placeholder animates out.
+        expect(result.current.draggingRow).toBe(true);
+
+        act(() => result.current.startFolderDrop({ draggableId: 'card-1', mode: 'FLUID' }));
+        expect(result.current.draggingRow).toBe(false);
+        document.body.innerHTML = '';
+    });
 });

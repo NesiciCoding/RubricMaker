@@ -425,6 +425,38 @@ describe('FlashcardsPage folders', () => {
         expect(container.querySelectorAll('[aria-label="folders.drag_to_file"]')).toHaveLength(1);
     });
 
+    it('files a deck from its own Move to menu, and the read-only student deck gets none', async () => {
+        mockDecks = [
+            deckA,
+            { ...deckA, id: 'd2', name: 'Student deck', ownerStudentId: 's1', sharedWithTeacher: true },
+        ];
+        const { default: FlashcardsPage } = await import('../FlashcardsPage');
+        renderWithRouter(<FlashcardsPage />);
+
+        // One menu on the folder tile, one on the teacher's deck.
+        const menus = screen.getAllByRole('button', { name: 'folders.move_to' });
+        expect(menus).toHaveLength(2);
+        fireEvent.click(menus[1]);
+        fireEvent.click(screen.getByRole('menuitem', { name: folder.name }));
+        expect(mockUpdateDeck).toHaveBeenCalledWith(expect.objectContaining({ id: 'd1', folderId: 'deck-f1' }));
+    });
+
+    it('takes a deck back out of its folder when dropped on the All crumb', async () => {
+        mockDecks = [{ ...deckA, folderId: 'deck-f1' }];
+        const { default: FlashcardsPage } = await import('../FlashcardsPage');
+        renderWithRouter(<FlashcardsPage />);
+        fireEvent.click(screen.getByText(folder.name));
+
+        act(() => {
+            dnd.onDragEnd({
+                source: { index: 0, droppableId: 'flashcard-deck-list' },
+                destination: { index: 0, droppableId: 'folder-drop:__root__' },
+                reason: 'DROP',
+            });
+        });
+        expect(mockUpdateDeck).toHaveBeenCalledWith(expect.objectContaining({ id: 'd1', folderId: undefined }));
+    });
+
     it('unfiles the decks but keeps them when the folder is deleted', async () => {
         mockDecks = [{ ...deckA, folderId: 'deck-f1' }];
         const { default: FlashcardsPage } = await import('../FlashcardsPage');

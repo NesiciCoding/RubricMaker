@@ -1,10 +1,55 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Droppable } from '@hello-pangea/dnd';
 import { ChevronRight, FolderPlus, LayoutGrid } from 'lucide-react';
 import type { Folder, FolderKind } from '../../types';
 import { ALL_FOLDERS, MAX_FOLDER_DEPTH, childFolders, countInFolderTree, folderPath } from '../../utils/folders';
+import { FOLDER_DROP_PREFIX, FOLDER_DROP_ROOT } from '../../utils/folderDrop';
+import { FOLDER_DROP_ATTRIBUTE } from '../../hooks/useFolderDropTarget';
+import FolderDropPlaceholder from './FolderDropPlaceholder';
 import FolderTile from './FolderTile';
 import MoveToMenu from './MoveToMenu';
+
+/**
+ * A breadcrumb that takes a dragged card: "All" (out of every folder) or a parent folder (up a
+ * level). The placeholder is kept out of the layout so a hovering card does not stretch the crumb.
+ */
+function CrumbDropTarget({
+    folderId,
+    highlighted,
+    draggingRow,
+    children,
+}: {
+    folderId: string;
+    highlighted: boolean;
+    draggingRow: boolean;
+    children: ReactNode;
+}) {
+    return (
+        <Droppable droppableId={`${FOLDER_DROP_PREFIX}${folderId}`}>
+            {(provided, snapshot) => {
+                const over = highlighted || snapshot.isDraggingOver;
+                return (
+                    <span
+                        ref={provided.innerRef}
+                        {...provided.droppableProps}
+                        {...{ [FOLDER_DROP_ATTRIBUTE]: folderId }}
+                        data-drop-over={over ? '' : undefined}
+                        style={{
+                            display: 'inline-flex',
+                            borderRadius: 'var(--radius)',
+                            outline: over ? '2px solid var(--accent)' : undefined,
+                            background: over ? 'var(--accent-soft)' : undefined,
+                        }}
+                    >
+                        {children}
+                        <FolderDropPlaceholder placeholder={provided.placeholder} draggingRow={draggingRow} hidden />
+                    </span>
+                );
+            }}
+        </Droppable>
+    );
+}
 
 export interface FolderBarProps {
     folders: Folder[];
@@ -22,6 +67,8 @@ export interface FolderBarProps {
     onMoveFolder?: (folder: Folder, parentId: string | undefined) => void;
     /** The tile under the dragging pointer, from `useFolderDropTarget`. */
     dropFolderId?: string | null;
+    /** A list-view row is being dragged, from `useFolderDropTarget`. */
+    draggingRow?: boolean;
     /** Opens a folder's sharing settings; when omitted the tiles get no share button. */
     onShare?: (folder: Folder) => void;
     /** Whether a folder is shared (own or inherited setting), for the share button's state. */
@@ -30,7 +77,8 @@ export interface FolderBarProps {
 
 /**
  * One level of the rubric or test folder tree: the folders inside the current folder, plus a
- * breadcrumb when you are inside one.
+ * breadcrumb when you are inside one. The breadcrumb's "All" and parent crumbs take dropped cards,
+ * so a card can be dragged back out of a folder.
  *
  * The bar shows a single level rather than the whole tree — a tile is both the way in and a drop
  * target, so a deep tree stays a row of tiles instead of an ever-wider area that pushes the cards
@@ -47,6 +95,7 @@ export default function FolderBar({
     onDelete,
     onMoveFolder,
     dropFolderId = null,
+    draggingRow = false,
     onShare,
     isFolderShared,
 }: FolderBarProps) {
@@ -107,24 +156,44 @@ export default function FolderBar({
                         fontSize: '0.85rem',
                     }}
                 >
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => onSelect(ALL_FOLDERS)}>
-                        <LayoutGrid size={13} /> {t('folders.all')}
-                    </button>
+                    <CrumbDropTarget
+                        folderId={FOLDER_DROP_ROOT}
+                        highlighted={dropFolderId === FOLDER_DROP_ROOT}
+                        draggingRow={draggingRow}
+                    >
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => onSelect(ALL_FOLDERS)}>
+                            <LayoutGrid size={13} /> {t('folders.all')}
+                        </button>
+                    </CrumbDropTarget>
                     {path.map((folder) => {
                         const isCurrent = folder.id === active.id;
+                        const crumb = (
+                            <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                aria-current={isCurrent ? 'page' : undefined}
+                                data-folder-focus={isCurrent ? '' : undefined}
+                                onClick={() => onSelect(folder.id)}
+                                style={{ fontWeight: isCurrent ? 600 : undefined }}
+                            >
+                                {folder.name}
+                            </button>
+                        );
                         return (
                             <span key={folder.id} style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                                 <ChevronRight size={13} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
-                                <button
-                                    type="button"
-                                    className="btn btn-ghost btn-sm"
-                                    aria-current={isCurrent ? 'page' : undefined}
-                                    data-folder-focus={isCurrent ? '' : undefined}
-                                    onClick={() => onSelect(folder.id)}
-                                    style={{ fontWeight: isCurrent ? 600 : undefined }}
-                                >
-                                    {folder.name}
-                                </button>
+                                {/* Dropping on the folder you are already in would change nothing. */}
+                                {isCurrent ? (
+                                    crumb
+                                ) : (
+                                    <CrumbDropTarget
+                                        folderId={folder.id}
+                                        highlighted={dropFolderId === folder.id}
+                                        draggingRow={draggingRow}
+                                    >
+                                        {crumb}
+                                    </CrumbDropTarget>
+                                )}
                             </span>
                         );
                     })}
@@ -150,6 +219,7 @@ export default function FolderBar({
                         subfolderCount={childFolders(folders, kind, folder.id).length}
                         active={false}
                         isDropTarget={dropFolderId === folder.id}
+                        draggingRow={draggingRow}
                         onOpen={onSelect}
                         onRename={onRename}
                         onDelete={onDelete}

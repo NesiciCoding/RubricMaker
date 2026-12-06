@@ -41,7 +41,8 @@ import NewRubricChooserModal from '../components/Rubric/NewRubricChooserModal';
 import RubricCard, { type RubricCardActions } from '../components/Rubric/RubricCard';
 import FolderBar from '../components/Folders/FolderBar';
 import MoveToMenu from '../components/Folders/MoveToMenu';
-import { FOLDER_DROP_PREFIX } from '../components/Folders/FolderTile';
+import DraggableRow from '../components/ui/DraggableRow';
+import { resolveListDrop } from '../utils/folderDrop';
 import FolderNameModal from '../components/Folders/FolderNameModal';
 import Modal from '../components/ui/Modal';
 import SegmentedToggle from '../components/ui/SegmentedToggle';
@@ -52,7 +53,7 @@ import CardGrid from '../components/ui/CardGrid';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useConfirm } from '../hooks/useConfirm';
 import { useFolderDropTarget } from '../hooks/useFolderDropTarget';
-import { sortByDisplayOrder, reorderDisplayOrder, displayOrderAfter } from '../utils/displayOrder';
+import { sortByDisplayOrder, reorderWithin, displayOrderAfter } from '../utils/displayOrder';
 import { ALL_FOLDERS, filterByFolder, folderPathLabel, foldersForKind, nextFolderOrder } from '../utils/folders';
 import { cloneRubricForCopy, type RubricInput } from '../utils/rubricClone';
 import { rubricInputFromParsed } from '../utils/rubricShareImport';
@@ -356,56 +357,30 @@ export default function RubricList() {
 
     const cohortStudentIds = getCohortStudentIds(students, classes, cohortFilter);
     const rubricFolders = foldersForKind(folders, 'rubric');
-    const filtered = filterByFolder(sortByDisplayOrder(rubrics.filter((r) => !r.archivedAt)), activeFolder).filter(
-        (r) => {
-            if (pendingDeleteIds.has(r.id)) return false;
-            const matchesSearch =
-                r.name.toLowerCase().includes(search.toLowerCase()) ||
-                r.subject.toLowerCase().includes(search.toLowerCase());
-            const matchesSubject = subjectFilter === 'all' || r.subject === subjectFilter;
-            const matchesCohort =
-                isAllCohorts(cohortFilter) ||
-                studentRubrics.some((sr) => sr.rubricId === r.id && cohortStudentIds.has(sr.studentId));
-            return matchesSearch && matchesSubject && matchesCohort;
-        }
-    );
-    const { dropFolderId, startFolderDrop, endFolderDrop } = useFolderDropTarget();
-    // ponytail: reordering only writes back when the list is unfiltered (and nothing is hidden pending
-    // deletion), so dragged positions map 1:1 onto displayOrder
-    const reorderable =
-        !search.trim() &&
-        subjectFilter === 'all' &&
-        isAllCohorts(cohortFilter) &&
-        pendingDeleteIds.size === 0 &&
-        activeFolder === ALL_FOLDERS;
-
-    function fileIntoFolder(rubric: Rubric | undefined, folderId: string) {
-        if (!rubric || rubric.folderId === folderId) return;
-        updateRubric({ ...rubric, folderId });
-        const folder = rubricFolders.find((f) => f.id === folderId);
-        if (folder) showToast(t('folders.moved_toast', { name: folder.name }), 'success');
-    }
+    const activeRubrics = sortByDisplayOrder(rubrics.filter((r) => !r.archivedAt));
+    const filtered = filterByFolder(activeRubrics, activeFolder).filter((r) => {
+        if (pendingDeleteIds.has(r.id)) return false;
+        const matchesSearch =
+            r.name.toLowerCase().includes(search.toLowerCase()) ||
+            r.subject.toLowerCase().includes(search.toLowerCase());
+        const matchesSubject = subjectFilter === 'all' || r.subject === subjectFilter;
+        const matchesCohort =
+            isAllCohorts(cohortFilter) ||
+            studentRubrics.some((sr) => sr.rubricId === r.id && cohortStudentIds.has(sr.studentId));
+        return matchesSearch && matchesSubject && matchesCohort;
+    });
+    const { dropFolderId, draggingRow, startFolderDrop, endFolderDrop } = useFolderDropTarget();
 
     function handleDragEnd(result: DropResult) {
-        // The pointer decides: @hello-pangea/dnd only sees the dragged card's centre, which never
-        // reaches a folder tile from a card grabbed by its corner handle.
-        const pointerFolderId = endFolderDrop();
-        // `reason` guards Escape: @hello-pangea/dnd calls onDragEnd with CANCEL and a null
-        // destination, and the pointer may well be resting on a tile at that moment.
-        if (pointerFolderId && result.reason === 'DROP') {
-            fileIntoFolder(filtered[result.source.index], pointerFolderId);
-            return;
-        }
-        const destination = result.destination;
-        if (!destination) return;
-        if (destination.droppableId.startsWith(FOLDER_DROP_PREFIX)) {
-            fileIntoFolder(filtered[result.source.index], destination.droppableId.slice(FOLDER_DROP_PREFIX.length));
-            return;
-        }
-        if (destination.droppableId !== 'rubric-list' || !reorderable) return;
-        if (destination.index === result.source.index) return;
-        for (const [rubric, order] of reorderDisplayOrder(filtered, result.source.index, destination.index)) {
-            if (rubric.displayOrder !== order) updateRubric({ ...rubric, displayOrder: order });
+        const drop = resolveListDrop(result, endFolderDrop(), 'rubric-list');
+        if (drop?.kind === 'file') {
+            const rubric = filtered[drop.index];
+            if (rubric) moveRubric(rubric, drop.folderId);
+        } else if (drop?.kind === 'reorder') {
+            // Only the rubrics on screen trade places, so this works inside a folder or a search too.
+            for (const [rubric, order] of reorderWithin(activeRubrics, filtered, drop.from, drop.to)) {
+                if (rubric.displayOrder !== order) updateRubric({ ...rubric, displayOrder: order });
+            }
         }
     }
 
@@ -707,6 +682,7 @@ export default function RubricList() {
                         onDelete={handleDeleteFolder}
                         onMoveFolder={moveFolder}
                         dropFolderId={dropFolderId}
+                        draggingRow={draggingRow}
                         onShare={setFolderShare}
                         isFolderShared={(f) =>
                             isShared(resolveFolderSharing(f, rubricFolders, settings.materialSharing).sharing)
@@ -741,99 +717,140 @@ export default function RubricList() {
                                         <th>{t('common.actions')}</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    {filtered.map((r) => {
-                                        const gradedCount = gradedCountByRubric.get(r.id) ?? 0;
-                                        return (
-                                            <tr
-                                                key={r.id}
-                                                style={{ cursor: 'pointer' }}
-                                                onClick={() => navigate(`/rubrics/${r.id}`)}
-                                            >
-                                                <td id={`rubric-row-name-${r.id}`} style={{ fontWeight: 500 }}>
-                                                    {r.name}
-                                                </td>
-                                                <td className="text-muted text-sm">{r.subject || '—'}</td>
-                                                <td>{r.criteria.length}</td>
-                                                <td>{r.criteria[0]?.levels.length ?? 0}</td>
-                                                <td>{gradedCount}</td>
-                                                <td>
-                                                    {r.cefrTargetLevel ? (
-                                                        <CefrBadge level={r.cefrTargetLevel} size="sm" />
-                                                    ) : (
-                                                        '—'
-                                                    )}
-                                                </td>
-                                                <td onClick={(e) => e.stopPropagation()}>
-                                                    <div style={{ display: 'flex', gap: 4 }}>
-                                                        <button
-                                                            className="btn btn-ghost btn-icon btn-sm"
-                                                            title={t('rubricList.action_edit')}
-                                                            aria-label={t('rubricList.action_edit')}
-                                                            aria-describedby={`rubric-row-name-${r.id}`}
-                                                            onClick={() => navigate(`/rubrics/${r.id}`)}
-                                                        >
-                                                            <Edit2 size={14} />
-                                                        </button>
-                                                        <button
-                                                            className="btn btn-ghost btn-icon btn-sm"
-                                                            title={t('rubricList.grade_students')}
-                                                            aria-label={t('rubricList.grade_students')}
-                                                            aria-describedby={`rubric-row-name-${r.id}`}
-                                                            onClick={() => navigate(`/rubrics/${r.id}/grade`)}
-                                                        >
-                                                            <Users size={14} />
-                                                        </button>
-                                                        <button
-                                                            className="btn btn-ghost btn-icon btn-sm"
-                                                            title={t('rubricList.action_compare')}
-                                                            aria-label={t('rubricList.action_compare')}
-                                                            aria-describedby={`rubric-row-name-${r.id}`}
-                                                            onClick={() => {
-                                                                const activeClass = classes.find(
-                                                                    (c) => c.id === settings.activeClassId
-                                                                );
-                                                                navigate(
-                                                                    `/grade-comparative/${activeClass ? activeClass.id : 'all'}/${r.id}`
-                                                                );
-                                                            }}
-                                                        >
-                                                            <GitCompare size={14} />
-                                                        </button>
-                                                        <button
-                                                            className="btn btn-ghost btn-icon btn-sm"
-                                                            title={t('rubricList.action_duplicate')}
-                                                            aria-label={t('rubricList.action_duplicate')}
-                                                            aria-describedby={`rubric-row-name-${r.id}`}
-                                                            onClick={() => handleDuplicate(r.id)}
-                                                        >
-                                                            <Copy size={14} />
-                                                        </button>
-                                                        <button
-                                                            className="btn btn-ghost btn-icon btn-sm"
-                                                            title={t('rubricList.archive')}
-                                                            aria-label={t('rubricList.archive')}
-                                                            aria-describedby={`rubric-row-name-${r.id}`}
-                                                            onClick={() => handleArchive(r)}
-                                                        >
-                                                            <Archive size={14} />
-                                                        </button>
-                                                        <button
-                                                            className="btn btn-ghost btn-icon btn-sm"
-                                                            title={t('rubricList.action_delete')}
-                                                            aria-label={t('rubricList.action_delete')}
-                                                            aria-describedby={`rubric-row-name-${r.id}`}
-                                                            style={{ color: 'var(--red-text)' }}
-                                                            onClick={() => requestDelete(r)}
-                                                        >
-                                                            <Trash2 size={14} />
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
+                                <Droppable droppableId="rubric-list">
+                                    {(droppableProvided) => (
+                                        <tbody ref={droppableProvided.innerRef} {...droppableProvided.droppableProps}>
+                                            {filtered.map((r, idx) => {
+                                                const gradedCount = gradedCountByRubric.get(r.id) ?? 0;
+                                                return (
+                                                    <DraggableRow
+                                                        key={r.id}
+                                                        draggableId={r.id}
+                                                        index={idx}
+                                                        gripLabel={t('folders.drag_handle')}
+                                                        onClick={() => navigate(`/rubrics/${r.id}`)}
+                                                    >
+                                                        {(grip) => (
+                                                            <>
+                                                                <td style={{ fontWeight: 500 }}>
+                                                                    <div
+                                                                        style={{
+                                                                            display: 'flex',
+                                                                            alignItems: 'center',
+                                                                            gap: 6,
+                                                                        }}
+                                                                    >
+                                                                        {grip}
+                                                                        <span id={`rubric-row-name-${r.id}`}>
+                                                                            {r.name}
+                                                                        </span>
+                                                                    </div>
+                                                                </td>
+                                                                <td className="text-muted text-sm">
+                                                                    {r.subject || '—'}
+                                                                </td>
+                                                                <td>{r.criteria.length}</td>
+                                                                <td>{r.criteria[0]?.levels.length ?? 0}</td>
+                                                                <td>{gradedCount}</td>
+                                                                <td>
+                                                                    {r.cefrTargetLevel ? (
+                                                                        <CefrBadge
+                                                                            level={r.cefrTargetLevel}
+                                                                            size="sm"
+                                                                        />
+                                                                    ) : (
+                                                                        '—'
+                                                                    )}
+                                                                </td>
+                                                                <td onClick={(e) => e.stopPropagation()}>
+                                                                    <div style={{ display: 'flex', gap: 4 }}>
+                                                                        <button
+                                                                            className="btn btn-ghost btn-icon btn-sm"
+                                                                            title={t('rubricList.action_edit')}
+                                                                            aria-label={t('rubricList.action_edit')}
+                                                                            aria-describedby={`rubric-row-name-${r.id}`}
+                                                                            onClick={() => navigate(`/rubrics/${r.id}`)}
+                                                                        >
+                                                                            <Edit2 size={14} />
+                                                                        </button>
+                                                                        <button
+                                                                            className="btn btn-ghost btn-icon btn-sm"
+                                                                            title={t('rubricList.grade_students')}
+                                                                            aria-label={t('rubricList.grade_students')}
+                                                                            aria-describedby={`rubric-row-name-${r.id}`}
+                                                                            onClick={() =>
+                                                                                navigate(`/rubrics/${r.id}/grade`)
+                                                                            }
+                                                                        >
+                                                                            <Users size={14} />
+                                                                        </button>
+                                                                        <button
+                                                                            className="btn btn-ghost btn-icon btn-sm"
+                                                                            title={t('rubricList.action_compare')}
+                                                                            aria-label={t('rubricList.action_compare')}
+                                                                            aria-describedby={`rubric-row-name-${r.id}`}
+                                                                            onClick={() => {
+                                                                                const activeClass = classes.find(
+                                                                                    (c) =>
+                                                                                        c.id === settings.activeClassId
+                                                                                );
+                                                                                navigate(
+                                                                                    `/grade-comparative/${activeClass ? activeClass.id : 'all'}/${r.id}`
+                                                                                );
+                                                                            }}
+                                                                        >
+                                                                            <GitCompare size={14} />
+                                                                        </button>
+                                                                        <button
+                                                                            className="btn btn-ghost btn-icon btn-sm"
+                                                                            title={t('rubricList.action_duplicate')}
+                                                                            aria-label={t(
+                                                                                'rubricList.action_duplicate'
+                                                                            )}
+                                                                            aria-describedby={`rubric-row-name-${r.id}`}
+                                                                            onClick={() => handleDuplicate(r.id)}
+                                                                        >
+                                                                            <Copy size={14} />
+                                                                        </button>
+                                                                        <MoveToMenu
+                                                                            folders={rubricFolders}
+                                                                            kind="rubric"
+                                                                            currentFolderId={r.folderId}
+                                                                            rootLabel={t('folders.move_to_unfiled')}
+                                                                            onMove={(folderId) =>
+                                                                                moveRubric(r, folderId)
+                                                                            }
+                                                                        />
+                                                                        <button
+                                                                            className="btn btn-ghost btn-icon btn-sm"
+                                                                            title={t('rubricList.archive')}
+                                                                            aria-label={t('rubricList.archive')}
+                                                                            aria-describedby={`rubric-row-name-${r.id}`}
+                                                                            onClick={() => handleArchive(r)}
+                                                                        >
+                                                                            <Archive size={14} />
+                                                                        </button>
+                                                                        <button
+                                                                            className="btn btn-ghost btn-icon btn-sm"
+                                                                            title={t('rubricList.action_delete')}
+                                                                            aria-label={t('rubricList.action_delete')}
+                                                                            aria-describedby={`rubric-row-name-${r.id}`}
+                                                                            style={{ color: 'var(--red-text)' }}
+                                                                            onClick={() => requestDelete(r)}
+                                                                        >
+                                                                            <Trash2 size={14} />
+                                                                        </button>
+                                                                    </div>
+                                                                </td>
+                                                            </>
+                                                        )}
+                                                    </DraggableRow>
+                                                );
+                                            })}
+                                            {droppableProvided.placeholder}
+                                        </tbody>
+                                    )}
+                                </Droppable>
                             </table>
                         </div>
                     ) : (
@@ -845,7 +862,7 @@ export default function RubricList() {
                                             key={r.id}
                                             rubric={r}
                                             index={idx}
-                                            reorderable={reorderable}
+                                            reorderable
                                             gradedCount={gradedCountByRubric.get(r.id) ?? 0}
                                             dbConnected={dbStatus.isConnected}
                                             isCopied={copiedId === r.id}

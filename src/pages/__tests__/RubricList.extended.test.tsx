@@ -120,8 +120,8 @@ vi.mock('@hello-pangea/dnd', () => ({
         React.createElement(React.Fragment, null, children),
     Droppable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
         children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }),
-    Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
-        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
+    Draggable: ({ children }: { children: (p: unknown, s: unknown) => React.ReactNode }) =>
+        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }, { isDragging: false }),
 }));
 
 vi.mock('../../components/Rubric/ImportRubricModal', () => ({
@@ -192,15 +192,16 @@ describe('RubricList extended', () => {
         expect(screen.queryByText('Math Rubric')).not.toBeInTheDocument();
     });
 
-    it('shows the drag handle only when the list is unfiltered', () => {
+    it('keeps the drag handle while a search narrows the list', () => {
         renderPage();
         // One handle per rubric card
-        expect(screen.getAllByLabelText('rubricList.drag_to_reorder')).toHaveLength(2);
+        expect(screen.getAllByLabelText('folders.drag_handle')).toHaveLength(2);
 
         fireEvent.change(screen.getByPlaceholderText('rubricList.search_rubrics'), {
             target: { value: 'Essay' },
         });
-        expect(screen.queryByLabelText('rubricList.drag_to_reorder')).not.toBeInTheDocument();
+        // Reordering a filtered list only swaps the rubrics on screen, so the handle stays.
+        expect(screen.getAllByLabelText('folders.drag_handle')).toHaveLength(1);
     });
 
     it('imports a rubric from a valid share code and navigates to it', () => {

@@ -35,7 +35,9 @@ import { useConfirm } from '../hooks/useConfirm';
 import { useFolderDropTarget } from '../hooks/useFolderDropTarget';
 import TestAssignmentModal from '../components/Tests/TestAssignmentModal';
 import FolderBar from '../components/Folders/FolderBar';
-import { FOLDER_DROP_PREFIX } from '../components/Folders/FolderTile';
+import MoveToMenu from '../components/Folders/MoveToMenu';
+import DraggableRow from '../components/ui/DraggableRow';
+import { resolveListDrop } from '../utils/folderDrop';
 import FolderNameModal from '../components/Folders/FolderNameModal';
 import TestSubmissionImportModal from '../components/Tests/TestSubmissionImportModal';
 import ExamScanBatchModal from '../components/Tests/ExamScanBatchModal';
@@ -55,7 +57,7 @@ import {
 } from '../utils/materialSharing';
 import SharingModal from '../components/Sharing/SharingModal';
 import SharedMaterialsSection from '../components/Sharing/SharedMaterialsSection';
-import { sortByDisplayOrder, reorderDisplayOrder } from '../utils/displayOrder';
+import { sortByDisplayOrder, reorderWithin } from '../utils/displayOrder';
 import { ALL_FOLDERS, filterByFolder, folderPathLabel, foldersForKind, nextFolderOrder } from '../utils/folders';
 import { getCohortStudentIds, isAllCohorts, ALL_COHORTS } from '../utils/cohortAggregator';
 import { isGeneratorTest } from '../utils/placementGenerator';
@@ -129,8 +131,9 @@ export default function TestListPage() {
         }
         return map;
     }, [classes]);
+    const activeTests = React.useMemo(() => sortByDisplayOrder(tests.filter((test) => !test.archivedAt)), [tests]);
     const visibleTests = React.useMemo(() => {
-        const sorted = filterByFolder(sortByDisplayOrder(tests.filter((test) => !test.archivedAt)), activeFolder);
+        const sorted = filterByFolder(activeTests, activeFolder);
         if (allCohorts) return sorted;
         const cohortTestIds = new Set(
             studentTests.filter((st) => cohortStudentIds.has(st.studentId)).map((st) => st.testId)
@@ -143,37 +146,19 @@ export default function TestListPage() {
             for (const testId of cls.testIds ?? []) cohortTestIds.add(testId);
         }
         return sorted.filter((test) => cohortTestIds.has(test.id));
-    }, [tests, studentTests, cohortStudentIds, allCohorts, activeFolder, classes, students]);
-    const reorderable = allCohorts && activeFolder === ALL_FOLDERS;
-    const { dropFolderId, startFolderDrop, endFolderDrop } = useFolderDropTarget();
-
-    function fileIntoFolder(test: Test | undefined, folderId: string) {
-        if (!test || test.folderId === folderId) return;
-        updateTest({ ...test, folderId });
-        const folder = testFolders.find((f) => f.id === folderId);
-        if (folder) showToast(t('folders.moved_toast', { name: folder.name }), 'success');
-    }
+    }, [activeTests, studentTests, cohortStudentIds, allCohorts, activeFolder, classes, students]);
+    const { dropFolderId, draggingRow, startFolderDrop, endFolderDrop } = useFolderDropTarget();
 
     function handleDragEnd(result: DropResult) {
-        // Pointer-based: @hello-pangea/dnd only sees the dragged card's centre, which never reaches
-        // a folder tile from a card grabbed by its corner handle.
-        const pointerFolderId = endFolderDrop();
-        // `reason` guards Escape: @hello-pangea/dnd calls onDragEnd with CANCEL and a null
-        // destination, and the pointer may well be resting on a tile at that moment.
-        if (pointerFolderId && result.reason === 'DROP') {
-            fileIntoFolder(visibleTests[result.source.index], pointerFolderId);
-            return;
-        }
-        const destination = result.destination;
-        if (!destination) return;
-        if (destination.droppableId.startsWith(FOLDER_DROP_PREFIX)) {
-            fileIntoFolder(visibleTests[result.source.index], destination.droppableId.slice(FOLDER_DROP_PREFIX.length));
-            return;
-        }
-        if (destination.droppableId !== 'test-list' || !reorderable) return;
-        if (destination.index === result.source.index) return;
-        for (const [test, order] of reorderDisplayOrder(visibleTests, result.source.index, destination.index)) {
-            if (test.displayOrder !== order) updateTest({ ...test, displayOrder: order });
+        const drop = resolveListDrop(result, endFolderDrop(), 'test-list');
+        if (drop?.kind === 'file') {
+            const test = visibleTests[drop.index];
+            if (test) moveTest(test, drop.folderId);
+        } else if (drop?.kind === 'reorder') {
+            // Only the tests on screen trade places, so this works inside a folder or a cohort too.
+            for (const [test, order] of reorderWithin(activeTests, visibleTests, drop.from, drop.to)) {
+                if (test.displayOrder !== order) updateTest({ ...test, displayOrder: order });
+            }
         }
     }
     const { confirm, dialogProps: confirmDialogProps } = useConfirm();
@@ -191,6 +176,8 @@ export default function TestListPage() {
     function moveTest(test: Test, folderId: string | undefined) {
         if ((test.folderId ?? undefined) === folderId) return;
         updateTest({ ...test, folderId });
+        const folder = folderId ? testFolders.find((f) => f.id === folderId) : undefined;
+        showToast(t('folders.moved_toast', { name: folder ? folder.name : t('folders.move_to_unfiled') }), 'success');
     }
 
     function submitFolderName(name: string) {
@@ -439,6 +426,7 @@ export default function TestListPage() {
                         onDelete={handleDeleteFolder}
                         onMoveFolder={moveFolder}
                         dropFolderId={dropFolderId}
+                        draggingRow={draggingRow}
                         onShare={(f) => setSharingTarget({ kind: 'folder', id: f.id })}
                         isFolderShared={(f) =>
                             isShared(resolveFolderSharing(f, testFolders, settings.materialSharing).sharing)
@@ -471,126 +459,185 @@ export default function TestListPage() {
                                         <th>{t('common.actions')}</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    {visibleTests.map((test) => {
-                                        const relevantStudentTests = studentTests.filter((st) => st.testId === test.id);
-                                        const submittedCount = new Set(relevantStudentTests.map((st) => st.studentId))
-                                            .size;
-                                        const avgPct =
-                                            relevantStudentTests.length > 0
-                                                ? Math.round(calcClassAveragePercentage(relevantStudentTests, test))
-                                                : null;
-                                        return (
-                                            <tr
-                                                key={test.id}
-                                                style={{ cursor: 'pointer' }}
-                                                onClick={() =>
-                                                    navigate(
-                                                        test.scoreOnly
-                                                            ? `/tests/${test.id}/scores`
-                                                            : `/tests/${test.id}`
-                                                    )
-                                                }
-                                            >
-                                                <td style={{ fontWeight: 500 }}>{test.name}</td>
-                                                <td>{test.questions.length}</td>
-                                                <td>{submittedCount}</td>
-                                                <td>{avgPct !== null ? `${avgPct}%` : '—'}</td>
-                                                <td onClick={(e) => e.stopPropagation()}>
-                                                    <div style={{ display: 'flex', gap: 4 }}>
-                                                        <button
-                                                            type="button"
-                                                            className="btn btn-ghost btn-icon btn-sm"
-                                                            title={t('tests.action_edit')}
-                                                            aria-label={t('tests.action_edit')}
-                                                            onClick={() => navigate(`/tests/${test.id}`)}
-                                                        >
-                                                            <Edit2 size={14} />
-                                                        </button>
-                                                        {test.mode !== 'placement' && (
-                                                            <button
-                                                                type="button"
-                                                                className="btn btn-ghost btn-icon btn-sm"
-                                                                title={t('tests.scoreSheet.action_open')}
-                                                                aria-label={t('tests.scoreSheet.action_open')}
-                                                                onClick={() => navigate(`/tests/${test.id}/scores`)}
-                                                            >
-                                                                <Table2 size={14} />
-                                                            </button>
-                                                        )}
-                                                        {!test.scoreOnly && (
+                                <Droppable droppableId="test-list">
+                                    {(droppableProvided) => (
+                                        <tbody ref={droppableProvided.innerRef} {...droppableProvided.droppableProps}>
+                                            {visibleTests.map((test, idx) => {
+                                                const relevantStudentTests = studentTests.filter(
+                                                    (st) => st.testId === test.id
+                                                );
+                                                const submittedCount = new Set(
+                                                    relevantStudentTests.map((st) => st.studentId)
+                                                ).size;
+                                                const avgPct =
+                                                    relevantStudentTests.length > 0
+                                                        ? Math.round(
+                                                              calcClassAveragePercentage(relevantStudentTests, test)
+                                                          )
+                                                        : null;
+                                                return (
+                                                    <DraggableRow
+                                                        key={test.id}
+                                                        draggableId={test.id}
+                                                        index={idx}
+                                                        gripLabel={t('folders.drag_handle')}
+                                                        onClick={() =>
+                                                            navigate(
+                                                                test.scoreOnly
+                                                                    ? `/tests/${test.id}/scores`
+                                                                    : `/tests/${test.id}`
+                                                            )
+                                                        }
+                                                    >
+                                                        {(grip) => (
                                                             <>
-                                                                <button
-                                                                    type="button"
-                                                                    className="btn btn-ghost btn-icon btn-sm"
-                                                                    title={t('tests.action_assign')}
-                                                                    aria-label={t('tests.action_assign')}
-                                                                    disabled={
-                                                                        test.questions.length === 0 &&
-                                                                        !isGeneratorTest(test)
-                                                                    }
-                                                                    onClick={() => requestAssign(test)}
-                                                                >
-                                                                    <Send size={14} />
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    className="btn btn-ghost btn-icon btn-sm"
-                                                                    title={t('tests.monitor.action_monitor')}
-                                                                    aria-label={t('tests.monitor.action_monitor')}
-                                                                    onClick={() =>
-                                                                        navigate(`/tests/${test.id}/monitor`)
-                                                                    }
-                                                                >
-                                                                    <Radio size={14} />
-                                                                </button>
+                                                                <td style={{ fontWeight: 500 }}>
+                                                                    <div
+                                                                        style={{
+                                                                            display: 'flex',
+                                                                            alignItems: 'center',
+                                                                            gap: 6,
+                                                                        }}
+                                                                    >
+                                                                        {grip}
+                                                                        <span id={`test-row-name-${test.id}`}>
+                                                                            {test.name}
+                                                                        </span>
+                                                                    </div>
+                                                                </td>
+                                                                <td>{test.questions.length}</td>
+                                                                <td>{submittedCount}</td>
+                                                                <td>{avgPct !== null ? `${avgPct}%` : '—'}</td>
+                                                                <td onClick={(e) => e.stopPropagation()}>
+                                                                    <div style={{ display: 'flex', gap: 4 }}>
+                                                                        <button
+                                                                            type="button"
+                                                                            className="btn btn-ghost btn-icon btn-sm"
+                                                                            title={t('tests.action_edit')}
+                                                                            aria-label={t('tests.action_edit')}
+                                                                            onClick={() =>
+                                                                                navigate(`/tests/${test.id}`)
+                                                                            }
+                                                                        >
+                                                                            <Edit2 size={14} />
+                                                                        </button>
+                                                                        {test.mode !== 'placement' && (
+                                                                            <button
+                                                                                type="button"
+                                                                                className="btn btn-ghost btn-icon btn-sm"
+                                                                                title={t(
+                                                                                    'tests.scoreSheet.action_open'
+                                                                                )}
+                                                                                aria-label={t(
+                                                                                    'tests.scoreSheet.action_open'
+                                                                                )}
+                                                                                onClick={() =>
+                                                                                    navigate(`/tests/${test.id}/scores`)
+                                                                                }
+                                                                            >
+                                                                                <Table2 size={14} />
+                                                                            </button>
+                                                                        )}
+                                                                        {!test.scoreOnly && (
+                                                                            <>
+                                                                                <button
+                                                                                    type="button"
+                                                                                    className="btn btn-ghost btn-icon btn-sm"
+                                                                                    title={t('tests.action_assign')}
+                                                                                    aria-label={t(
+                                                                                        'tests.action_assign'
+                                                                                    )}
+                                                                                    disabled={
+                                                                                        test.questions.length === 0 &&
+                                                                                        !isGeneratorTest(test)
+                                                                                    }
+                                                                                    onClick={() => requestAssign(test)}
+                                                                                >
+                                                                                    <Send size={14} />
+                                                                                </button>
+                                                                                <button
+                                                                                    type="button"
+                                                                                    className="btn btn-ghost btn-icon btn-sm"
+                                                                                    title={t(
+                                                                                        'tests.monitor.action_monitor'
+                                                                                    )}
+                                                                                    aria-label={t(
+                                                                                        'tests.monitor.action_monitor'
+                                                                                    )}
+                                                                                    onClick={() =>
+                                                                                        navigate(
+                                                                                            `/tests/${test.id}/monitor`
+                                                                                        )
+                                                                                    }
+                                                                                >
+                                                                                    <Radio size={14} />
+                                                                                </button>
+                                                                            </>
+                                                                        )}
+                                                                        <button
+                                                                            type="button"
+                                                                            className="btn btn-ghost btn-icon btn-sm"
+                                                                            title={t('sharing.action_share')}
+                                                                            aria-label={t('sharing.action_share')}
+                                                                            onClick={() =>
+                                                                                setSharingTarget({
+                                                                                    kind: 'test',
+                                                                                    id: test.id,
+                                                                                })
+                                                                            }
+                                                                        >
+                                                                            <Share2 size={14} />
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            className="btn btn-ghost btn-icon btn-sm"
+                                                                            title={t('tests.action_duplicate')}
+                                                                            aria-label={t('tests.action_duplicate')}
+                                                                            onClick={() => handleDuplicate(test.id)}
+                                                                        >
+                                                                            <Copy size={14} />
+                                                                        </button>
+                                                                        <MoveToMenu
+                                                                            folders={testFolders}
+                                                                            kind="test"
+                                                                            currentFolderId={test.folderId}
+                                                                            rootLabel={t('folders.move_to_unfiled')}
+                                                                            onMove={(folderId) =>
+                                                                                moveTest(test, folderId)
+                                                                            }
+                                                                        />
+                                                                        <button
+                                                                            type="button"
+                                                                            className="btn btn-ghost btn-icon btn-sm"
+                                                                            title={t('tests.archive')}
+                                                                            aria-label={t('tests.archive')}
+                                                                            onClick={() => handleArchive(test)}
+                                                                        >
+                                                                            <Archive size={14} />
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            className="btn btn-ghost btn-icon btn-sm"
+                                                                            title={t('tests.action_delete')}
+                                                                            aria-label={t('tests.action_delete')}
+                                                                            style={{ color: 'var(--red-text)' }}
+                                                                            onClick={() =>
+                                                                                handleDelete(test.id, test.name)
+                                                                            }
+                                                                        >
+                                                                            <Trash2 size={14} />
+                                                                        </button>
+                                                                    </div>
+                                                                </td>
                                                             </>
                                                         )}
-                                                        <button
-                                                            type="button"
-                                                            className="btn btn-ghost btn-icon btn-sm"
-                                                            title={t('sharing.action_share')}
-                                                            aria-label={t('sharing.action_share')}
-                                                            onClick={() =>
-                                                                setSharingTarget({ kind: 'test', id: test.id })
-                                                            }
-                                                        >
-                                                            <Share2 size={14} />
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            className="btn btn-ghost btn-icon btn-sm"
-                                                            title={t('tests.action_duplicate')}
-                                                            aria-label={t('tests.action_duplicate')}
-                                                            onClick={() => handleDuplicate(test.id)}
-                                                        >
-                                                            <Copy size={14} />
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            className="btn btn-ghost btn-icon btn-sm"
-                                                            title={t('tests.archive')}
-                                                            aria-label={t('tests.archive')}
-                                                            onClick={() => handleArchive(test)}
-                                                        >
-                                                            <Archive size={14} />
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            className="btn btn-ghost btn-icon btn-sm"
-                                                            title={t('tests.action_delete')}
-                                                            aria-label={t('tests.action_delete')}
-                                                            style={{ color: 'var(--red-text)' }}
-                                                            onClick={() => handleDelete(test.id, test.name)}
-                                                        >
-                                                            <Trash2 size={14} />
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
+                                                    </DraggableRow>
+                                                );
+                                            })}
+                                            {droppableProvided.placeholder}
+                                        </tbody>
+                                    )}
+                                </Droppable>
                             </table>
                         </div>
                     ) : (
@@ -607,12 +654,7 @@ export default function TestListPage() {
                                                 ? Math.round(calcClassAveragePercentage(relevantStudentTests, test))
                                                 : null;
                                         return (
-                                            <Draggable
-                                                key={test.id}
-                                                draggableId={test.id}
-                                                index={idx}
-                                                isDragDisabled={!reorderable}
-                                            >
+                                            <Draggable key={test.id} draggableId={test.id} index={idx}>
                                                 {(dragProvided) => (
                                                     <TestCard
                                                         ref={dragProvided.innerRef}
@@ -629,7 +671,7 @@ export default function TestListPage() {
                                                                 : undefined
                                                         }
                                                         shared={sharingOf(test)}
-                                                        canReorder={reorderable}
+                                                        canReorder
                                                         folders={testFolders}
                                                         classes={classes}
                                                         assignedClassIds={assignedClassIdsByTest.get(test.id) ?? []}

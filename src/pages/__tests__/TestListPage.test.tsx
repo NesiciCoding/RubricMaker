@@ -158,10 +158,10 @@ vi.mock('@hello-pangea/dnd', () => ({
         capturedOnDragEnd = onDragEnd;
         return React.createElement(React.Fragment, null, children);
     },
-    Droppable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
-        children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }),
-    Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
-        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
+    Droppable: ({ children }: { children: (p: unknown, s: unknown) => React.ReactNode }) =>
+        children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }, { isDraggingOver: false }),
+    Draggable: ({ children }: { children: (p: unknown, s: unknown) => React.ReactNode }) =>
+        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }, { isDragging: false }),
 }));
 
 const mockExportTestSummaryDocx = vi.fn();
@@ -511,6 +511,26 @@ describe('TestListPage', () => {
         // Row click navigates to the test editor.
         fireEvent.click(screen.getByText('Vocabulary Quiz'));
         expect(mockNavigate).toHaveBeenCalledWith('/tests/t1');
+    });
+
+    it('gives each list-view row a drag grip and a Move to menu', async () => {
+        (mockUseApp as Record<string, unknown>).folders = [
+            { id: 'tf1', name: 'Term 1', kind: 'test', createdAt: '2024-01-01T00:00:00Z' },
+        ];
+        try {
+            await loadPage();
+            fireEvent.click(screen.getByText('common.view_list'));
+            const row = screen.getByText('Vocabulary Quiz').closest('tr') as HTMLElement;
+            // A press on the grip that never becomes a drag must not open the test.
+            fireEvent.click(within(row).getByLabelText('folders.drag_handle'));
+            expect(mockNavigate).not.toHaveBeenCalled();
+
+            fireEvent.click(within(row).getByRole('button', { name: 'folders.move_to' }));
+            fireEvent.click(screen.getByRole('menuitem', { name: 'Term 1' }));
+            expect(mockUpdateTest).toHaveBeenCalledWith(expect.objectContaining({ id: 't1', folderId: 'tf1' }));
+        } finally {
+            delete (mockUseApp as Record<string, unknown>).folders;
+        }
     });
 
     it('reorders tests via drag-and-drop and skips no-op drags', async () => {

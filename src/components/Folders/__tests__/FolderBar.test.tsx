@@ -205,4 +205,19 @@ describe('FolderBar', () => {
         expect(tileOf('Year 2').style.background).toBe('var(--accent-soft)');
         expect(tileOf('Year 1').style.background).toBe('');
     });
+
+    it('makes "All" and the parent crumbs drop targets, but not the folder you are in', () => {
+        const { rerender } = renderBar({ activeFolderId: 'drafts' });
+        const crumbs = screen.getByRole('navigation', { name: 'folders.path_label' });
+        const targetOf = (name: string) =>
+            within(crumbs).getByRole('button', { name }).closest('[data-drop-folder-id]') as HTMLElement | null;
+        expect(targetOf('folders.all')?.getAttribute('data-drop-folder-id')).toBe('__root__');
+        expect(targetOf('Year 1')?.getAttribute('data-drop-folder-id')).toBe('year1');
+        expect(targetOf('Essays')?.getAttribute('data-drop-folder-id')).toBe('essays');
+        expect(targetOf('Drafts')).toBeNull();
+
+        rerender({ dropFolderId: '__root__' });
+        expect(targetOf('folders.all')).toHaveAttribute('data-drop-over');
+        expect(targetOf('Year 1')).not.toHaveAttribute('data-drop-over');
+    });
 });
