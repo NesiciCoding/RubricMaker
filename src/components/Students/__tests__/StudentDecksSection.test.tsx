@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import StudentDecksSection from '../StudentDecksSection';
+import { getFlashcardStylePreset } from '../../../data/flashcardStyles';
 import type { FlashcardDeck } from '../../../types';
 
 const showToast = vi.fn();
@@ -103,6 +104,40 @@ describe('StudentDecksSection (offline)', () => {
                 cards: [expect.objectContaining({ front: 'cat', back: 'kat' })],
             })
         );
+    });
+
+    it('lets the student pick a card style, without the teacher’s saved styles', () => {
+        decks = [
+            {
+                id: 'd1',
+                name: 'Mine',
+                cards: [{ id: 'c1', front: 'cat', back: 'kat' }],
+                createdAt: '2024-01-01T00:00:00Z',
+                ownerStudentId: 's1',
+                cardStyle: getFlashcardStylePreset('night'),
+            },
+        ];
+        render(<StudentDecksSection studentId="s1" />);
+        fireEvent.click(screen.getByLabelText('common.edit'));
+        expect(screen.getByRole('heading', { level: 3, name: 'flashcards.style_heading' })).toBeInTheDocument();
+        expect(screen.getByText('studentDecks.style_intro')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'flashcards.style_preset_night' })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
+        expect(screen.queryByText('flashcards.style_mine_heading')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'flashcards.style_save_as' })).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'flashcards.style_preset_chalkboard' }));
+        fireEvent.click(screen.getByText('common.save'));
+        expect(updateFlashcardDeck).toHaveBeenCalledWith(
+            expect.objectContaining({ cardStyle: getFlashcardStylePreset('chalkboard') })
+        );
+
+        fireEvent.click(screen.getByLabelText('common.edit'));
+        fireEvent.click(screen.getByRole('button', { name: 'flashcards.style_preset_classic' }));
+        fireEvent.click(screen.getByText('common.save'));
+        expect(updateFlashcardDeck.mock.calls.at(-1)![0].cardStyle).toBeUndefined();
     });
 
     it('toggles share-with-teacher on an existing deck', () => {

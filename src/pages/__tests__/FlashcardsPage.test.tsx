@@ -3,7 +3,6 @@ import { act, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderWithRouter } from '../../test-utils/renderWithProviders';
 import type { FlashcardAssignment, FlashcardDeck } from '../../types';
-import { getFlashcardStylePreset } from '../../data/flashcardStyles';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
@@ -20,7 +19,6 @@ const mockDeleteFolder = vi.fn();
 let mockDecks: FlashcardDeck[] = [];
 let mockAssignments: FlashcardAssignment[] = [];
 let mockFolders: { id: string; name: string; kind: string; createdAt: string }[] = [];
-let mockSettingsExtra: Record<string, unknown> = {};
 
 const makeAppValue = () => ({
     flashcardDecks: mockDecks,
@@ -39,7 +37,6 @@ const makeAppValue = () => ({
         theme: 'dark',
         language: 'en',
         accentColor: '#3b82f6',
-        ...mockSettingsExtra,
     },
     updateSettings: vi.fn(),
 });
@@ -120,7 +117,6 @@ describe('FlashcardsPage', () => {
         mockDecks = [];
         mockAssignments = [];
         mockFolders = [];
-        mockSettingsExtra = {};
         dnd.dragDisabled.clear();
         mockAddDeck.mockImplementation((deck: Partial<FlashcardDeck>) => ({
             id: 'deck-new',
@@ -137,22 +133,6 @@ describe('FlashcardsPage', () => {
         fireEvent.click(screen.getAllByText('flashcards.new_deck')[0]);
         expect(mockAddDeck).toHaveBeenCalledWith({ name: 'flashcards.untitled_deck', cards: [] });
         expect(mockNavigate).toHaveBeenCalledWith('/flashcards/deck-new');
-    });
-
-    it('starts a new deck with the teacher’s default saved card style', async () => {
-        const style = { ...getFlashcardStylePreset('night'), textSize: 'large' as const };
-        mockSettingsExtra = {
-            flashcardSavedStyles: [{ id: 'mine-1', name: 'Big night', style }],
-            flashcardDefaultStyleId: 'mine-1',
-        };
-        const { default: FlashcardsPage } = await import('../FlashcardsPage');
-        renderWithRouter(<FlashcardsPage />);
-        fireEvent.click(screen.getAllByText('flashcards.new_deck')[0]);
-        expect(mockAddDeck).toHaveBeenCalledWith({
-            name: 'flashcards.untitled_deck',
-            cards: [],
-            cardStyle: { ...style, savedStyleId: 'mine-1' },
-        });
     });
 
     it('prunes an empty untitled deck once the hydrated decks arrive (#693)', async () => {

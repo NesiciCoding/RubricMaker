@@ -36,11 +36,15 @@ export interface FlashcardStylePickerProps {
     value: FlashcardStyle;
     onChange: (style: FlashcardStyle) => void;
     /** The teacher's saved styles, already validated. */
-    savedStyles: SavedFlashcardStyle[];
+    savedStyles?: SavedFlashcardStyle[];
     /** The saved style new decks start with. */
     defaultStyleId?: string;
-    /** Saves a change to the saved styles or the default in the teacher's settings. */
-    onLibraryChange: (patch: FlashcardStyleLibraryPatch) => void;
+    /** Saves a change to the saved styles or the default in the teacher's settings. Without it, My styles is hidden. */
+    onLibraryChange?: (patch: FlashcardStyleLibraryPatch) => void;
+    /** Overrides the intro under the heading, e.g. where there is no card preview. */
+    intro?: string;
+    /** The section heading's level, so the picker fits the outline it sits in (default 2). */
+    headingLevel?: 2 | 3;
 }
 
 /** Starting colours when a teacher leaves the theme colours on a card that had none of its own. */
@@ -55,10 +59,15 @@ const tileGrid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minm
 export default function FlashcardStylePicker({
     value,
     onChange,
-    savedStyles,
+    savedStyles = [],
     defaultStyleId,
     onLibraryChange,
+    intro,
+    headingLevel = 2,
 }: FlashcardStylePickerProps) {
+    const Heading = headingLevel === 3 ? 'h3' : 'h2';
+    const SubHeading = headingLevel === 3 ? 'h4' : 'h3';
+    const library = !!onLibraryChange;
     const { t } = useTranslation();
     const id = useId();
     const { confirm, dialogProps } = useConfirm();
@@ -100,11 +109,11 @@ export default function FlashcardStylePicker({
         e.preventDefault();
         if (!name.trim()) return;
         if (naming === 'rename' && origin.saved) {
-            onLibraryChange({ flashcardSavedStyles: renameSavedFlashcardStyle(savedStyles, origin.saved.id, name) });
+            onLibraryChange?.({ flashcardSavedStyles: renameSavedFlashcardStyle(savedStyles, origin.saved.id, name) });
         } else {
             const result = saveFlashcardStyle(savedStyles, name, value);
             if (!result) return;
-            onLibraryChange({ flashcardSavedStyles: result.list });
+            onLibraryChange?.({ flashcardSavedStyles: result.list });
             onChange(applySavedFlashcardStyle(result.saved));
         }
         setNaming(null);
@@ -117,7 +126,7 @@ export default function FlashcardStylePicker({
             confirmLabel: t('common.delete'),
         });
         if (!ok) return;
-        onLibraryChange(
+        onLibraryChange?.(
             deleteSavedFlashcardStyle(
                 { flashcardSavedStyles: savedStyles, flashcardDefaultStyleId: defaultStyleId },
                 saved.id
@@ -219,11 +228,11 @@ export default function FlashcardStylePicker({
             data-testid="flashcard-style-picker"
             style={{ marginBottom: 20 }}
         >
-            <h2 id={`${id}-heading`} className="card-heading" style={{ marginTop: 0, marginBottom: 4 }}>
+            <Heading id={`${id}-heading`} className="card-heading" style={{ marginTop: 0, marginBottom: 4 }}>
                 {t('flashcards.style_heading')}
-            </h2>
+            </Heading>
             <p className="text-muted text-sm" style={{ marginTop: 0 }}>
-                {t('flashcards.style_intro')}
+                {intro ?? t('flashcards.style_intro')}
             </p>
 
             <div role="group" aria-label={t('flashcards.style_presets_label')} style={tileGrid}>
@@ -238,27 +247,31 @@ export default function FlashcardStylePicker({
                 )}
             </div>
 
-            <h3 id={`${id}-mine`} className="text-sm" style={{ margin: '16px 0 8px', fontWeight: 700 }}>
-                {t('flashcards.style_mine_heading')}
-            </h3>
-            {savedStyles.length === 0 ? (
-                <p className="text-muted text-sm" style={{ margin: 0 }}>
-                    {t('flashcards.style_mine_empty')}
-                </p>
-            ) : (
-                <div role="group" aria-labelledby={`${id}-mine`} style={tileGrid}>
-                    {savedStyles.map((saved) =>
-                        tile(
-                            saved.id,
-                            saved.style,
-                            saved.id === defaultStyleId
-                                ? t('flashcards.style_mine_default_name', { name: saved.name })
-                                : saved.name,
-                            origin.saved?.id === saved.id,
-                            () => onChange(applySavedFlashcardStyle(saved))
-                        )
+            {library && (
+                <>
+                    <SubHeading id={`${id}-mine`} className="text-sm" style={{ margin: '16px 0 8px', fontWeight: 700 }}>
+                        {t('flashcards.style_mine_heading')}
+                    </SubHeading>
+                    {savedStyles.length === 0 ? (
+                        <p className="text-muted text-sm" style={{ margin: 0 }}>
+                            {t('flashcards.style_mine_empty')}
+                        </p>
+                    ) : (
+                        <div role="group" aria-labelledby={`${id}-mine`} style={tileGrid}>
+                            {savedStyles.map((saved) =>
+                                tile(
+                                    saved.id,
+                                    saved.style,
+                                    saved.id === defaultStyleId
+                                        ? t('flashcards.style_mine_default_name', { name: saved.name })
+                                        : saved.name,
+                                    origin.saved?.id === saved.id,
+                                    () => onChange(applySavedFlashcardStyle(saved))
+                                )
+                            )}
+                        </div>
                     )}
-                </div>
+                </>
             )}
 
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
@@ -286,12 +299,12 @@ export default function FlashcardStylePicker({
                         {t('flashcards.style_reset', { name: baseName })}
                     </button>
                 )}
-                {origin.saved && edited && (
+                {library && origin.saved && edited && (
                     <button
                         type="button"
                         className="btn btn-ghost btn-sm"
                         onClick={() =>
-                            onLibraryChange({
+                            onLibraryChange?.({
                                 flashcardSavedStyles: updateSavedFlashcardStyle(savedStyles, origin.saved!.id, value),
                             })
                         }
@@ -300,13 +313,13 @@ export default function FlashcardStylePicker({
                         {t('flashcards.style_update', { name: origin.saved.name })}
                     </button>
                 )}
-                {(!origin.saved || edited) && !libraryFull && (
+                {library && (!origin.saved || edited) && !libraryFull && (
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => startNaming('new')}>
                         <BookmarkPlus size={14} aria-hidden="true" />
                         {t('flashcards.style_save_as')}
                     </button>
                 )}
-                {origin.saved && (
+                {library && origin.saved && (
                     <>
                         <button type="button" className="btn btn-ghost btn-sm" onClick={() => startNaming('rename')}>
                             <Pencil size={14} aria-hidden="true" />
@@ -323,12 +336,12 @@ export default function FlashcardStylePicker({
                     </>
                 )}
             </div>
-            {libraryFull && (!origin.saved || edited) && (
+            {library && libraryFull && (!origin.saved || edited) && (
                 <p className="text-muted text-sm" style={{ margin: '8px 0 0' }}>
                     {t('flashcards.style_library_full', { max: MAX_SAVED_FLASHCARD_STYLES })}
                 </p>
             )}
-            {origin.saved && (
+            {library && origin.saved && (
                 <label
                     className="text-sm"
                     style={{
@@ -346,7 +359,7 @@ export default function FlashcardStylePicker({
                         type="checkbox"
                         checked={defaultStyleId === origin.saved.id}
                         onChange={(e) =>
-                            onLibraryChange({
+                            onLibraryChange?.({
                                 flashcardDefaultStyleId: e.target.checked ? origin.saved!.id : undefined,
                             })
                         }
