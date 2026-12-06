@@ -750,7 +750,9 @@ export default function RubricList() {
                                                 style={{ cursor: 'pointer' }}
                                                 onClick={() => navigate(`/rubrics/${r.id}`)}
                                             >
-                                                <td style={{ fontWeight: 500 }}>{r.name}</td>
+                                                <td id={`rubric-row-name-${r.id}`} style={{ fontWeight: 500 }}>
+                                                    {r.name}
+                                                </td>
                                                 <td className="text-muted text-sm">{r.subject || '—'}</td>
                                                 <td>{r.criteria.length}</td>
                                                 <td>{r.criteria[0]?.levels.length ?? 0}</td>
@@ -768,6 +770,7 @@ export default function RubricList() {
                                                             className="btn btn-ghost btn-icon btn-sm"
                                                             title={t('rubricList.action_edit')}
                                                             aria-label={t('rubricList.action_edit')}
+                                                            aria-describedby={`rubric-row-name-${r.id}`}
                                                             onClick={() => navigate(`/rubrics/${r.id}`)}
                                                         >
                                                             <Edit2 size={14} />
@@ -776,6 +779,7 @@ export default function RubricList() {
                                                             className="btn btn-ghost btn-icon btn-sm"
                                                             title={t('rubricList.grade_students')}
                                                             aria-label={t('rubricList.grade_students')}
+                                                            aria-describedby={`rubric-row-name-${r.id}`}
                                                             onClick={() => navigate(`/rubrics/${r.id}/grade`)}
                                                         >
                                                             <Users size={14} />
@@ -784,6 +788,7 @@ export default function RubricList() {
                                                             className="btn btn-ghost btn-icon btn-sm"
                                                             title={t('rubricList.action_compare')}
                                                             aria-label={t('rubricList.action_compare')}
+                                                            aria-describedby={`rubric-row-name-${r.id}`}
                                                             onClick={() => {
                                                                 const activeClass = classes.find(
                                                                     (c) => c.id === settings.activeClassId
@@ -799,6 +804,7 @@ export default function RubricList() {
                                                             className="btn btn-ghost btn-icon btn-sm"
                                                             title={t('rubricList.action_duplicate')}
                                                             aria-label={t('rubricList.action_duplicate')}
+                                                            aria-describedby={`rubric-row-name-${r.id}`}
                                                             onClick={() => handleDuplicate(r.id)}
                                                         >
                                                             <Copy size={14} />
@@ -807,6 +813,7 @@ export default function RubricList() {
                                                             className="btn btn-ghost btn-icon btn-sm"
                                                             title={t('rubricList.archive')}
                                                             aria-label={t('rubricList.archive')}
+                                                            aria-describedby={`rubric-row-name-${r.id}`}
                                                             onClick={() => handleArchive(r)}
                                                         >
                                                             <Archive size={14} />
@@ -815,6 +822,7 @@ export default function RubricList() {
                                                             className="btn btn-ghost btn-icon btn-sm"
                                                             title={t('rubricList.action_delete')}
                                                             aria-label={t('rubricList.action_delete')}
+                                                            aria-describedby={`rubric-row-name-${r.id}`}
                                                             style={{ color: 'var(--red-text)' }}
                                                             onClick={() => requestDelete(r)}
                                                         >

@@ -1830,6 +1830,29 @@ describe('TestBuilderPage keyboard authoring', () => {
         expect(outlineRows()).toHaveLength(3);
     });
 
+    it('ignores N, D and ? once single-key shortcuts are off, keeping Delete and the shortcuts button', () => {
+        mockUseApp.settings = { ...mockSettings, characterKeyShortcuts: false };
+        try {
+            mockTests = [twoQuestionTest()];
+            renderBuilder('/tests/t1');
+
+            fireEvent.keyDown(window, { key: 'n' });
+            fireEvent.keyDown(window, { key: 'd' });
+            fireEvent.keyDown(window, { key: '?' });
+            expect(outlineRows()).toHaveLength(2);
+            expect(screen.queryByTestId('shortcuts-list')).not.toBeInTheDocument();
+
+            fireEvent.keyDown(window, { key: 'Delete' });
+            expect(outlineRows()).toHaveLength(1);
+
+            fireEvent.click(screen.getByTestId('builder_shortcuts'));
+            expect(screen.getByTestId('shortcuts-list')).toBeInTheDocument();
+            expect(screen.getByTestId('character-shortcuts-toggle')).not.toBeChecked();
+        } finally {
+            mockUseApp.settings = mockSettings;
+        }
+    });
+
     it('reorders the open question without dragging', () => {
         mockTests = [twoQuestionTest()];
         renderBuilder('/tests/t1');

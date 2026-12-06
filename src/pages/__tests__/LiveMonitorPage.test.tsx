@@ -302,6 +302,24 @@ describe('LiveMonitorPage', () => {
             expect(screen.queryByText('tests.monitor.progress_toggle')).not.toBeInTheDocument();
         });
 
+        it('drops the proctoring key hint when single-key shortcuts are off (WCAG 2.1.4)', async () => {
+            const fetchEssay = vi.fn().mockResolvedValue({ rubricId: 'r1', studentId: 'student-1', title: 'Essay' });
+            mockUseApp.fetchEssayAssignmentByKey = fetchEssay;
+            const { unmount } = renderPage(['/essays/assign-1/monitor']);
+            await act(async () => {});
+            expect(screen.getByTestId('monitor-shortcuts-hint')).toBeInTheDocument();
+            unmount();
+
+            mockUseApp = {
+                ...mockUseApp,
+                settings: { ...mockUseApp.settings, characterKeyShortcuts: false },
+                fetchEssayAssignmentByKey: fetchEssay,
+            };
+            renderPage(['/essays/assign-1/monitor']);
+            await act(async () => {});
+            expect(screen.queryByTestId('monitor-shortcuts-hint')).not.toBeInTheDocument();
+        });
+
         describe('pace, stall, status and milestone signals', () => {
             const mcQuestion = (id: string) => ({
                 id,

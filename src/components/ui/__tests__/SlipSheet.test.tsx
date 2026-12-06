@@ -61,6 +61,39 @@ describe('SlipSheet', () => {
         expect(screen.getByText('Alice')).toBeInTheDocument();
     });
 
+    it('is portalled to the body and moves focus to its Close button on open', () => {
+        const { container } = renderSheet();
+        const dialog = screen.getByRole('dialog');
+        expect(container.contains(dialog)).toBe(false);
+        expect(dialog.parentElement).toBe(document.body);
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'common.close' }));
+    });
+
+    it('stops listening for Escape once it has closed', () => {
+        const { onClose, unmount } = renderSheet();
+        unmount();
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('does not try to restore focus to an opener that has left the page', () => {
+        const opener = document.createElement('button');
+        document.body.appendChild(opener);
+        opener.focus();
+        const focusSpy = vi.spyOn(opener, 'focus');
+
+        const { unmount } = renderSheet();
+        opener.remove();
+        unmount();
+        expect(focusSpy).not.toHaveBeenCalled();
+    });
+
+    it('marks the chosen column count as pressed', () => {
+        renderSheet({ columns: 4 });
+        expect(screen.getByRole('button', { name: '4 slip_sheet.columns' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', { name: '2 slip_sheet.columns' })).toHaveAttribute('aria-pressed', 'false');
+    });
+
     it('closes on Escape', () => {
         const { onClose } = renderSheet();
         fireEvent.keyDown(document, { key: 'Escape' });

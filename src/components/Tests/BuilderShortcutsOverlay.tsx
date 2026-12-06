@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import Modal from '../ui/Modal';
 import ShortcutList from '../ui/ShortcutList';
+import CharacterShortcutsToggle from '../ui/CharacterShortcutsToggle';
 import { BUILDER_SHORTCUTS } from '../../utils/builderShortcuts';
 
 interface Props {
@@ -25,6 +26,7 @@ export default function BuilderShortcutsOverlay({ open, onClose }: Props) {
                     {t('tests.shortcuts_intro')}
                 </p>
                 <ShortcutList shortcuts={BUILDER_SHORTCUTS} testId="shortcuts-list" />
+                <CharacterShortcutsToggle />
             </div>
         </Modal>
     );

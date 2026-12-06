@@ -162,6 +162,7 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                     download={attachment.name}
                     className="btn btn-ghost btn-icon btn-sm"
                     title={t('common.download')}
+                    aria-label={t('common.download')}
                 >
                     <Download size={14} />
                 </a>

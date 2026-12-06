@@ -88,6 +88,14 @@ describe('CardGrip', () => {
         expect(grip.style.touchAction).toBe('none');
     });
 
+    it('takes the 44 px hit-area class, keeping a caller class, unless the grip sits in a text gutter', () => {
+        const { rerender } = render(<CardGrip label="Drag to reorder" className="extra" data-testid="grip" />);
+        expect(screen.getByTestId('grip')).toHaveClass('grip-hit', 'extra');
+        rerender(<CardGrip hitArea={false} data-testid="grip" />);
+        expect(screen.getByTestId('grip')).not.toHaveClass('grip-hit');
+        expect(screen.getByTestId('grip')).not.toHaveAttribute('class');
+    });
+
     it('accepts a smaller glyph for tight rows', () => {
         render(<CardGrip label="Drag to reorder" size={13} style={{ margin: '-5px 1px -5px -5px' }} />);
         const grip = screen.getByLabelText('Drag to reorder');

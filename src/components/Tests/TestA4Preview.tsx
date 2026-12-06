@@ -299,7 +299,7 @@ export default function TestA4Preview({ test, onChange, questionId, sectionId }:
                     .a4-page-break { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed #ef4444; pointer-events: none; }
                     .a4-page-break span { position: absolute; right: 8px; top: -15px; padding: 0 4px; background: #fff; color: #b91c1c; font-size: 10px; font-weight: 600; }
                     .a4-preview-editable { position: relative; margin: 6px 0; border: 1px dashed #cbd5e1; border-radius: 4px; padding: 4px 6px; }
-                    .a4-preview-editable:focus-within { border-color: var(--accent); }
+                    .a4-preview-editable:focus-within { border-color: var(--focus-ring); }
                     .a4-preview-editable-label { position: absolute; top: -9px; left: 8px; padding: 0 4px; background: #fff; font-size: 10px; color: #475569; text-transform: uppercase; letter-spacing: 0.04em; }
                     .a4-page .tiptap-editor-content { color: #1e293b; min-height: 28px; padding: 6px 8px; font-size: 13px; }
                     .a4-page .tiptap-toolbar { zoom: var(--a4-zoom, 1); }

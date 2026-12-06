@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import type { LearningGoalAggregate } from '../../utils/learningGoalsAggregator';
 import { PROGRESS_STATUS_COLOR, progressStatusLabelKey } from '../../utils/cefrOrdinal';
 import { formatShortDate } from '../../utils/dateInput';
+import ChartDataTable from './ChartDataTable';
 
 interface Props {
     goals: LearningGoalAggregate[];
@@ -225,6 +226,16 @@ export default function LearningGoalChart({ goals, className }: Props) {
                     </ResponsiveContainer>
                 </div>
             </div>
+            <ChartDataTable
+                caption={activeGoal?.title ?? t('statistics.lg_title')}
+                columns={[
+                    t('statistics.label_rubric'),
+                    t('statistics.class_trend_table_date'),
+                    t('statistics.lg_series_percentage'),
+                    t('statistics.lg_series_points'),
+                ]}
+                rows={chartData.map((d) => [d.label, d.date, `${d.percentage}%`, `${d.earned} / ${d.max}`])}
+            />
         </div>
     );
 }

@@ -288,13 +288,13 @@ describe('RubricList coverage', () => {
         expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1');
         fireEvent.click(screen.getAllByText('rubricList.grade_students')[0]);
         expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/grade');
-        fireEvent.click(screen.getAllByTitle('Start Comparative Grading')[0]);
+        fireEvent.click(screen.getAllByTitle('rubricList.compare_title_start')[0]);
         expect(mockNavigate).toHaveBeenCalledWith('/grade-comparative/c1/r1');
 
         delete mockSettings.activeClassId;
         cleanup();
         renderPage();
-        fireEvent.click(screen.getAllByTitle("You'll choose a class on the next screen")[0]);
+        fireEvent.click(screen.getAllByTitle('rubricList.compare_title_choose_class')[0]);
         expect(mockNavigate).toHaveBeenCalledWith('/grade-comparative/all/r1');
     });
 

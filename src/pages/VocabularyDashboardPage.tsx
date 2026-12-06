@@ -396,6 +396,7 @@ export default function VocabularyDashboardPage() {
                                                                     to={`/students/${sp.studentId}/cefr-overview`}
                                                                     className="btn btn-ghost btn-icon btn-sm"
                                                                     title={t('vocabProfile.link_cefr_overview')}
+                                                                    aria-label={t('vocabProfile.link_cefr_overview')}
                                                                 >
                                                                     <Gauge size={14} />
                                                                 </Link>
@@ -403,6 +404,7 @@ export default function VocabularyDashboardPage() {
                                                                     to={`/students/${sp.studentId}/learning-path`}
                                                                     className="btn btn-ghost btn-icon btn-sm"
                                                                     title={t('vocabProfile.link_learning_path')}
+                                                                    aria-label={t('vocabProfile.link_learning_path')}
                                                                 >
                                                                     <Map size={14} />
                                                                 </Link>

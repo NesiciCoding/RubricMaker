@@ -72,7 +72,7 @@ export default function CriterionHeatmap({
     const colCount = criteria.length + 1; // +1 for student name column
 
     return (
-        <div style={{ overflowX: 'auto' }}>
+        <div className="focus-room" style={{ overflowX: 'auto' }}>
             <div
                 style={{
                     display: 'grid',

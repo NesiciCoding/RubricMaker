@@ -581,6 +581,11 @@ export default function StandardsPickerModal({ apiKey, onSelect, onClose }: Prop
                                                         ? t('standardsPicker.remove_fav')
                                                         : t('standardsPicker.add_fav')
                                                 }
+                                                aria-label={
+                                                    isFav
+                                                        ? t('standardsPicker.remove_fav')
+                                                        : t('standardsPicker.add_fav')
+                                                }
                                                 style={{
                                                     flexShrink: 0,
                                                     marginTop: 2,

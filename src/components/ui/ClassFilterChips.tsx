@@ -42,6 +42,7 @@ export default function ClassFilterChips({
         <div
             role="group"
             aria-label={ariaLabel}
+            className="focus-room"
             style={{
                 display: 'flex',
                 flexWrap: 'nowrap',

@@ -172,8 +172,7 @@ export default function GrammarOverviewMatrix({
                                     {onOpenStudent && (
                                         <button
                                             type="button"
-                                            className="btn btn-ghost btn-sm"
-                                            style={{ padding: '3px 8px' }}
+                                            className="btn btn-ghost btn-icon btn-sm"
                                             aria-label={t('grammarOverview.open_detail', { name: student.name })}
                                             title={t('grammarOverview.open_detail', { name: student.name })}
                                             onClick={() => onOpenStudent(student.studentId)}
