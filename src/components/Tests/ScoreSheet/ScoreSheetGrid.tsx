@@ -722,7 +722,9 @@ export default function ScoreSheetGrid({
                                                         padding: '4px 2px',
                                                         border: bad ? '2px solid var(--red)' : '1px solid transparent',
                                                         outline:
-                                                            isFocused && !bad ? '2px solid var(--accent)' : undefined,
+                                                            isFocused && !bad
+                                                                ? '2px solid var(--focus-ring)'
+                                                                : undefined,
                                                         outlineOffset: -2,
                                                         background: bad
                                                             ? 'color-mix(in srgb, var(--red) 10%, transparent)'

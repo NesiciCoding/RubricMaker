@@ -1590,7 +1590,7 @@ function GradeStudentEditor() {
                                     }
                                     style={{
                                         padding: 16,
-                                        outline: isCriterionFocused ? '2px solid var(--accent)' : undefined,
+                                        outline: isCriterionFocused ? '2px solid var(--focus-ring)' : undefined,
                                         outlineOffset: 2,
                                     }}
                                     ref={(el) => {

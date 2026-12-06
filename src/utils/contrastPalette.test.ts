@@ -146,6 +146,48 @@ describe('every bundle and preset accent becomes legible text in both themes', (
     }
 });
 
+describe('the focus ring (--focus-ring = --accent-text) keeps 3:1 on every surface for any accent', () => {
+    // 2.4.13 Focus Appearance: the ring must differ 3:1 from the surface it is drawn on. The raw fill
+    // does not (bundle accents sit near 2.1:1 on the dark page, a custom black accent 1.03:1), so the
+    // ring uses the derived text colour. A colour picker can produce anything: sweep hue and lightness.
+    const FOCUS_FLOOR = 3;
+    const sweep: string[] = [];
+    for (let hue = 0; hue < 360; hue += 30) {
+        for (const lightness of [0.08, 0.3, 0.5, 0.7, 0.92]) {
+            const c = (1 - Math.abs(2 * lightness - 1)) * 0.9;
+            const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+            const m = lightness - c / 2;
+            const [r, g, b] = [
+                [c, x, 0],
+                [x, c, 0],
+                [0, c, x],
+                [0, x, c],
+                [x, 0, c],
+                [c, 0, x],
+            ][Math.floor(hue / 60)];
+            sweep.push(
+                `#${[r, g, b]
+                    .map((v) =>
+                        Math.round((v + m) * 255)
+                            .toString(16)
+                            .padStart(2, '0')
+                    )
+                    .join('')}`
+            );
+        }
+    }
+    for (const theme of ['dark', 'light'] as const) {
+        it(`${theme}: ${sweep.length} swept accents`, () => {
+            const surfaces = SURFACES.map((surface) => THEME_SURFACES[theme][surface]);
+            for (const accent of sweep) {
+                const fill = accentFillFor(accent);
+                const ring = accentTextFor(fill, accentBackgrounds(fill, theme), theme);
+                expect(worstContrast(ring, surfaces), `${accent} in ${theme}`).toBeGreaterThanOrEqual(FOCUS_FLOOR);
+            }
+        });
+    }
+});
+
 /** Flatten `rgba(r, g, b, a)` over an opaque hex background, the way the browser paints a badge. */
 function blendOver(rgba: [number, number, number, number], background: string): string {
     const [r, g, b, alpha] = rgba;

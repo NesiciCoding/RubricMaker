@@ -24,7 +24,7 @@ function value(selector: string, property: string): string | undefined {
 
 describe('focus ring stylesheet', () => {
     it('draws the global ring outside the element and keeps it clear of a scroller edge', () => {
-        expect(value(':focus-visible', 'outline')).toBe('2px solid var(--accent)');
+        expect(value(':focus-visible', 'outline')).toBe('2px solid var(--focus-ring)');
         expect(value(':focus-visible', 'outline-offset')).toBe('2px');
         expect(value(':focus-visible', 'scroll-margin')).toBe('12px');
     });
@@ -53,7 +53,17 @@ describe('focus ring stylesheet', () => {
             '.essay-editor:has(.essay-editor-content:focus-visible)',
             '.pill-editor-frame:has(.ProseMirror:focus-visible)',
         ]) {
-            expect(value(selector, 'outline')).toBe('2px solid var(--accent)');
+            expect(value(selector, 'outline')).toBe('2px solid var(--focus-ring)');
         }
+    });
+
+    it('paints the ring with the text-safe accent, never the raw fill (2.4.13: 3:1 on any accent)', () => {
+        expect(css).toMatch(/--focus-ring:\s*var\(--accent-text\);/);
+        const flat = css.replace(/@[a-zA-Z-]+[^{;]*\{/g, '{');
+        const offenders = [...flat.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+            .filter(([, selector]) => /:focus/.test(selector))
+            .filter(([, , decls]) => /(outline|border-color|box-shadow)[^;]*var\(--accent\)/.test(decls))
+            .map(([, selector]) => selector.trim());
+        expect(offenders).toEqual([]);
     });
 });

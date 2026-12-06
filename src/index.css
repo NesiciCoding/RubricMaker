@@ -27,6 +27,9 @@
        settings pick another accent, AppContext recomputes both from the accent (#533). */
     --accent: #37b49c;
     --accent-text: #8fd5c8;
+    /* Focus indicators use the accent's text-safe variant: it clears 7:1 on every surface for any
+       accent (accentTextFor), so the ring keeps 2.4.13's 3:1 change where the raw fill does not. */
+    --focus-ring: var(--accent-text);
     /* Dark mode lightens on hover: with a near-black label, a darker fill would drop below AAA. */
     --accent-hover: #45bda6;
     --accent-fg: #0e1512;
@@ -150,7 +153,7 @@ svg {
 }
 
 :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
     border-radius: 4px;
     /* 2.4.11 / 2.4.13: Tab scrolls a control only until it touches its scroller's edge, which cut the
@@ -1394,7 +1397,7 @@ input[type='email']:focus,
 input[type='number']:focus,
 textarea:focus,
 select:focus {
-    border-color: var(--accent);
+    border-color: var(--focus-ring);
 }
 
 /* The base `outline: none` above out-specifies the global :focus-visible ring (an element selector
@@ -1406,7 +1409,7 @@ input[type='email']:focus-visible,
 input[type='number']:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 1px;
 }
 
@@ -1904,7 +1907,7 @@ select.input-error {
     cursor: pointer;
 }
 .level-btn-select:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 4px;
     border-radius: 4px;
 }
@@ -2878,7 +2881,7 @@ select.input-error {
 }
 
 .tiptap-editor:focus-within {
-    border-color: var(--accent);
+    border-color: var(--focus-ring);
     box-shadow: 0 0 0 2px var(--accent-glow);
 }
 
@@ -2886,7 +2889,7 @@ select.input-error {
    not the box), so the box carries the focus ring while typing there (2.4.7). */
 .essay-editor:has(.essay-editor-content:focus-visible),
 .pill-editor-frame:has(.ProseMirror:focus-visible) {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
 }
 
@@ -3104,7 +3107,7 @@ label.sub-item-check {
 }
 
 .qtype-card-hit:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: -2px;
 }
 
@@ -3325,7 +3328,7 @@ label.sub-item-check {
 }
 
 .column-resizer:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
 }
 
