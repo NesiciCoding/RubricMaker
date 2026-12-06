@@ -1933,6 +1933,7 @@ function CefrTab() {
                         t('docs.ce_flashcards_item_fields'),
                         t('docs.ce_flashcards_item_editor'),
                         t('docs.ce_flashcards_item_styles'),
+                        t('docs.ce_flashcards_item_my_styles'),
                         t('docs.ce_flashcards_item_assign'),
                         t('docs.ce_flashcards_item_study'),
                         t('docs.ce_flashcards_item_student_decks'),

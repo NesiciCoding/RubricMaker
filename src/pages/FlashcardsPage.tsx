@@ -6,7 +6,7 @@ import { Plus, Layers, Edit2, Trash2 } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import { useTranslation } from 'react-i18next';
 import Topbar from '../components/Layout/Topbar';
-import { useAuthoring, useFlashcards } from '../context/AppContext';
+import { useAuthoring, useFlashcards, useSettings } from '../context/AppContext';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import CardGrid from '../components/ui/CardGrid';
 import CardTile from '../components/ui/CardTile';
@@ -19,6 +19,7 @@ import { useFolderDropTarget } from '../hooks/useFolderDropTarget';
 import { useToast } from '../hooks/useToast';
 import { ALL_FOLDERS, filterByFolder, foldersForKind, nextFolderOrder } from '../utils/folders';
 import { UNTITLED_DECK_NAMES } from '../utils/flashcardDecks';
+import { newDeckFlashcardStyle } from '../utils/flashcardSavedStyles';
 import type { Folder } from '../types';
 
 export default function FlashcardsPage() {
@@ -34,6 +35,7 @@ export default function FlashcardsPage() {
         updateFolder,
         deleteFolder,
     } = useAuthoring();
+    const { settings } = useSettings();
 
     const { confirm, dialogProps: confirmDialogProps } = useConfirm();
     const { showToast } = useToast();
@@ -67,7 +69,12 @@ export default function FlashcardsPage() {
     }, [flashcardDecks, deleteFlashcardDeck]);
 
     function handleCreate() {
-        const deck = addFlashcardDeck({ name: t('flashcards.untitled_deck'), cards: [] });
+        const cardStyle = newDeckFlashcardStyle(settings);
+        const deck = addFlashcardDeck({
+            name: t('flashcards.untitled_deck'),
+            cards: [],
+            ...(cardStyle ? { cardStyle } : {}),
+        });
         createdHere.current.add(deck.id);
         navigate(`/flashcards/${deck.id}`);
     }
