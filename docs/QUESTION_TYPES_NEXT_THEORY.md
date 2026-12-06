@@ -1,0 +1,732 @@
+# Test builder: next question types (theory outline)
+
+**Status:** Theory only. Nothing is built. Each entry should give enough to start a proof of concept
+(PoC). The PoC then turns into a question type through the usual touchpoints.
+
+**Builds on:** `docs/TEST_BUILDER_EFL_EXPANSION_PLAN.md`. Most of that plan's Tier B has shipped:
+matrix, cloze-bank, dictation, error correction, key word transformation, word formation, sentence
+builder and rubric-scored tasks. Its §1 "Cost of a new question type" table still lists where a
+new type has to be wired in, so this document doesn't repeat it. Several Tier C items from that plan
+(vocabulary size test, picture labelling) are worked out in more detail below.
+
+**Constraints (from `CLAUDE.md`):**
+
+- No AI or LLM scoring or generation. Every scorer below is deterministic.
+- All scoring lives only in `supabase/functions/_shared/testScoring.ts`.
+- Answer keys are stripped by `get-test-assignment` before a student sees the question, the same
+  way `errorPassage` and `sentenceTargets` are today.
+- The app must work offline.
+- All UI text goes into the five locale files.
+
+---
+
+## 0. How the ranking works
+
+There are 19 types today (`src/data/questionTypes.ts`): multiple-choice, multiple-response,
+true-false, short-answer, open, cloze, cloze-dropdown, cloze-bank, matrix, dictation,
+key-word-transformation, error-correction, sentence-builder, matching, ordering, categorize,
+hot-text, numeric and audio-response.
+
+Each candidate gets a score from 1 to 5 on three criteria, in the priority order you set:
+
+| Criterion | 5 means…                                                                                                                            |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **R**euse | The scorer, data shape and student UI mostly exist already. The new type is a composition or a mode of existing code.               |
+| **V**alue | A teacher would use it weekly. It replaces work done on paper or in another tool, and its results give insight a plain score can't. |
+| **E**ase  | Small PoC, no new interaction model, no new tables or edge functions, and accessibility is straightforward.                         |
+
+**Rank = 3·R + 2·V + 1·E** (maximum 30). The weights follow your priority order, so reuse always
+counts most, but a small reuse difference can still lose to a large value difference. When two
+candidates tie, the one with higher reuse goes first. If reuse is also equal, the one that reuses
+the more central model (the scorer or the placement engine) goes first.
+
+### Ranked summary
+
+| #   | Candidate                                   | Delivered as                       | R   | V   | E   | Score |
+| --- | ------------------------------------------- | ---------------------------------- | --- | --- | --- | ----- |
+| 1   | Paradigm table (form table)                 | new type `paradigm-table`          | 5   | 5   | 4   | 29    |
+| 2   | Chunked translation                         | new type `translation`             | 5   | 5   | 4   | 29    |
+| 3   | Can-do self-rating                          | new type `can-do-rating`, unscored | 5   | 4   | 4   | 27    |
+| 4   | Evidence-linked two-part (EBSR / two-tier)  | new type `two-part`                | 5   | 4   | 3   | 26    |
+| 5   | Letter-tile spelling                        | mode of `sentence-builder`         | 5   | 3   | 5   | 26    |
+| 6   | Multi-select grid (collocation grid)        | mode of `matrix`                   | 5   | 3   | 4   | 25    |
+| 7   | Marking-point short answer                  | new type `marking-points`          | 4   | 5   | 3   | 25    |
+| 8   | Confidence rating (certainty-based marking) | layer on closed types              | 4   | 4   | 4   | 24    |
+| 9   | Yes/No vocabulary checklist                 | new type `vocab-checklist`         | 4   | 4   | 3   | 23    |
+| 10  | Oral reading fluency (running record)       | new type `read-aloud`              | 4   | 4   | 3   | 23    |
+| 11  | Dictogloss (text reconstruction)            | new type `dictogloss`              | 4   | 3   | 3   | 21    |
+| 12  | Image labelling / hotspot                   | new type `image-label`             | 3   | 5   | 2   | 21    |
+| 13  | Number line / timeline placement            | new type `number-line`             | 3   | 3   | 3   | 18    |
+
+Three shared foundations (§2) sit under several candidates. If they're built first, candidates 2,
+4, 7, 8 and 11 get cheaper.
+
+---
+
+## 1. Candidates
+
+Each entry follows the same template:
+
+- **Student does:** what the student sees and does
+- **Teacher uses it for:** the most likely uses
+- **Theory:** the research it rests on
+- **Reuses:** existing code it builds on
+- **New:** what has to be built
+- **Data / response / scoring:** a sketch, not a final schema
+- **Insight:** what the results show beyond a score
+- **PoC:** the smallest slice worth building
+- **Risks:** open questions and pitfalls
+
+### 1. Paradigm table (`paradigm-table`), score 29
+
+**Student does:** Fills in the empty cells of a table whose rows are lexemes and whose columns are
+forms. Some cells are given. Example: _go | went | **\_\_** | gaan_.
+
+**Teacher uses it for:** Irregular-verb tests (infinitive, past simple, past participle, meaning),
+French and German conjugation tables, articles with plurals, comparatives and superlatives. Outside
+languages: element symbols and names, unit conversions, capitals. In Dutch secondary schools this
+is one of the most common written test formats, and it is still mostly done on paper.
+
+**Theory:**
+
+- Retrieval practice and the testing effect (Roediger & Karpicke 2006).
+- Inflectional morphology learned as paradigms, not as isolated forms (Bybee 1985). Processability
+  Theory (Pienemann 1998) explains why some cells, like participles, are acquired later than others.
+- Interleaving (Rohrer & Taylor 2007): hiding a different cell in each row makes students switch
+  between forms instead of filling down one column on autopilot.
+
+**Reuses:**
+
+- Each cell is a cloze gap. `gapAccepts`, `answersMatch` with `AnswerTolerance`, `gapPartials`,
+  `effectiveGapWeights` and the near-miss verdict all apply unchanged.
+- `MatrixRow`/`MatrixColumn` give the row-and-column structure and the editor layout
+  (`MatrixEditor`).
+- Generating questions from a deck (`deckToQuestions.ts`, plan A4) and `seededShuffle` give
+  per-student hidden-cell patterns.
+- The grading queue's per-gap partial credit.
+
+**New:** A table editor where each cell is set to "given" or "gap"; a table renderer for students;
+grading by row; and a "generate from deck or list" action.
+
+**Data / response / scoring:**
+
+```ts
+paradigmColumns?: { id: string; label: string; grammarItemId?: string }[];
+paradigmRows?: { id: string; cells: Record<columnId, { given?: string; accept?: string[] }> }[];
+paradigmHide?: 'authored' | 'one-random-per-row' | 'all-but-first';   // seeded per student
+paradigmScoring?: 'per-cell' | 'per-row-all-or-nothing';              // "a verb only counts if all forms are right"
+// response: JSON Record<`${rowId}:${colId}`, string>
+```
+
+Scoring reuses the cloze per-gap logic cell by cell. A cell with `given` set is never scored. When
+cells are hidden at random, the server has to know the pattern, so it stores the seed and works the
+hidden cells out again when it scores. Variant delivery (`_shared/variantDelivery.ts`) already does
+this.
+
+**Insight:** Error rate per column, for example "past participles are this class's weak form".
+Error rate per row, for example "_lie / lay_ is the problem". If a column has a `grammarItemId`, its
+results go to the grammar mastery aggregator. Wrong cells can go into the test-to-flashcards loop
+(plan §5).
+
+**PoC:** One authored table, per-cell scoring, no random hiding, and a results view that shows
+per-column percentages.
+
+**Risks:** Tables on phones (needs a stacked layout under about 480 px). Typing accented
+characters (use the existing `characterKeyShortcuts`). Printed exam export needs a table renderer.
+
+### 2. Chunked translation (`translation`), score 29
+
+**Student does:** Translates a sentence (L1 to L2 or the reverse). Points are given per marked
+chunk, not for the sentence as a whole.
+
+**Teacher uses it for:** "Vertaal de zin" items in French, German and English tests, which check
+grammar in context (word order, agreement, tense) and set phrases. It also works for L2-to-L1
+comprehension checks.
+
+**Theory:**
+
+- Analytic chunk marking: the way Dutch and German school exams mark translation sentences per
+  "onderdeel".
+- Translation in Language Teaching (Cook 2010).
+- Cross-linguistic influence and contrastive analysis (Odlin 1989): chunks are where L1 transfer
+  shows, for example Dutch V2 word order carried into English.
+- Focus on form (Long 1991).
+
+**Reuses:**
+
+- `keyWordMarks` already finds `//`-separated chunks in order as contiguous token runs, with
+  tolerance and best-of-several-answers. Translation is that scorer without the key word and
+  without the word-count limit.
+- `partialAnswers` (grading-queue answers that are learned and reused).
+- `isNearMiss` and the `near-miss` verdict.
+- `contentLanguage` for each question, which sets the read-aloud voice and `lang` attributes for
+  the source sentence.
+- The grammar tags (`linkedGrammarItemIds`).
+
+**New:**
+
+- A source sentence and its language.
+- An `ordered` flag: chunk order matters for German word order but often doesn't for meaning.
+- Optional grammar tags per chunk.
+- A grading-queue action that adds the student's wording as an accepted alternative.
+
+**Data / response / scoring:**
+
+```ts
+translationSource?: string;               // rich text allowed
+translationSourceLanguage?: string;       // BCP-47; target = question.contentLanguage
+expectedAnswers: string[];                // "Ich habe // gestern // das Buch gelesen"
+chunkTags?: (string | undefined)[];       // grammar item per chunk index
+chunksOrdered?: boolean;                  // default true
+// response: plain string
+```
+
+Scoring is `keyWordMarks` built on the marking-point engine (§2 F1), with no key word, no limit and
+the `ordered` setting. The auto-score counts as final (confident) only when every chunk is found in
+some accepted answer. Every partial match goes to the queue, the same rule
+`key-word-transformation` already follows.
+
+**Insight:** Which chunk failed is more useful than the total. With chunk tags, a failed "perfect
+tense with _sein_" chunk counts as grammar evidence (the mastery aggregator already weights
+evidence from tests).
+
+**PoC:** One direction only, ordered chunks, no per-chunk tags, and the existing queue flow.
+
+**Risks:** The number of valid translations grows fast. That's why the teacher's queue decisions
+have to be saved and reused (`partialAnswers`, plus "accept as alternative"). Without that, teachers
+grade the same variant again in every class. Teachers have to learn the chunk notation; the `//`
+syntax from key word transformation is already familiar.
+
+### 3. Can-do self-rating (`can-do-rating`), score 27 (unscored)
+
+**Student does:** At the end of a test or section, rates three to eight CEFR Can-Do statements on
+the existing four-point scale (Not yet, Sometimes, Usually, Confident).
+
+**Teacher uses it for:** Reflection at the start and end of a unit, exit tickets, and evidence for
+an ELP-style language portfolio. Above all it lets the teacher compare how a student rates
+themselves with how they actually did on the items linked to the same descriptor.
+
+**Theory:**
+
+- Self-regulated learning (Zimmerman 2002).
+- Assessment as learning (Earl 2003).
+- European Language Portfolio and DIALANG self-assessment grids.
+- Calibration of metacognitive judgements (Dunlosky & Metcalfe 2009): a gap between self-rating
+  and performance is itself diagnostic.
+
+**Reuses:**
+
+- `ConfidenceLevel` and `SelfAssessmentRating` (`src/types/index.ts`).
+- The `SelfAssessPage` UI.
+- The `cefrDescriptors` data.
+- `LinkedCefrDescriptor` on questions, which joins the rating to performance.
+- The CEFR aggregator.
+- The matrix-style row UI.
+
+**New:** A type with no points; a way to keep it out of totals and item statistics; a calibration
+view (self-rating against performance on linked items).
+
+**Data / response / scoring:**
+
+```ts
+canDoDescriptors?: LinkedCefrDescriptor[];   // reuse type as-is
+// response: JSON Record<descriptorId, ConfidenceLevel>
+```
+
+The type has no points and no scorer, so it has to be excluded in `isAutoScorable`, in
+`calcTestQuality` / Cronbach's alpha and in the placement engines.
+
+**Insight:** A 2×2 per descriptor: rates high and performs high, rates high but performs low
+(overconfident), and so on. It is also a self-assessment record that could feed the existing
+self-assessment views.
+
+**PoC:** Pick descriptors in the editor, rate them in the student view, and show a simple
+self-rating against performance table on the results page.
+
+**Risks:** `SelfAssessment` is keyed on `rubricId`. Either add a nullable `testId` (a migration on
+`self_assessments`, plus a new `owner_data_tables`/`student_data_tables` definition) or keep the
+ratings inside the answer only. Keeping them in the answer is enough for a PoC.
+
+### 4. Evidence-linked two-part (`two-part`), score 26
+
+**Student does:**
+
+- Part A: answers a question (multiple choice or multiple response).
+- Part B: either picks the sentence or sentences in the passage that support the answer (hot-text
+  mode), or picks the reason for the answer (multiple-choice mode, which makes it a two-tier
+  diagnostic).
+
+**Teacher uses it for:**
+
+- Reading comprehension where guessing has to be ruled out: "which line tells you this?"
+- Science and grammar misconceptions: "Which is correct? Why?"
+
+**Theory:**
+
+- Evidence-Based Selected Response, the PARCC and Smarter Balanced item format behind the CCSS
+  "cite textual evidence" standards.
+- Two-tier diagnostic tests (Treagust 1988) and three-tier tests (two-tier plus confidence, see #8).
+- Conceptual change theory (Posner et al. 1982): misconceptions show up in reasoning, not in answers.
+
+**Reuses:** The multiple-choice and multiple-response scorers, `scoreHotText` with
+`parseHotTextFragments`, section passages, per-option `feedback`, and the item-analysis "top
+distractor".
+
+**New:** One question holding two answer models (§2 F2), and a dependency rule between them.
+
+**Data / response / scoring:**
+
+```ts
+partA: { prompt; options: TestOption[]; multi?: boolean };
+partB: { prompt; mode: 'options' | 'evidence'; options?: TestOption[]; hotTextPassage?: string; hotTextCorrectIndices?: number[] };
+twoPartScoring?: 'dependent' | 'independent' | 'all-or-nothing';
+// response: JSON { a: string | string[], b: string | number[] }
+```
+
+PARCC scoring is the "dependent" setting: A and B both right gets full marks, A right gets partial
+credit, and B earns credit only when A is right.
+
+**Insight:** A contingency table of A against B for each item. "Right answer, wrong reason" points
+to guessing or a hidden misconception. "Wrong answer, right reason" points to a slip. A plain total
+can't show either.
+
+**PoC:** Part B in options mode only (two-tier), dependent scoring, and the A×B table in results.
+
+**Risks:** Nesting is a modelling trap. Keep it to exactly two fixed parts and don't build generic
+sub-questions. Printed export and the response grid need a two-cell layout.
+
+### 5. Letter-tile spelling (mode of `sentence-builder`), score 26
+
+**Student does:** Arranges letter tiles (or syllable tiles) into a word, with or without hearing
+it first.
+
+**Teacher uses it for:** Young learners (A1–A2), spelling of target vocabulary, and spelling after
+listening (with `spokenText`).
+
+**Theory:**
+
+- Orthographic mapping (Ehri 2005).
+- Phonics and syllable awareness.
+- Recognition gives an easier retrieval cue than free recall, so it suits early levels.
+
+**Reuses:** All of the sentence-builder: `sentenceBuilderTiles`, the longest-run scorer,
+`isExactSentenceOrder`, server-side tile shuffling, and the TTS stimulus.
+
+**New:** A `builderUnit: 'word' | 'letter' | 'syllable'` field. Syllables are authored with
+hyphens: `pho-to-graph`.
+
+**Scoring:** Unchanged. Longest correct run, or all-or-nothing.
+
+**PoC:** Letter unit only.
+
+**Risks:** Repeated letters make tiles identical. The scorer has to compare tile text, not tile
+identity, and has to be checked for that. Also check how a screen reader announces single letters.
+
+### 6. Multi-select grid (mode of `matrix`), score 25
+
+**Student does:** Ticks every column that applies in each row, not just one.
+
+**Teacher uses it for:**
+
+- Collocation grids (_make / do / take_ × _a decision, homework, a photo_).
+- "Which character does each statement apply to?" where there can be several answers.
+- Property tables (metal and non-metal properties).
+
+**Theory:**
+
+- The lexical approach (Lewis 1993) and collocational competence (Nesselhauf 2005).
+- Nation's (2001) aspects of word knowledge, specifically the collocations part of "use".
+- Read's Word Associates Test (1993) on depth of vocabulary knowledge.
+
+**Reuses:** `MatrixRow`/`MatrixColumn`, `MatrixAnswer`, `MatrixEditor`, and the per-option scoring
+logic of `scoreMultipleResponse`.
+
+**New:** `matrixMultiSelect?: boolean` and `correctColumnIds?: string[]` on each row.
+
+**Scoring:** Each cell scores like multiple-response, per row, or per cell when partial credit is
+on.
+
+**PoC:** Editor toggle, a checkbox rendering, and the scorer.
+
+**Risks:** The response format changes from a single column id to an array of ids. Every place that
+reads matrix answers has to handle both: the response grid, CSV/answer text, OMR scanning
+(`examScanAnswers`, which would need multi-mark detection), and item analysis.
+
+### 7. Marking-point short answer (`marking-points`), score 25
+
+**Student does:** Writes a short explanation, for example "Give two reasons why…".
+
+**Teacher uses it for:** Explanation questions in science, history, geography and reading
+comprehension, marked against a list of points. UK mark schemes call this "1 mark each for any of
+the following, max 2"; Dutch "antwoordmodel" keys work the same way.
+
+**Theory:**
+
+- Analytic marking against marking points (exam-board mark-scheme practice).
+- Idea-unit scoring (Kintsch's propositional analysis, as used in recall scoring).
+- SOLO taxonomy (Biggs & Collis 1982): the number of distinct, relevant points separates
+  unistructural from multistructural answers.
+
+This is not concept scoring by AI. It is deterministic phrase matching that a teacher confirms.
+
+**Reuses:** `answerTokens`, `tokensMatch`/`AnswerTolerance`, the contiguous-run search in
+`indexOfTokens`, `partialAnswers`, the grading queue, and `autoGradeVerdict`.
+
+**New:** Matching that ignores the order of points, a "max N" cap, and a negation guard (see
+Risks). This is the core of §2 F1.
+
+**Data / response / scoring:**
+
+```ts
+markingPoints?: { id: string; accept: string[]; label?: string }[];  // accept = alternative phrasings
+markingMax?: number;                                                 // "any 2 of 4"
+// response: plain string
+```
+
+The score is min(points found, max) ÷ max × the question's points. **The result is never
+confident: it always goes to the queue, with the points that were found ticked in advance.** The
+teacher confirms or corrects them, so the matching only speeds marking up and never makes the
+decision.
+
+**Insight:** How often each marking point is found across a class shows which ideas the class
+never mentions.
+
+**PoC:** Unordered matching, the max cap, and queue pre-ticking. No negation guard yet.
+
+**Risks:**
+
+- Students can stuff answers with keywords.
+- Negation: "it is _not_ because of X" matches X. A guard that flags a match within three tokens
+  after _not / no / never / niet / pas / nicht_ as doubtful is cheap and deterministic.
+- `CLAUDE.md` forbids auto-grading. Keeping the score as a pre-ticked suggestion that always goes
+  to the queue keeps this on the right side of that line, so it has to stay that way.
+
+### 8. Confidence rating / certainty-based marking (layer), score 24
+
+**Student does:** After answering a closed question, picks how sure they are: 1 (unsure), 2, or
+3 (sure).
+
+**Teacher uses it for:** Practice tests and retrieval quizzes, to show where students are
+confidently wrong (misconceptions that resist correction). It can also be used with real marks in
+higher years.
+
+**Theory:**
+
+- Certainty-Based Marking (Gardner-Medwin & Gahan 2003; UCL LAPT). It is a proper scoring rule, so
+  honest reporting is the best strategy.
+- The hypercorrection effect (Butterfield & Metcalfe 2001): errors made with high confidence are
+  corrected best once feedback is given.
+- Metacognitive monitoring and calibration (Koriat 1997).
+
+**Reuses:** The four-point `ConfidenceLevel` idea (reduced to three levels here), every existing
+closed-type scorer (the layer turns their score into a CBM score), and per-option `feedback` in
+practice mode.
+
+**New:** `TestAnswer.confidence?: 1|2|3`; `Test.confidenceMode?: 'off' | 'report' | 'cbm'`;
+transforming the score; a confidence-by-correctness quadrant view.
+
+**Scoring (CBM, Gardner-Medwin):** right answers earn 1, 2 or 3 at confidence 1, 2 or 3; wrong
+answers earn 0, −2 or −6. The result is rescaled to the question's points, with zero as the floor
+of the test total. In `report` mode the confidence is only recorded and the score is unchanged.
+
+**Insight:** For each item, the share of students who were confident and wrong. These are the items
+where re-teaching has the biggest effect. Each student also gets a calibration curve.
+
+**PoC:** `report` mode on multiple-choice, true-false and matrix, plus the quadrant view. No score
+changes.
+
+**Risks:** Negative marking is high-stakes, so `cbm` mode should be practice-only by default and
+explained to students first. Placement engines must ignore confidence.
+
+### 9. Yes/No vocabulary checklist (`vocab-checklist`), score 23
+
+**Student does:** Sees 40–100 words, one at a time or in a fast grid, and answers "I know this
+word: yes / no". About a third of the words are pseudowords: they follow English spelling rules but
+don't exist.
+
+**Teacher uses it for:** A two-to-three-minute estimate of receptive vocabulary as part of a
+placement test, a start-of-year baseline, and grouping students.
+
+**Theory:**
+
+- The Yes/No test (Meara & Buxton 1987; Meara's X_Lex and Y_Lex).
+- LexTALE (Lemhöfer & Broersma 2012).
+- Signal detection theory: hit rate H on real words and false-alarm rate F on pseudowords. The
+  score is corrected for guessing (H − F, or the index of Huibregtse, Admiraal & Meara 2002).
+- Nation (2006) on how much vocabulary coverage reading needs, which is why band estimates
+  matter.
+
+**Reuses:**
+
+- The 64k-word CEFR index (`src/data/cefrLevels.ts`) to sample real words by level band.
+- `seededShuffle` for sampling per student.
+- The matrix row UI (two columns).
+- `placementResult`, to show the estimate next to the CEFR placement.
+- The staircase/Elo engine is not needed.
+
+**New:**
+
+- A curated pseudoword list for each language (static data, separate provenance doc, see
+  `VOCAB_WORDLISTS_PROVENANCE.md`).
+- A scorer that works at question level instead of per item.
+- A per-band estimate shown in results.
+
+**Data / response / scoring:**
+
+```ts
+vocabChecklist?: { bands: CefrLevel[]; perBand: number; pseudoRatio: number; seed?: string };
+// items are generated server-side (answer key = which are pseudowords → must be stripped)
+// response: JSON Record<itemId, boolean>
+```
+
+The score is `max(0, H − F)` for each band. The question's points scale with the mean across
+bands, or the type is marked unscored and reported only.
+
+**Insight:** A vocabulary profile by band, for example "knows about 90 % of A2 words and about 40 %
+of B2 words". A high false-alarm rate is itself a warning that the student is guessing or
+overclaiming.
+
+**PoC:** English only. A fixed authored list instead of sampling. H − F per band.
+
+**Risks:**
+
+- Pseudoword quality decides whether the test is valid. Bad pseudowords give inflated scores.
+- The CEFR index is level-banded, not frequency-banded. Report CEFR bands honestly instead of
+  claiming "word families known".
+- Generating items on the server needs either a stripped answer key in `get-test-assignment` or
+  items fixed when the test is authored.
+
+### 10. Oral reading fluency / running record (`read-aloud`), score 23
+
+**Student does:** Reads a passage aloud while their browser records it.
+
+**Teacher does:** Plays the recording back and taps words to mark miscues (substitution, omission,
+insertion, self-correction) on the passage text. The app works out accuracy and words correct per
+minute (WCPM). A prosody rubric gives the points.
+
+**Teacher uses it for:** Fluency in primary and early EFL, pronunciation follow-up, dyslexia
+monitoring, and fluency trends over a year.
+
+**Theory:**
+
+- Curriculum-Based Measurement of oral reading fluency (Deno 1985; Fuchs et al. 2001).
+- Running records (Clay 1993) and miscue analysis (Goodman 1969).
+- Automaticity theory (LaBerge & Samuels 1974).
+- The NAEP Oral Reading Fluency Scale for prosody. It could ship as a rubric template.
+- Hasbrouck & Tindal WCPM norms apply to English as a first language only. Show them for reference,
+  never as a cut-off for EFL learners.
+
+**Reuses:**
+
+- The `audio-response` recording path (`useMediaRecorder`, `mediaStore`, the `recordings` bucket,
+  `prepSeconds`).
+- Hot-text style tokenisation of the passage into tappable words.
+- Rubric-scored tasks (`rubricId`, `rubricEntries`).
+- Speaking dimensions.
+
+No speech recognition is involved, in line with plan §6.1: the teacher marks everything.
+
+**New:**
+
+- A miscue-marking overlay synced with the player (click a word, cycle through miscue codes).
+- Recording timing (duration is already known from the recording).
+- Storing the marks for each answer.
+- A WCPM trend chart for each student.
+
+**Data / response / scoring:**
+
+```ts
+// question: passage (reuse hotTextPassage-style plain text), timeLimitSeconds? (e.g. 60, CBM standard), rubricId?
+// answer: response = recording ref (as audio-response);
+//         readingMarks?: { wordIndex: number; code: 'sub'|'omit'|'insert'|'self-correct' }[]
+```
+
+`accuracy = (words − errors) / words`. `WCPM = (words read − errors) / minutes`. Self-corrections
+are not errors. Points come from the rubric, and WCPM and accuracy are shown alongside. The type is
+manually graded (`manual-type`).
+
+**Insight:** WCPM and accuracy trends per student, and the most common kinds of miscue (for example
+a run of substitutions on _-ed_ endings).
+
+**PoC:** Record, play back, tap miscues, and show the computed WCPM and accuracy. No rubric link
+and no trend chart yet.
+
+**Risks:** Recordings are sensitive. They follow the existing retention and erasure rules for
+recordings. Marking takes the teacher about as long as the reading itself, which is still cheaper
+than doing it live.
+
+### 11. Dictogloss / text reconstruction (`dictogloss`), score 21
+
+**Student does:** Hears a short text (played a limited number of times) and takes notes. The notes
+are then hidden and the student rewrites the text.
+
+**Teacher uses it for:** Integrated listening and writing, and noticing target grammar in a text.
+It is a classic communicative-classroom task.
+
+**Theory:**
+
+- Dictogloss (Wajnryb 1990).
+- The output hypothesis and noticing (Swain 1995; Schmidt 1990).
+- Focus on form (Long 1991).
+
+**Reuses:**
+
+- Section or question audio with `maxPlays` and `LimitedAudio`, or TTS through `spokenText`.
+- A notes phase shaped like the prep-time flow (`prepSeconds`).
+- Unordered marking points (§2 F1) for content.
+- A rubric for language.
+
+**New:** A two-phase student flow (notes, then reconstruction). Content coverage scoring reuses
+marking points.
+
+**Scoring:** Split in two. Content is the marking points found (pre-ticked, teacher confirms).
+Language is scored with a rubric.
+
+**PoC:** Build after marking points (#7). Audio, notes, reconstruction, and coverage shown as a
+suggestion only.
+
+**Risks:** The phase change has to be enforced on the client and recorded as a proctor event so
+students can't keep their notes open during reconstruction.
+
+### 12. Image labelling / hotspot (`image-label`), score 21
+
+**Student does:** Drags labels onto zones of an image (`graphicGapMatch` mode) or clicks the right
+zones (`hotspot` mode). The keyboard alternative is a dropdown per zone.
+
+**Teacher uses it for:** A1–A2 vocabulary (rooms, body parts), "listen and label" in the style of
+Cambridge YLE, maps in geography, diagrams in biology and physics.
+
+**Theory:**
+
+- Dual coding (Paivio 1986).
+- Mayer's multimedia learning principles, particularly spatial contiguity.
+- The QTI `graphicGapMatchInteraction` and `hotspotInteraction` formats, which an import/export
+  path could map to later.
+
+**Reuses:**
+
+- The image upload and display pipeline (`ItemImage`, data-URI and URL handling).
+- The matching scorer: a zone is a left item, a label is a right item.
+- `@hello-pangea/dnd` and the categorize interactions.
+- The idea of normalised rectangle geometry from `examScanRegions` (`MmRect`); here in percent.
+- The dropdown fallback from `MatchingAnswer`.
+
+**New:** A zone editor (draw or drag rectangles over the image), an overlay that scales with the
+image, a printed rendering, and accessible names for zones.
+
+**Data / response / scoring:**
+
+```ts
+imageLabelZones?: { id: string; rect: { x: number; y: number; w: number; h: number } /* % */; correctLabel: string }[];
+imageLabelDistractors?: string[];
+imageLabelMode?: 'labels' | 'hotspot';
+// response: JSON Record<zoneId, label> (labels) | string[] zoneIds (hotspot)
+```
+
+Scoring is per zone like `scoreMatching`, or like multiple-response in hotspot mode.
+
+**PoC:** Rectangle zones, labels mode, and the dropdown fallback. Building the dropdown fallback
+first also gives the accessible baseline.
+
+**Risks:** This type has the highest UI and accessibility cost: target size, a keyboard path, and
+alt text for each zone. The WCAG AAA gate in `e2e/specs/51-a11y.spec.ts` will catch shortcuts.
+Value is high but reuse is the lowest of the list, which is why it ranks here.
+
+### 13. Number line / timeline placement (`number-line`), score 18
+
+**Student does:** Places a marker (or several labelled markers) on a scale.
+
+**Teacher uses it for:**
+
+- Maths: estimating fractions and decimals.
+- History: placing events in time.
+- EFL: tense timelines, for example "mark when the action happened" for the past perfect against
+  the past simple.
+
+**Theory:**
+
+- Number-line estimation (Siegler & Opfer 2003; Siegler & Booth 2004). The error measure is
+  percent absolute error (PAE).
+- Timeline diagrams as concept checks in grammar teaching (Thornbury 1999).
+
+**Reuses:** `scoreNumeric` with `numericTolerance` and `numericTolerancePercent`; `ordering` for
+multi-marker timelines that only check order.
+
+**New:** An accessible slider or marker control with step and snapping, and a scale editor.
+
+**Scoring:** Credit falls in bands of PAE, for example within 5 % gives full credit and within 10 %
+gives half.
+
+**PoC:** One marker on a numeric scale.
+
+**Risks:** Lower value for the EFL-first audience. The timeline variant needs labelled, non-numeric
+scales.
+
+---
+
+## 2. Shared foundations
+
+Build these once and several candidates get cheaper.
+
+**F1. Marking-point engine.** Generalise `keyWordMarks` into a single `markingPointMarks(points, response, { ordered, max, keyWord?, wordLimit?, negationGuard? })`:
+
+- Key word transformation becomes `{ ordered: true, keyWord, wordLimit }`, and its golden fixtures
+  must stay byte-identical.
+- Translation is `{ ordered: chunksOrdered }`.
+- Marking points are `{ ordered: false, max }`.
+- Dictogloss uses the same settings as marking points.
+
+It lives in `_shared/testScoring.ts`. The fixture test `src/__tests__/testScoringFixtures.test.ts`
+pins the key word transformation behaviour before anything is refactored.
+
+**F2. Composite answer.** One `TestAnswer.response` holding a small JSON object of sub-answers
+(`{ a, b }`), plus per-part correctness helpers like `clozeGapCorrectness` and
+`matrixRowCorrectness`. Used by the two-part question (#4) and, through `TestAnswer.confidence`, by
+the confidence layer (#8). Keep it to fixed, named parts and don't allow recursive nesting.
+
+**F3. Tags per part.** Optional `grammarItemId` on a cell, chunk or column, so results feed the
+grammar mastery aggregator at a finer level than one tag per question. Used by the paradigm table
+(#1) and translation (#2). It needs one adapter in the aggregator that reads per-part correctness.
+
+**F4. Unscored item class.** One predicate, `isScoredType`, used by totals, `calcTestQuality`,
+alpha, placement engines and the response grid. Today `isAutoScorable` only excludes `open`. Used
+by can-do self-rating (#3), and by the vocabulary checklist (#9) if it is report-only.
+
+---
+
+## 3. Considered, but not new types
+
+These are better delivered as authoring aids or modes of existing types:
+
+- **Word or sentence stress marking:** a hot-text authoring aid. Syllables are split with hyphens,
+  and the stressed syllable is the correct fragment.
+- **Odd one out / word associates:** multiple-choice or multiple-response with a layout hint.
+- **Table cloze in rich text:** the cloze editor has no table extension. The paradigm table (#1)
+  covers the real need with structure and per-column insight.
+- **Comparative judgement of open answers:** a grading mode, not a question type. The existing
+  `ComparativeGrading` and matchup log could be pointed at the open answers of a test.
+- **Integrated skills tasks:** a combination of section audio or passage with a rubric-scored
+  `open` or `audio-response`. The builder can already do this.
+- **Concept maps:** low reuse, and they can't be scored deterministically without heavy
+  constraints. Not worth it now.
+- **Anything scored by AI** (free-text meaning, pronunciation through speech recognition): out of
+  scope under `CLAUDE.md` and plan §6.1.
+
+---
+
+## 4. Suggested PoC order
+
+| Step | Contents                                                                                | Why                                                                                                                  |
+| ---- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 1    | Paradigm table (#1), letter tiles (#5)                                                  | No scorer work (cloze and sentence-builder scorers as they are), high weekly use, proves the per-column insight view |
+| 2    | F1 marking-point engine, then translation (#2) and marking points (#7)                  | One scorer refactor unlocks the two highest-value text types. Key word transformation fixtures guard it              |
+| 3    | F4 unscored class, then can-do self-rating (#3); confidence layer in `report` mode (#8) | Both are metacognition features that share the calibration view                                                      |
+| 4    | F2 composite answer, then two-part (#4); multi-select grid (#6)                         | Both change response shapes, so the readers of answers get updated once                                              |
+| 5    | Vocabulary checklist (#9), read-aloud (#10), dictogloss (#11)                           | Each needs data curation or a new interaction, and each benefits from steps 2–3                                      |
+| 6    | Image labelling (#12), number line (#13)                                                | New interaction models with the highest accessibility cost                                                           |
+
+Before a PoC becomes a real type, also cover the two items new types tend to miss:
+
+1. Stripping the answer key in `get-test-assignment`.
+2. Its entry in `QUESTION_TYPE_GROUPS`, which `questionTypes.test.ts` checks. Then the docs: the
+   in-app docs, the README and possibly the landing page.
