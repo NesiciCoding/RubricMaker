@@ -1,13 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import type { Test, TestQuestion, TestQuestionType } from '../types';
 import type { AnswerSpaceKind } from './testExamContent';
+import enLocale from '../locales/en.json';
 import {
     ANSWER_SHEET_FIRST_BLOCK_MM,
     ANSWER_SHEET_FOOTER_MM,
     EXAM_PAGE_MM,
     answerSheetGeometry,
     GRID_ROW_MM,
+    isListening,
     letterRange,
+    listeningNote,
+    paperInstructions,
+    paperWordingHints,
     answerSheetPageMargins,
     answerSheetPages,
     scanMarkerMarginsMm,
@@ -610,5 +615,121 @@ describe('error-correction and sentence-builder paper helpers', () => {
         ).toEqual(['I', 'go', 'school', 'to']);
         expect(answerKeyText(builder)).toBe('I go to school');
         expect(answerSpaceFor(builder)).toEqual({ kind: 'short' });
+    });
+});
+
+describe('paper instructions', () => {
+    const en = enLocale.tests.export.exam as Record<string, string>;
+    const keysIn = (dict: Record<string, string>, key: string) => key in dict || `${key}_other` in dict;
+
+    it('tells the student what to write, with limits where the screen would enforce them', () => {
+        const keys = (question: TestQuestion) => paperInstructions(question).map((l) => l.key);
+        expect(keys(q({ id: 'a', type: 'multiple-choice', points: 1, prompt: 'p' }))).toEqual([]);
+        expect(keys(q({ id: 'b', type: 'multiple-response', points: 1, prompt: 'p' }))).toEqual(['paper_multi_select']);
+        expect(
+            paperInstructions(
+                q({
+                    id: 'c',
+                    type: 'matching',
+                    points: 1,
+                    prompt: 'p',
+                    matchingPairs: [{ id: '1', left: 'a', right: 'b' }],
+                    matchingDistractors: ['x', 'y'],
+                })
+            )
+        ).toEqual([{ key: 'paper_matching' }, { key: 'paper_extra_options', params: { count: 2 } }]);
+        expect(
+            keys(q({ id: 'd', type: 'cloze-bank', points: 1, prompt: 'A {{b}} c.', bankDistractors: ['z'] }))
+        ).toEqual(['paper_cloze_bank', 'paper_bank_unique', 'paper_bank_extra']);
+        expect(keys(q({ id: 'e', type: 'cloze-bank', points: 1, prompt: 'A {{b}} c.', bankUniqueUse: false }))).toEqual(
+            ['paper_cloze_bank']
+        );
+        expect(paperInstructions(q({ id: 'f', type: 'key-word-transformation', points: 1, prompt: 'p' }))).toEqual([
+            { key: 'paper_kwt', params: { min: 2, max: 5 } },
+        ]);
+        expect(
+            paperInstructions(
+                q({
+                    id: 'g',
+                    type: 'key-word-transformation',
+                    points: 1,
+                    prompt: 'p',
+                    answerWordLimit: { min: 3, max: 6 },
+                })
+            )[0].params
+        ).toEqual({ min: 3, max: 6 });
+        expect(paperInstructions(q({ id: 'h', type: 'numeric', points: 1, prompt: 'p', numericUnit: ' km ' }))).toEqual(
+            [{ key: 'paper_numeric_unit', params: { unit: 'km' } }]
+        );
+        expect(keys(q({ id: 'i', type: 'numeric', points: 1, prompt: 'p' }))).toEqual([]);
+    });
+
+    it('only uses keys every locale has', async () => {
+        const all: TestQuestion[] = [
+            'multiple-response',
+            'matching',
+            'cloze',
+            'cloze-dropdown',
+            'cloze-bank',
+            'ordering',
+            'key-word-transformation',
+            'sentence-builder',
+            'numeric',
+            'dictation',
+            'error-correction',
+            'hot-text',
+            'categorize',
+            'matrix',
+        ].map((type, i) =>
+            q({
+                id: `x${i}`,
+                type: type as TestQuestion['type'],
+                points: 1,
+                prompt: 'A {{b}} c.',
+                numericUnit: 'kg',
+                bankDistractors: ['z'],
+                matchingPairs: [{ id: '1', left: 'a', right: 'b' }],
+                matchingDistractors: ['y'],
+            })
+        );
+        const keys = new Set([
+            ...all.flatMap((question) => paperInstructions(question).map((l) => l.key)),
+            listeningNote(undefined).key,
+            listeningNote(2).key,
+            'paper_hint_screen_wording',
+            'paper_hint_error_count',
+        ]);
+        for (const lang of ['en', 'nl', 'fr', 'de', 'es']) {
+            const dict = (await import(`../locales/${lang}.json`)).default.tests.export.exam as Record<string, string>;
+            for (const key of keys) expect(keysIn(dict, key), `${lang}: ${key}`).toBe(true);
+        }
+        expect(keysIn(en, 'paper_hot_text')).toBe(true);
+    });
+
+    it('treats spoken text and dictation as listening, and names a play limit', () => {
+        expect(isListening({ spokenText: 'Hello' })).toBe(true);
+        expect(isListening({ spokenText: '  ' })).toBe(false);
+        expect(isListening({ type: 'dictation' })).toBe(true);
+        expect(listeningNote(undefined)).toEqual({ key: 'audio_note' });
+        expect(listeningNote(2)).toEqual({ key: 'audio_note_plays', params: { count: 2 } });
+    });
+
+    it('flags screen wording, but not ordinary uses of the same words', () => {
+        const hints = (prompt: string) => paperWordingHints(q({ id: 's', type: 'short-answer', points: 1, prompt }));
+        expect(hints('<p>Click the right word.</p>')).toEqual(['screen_wording']);
+        expect(hints('Type your answer below.')).toEqual(['screen_wording']);
+        expect(hints('Sleep de woorden naar de juiste plek.')).toEqual(['screen_wording']);
+        expect(hints('What type of rock is this?')).toEqual([]);
+        expect(hints('Name a dropout rate.')).toEqual([]);
+        expect(hints('How many hours do you sleep?')).toEqual([]);
+        expect(hints('Is tap water safe here?')).toEqual([]);
+    });
+
+    it('flags an error passage whose every numbered part is an error', () => {
+        const ec = (errorPassage: string) =>
+            paperWordingHints(q({ id: 'e', type: 'error-correction', points: 1, prompt: 'Fix', errorPassage }));
+        expect(ec('He [[go|goes]] to [[school|scool]].')).toEqual(['error_count_visible']);
+        expect(ec('He [[go|goes]] to [[school]].')).toEqual([]);
+        expect(ec('No fragments.')).toEqual([]);
     });
 });

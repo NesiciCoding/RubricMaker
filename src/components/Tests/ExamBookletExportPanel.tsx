@@ -6,7 +6,13 @@ import { useStoreSelector } from '../../context/useStore';
 import { logAuditEvent } from '../../services/database/AuditLogger';
 import type { Student, Test } from '../../types';
 import type { DocxStyleTemplateOverrides } from '../../utils/docxExport';
-import { answerSpaceFor, groupQuestionsBySection, subItemCount } from '../../utils/testExamContent';
+import {
+    answerSpaceFor,
+    groupQuestionsBySection,
+    paperWordingHints,
+    subItemCount,
+    type PaperWordingHint,
+} from '../../utils/testExamContent';
 import type { TestExamExportOptions } from '../../utils/testExamContent';
 import { versionLabels, versionedTest } from '../../utils/testVersions';
 
@@ -50,6 +56,16 @@ export default function ExamBookletExportPanel({ test, students, fontFamily, sty
             ),
         [test]
     );
+
+    const wordingHintNumbers = useMemo(() => {
+        const byHint: Record<PaperWordingHint, number[]> = { screen_wording: [], error_count_visible: [] };
+        for (const { questions } of groupQuestionsBySection(test)) {
+            for (const { question, number } of questions) {
+                for (const hint of paperWordingHints(question)) byHint[hint].push(number);
+            }
+        }
+        return byHint;
+    }, [test]);
 
     function toggleAll() {
         setSelectedStudentIds((prev) =>
@@ -194,6 +210,20 @@ export default function ExamBookletExportPanel({ test, students, fontFamily, sty
                 <p role="note" style={{ margin: '0 0 14px', fontSize: '0.85rem', color: 'var(--yellow-text)' }}>
                     {t('tests.export.exam.unconfigured_subitems', {
                         numbers: unconfiguredSubitemNumbers.join(', '),
+                    })}
+                </p>
+            )}
+            {wordingHintNumbers.screen_wording.length > 0 && (
+                <p role="note" style={{ margin: '0 0 14px', fontSize: '0.85rem', color: 'var(--yellow-text)' }}>
+                    {t('tests.export.exam.paper_hint_screen_wording', {
+                        numbers: wordingHintNumbers.screen_wording.join(', '),
+                    })}
+                </p>
+            )}
+            {wordingHintNumbers.error_count_visible.length > 0 && (
+                <p role="note" style={{ margin: '0 0 14px', fontSize: '0.85rem', color: 'var(--yellow-text)' }}>
+                    {t('tests.export.exam.paper_hint_error_count', {
+                        numbers: wordingHintNumbers.error_count_visible.join(', '),
                     })}
                 </p>
             )}

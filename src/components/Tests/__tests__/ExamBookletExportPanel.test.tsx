@@ -103,3 +103,29 @@ describe('ExamBookletExportPanel scan markers', () => {
         expect(screen.getByRole('note')).toHaveTextContent('tests.export.exam.scan_markers_pdf_only');
     });
 });
+
+describe('ExamBookletExportPanel print hints', () => {
+    it('flags on-screen wording and an error passage with no correct parts', () => {
+        const withHints = {
+            ...test,
+            questions: [
+                { id: 'q1', type: 'short-answer', points: 1, prompt: '<p>Click the right word.</p>' },
+                { id: 'q2', type: 'short-answer', points: 1, prompt: 'What type of rock is this?' },
+                { id: 'q3', type: 'error-correction', points: 2, prompt: 'Fix it', errorPassage: 'He [[go|goes]].' },
+                {
+                    id: 'q4',
+                    type: 'error-correction',
+                    points: 2,
+                    prompt: 'Fix it',
+                    errorPassage: 'He [[go|goes]] [[home]].',
+                },
+            ],
+        } as unknown as Test;
+        render(<ExamBookletExportPanel test={withHints} students={students} />);
+        const notes = screen.getAllByRole('note').map((n) => n.textContent);
+        expect(notes).toEqual([
+            'tests.export.exam.paper_hint_screen_wording',
+            'tests.export.exam.paper_hint_error_count',
+        ]);
+    });
+});

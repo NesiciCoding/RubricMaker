@@ -34,7 +34,10 @@ import {
     GRID_ROW_LABEL_MM,
     GRID_ROW_MM,
     LONG_ANSWER_HEIGHT_MM,
-    letterRange,
+    isListening,
+    listeningNote,
+    paperInstructions,
+    type PaperInstruction,
     answerKeyText,
     answerSheetGeometry,
     categorizeBookletData,
@@ -199,11 +202,8 @@ function coverParagraphs(test: Test, docLabel: string, includeNameBox = false): 
     ];
 }
 
-function audioNoteParagraph(): Paragraph {
-    return new Paragraph({
-        children: [new TextRun({ text: tx('audio_note'), italics: true, size: 18, color: '6b7280' })],
-        spacing: { after: 80 },
-    });
+function audioNoteParagraph(note: PaperInstruction): Paragraph {
+    return instructionParagraph(tx(note.key, note.params));
 }
 
 function sectionDivider(title: string): Paragraph {
@@ -288,8 +288,19 @@ async function orderingParagraphs(question: TestQuestion): Promise<Paragraph[]> 
     );
 }
 
+/** Mirrors numberedFragmentHtml: superscript number, underlined fragment; plain text when unnumbered. */
+function numberedFragmentRuns(number: number | undefined, text: string): TextRun[] {
+    return number === undefined
+        ? [new TextRun({ text })]
+        : [new TextRun({ text: `${number}`, bold: true, superScript: true }), new TextRun({ text, underline: {} })];
+}
+
+/** Mirrors instructionHtml: body size, near-black, italic. */
 function instructionParagraph(text: string): Paragraph {
-    return new Paragraph({ children: [new TextRun({ text, size: 18, color: '6b7280' })], spacing: { before: 60 } });
+    return new Paragraph({
+        children: [new TextRun({ text, italics: true, color: '1e293b' })],
+        spacing: { before: 60, after: 60 },
+    });
 }
 
 /** Mirrors gridTableHtml: items as rows, lettered answer columns as headers, shaded cells (answers go on the answer sheet). */
@@ -353,7 +364,6 @@ async function gridTable(
 async function categorizeBlocks(question: TestQuestion): Promise<(Paragraph | Table)[]> {
     const data = categorizeBookletData(question);
     return [
-        instructionParagraph(tx('categorize_paper_instruction', { letters: letterRange(data.categories) })),
         await gridTable(
             data.items.map((text, i) => ({ text, imageUrl: data.itemImages[i] })),
             data.categories
@@ -364,7 +374,6 @@ async function categorizeBlocks(question: TestQuestion): Promise<(Paragraph | Ta
 async function matrixBlocks(question: TestQuestion): Promise<(Paragraph | Table)[]> {
     const data = matrixBookletData(question);
     return [
-        instructionParagraph(tx('matrix_paper_instruction', { letters: letterRange(data.columns) })),
         await gridTable(
             data.rows.map((text) => ({ text })),
             data.columns
@@ -515,7 +524,8 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
                   ]
                 : [new Paragraph({ children: clozeRuns(question), spacing: { after: 60 } })]
             : []),
-        ...(question.audioUrl ? [audioNoteParagraph()] : []),
+        ...(isListening(question) ? [audioNoteParagraph(listeningNote(question.maxPlays))] : []),
+        ...paperInstructions(question).map((line) => instructionParagraph(tx(line.key, line.params))),
     ];
 
     if (question.imageUrl) {
@@ -560,17 +570,8 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
         case 'error-correction':
             blocks.push(
                 new Paragraph({
-                    children: errorBookletParts(question).map(
-                        (p) =>
-                            new TextRun({
-                                text: p.number ? `[${p.number}] ${p.text}` : p.text,
-                                underline: p.number ? {} : undefined,
-                            })
-                    ),
+                    children: errorBookletParts(question).flatMap((p) => numberedFragmentRuns(p.number, p.text)),
                     spacing: { after: 60 },
-                }),
-                new Paragraph({
-                    children: [new TextRun({ text: tx('error_correction_instruction'), size: 18, color: '6b7280' })],
                 })
             );
             break;
@@ -640,20 +641,8 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
         case 'hot-text':
             blocks.push(
                 new Paragraph({
-                    children: hotTextMirrorParts(question).flatMap((p) =>
-                        p.number === undefined
-                            ? [new TextRun({ text: p.text })]
-                            : [
-                                  new TextRun({ text: `${p.number}`, bold: true, superScript: true }),
-                                  new TextRun({ text: p.text, underline: {} }),
-                              ]
-                    ),
+                    children: hotTextMirrorParts(question).flatMap((p) => numberedFragmentRuns(p.number, p.text)),
                     spacing: { after: 60 },
-                })
-            );
-            blocks.push(
-                new Paragraph({
-                    children: [new TextRun({ text: tx('hot_text_instruction'), size: 18, color: '6b7280' })],
                 })
             );
             break;
@@ -715,7 +704,7 @@ async function buildBookletChildren(test: Test, options: TestExamExportOptions):
     for (const group of groupQuestionsBySection(test)) {
         if (group.section) {
             children.push(sectionDivider(group.section.title));
-            if (group.section.audioUrl) children.push(audioNoteParagraph());
+            if (isListening(group.section)) children.push(audioNoteParagraph(listeningNote(group.section.maxPlays)));
             if (options.attachmentMode === 'inline' && group.section.content) {
                 children.push(...(await richPassageToDocx(group.section.content, 120)));
             }

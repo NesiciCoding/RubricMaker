@@ -48,7 +48,10 @@ import {
     GRID_CELL_MM,
     GRID_ROW_LABEL_MM,
     GRID_ROW_MM,
-    letterRange,
+    isListening,
+    listeningNote,
+    paperInstructions,
+    type PaperInstruction,
     EXAM_BASE_FONT_PT,
     EXAM_BASE_LINE_SPACING,
     type AnswerBlockGeometry,
@@ -113,19 +116,27 @@ function orderingBookletHtml(question: TestQuestion): string {
         .join('')}</div>`;
 }
 
+/** A selectable passage fragment on paper: its number in superscript, the fragment underlined. */
+function numberedFragmentHtml(number: number, text: string): string {
+    return `<sup style="font-weight:700">${number}</sup><span style="text-decoration:underline">${escapeHtml(text)}</span>`;
+}
+
 function hotTextBookletHtml(question: TestQuestion): string {
     const marked = hotTextMirrorParts(question)
-        .map((p) =>
-            p.number === undefined
-                ? escapeHtml(p.text)
-                : `<sup style="font-weight:700">${p.number}</sup><span style="text-decoration:underline">${escapeHtml(p.text)}</span>`
-        )
+        .map((p) => (p.number === undefined ? escapeHtml(p.text) : numberedFragmentHtml(p.number, p.text)))
         .join('');
     return `<div style="margin-top:6px;padding:8px 12px;background:#f8fafc;border-left:3px solid #94a3b8;line-height:1.7">${marked}</div>`;
 }
 
+/** Instructions are read before answering, so they print at body size and near-black, not as small grey help text. */
 function instructionHtml(text: string): string {
-    return `<div style="margin-top:4px;font-size:11px;color:#6b7280">${escapeHtml(text)}</div>`;
+    return `<div style="margin-top:4px;font-size:0.95em;font-style:italic;color:#1e293b">${escapeHtml(text)}</div>`;
+}
+
+function paperInstructionsHtml(question: TestQuestion): string {
+    return paperInstructions(question)
+        .map((line) => instructionHtml(tx(line.key, line.params)))
+        .join('');
 }
 
 /**
@@ -159,7 +170,7 @@ function gridTableHtml(
 
 function categorizeBookletHtml(question: TestQuestion, writeIn: boolean): string {
     const data = categorizeBookletData(question);
-    return `${instructionHtml(tx('categorize_paper_instruction', { letters: letterRange(data.categories) }))}${gridTableHtml(
+    return `${gridTableHtml(
         data.items.map((text, i) => ({ text, imageUrl: data.itemImages[i] })),
         data.categories,
         writeIn
@@ -168,7 +179,7 @@ function categorizeBookletHtml(question: TestQuestion, writeIn: boolean): string
 
 function matrixBookletHtml(question: TestQuestion, writeIn: boolean): string {
     const data = matrixBookletData(question);
-    return `${instructionHtml(tx('matrix_paper_instruction', { letters: letterRange(data.columns) }))}${gridTableHtml(
+    return `${gridTableHtml(
         data.rows.map((text) => ({ text })),
         data.columns,
         writeIn
@@ -261,7 +272,8 @@ function questionBodyHtml(
         : richPromptHtml(question);
     let extra = '';
 
-    if (question.audioUrl) extra += audioNoteHtml();
+    if (isListening(question)) extra += audioNoteHtml(listeningNote(question.maxPlays));
+    extra += paperInstructionsHtml(question);
     if (question.imageUrl) {
         extra += `<div style="margin:8px 0"><img src="${escapeHtml(question.imageUrl)}" alt="${escapeHtml(tx('question_image_alt'))}" style="max-width:100%;max-height:220px" /></div>`;
     }
@@ -287,14 +299,8 @@ function questionBodyHtml(
             extra += `<div style="margin-top:6px;padding:8px;background:#f8fafc;border-left:3px solid #94a3b8;line-height:1.8;white-space:pre-line">${errorBookletParts(
                 question
             )
-                .map((p) =>
-                    p.number
-                        ? `<span style="text-decoration:underline">[${p.number}] ${escapeHtml(p.text)}</span>`
-                        : escapeHtml(p.text)
-                )
-                .join(
-                    ''
-                )}</div><div style="margin-top:4px;font-size:11px;color:#6b7280">${tx('error_correction_instruction')}</div>`;
+                .map((p) => (p.number ? numberedFragmentHtml(p.number, p.text) : escapeHtml(p.text)))
+                .join('')}</div>`;
             break;
         case 'sentence-builder':
             extra += `<div style="margin-top:6px;padding:6px 10px;border:1px dashed #94a3b8">${builderBookletTiles(
@@ -345,7 +351,6 @@ function questionBodyHtml(
             break;
         case 'hot-text':
             extra += hotTextBookletHtml(question);
-            extra += `<div style="margin-top:4px;font-size:11px;color:#6b7280">${tx('hot_text_instruction')}</div>`;
             break;
         case 'audio-response':
             extra += `<div style="margin-top:4px;font-size:11px;color:#6b7280;font-style:italic">${tx('recorded_answer_note')}</div>`;
@@ -417,8 +422,8 @@ function coverPageHtml(
   </div>`;
 }
 
-function audioNoteHtml(): string {
-    return `<div style="margin-top:4px;font-size:11px;color:#6b7280;font-style:italic">${tx('audio_note')}</div>`;
+function audioNoteHtml(note: PaperInstruction): string {
+    return instructionHtml(tx(note.key, note.params));
 }
 
 function passageHtml(content: string, extraStyle: string): string {
@@ -504,6 +509,7 @@ export function buildTestPreviewSections(
     for (const group of previewGroups(test, preview, focus)) {
         if (group.section) {
             questions += sectionDividerHtml(group.section.title);
+            if (isListening(group.section)) questions += audioNoteHtml(listeningNote(group.section.maxPlays));
             if (group.section.content) questions += passageHtml(group.section.content, 'margin-bottom:10px');
         }
         questions += group.questions
@@ -558,7 +564,9 @@ export function buildExamBookletHtml(test: Test, options: TestExamExportOptions)
     for (const group of groups) {
         if (group.section) {
             html += sectionDividerHtml(group.section.title);
-            if (group.section.audioUrl) html += `<div style="margin-bottom:8px">${audioNoteHtml()}</div>`;
+            if (isListening(group.section)) {
+                html += `<div style="margin-bottom:8px">${audioNoteHtml(listeningNote(group.section.maxPlays))}</div>`;
+            }
             if (options.attachmentMode === 'inline' && group.section.content) {
                 html += passageHtml(group.section.content, 'margin-bottom:10px');
             }

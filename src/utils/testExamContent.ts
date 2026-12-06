@@ -396,6 +396,110 @@ export function letterRange(letters: { letter: string }[]): string {
     return letters.length === 1 ? letters[0].letter : `${letters[0].letter}–${letters[letters.length - 1].letter}`;
 }
 
+/** One line of paper instruction: a key under tests.export.exam and its interpolation values. */
+export interface PaperInstruction {
+    key: string;
+    params?: Record<string, string | number>;
+}
+
+const KWT_DEFAULT_WORD_LIMIT = { min: 2, max: 5 };
+
+/**
+ * What a student needs to be told on paper that the screen shows by its controls: what to write
+ * (a letter, a word, a sentence), how many, and any limits. Worded to read right both on a booklet
+ * with a separate answer sheet and on a sheet that is written on.
+ */
+export function paperInstructions(question: TestQuestion): PaperInstruction[] {
+    switch (question.type) {
+        case 'multiple-response':
+            return [{ key: 'paper_multi_select' }];
+        case 'matching': {
+            const data = matchingBookletData(question);
+            const extra = data.rightOptions.length - data.left.length;
+            return [
+                { key: 'paper_matching' },
+                ...(extra > 0 ? [{ key: 'paper_extra_options', params: { count: extra } }] : []),
+            ];
+        }
+        case 'cloze':
+            return [{ key: 'paper_cloze' }];
+        case 'cloze-dropdown':
+            return [{ key: 'paper_cloze_dropdown' }];
+        case 'cloze-bank': {
+            const gaps = subItemCount(question) ?? 0;
+            const tiles = bankBookletTiles(question).length;
+            return [
+                { key: 'paper_cloze_bank' },
+                ...(question.bankUniqueUse !== false ? [{ key: 'paper_bank_unique' }] : []),
+                ...(tiles > gaps ? [{ key: 'paper_bank_extra' }] : []),
+            ];
+        }
+        case 'ordering':
+            return [{ key: 'paper_ordering' }];
+        case 'key-word-transformation': {
+            const limit = question.answerWordLimit ?? KWT_DEFAULT_WORD_LIMIT;
+            return [{ key: 'paper_kwt', params: { min: limit.min, max: limit.max } }];
+        }
+        case 'sentence-builder':
+            return [{ key: 'paper_sentence_builder' }];
+        case 'numeric':
+            return question.numericUnit?.trim()
+                ? [{ key: 'paper_numeric_unit', params: { unit: question.numericUnit.trim() } }]
+                : [];
+        case 'dictation':
+            return [{ key: 'paper_dictation' }];
+        case 'error-correction':
+            return [{ key: 'error_correction_instruction' }];
+        case 'hot-text':
+            return [{ key: 'paper_hot_text', params: { count: question.hotTextCorrectIndices?.length ?? 0 } }];
+        case 'categorize':
+            return [
+                {
+                    key: 'categorize_paper_instruction',
+                    params: { letters: letterRange(categorizeBookletData(question).categories) },
+                },
+            ];
+        case 'matrix':
+            return [
+                {
+                    key: 'matrix_paper_instruction',
+                    params: { letters: letterRange(matrixBookletData(question).columns) },
+                },
+            ];
+        default:
+            return [];
+    }
+}
+
+/** Whether a question or section is heard: an uploaded clip, or text the browser reads aloud. */
+export function isListening(item: { audioUrl?: string; spokenText?: string; type?: string }): boolean {
+    return !!item.audioUrl || !!item.spokenText?.trim() || item.type === 'dictation';
+}
+
+/** The listening note's key and values: how often the recording plays, when that is limited. */
+export function listeningNote(maxPlays: number | undefined): PaperInstruction {
+    return maxPlays && maxPlays > 0 ? { key: 'audio_note_plays', params: { count: maxPlays } } : { key: 'audio_note' };
+}
+
+/** Advice for a teacher about to print, per question: wording that only makes sense on screen, or a giveaway. */
+export type PaperWordingHint = 'screen_wording' | 'error_count_visible';
+
+// Words that also have an everyday meaning ("tap water", "sleep", "a clique") only count in an instruction phrase.
+const SCREEN_WORDING =
+    /\b(click|drag|klik|klikken|cliquez|cliquer|glissez|glisser|klicke|klicken|ziehe|tippe|haz clic|arrastra)\b|\b(type|tap) (in|on|the|your|a|an)\b|\bsleep (de|het|een)\b/i;
+
+export function paperWordingHints(question: TestQuestion): PaperWordingHint[] {
+    const hints: PaperWordingHint[] = [];
+    if (SCREEN_WORDING.test(stripHtmlTags(question.prompt ?? ''))) hints.push('screen_wording');
+    if (question.type === 'error-correction') {
+        const fragments = parseErrorPassage(question.errorPassage ?? '').filter((s) => s.type === 'fragment');
+        if (fragments.length > 0 && fragments.every((f) => f.type === 'fragment' && f.corrections.length > 0)) {
+            hints.push('error_count_visible');
+        }
+    }
+    return hints;
+}
+
 /** How a question's answer space should be laid out on the answer sheet. */
 export type AnswerSpaceKind = 'choice' | 'grid' | 'short' | 'long' | 'numeric' | 'subitems' | 'none';
 
