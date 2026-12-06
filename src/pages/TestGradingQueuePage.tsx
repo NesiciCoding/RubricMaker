@@ -22,6 +22,7 @@ import SegmentedToggle from '../components/ui/SegmentedToggle';
 import CommentBankModal from '../components/Comments/CommentBankModal';
 import { useStoreActions, useStoreSelector } from '../context/useStore';
 import { useSettings } from '../context/AppContext';
+import { blockedCharacterShortcut, characterKeyShortcutsEnabled } from '../utils/characterKeyShortcuts';
 import { useOwnOrSharedItem } from '../hooks/useSharedMaterials';
 import { useDbStatus } from '../hooks/useDbStatus';
 import { useCanGradeStudentWork } from '../hooks/useRosterScope';
@@ -711,6 +712,7 @@ export default function TestGradingQueuePage() {
             // digits) — never queue shortcuts. While the comment bank is open, J/K/S/digits
             // must edit the modal, not the underlying queue. (Escape is handled by Radix.)
             if (e.ctrlKey || e.metaKey || e.altKey || commentBankFor) return;
+            if (blockedCharacterShortcut(e, settings)) return;
             const target = e.target as HTMLElement | null;
             // The points field is auto-focused when the matrix dialog opens, and a number input cannot
             // type letters, so it belongs to the queue shortcuts rather than to text entry.
@@ -754,7 +756,7 @@ export default function TestGradingQueuePage() {
         }
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [detailStep, detailNext, detailPrev, readOnly, commentBankFor]);
+    }, [detailStep, detailNext, detailPrev, readOnly, commentBankFor, settings]);
 
     if (!test && sharedLoading) {
         return (
@@ -1382,7 +1384,10 @@ export default function TestGradingQueuePage() {
                 )}
 
                 <p className="text-muted text-xs" style={{ margin: 0, display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <Keyboard size={13} /> {t('tests.queue.keyboard_hint')}
+                    <Keyboard size={13} />{' '}
+                    {characterKeyShortcutsEnabled(settings)
+                        ? t('tests.queue.keyboard_hint')
+                        : t('tests.queue.keyboard_hint_no_character_keys')}
                     {inMatrix ? t('tests.queue.keyboard_hint_matrix') : ''}
                 </p>
                 {commentBankFor && steps.some((s) => s.key === commentBankFor) && (

@@ -9,6 +9,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { useAssessment, useAuthoring, useGrading, useStudents } from '../context/AppContext';
 import Topbar from '../components/Layout/Topbar';
 import CriterionHeatmap from '../components/Statistics/CriterionHeatmap';
+import ChartDataTable from '../components/Statistics/ChartDataTable';
 import { ChartSkeleton } from '../components/ui/Skeleton';
 import { aggregatePeerReviews } from '../utils/peerReviewAggregator';
 
@@ -283,6 +284,15 @@ export default function PeerReviewAnalyticsPage() {
                                 />
                             </LineChart>
                         </ResponsiveContainer>
+                        <ChartDataTable
+                            caption={t('peerAnalytics.round_trend')}
+                            columns={[
+                                t('peerAnalytics.filter_round'),
+                                t('peerAnalytics.consistency'),
+                                t('peerAnalytics.leniency_bias'),
+                            ]}
+                            rows={trendData.map((r) => [r.round, r.consistency, r.leniencyBias])}
+                        />
                     </div>
                 )}
             </div>

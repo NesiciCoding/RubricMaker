@@ -27,6 +27,9 @@
        settings pick another accent, AppContext recomputes both from the accent (#533). */
     --accent: #37b49c;
     --accent-text: #8fd5c8;
+    /* Focus indicators use the accent's text-safe variant: it clears 7:1 on every surface for any
+       accent (accentTextFor), so the ring keeps 2.4.13's 3:1 change where the raw fill does not. */
+    --focus-ring: var(--accent-text);
     /* Dark mode lightens on hover: with a near-black label, a darker fill would drop below AAA. */
     --accent-hover: #45bda6;
     --accent-fg: #0e1512;
@@ -150,9 +153,32 @@ svg {
 }
 
 :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
     border-radius: 4px;
+    /* 2.4.11 / 2.4.13: Tab scrolls a control only until it touches its scroller's edge, which cut the
+       ring off there. The margin keeps the whole ring inside the scroll port. */
+    scroll-margin: 12px;
+}
+
+/* Gives a scrolling strip (overflow-x: auto also clips vertically) room for its children's focus
+   rings without moving anything: the padding is taken back by the negative margin. */
+.focus-room {
+    padding: 4px;
+    margin: -4px;
+}
+
+/* For controls flush against an `overflow: hidden` card or list edge, where an outer ring is cut off. */
+.focus-inset :focus-visible,
+.export-student-scroll :focus-visible {
+    outline-offset: -2px;
+}
+
+/* A focusable cell or row sits flush against its table's scroll or card edge; ring it inside. */
+td:focus-visible,
+th:focus-visible,
+tr:focus-visible {
+    outline-offset: -2px;
 }
 
 /* Screen-reader only utility */
@@ -187,6 +213,12 @@ svg {
 }
 .skip-nav:focus {
     inset-inline-start: 0;
+}
+
+/* Pinned to the viewport corner, an outer ring would be clipped by .app-layout; draw it inside. */
+.skip-nav:focus-visible {
+    outline-color: var(--accent-fg);
+    outline-offset: -4px;
 }
 
 /* ─── Scrollbar ─────────────────────────────────────────────────────────────── */
@@ -487,6 +519,9 @@ h3 {
     overflow-x: auto;
     flex-shrink: 1;
     min-width: 0;
+    /* Room for the buttons' focus rings inside the scroll strip, without changing the bar's size. */
+    padding: 4px;
+    margin: -4px;
 }
 
 .topbar-global {
@@ -1356,13 +1391,44 @@ select {
     outline: none;
 }
 
+/* 2.5.5: every text field and select is a 44px target, typeless and date/search inputs included.
+   The essay editor's toolbar keeps its compact selects, like its 26px buttons. */
+.input,
+input:not([type]),
+input[type='text'],
+input[type='email'],
+input[type='number'],
+input[type='search'],
+input[type='url'],
+input[type='password'],
+input[type='tel'],
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'],
+input[type='month'],
+input[type='week'],
+textarea,
+select {
+    min-height: 44px;
+}
+
+.essay-editor-toolbar select,
+.essay-editor-toolbar input {
+    min-height: 0;
+}
+
+/* A rich-text field is a field too, however little it holds; read-only renderings keep their size. */
+.essay-editor-content[contenteditable='true'] {
+    min-height: 44px;
+}
+
 .input:focus,
 input[type='text']:focus,
 input[type='email']:focus,
 input[type='number']:focus,
 textarea:focus,
 select:focus {
-    border-color: var(--accent);
+    border-color: var(--focus-ring);
 }
 
 /* The base `outline: none` above out-specifies the global :focus-visible ring (an element selector
@@ -1374,7 +1440,7 @@ input[type='email']:focus-visible,
 input[type='number']:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 1px;
 }
 
@@ -1679,6 +1745,22 @@ select.input-error {
     cursor: grabbing;
 }
 
+/* 2.5.5: a drag grip keeps its small glyph but takes a 44×44 hit area centred on it. The pseudo-element
+   belongs to the grip, so a press on it starts the drag; nothing around it moves. */
+.grip-hit {
+    position: relative;
+}
+
+.grip-hit::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+}
+
 /* ─── Tabs ───────────────────────────────────────────────────────────────────── */
 .tabs {
     display: flex;
@@ -1872,7 +1954,7 @@ select.input-error {
     cursor: pointer;
 }
 .level-btn-select:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 4px;
     border-radius: 4px;
 }
@@ -2543,6 +2625,7 @@ select.input-error {
     display: flex;
     align-items: center;
     gap: 7px;
+    min-height: 44px;
     padding: 10px 18px;
     border: none;
     background: transparent;
@@ -2846,8 +2929,16 @@ select.input-error {
 }
 
 .tiptap-editor:focus-within {
-    border-color: var(--accent);
+    border-color: var(--focus-ring);
     box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+/* The essay/question and pill editors' text areas drop their own outline (it would hug the text,
+   not the box), so the box carries the focus ring while typing there (2.4.7). */
+.essay-editor:has(.essay-editor-content:focus-visible),
+.pill-editor-frame:has(.ProseMirror:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
 }
 
 .tiptap-toolbar {
@@ -3064,7 +3155,7 @@ label.sub-item-check {
 }
 
 .qtype-card-hit:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: -2px;
 }
 
@@ -3285,7 +3376,7 @@ label.sub-item-check {
 }
 
 .column-resizer:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
 }
 

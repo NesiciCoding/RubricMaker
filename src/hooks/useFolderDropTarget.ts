@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { BeforeCapture } from '@hello-pangea/dnd';
+import { lockTableRowCells, unlockTableRowCells } from '../utils/tableRowDrag';
 
 /** Marker the folder tiles carry so the pointer tracker can find them. */
 export const FOLDER_DROP_ATTRIBUTE = 'data-drop-folder-id';
@@ -6,8 +8,14 @@ export const FOLDER_DROP_ATTRIBUTE = 'data-drop-folder-id';
 export interface FolderDropTarget {
     /** Folder tile currently under the pointer, while a card is being dragged. */
     dropFolderId: string | null;
-    /** Wire to `DragDropContext`'s `onBeforeCapture`. */
-    startFolderDrop: () => void;
+    /**
+     * Whether the latest drag lifted a table row. @hello-pangea/dnd renders a drop placeholder with
+     * the dragged element's own tag, so a folder target has to hold a row's `<tr>` inside a table.
+     * Kept after the drop, while the placeholder animates out.
+     */
+    draggingRow: boolean;
+    /** Wire to `DragDropContext`'s `onBeforeCapture`; also pins a dragged table row's column widths. */
+    startFolderDrop: (before?: BeforeCapture) => void;
     /** Wire into `onDragEnd`; returns the folder the pointer was over and clears the highlight. */
     endFolderDrop: () => string | null;
 }
@@ -19,6 +27,7 @@ export interface FolderDropTarget {
  */
 export function useFolderDropTarget(): FolderDropTarget {
     const [dropFolderId, setDropFolderId] = useState<string | null>(null);
+    const [draggingRow, setDraggingRow] = useState(false);
     const folderIdRef = useRef<string | null>(null);
     const draggingRef = useRef(false);
     const pointerRef = useRef<{ clientX: number; clientY: number } | null>(null);
@@ -56,14 +65,16 @@ export function useFolderDropTarget(): FolderDropTarget {
         };
     }, []);
 
-    const startFolderDrop = useCallback(() => {
+    const startFolderDrop = useCallback((before?: BeforeCapture) => {
         draggingRef.current = true;
         folderIdRef.current = null;
         pointerRef.current = null;
         setDropFolderId(null);
+        setDraggingRow(before ? lockTableRowCells(before.draggableId) : false);
     }, []);
 
     const endFolderDrop = useCallback(() => {
+        unlockTableRowCells();
         draggingRef.current = false;
         const id = folderIdRef.current;
         folderIdRef.current = null;
@@ -71,5 +82,5 @@ export function useFolderDropTarget(): FolderDropTarget {
         return id;
     }, []);
 
-    return { dropFolderId, startFolderDrop, endFolderDrop };
+    return { dropFolderId, draggingRow, startFolderDrop, endFolderDrop };
 }

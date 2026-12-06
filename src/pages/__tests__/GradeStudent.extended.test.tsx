@@ -299,9 +299,9 @@ describe('GradeStudent extended', () => {
     it('closes the shortcuts panel with Escape and addresses criteria by letter', () => {
         renderPage();
         fireEvent.keyDown(window, { key: '?' });
-        expect(screen.getByText('Keyboard Shortcuts')).toBeInTheDocument();
+        expect(screen.getByText('gradeStudent.shortcuts_title')).toBeInTheDocument();
         fireEvent.keyDown(window, { key: 'Escape' });
-        expect(screen.queryByText('Keyboard Shortcuts')).not.toBeInTheDocument();
+        expect(screen.queryByText('gradeStudent.shortcuts_title')).not.toBeInTheDocument();
 
         // The letter A focuses criterion 0; a number key then picks its level.
         fireEvent.keyDown(window, { key: 'a' });

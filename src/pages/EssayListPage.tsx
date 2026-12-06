@@ -13,12 +13,14 @@ import CardTile from '../components/ui/CardTile';
 import CardGrip from '../components/ui/CardGrip';
 import { EmptyState } from '../components/ui/EmptyState';
 import FolderBar from '../components/Folders/FolderBar';
+import MoveToMenu from '../components/Folders/MoveToMenu';
 import FolderNameModal from '../components/Folders/FolderNameModal';
 import { useToast } from '../hooks/useToast';
 import { useConfirm } from '../hooks/useConfirm';
 import { useFolderDropTarget } from '../hooks/useFolderDropTarget';
 import { useOnlineEssaySubmissions } from '../hooks/useOnlineEssaySubmissions';
-import { sortByDisplayOrder, reorderDisplayOrder } from '../utils/displayOrder';
+import { sortByDisplayOrder, reorderWithin } from '../utils/displayOrder';
+import { resolveListDrop } from '../utils/folderDrop';
 import { getCohortStudentIds, isAllCohorts, ALL_COHORTS } from '../utils/cohortAggregator';
 import { ALL_FOLDERS, filterByFolder, foldersForKind, nextFolderOrder } from '../utils/folders';
 import type { CohortFilter as CohortFilterValue, Folder } from '../types';
@@ -70,11 +72,7 @@ export default function EssayListPage() {
         }
         return keys;
     }, [classes, students, cohortStudentIds]);
-    // Reordering writes displayOrder back by index, so it only runs while the list is
-    // unfiltered — under a cohort or folder filter the index would not be the list's position.
-    const reorderable = isAllCohorts(cohortFilter) && activeFolder === ALL_FOLDERS;
-
-    const groups = React.useMemo(() => {
+    const allGroups = React.useMemo(() => {
         const byKey = new Map<string, typeof essayAssignments>();
         for (const a of essayAssignments) {
             if (a.archivedAt) continue;
@@ -90,43 +88,41 @@ export default function EssayListPage() {
             // v8 ignore next line — grouped rows always have ≥1 row with a createdAt
             createdAt: rows[0]?.createdAt ?? '',
         }));
-        return sortByDisplayOrder(unsorted).filter(
-            (g) =>
-                isAllCohorts(cohortFilter) ||
-                linkedEssayKeys.has(g.teacherKey) ||
-                g.rows.some((r) => cohortStudentIds.has(r.studentId))
-        );
-    }, [essayAssignments, cohortFilter, cohortStudentIds, linkedEssayKeys]);
+        return sortByDisplayOrder(unsorted);
+    }, [essayAssignments]);
+    const groups = React.useMemo(
+        () =>
+            allGroups.filter(
+                (g) =>
+                    isAllCohorts(cohortFilter) ||
+                    linkedEssayKeys.has(g.teacherKey) ||
+                    g.rows.some((r) => cohortStudentIds.has(r.studentId))
+            ),
+        [allGroups, cohortFilter, cohortStudentIds, linkedEssayKeys]
+    );
 
     const essayFolders = foldersForKind(folders, 'essay');
     const visibleGroups = filterByFolder(groups, activeFolder);
 
-    function fileIntoFolder(teacherKey: string | undefined, folderId: string) {
+    function moveGroup(teacherKey: string, folderId: string | undefined) {
         const group = groups.find((g) => g.teacherKey === teacherKey);
-        if (!group || group.folderId === folderId) return;
+        if (!group || (group.folderId ?? undefined) === folderId) return;
         // Every assignment row of the group carries the folder, so the group stays together.
         updateEssayGroup(group.teacherKey, { folderId });
-        const folder = essayFolders.find((f) => f.id === folderId);
-        if (folder) showToast(t('folders.moved_toast', { name: folder.name }), 'success');
+        const folder = folderId ? essayFolders.find((f) => f.id === folderId) : undefined;
+        showToast(t('folders.moved_toast', { name: folder ? folder.name : t('folders.move_to_unfiled') }), 'success');
     }
 
     function handleDragEnd(result: DropResult) {
-        // The pointer decides which folder was under the card: @hello-pangea/dnd only sees the
-        // dragged card's centre, which never reaches a folder tile from a corner grab.
-        const pointerFolderId = endFolderDrop();
-        // `reason` guards Escape: a cancelled drag still reports where the pointer was.
-        if (pointerFolderId && result.reason === 'DROP') {
-            fileIntoFolder(visibleGroups[result.source.index]?.teacherKey, pointerFolderId);
-            return;
-        }
-        if (!result.destination || !reorderable) return;
-        if (result.destination.index === result.source.index) return;
-        for (const [group, order] of reorderDisplayOrder(
-            visibleGroups,
-            result.source.index,
-            result.destination.index
-        )) {
-            if (group.displayOrder !== order) updateEssayGroup(group.teacherKey, { displayOrder: order });
+        const drop = resolveListDrop(result, endFolderDrop(), 'essay-list');
+        if (drop?.kind === 'file') {
+            const group = visibleGroups[drop.index];
+            if (group) moveGroup(group.teacherKey, drop.folderId);
+        } else if (drop?.kind === 'reorder') {
+            // Only the essays on screen trade places, so this works inside a folder or a cohort too.
+            for (const [group, order] of reorderWithin(allGroups, visibleGroups, drop.from, drop.to)) {
+                if (group.displayOrder !== order) updateEssayGroup(group.teacherKey, { displayOrder: order });
+            }
         }
     }
 
@@ -258,12 +254,7 @@ export default function EssayListPage() {
                                             const rubric = rubrics.find((r) => r.id === first.rubricId);
                                             const submitted = submittedCount(teacherKey);
                                             return (
-                                                <Draggable
-                                                    key={teacherKey}
-                                                    draggableId={teacherKey}
-                                                    index={idx}
-                                                    isDragDisabled={!reorderable}
-                                                >
+                                                <Draggable key={teacherKey} draggableId={teacherKey} index={idx}>
                                                     {(dragProvided) => (
                                                         <CardTile
                                                             ref={dragProvided.innerRef}
@@ -285,12 +276,10 @@ export default function EssayListPage() {
                                                                         gap: 6,
                                                                     }}
                                                                 >
-                                                                    {reorderable && (
-                                                                        <CardGrip
-                                                                            {...dragProvided.dragHandleProps}
-                                                                            label={t('rubricList.drag_to_reorder')}
-                                                                        />
-                                                                    )}
+                                                                    <CardGrip
+                                                                        {...dragProvided.dragHandleProps}
+                                                                        label={t('folders.drag_handle')}
+                                                                    />
                                                                     <div style={{ minWidth: 0 }}>
                                                                         <h2 className="item-heading">{first.title}</h2>
                                                                         <div
@@ -304,6 +293,15 @@ export default function EssayListPage() {
                                                                     </div>
                                                                 </div>
                                                                 <div style={{ display: 'flex', gap: 4 }}>
+                                                                    <MoveToMenu
+                                                                        folders={essayFolders}
+                                                                        kind="essay"
+                                                                        currentFolderId={first.folderId}
+                                                                        rootLabel={t('folders.move_to_unfiled')}
+                                                                        onMove={(folderId) =>
+                                                                            moveGroup(teacherKey, folderId)
+                                                                        }
+                                                                    />
                                                                     <button
                                                                         type="button"
                                                                         className="btn btn-ghost btn-icon btn-sm"

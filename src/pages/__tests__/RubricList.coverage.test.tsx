@@ -93,7 +93,9 @@ const mockShareRubricWithEmail = vi.fn();
 const mockUnshareRubric = vi.fn();
 const mockFetchSharedMaterials = vi.fn().mockResolvedValue({ items: [], folders: [] });
 const dndOnDragEnd = vi.hoisted(() => ({ handler: null as unknown as (r: unknown) => void }));
-const dndOnBeforeCapture = vi.hoisted(() => ({ handler: null as unknown as () => void }));
+const dndOnBeforeCapture = vi.hoisted(() => ({
+    handler: null as unknown as (before: { draggableId: string; mode: string }) => void,
+}));
 
 const mockRubricsArr = [mockRubric, mockRubric2, mockRubric3];
 const mockStudentsArr = [mockStudent1, mockStudent2];
@@ -167,8 +169,8 @@ vi.mock('@hello-pangea/dnd', () => ({
     },
     Droppable: ({ children }: { children: (p: unknown, s: unknown) => React.ReactNode }) =>
         children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }, { isDraggingOver: false }),
-    Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
-        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
+    Draggable: ({ children }: { children: (p: unknown, s: unknown) => React.ReactNode }) =>
+        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }, { isDragging: false }),
 }));
 
 vi.mock('../../components/Rubric/ImportRubricModal', () => ({
@@ -288,13 +290,13 @@ describe('RubricList coverage', () => {
         expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1');
         fireEvent.click(screen.getAllByText('rubricList.grade_students')[0]);
         expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/grade');
-        fireEvent.click(screen.getAllByTitle('Start Comparative Grading')[0]);
+        fireEvent.click(screen.getAllByTitle('rubricList.compare_title_start')[0]);
         expect(mockNavigate).toHaveBeenCalledWith('/grade-comparative/c1/r1');
 
         delete mockSettings.activeClassId;
         cleanup();
         renderPage();
-        fireEvent.click(screen.getAllByTitle("You'll choose a class on the next screen")[0]);
+        fireEvent.click(screen.getAllByTitle('rubricList.compare_title_choose_class')[0]);
         expect(mockNavigate).toHaveBeenCalledWith('/grade-comparative/all/r1');
     });
 
@@ -372,7 +374,7 @@ describe('RubricList coverage', () => {
 
         const dragOverTile = () => {
             act(() => {
-                dndOnBeforeCapture.handler();
+                dndOnBeforeCapture.handler({ draggableId: 'r1', mode: 'FLUID' });
             });
             act(() => {
                 // The listener is registered on window itself, so dispatch there.
@@ -709,3 +711,61 @@ it('regenerates criterion and level ids when differentiating and duplicating a r
 function within_row(row: HTMLElement, title: string): HTMLElement {
     return Array.from(row.querySelectorAll('button')).find((b) => b.getAttribute('title') === title) as HTMLElement;
 }
+
+describe('drag and drop inside folders and in the list view', () => {
+    const inFolder = [
+        { ...mockRubric, id: 'rX', name: 'Folder First', folderId: 'year1', displayOrder: 1.5 },
+        { ...mockRubric, id: 'rY', name: 'Folder Second', folderId: 'year1', displayOrder: 5 },
+    ];
+    beforeEach(() => mockRubricsArr.push(...inFolder));
+    afterEach(() => {
+        mockRubricsArr.splice(mockRubricsArr.length - inFolder.length, inFolder.length);
+    });
+
+    it('reorders inside a folder without moving the rubrics outside it', () => {
+        renderPage();
+        fireEvent.click(screen.getByRole('button', { name: 'Year 1' }));
+        act(() => {
+            dndOnDragEnd.handler({
+                source: { index: 1, droppableId: 'rubric-list' },
+                destination: { index: 0, droppableId: 'rubric-list' },
+                reason: 'DROP',
+            });
+        });
+        const written = Object.fromEntries(
+            mockUpdateRubric.mock.calls.map((call) => [(call[0] as Rubric).id, (call[0] as Rubric).displayOrder])
+        );
+        // rY takes rX's slot; r3, between them, keeps its place in the full list.
+        expect(written).toEqual({ rY: 2, r3: 3, rX: 4 });
+    });
+
+    it('takes a rubric out of its folder when dropped on the "All" crumb', () => {
+        renderPage();
+        fireEvent.click(screen.getByRole('button', { name: 'Year 1' }));
+        const crumbs = screen.getByRole('navigation', { name: 'folders.path_label' });
+        expect(crumbs.querySelector('[data-drop-folder-id="__root__"]')).not.toBeNull();
+        act(() => {
+            dndOnDragEnd.handler({
+                source: { index: 0, droppableId: 'rubric-list' },
+                destination: { index: 0, droppableId: 'folder-drop:__root__' },
+                reason: 'DROP',
+            });
+        });
+        expect(mockUpdateRubric).toHaveBeenCalledWith(expect.objectContaining({ id: 'rX', folderId: undefined }));
+    });
+
+    it('gives every list-view row a grip and a Move to menu', () => {
+        renderPage();
+        fireEvent.click(screen.getByText('common.view_list'));
+        const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
+        expect(rows).toHaveLength(5);
+        const grip = within(rows[0]).getByLabelText('folders.drag_handle');
+        // A press on the grip that never becomes a drag must not open the rubric.
+        fireEvent.click(grip);
+        expect(mockNavigate).not.toHaveBeenCalled();
+
+        fireEvent.click(within(rows[0]).getByRole('button', { name: 'folders.move_to' }));
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Year 2' }));
+        expect(mockUpdateRubric).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1', folderId: 'year2' }));
+    });
+});

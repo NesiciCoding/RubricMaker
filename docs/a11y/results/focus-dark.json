@@ -1,0 +1,260 @@
+[
+  {
+    "route": "/",
+    "theme": "dark",
+    "stops": 38,
+    "findings": []
+  },
+  {
+    "route": "/rubrics",
+    "theme": "dark",
+    "stops": 69,
+    "findings": []
+  },
+  {
+    "route": "/rubrics/new",
+    "theme": "dark",
+    "stops": 90,
+    "findings": []
+  },
+  {
+    "route": "/rubrics/rubric-a11y-1",
+    "theme": "dark",
+    "stops": 195,
+    "findings": []
+  },
+  {
+    "route": "/rubrics/rubric-a11y-1/grade/student-a11y-1",
+    "theme": "dark",
+    "stops": 61,
+    "findings": []
+  },
+  {
+    "route": "/rubrics/rubric-a11y-1/peer-review/student-a11y-1",
+    "theme": "dark",
+    "stops": 59,
+    "findings": []
+  },
+  {
+    "route": "/peer-analytics/rubric-a11y-1",
+    "theme": "dark",
+    "stops": 23,
+    "findings": []
+  },
+  {
+    "route": "/rubrics/rubric-a11y-1/self-assess/student-a11y-1",
+    "theme": "dark",
+    "stops": 47,
+    "findings": []
+  },
+  {
+    "route": "/speaking/rubric2-a11y-1/student-a11y-1",
+    "theme": "dark",
+    "stops": 48,
+    "findings": []
+  },
+  {
+    "route": "/grade-comparative/class-a11y-1/rubric-a11y-1",
+    "theme": "dark",
+    "stops": 47,
+    "findings": []
+  },
+  {
+    "route": "/students",
+    "theme": "dark",
+    "stops": 54,
+    "findings": []
+  },
+  {
+    "route": "/students/student-a11y-1",
+    "theme": "dark",
+    "stops": 36,
+    "findings": []
+  },
+  {
+    "route": "/students/student-a11y-1/cefr-overview",
+    "theme": "dark",
+    "stops": 56,
+    "findings": []
+  },
+  {
+    "route": "/students/student-a11y-1/learning-path",
+    "theme": "dark",
+    "stops": 23,
+    "findings": []
+  },
+  {
+    "route": "/students/student-a11y-1/grammar-overview",
+    "theme": "dark",
+    "stops": 24,
+    "findings": []
+  },
+  {
+    "route": "/cefr-overview",
+    "theme": "dark",
+    "stops": 29,
+    "findings": []
+  },
+  {
+    "route": "/grammar-overview",
+    "theme": "dark",
+    "stops": 30,
+    "findings": []
+  },
+  {
+    "route": "/vocabulary",
+    "theme": "dark",
+    "stops": 37,
+    "findings": []
+  },
+  {
+    "route": "/tests",
+    "theme": "dark",
+    "stops": 36,
+    "findings": []
+  },
+  {
+    "route": "/tests/new",
+    "theme": "dark",
+    "stops": 39,
+    "findings": []
+  },
+  {
+    "route": "/tests/test-a11y-1",
+    "theme": "dark",
+    "stops": 97,
+    "findings": []
+  },
+  {
+    "route": "/essays",
+    "theme": "dark",
+    "stops": 25,
+    "findings": []
+  },
+  {
+    "route": "/essays/new",
+    "theme": "dark",
+    "stops": 34,
+    "findings": []
+  },
+  {
+    "route": "/flashcards",
+    "theme": "dark",
+    "stops": 30,
+    "findings": []
+  },
+  {
+    "route": "/flashcards/deck-a11y-1",
+    "theme": "dark",
+    "stops": 45,
+    "findings": []
+  },
+  {
+    "route": "/news-flashes",
+    "theme": "dark",
+    "stops": 27,
+    "findings": []
+  },
+  {
+    "route": "/portal/student-a11y-1",
+    "theme": "dark",
+    "stops": 1,
+    "findings": []
+  },
+  {
+    "route": "/portal/student-a11y-1/flashcards/deck-a11y-1",
+    "theme": "dark",
+    "stops": 17,
+    "findings": []
+  },
+  {
+    "route": "/attachments",
+    "theme": "dark",
+    "stops": 20,
+    "findings": []
+  },
+  {
+    "route": "/export",
+    "theme": "dark",
+    "stops": 35,
+    "findings": []
+  },
+  {
+    "route": "/statistics",
+    "theme": "dark",
+    "stops": 46,
+    "findings": []
+  },
+  {
+    "route": "/activity-dashboard",
+    "theme": "dark",
+    "stops": 32,
+    "findings": []
+  },
+  {
+    "route": "/moderation",
+    "theme": "dark",
+    "stops": 24,
+    "findings": []
+  },
+  {
+    "route": "/notifications",
+    "theme": "dark",
+    "stops": 24,
+    "findings": []
+  },
+  {
+    "route": "/messages",
+    "theme": "dark",
+    "stops": 25,
+    "findings": []
+  },
+  {
+    "route": "/comments",
+    "theme": "dark",
+    "stops": 33,
+    "findings": []
+  },
+  {
+    "route": "/question-bank",
+    "theme": "dark",
+    "stops": 39,
+    "findings": []
+  },
+  {
+    "route": "/marketplace",
+    "theme": "dark",
+    "stops": 21,
+    "findings": []
+  },
+  {
+    "route": "/settings",
+    "theme": "dark",
+    "stops": 50,
+    "findings": []
+  },
+  {
+    "route": "/admin",
+    "theme": "dark",
+    "stops": 25,
+    "findings": []
+  },
+  {
+    "route": "/docs",
+    "theme": "dark",
+    "stops": 25,
+    "findings": []
+  },
+  {
+    "route": "/privacy",
+    "theme": "dark",
+    "stops": 32,
+    "findings": []
+  },
+  {
+    "route": "/this-route-does-not-exist",
+    "theme": "dark",
+    "stops": 20,
+    "findings": []
+  }
+]

@@ -89,9 +89,13 @@ import { sanitizeFilename, stripCommentHtml } from '../utils/exportDataPrep';
 import { EmptyState } from '../components/ui/EmptyState';
 import CardGrip from '../components/ui/CardGrip';
 
+// A 44 px target (2.5.5) that eats the header cell's 10 px vertical padding, so the row barely grows.
 const sortHeaderButtonStyle: React.CSSProperties = {
-    display: 'block',
+    display: 'flex',
+    alignItems: 'center',
     width: '100%',
+    minHeight: 44,
+    margin: '-10px 0',
     textAlign: 'left',
     background: 'none',
     border: 'none',
@@ -1050,6 +1054,7 @@ export default function StudentsPage() {
                         role="group"
                         aria-label={t('studentsPage.cohort_filter_label')}
                         data-tour="students-cohorts"
+                        className="focus-room"
                         style={{
                             display: 'flex',
                             flexWrap: 'nowrap',
@@ -1672,6 +1677,7 @@ export default function StudentsPage() {
                                                                 className="btn btn-secondary btn-icon btn-sm"
                                                                 onClick={() => navigate(`/students/${s.id}`)}
                                                                 title={t('studentsPage.view_profile')}
+                                                                aria-label={t('studentsPage.view_profile')}
                                                             >
                                                                 <TrendingUp size={14} />
                                                             </button>

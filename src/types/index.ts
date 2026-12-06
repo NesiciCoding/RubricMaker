@@ -1218,6 +1218,8 @@ export interface AppSettings {
     digestUnreadMessagesEnabled?: boolean;
     /** Wider letter-spacing and increased line-height app-wide, for dyslexic readers. */
     dyslexiaFriendlyMode?: boolean;
+    /** Bare letter/digit/punctuation shortcuts (grading, test builder, queue, monitor); off satisfies WCAG 2.1.4 (default on) */
+    characterKeyShortcuts?: boolean;
     /** Scan-and-OCR preferences (Phase 33); resolve with resolveScanOcrSettings for defaults. */
     scanOcr?: ScanOcrSettings;
     /**

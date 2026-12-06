@@ -51,3 +51,16 @@ export function displayOrderAfter<T extends { displayOrder?: number }>(
     }
     return { order: order + 1, updates };
 }
+
+/**
+ * Reorders the `visible` part of `all` (both sorted by display order) by moving `visible[fromIndex]`
+ * to `toIndex`, and returns [item, newDisplayOrder] pairs for the whole list. The visible items
+ * trade places among the positions they already hold, so items hidden by a folder, search or filter
+ * keep theirs: dragging inside a folder never moves something that sits elsewhere.
+ */
+export function reorderWithin<T>(all: T[], visible: T[], fromIndex: number, toIndex: number): Array<[T, number]> {
+    const reordered = reorderDisplayOrder(visible, fromIndex, toIndex).map(([item]) => item);
+    const shown = new Set(visible);
+    let next = 0;
+    return all.map((item, i) => [shown.has(item) ? reordered[next++] : item, i]);
+}

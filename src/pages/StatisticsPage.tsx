@@ -67,6 +67,7 @@ import { isSectionVisible } from '../utils/statsSections';
 import { buildAssessmentTrend, buildStudentTimeline, scoredTestResults } from '../utils/assessmentTimeline';
 import { formatShortDate } from '../utils/dateInput';
 import MultiClassTrendChart from '../components/Statistics/MultiClassTrendChart';
+import ChartDataTable from '../components/Statistics/ChartDataTable';
 import EloProgressChart from '../components/Statistics/EloProgressChart';
 import { buildEloProgress } from '../utils/eloProgressAggregator';
 import { compareClasses, buildMultiClassTrend, getInsights } from '../utils/classComparisonAggregator';
@@ -717,28 +718,39 @@ export default function StatisticsPage() {
                 height={height}
             />
         ) : (
-            <ResponsiveContainer width="100%" height={height}>
-                <BarChart data={criterionStats} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 8 }}>
-                    {' '}
-                    <XAxis type="number" domain={[0, 100]} tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
-                    <YAxis
-                        type="category"
-                        dataKey="name"
-                        width={100}
-                        tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
-                    />
-                    <Tooltip
-                        /* v8 ignore next -- recharts tooltips never trigger in jsdom */
-                        formatter={(v: unknown) => (v != null ? `${v}%` : '')}
-                        contentStyle={{
-                            background: 'var(--bg-card)',
-                            border: '1px solid var(--border)',
-                            borderRadius: 8,
-                        }}
-                    />
-                    <Bar dataKey="avg" fill="var(--accent)" radius={[0, 4, 4, 0]} />
-                </BarChart>
-            </ResponsiveContainer>
+            <>
+                <ResponsiveContainer width="100%" height={height}>
+                    <BarChart
+                        data={criterionStats}
+                        layout="vertical"
+                        margin={{ top: 0, right: 16, bottom: 0, left: 8 }}
+                    >
+                        {' '}
+                        <XAxis type="number" domain={[0, 100]} tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
+                        <YAxis
+                            type="category"
+                            dataKey="name"
+                            width={100}
+                            tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
+                        />
+                        <Tooltip
+                            /* v8 ignore next -- recharts tooltips never trigger in jsdom */
+                            formatter={(v: unknown) => (v != null ? `${v}%` : '')}
+                            contentStyle={{
+                                background: 'var(--bg-card)',
+                                border: '1px solid var(--border)',
+                                borderRadius: 8,
+                            }}
+                        />
+                        <Bar dataKey="avg" fill="var(--accent)" radius={[0, 4, 4, 0]} />
+                    </BarChart>
+                </ResponsiveContainer>
+                <ChartDataTable
+                    caption={t('statistics.criterion_avg')}
+                    columns={[t('statistics.chart_table_criterion'), t('statistics.stat_average')]}
+                    rows={criterionStats.map((c) => [c.name, `${c.avg}%`])}
+                />
+            </>
         );
     }
 
@@ -1116,6 +1128,11 @@ export default function StatisticsPage() {
                                                 </Bar>
                                             </BarChart>
                                         </ResponsiveContainer>
+                                        <ChartDataTable
+                                            caption={t('statistics.compare.avg_title')}
+                                            columns={[t('statistics.chart_table_class'), t('statistics.stat_average')]}
+                                            rows={comparisonResults.map((r) => [r.className, `${r.average}%`])}
+                                        />
                                     </div>
                                 )}
 
@@ -1167,6 +1184,17 @@ export default function StatisticsPage() {
                                                 ))}
                                             </BarChart>
                                         </ResponsiveContainer>
+                                        <ChartDataTable
+                                            caption={t('statistics.compare.criterion_gap')}
+                                            columns={[
+                                                t('statistics.chart_table_criterion'),
+                                                ...comparisonResults.map((r) => r.className),
+                                            ]}
+                                            rows={comparisonCriterionGap.map((point) => [
+                                                String(point.name),
+                                                ...comparisonResults.map((r) => `${point[r.classId]}%`),
+                                            ])}
+                                        />
                                     </div>
                                 )}
 
@@ -1293,6 +1321,11 @@ export default function StatisticsPage() {
                                         <Bar dataKey="avg" fill="var(--accent)" radius={[4, 4, 0, 0]} />
                                     </BarChart>
                                 </ResponsiveContainer>
+                                <ChartDataTable
+                                    caption={t('statistics.class_test_averages')}
+                                    columns={[t('statistics.label_test'), t('statistics.stat_average')]}
+                                    rows={classTestAverageChartData.map((d) => [d.name, `${d.avg}%`])}
+                                />
                             </div>
                         )}
 
@@ -1485,6 +1518,7 @@ export default function StatisticsPage() {
                                                 >
                                                     <button
                                                         className={`btn btn-sm ${distributionMode === 'letter' ? 'btn-primary' : 'btn-ghost'}`}
+                                                        aria-pressed={distributionMode === 'letter'}
                                                         onClick={() =>
                                                             updateSettings({ statisticsDistributionMode: 'letter' })
                                                         }
@@ -1493,6 +1527,7 @@ export default function StatisticsPage() {
                                                     </button>
                                                     <button
                                                         className={`btn btn-sm ${distributionMode === 'percentage' ? 'btn-primary' : 'btn-ghost'}`}
+                                                        aria-pressed={distributionMode === 'percentage'}
                                                         onClick={() =>
                                                             updateSettings({ statisticsDistributionMode: 'percentage' })
                                                         }
@@ -1508,41 +1543,58 @@ export default function StatisticsPage() {
                                                         description={t('statistics.no_grade_scale')}
                                                     />
                                                 ) : (
-                                                    <ResponsiveContainer width="100%" height={280}>
-                                                        <BarChart
-                                                            data={stats.distribution}
-                                                            margin={{ top: 4, right: 8, bottom: 0, left: -16 }}
-                                                        >
-                                                            <XAxis
-                                                                dataKey="label"
-                                                                tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
-                                                            />
-                                                            <YAxis
-                                                                tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
-                                                                allowDecimals={false}
-                                                                domain={[0, (max: number) => Math.max(max + 1, 3)]}
-                                                            />
-                                                            <Tooltip
-                                                                contentStyle={{
-                                                                    background: 'var(--bg-card)',
-                                                                    border: '1px solid var(--border)',
-                                                                    borderRadius: 8,
-                                                                }}
-                                                                labelStyle={{ color: 'var(--text)', fontWeight: 600 }}
-                                                                itemStyle={{ color: 'var(--text-muted)' }}
-                                                                /* v8 ignore next -- recharts tooltips never trigger in jsdom */
-                                                                formatter={(v: unknown) => [
-                                                                    typeof v === 'number' ? v : 0,
-                                                                    t('statistics.students'),
-                                                                ]}
-                                                            />
-                                                            <Bar dataKey="count" radius={[4, 4, 0, 0]} maxBarSize={60}>
-                                                                {stats.distribution.map((entry, i) => (
-                                                                    <Cell key={i} fill={entry.color} />
-                                                                ))}
-                                                            </Bar>
-                                                        </BarChart>
-                                                    </ResponsiveContainer>
+                                                    <>
+                                                        <ResponsiveContainer width="100%" height={280}>
+                                                            <BarChart
+                                                                data={stats.distribution}
+                                                                margin={{ top: 4, right: 8, bottom: 0, left: -16 }}
+                                                            >
+                                                                <XAxis
+                                                                    dataKey="label"
+                                                                    tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+                                                                />
+                                                                <YAxis
+                                                                    tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+                                                                    allowDecimals={false}
+                                                                    domain={[0, (max: number) => Math.max(max + 1, 3)]}
+                                                                />
+                                                                <Tooltip
+                                                                    contentStyle={{
+                                                                        background: 'var(--bg-card)',
+                                                                        border: '1px solid var(--border)',
+                                                                        borderRadius: 8,
+                                                                    }}
+                                                                    labelStyle={{
+                                                                        color: 'var(--text)',
+                                                                        fontWeight: 600,
+                                                                    }}
+                                                                    itemStyle={{ color: 'var(--text-muted)' }}
+                                                                    /* v8 ignore next -- recharts tooltips never trigger in jsdom */
+                                                                    formatter={(v: unknown) => [
+                                                                        typeof v === 'number' ? v : 0,
+                                                                        t('statistics.students'),
+                                                                    ]}
+                                                                />
+                                                                <Bar
+                                                                    dataKey="count"
+                                                                    radius={[4, 4, 0, 0]}
+                                                                    maxBarSize={60}
+                                                                >
+                                                                    {stats.distribution.map((entry, i) => (
+                                                                        <Cell key={i} fill={entry.color} />
+                                                                    ))}
+                                                                </Bar>
+                                                            </BarChart>
+                                                        </ResponsiveContainer>
+                                                        <ChartDataTable
+                                                            caption={t('statistics.grade_distribution')}
+                                                            columns={[
+                                                                t('statistics.table_grade'),
+                                                                t('statistics.students'),
+                                                            ]}
+                                                            rows={stats.distribution.map((d) => [d.label, d.count])}
+                                                        />
+                                                    </>
                                                 )
                                             ) : summaries.length >= 2 ? (
                                                 <ScoreHistogram scores={summaries.map((s) => s.modifiedPercentage)} />
@@ -1573,6 +1625,7 @@ export default function StatisticsPage() {
                                                     <button
                                                         className="btn btn-ghost btn-icon btn-sm"
                                                         title={t('statistics.action_export_chart')}
+                                                        aria-label={t('statistics.action_export_chart')}
                                                         onClick={() =>
                                                             exportChartAsPng(criterionChartRef, 'criterion-chart.png')
                                                         }
@@ -1582,6 +1635,7 @@ export default function StatisticsPage() {
                                                     <button
                                                         className="btn btn-ghost btn-icon btn-sm"
                                                         title={t('statistics.action_fullscreen')}
+                                                        aria-label={t('statistics.action_fullscreen')}
                                                         onClick={() => setCriterionFullscreen(true)}
                                                     >
                                                         <Maximize2 size={14} />

@@ -3631,8 +3631,8 @@ function RubricWysiwygEditor({
                 .designer-th:hover .th-actions, .designer-td:hover .td-actions { opacity: 1 !important; }
                 .hover-border { padding: 4px; margin: -4px; border-radius: 4px; transition: border-color 0.2s, background 0.2s; }
                 .hover-border:hover { border-color: var(--border); background: var(--bg-elevated); }
-                .hover-border:focus { border-color: var(--accent); background: var(--bg-elevated); outline: none; }
-                .hover-border:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+                .hover-border:focus { border-color: var(--focus-ring); background: var(--bg-elevated); outline: none; }
+                .hover-border:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
                 .designer-td, .designer-th { transition: opacity 0.2s; }
                 .md-hint { position: absolute; right: 8px; bottom: 8px; font-size: 0.7em; color: var(--text-dim); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
                 td:focus-within .md-hint { opacity: 1; }

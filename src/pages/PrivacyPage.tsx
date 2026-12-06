@@ -63,7 +63,7 @@ export default function PrivacyPage({ studentPortalPath }: { studentPortalPath?:
                 <div style={{ fontSize: '0.78rem', fontWeight: 700, marginBottom: 8 }}>
                     {t('privacy.toc_label', { defaultValue: 'On this page' })}
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: '0.82rem' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 14px', fontSize: '0.82rem' }}>
                     {[
                         ['privacy-controller', t('privacy.s1_title', { defaultValue: '1. Data Controller' })],
                         ['privacy-data', t('privacy.s2_title', { defaultValue: '2. What personal data' })],
@@ -77,7 +77,11 @@ export default function PrivacyPage({ studentPortalPath }: { studentPortalPath?:
                         ['privacy-contact', t('privacy.s10_title', { defaultValue: '10. Contact' })],
                         ['privacy-oss', t('privacy.oss_title', { defaultValue: 'Attributions' })],
                     ].map(([id, label]) => (
-                        <a key={id} href={`#${id}`} style={LINK_STYLE}>
+                        <a
+                            key={id}
+                            href={`#${id}`}
+                            style={{ ...LINK_STYLE, display: 'inline-flex', alignItems: 'center', minHeight: 44 }}
+                        >
                             {label}
                         </a>
                     ))}

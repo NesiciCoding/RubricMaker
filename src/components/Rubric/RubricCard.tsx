@@ -116,10 +116,11 @@ function RubricCard({
                             }}
                         >
                             {reorderable && (
-                                <CardGrip {...dragProvided.dragHandleProps} label={t('rubricList.drag_to_reorder')} />
+                                <CardGrip {...dragProvided.dragHandleProps} label={t('folders.drag_handle')} />
                             )}
                             <div style={{ minWidth: 0 }}>
                                 <h2
+                                    id={`rubric-card-name-${rubric.id}`}
                                     className="item-heading"
                                     title={rubric.name}
                                     style={{
@@ -155,6 +156,7 @@ function RubricCard({
                                     className="btn btn-ghost btn-icon btn-sm"
                                     title={t('rubricList.action_share_colleague')}
                                     aria-label={t('rubricList.action_share_colleague')}
+                                    aria-describedby={`rubric-card-name-${rubric.id}`}
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         actions.onOpenShareModal(rubric.id, rubric.name);
@@ -167,6 +169,7 @@ function RubricCard({
                                 className="btn btn-ghost btn-icon btn-sm"
                                 title={t('tooltips.copy_share_code')}
                                 aria-label={t('tooltips.copy_share_code')}
+                                aria-describedby={`rubric-card-name-${rubric.id}`}
                                 style={{
                                     color: isCopied ? 'var(--green, #22c55e)' : undefined,
                                 }}
@@ -181,6 +184,7 @@ function RubricCard({
                                 className="btn btn-ghost btn-icon btn-sm"
                                 title={t('tooltips.share_preview')}
                                 aria-label={t('tooltips.share_preview')}
+                                aria-describedby={`rubric-card-name-${rubric.id}`}
                                 style={{
                                     color: isPreviewCopied ? 'var(--green, #22c55e)' : undefined,
                                 }}
@@ -196,6 +200,7 @@ function RubricCard({
                                     className="btn btn-ghost btn-icon btn-sm"
                                     title={t('rubricList.dev_open_preview')}
                                     aria-label={t('rubricList.dev_open_preview')}
+                                    aria-describedby={`rubric-card-name-${rubric.id}`}
                                     href={`${window.location.origin}${window.location.pathname}#/preview/${encodeRubricShareCode(rubric)}`}
                                     target="_blank"
                                     rel="noreferrer"
@@ -210,6 +215,7 @@ function RubricCard({
                                     className="btn btn-ghost btn-icon btn-sm"
                                     title={t('voTrack.differentiate_title')}
                                     aria-label={t('voTrack.differentiate_title')}
+                                    aria-describedby={`rubric-card-name-${rubric.id}`}
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         actions.onDifferentiate(rubric.id);
@@ -223,6 +229,7 @@ function RubricCard({
                                 className="btn btn-ghost btn-icon btn-sm"
                                 title={t('rubricList.action_duplicate')}
                                 aria-label={t('rubricList.action_duplicate')}
+                                aria-describedby={`rubric-card-name-${rubric.id}`}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     actions.onDuplicate(rubric.id);
@@ -234,6 +241,7 @@ function RubricCard({
                                 className="btn btn-ghost btn-icon btn-sm"
                                 title={t('rubricList.action_edit')}
                                 aria-label={t('rubricList.action_edit')}
+                                aria-describedby={`rubric-card-name-${rubric.id}`}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     actions.onEdit(rubric.id);
@@ -245,6 +253,7 @@ function RubricCard({
                                 className="btn btn-ghost btn-icon btn-sm"
                                 title={t('rubricList.archive')}
                                 aria-label={t('rubricList.archive')}
+                                aria-describedby={`rubric-card-name-${rubric.id}`}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     actions.onArchive(rubric);
@@ -256,6 +265,7 @@ function RubricCard({
                                 className="btn btn-ghost btn-icon btn-sm"
                                 title={t('rubricList.action_delete')}
                                 aria-label={t('rubricList.action_delete')}
+                                aria-describedby={`rubric-card-name-${rubric.id}`}
                                 style={{ color: 'var(--red-text)' }}
                                 onClick={(e) => {
                                     e.stopPropagation();
@@ -312,8 +322,8 @@ function RubricCard({
                                 style={{ flex: '1 1 auto' }}
                                 title={
                                     hasActiveClass
-                                        ? 'Start Comparative Grading'
-                                        : "You'll choose a class on the next screen"
+                                        ? t('rubricList.compare_title_start')
+                                        : t('rubricList.compare_title_choose_class')
                                 }
                                 onClick={() => actions.onCompare(rubric.id)}
                             >
@@ -338,6 +348,7 @@ function RubricCard({
                                 className="btn btn-ghost btn-icon btn-sm"
                                 title={t('rubricList.action_peer_review')}
                                 aria-label={t('rubricList.action_peer_review')}
+                                aria-describedby={`rubric-card-name-${rubric.id}`}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     actions.onPeerReview(rubric.id);
@@ -349,6 +360,7 @@ function RubricCard({
                                 className="btn btn-ghost btn-icon btn-sm"
                                 title={t('rubricList.action_statistics')}
                                 aria-label={t('rubricList.action_statistics')}
+                                aria-describedby={`rubric-card-name-${rubric.id}`}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     actions.onStatistics(rubric.id);
@@ -360,6 +372,7 @@ function RubricCard({
                                 className="btn btn-ghost btn-icon btn-sm"
                                 title={t('rubricList.action_export')}
                                 aria-label={t('rubricList.action_export')}
+                                aria-describedby={`rubric-card-name-${rubric.id}`}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     actions.onExport(rubric.id);

@@ -198,6 +198,7 @@ export default function SlipSheet({ title, columns, onColumnsChange, onClose, ch
                                     <button
                                         key={n}
                                         onClick={() => onColumnsChange(n)}
+                                        aria-pressed={columns === n}
                                         className={`btn btn-sm ${columns === n ? 'btn-primary' : 'btn-secondary'}`}
                                     >
                                         {n} {t('slip_sheet.columns')}

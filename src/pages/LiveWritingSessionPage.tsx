@@ -126,6 +126,7 @@ export default function LiveWritingSessionPage() {
     const [finals, setFinals] = useState<LiveWritingFinalText[]>([]);
     const [finalsBusy, setFinalsBusy] = useState(false);
     const [finalsFailed, setFinalsFailed] = useState(false);
+    const [finalsLoaded, setFinalsLoaded] = useState(false);
     const [finalsSendingIds, setFinalsSendingIds] = useState<Set<string>>(new Set());
     const [finalsSendingAll, setFinalsSendingAll] = useState(false);
     const [finalsRubricId, setFinalsRubricId] = useState('');
@@ -264,12 +265,15 @@ export default function LiveWritingSessionPage() {
             setFinalsFailed(false);
         } catch {
             setFinalsFailed(true);
+        } finally {
+            setFinalsLoaded(true);
         }
     }, [adapter, session]);
 
     useEffect(() => {
         if (!session || (session.status !== 'finals' && session.status !== 'closed')) {
             setFinals([]);
+            setFinalsLoaded(false);
             return;
         }
         void refreshFinals();
@@ -991,6 +995,7 @@ export default function LiveWritingSessionPage() {
                         rubricId={finalsRubricId}
                         busy={finalsBusy}
                         failed={finalsFailed}
+                        loading={!finalsLoaded}
                         sendingParticipantIds={finalsSendingIds}
                         sendingAll={finalsSendingAll}
                         onRubricChange={setFinalsRubricId}

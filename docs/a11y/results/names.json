@@ -1,0 +1,174 @@
+[
+  {
+    "route": "/",
+    "findings": []
+  },
+  {
+    "route": "/rubrics",
+    "findings": []
+  },
+  {
+    "route": "/rubrics/new",
+    "findings": []
+  },
+  {
+    "route": "/rubrics/rubric-a11y-1",
+    "findings": []
+  },
+  {
+    "route": "/rubrics/rubric-a11y-1/grade/student-a11y-1",
+    "findings": []
+  },
+  {
+    "route": "/rubrics/rubric-a11y-1/peer-review/student-a11y-1",
+    "findings": []
+  },
+  {
+    "route": "/peer-analytics/rubric-a11y-1",
+    "findings": []
+  },
+  {
+    "route": "/rubrics/rubric-a11y-1/self-assess/student-a11y-1",
+    "findings": []
+  },
+  {
+    "route": "/speaking/rubric2-a11y-1/student-a11y-1",
+    "findings": []
+  },
+  {
+    "route": "/grade-comparative/class-a11y-1/rubric-a11y-1",
+    "findings": []
+  },
+  {
+    "route": "/students",
+    "findings": []
+  },
+  {
+    "route": "/students/student-a11y-1",
+    "findings": []
+  },
+  {
+    "route": "/students/student-a11y-1/cefr-overview",
+    "findings": []
+  },
+  {
+    "route": "/students/student-a11y-1/learning-path",
+    "findings": []
+  },
+  {
+    "route": "/students/student-a11y-1/grammar-overview",
+    "findings": []
+  },
+  {
+    "route": "/cefr-overview",
+    "findings": []
+  },
+  {
+    "route": "/grammar-overview",
+    "findings": []
+  },
+  {
+    "route": "/vocabulary",
+    "findings": []
+  },
+  {
+    "route": "/tests",
+    "findings": []
+  },
+  {
+    "route": "/tests/new",
+    "findings": []
+  },
+  {
+    "route": "/tests/test-a11y-1",
+    "findings": []
+  },
+  {
+    "route": "/essays",
+    "findings": []
+  },
+  {
+    "route": "/essays/new",
+    "findings": []
+  },
+  {
+    "route": "/flashcards",
+    "findings": []
+  },
+  {
+    "route": "/flashcards/deck-a11y-1",
+    "findings": []
+  },
+  {
+    "route": "/news-flashes",
+    "findings": []
+  },
+  {
+    "route": "/portal/student-a11y-1",
+    "findings": []
+  },
+  {
+    "route": "/portal/student-a11y-1/flashcards/deck-a11y-1",
+    "findings": []
+  },
+  {
+    "route": "/attachments",
+    "findings": []
+  },
+  {
+    "route": "/export",
+    "findings": []
+  },
+  {
+    "route": "/statistics",
+    "findings": []
+  },
+  {
+    "route": "/activity-dashboard",
+    "findings": []
+  },
+  {
+    "route": "/moderation",
+    "findings": []
+  },
+  {
+    "route": "/notifications",
+    "findings": []
+  },
+  {
+    "route": "/messages",
+    "findings": []
+  },
+  {
+    "route": "/comments",
+    "findings": []
+  },
+  {
+    "route": "/question-bank",
+    "findings": []
+  },
+  {
+    "route": "/marketplace",
+    "findings": []
+  },
+  {
+    "route": "/settings",
+    "findings": []
+  },
+  {
+    "route": "/admin",
+    "findings": []
+  },
+  {
+    "route": "/docs",
+    "findings": []
+  },
+  {
+    "route": "/privacy",
+    "findings": []
+  },
+  {
+    "route": "/this-route-does-not-exist",
+    "findings": []
+  }
+]

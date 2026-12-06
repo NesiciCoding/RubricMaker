@@ -1,0 +1,1578 @@
+{
+  "viewport": "mobile",
+  "min": 44,
+  "total": 1910,
+  "under": 179,
+  "summary": {
+    "other": {
+      "count": 49,
+      "top": [
+        {
+          "selector": "div > button",
+          "count": 30,
+          "size": "105.2×31",
+          "routes": 3
+        },
+        {
+          "selector": "div.ad-activity-inner > button.ad-activity-name",
+          "count": 3,
+          "size": "133.6×19",
+          "routes": 1
+        },
+        {
+          "selector": "div.ad-cell-actions > button.ad-action-btn",
+          "count": 3,
+          "size": "59×21",
+          "routes": 1
+        },
+        {
+          "selector": "div.ad-cell-foot > button.ad-icon-btn",
+          "count": 2,
+          "size": "20×20",
+          "routes": 1
+        },
+        {
+          "selector": "td > button[type=\"button\"]",
+          "count": 1,
+          "size": "26.3×18",
+          "routes": 1
+        },
+        {
+          "selector": "div.card-header > span.text-muted.text-xs",
+          "count": 1,
+          "size": "58.9×17.4",
+          "routes": 1
+        },
+        {
+          "selector": "div.card.focus-inset > button",
+          "count": 1,
+          "size": "344×42",
+          "routes": 1
+        },
+        {
+          "selector": "div.form-group > button.qtype-trigger",
+          "count": 1,
+          "size": "316×36",
+          "routes": 1
+        },
+        {
+          "selector": "div.text-muted.text-xs > button[type=\"button\"]",
+          "count": 1,
+          "size": "54.5×28.4",
+          "routes": 1
+        },
+        {
+          "selector": "div > button[data-testid=\"button-primary\"]",
+          "count": 1,
+          "size": "53.5×32",
+          "routes": 1
+        },
+        {
+          "selector": "div.export-output-links > a.export-inline-link",
+          "count": 1,
+          "size": "154.3×17.2",
+          "routes": 1
+        },
+        {
+          "selector": "div.export-students-foot > button.export-inline-link",
+          "count": 1,
+          "size": "114.2×14",
+          "routes": 1
+        }
+      ]
+    },
+    "toolbar": {
+      "count": 47,
+      "top": [
+        {
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "count": 20,
+          "size": "26×26",
+          "routes": 2
+        },
+        {
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "count": 19,
+          "size": "27×23",
+          "routes": 1
+        },
+        {
+          "selector": "div.essay-editor-toolbar > select",
+          "count": 4,
+          "size": "294×28",
+          "routes": 1
+        },
+        {
+          "selector": "div > button[type=\"button\"]",
+          "count": 2,
+          "size": "26×22",
+          "routes": 1
+        },
+        {
+          "selector": "div > input[type=\"color\"]",
+          "count": 2,
+          "size": "2×2",
+          "routes": 1
+        }
+      ]
+    },
+    "chip": {
+      "count": 39,
+      "top": [
+        {
+          "selector": "div > button[type=\"button\"]",
+          "count": 12,
+          "size": "89×29",
+          "routes": 5
+        },
+        {
+          "selector": "div.focus-room > button[type=\"button\"]",
+          "count": 12,
+          "size": "89×29",
+          "routes": 4
+        },
+        {
+          "selector": "div > button.btn.btn-xs.btn-secondary",
+          "count": 6,
+          "size": "31.6×44",
+          "routes": 1
+        },
+        {
+          "selector": "div > button.btn.btn-sm.btn-ghost",
+          "count": 4,
+          "size": "36×44",
+          "routes": 2
+        },
+        {
+          "selector": "div > button.btn.btn-sm.btn-secondary",
+          "count": 2,
+          "size": "36.1×44",
+          "routes": 2
+        },
+        {
+          "selector": "div.ad-density > button.ad-density-btn.is-active",
+          "count": 1,
+          "size": "79.9×24",
+          "routes": 1
+        },
+        {
+          "selector": "div.ad-density > button.ad-density-btn",
+          "count": 1,
+          "size": "62.5×24",
+          "routes": 1
+        },
+        {
+          "selector": "div > button.btn.btn-sm.btn-primary",
+          "count": 1,
+          "size": "38.1×44",
+          "routes": 1
+        }
+      ]
+    },
+    "native": {
+      "count": 37,
+      "top": [
+        {
+          "selector": "label > input[type=\"checkbox\"]",
+          "count": 14,
+          "size": "13×13",
+          "routes": 8
+        },
+        {
+          "selector": "label > input[type=\"radio\"]",
+          "count": 12,
+          "size": "13×13",
+          "routes": 3
+        },
+        {
+          "selector": "div > input[type=\"range\"]",
+          "count": 3,
+          "size": "90×16",
+          "routes": 1
+        },
+        {
+          "selector": "div.text-xs > input[type=\"range\"]",
+          "count": 3,
+          "size": "276×16",
+          "routes": 1
+        },
+        {
+          "selector": "label.export-switch > input[type=\"checkbox\"]",
+          "count": 1,
+          "size": "15×15",
+          "routes": 1
+        },
+        {
+          "selector": "td > input[type=\"checkbox\"]",
+          "count": 1,
+          "size": "13×13",
+          "routes": 1
+        },
+        {
+          "selector": "div.card > input[type=\"checkbox\"]",
+          "count": 1,
+          "size": "13×87.9",
+          "routes": 1
+        },
+        {
+          "selector": "div > input[type=\"color\"]",
+          "count": 1,
+          "size": "36×32",
+          "routes": 1
+        },
+        {
+          "selector": "label > input[data-testid=\"character-shortcuts-toggle\"]",
+          "count": 1,
+          "size": "13×13",
+          "routes": 1
+        }
+      ]
+    },
+    "inline": {
+      "count": 7,
+      "top": [
+        {
+          "selector": "li > a",
+          "count": 4,
+          "size": "296×30.6",
+          "routes": 1
+        },
+        {
+          "selector": "footer > a",
+          "count": 1,
+          "size": "136.6×16",
+          "routes": 1
+        },
+        {
+          "selector": "p.text-sm.text-muted > a",
+          "count": 1,
+          "size": "284×29.3",
+          "routes": 1
+        },
+        {
+          "selector": "p.text-sm > a",
+          "count": 1,
+          "size": "316×29.3",
+          "routes": 1
+        }
+      ]
+    }
+  },
+  "routes": [
+    {
+      "route": "/",
+      "total": 40,
+      "under": [
+        {
+          "kind": "chip",
+          "selector": "div > button[type=\"button\"]",
+          "w": 89,
+          "h": 29
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button[type=\"button\"]",
+          "w": 76.3,
+          "h": 29
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button[type=\"button\"]",
+          "w": 75.7,
+          "h": 29
+        },
+        {
+          "kind": "other",
+          "selector": "td > button[type=\"button\"]",
+          "w": 26.3,
+          "h": 18
+        },
+        {
+          "kind": "other",
+          "selector": "div.card-header > span.text-muted.text-xs",
+          "w": 58.9,
+          "h": 17.4
+        }
+      ]
+    },
+    {
+      "route": "/rubrics",
+      "total": 71,
+      "under": [
+        {
+          "kind": "chip",
+          "selector": "div > button[type=\"button\"]",
+          "w": 82.4,
+          "h": 28
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button[type=\"button\"]",
+          "w": 68,
+          "h": 28
+        }
+      ]
+    },
+    {
+      "route": "/rubrics/new",
+      "total": 95,
+      "under": [
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"radio\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"radio\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"radio\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"radio\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"radio\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"checkbox\"]",
+          "w": 13,
+          "h": 13
+        }
+      ]
+    },
+    {
+      "route": "/rubrics/rubric-a11y-1",
+      "total": 215,
+      "under": [
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"radio\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"radio\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"radio\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"radio\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"radio\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"checkbox\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"checkbox\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"checkbox\"]",
+          "w": 13,
+          "h": 13
+        }
+      ]
+    },
+    {
+      "route": "/rubrics/rubric-a11y-1/grade/student-a11y-1",
+      "total": 71,
+      "under": [
+        {
+          "kind": "chip",
+          "selector": "div > button[type=\"button\"]",
+          "w": 72.3,
+          "h": 24
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button[type=\"button\"]",
+          "w": 63.7,
+          "h": 24
+        },
+        {
+          "kind": "native",
+          "selector": "div > input[type=\"range\"]",
+          "w": 90,
+          "h": 16
+        },
+        {
+          "kind": "native",
+          "selector": "div > input[type=\"range\"]",
+          "w": 90,
+          "h": 16
+        },
+        {
+          "kind": "native",
+          "selector": "div > input[type=\"range\"]",
+          "w": 90,
+          "h": 16
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        }
+      ]
+    },
+    {
+      "route": "/rubrics/rubric-a11y-1/peer-review/student-a11y-1",
+      "total": 61,
+      "under": [
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "w": 26,
+          "h": 26
+        }
+      ]
+    },
+    {
+      "route": "/peer-analytics/rubric-a11y-1",
+      "total": 25,
+      "under": []
+    },
+    {
+      "route": "/rubrics/rubric-a11y-1/self-assess/student-a11y-1",
+      "total": 49,
+      "under": []
+    },
+    {
+      "route": "/speaking/rubric2-a11y-1/student-a11y-1",
+      "total": 50,
+      "under": [
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"checkbox\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 105.2,
+          "h": 31
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 84.4,
+          "h": 31
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 107.9,
+          "h": 31
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 79.5,
+          "h": 31
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 105.2,
+          "h": 31
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 84.4,
+          "h": 31
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 107.9,
+          "h": 31
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 79.5,
+          "h": 31
+        }
+      ]
+    },
+    {
+      "route": "/grade-comparative/class-a11y-1/rubric-a11y-1",
+      "total": 53,
+      "under": [
+        {
+          "kind": "other",
+          "selector": "div.card.focus-inset > button",
+          "w": 344,
+          "h": 42
+        },
+        {
+          "kind": "native",
+          "selector": "div.text-xs > input[type=\"range\"]",
+          "w": 276,
+          "h": 16
+        },
+        {
+          "kind": "native",
+          "selector": "div.text-xs > input[type=\"range\"]",
+          "w": 276,
+          "h": 16
+        },
+        {
+          "kind": "native",
+          "selector": "div.text-xs > input[type=\"range\"]",
+          "w": 276,
+          "h": 16
+        }
+      ]
+    },
+    {
+      "route": "/students",
+      "total": 56,
+      "under": []
+    },
+    {
+      "route": "/students/student-a11y-1",
+      "total": 38,
+      "under": []
+    },
+    {
+      "route": "/students/student-a11y-1/cefr-overview",
+      "total": 58,
+      "under": []
+    },
+    {
+      "route": "/students/student-a11y-1/learning-path",
+      "total": 25,
+      "under": []
+    },
+    {
+      "route": "/students/student-a11y-1/grammar-overview",
+      "total": 26,
+      "under": [
+        {
+          "kind": "chip",
+          "selector": "div > button.btn.btn-sm.btn-ghost",
+          "w": 36,
+          "h": 44
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button.btn.btn-sm.btn-ghost",
+          "w": 42.7,
+          "h": 44
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button.btn.btn-sm.btn-secondary",
+          "w": 36.1,
+          "h": 44
+        }
+      ]
+    },
+    {
+      "route": "/cefr-overview",
+      "total": 31,
+      "under": [
+        {
+          "kind": "chip",
+          "selector": "div.focus-room > button[type=\"button\"]",
+          "w": 89,
+          "h": 29
+        },
+        {
+          "kind": "chip",
+          "selector": "div.focus-room > button[type=\"button\"]",
+          "w": 76.3,
+          "h": 29
+        },
+        {
+          "kind": "chip",
+          "selector": "div.focus-room > button[type=\"button\"]",
+          "w": 75.7,
+          "h": 29
+        }
+      ]
+    },
+    {
+      "route": "/grammar-overview",
+      "total": 32,
+      "under": [
+        {
+          "kind": "chip",
+          "selector": "div.focus-room > button[type=\"button\"]",
+          "w": 89,
+          "h": 29
+        },
+        {
+          "kind": "chip",
+          "selector": "div.focus-room > button[type=\"button\"]",
+          "w": 76.3,
+          "h": 29
+        },
+        {
+          "kind": "chip",
+          "selector": "div.focus-room > button[type=\"button\"]",
+          "w": 75.7,
+          "h": 29
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button.btn.btn-sm.btn-ghost",
+          "w": 36,
+          "h": 44
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button.btn.btn-sm.btn-ghost",
+          "w": 42.7,
+          "h": 44
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button.btn.btn-sm.btn-secondary",
+          "w": 36.1,
+          "h": 44
+        }
+      ]
+    },
+    {
+      "route": "/vocabulary",
+      "total": 39,
+      "under": [
+        {
+          "kind": "chip",
+          "selector": "div > button[type=\"button\"]",
+          "w": 110,
+          "h": 26.8
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button[type=\"button\"]",
+          "w": 90.7,
+          "h": 26.8
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button[type=\"button\"]",
+          "w": 111.2,
+          "h": 26.8
+        },
+        {
+          "kind": "chip",
+          "selector": "div.focus-room > button[type=\"button\"]",
+          "w": 86.6,
+          "h": 29
+        },
+        {
+          "kind": "chip",
+          "selector": "div.focus-room > button[type=\"button\"]",
+          "w": 76.3,
+          "h": 29
+        },
+        {
+          "kind": "chip",
+          "selector": "div.focus-room > button[type=\"button\"]",
+          "w": 75.7,
+          "h": 29
+        }
+      ]
+    },
+    {
+      "route": "/tests",
+      "total": 38,
+      "under": [
+        {
+          "kind": "chip",
+          "selector": "div > button[type=\"button\"]",
+          "w": 82.4,
+          "h": 28
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button[type=\"button\"]",
+          "w": 68,
+          "h": 28
+        }
+      ]
+    },
+    {
+      "route": "/tests/new",
+      "total": 41,
+      "under": []
+    },
+    {
+      "route": "/tests/test-a11y-1",
+      "total": 102,
+      "under": [
+        {
+          "kind": "other",
+          "selector": "div.form-group > button.qtype-trigger",
+          "w": 316,
+          "h": 36
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > select",
+          "w": 294,
+          "h": 28
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > select",
+          "w": 140,
+          "h": 28
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > select",
+          "w": 60,
+          "h": 28
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div > button[type=\"button\"]",
+          "w": 26,
+          "h": 22
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div > input[type=\"color\"]",
+          "w": 2,
+          "h": 2
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div > input[type=\"color\"]",
+          "w": 2,
+          "h": 2
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > select",
+          "w": 100,
+          "h": 28
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 27,
+          "h": 23
+        },
+        {
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "w": 18.3,
+          "h": 22
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"radio\"]",
+          "w": 16,
+          "h": 16
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"radio\"]",
+          "w": 16,
+          "h": 16
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"checkbox\"]",
+          "w": 13,
+          "h": 13
+        }
+      ]
+    },
+    {
+      "route": "/essays",
+      "total": 27,
+      "under": []
+    },
+    {
+      "route": "/essays/new",
+      "total": 36,
+      "under": [
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"checkbox\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"checkbox\"]",
+          "w": 13,
+          "h": 13
+        }
+      ]
+    },
+    {
+      "route": "/flashcards",
+      "total": 32,
+      "under": []
+    },
+    {
+      "route": "/flashcards/deck-a11y-1",
+      "total": 47,
+      "under": []
+    },
+    {
+      "route": "/news-flashes",
+      "total": 29,
+      "under": [
+        {
+          "kind": "other",
+          "selector": "div.text-muted.text-xs > button[type=\"button\"]",
+          "w": 54.5,
+          "h": 28.4
+        }
+      ]
+    },
+    {
+      "route": "/portal/student-a11y-1",
+      "total": 24,
+      "under": [
+        {
+          "kind": "inline",
+          "selector": "footer > a",
+          "w": 136.6,
+          "h": 16
+        },
+        {
+          "kind": "other",
+          "selector": "div > button[data-testid=\"button-primary\"]",
+          "w": 53.5,
+          "h": 32
+        }
+      ]
+    },
+    {
+      "route": "/portal/student-a11y-1/flashcards/deck-a11y-1",
+      "total": 18,
+      "under": []
+    },
+    {
+      "route": "/attachments",
+      "total": 22,
+      "under": []
+    },
+    {
+      "route": "/export",
+      "total": 37,
+      "under": [
+        {
+          "kind": "other",
+          "selector": "div.export-output-links > a.export-inline-link",
+          "w": 154.3,
+          "h": 17.2
+        },
+        {
+          "kind": "native",
+          "selector": "label.export-switch > input[type=\"checkbox\"]",
+          "w": 15,
+          "h": 15
+        },
+        {
+          "kind": "native",
+          "selector": "td > input[type=\"checkbox\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "other",
+          "selector": "div.export-students-foot > button.export-inline-link",
+          "w": 114.2,
+          "h": 14
+        }
+      ]
+    },
+    {
+      "route": "/statistics",
+      "total": 48,
+      "under": [
+        {
+          "kind": "chip",
+          "selector": "div.focus-room > button[type=\"button\"]",
+          "w": 89,
+          "h": 29
+        },
+        {
+          "kind": "chip",
+          "selector": "div.focus-room > button[type=\"button\"]",
+          "w": 76.3,
+          "h": 29
+        },
+        {
+          "kind": "chip",
+          "selector": "div.focus-room > button[type=\"button\"]",
+          "w": 75.7,
+          "h": 29
+        },
+        {
+          "kind": "other",
+          "selector": "div > button.btn.btn-sm.btn-primary",
+          "w": 42.7,
+          "h": 44
+        },
+        {
+          "kind": "other",
+          "selector": "div > div",
+          "w": 160,
+          "h": 28
+        }
+      ]
+    },
+    {
+      "route": "/activity-dashboard",
+      "total": 34,
+      "under": [
+        {
+          "kind": "chip",
+          "selector": "div.ad-density > button.ad-density-btn.is-active",
+          "w": 79.9,
+          "h": 24
+        },
+        {
+          "kind": "chip",
+          "selector": "div.ad-density > button.ad-density-btn",
+          "w": 62.5,
+          "h": 24
+        },
+        {
+          "kind": "other",
+          "selector": "div.ad-activity-inner > button.ad-activity-name",
+          "w": 133.6,
+          "h": 19
+        },
+        {
+          "kind": "other",
+          "selector": "div.ad-cell-foot > button.ad-icon-btn",
+          "w": 20,
+          "h": 20
+        },
+        {
+          "kind": "other",
+          "selector": "div.ad-cell-actions > button.ad-action-btn",
+          "w": 59,
+          "h": 21
+        },
+        {
+          "kind": "other",
+          "selector": "div.ad-activity-inner > button.ad-activity-name",
+          "w": 123.3,
+          "h": 19
+        },
+        {
+          "kind": "other",
+          "selector": "div.ad-cell-foot > button.ad-icon-btn",
+          "w": 20,
+          "h": 20
+        },
+        {
+          "kind": "other",
+          "selector": "div.ad-cell-actions > button.ad-action-btn",
+          "w": 59,
+          "h": 21
+        },
+        {
+          "kind": "other",
+          "selector": "div.ad-activity-inner > button.ad-activity-name",
+          "w": 105.3,
+          "h": 19
+        },
+        {
+          "kind": "other",
+          "selector": "div.ad-cell-actions > button.ad-action-btn",
+          "w": 34.4,
+          "h": 21
+        },
+        {
+          "kind": "other",
+          "selector": "div.ad-cell-actions > button.ad-action-btn.is-quiet",
+          "w": 40,
+          "h": 21
+        }
+      ]
+    },
+    {
+      "route": "/moderation",
+      "total": 26,
+      "under": []
+    },
+    {
+      "route": "/notifications",
+      "total": 26,
+      "under": [
+        {
+          "kind": "chip",
+          "selector": "div > button.btn.btn-sm.btn-primary",
+          "w": 38.1,
+          "h": 44
+        }
+      ]
+    },
+    {
+      "route": "/messages",
+      "total": 27,
+      "under": [
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"checkbox\"]",
+          "w": 13,
+          "h": 13
+        }
+      ]
+    },
+    {
+      "route": "/comments",
+      "total": 35,
+      "under": []
+    },
+    {
+      "route": "/question-bank",
+      "total": 41,
+      "under": [
+        {
+          "kind": "chip",
+          "selector": "div > button.btn.btn-xs.btn-secondary",
+          "w": 31.6,
+          "h": 44
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button.btn.btn-xs.btn-secondary",
+          "w": 31.6,
+          "h": 44
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button.btn.btn-xs.btn-secondary",
+          "w": 31.1,
+          "h": 44
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button.btn.btn-xs.btn-secondary",
+          "w": 31.1,
+          "h": 44
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button.btn.btn-xs.btn-secondary",
+          "w": 32.3,
+          "h": 44
+        },
+        {
+          "kind": "chip",
+          "selector": "div > button.btn.btn-xs.btn-secondary",
+          "w": 32.3,
+          "h": 44
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"checkbox\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "div.card > input[type=\"checkbox\"]",
+          "w": 13,
+          "h": 87.9
+        }
+      ]
+    },
+    {
+      "route": "/marketplace",
+      "total": 23,
+      "under": []
+    },
+    {
+      "route": "/settings",
+      "total": 52,
+      "under": [
+        {
+          "kind": "native",
+          "selector": "div > input[type=\"color\"]",
+          "w": 36,
+          "h": 32
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 22,
+          "h": 22
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 22,
+          "h": 22
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 22,
+          "h": 22
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 22,
+          "h": 22
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 22,
+          "h": 22
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 22,
+          "h": 22
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 22,
+          "h": 22
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 22,
+          "h": 22
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 105.5,
+          "h": 34
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 87.4,
+          "h": 34
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 96.1,
+          "h": 34
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 82.5,
+          "h": 32
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 76.9,
+          "h": 32
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 78.2,
+          "h": 32
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"checkbox\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"checkbox\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[data-testid=\"character-shortcuts-toggle\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"checkbox\"]",
+          "w": 13,
+          "h": 13
+        },
+        {
+          "kind": "native",
+          "selector": "label > input[type=\"checkbox\"]",
+          "w": 13,
+          "h": 13
+        }
+      ]
+    },
+    {
+      "route": "/admin",
+      "total": 27,
+      "under": [
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 87.4,
+          "h": 36
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 100.5,
+          "h": 36
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 110.3,
+          "h": 36
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 124.3,
+          "h": 36
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 81.5,
+          "h": 36
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 110.1,
+          "h": 36
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 109.4,
+          "h": 36
+        },
+        {
+          "kind": "other",
+          "selector": "div > button",
+          "w": 98.3,
+          "h": 36
+        }
+      ]
+    },
+    {
+      "route": "/docs",
+      "total": 27,
+      "under": []
+    },
+    {
+      "route": "/privacy",
+      "total": 34,
+      "under": [
+        {
+          "kind": "inline",
+          "selector": "p.text-sm.text-muted > a",
+          "w": 284,
+          "h": 29.3
+        },
+        {
+          "kind": "inline",
+          "selector": "p.text-sm > a",
+          "w": 316,
+          "h": 29.3
+        },
+        {
+          "kind": "inline",
+          "selector": "li > a",
+          "w": 296,
+          "h": 30.6
+        },
+        {
+          "kind": "inline",
+          "selector": "li > a",
+          "w": 296,
+          "h": 30.6
+        },
+        {
+          "kind": "inline",
+          "selector": "li > a",
+          "w": 296,
+          "h": 30.6
+        },
+        {
+          "kind": "inline",
+          "selector": "li > a",
+          "w": 296,
+          "h": 30.6
+        }
+      ]
+    },
+    {
+      "route": "/this-route-does-not-exist",
+      "total": 22,
+      "under": []
+    }
+  ]
+}

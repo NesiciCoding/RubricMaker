@@ -611,7 +611,7 @@ describe('StatisticsPage extended', () => {
         // A rubric whose grade scale id is missing falls back to the first scale.
         fireEvent.change(screen.getByLabelText('statistics.label_rubric'), { target: { value: 'r6' } });
         await waitForCharts();
-        expect(screen.getByText('statistics.stat_average')).toBeInTheDocument();
+        expect(screen.getByText('statistics.stat_average', { ignore: 'th, script, style' })).toBeInTheDocument();
     });
 
     it('shows the no-students empty state for an ungraded rubric', async () => {

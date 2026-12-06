@@ -329,6 +329,70 @@ describe('EssayListPage folders', () => {
         tile.remove();
     });
 
+    it('files an essay group from its own Move to menu and takes it out again from the All crumb', async () => {
+        appOverrides = { essayAssignments: [mockAssignment], folders: [folder] };
+        const { default: EssayListPage } = await import('../EssayListPage');
+        const view = renderWithRouter(<EssayListPage />);
+
+        // The tile's menu comes first; the card's follows.
+        fireEvent.click(screen.getAllByRole('button', { name: 'folders.move_to' })[1]);
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Term 1' }));
+        expect(mockUpdateEssayGroup).toHaveBeenCalledWith('tk1', { folderId: 'f1' });
+
+        view.unmount();
+        mockUpdateEssayGroup.mockClear();
+        appOverrides = { essayAssignments: [{ ...mockAssignment, folderId: 'f1' }], folders: [folder] };
+        renderWithRouter(<EssayListPage />);
+        fireEvent.click(screen.getByText('Term 1'));
+        act(() => {
+            dnd.onDragEnd({
+                source: { index: 0, droppableId: 'essay-list' },
+                destination: { index: 0, droppableId: 'folder-drop:__root__' },
+                reason: 'DROP',
+            });
+        });
+        expect(mockUpdateEssayGroup).toHaveBeenCalledWith('tk1', { folderId: undefined });
+    });
+
+    it('reorders inside a folder, and a keyboard drop on a folder files instead of reordering', async () => {
+        const third: EssayAssignment = { ...mockAssignment, studentId: 's3', teacherKey: 'tk3', title: 'Third' };
+        appOverrides = {
+            essayAssignments: [
+                { ...mockAssignment, folderId: 'f1', displayOrder: 0 },
+                { ...secondEssay, displayOrder: 1 },
+                { ...third, folderId: 'f1', displayOrder: 2 },
+            ],
+            folders: [folder],
+        };
+        const { default: EssayListPage } = await import('../EssayListPage');
+        renderWithRouter(<EssayListPage />);
+        fireEvent.click(screen.getByText('Term 1'));
+
+        act(() => {
+            dnd.onDragEnd({
+                source: { index: 1, droppableId: 'essay-list' },
+                destination: { index: 0, droppableId: 'essay-list' },
+                reason: 'DROP',
+            });
+        });
+        // tk3 and tk1 swap slots 0 and 2; tk2, outside the folder, keeps slot 1.
+        expect(mockUpdateEssayGroup).toHaveBeenCalledTimes(2);
+        expect(mockUpdateEssayGroup).toHaveBeenCalledWith('tk3', { displayOrder: 0 });
+        expect(mockUpdateEssayGroup).toHaveBeenCalledWith('tk1', { displayOrder: 2 });
+
+        mockUpdateEssayGroup.mockClear();
+        fireEvent.click(screen.getByRole('button', { name: /folders.all/ }));
+        act(() => {
+            dnd.onDragEnd({
+                source: { index: 1, droppableId: 'essay-list' },
+                destination: { index: 0, droppableId: 'folder-drop:f1' },
+                reason: 'DROP',
+            });
+        });
+        expect(mockUpdateEssayGroup).toHaveBeenCalledTimes(1);
+        expect(mockUpdateEssayGroup).toHaveBeenCalledWith('tk2', { folderId: 'f1' });
+    });
+
     it('deletes a folder without touching the essays inside it', async () => {
         appOverrides = {
             essayAssignments: [{ ...mockAssignment, folderId: 'f1' }],

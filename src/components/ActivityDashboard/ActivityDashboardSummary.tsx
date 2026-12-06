@@ -29,7 +29,7 @@ export default function ActivityDashboardSummary({ summary, classNames }: Props)
         });
 
     return (
-        <details className="card ad-summary" data-tour="ad-summary">
+        <details className="card ad-summary focus-inset" data-tour="ad-summary">
             <summary className="ad-summary-summary">
                 <span className="ad-summary-heading">
                     <ChevronDown size={15} className="ad-summary-chevron" aria-hidden />

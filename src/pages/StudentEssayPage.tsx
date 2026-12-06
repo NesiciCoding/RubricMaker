@@ -173,7 +173,6 @@ function EmailGate({ adapter, onAuthenticated }: EmailGateProps) {
                         borderRadius: 8,
                         border: '1px solid var(--border)',
                         fontSize: '0.95rem',
-                        outline: 'none',
                         background: 'var(--bg)',
                         color: 'var(--text)',
                     }}

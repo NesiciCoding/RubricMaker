@@ -105,6 +105,35 @@ describe('target size (#533, WCAG 2.5.5)', () => {
         expect(winning(['skip-nav'], 'min-height')?.value).toBe(TARGET);
     });
 
+    it('gives every text field and select a 44 px minimum height, typeless inputs included', () => {
+        const fields = rules.find((rule) => rule.selectors.includes('input:not([type])'));
+        expect(fields?.selectors).toEqual(
+            expect.arrayContaining(['.input', "input[type='text']", "input[type='number']", 'select', 'textarea'])
+        );
+        expect(declaration(fields!.decls, 'min-height')).toBe(TARGET);
+        const editable = rules.find((rule) => rule.selectors.includes(".essay-editor-content[contenteditable='true']"));
+        expect(declaration(editable!.decls, 'min-height')).toBe(TARGET);
+    });
+
+    it('keeps the essay editor toolbar compact, after the field rule so it wins', () => {
+        const fields = rules.find((rule) => rule.selectors.includes('input:not([type])'))!;
+        const toolbar = rules.find((rule) => rule.selectors.includes('.essay-editor-toolbar select'))!;
+        expect(toolbar.decls).toMatch(/min-height:\s*0;/);
+        expect(toolbar.order).toBeGreaterThan(fields.order);
+    });
+
+    it('lays a 44×44 hit area over a drag grip without resizing it', () => {
+        const hit = rules.find((rule) => rule.selectors.includes('.grip-hit::after'))!;
+        expect(declaration(hit.decls, 'width')).toBe(TARGET);
+        expect(declaration(hit.decls, 'height')).toBe(TARGET);
+        expect(hit.decls).toMatch(/position:\s*absolute/);
+        expect(rules.find((rule) => rule.selectors.includes('.grip-hit'))?.decls).toMatch(/position:\s*relative/);
+    });
+
+    it('gives the settings tabs a 44 px minimum height', () => {
+        expect(winning(['settings-tab'], 'min-height')?.value).toBe(TARGET);
+    });
+
     it('has no selector targeting a small or icon button that shrinks it below 44 px', () => {
         const shrinking = rules
             .filter((rule) =>

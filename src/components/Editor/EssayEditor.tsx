@@ -125,6 +125,8 @@ function ToolbarBtn({ active, onClick, title, disabled, children }: ToolbarBtnPr
         <button
             type="button"
             title={title}
+            aria-label={title}
+            aria-pressed={active}
             disabled={disabled}
             onClick={onClick}
             style={{
@@ -262,6 +264,7 @@ export default function EssayEditor({
 
     return (
         <div
+            className="essay-editor"
             style={{
                 border: '1px solid var(--border)',
                 borderRadius: 10,
@@ -273,6 +276,7 @@ export default function EssayEditor({
             {/* ── Toolbar ─────────────────────────────────────────────────── */}
             {editable && (
                 <div
+                    className="essay-editor-toolbar"
                     style={{
                         display: 'flex',
                         flexWrap: 'wrap',
@@ -442,6 +446,7 @@ export default function EssayEditor({
                                 flexShrink: 0,
                             }}
                             title={t('editor.text_colour')}
+                            aria-label={t('editor.text_colour')}
                         >
                             <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1, fontFamily: 'serif' }}>A</span>
                             <span
@@ -456,6 +461,9 @@ export default function EssayEditor({
                         <input
                             ref={colorInputRef}
                             type="color"
+                            // The button beside it opens this picker; a second, invisible tab stop
+                            // would leave keyboard focus with nothing to show.
+                            tabIndex={-1}
                             defaultValue="#000000"
                             style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
                             onChange={(e) => editor.chain().focus().setColor(e.target.value).run()}
@@ -488,12 +496,17 @@ export default function EssayEditor({
                                 flexShrink: 0,
                             }}
                             title={t('editor.highlight')}
+                            aria-label={t('editor.highlight')}
+                            aria-pressed={editor.isActive('highlight')}
                         >
                             <Highlighter size={15} />
                         </button>
                         <input
                             ref={highlightInputRef}
                             type="color"
+                            // The button beside it opens this picker; a second, invisible tab stop
+                            // would leave keyboard focus with nothing to show.
+                            tabIndex={-1}
                             defaultValue="#fde68a"
                             style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
                             onChange={(e) => editor.chain().focus().setHighlight({ color: e.target.value }).run()}
@@ -710,7 +723,7 @@ export default function EssayEditor({
                         role — a name is carried by sr-only text rather than an invalid `aria-label`
                         on a role-less span (#697). `touch-action: none` lives on `.drag-handle` so
                         the wrapper's 4px padding cannot start a browser pan. */}
-                    <CardGrip size={14} style={{ padding: 2, margin: 0 }}>
+                    <CardGrip size={14} hitArea={false} style={{ padding: 2, margin: 0 }}>
                         <GripVertical size={14} aria-hidden="true" />
                         <span className="sr-only">{t('editor.dragToReorder')}</span>
                     </CardGrip>

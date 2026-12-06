@@ -344,6 +344,7 @@ export default function EssayImportModal({
                             <button
                                 className="btn btn-ghost btn-icon btn-sm"
                                 title={t('common.refresh')}
+                                aria-label={t('common.refresh')}
                                 onClick={loadSubmissions}
                                 disabled={loadingDb}
                             >
@@ -472,6 +473,7 @@ export default function EssayImportModal({
                                                 className="btn btn-ghost btn-icon btn-sm"
                                                 style={{ color: 'var(--red-text)' }}
                                                 title={t('tooltips.delete_submission')}
+                                                aria-label={t('tooltips.delete_submission')}
                                                 disabled={!!importingId || !!deletingId}
                                                 onClick={() => handleDelete(sub)}
                                             >

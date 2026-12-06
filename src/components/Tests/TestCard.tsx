@@ -213,7 +213,7 @@ const TestCard = React.forwardRef<HTMLDivElement, TestCardProps>(function TestCa
             }}
         >
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
-                {canReorder && <CardGrip {...dragHandleProps} label={t('rubricList.drag_to_reorder')} />}
+                {canReorder && <CardGrip {...dragHandleProps} label={t('folders.drag_handle')} />}
                 <h2
                     className="item-heading"
                     style={{

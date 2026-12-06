@@ -124,4 +124,27 @@ describe('test grading queue session restore', () => {
 
         await waitFor(() => expect(loadGradeQueueSession(key)?.skipped).toContain('st1:q1'), { timeout: 2000 });
     });
+
+    it('skips with S, unless single-key shortcuts are turned off (WCAG 2.1.4)', async () => {
+        const first = await renderQueue();
+        expect(screen.getByText('tests.queue.keyboard_hint')).toBeInTheDocument();
+        fireEvent.keyDown(document.body, { key: 's' });
+        await waitFor(() => expect(loadGradeQueueSession(key)?.skipped).toContain('st1:q1'), { timeout: 2000 });
+        first.unmount();
+        clearGradeQueueSession(key);
+
+        settings.characterKeyShortcuts = false;
+        try {
+            await renderQueue();
+            expect(screen.getByText('tests.queue.keyboard_hint_no_character_keys')).toBeInTheDocument();
+            fireEvent.keyDown(document.body, { key: 's' });
+            fireEvent.change(pointsInput(), { target: { value: '3' } });
+            await waitFor(() => expect(loadGradeQueueSession(key)?.draftPoints).toMatchObject({ 'st1:q1': '3' }), {
+                timeout: 2000,
+            });
+            expect(loadGradeQueueSession(key)?.skipped ?? []).not.toContain('st1:q1');
+        } finally {
+            delete settings.characterKeyShortcuts;
+        }
+    });
 });

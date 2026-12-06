@@ -169,7 +169,7 @@ describe('GradeStudent', () => {
     describe('queue view navigation', () => {
         it('moves Save & Next along the queue view the teacher came from', () => {
             renderPage('?from=queue&q=bob');
-            fireEvent.click(screen.getAllByTitle('Next: Bob')[0]);
+            fireEvent.click(screen.getAllByTitle('gradeStudent.action_save_next_named:{"name":"Bob"}')[0]);
             expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/grade/s2?q=bob&from=queue', { replace: true });
         });
 
@@ -196,7 +196,9 @@ describe('GradeStudent', () => {
             mockAppValue.studentRubrics = records;
             try {
                 renderPage('?from=queue');
-                expect(screen.getAllByTitle('Next: Bob').length).toBeGreaterThan(0);
+                expect(
+                    screen.getAllByTitle('gradeStudent.action_save_next_named:{"name":"Bob"}').length
+                ).toBeGreaterThan(0);
             } finally {
                 mockStudentsArr.pop();
                 mockAppValue.rubrics = mockRubricsArr;
@@ -205,7 +207,7 @@ describe('GradeStudent', () => {
 
         it('offers no next student when the queue view holds nobody else', () => {
             renderPage('?from=queue&q=alice');
-            expect(screen.queryByTitle('Next: Bob')).not.toBeInTheDocument();
+            expect(screen.queryByTitle('gradeStudent.action_save_next_named:{"name":"Bob"}')).not.toBeInTheDocument();
         });
 
         it('returns to the same filtered queue from the Back button', () => {
@@ -218,7 +220,7 @@ describe('GradeStudent', () => {
             renderPage();
             fireEvent.click(screen.getByText('gradeStudent.action_back'));
             expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/grade');
-            fireEvent.click(screen.getAllByTitle('Next: Bob')[0]);
+            fireEvent.click(screen.getAllByTitle('gradeStudent.action_save_next_named:{"name":"Bob"}')[0]);
             expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/grade/s2', { replace: true });
         });
     });
@@ -391,7 +393,7 @@ describe('GradeStudent', () => {
             setup();
             const requirement = screen.getByRole('group', { name: 'Handed in on time' });
             fireEvent.click(within(requirement).getByText('gradeStudent.tiered_requirement_not_met'));
-            fireEvent.click(screen.getByTitle('Next: Bob'));
+            fireEvent.click(screen.getByTitle('gradeStudent.action_save_next_named:{"name":"Bob"}'));
             expect(saved().requirementsMet).toEqual({ r1: false });
         });
     });
@@ -472,7 +474,7 @@ describe('GradeStudent', () => {
         renderPage();
         fireEvent.click(screen.getByText('Excellent'));
         tickFeedbackOnlyAndAnchor();
-        fireEvent.click(screen.getAllByTitle('Next: Bob')[0]);
+        fireEvent.click(screen.getAllByTitle('gradeStudent.action_save_next_named:{"name":"Bob"}')[0]);
         expect(mockSaveStudentRubric).toHaveBeenLastCalledWith(
             expect.objectContaining({ feedbackOnly: true, isAnchor: true })
         );
@@ -726,7 +728,7 @@ describe('GradeStudent', () => {
     it('saves and advances to the next student', () => {
         renderPage();
         fireEvent.click(screen.getByText('Excellent'));
-        fireEvent.click(screen.getByTitle('Next: Bob'));
+        fireEvent.click(screen.getByTitle('gradeStudent.action_save_next_named:{"name":"Bob"}'));
         expect(mockSaveStudentRubric).toHaveBeenCalled();
         expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/grade/s2', { replace: true });
     });
@@ -764,7 +766,9 @@ describe('GradeStudent', () => {
             (mockStudentRubricsArr as unknown[]).push(gradedRecord('sr-bob', 's2'));
             try {
                 renderPage();
-                expect(screen.queryByTitle('Next: Bob')).not.toBeInTheDocument();
+                expect(
+                    screen.queryByTitle('gradeStudent.action_save_next_named:{"name":"Bob"}')
+                ).not.toBeInTheDocument();
                 fireEvent.click(screen.getByText('Excellent'));
                 fireEvent.keyDown(window, keys);
                 expect(mockSaveStudentRubric).toHaveBeenCalled();
@@ -820,7 +824,7 @@ describe('GradeStudent', () => {
 
         it('skips an ungraded student on Save & Next without creating a grade', () => {
             renderPage();
-            fireEvent.click(screen.getByTitle('Next: Bob'));
+            fireEvent.click(screen.getByTitle('gradeStudent.action_save_next_named:{"name":"Bob"}'));
             expect(mockSaveStudentRubric).not.toHaveBeenCalled();
             expect(mockShowToast).toHaveBeenCalledWith(
                 expect.stringContaining('gradeStudent.skipped_nothing_scored'),
@@ -841,7 +845,7 @@ describe('GradeStudent', () => {
     it('opens the keyboard shortcuts panel via the "?" key', () => {
         renderPage();
         fireEvent.keyDown(window, { key: '?' });
-        expect(screen.getByText('Keyboard Shortcuts')).toBeInTheDocument();
+        expect(screen.getByText('gradeStudent.shortcuts_title')).toBeInTheDocument();
     });
 
     describe('Assign Essay modal prefill', () => {

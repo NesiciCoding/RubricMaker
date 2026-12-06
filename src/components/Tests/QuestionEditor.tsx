@@ -653,8 +653,7 @@ export default function QuestionEditor({
                         id={`question-type-${question.id}`}
                         className="qtype-trigger"
                         aria-haspopup="dialog"
-                        aria-labelledby={`question-type-label-${question.id}`}
-                        aria-describedby={`question-type-value-${question.id}`}
+                        aria-labelledby={`question-type-label-${question.id} question-type-value-${question.id}`}
                         onClick={() => setTypePickerOpen(true)}
                     >
                         <span id={`question-type-value-${question.id}`}>{t(questionTypeLabelKey(question.type))}</span>

@@ -325,6 +325,7 @@ export default function SelfAssessPage() {
                                                                 onClick={() => setLevel(d.descriptorId, lvl)}
                                                                 style={{
                                                                     flex: 1,
+                                                                    minHeight: 44,
                                                                     padding: '5px 2px',
                                                                     borderRadius: 6,
                                                                     border: `1.5px solid ${selected ? clr : 'var(--border)'}`,

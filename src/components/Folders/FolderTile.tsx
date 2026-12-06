@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Droppable } from '@hello-pangea/dnd';
 import { Folder as FolderIcon, Pencil, Share2, Trash2 } from 'lucide-react';
 import type { Folder } from '../../types';
-
-export const FOLDER_DROP_PREFIX = 'folder-drop:';
+import { FOLDER_DROP_PREFIX } from '../../utils/folderDrop';
+import FolderDropPlaceholder from './FolderDropPlaceholder';
 
 export interface FolderTileProps {
     folder: Folder;
@@ -14,6 +14,8 @@ export interface FolderTileProps {
     active: boolean;
     /** Highlight from the pointer tracker: the card being dragged is over this tile. */
     isDropTarget?: boolean;
+    /** A list-view row is being dragged (see `FolderDropPlaceholder`). */
+    draggingRow?: boolean;
     onOpen: (folderId: string) => void;
     onRename: (folder: Folder) => void;
     onDelete: (folder: Folder) => void;
@@ -32,6 +34,7 @@ export default function FolderTile({
     subfolderCount = 0,
     active,
     isDropTarget = false,
+    draggingRow = false,
     onOpen,
     onRename,
     onDelete,
@@ -92,45 +95,58 @@ export default function FolderTile({
                                 {folder.name}
                             </span>
                         </button>
-                        {moveMenu}
-                        {onShare && (
+                    </div>
+                    {/* The name has its own line: four 44 px actions beside it left the name no room. */}
+                    <div
+                        style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            columnGap: 4,
+                        }}
+                    >
+                        <div className="text-muted text-xs" style={{ paddingLeft: 22 }}>
+                            {t('folders.items_count', { count })}
+                            {subfolderCount > 0 && <> · {t('folders.subfolder_count', { count: subfolderCount })}</>}
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', marginLeft: 'auto' }}>
+                            {moveMenu}
+                            {onShare && (
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost btn-icon btn-sm"
+                                    title={t('sharing.folder_share')}
+                                    aria-label={t('sharing.folder_share')}
+                                    aria-pressed={shared}
+                                    style={shared ? { color: 'var(--accent-text)' } : undefined}
+                                    onClick={() => onShare(folder)}
+                                >
+                                    <Share2 size={13} />
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 className="btn btn-ghost btn-icon btn-sm"
-                                title={t('sharing.folder_share')}
-                                aria-label={t('sharing.folder_share')}
-                                aria-pressed={shared}
-                                style={shared ? { color: 'var(--accent-text)' } : undefined}
-                                onClick={() => onShare(folder)}
+                                title={t('folders.rename')}
+                                aria-label={t('folders.rename')}
+                                onClick={() => onRename(folder)}
                             >
-                                <Share2 size={13} />
+                                <Pencil size={13} />
                             </button>
-                        )}
-                        <button
-                            type="button"
-                            className="btn btn-ghost btn-icon btn-sm"
-                            title={t('folders.rename')}
-                            aria-label={t('folders.rename')}
-                            onClick={() => onRename(folder)}
-                        >
-                            <Pencil size={13} />
-                        </button>
-                        <button
-                            type="button"
-                            className="btn btn-ghost btn-icon btn-sm"
-                            title={t('folders.delete')}
-                            aria-label={t('folders.delete')}
-                            style={{ color: 'var(--red-text)' }}
-                            onClick={() => onDelete(folder)}
-                        >
-                            <Trash2 size={13} />
-                        </button>
+                            <button
+                                type="button"
+                                className="btn btn-ghost btn-icon btn-sm"
+                                title={t('folders.delete')}
+                                aria-label={t('folders.delete')}
+                                style={{ color: 'var(--red-text)' }}
+                                onClick={() => onDelete(folder)}
+                            >
+                                <Trash2 size={13} />
+                            </button>
+                        </div>
                     </div>
-                    <div className="text-muted text-xs" style={{ paddingLeft: 22 }}>
-                        {t('folders.items_count', { count })}
-                        {subfolderCount > 0 && <> · {t('folders.subfolder_count', { count: subfolderCount })}</>}
-                    </div>
-                    {provided.placeholder}
+                    <FolderDropPlaceholder placeholder={provided.placeholder} draggingRow={draggingRow} />
                 </div>
             )}
         </Droppable>
