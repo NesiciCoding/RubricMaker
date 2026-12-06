@@ -24,16 +24,16 @@ import {
     Languages,
 } from 'lucide-react';
 import type { DraggableProvidedDragHandleProps } from '@hello-pangea/dnd';
-import { useAuthoring, useSettings } from '../../context/AppContext';
+import { useAuthoring } from '../../context/AppContext';
 import { useToast } from '../../hooks/useToast';
 import { nanoid } from '../../utils/nanoid';
 import EssayEditor from '../Editor/EssayEditor';
 import ClozeGapEditor from './ClozeGapEditor';
 import ClozeGapList from './ClozeGapList';
 import HotTextEditor from './HotTextEditor';
-import StandardsPickerModal from '../Standards/StandardsPickerModal';
-import Modal from '../ui/Modal';
+import LinkStandardModal from '../Standards/LinkStandardModal';
 import CefrPickerModal from '../CEFR/CefrPickerModal';
+import LinkedTagChips from '../CEFR/LinkedTagChips';
 import HelpPopover from './HelpPopover';
 import AudioUrlStatus from './AudioUrlStatus';
 import ItemImage from './ItemImage';
@@ -69,8 +69,7 @@ import { generateCloze, type ClozeStrategy } from '../../utils/clozeGenerators';
 import type { ClozeVariantKind } from '../../utils/clozeVariant';
 import { CEFR_LEVELS } from '../../data/cefrDescriptors';
 import { cefrEloRange, LEVEL_TO_ELO } from '../../utils/placementStaircase';
-import { grammarItemToFrameworkDescriptor } from '../../data/grammarStandards';
-import { getQuestionGrammarIds, withGrammarIds } from '../../utils/grammarLinks';
+import { withGrammarIds, withLegacyGrammarChips } from '../../utils/grammarLinks';
 import { questionTypeHelpKey, questionTypeLabelKey } from '../../utils/questionTypeKey';
 import QuestionTypePicker from './QuestionTypePicker';
 import type {
@@ -148,9 +147,8 @@ export default function QuestionEditor({
     showSaveToBank = true,
     showGrip = true,
 }: Props) {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const { addQuestionBankItem, rubrics = [] } = useAuthoring();
-    const { settings } = useSettings();
 
     const { showToast } = useToast();
     const [pickingStandard, setPickingStandard] = React.useState(false);
@@ -199,37 +197,12 @@ export default function QuestionEditor({
         update({ prompt });
     }
 
-    // A question can carry several grammar tags at once (e.g. end punctuation +
-    // question mark + spacing) — keep them derived from frameworkDescriptors so the
-    // "Link CEFR / Framework" grammar tab stays the single place to set them
-    // (see addFrameworkDescriptor/removeFrameworkDescriptor).
-
-    // Migration for questions tagged via the old standalone grammar dropdown (removed in favor of
-    // the "Link CEFR / Framework" grammar tab) or the legacy single linkedGrammarItemId:
-    // surfaces existing tags as linked chips. This is a pure derived value, not a
-    // persisting effect — writing it back on mere mount/view would flag the test
-    // builder's unsaved-changes guard on a load that made no real edit. It gets persisted
-    // the next time the user makes an actual change here (add/remove/type-switch), since those all
-    // read from this value rather than the raw `question.frameworkDescriptors`.
-    const effectiveFrameworkDescriptors = React.useMemo(() => {
-        const frameworkDescriptors = question.frameworkDescriptors ?? [];
-        const legacyIds = getQuestionGrammarIds({
-            linkedGrammarItemIds: question.linkedGrammarItemIds,
-            linkedGrammarItemId: question.linkedGrammarItemId,
-            frameworkDescriptors: undefined,
-        });
-        if (legacyIds.length === 0) return frameworkDescriptors;
-        const existing = new Set(
-            frameworkDescriptors.filter((d) => d.framework === 'grammar').map((d) => d.descriptorId)
-        );
-        const missing = legacyIds.filter((id) => !existing.has(id));
-        if (missing.length === 0) return frameworkDescriptors;
-        const restored = missing.flatMap((id) => {
-            const descriptor = grammarItemToFrameworkDescriptor(id);
-            return descriptor ? [descriptor] : [];
-        });
-        return [...frameworkDescriptors, ...restored];
-    }, [question.frameworkDescriptors, question.linkedGrammarItemIds, question.linkedGrammarItemId]);
+    // A question can carry several grammar tags at once (end punctuation + question mark + spacing);
+    // the "Link CEFR / Framework" grammar tab is the single place to set them. Tags from the old
+    // standalone grammar dropdown show up as chips here without being written back on mere view —
+    // that would flag the test builder's unsaved-changes guard on a load that made no real edit.
+    // They are persisted by the next real change, since every change reads this value.
+    const effectiveFrameworkDescriptors = withLegacyGrammarChips(question);
 
     function addFrameworkDescriptor(descriptor: LinkedFrameworkDescriptor) {
         // Grammar, IB, Bloom's and SLO descriptors all accumulate — a punctuation
@@ -2036,138 +2009,14 @@ export default function QuestionEditor({
 
                         {morePanel === 'tags' && (
                             <>
-                                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                                    {(question.linkedStandards ?? []).map((std, idx) => (
-                                        <div
-                                            key={std.guid + idx}
-                                            style={{
-                                                display: 'inline-flex',
-                                                alignItems: 'center',
-                                                gap: 8,
-                                                background: 'var(--accent-soft)',
-                                                border: '1px solid var(--accent)',
-                                                borderRadius: 8,
-                                                padding: '6px 12px',
-                                                fontSize: '0.8rem',
-                                            }}
-                                        >
-                                            <BookOpen size={13} style={{ color: 'var(--accent-text)' }} />
-                                            <span style={{ color: 'var(--accent-text)', fontWeight: 600 }}>
-                                                {std.statementNotation ?? std.guid}
-                                            </span>
-                                            <span
-                                                style={{
-                                                    color: 'var(--text)',
-                                                    maxWidth: 280,
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    whiteSpace: 'nowrap',
-                                                }}
-                                            >
-                                                {std.description}
-                                            </span>
-                                            <button
-                                                className="btn btn-ghost btn-icon btn-sm"
-                                                aria-label={t('rubricBuilder.action_unlink_standard')}
-                                                style={{ color: 'var(--text-muted)', padding: 2 }}
-                                                onClick={() => unlinkStandard(idx)}
-                                            >
-                                                <X size={12} />
-                                            </button>
-                                        </div>
-                                    ))}
-                                    {(question.linkedCefrDescriptors ?? []).map((descriptor) => (
-                                        <div
-                                            key={descriptor.descriptorId}
-                                            style={{
-                                                display: 'inline-flex',
-                                                alignItems: 'center',
-                                                gap: 8,
-                                                background: 'var(--accent-soft)',
-                                                border: '1px solid var(--accent)',
-                                                borderRadius: 8,
-                                                padding: '6px 12px',
-                                                fontSize: '0.8rem',
-                                            }}
-                                        >
-                                            <GraduationCap size={13} style={{ color: 'var(--accent-text)' }} />
-                                            <span style={{ color: 'var(--accent-text)', fontWeight: 600 }}>
-                                                {descriptor.level}
-                                            </span>
-                                            <span
-                                                style={{
-                                                    color: 'var(--text)',
-                                                    maxWidth: 280,
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    whiteSpace: 'nowrap',
-                                                }}
-                                            >
-                                                {descriptor.descriptionEn}
-                                            </span>
-                                            <button
-                                                className="btn btn-ghost btn-icon btn-sm"
-                                                aria-label={t('rubricBuilder.action_remove_descriptor')}
-                                                style={{ color: 'var(--text-muted)', padding: 2 }}
-                                                onClick={() => removeCefrDescriptor(descriptor.descriptorId)}
-                                            >
-                                                <X size={12} />
-                                            </button>
-                                        </div>
-                                    ))}
-                                    {effectiveFrameworkDescriptors.map((descriptor) => (
-                                        <div
-                                            key={descriptor.descriptorId}
-                                            style={{
-                                                display: 'inline-flex',
-                                                alignItems: 'center',
-                                                gap: 8,
-                                                background: `color-mix(in srgb, ${descriptor.categoryColor} 8%, transparent)`,
-                                                border: `1px solid color-mix(in srgb, ${descriptor.categoryColor} 25%, transparent)`,
-                                                borderRadius: 8,
-                                                padding: '6px 12px',
-                                                fontSize: '0.8rem',
-                                            }}
-                                        >
-                                            <span
-                                                style={{
-                                                    background: descriptor.categoryColor,
-                                                    color: '#fff',
-                                                    borderRadius: 4,
-                                                    padding: '1px 5px',
-                                                    fontSize: 10,
-                                                    fontWeight: 700,
-                                                    whiteSpace: 'nowrap',
-                                                }}
-                                            >
-                                                {i18n.language.startsWith('nl')
-                                                    ? descriptor.categoryLabelNl
-                                                    : descriptor.categoryLabelEn}
-                                            </span>
-                                            <span
-                                                style={{
-                                                    color: 'var(--text)',
-                                                    maxWidth: 280,
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    whiteSpace: 'nowrap',
-                                                }}
-                                            >
-                                                {i18n.language.startsWith('nl')
-                                                    ? descriptor.descriptionNl
-                                                    : descriptor.descriptionEn}
-                                            </span>
-                                            <button
-                                                className="btn btn-ghost btn-icon btn-sm"
-                                                aria-label={t('rubricBuilder.action_remove_descriptor')}
-                                                style={{ color: 'var(--text-muted)', padding: 2 }}
-                                                onClick={() => removeFrameworkDescriptor(descriptor.descriptorId)}
-                                            >
-                                                <X size={12} />
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
+                                <LinkedTagChips
+                                    standards={question.linkedStandards ?? []}
+                                    cefrDescriptors={question.linkedCefrDescriptors ?? []}
+                                    frameworkDescriptors={effectiveFrameworkDescriptors}
+                                    onRemoveStandard={unlinkStandard}
+                                    onRemoveCefr={removeCefrDescriptor}
+                                    onRemoveFramework={removeFrameworkDescriptor}
+                                />
                                 <div style={{ display: 'flex', gap: 8 }}>
                                     <button
                                         className="btn btn-secondary btn-sm"
@@ -2247,39 +2096,15 @@ export default function QuestionEditor({
                     </div>
                 )}
             </div>
-            {pickingStandard && settings.standardsApiKey ? (
-                <StandardsPickerModal
-                    apiKey={settings.standardsApiKey}
+            {pickingStandard && (
+                <LinkStandardModal
                     onSelect={(std) => {
                         linkStandard(std);
                         setPickingStandard(false);
                     }}
                     onClose={() => setPickingStandard(false)}
                 />
-            ) : pickingStandard && !settings.standardsApiKey ? (
-                <Modal titleId="question-standards-title" onClose={() => setPickingStandard(false)} maxWidth={460}>
-                    <div className="modal-header">
-                        <h3 id="question-standards-title">
-                            <AlertCircle size={16} /> {t('rubricBuilder.standards_modal_title')}
-                        </h3>
-                        <button
-                            className="btn btn-ghost btn-icon"
-                            aria-label={t('common.close')}
-                            onClick={() => setPickingStandard(false)}
-                        >
-                            ✕
-                        </button>
-                    </div>
-                    <div className="modal-body">
-                        <p>{t('tests.standards_api_key_required')}</p>
-                    </div>
-                    <div className="modal-footer">
-                        <button className="btn btn-secondary" onClick={() => setPickingStandard(false)}>
-                            {t('rubricBuilder.action_close')}
-                        </button>
-                    </div>
-                </Modal>
-            ) : null}
+            )}
 
             {pickingCefr && (
                 <CefrPickerModal

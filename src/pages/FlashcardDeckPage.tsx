@@ -2,7 +2,19 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Upload, Play, Send, X, FileQuestion } from 'lucide-react';
+import {
+    ArrowLeft,
+    BookOpen,
+    GraduationCap,
+    Plus,
+    Tags,
+    Trash2,
+    Upload,
+    Play,
+    Send,
+    X,
+    FileQuestion,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Topbar from '../components/Layout/Topbar';
 import Modal from '../components/ui/Modal';
@@ -12,9 +24,22 @@ import { nanoid } from '../utils/nanoid';
 import FlashcardImportModal from '../components/Flashcards/FlashcardImportModal';
 import FlashcardStudySession from '../components/Flashcards/FlashcardStudySession';
 import FlashcardInsightsPanel from '../components/Flashcards/FlashcardInsightsPanel';
-import GrammarItemSelect from '../components/CEFR/GrammarItemSelect';
+import CefrPickerModal from '../components/CEFR/CefrPickerModal';
+import LinkedTagChips from '../components/CEFR/LinkedTagChips';
+import LinkStandardModal from '../components/Standards/LinkStandardModal';
 import { computeDeckInsights } from '../utils/flashcardInsights';
 import { generateQuestionsFromDeck } from '../utils/deckToQuestions';
+import { withLegacyGrammarChips } from '../utils/grammarLinks';
+import {
+    addCardCefrDescriptor,
+    addCardFrameworkDescriptor,
+    addCardStandard,
+    cardTagCount,
+    normalizeDeckTags,
+    removeCardCefrDescriptor,
+    removeCardFrameworkDescriptor,
+    removeCardStandard,
+} from '../utils/flashcardTags';
 import type { FlashcardCard, FlashcardDeck } from '../types';
 import type { ParsedFlashcard } from '../utils/flashcardImport';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -36,7 +61,11 @@ export default function FlashcardDeckPage() {
     const { showToast } = useToast();
 
     const deck = flashcardDecks.find((d) => d.id === id);
-    const [draft, setDraft] = useState<FlashcardDeck | null>(deck ?? null);
+    // Cards tagged with the retired grammar dropdown open as grammar chips; that is saved with the
+    // first real edit, not on load, so merely viewing a deck writes nothing.
+    const [draft, setDraft] = useState<FlashcardDeck | null>(deck ? normalizeDeckTags(deck) : null);
+    const [openTagCardIds, setOpenTagCardIds] = useState<ReadonlySet<string>>(new Set());
+    const [tagPicker, setTagPicker] = useState<{ cardId: string; kind: 'standard' | 'cefr' } | null>(null);
     const [showImport, setShowImport] = useState(false);
     const [showPreview, setShowPreview] = useState(false);
     const [assignClassId, setAssignClassId] = useState(classes[0]?.id ?? '');
@@ -86,8 +115,9 @@ export default function FlashcardDeckPage() {
     useEffect(() => {
         if (!deck) return;
         if (lastSavedRef.current === JSON.stringify(draft) && draft?.updatedAt !== deck.updatedAt) {
-            setDraft(deck);
-            lastSavedRef.current = JSON.stringify(deck);
+            const normalized = normalizeDeckTags(deck);
+            setDraft(normalized);
+            lastSavedRef.current = JSON.stringify(normalized);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [deck?.updatedAt]);
@@ -117,6 +147,19 @@ export default function FlashcardDeckPage() {
     function patchCard(cardId: string, patch: Partial<FlashcardCard>) {
         /* v8 ignore next -- provably dead: patch handlers only run from a rendered deck */
         setDraft((d) => (d ? { ...d, cards: d.cards.map((c) => (c.id === cardId ? { ...c, ...patch } : c)) } : d));
+    }
+
+    function updateCard(cardId: string, change: (card: FlashcardCard) => FlashcardCard) {
+        /* v8 ignore next -- provably dead: tag handlers only run from a rendered deck */
+        setDraft((d) => (d ? { ...d, cards: d.cards.map((c) => (c.id === cardId ? change(c) : c)) } : d));
+    }
+
+    function toggleTags(cardId: string) {
+        setOpenTagCardIds((open) => {
+            const next = new Set(open);
+            if (!next.delete(cardId)) next.add(cardId);
+            return next;
+        });
     }
 
     function addCard() {
@@ -170,6 +213,7 @@ export default function FlashcardDeckPage() {
         navigate('/question-bank');
     }
 
+    const pickerCard = tagPicker ? draft.cards.find((c) => c.id === tagPicker.cardId) : undefined;
     const validCardCount = draft.cards.filter((c) => c.front.trim() && c.back.trim()).length;
     const frontLabel = t(draft.deckKind === 'grammar' ? 'flashcards.card_front_grammar' : 'flashcards.card_front');
     const backLabel = t(draft.deckKind === 'grammar' ? 'flashcards.card_back_grammar' : 'flashcards.card_back');
@@ -282,77 +326,147 @@ export default function FlashcardDeckPage() {
                     ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                             {draft.cards.map((card, i) => (
-                                <div key={card.id} className="flex flex-wrap" style={{ gap: 8, alignItems: 'center' }}>
-                                    <span
-                                        className="text-dim text-xs"
-                                        style={{ width: 24, textAlign: 'right', flexShrink: 0 }}
-                                    >
-                                        {i + 1}
-                                    </span>
-                                    <input
-                                        className="input"
-                                        value={card.front}
-                                        placeholder={frontLabel}
-                                        aria-label={frontLabel}
-                                        onChange={(e) => patchCard(card.id, { front: e.target.value })}
-                                        style={{ flex: 1, minWidth: 160 }}
-                                    />
-                                    <input
-                                        className="input"
-                                        value={card.back}
-                                        placeholder={backLabel}
-                                        aria-label={backLabel}
-                                        onChange={(e) => patchCard(card.id, { back: e.target.value })}
-                                        style={{ flex: 1, minWidth: 160 }}
-                                    />
-                                    <input
-                                        className="input"
-                                        value={card.example ?? ''}
-                                        placeholder={t('flashcards.card_example')}
-                                        aria-label={t('flashcards.card_example')}
-                                        onChange={(e) => patchCard(card.id, { example: e.target.value })}
-                                        style={{ flex: 1, minWidth: 160 }}
-                                    />
-                                    {draft.deckKind !== 'grammar' && (
-                                        <>
-                                            <input
-                                                className="input"
-                                                value={card.phonetic ?? ''}
-                                                placeholder={t('flashcards.card_phonetic')}
-                                                aria-label={t('flashcards.card_phonetic')}
-                                                onChange={(e) => patchCard(card.id, { phonetic: e.target.value })}
-                                                style={{ width: 120, flexShrink: 0 }}
-                                            />
-                                            <input
-                                                className="input"
-                                                value={card.partOfSpeech ?? ''}
-                                                placeholder={t('flashcards.card_part_of_speech')}
-                                                aria-label={t('flashcards.card_part_of_speech')}
-                                                onChange={(e) => patchCard(card.id, { partOfSpeech: e.target.value })}
-                                                style={{ width: 120, flexShrink: 0 }}
-                                            />
-                                        </>
-                                    )}
-                                    {draft.deckKind === 'grammar' && (
-                                        <div style={{ width: 180, flexShrink: 0 }}>
-                                            <GrammarItemSelect
-                                                value={card.linkedGrammarItemId}
-                                                onChange={(linkedGrammarItemId) =>
-                                                    patchCard(card.id, { linkedGrammarItemId })
+                                <div
+                                    key={card.id}
+                                    role="group"
+                                    aria-label={t('flashcards.card_group_label', { number: i + 1 })}
+                                    style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+                                >
+                                    <div className="flex flex-wrap" style={{ gap: 8, alignItems: 'center' }}>
+                                        <span
+                                            className="text-dim text-xs"
+                                            style={{ width: 24, textAlign: 'right', flexShrink: 0 }}
+                                        >
+                                            {i + 1}
+                                        </span>
+                                        <input
+                                            className="input"
+                                            value={card.front}
+                                            placeholder={frontLabel}
+                                            aria-label={frontLabel}
+                                            onChange={(e) => patchCard(card.id, { front: e.target.value })}
+                                            style={{ flex: 1, minWidth: 160 }}
+                                        />
+                                        <input
+                                            className="input"
+                                            value={card.back}
+                                            placeholder={backLabel}
+                                            aria-label={backLabel}
+                                            onChange={(e) => patchCard(card.id, { back: e.target.value })}
+                                            style={{ flex: 1, minWidth: 160 }}
+                                        />
+                                        <input
+                                            className="input"
+                                            value={card.example ?? ''}
+                                            placeholder={t('flashcards.card_example')}
+                                            aria-label={t('flashcards.card_example')}
+                                            onChange={(e) => patchCard(card.id, { example: e.target.value })}
+                                            style={{ flex: 1, minWidth: 160 }}
+                                        />
+                                        {draft.deckKind !== 'grammar' && (
+                                            <>
+                                                <input
+                                                    className="input"
+                                                    value={card.phonetic ?? ''}
+                                                    placeholder={t('flashcards.card_phonetic')}
+                                                    aria-label={t('flashcards.card_phonetic')}
+                                                    onChange={(e) => patchCard(card.id, { phonetic: e.target.value })}
+                                                    style={{ width: 120, flexShrink: 0 }}
+                                                />
+                                                <input
+                                                    className="input"
+                                                    value={card.partOfSpeech ?? ''}
+                                                    placeholder={t('flashcards.card_part_of_speech')}
+                                                    aria-label={t('flashcards.card_part_of_speech')}
+                                                    onChange={(e) =>
+                                                        patchCard(card.id, { partOfSpeech: e.target.value })
+                                                    }
+                                                    style={{ width: 120, flexShrink: 0 }}
+                                                />
+                                            </>
+                                        )}
+                                        <button
+                                            type="button"
+                                            className="btn btn-ghost btn-sm"
+                                            aria-expanded={openTagCardIds.has(card.id)}
+                                            aria-controls={
+                                                openTagCardIds.has(card.id) ? `card-tags-${card.id}` : undefined
+                                            }
+                                            onClick={() => toggleTags(card.id)}
+                                            style={{ flexShrink: 0 }}
+                                        >
+                                            <Tags size={14} aria-hidden="true" /> {t('flashcards.card_tags_button')}
+                                            {cardTagCount(card) > 0 && (
+                                                <span className="badge badge-blue" style={{ marginLeft: 2 }}>
+                                                    {cardTagCount(card)}
+                                                </span>
+                                            )}
+                                        </button>
+                                        <button
+                                            className="btn btn-ghost btn-icon btn-sm"
+                                            title={t('flashcards.remove_card')}
+                                            aria-label={t('flashcards.remove_card')}
+                                            style={{ color: 'var(--red-text)', flexShrink: 0 }}
+                                            onClick={() => removeCard(card.id)}
+                                        >
+                                            <Trash2 size={14} />
+                                        </button>
+                                    </div>
+                                    {openTagCardIds.has(card.id) && (
+                                        <div
+                                            id={`card-tags-${card.id}`}
+                                            style={{
+                                                marginInlineStart: 'min(32px, 4vw)',
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                gap: 8,
+                                                padding: 10,
+                                                borderRadius: 8,
+                                                background: 'var(--bg-elevated)',
+                                            }}
+                                        >
+                                            {cardTagCount(card) === 0 && (
+                                                <p className="text-muted text-xs" style={{ margin: 0 }}>
+                                                    {t('flashcards.card_tags_empty')}
+                                                </p>
+                                            )}
+                                            <LinkedTagChips
+                                                standards={card.linkedStandards ?? []}
+                                                cefrDescriptors={card.linkedCefrDescriptors ?? []}
+                                                frameworkDescriptors={withLegacyGrammarChips(card)}
+                                                onRemoveStandard={(index) =>
+                                                    updateCard(card.id, (c) => removeCardStandard(c, index))
                                                 }
-                                                aria-label={t('flashcards.card_grammar_item_label')}
+                                                onRemoveCefr={(descriptorId) =>
+                                                    updateCard(card.id, (c) =>
+                                                        removeCardCefrDescriptor(c, descriptorId)
+                                                    )
+                                                }
+                                                onRemoveFramework={(descriptorId) =>
+                                                    updateCard(card.id, (c) =>
+                                                        removeCardFrameworkDescriptor(c, descriptorId)
+                                                    )
+                                                }
                                             />
+                                            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-secondary btn-sm"
+                                                    onClick={() => setTagPicker({ cardId: card.id, kind: 'standard' })}
+                                                >
+                                                    <BookOpen size={14} aria-hidden="true" /> {t('tests.link_standard')}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-secondary btn-sm"
+                                                    onClick={() => setTagPicker({ cardId: card.id, kind: 'cefr' })}
+                                                >
+                                                    <GraduationCap size={14} aria-hidden="true" />{' '}
+                                                    {t('tests.link_cefr')}
+                                                </button>
+                                            </div>
                                         </div>
                                     )}
-                                    <button
-                                        className="btn btn-ghost btn-icon btn-sm"
-                                        title={t('flashcards.remove_card')}
-                                        aria-label={t('flashcards.remove_card')}
-                                        style={{ color: 'var(--red-text)', flexShrink: 0 }}
-                                        onClick={() => removeCard(card.id)}
-                                    >
-                                        <Trash2 size={14} />
-                                    </button>
                                 </div>
                             ))}
                         </div>
@@ -432,6 +546,32 @@ export default function FlashcardDeckPage() {
                 </div>
             </div>
 
+            {tagPicker?.kind === 'standard' && (
+                <LinkStandardModal
+                    onSelect={(standard) => {
+                        updateCard(tagPicker.cardId, (c) => addCardStandard(c, standard));
+                        setTagPicker(null);
+                    }}
+                    onClose={() => setTagPicker(null)}
+                />
+            )}
+            {tagPicker?.kind === 'cefr' && pickerCard && (
+                <CefrPickerModal
+                    linkedDescriptors={pickerCard.linkedCefrDescriptors ?? []}
+                    onAdd={(descriptor) => updateCard(pickerCard.id, (c) => addCardCefrDescriptor(c, descriptor))}
+                    onRemove={(descriptorId) =>
+                        updateCard(pickerCard.id, (c) => removeCardCefrDescriptor(c, descriptorId))
+                    }
+                    linkedFrameworkDescriptors={withLegacyGrammarChips(pickerCard)}
+                    onAddFramework={(descriptor) =>
+                        updateCard(pickerCard.id, (c) => addCardFrameworkDescriptor(c, descriptor))
+                    }
+                    onRemoveFramework={(descriptorId) =>
+                        updateCard(pickerCard.id, (c) => removeCardFrameworkDescriptor(c, descriptorId))
+                    }
+                    onClose={() => setTagPicker(null)}
+                />
+            )}
             {showImport && <FlashcardImportModal onImport={handleImport} onClose={() => setShowImport(false)} />}
             {showPreview && (
                 <Modal titleId="flashcard-preview-title" onClose={() => setShowPreview(false)} maxWidth={640}>

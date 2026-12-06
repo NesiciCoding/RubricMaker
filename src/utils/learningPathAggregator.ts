@@ -14,7 +14,7 @@ import type {
 import type { CefrCellData } from './cefrStudentAggregator';
 import { calcGradeSummary, criterionMaxPoints, criterionPercentage } from './gradeCalc';
 import { autoScoreResponse } from './testCalc';
-import { getQuestionGrammarIds } from './grammarLinks';
+import { getLinkedGrammarIds, getQuestionGrammarIds } from './grammarLinks';
 
 export const DEFAULT_LEARNING_PATH_CONFIG: LearningPathConfig = {
     consecutiveLowThreshold: 3,
@@ -303,12 +303,13 @@ export function getGrammarRecommendations(
         if (d.deckKind !== 'grammar') continue;
         const seen = new Set<string>();
         for (const c of d.cards) {
-            const gid = c.linkedGrammarItemId;
-            if (!gid || seen.has(gid)) continue;
-            seen.add(gid);
-            const list = deckIdsByGrammarItem.get(gid) ?? [];
-            list.push(d.id);
-            deckIdsByGrammarItem.set(gid, list);
+            for (const gid of getLinkedGrammarIds(c)) {
+                if (seen.has(gid)) continue;
+                seen.add(gid);
+                const list = deckIdsByGrammarItem.get(gid) ?? [];
+                list.push(d.id);
+                deckIdsByGrammarItem.set(gid, list);
+            }
         }
     }
     const testIdsByGrammarItem = new Map<string, string[]>();
