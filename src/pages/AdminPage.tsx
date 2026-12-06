@@ -772,6 +772,7 @@ function DatabaseTab() {
                                     <button
                                         className="btn btn-ghost btn-icon btn-sm"
                                         title={t('tooltips.copy_user_id')}
+                                        aria-label={t('tooltips.copy_user_id')}
                                         onClick={() => {
                                             navigator.clipboard.writeText(dbStatus.userId!);
                                             setUserIdCopied(true);
@@ -1108,6 +1109,7 @@ function DatabaseTab() {
                                                                     <button
                                                                         className="btn btn-ghost btn-icon btn-sm"
                                                                         title={t('settings.sharing_btn_remove')}
+                                                                        aria-label={t('settings.sharing_btn_remove')}
                                                                         onClick={async () => {
                                                                             const result =
                                                                                 await storageSync.adapter.unshareRubric(
@@ -1297,6 +1299,7 @@ function DatabaseTab() {
                                                                     <button
                                                                         className="btn btn-ghost btn-icon btn-sm"
                                                                         title={t('settings.sharing_btn_remove')}
+                                                                        aria-label={t('settings.sharing_btn_remove')}
                                                                         onClick={async () => {
                                                                             const result =
                                                                                 await storageSync.adapter.removeClassMember(

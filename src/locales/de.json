@@ -230,6 +230,7 @@
         "language": "Sprache",
         "toggle_theme": "Thema wechseln",
         "back": "Zurück",
+        "action_for": "{{action}}: {{name}}",
         "close": "Schließen",
         "loading": "Wird geladen…",
         "print": "Drucken",
@@ -2833,6 +2834,7 @@
         "last_edited_by_at": "Zuletzt geändert von {{name}} · {{when}}",
         "last_edited_you": "dir",
         "view_only_class": "Diese Klasse ist mit dir als „Kann ansehen“ geteilt: Du siehst diese Noten und Ergebnisse, kannst sie aber nicht ändern.",
+        "action_save_next_named": "Speichern und weiter zu {{name}}",
         "next_not_handed_in_title": "Nächste Person hat nicht abgegeben: In dieser Ansicht ist keine andere Arbeit übrig"
     },
     "gradingQueue": {
@@ -3987,6 +3989,9 @@
         "elo_chart_table_attempt": "Versuch",
         "elo_chart_table_date": "Datum",
         "elo_chart_table_level": "Geschätztes Niveau",
+        "chart_table_criterion": "Kriterium",
+        "chart_table_class": "Klasse",
+        "chart_table_label": "Bezeichnung",
         "class_test_averages": "Testdurchschnitte (diese Klasse)",
         "label_student": "Schüler",
         "label_rubric_comparison": "Rubrik (zum Vergleich)",

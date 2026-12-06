@@ -1103,6 +1103,7 @@ export default function Dashboard() {
                                     className="btn btn-ghost btn-icon btn-sm"
                                     style={{ color: 'var(--red-text)', flexShrink: 0 }}
                                     title={t('dashboard.remove_template')}
+                                    aria-label={t('dashboard.remove_template')}
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         deleteUserTemplate(tpl.id);

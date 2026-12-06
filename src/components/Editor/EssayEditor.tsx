@@ -125,6 +125,8 @@ function ToolbarBtn({ active, onClick, title, disabled, children }: ToolbarBtnPr
         <button
             type="button"
             title={title}
+            aria-label={title}
+            aria-pressed={active}
             disabled={disabled}
             onClick={onClick}
             style={{
@@ -443,6 +445,7 @@ export default function EssayEditor({
                                 flexShrink: 0,
                             }}
                             title={t('editor.text_colour')}
+                            aria-label={t('editor.text_colour')}
                         >
                             <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1, fontFamily: 'serif' }}>A</span>
                             <span
@@ -492,6 +495,8 @@ export default function EssayEditor({
                                 flexShrink: 0,
                             }}
                             title={t('editor.highlight')}
+                            aria-label={t('editor.highlight')}
+                            aria-pressed={editor.isActive('highlight')}
                         >
                             <Highlighter size={15} />
                         </button>

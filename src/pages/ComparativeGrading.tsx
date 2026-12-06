@@ -1122,6 +1122,7 @@ function ComparativeGradingSession({ classId, rubricId }: { classId: string; rub
                                             className="btn btn-ghost btn-icon btn-sm"
                                             onClick={() => toggleComment(c.id)}
                                             title={t('comparativeGrading.toggle_comments')}
+                                            aria-label={t('comparativeGrading.toggle_comments')}
                                             style={{
                                                 color: hasComment ? 'var(--accent-text)' : 'var(--text-dim)',
                                                 flexShrink: 0,

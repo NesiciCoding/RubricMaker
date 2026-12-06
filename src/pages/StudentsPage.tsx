@@ -1673,6 +1673,7 @@ export default function StudentsPage() {
                                                                 className="btn btn-secondary btn-icon btn-sm"
                                                                 onClick={() => navigate(`/students/${s.id}`)}
                                                                 title={t('studentsPage.view_profile')}
+                                                                aria-label={t('studentsPage.view_profile')}
                                                             >
                                                                 <TrendingUp size={14} />
                                                             </button>

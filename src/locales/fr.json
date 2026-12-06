@@ -230,6 +230,7 @@
         "language": "Langue",
         "toggle_theme": "Basculer le thème",
         "back": "Retour",
+        "action_for": "{{action}}: {{name}}",
         "close": "Fermer",
         "loading": "Chargement…",
         "print": "Imprimer",
@@ -2833,6 +2834,7 @@
         "last_edited_by_at": "Dernière modification par {{name}} · {{when}}",
         "last_edited_you": "vous",
         "view_only_class": "Cette classe est partagée avec vous en « Peut consulter » : vous voyez ces notes et résultats sans pouvoir les modifier.",
+        "action_save_next_named": "Enregistrer et passer à {{name}}",
         "next_not_handed_in_title": "L'élève suivant n'a rien rendu : il ne reste aucun autre travail dans cette vue"
     },
     "gradingQueue": {
@@ -3987,6 +3989,9 @@
         "elo_chart_table_attempt": "Tentative",
         "elo_chart_table_date": "Date",
         "elo_chart_table_level": "Niveau estimé",
+        "chart_table_criterion": "Critère",
+        "chart_table_class": "Classe",
+        "chart_table_label": "Libellé",
         "class_test_averages": "Moyennes des tests (cette classe)",
         "label_student": "Élève",
         "label_rubric_comparison": "Rubrique (pour comparaison)",

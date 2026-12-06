@@ -227,6 +227,7 @@
         "change": "Cambiar",
         "add": "Añadir",
         "back": "Volver",
+        "action_for": "{{action}}: {{name}}",
         "close": "Cerrar",
         "loading": "Cargando…",
         "settings": "Ajustes",
@@ -2833,6 +2834,7 @@
         "last_edited_by_at": "Último cambio por {{name}} · {{when}}",
         "last_edited_you": "ti",
         "view_only_class": "Esta clase está compartida contigo como «Puede ver»: puedes ver estas notas y resultados, pero no cambiarlos.",
+        "action_save_next_named": "Guardar e ir a {{name}}",
         "next_not_handed_in_title": "El siguiente estudiante no entregó: no queda otro trabajo en esta vista"
     },
     "gradingQueue": {
@@ -3992,6 +3994,9 @@
         "elo_chart_table_attempt": "Intento",
         "elo_chart_table_date": "Fecha",
         "elo_chart_table_level": "Nivel estimado",
+        "chart_table_criterion": "Criterio",
+        "chart_table_class": "Clase",
+        "chart_table_label": "Etiqueta",
         "class_test_averages": "Promedios de tests (esta clase)",
         "label_student": "Estudiante",
         "label_rubric_comparison": "Rúbrica (para comparación)",

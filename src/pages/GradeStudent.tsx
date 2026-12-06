@@ -1185,8 +1185,9 @@ function GradeStudentEditor() {
                                 title={
                                     nextReason === 'notHandedIn'
                                         ? t('gradeStudent.next_not_handed_in_title')
-                                        : `Next: ${nextStudent.name}`
+                                        : t('gradeStudent.action_save_next_named', { name: nextStudent.name })
                                 }
+                                aria-label={t('gradeStudent.action_save_next_named', { name: nextStudent.name })}
                             >
                                 <Save size={15} />
                                 <ChevronRight size={14} />

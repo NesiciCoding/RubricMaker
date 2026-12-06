@@ -1400,6 +1400,7 @@ export default function StudentProfilePage() {
                                                                 <button
                                                                     className="btn btn-ghost btn-icon btn-sm"
                                                                     title={t('selfAssess.copy_link')}
+                                                                    aria-label={t('selfAssess.copy_link')}
                                                                     style={{
                                                                         color:
                                                                             copiedSALink === h.rubric.id
@@ -1423,6 +1424,7 @@ export default function StudentProfilePage() {
                                                                     )
                                                                 }
                                                                 title={t('tooltips.self_peer_review')}
+                                                                aria-label={t('tooltips.self_peer_review')}
                                                             >
                                                                 <User size={14} />
                                                             </button>
@@ -1434,6 +1436,7 @@ export default function StudentProfilePage() {
                                                                     )
                                                                 }
                                                                 title={t('tooltips.edit_grade')}
+                                                                aria-label={t('tooltips.edit_grade')}
                                                             >
                                                                 <FileText size={14} />
                                                             </button>

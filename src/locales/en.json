@@ -227,6 +227,7 @@
         "change": "Change",
         "add": "Add",
         "back": "Back",
+        "action_for": "{{action}}: {{name}}",
         "close": "Close",
         "loading": "Loading…",
         "settings": "Settings",
@@ -2833,6 +2834,7 @@
         "last_edited_by_at": "Last changed by {{name}} · {{when}}",
         "last_edited_you": "you",
         "view_only_class": "This class is shared with you as “Can view”: you can see these grades and results, but not change them.",
+        "action_save_next_named": "Save and go to {{name}}",
         "next_not_handed_in_title": "Next student is one marked not handed in: no other work is left in this view"
     },
     "gradingQueue": {
@@ -3992,6 +3994,9 @@
         "elo_chart_table_attempt": "Attempt",
         "elo_chart_table_date": "Date",
         "elo_chart_table_level": "Estimated level",
+        "chart_table_criterion": "Criterion",
+        "chart_table_class": "Class",
+        "chart_table_label": "Label",
         "class_test_averages": "Test Averages (this class)",
         "label_student": "Student",
         "label_rubric_comparison": "Rubric (for comparison)",

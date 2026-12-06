@@ -6,6 +6,7 @@ import type { Test } from '../../../types';
 import type { LabelCount } from '../../../utils/testGradingNorm';
 import QualityStat from './QualityStat';
 import ItemQualityTable from './ItemQualityTable';
+import ChartDataTable from '../../Statistics/ChartDataTable';
 
 interface Props {
     test: Test;
@@ -149,6 +150,16 @@ export default function TestQualityPanel({
                         </Bar>
                     </BarChart>
                 </ResponsiveContainer>
+                <ChartDataTable
+                    caption={
+                        useGrades ? t('tests.quality.distribution_grades') : t('tests.quality.distribution_percent')
+                    }
+                    columns={[
+                        useGrades ? t('statistics.table_grade') : t('statistics.score_histogram_table_range'),
+                        t('tests.quality.students'),
+                    ]}
+                    rows={distribution.map((d) => [d.label, d.count])}
+                />
                 {labelCounts.length > 0 && (
                     <>
                         <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '14px 0 4px' }}>
@@ -183,6 +194,11 @@ export default function TestQualityPanel({
                                 </Bar>
                             </BarChart>
                         </ResponsiveContainer>
+                        <ChartDataTable
+                            caption={t('tests.quality.distribution_labels')}
+                            columns={[t('statistics.chart_table_label'), t('tests.quality.students')]}
+                            rows={labelCounts.map((d) => [d.label, d.count])}
+                        />
                     </>
                 )}
             </section>

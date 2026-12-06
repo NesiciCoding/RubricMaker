@@ -656,9 +656,11 @@ export default memo(function CriterionCard({
                         </div>
                         <div className="criterion-header-actions" style={{ display: 'flex', gap: 4, marginTop: 20 }}>
                             <button
+                                aria-describedby={`${uid}-title`}
                                 className="btn btn-ghost btn-icon btn-sm"
                                 style={{ color: 'var(--text-dim)' }}
                                 onClick={() => onToggleCollapse(criterion.id)}
+                                aria-expanded={!collapsed}
                                 title={
                                     collapsed
                                         ? t('rubricBuilder.action_expand_criterion')
@@ -673,6 +675,7 @@ export default memo(function CriterionCard({
                                 {collapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
                             </button>
                             <button
+                                aria-describedby={`${uid}-title`}
                                 className="btn btn-ghost btn-icon btn-sm"
                                 style={{ color: 'var(--accent-text)' }}
                                 onClick={() => copyToClipboard(criterion)}
@@ -682,6 +685,7 @@ export default memo(function CriterionCard({
                                 <Copy size={15} />
                             </button>
                             <button
+                                aria-describedby={`${uid}-title`}
                                 className="btn btn-ghost btn-icon btn-sm"
                                 style={{ color: 'var(--text-muted)' }}
                                 onClick={() => onDuplicateCriterion(cIdx)}
@@ -691,6 +695,7 @@ export default memo(function CriterionCard({
                                 <Files size={15} />
                             </button>
                             <button
+                                aria-describedby={`${uid}-title`}
                                 className="btn btn-ghost btn-icon btn-sm"
                                 style={{ color: 'var(--red-text)' }}
                                 onClick={() => onDeleteCriterion(criterion.id)}

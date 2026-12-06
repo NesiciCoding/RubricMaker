@@ -889,6 +889,7 @@ export default function ExportPage() {
                                             <button
                                                 className="btn btn-ghost btn-icon btn-sm"
                                                 title={t('tooltips.clear_template')}
+                                                aria-label={t('tooltips.clear_template')}
                                                 onClick={() => updateSettings({ exportTemplateId: undefined })}
                                             >
                                                 <X size={13} />

@@ -227,6 +227,7 @@
         "change": "Wijzigen",
         "add": "Toevoegen",
         "back": "Terug",
+        "action_for": "{{action}}: {{name}}",
         "close": "Sluiten",
         "loading": "Laden…",
         "settings": "Instellingen",
@@ -2833,6 +2834,7 @@
         "last_edited_by_at": "Laatst gewijzigd door {{name}} · {{when}}",
         "last_edited_you": "jou",
         "view_only_class": "Deze klas is met je gedeeld als ‘Kan bekijken’: je kunt deze cijfers en resultaten zien, maar niet wijzigen.",
+        "action_save_next_named": "Opslaan en naar {{name}}",
         "next_not_handed_in_title": "Volgende leerling is niet ingeleverd: er is geen ander werk meer in deze weergave"
     },
     "gradingQueue": {
@@ -3992,6 +3994,9 @@
         "elo_chart_table_attempt": "Poging",
         "elo_chart_table_date": "Datum",
         "elo_chart_table_level": "Geschat niveau",
+        "chart_table_criterion": "Criterium",
+        "chart_table_class": "Klas",
+        "chart_table_label": "Label",
         "class_test_averages": "Toetsgemiddelden (deze klas)",
         "label_student": "Leerling",
         "label_rubric_comparison": "Rubriek (voor vergelijking)",

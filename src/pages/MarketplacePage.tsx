@@ -532,6 +532,8 @@ export default function MarketplacePage() {
                                         }}
                                         onClick={() => handleToggleUpvote(listing.id)}
                                         title={t('marketplace.upvote_title')}
+                                        aria-label={`${t('marketplace.upvote_title')} ${listing.upvoteCount}`}
+                                        aria-pressed={myUpvotes.has(listing.id)}
                                     >
                                         <ThumbsUp size={14} /> {listing.upvoteCount}
                                     </button>

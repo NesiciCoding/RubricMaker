@@ -632,8 +632,8 @@ describe('GradeStudent coverage', () => {
         mockSettingsObj.gradeNavigationScope = 'current-class';
         renderPage();
         // Next is Bob (same class), not Carol (other class).
-        expect(screen.getByTitle('Next: Bob')).toBeInTheDocument();
-        expect(screen.queryByTitle('Next: Carol')).not.toBeInTheDocument();
+        expect(screen.getByTitle('gradeStudent.action_save_next_named:{"name":"Bob"}')).toBeInTheDocument();
+        expect(screen.queryByTitle('gradeStudent.action_save_next_named:{"name":"Carol"}')).not.toBeInTheDocument();
     });
 
     it('spans rubric-linked classes for next-student navigation', () => {
@@ -641,7 +641,7 @@ describe('GradeStudent coverage', () => {
         mockStudentsArr.push(mockStudentCarol);
         renderPage();
         // Only class B (c2) is linked to r1, so Carol is the only eligible student.
-        expect(screen.getByTitle('Next: Carol')).toBeInTheDocument();
+        expect(screen.getByTitle('gradeStudent.action_save_next_named:{"name":"Carol"}')).toBeInTheDocument();
         mockClassesArr[0] = mockClass;
         mockStudentsArr.pop();
     });
