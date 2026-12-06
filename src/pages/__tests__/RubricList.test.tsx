@@ -108,8 +108,8 @@ vi.mock('@hello-pangea/dnd', () => ({
         React.createElement(React.Fragment, null, children),
     Droppable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
         children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }),
-    Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
-        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
+    Draggable: ({ children }: { children: (p: unknown, s: unknown) => React.ReactNode }) =>
+        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }, { isDragging: false }),
 }));
 
 vi.mock('../../components/Rubric/ImportRubricModal', () => ({
@@ -376,12 +376,12 @@ describe('RubricList', () => {
             expect(mockDismissToast).toHaveBeenCalledWith(42);
         });
 
-        it('turns reordering off while a rubric is hidden pending deletion', async () => {
+        it('keeps reordering on while a rubric is hidden pending deletion', async () => {
             const original = mockAppValue.rubrics;
             mockAppValue.rubrics = [original[0], { ...original[0], id: 'r2', name: 'Other Rubric' }];
             try {
                 renderPage();
-                expect(screen.getAllByLabelText('rubricList.drag_to_reorder')).toHaveLength(2);
+                expect(screen.getAllByLabelText('folders.drag_handle')).toHaveLength(2);
                 await act(async () => {
                     fireEvent.click(screen.getAllByTitle('rubricList.action_delete')[0]);
                 });
@@ -389,7 +389,8 @@ describe('RubricList', () => {
                     fireEvent.click(screen.getByText('common.delete'));
                 });
                 expect(screen.getByText('Other Rubric')).toBeInTheDocument();
-                expect(screen.queryByLabelText('rubricList.drag_to_reorder')).not.toBeInTheDocument();
+                // The hidden rubric keeps its slot (reorderWithin), so the one left can still be dragged.
+                expect(screen.getAllByLabelText('folders.drag_handle')).toHaveLength(1);
             } finally {
                 mockAppValue.rubrics = original;
             }

@@ -116,7 +116,7 @@ function RubricCard({
                             }}
                         >
                             {reorderable && (
-                                <CardGrip {...dragProvided.dragHandleProps} label={t('rubricList.drag_to_reorder')} />
+                                <CardGrip {...dragProvided.dragHandleProps} label={t('folders.drag_handle')} />
                             )}
                             <div style={{ minWidth: 0 }}>
                                 <h2

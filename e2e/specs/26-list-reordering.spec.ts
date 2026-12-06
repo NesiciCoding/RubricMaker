@@ -156,4 +156,57 @@ test.describe('Manual list reordering', () => {
             expect(await page.cardTitles()).toEqual(['Reorder Essay B', 'Reorder Essay A']);
         }).toPass({ timeout: 5_000 });
     });
+
+    test('dragging a row in the rubric list view reorders it, inside a folder too', async ({
+        appPage,
+        seedStorage,
+    }) => {
+        await seedStorage({
+            rm_rubrics: [
+                buildRubric({ id: 'row-r1', name: 'Row A', displayOrder: 0, folderId: 'row-f1' }),
+                buildRubric({ id: 'row-r2', name: 'Row Outside', displayOrder: 1 }),
+                buildRubric({ id: 'row-r3', name: 'Row B', displayOrder: 2, folderId: 'row-f1' }),
+            ],
+            rm_folders: [{ id: 'row-f1', name: 'Rows', kind: 'rubric', displayOrder: 0 }],
+        });
+        const page = new RubricListPage(appPage);
+        await page.goto();
+        await appPage.getByRole('button', { name: 'List', exact: true }).click();
+        await appPage.getByRole('button', { name: 'Rows', exact: true }).click();
+
+        const rowNames = () => appPage.locator('table.data-table tbody tr td:first-child').allInnerTexts();
+        await expect.poll(rowNames).toEqual(['Row A', 'Row B']);
+        const row = (name: string) => appPage.locator('table.data-table tbody tr').filter({ hasText: name });
+        await page.dragReorder(row('Row A').getByLabel(/drag to reorder/i), row('Row B'));
+
+        await expect.poll(rowNames).toEqual(['Row B', 'Row A']);
+        const stored = await appPage.evaluate(
+            () => JSON.parse(localStorage.getItem('rm_rubrics') ?? '[]') as Array<{ id: string; displayOrder: number }>
+        );
+        const order = Object.fromEntries(stored.map((r) => [r.id, r.displayOrder]));
+        // The rubric outside the folder keeps its slot between the two.
+        expect(order).toEqual({ 'row-r3': 0, 'row-r2': 1, 'row-r1': 2 });
+    });
+
+    test('dragging a filed rubric onto the "All" crumb takes it out of the folder', async ({
+        appPage,
+        seedStorage,
+    }) => {
+        await seedStorage({
+            rm_rubrics: [buildRubric({ id: 'out-r1', name: 'Take Me Out', folderId: 'out-f1' })],
+            rm_folders: [{ id: 'out-f1', name: 'Inbox', kind: 'rubric', displayOrder: 0 }],
+        });
+        const page = new RubricListPage(appPage);
+        await page.goto();
+        await appPage.getByRole('button', { name: 'Inbox', exact: true }).click();
+
+        const crumbs = appPage.getByRole('navigation', { name: /folder path/i });
+        await page.dragReorder(page.dragHandle('Take Me Out'), crumbs.getByRole('button', { name: 'All' }));
+
+        await expect(appPage.getByText('Take Me Out', { exact: true })).toHaveCount(0);
+        const stored = await appPage.evaluate(
+            () => JSON.parse(localStorage.getItem('rm_rubrics') ?? '[]') as Array<{ id: string; folderId?: string }>
+        );
+        expect(stored.find((r) => r.id === 'out-r1')?.folderId).toBeUndefined();
+    });
 });

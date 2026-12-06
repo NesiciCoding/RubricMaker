@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sortByDisplayOrder, reorderDisplayOrder, displayOrderAfter } from './displayOrder';
+import { sortByDisplayOrder, reorderDisplayOrder, displayOrderAfter, reorderWithin } from './displayOrder';
 
 describe('sortByDisplayOrder', () => {
     it('sorts by displayOrder when set, falling back to createdAt for unset items placed last', () => {
@@ -72,5 +72,26 @@ describe('displayOrderAfter', () => {
             item('copy', order),
         ];
         expect(sortByDisplayOrder(after).map((i) => i.id)).toEqual(['x', 'a', 'copy', 'b', 'c', 'd', 'e']);
+    });
+});
+
+describe('reorderWithin', () => {
+    const ids = (pairs: Array<[{ id: string }, number]>) => pairs.sort((x, y) => x[1] - y[1]).map(([item]) => item.id);
+
+    it('moves the visible items among their own positions and leaves hidden ones in place', () => {
+        const all = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id }));
+        const [a, , c, , e] = all;
+        // Inside a folder holding a, c and e: drag e to the top.
+        expect(ids(reorderWithin(all, [a, c, e], 2, 0))).toEqual(['e', 'b', 'a', 'd', 'c']);
+    });
+
+    it('matches reorderDisplayOrder when everything is visible', () => {
+        const all = ['a', 'b', 'c'].map((id) => ({ id }));
+        expect(reorderWithin(all, all, 0, 2)).toEqual(reorderDisplayOrder(all, 0, 2));
+    });
+
+    it('numbers the whole list, so items without a position get one', () => {
+        const all = ['a', 'b', 'c'].map((id) => ({ id }));
+        expect(reorderWithin(all, [all[1], all[2]], 1, 0).map(([, order]) => order)).toEqual([0, 1, 2]);
     });
 });
