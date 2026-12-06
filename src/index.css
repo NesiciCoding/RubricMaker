@@ -2578,6 +2578,7 @@ select.input-error {
     display: flex;
     align-items: center;
     gap: 7px;
+    min-height: 44px;
     padding: 10px 18px;
     border: none;
     background: transparent;

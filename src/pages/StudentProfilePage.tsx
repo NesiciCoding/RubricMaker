@@ -650,6 +650,7 @@ export default function StudentProfilePage() {
                             aria-selected={activeTab === tab}
                             onClick={() => setActiveTab(tab)}
                             style={{
+                                minHeight: 44,
                                 padding: '8px 18px',
                                 fontSize: '0.9rem',
                                 fontWeight: activeTab === tab ? 700 : 500,

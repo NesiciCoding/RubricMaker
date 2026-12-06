@@ -392,8 +392,7 @@ export default function StudentSnapshotTable({
                                 }}
                             >
                                 <button
-                                    className="btn btn-ghost btn-sm"
-                                    style={{ padding: '3px 8px', fontSize: '0.75rem' }}
+                                    className="btn btn-ghost btn-icon btn-sm"
                                     onClick={() => navigate(`/students/${s.id}`)}
                                     aria-label={t('dashboard.snapshot_open_profile', { name: s.name })}
                                     title={t('dashboard.snapshot_open_profile', { name: s.name })}

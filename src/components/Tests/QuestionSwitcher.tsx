@@ -61,7 +61,7 @@ export default function QuestionSwitcher({
         >
             <button
                 type="button"
-                className="btn btn-ghost btn-sm"
+                className="btn btn-ghost btn-icon btn-sm"
                 data-testid="switcher-prev"
                 aria-label={t('tests.switcher_previous')}
                 title={t('tests.switcher_previous')}
@@ -100,7 +100,7 @@ export default function QuestionSwitcher({
 
             <button
                 type="button"
-                className="btn btn-ghost btn-sm"
+                className="btn btn-ghost btn-icon btn-sm"
                 data-testid="switcher-next"
                 aria-label={t('tests.switcher_next')}
                 title={t('tests.switcher_next')}

@@ -89,9 +89,13 @@ import { sanitizeFilename, stripCommentHtml } from '../utils/exportDataPrep';
 import { EmptyState } from '../components/ui/EmptyState';
 import CardGrip from '../components/ui/CardGrip';
 
+// A 44 px target (2.5.5) that eats the header cell's 10 px vertical padding, so the row barely grows.
 const sortHeaderButtonStyle: React.CSSProperties = {
-    display: 'block',
+    display: 'flex',
+    alignItems: 'center',
     width: '100%',
+    minHeight: 44,
+    margin: '-10px 0',
     textAlign: 'left',
     background: 'none',
     border: 'none',

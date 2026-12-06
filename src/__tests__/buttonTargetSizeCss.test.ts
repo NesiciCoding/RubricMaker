@@ -105,6 +105,10 @@ describe('target size (#533, WCAG 2.5.5)', () => {
         expect(winning(['skip-nav'], 'min-height')?.value).toBe(TARGET);
     });
 
+    it('gives the settings tabs a 44 px minimum height', () => {
+        expect(winning(['settings-tab'], 'min-height')?.value).toBe(TARGET);
+    });
+
     it('has no selector targeting a small or icon button that shrinks it below 44 px', () => {
         const shrinking = rules
             .filter((rule) =>
