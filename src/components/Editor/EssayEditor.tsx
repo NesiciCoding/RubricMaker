@@ -276,6 +276,7 @@ export default function EssayEditor({
             {/* ── Toolbar ─────────────────────────────────────────────────── */}
             {editable && (
                 <div
+                    className="essay-editor-toolbar"
                     style={{
                         display: 'flex',
                         flexWrap: 'wrap',
@@ -722,7 +723,7 @@ export default function EssayEditor({
                         role — a name is carried by sr-only text rather than an invalid `aria-label`
                         on a role-less span (#697). `touch-action: none` lives on `.drag-handle` so
                         the wrapper's 4px padding cannot start a browser pan. */}
-                    <CardGrip size={14} style={{ padding: 2, margin: 0 }}>
+                    <CardGrip size={14} hitArea={false} style={{ padding: 2, margin: 0 }}>
                         <GripVertical size={14} aria-hidden="true" />
                         <span className="sr-only">{t('editor.dragToReorder')}</span>
                     </CardGrip>

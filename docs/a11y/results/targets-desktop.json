@@ -2,93 +2,128 @@
   "viewport": "desktop",
   "min": 44,
   "total": 1815,
-  "under": 363,
+  "under": 181,
   "summary": {
-    "field": {
-      "count": 169,
+    "other": {
+      "count": 50,
       "top": [
         {
-          "selector": "div > input[type=\"number\"]",
-          "count": 35,
-          "size": "186×38",
-          "routes": 4
-        },
-        {
-          "selector": "div > select",
-          "count": 32,
-          "size": "150×40",
-          "routes": 8
-        },
-        {
-          "selector": "div > input[type=\"text\"]",
-          "count": 23,
-          "size": "400×38",
-          "routes": 7
-        },
-        {
-          "selector": "div.form-group > select",
-          "count": 15,
-          "size": "463×40",
-          "routes": 7
-        },
-        {
-          "selector": "div.form-group > input[type=\"text\"]",
-          "count": 12,
-          "size": "463×38",
-          "routes": 2
-        },
-        {
-          "selector": "div.flex.flex-wrap > input.input",
-          "count": 10,
-          "size": "163.3×38",
-          "routes": 1
-        },
-        {
-          "selector": "div.form-group > input[type=\"number\"]",
-          "count": 8,
-          "size": "70×38",
-          "routes": 6
-        },
-        {
-          "selector": "div > select.comparative-level-select",
-          "count": 6,
-          "size": "187.1×39",
-          "routes": 1
-        },
-        {
-          "selector": "header.topbar > select.topbar-class-select",
-          "count": 5,
-          "size": "160×40",
-          "routes": 5
-        },
-        {
-          "selector": "div.form-group > input.form-input",
-          "count": 5,
-          "size": "654×38",
-          "routes": 1
-        },
-        {
-          "selector": "div > input.input",
-          "count": 4,
-          "size": "794×38",
+          "selector": "div > button",
+          "count": 30,
+          "size": "105.2×31",
           "routes": 3
         },
         {
-          "selector": "div > select.input",
+          "selector": "div.ad-activity-inner > button.ad-activity-name",
           "count": 3,
-          "size": "794×40",
+          "size": "133.6×19",
+          "routes": 1
+        },
+        {
+          "selector": "div.ad-cell-actions > button.ad-action-btn",
+          "count": 3,
+          "size": "59×21",
+          "routes": 1
+        },
+        {
+          "selector": "div.ad-cell-foot > button.ad-icon-btn",
+          "count": 2,
+          "size": "20×20",
+          "routes": 1
+        },
+        {
+          "selector": "td > button[type=\"button\"]",
+          "count": 1,
+          "size": "26.3×18",
+          "routes": 1
+        },
+        {
+          "selector": "div.card-header > span.text-muted.text-xs",
+          "count": 1,
+          "size": "58.9×17.4",
+          "routes": 1
+        },
+        {
+          "selector": "div.card.focus-inset > button",
+          "count": 1,
+          "size": "269.4×42",
+          "routes": 1
+        },
+        {
+          "selector": "div.form-group > button.qtype-trigger",
+          "count": 1,
+          "size": "806×36",
+          "routes": 1
+        },
+        {
+          "selector": "div.text-muted.text-xs > button[type=\"button\"]",
+          "count": 1,
+          "size": "54.5×28.4",
+          "routes": 1
+        },
+        {
+          "selector": "div > button[data-testid=\"button-primary\"]",
+          "count": 1,
+          "size": "53.5×32",
+          "routes": 1
+        },
+        {
+          "selector": "div.export-output-links > a.export-inline-link",
+          "count": 1,
+          "size": "154.3×17.2",
+          "routes": 1
+        },
+        {
+          "selector": "div.export-students-foot > button.export-inline-link",
+          "count": 1,
+          "size": "114.2×14",
+          "routes": 1
+        }
+      ]
+    },
+    "toolbar": {
+      "count": 47,
+      "top": [
+        {
+          "selector": "div.tiptap-toolbar > button.toolbar-btn",
+          "count": 20,
+          "size": "26×26",
           "routes": 2
+        },
+        {
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
+          "count": 19,
+          "size": "27×23",
+          "routes": 1
+        },
+        {
+          "selector": "div.essay-editor-toolbar > select",
+          "count": 4,
+          "size": "916×28",
+          "routes": 1
+        },
+        {
+          "selector": "div > button[type=\"button\"]",
+          "count": 2,
+          "size": "26×22",
+          "routes": 1
+        },
+        {
+          "selector": "div > input[type=\"color\"]",
+          "count": 2,
+          "size": "2×2",
+          "routes": 1
         }
       ]
     },
     "chip": {
-      "count": 59,
+      "count": 42,
       "top": [
         {
           "selector": "div > button[type=\"button\"]",
-          "count": 31,
+          "count": 14,
           "size": "89×29",
-          "routes": 7
+          "routes": 6
         },
         {
           "selector": "div.focus-room > button[type=\"button\"]",
@@ -134,85 +169,8 @@
         }
       ]
     },
-    "other": {
-      "count": 58,
-      "top": [
-        {
-          "selector": "div > button",
-          "count": 30,
-          "size": "105.2×31",
-          "routes": 3
-        },
-        {
-          "selector": "div > button[type=\"button\"]",
-          "count": 4,
-          "size": "26×22",
-          "routes": 1
-        },
-        {
-          "selector": "div.ad-activity-inner > button.ad-activity-name",
-          "count": 3,
-          "size": "133.6×19",
-          "routes": 1
-        },
-        {
-          "selector": "div.ad-cell-actions > button.ad-action-btn",
-          "count": 3,
-          "size": "59×21",
-          "routes": 1
-        },
-        {
-          "selector": "div > button.btn.btn-ghost.btn-sm",
-          "count": 2,
-          "size": "39×44",
-          "routes": 1
-        },
-        {
-          "selector": "div.ad-cell-foot > button.ad-icon-btn",
-          "count": 2,
-          "size": "20×20",
-          "routes": 1
-        },
-        {
-          "selector": "td > button[type=\"button\"]",
-          "count": 1,
-          "size": "26.3×18",
-          "routes": 1
-        },
-        {
-          "selector": "div.card-header > span.text-muted.text-xs",
-          "count": 1,
-          "size": "58.9×17.4",
-          "routes": 1
-        },
-        {
-          "selector": "div.card.focus-inset > button",
-          "count": 1,
-          "size": "269.4×42",
-          "routes": 1
-        },
-        {
-          "selector": "div.form-group > button.qtype-trigger",
-          "count": 1,
-          "size": "806×36",
-          "routes": 1
-        },
-        {
-          "selector": "h2.item-heading > button.stretched-link",
-          "count": 1,
-          "size": "127.9×23.3",
-          "routes": 1
-        },
-        {
-          "selector": "div.text-muted.text-xs > button[type=\"button\"]",
-          "count": 1,
-          "size": "54.5×28.4",
-          "routes": 1
-        }
-      ]
-    },
     "native": {
-      "count": 38,
+      "count": 36,
       "top": [
         {
           "selector": "label > input[type=\"checkbox\"]",
@@ -233,12 +191,6 @@
           "routes": 1
         },
         {
-          "selector": "div > input[type=\"color\"]",
-          "count": 3,
-          "size": "2×2",
-          "routes": 2
-        },
-        {
           "selector": "label.export-switch > input[type=\"checkbox\"]",
           "count": 1,
           "size": "15×15",
@@ -257,37 +209,15 @@
           "routes": 1
         },
         {
+          "selector": "div > input[type=\"color\"]",
+          "count": 1,
+          "size": "36×32",
+          "routes": 1
+        },
+        {
           "selector": "label > input[data-testid=\"character-shortcuts-toggle\"]",
           "count": 1,
           "size": "13×13",
-          "routes": 1
-        }
-      ]
-    },
-    "a4-toolbar": {
-      "count": 20,
-      "top": [
-        {
-          "selector": "div.tiptap-toolbar > button.toolbar-btn",
-          "count": 20,
-          "size": "26×26",
-          "routes": 2
-        }
-      ]
-    },
-    "grip": {
-      "count": 13,
-      "top": [
-        {
-          "selector": "div > span",
-          "count": 10,
-          "size": "25×25",
-          "routes": 6
-        },
-        {
-          "selector": "div.ad-activity-inner > span",
-          "count": 3,
-          "size": "23×23",
           "routes": 1
         }
       ]
@@ -328,12 +258,6 @@
       "total": 38,
       "under": [
         {
-          "kind": "field",
-          "selector": "header.topbar > select.topbar-class-select",
-          "w": 160,
-          "h": 40
-        },
-        {
           "kind": "chip",
           "selector": "div > button[type=\"button\"]",
           "w": 89,
@@ -370,24 +294,6 @@
       "total": 69,
       "under": [
         {
-          "kind": "field",
-          "selector": "header.topbar > select.topbar-class-select",
-          "w": 160,
-          "h": 40
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 400,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 150,
-          "h": 40
-        },
-        {
           "kind": "chip",
           "selector": "div > button[type=\"button\"]",
           "w": 82.4,
@@ -398,18 +304,6 @@
           "selector": "div > button[type=\"button\"]",
           "w": 68,
           "h": 28
-        },
-        {
-          "kind": "grip",
-          "selector": "div > span",
-          "w": 25,
-          "h": 25
-        },
-        {
-          "kind": "grip",
-          "selector": "div > span",
-          "w": 25,
-          "h": 25
         }
       ]
     },
@@ -418,24 +312,6 @@
       "total": 93,
       "under": [
         {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"text\"]",
-          "w": 463,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"text\"]",
-          "w": 463,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > select",
-          "w": 463,
-          "h": 40
-        },
-        {
           "kind": "native",
           "selector": "label > input[type=\"radio\"]",
           "w": 13,
@@ -464,150 +340,12 @@
           "selector": "label > input[type=\"radio\"]",
           "w": 13,
           "h": 13
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > select",
-          "w": 446,
-          "h": 40
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > select",
-          "w": 446,
-          "h": 40
-        },
-        {
-          "kind": "grip",
-          "selector": "div > span",
-          "w": 25,
-          "h": 25
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"text\"]",
-          "w": 274,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"text\"]",
-          "w": 274,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"number\"]",
-          "w": 70,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 180,
-          "h": 24
         },
         {
           "kind": "native",
           "selector": "label > input[type=\"checkbox\"]",
           "w": 13,
           "h": 13
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 290.2,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 390.2,
-          "h": 26
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 290.2,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 390.2,
-          "h": 26
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 290.2,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 390.2,
-          "h": 26
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 290.2,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 390.2,
-          "h": 26
         }
       ]
     },
@@ -616,24 +354,6 @@
       "total": 213,
       "under": [
         {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"text\"]",
-          "w": 463,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"text\"]",
-          "w": 463,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > select",
-          "w": 463,
-          "h": 40
-        },
-        {
           "kind": "native",
           "selector": "label > input[type=\"radio\"]",
           "w": 13,
@@ -662,54 +382,6 @@
           "selector": "label > input[type=\"radio\"]",
           "w": 13,
           "h": 13
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > select",
-          "w": 446,
-          "h": 40
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > select",
-          "w": 446,
-          "h": 40
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 80,
-          "h": 38
-        },
-        {
-          "kind": "grip",
-          "selector": "div > span",
-          "w": 25,
-          "h": 25
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"text\"]",
-          "w": 274,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"text\"]",
-          "w": 274,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"number\"]",
-          "w": 70,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 180,
-          "h": 24
         },
         {
           "kind": "native",
@@ -718,364 +390,16 @@
           "h": 13
         },
         {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 290.2,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 390.2,
-          "h": 26
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 290.2,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 390.2,
-          "h": 26
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 290.2,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 390.2,
-          "h": 26
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 290.2,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 390.2,
-          "h": 26
-        },
-        {
-          "kind": "grip",
-          "selector": "div > span",
-          "w": 25,
-          "h": 25
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"text\"]",
-          "w": 274,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"text\"]",
-          "w": 274,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"number\"]",
-          "w": 70,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 180,
-          "h": 24
-        },
-        {
           "kind": "native",
           "selector": "label > input[type=\"checkbox\"]",
           "w": 13,
           "h": 13
         },
         {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 290.2,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 390.2,
-          "h": 26
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 290.2,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 390.2,
-          "h": 26
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 290.2,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 390.2,
-          "h": 26
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 290.2,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 390.2,
-          "h": 26
-        },
-        {
-          "kind": "grip",
-          "selector": "div > span",
-          "w": 25,
-          "h": 25
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"text\"]",
-          "w": 274,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"text\"]",
-          "w": 274,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"number\"]",
-          "w": 70,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 180,
-          "h": 24
-        },
-        {
           "kind": "native",
           "selector": "label > input[type=\"checkbox\"]",
           "w": 13,
           "h": 13
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 290.2,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 390.2,
-          "h": 26
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 290.2,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 390.2,
-          "h": 26
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 290.2,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 390.2,
-          "h": 26
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 290.2,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 186,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 390.2,
-          "h": 26
         }
       ]
     },
@@ -1083,24 +407,6 @@
       "route": "/rubrics/rubric-a11y-1/grade/student-a11y-1",
       "total": 61,
       "under": [
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 190,
-          "h": 40
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 60,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 370.1,
-          "h": 38
-        },
         {
           "kind": "chip",
           "selector": "div > button[type=\"button\"]",
@@ -1132,25 +438,25 @@
           "h": 16
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
@@ -1174,97 +480,97 @@
       "total": 59,
       "under": [
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
         },
         {
-          "kind": "a4-toolbar",
+          "kind": "toolbar",
           "selector": "div.tiptap-toolbar > button.toolbar-btn",
           "w": 26,
           "h": 26
@@ -1285,12 +591,6 @@
       "route": "/speaking/rubric2-a11y-1/student-a11y-1",
       "total": 48,
       "under": [
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"number\"]",
-          "w": 80,
-          "h": 38
-        },
         {
           "kind": "native",
           "selector": "label > input[type=\"checkbox\"]",
@@ -1352,52 +652,10 @@
       "total": 48,
       "under": [
         {
-          "kind": "field",
-          "selector": "div > input[type=\"number\"]",
-          "w": 48,
-          "h": 22
-        },
-        {
           "kind": "other",
           "selector": "div.card.focus-inset > button",
           "w": 269.4,
           "h": 42
-        },
-        {
-          "kind": "field",
-          "selector": "div > select.comparative-level-select",
-          "w": 187.1,
-          "h": 39
-        },
-        {
-          "kind": "field",
-          "selector": "div > select.comparative-level-select",
-          "w": 339.1,
-          "h": 39
-        },
-        {
-          "kind": "field",
-          "selector": "div > select.comparative-level-select",
-          "w": 187.1,
-          "h": 39
-        },
-        {
-          "kind": "field",
-          "selector": "div > select.comparative-level-select",
-          "w": 339.1,
-          "h": 39
-        },
-        {
-          "kind": "field",
-          "selector": "div > select.comparative-level-select",
-          "w": 187.1,
-          "h": 39
-        },
-        {
-          "kind": "field",
-          "selector": "div > select.comparative-level-select",
-          "w": 339.1,
-          "h": 39
         }
       ]
     },
@@ -1406,22 +664,10 @@
       "total": 54,
       "under": [
         {
-          "kind": "field",
-          "selector": "header.topbar > select.topbar-class-select",
-          "w": 160,
-          "h": 40
-        },
-        {
           "kind": "chip",
           "selector": "div.focus-room > button[type=\"button\"]",
           "w": 101.3,
           "h": 29
-        },
-        {
-          "kind": "grip",
-          "selector": "div > span",
-          "w": 25,
-          "h": 25
         },
         {
           "kind": "chip",
@@ -1430,28 +676,10 @@
           "h": 29
         },
         {
-          "kind": "grip",
-          "selector": "div > span",
-          "w": 25,
-          "h": 25
-        },
-        {
           "kind": "chip",
           "selector": "div > button[type=\"button\"]",
           "w": 131.3,
           "h": 29
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 150,
-          "h": 36
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 938,
-          "h": 38
         }
       ]
     },
@@ -1557,12 +785,6 @@
           "selector": "div > button.btn.btn-sm.btn-secondary",
           "w": 36.1,
           "h": 44
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > select",
-          "w": 200,
-          "h": 40
         }
       ]
     },
@@ -1605,12 +827,6 @@
           "selector": "div.focus-room > button[type=\"button\"]",
           "w": 75.7,
           "h": 29
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > select",
-          "w": 160,
-          "h": 40
         }
       ]
     },
@@ -1618,12 +834,6 @@
       "route": "/tests",
       "total": 36,
       "under": [
-        {
-          "kind": "field",
-          "selector": "header.topbar > select.topbar-class-select",
-          "w": 160,
-          "h": 40
-        },
         {
           "kind": "chip",
           "selector": "div > button[type=\"button\"]",
@@ -1635,55 +845,18 @@
           "selector": "div > button[type=\"button\"]",
           "w": 68,
           "h": 28
-        },
-        {
-          "kind": "grip",
-          "selector": "div > span",
-          "w": 25,
-          "h": 25
         }
       ]
     },
     {
       "route": "/tests/new",
       "total": 39,
-      "under": [
-        {
-          "kind": "field",
-          "selector": "div.form-group > input",
-          "w": 938,
-          "h": 21
-        }
-      ]
+      "under": []
     },
     {
       "route": "/tests/test-a11y-1",
       "total": 100,
       "under": [
-        {
-          "kind": "field",
-          "selector": "div.form-group > input",
-          "w": 938,
-          "h": 21
-        },
-        {
-          "kind": "field",
-          "selector": "div[data-testid=\"question-switcher\"] > select[data-testid=\"switcher-select\"]",
-          "w": 751.8,
-          "h": 40
-        },
-        {
-          "kind": "other",
-          "selector": "div > button.btn.btn-ghost.btn-sm",
-          "w": 39,
-          "h": 44
-        },
-        {
-          "kind": "other",
-          "selector": "div > button.btn.btn-ghost.btn-sm",
-          "w": 39,
-          "h": 44
-        },
         {
           "kind": "other",
           "selector": "div.form-group > button.qtype-trigger",
@@ -1691,202 +864,178 @@
           "h": 36
         },
         {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"number\"]",
-          "w": 120,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > select",
           "w": 916,
           "h": 28
         },
         {
-          "kind": "field",
-          "selector": "div > select",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > select",
           "w": 140,
           "h": 28
         },
         {
-          "kind": "field",
-          "selector": "div > select",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > select",
           "w": 60,
           "h": 28
         },
         {
-          "kind": "chip",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "chip",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "chip",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "chip",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "chip",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "chip",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "other",
+          "kind": "toolbar",
           "selector": "div > button[type=\"button\"]",
           "w": 26,
           "h": 22
         },
         {
-          "kind": "native",
+          "kind": "toolbar",
           "selector": "div > input[type=\"color\"]",
           "w": 2,
           "h": 2
         },
         {
-          "kind": "chip",
+          "kind": "toolbar",
           "selector": "div > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "native",
+          "kind": "toolbar",
           "selector": "div > input[type=\"color\"]",
           "w": 2,
           "h": 2
         },
         {
-          "kind": "other",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "field",
-          "selector": "div > select",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > select",
           "w": 100,
           "h": 28
         },
         {
-          "kind": "chip",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "chip",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "chip",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "chip",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "chip",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "chip",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "chip",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "chip",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "other",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "chip",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "other",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 27,
           "h": 23
         },
         {
-          "kind": "chip",
-          "selector": "div > button[type=\"button\"]",
+          "kind": "toolbar",
+          "selector": "div.essay-editor-toolbar > button[type=\"button\"]",
           "w": 18.3,
           "h": 22
         },
         {
-          "kind": "field",
-          "selector": "div > div.tiptap.ProseMirror.essay-editor-content",
-          "w": 892,
-          "h": 26.3
-        },
-        {
           "kind": "native",
           "selector": "label > input[type=\"radio\"]",
           "w": 16,
           "h": 16
         },
         {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 686,
-          "h": 38
-        },
-        {
           "kind": "native",
           "selector": "label > input[type=\"radio\"]",
           "w": 16,
           "h": 16
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 686,
-          "h": 38
         },
         {
           "kind": "native",
@@ -1906,42 +1055,6 @@
       "total": 34,
       "under": [
         {
-          "kind": "field",
-          "selector": "div.form-group > input.form-input",
-          "w": 654,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input.form-input",
-          "w": 210,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input.form-input",
-          "w": 210,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input.form-input",
-          "w": 210,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input.form-input",
-          "w": 321,
-          "h": 23
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > select.form-input",
-          "w": 321,
-          "h": 40
-        },
-        {
           "kind": "native",
           "selector": "label > input[type=\"checkbox\"]",
           "w": 13,
@@ -1952,122 +1065,18 @@
           "selector": "label > input[type=\"checkbox\"]",
           "w": 13,
           "h": 13
-        },
-        {
-          "kind": "field",
-          "selector": "div.card > select.form-input",
-          "w": 654,
-          "h": 40
         }
       ]
     },
     {
       "route": "/flashcards",
       "total": 30,
-      "under": [
-        {
-          "kind": "grip",
-          "selector": "div > span",
-          "w": 25,
-          "h": 25
-        },
-        {
-          "kind": "other",
-          "selector": "h2.item-heading > button.stretched-link",
-          "w": 127.9,
-          "h": 23.3
-        }
-      ]
+      "under": []
     },
     {
       "route": "/flashcards/deck-a11y-1",
       "total": 45,
-      "under": [
-        {
-          "kind": "field",
-          "selector": "div > input.input",
-          "w": 794,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input.input",
-          "w": 794,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select.input",
-          "w": 794,
-          "h": 40
-        },
-        {
-          "kind": "field",
-          "selector": "div.flex.flex-wrap > input.input",
-          "w": 163.3,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.flex.flex-wrap > input.input",
-          "w": 163.3,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.flex.flex-wrap > input.input",
-          "w": 163.3,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.flex.flex-wrap > input.input",
-          "w": 120,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.flex.flex-wrap > input.input",
-          "w": 120,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.flex.flex-wrap > input.input",
-          "w": 163.3,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.flex.flex-wrap > input.input",
-          "w": 163.3,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.flex.flex-wrap > input.input",
-          "w": 163.3,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.flex.flex-wrap > input.input",
-          "w": 120,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div.flex.flex-wrap > input.input",
-          "w": 120,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select.input",
-          "w": 794,
-          "h": 40
-        }
-      ]
+      "under": []
     },
     {
       "route": "/news-flashes",
@@ -2085,24 +1094,6 @@
       "route": "/portal/student-a11y-1",
       "total": 23,
       "under": [
-        {
-          "kind": "field",
-          "selector": "div > select.input",
-          "w": 146,
-          "h": 29
-        },
-        {
-          "kind": "field",
-          "selector": "div > input.input",
-          "w": 820,
-          "h": 38
-        },
-        {
-          "kind": "other",
-          "selector": "h3 > button.stretched-link",
-          "w": 165,
-          "h": 20.9
-        },
         {
           "kind": "inline",
           "selector": "footer > a",
@@ -2125,31 +1116,12 @@
     {
       "route": "/attachments",
       "total": 20,
-      "under": [
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 200,
-          "h": 40
-        }
-      ]
+      "under": []
     },
     {
       "route": "/export",
       "total": 35,
       "under": [
-        {
-          "kind": "field",
-          "selector": "div.form-group > select",
-          "w": 532.4,
-          "h": 40
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > select",
-          "w": 295.5,
-          "h": 40
-        },
         {
           "kind": "other",
           "selector": "div.export-output-links > a.export-inline-link",
@@ -2157,22 +1129,10 @@
           "h": 17.2
         },
         {
-          "kind": "field",
-          "selector": "div.form-group > select",
-          "w": 249.2,
-          "h": 40
-        },
-        {
           "kind": "native",
           "selector": "label.export-switch > input[type=\"checkbox\"]",
           "w": 15,
           "h": 15
-        },
-        {
-          "kind": "field",
-          "selector": "div.export-orientation > select",
-          "w": 95,
-          "h": 28
         },
         {
           "kind": "native",
@@ -2192,18 +1152,6 @@
       "route": "/statistics",
       "total": 46,
       "under": [
-        {
-          "kind": "field",
-          "selector": "header.topbar > select.topbar-class-select",
-          "w": 160,
-          "h": 40
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > select",
-          "w": 268.6,
-          "h": 40
-        },
         {
           "kind": "chip",
           "selector": "div.focus-room > button[type=\"button\"]",
@@ -2253,12 +1201,6 @@
           "h": 24
         },
         {
-          "kind": "grip",
-          "selector": "div.ad-activity-inner > span",
-          "w": 23,
-          "h": 23
-        },
-        {
           "kind": "other",
           "selector": "div.ad-activity-inner > button.ad-activity-name",
           "w": 133.6,
@@ -2277,12 +1219,6 @@
           "h": 21
         },
         {
-          "kind": "grip",
-          "selector": "div.ad-activity-inner > span",
-          "w": 23,
-          "h": 23
-        },
-        {
           "kind": "other",
           "selector": "div.ad-activity-inner > button.ad-activity-name",
           "w": 123.3,
@@ -2299,12 +1235,6 @@
           "selector": "div.ad-cell-actions > button.ad-action-btn",
           "w": 59,
           "h": 21
-        },
-        {
-          "kind": "grip",
-          "selector": "div.ad-activity-inner > span",
-          "w": 23,
-          "h": 23
         },
         {
           "kind": "other",
@@ -2329,14 +1259,7 @@
     {
       "route": "/moderation",
       "total": 24,
-      "under": [
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"number\"]",
-          "w": 280,
-          "h": 38
-        }
-      ]
+      "under": []
     },
     {
       "route": "/notifications",
@@ -2355,22 +1278,10 @@
       "total": 25,
       "under": [
         {
-          "kind": "field",
-          "selector": "div.input-group > input[type=\"text\"]",
-          "w": 864.2,
-          "h": 36
-        },
-        {
           "kind": "native",
           "selector": "label > input[type=\"checkbox\"]",
           "w": 13,
           "h": 13
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 980,
-          "h": 39
         },
         {
           "kind": "other",
@@ -2383,55 +1294,12 @@
     {
       "route": "/comments",
       "total": 33,
-      "under": [
-        {
-          "kind": "field",
-          "selector": "div > input.input",
-          "w": 637.2,
-          "h": 38
-        }
-      ]
+      "under": []
     },
     {
       "route": "/question-bank",
       "total": 39,
       "under": [
-        {
-          "kind": "field",
-          "selector": "div.input-group > input[type=\"text\"]",
-          "w": 946,
-          "h": 36
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 946,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 946,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 946,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > select",
-          "w": 946,
-          "h": 38
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"search\"]",
-          "w": 240,
-          "h": 20
-        },
         {
           "kind": "chip",
           "selector": "div > button.btn.btn-xs.btn-secondary",
@@ -2492,22 +1360,10 @@
       "total": 50,
       "under": [
         {
-          "kind": "field",
-          "selector": "div.form-group > select",
-          "w": 389,
-          "h": 40
-        },
-        {
           "kind": "native",
           "selector": "div > input[type=\"color\"]",
           "w": 36,
           "h": 32
-        },
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"text\"]",
-          "w": 100,
-          "h": 38
         },
         {
           "kind": "other",
@@ -2594,28 +1450,10 @@
           "h": 34
         },
         {
-          "kind": "field",
-          "selector": "div.form-group > select",
-          "w": 389,
-          "h": 40
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > select",
-          "w": 791,
-          "h": 40
-        },
-        {
           "kind": "native",
           "selector": "label > input[type=\"checkbox\"]",
           "w": 13,
           "h": 13
-        },
-        {
-          "kind": "field",
-          "selector": "div.form-group > input[type=\"number\"]",
-          "w": 120,
-          "h": 38
         },
         {
           "kind": "native",
@@ -2700,14 +1538,7 @@
     {
       "route": "/docs",
       "total": 25,
-      "under": [
-        {
-          "kind": "field",
-          "selector": "div > input[type=\"search\"]",
-          "w": 178,
-          "h": 32
-        }
-      ]
+      "under": []
     },
     {
       "route": "/privacy",

@@ -7,7 +7,7 @@
  *   native      unstyled checkbox / radio / range       exempt (2.5.5 "User agent control")
  *   field       text input, select, textarea
  *   chip        small toggle/filter pill ([aria-pressed], .chip, .badge)
- *   a4-toolbar  .toolbar-btn inside the scaled A4 preview
+ *   toolbar     rich-text editor toolbars (.tiptap-toolbar, .essay-editor-toolbar), kept compact
  *   grip        drag handle (keyboard drag and Move buttons are the equivalent)
  *   tab         role="tab"
  *   other       anything else, listed by selector
@@ -56,12 +56,12 @@ function measure(min) {
             const text = block ? block.textContent.replace(el.textContent, '').trim() : '';
             if (text.length > 0) return 'inline';
         }
+        if (el.closest('.tiptap-toolbar, .essay-editor-toolbar')) return 'toolbar';
         if (tag === 'input' && ['checkbox', 'radio', 'range', 'color'].includes(type)) {
             return cs.appearance === 'none' ? 'other' : 'native';
         }
         if (['input', 'select', 'textarea'].includes(tag) || el.getAttribute('contenteditable') === 'true')
             return 'field';
-        if (el.closest('.toolbar-btn') || el.classList.contains('toolbar-btn')) return 'a4-toolbar';
         if (
             el.matches(
                 '[data-rfd-drag-handle-draggable-id], [data-rfd-drag-handle-context-id], .drag-handle, [aria-roledescription*="drag" i]'
@@ -85,7 +85,12 @@ function measure(min) {
             continue;
         if (el.disabled) continue;
         out.total++;
-        if (r.width + 0.5 >= min && r.height + 0.5 >= min) continue;
+        // An absolutely positioned ::after belongs to the element and widens what a press can hit (.grip-hit).
+        const after = getComputedStyle(el, '::after');
+        const extra = after.content !== 'none' && after.position === 'absolute';
+        const w = Math.max(r.width, extra ? parseFloat(after.width) || 0 : 0);
+        const h = Math.max(r.height, extra ? parseFloat(after.height) || 0 : 0);
+        if (w + 0.5 >= min && h + 0.5 >= min) continue;
         out.under.push({
             kind: kind(el),
             selector: describe(el),

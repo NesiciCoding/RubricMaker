@@ -1391,6 +1391,37 @@ select {
     outline: none;
 }
 
+/* 2.5.5: every text field and select is a 44px target, typeless and date/search inputs included.
+   The essay editor's toolbar keeps its compact selects, like its 26px buttons. */
+.input,
+input:not([type]),
+input[type='text'],
+input[type='email'],
+input[type='number'],
+input[type='search'],
+input[type='url'],
+input[type='password'],
+input[type='tel'],
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'],
+input[type='month'],
+input[type='week'],
+textarea,
+select {
+    min-height: 44px;
+}
+
+.essay-editor-toolbar select,
+.essay-editor-toolbar input {
+    min-height: 0;
+}
+
+/* A rich-text field is a field too, however little it holds; read-only renderings keep their size. */
+.essay-editor-content[contenteditable='true'] {
+    min-height: 44px;
+}
+
 .input:focus,
 input[type='text']:focus,
 input[type='email']:focus,
@@ -1712,6 +1743,22 @@ select.input-error {
 
 .drag-handle:active {
     cursor: grabbing;
+}
+
+/* 2.5.5: a drag grip keeps its small glyph but takes a 44×44 hit area centred on it. The pseudo-element
+   belongs to the grip, so a press on it starts the drag; nothing around it moves. */
+.grip-hit {
+    position: relative;
+}
+
+.grip-hit::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
 }
 
 /* ─── Tabs ───────────────────────────────────────────────────────────────────── */

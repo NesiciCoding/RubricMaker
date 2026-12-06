@@ -2784,7 +2784,7 @@ function TestBuilderEditor({
                                 <div style={{ display: 'flex', gap: 4 }}>
                                     <button
                                         type="button"
-                                        className="btn btn-ghost btn-sm"
+                                        className="btn btn-ghost btn-icon btn-sm"
                                         aria-label={t('tests.move_question_up')}
                                         onClick={() => moveQuestion(focusQuestion.id, -1)}
                                     >
@@ -2792,7 +2792,7 @@ function TestBuilderEditor({
                                     </button>
                                     <button
                                         type="button"
-                                        className="btn btn-ghost btn-sm"
+                                        className="btn btn-ghost btn-icon btn-sm"
                                         aria-label={t('tests.move_question_down')}
                                         onClick={() => moveQuestion(focusQuestion.id, 1)}
                                     >
