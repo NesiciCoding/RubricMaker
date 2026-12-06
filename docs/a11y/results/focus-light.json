@@ -1,0 +1,260 @@
+[
+  {
+    "route": "/",
+    "theme": "light",
+    "stops": 38,
+    "findings": []
+  },
+  {
+    "route": "/rubrics",
+    "theme": "light",
+    "stops": 69,
+    "findings": []
+  },
+  {
+    "route": "/rubrics/new",
+    "theme": "light",
+    "stops": 90,
+    "findings": []
+  },
+  {
+    "route": "/rubrics/rubric-a11y-1",
+    "theme": "light",
+    "stops": 210,
+    "findings": []
+  },
+  {
+    "route": "/rubrics/rubric-a11y-1/grade/student-a11y-1",
+    "theme": "light",
+    "stops": 61,
+    "findings": []
+  },
+  {
+    "route": "/rubrics/rubric-a11y-1/peer-review/student-a11y-1",
+    "theme": "light",
+    "stops": 59,
+    "findings": []
+  },
+  {
+    "route": "/peer-analytics/rubric-a11y-1",
+    "theme": "light",
+    "stops": 23,
+    "findings": []
+  },
+  {
+    "route": "/rubrics/rubric-a11y-1/self-assess/student-a11y-1",
+    "theme": "light",
+    "stops": 47,
+    "findings": []
+  },
+  {
+    "route": "/speaking/rubric2-a11y-1/student-a11y-1",
+    "theme": "light",
+    "stops": 48,
+    "findings": []
+  },
+  {
+    "route": "/grade-comparative/class-a11y-1/rubric-a11y-1",
+    "theme": "light",
+    "stops": 50,
+    "findings": []
+  },
+  {
+    "route": "/students",
+    "theme": "light",
+    "stops": 54,
+    "findings": []
+  },
+  {
+    "route": "/students/student-a11y-1",
+    "theme": "light",
+    "stops": 36,
+    "findings": []
+  },
+  {
+    "route": "/students/student-a11y-1/cefr-overview",
+    "theme": "light",
+    "stops": 56,
+    "findings": []
+  },
+  {
+    "route": "/students/student-a11y-1/learning-path",
+    "theme": "light",
+    "stops": 23,
+    "findings": []
+  },
+  {
+    "route": "/students/student-a11y-1/grammar-overview",
+    "theme": "light",
+    "stops": 24,
+    "findings": []
+  },
+  {
+    "route": "/cefr-overview",
+    "theme": "light",
+    "stops": 29,
+    "findings": []
+  },
+  {
+    "route": "/grammar-overview",
+    "theme": "light",
+    "stops": 30,
+    "findings": []
+  },
+  {
+    "route": "/vocabulary",
+    "theme": "light",
+    "stops": 37,
+    "findings": []
+  },
+  {
+    "route": "/tests",
+    "theme": "light",
+    "stops": 36,
+    "findings": []
+  },
+  {
+    "route": "/tests/new",
+    "theme": "light",
+    "stops": 39,
+    "findings": []
+  },
+  {
+    "route": "/tests/test-a11y-1",
+    "theme": "light",
+    "stops": 97,
+    "findings": []
+  },
+  {
+    "route": "/essays",
+    "theme": "light",
+    "stops": 25,
+    "findings": []
+  },
+  {
+    "route": "/essays/new",
+    "theme": "light",
+    "stops": 34,
+    "findings": []
+  },
+  {
+    "route": "/flashcards",
+    "theme": "light",
+    "stops": 30,
+    "findings": []
+  },
+  {
+    "route": "/flashcards/deck-a11y-1",
+    "theme": "light",
+    "stops": 45,
+    "findings": []
+  },
+  {
+    "route": "/news-flashes",
+    "theme": "light",
+    "stops": 27,
+    "findings": []
+  },
+  {
+    "route": "/portal/student-a11y-1",
+    "theme": "light",
+    "stops": 1,
+    "findings": []
+  },
+  {
+    "route": "/portal/student-a11y-1/flashcards/deck-a11y-1",
+    "theme": "light",
+    "stops": 17,
+    "findings": []
+  },
+  {
+    "route": "/attachments",
+    "theme": "light",
+    "stops": 20,
+    "findings": []
+  },
+  {
+    "route": "/export",
+    "theme": "light",
+    "stops": 35,
+    "findings": []
+  },
+  {
+    "route": "/statistics",
+    "theme": "light",
+    "stops": 46,
+    "findings": []
+  },
+  {
+    "route": "/activity-dashboard",
+    "theme": "light",
+    "stops": 32,
+    "findings": []
+  },
+  {
+    "route": "/moderation",
+    "theme": "light",
+    "stops": 24,
+    "findings": []
+  },
+  {
+    "route": "/notifications",
+    "theme": "light",
+    "stops": 24,
+    "findings": []
+  },
+  {
+    "route": "/messages",
+    "theme": "light",
+    "stops": 25,
+    "findings": []
+  },
+  {
+    "route": "/comments",
+    "theme": "light",
+    "stops": 33,
+    "findings": []
+  },
+  {
+    "route": "/question-bank",
+    "theme": "light",
+    "stops": 39,
+    "findings": []
+  },
+  {
+    "route": "/marketplace",
+    "theme": "light",
+    "stops": 21,
+    "findings": []
+  },
+  {
+    "route": "/settings",
+    "theme": "light",
+    "stops": 50,
+    "findings": []
+  },
+  {
+    "route": "/admin",
+    "theme": "light",
+    "stops": 25,
+    "findings": []
+  },
+  {
+    "route": "/docs",
+    "theme": "light",
+    "stops": 25,
+    "findings": []
+  },
+  {
+    "route": "/privacy",
+    "theme": "light",
+    "stops": 32,
+    "findings": []
+  },
+  {
+    "route": "/this-route-does-not-exist",
+    "theme": "light",
+    "stops": 20,
+    "findings": []
+  }
+]
