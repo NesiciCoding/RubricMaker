@@ -6,6 +6,8 @@ import {
     ANSWER_SHEET_FOOTER_MM,
     EXAM_PAGE_MM,
     answerSheetGeometry,
+    GRID_ROW_MM,
+    letterRange,
     answerSheetPageMargins,
     answerSheetPages,
     scanMarkerMarginsMm,
@@ -265,11 +267,11 @@ describe('answerSpaceFor', () => {
         cloze: 'subitems',
         'cloze-dropdown': 'subitems',
         'cloze-bank': 'subitems',
-        matrix: 'subitems',
+        matrix: 'grid',
         'error-correction': 'subitems',
         matching: 'subitems',
         ordering: 'subitems',
-        categorize: 'subitems',
+        categorize: 'grid',
         'hot-text': 'subitems',
         'audio-response': 'none',
     };
@@ -372,6 +374,42 @@ describe('answerSpaceFor', () => {
         for (const [type, question] of Object.entries(fixtures) as [TestQuestionType, TestQuestion][]) {
             expect(answerSpaceFor(question).kind, type).toBe(EXPECTED_KIND[type]);
         }
+        expect(answerSpaceFor(fixtures.categorize)).toEqual({ kind: 'grid', gridRows: 2, optionLetters: ['A', 'B'] });
+        expect(answerKeyText(fixtures.categorize)).toBe('1→A (A); 2→B (B)');
+    });
+});
+
+describe('grid answer space', () => {
+    it('gives each row of a grid its own row of bubbles in the block height', () => {
+        const height = (rows: number) =>
+            answerSheetGeometry({
+                id: 't',
+                name: 'g',
+                requireSEB: false,
+                shuffleQuestions: false,
+                createdAt: '',
+                questions: [
+                    q({
+                        id: 'm',
+                        type: 'matrix',
+                        points: 1,
+                        prompt: '',
+                        matrixColumns: [{ id: 'c', text: 'Yes' }],
+                        matrixRows: Array.from({ length: rows }, (_, i) => ({
+                            id: `r${i}`,
+                            text: `${i}`,
+                            correctColumnId: 'c',
+                        })),
+                    }),
+                ],
+            })[0].height;
+        expect(height(5) - height(2)).toBe(3 * GRID_ROW_MM);
+    });
+
+    it('names the letter range for instructions', () => {
+        expect(letterRange([{ letter: 'A' }, { letter: 'B' }, { letter: 'C' }])).toBe('A–C');
+        expect(letterRange([{ letter: 'A' }])).toBe('A');
+        expect(letterRange([])).toBe('');
     });
 });
 
@@ -474,9 +512,9 @@ describe('matrix and cloze-bank paper helpers', () => {
 
     it('prints lettered columns and numbered rows, with a letter key', () => {
         expect(matrixBookletData(matrix).columns.map((c) => c.letter)).toEqual(['A', 'B']);
-        expect(answerKeyText(matrix)).toBe('1→B; 2→A');
+        expect(answerKeyText(matrix)).toBe('1→B (Wrong); 2→A (Right)');
         expect(subItemCount(matrix)).toBe(2);
-        expect(answerSpaceFor(matrix)).toEqual({ kind: 'subitems', subItemCount: 2 });
+        expect(answerSpaceFor(matrix)).toEqual({ kind: 'grid', gridRows: 2, optionLetters: ['A', 'B'] });
     });
 
     it('ignores rich-text markup around the gaps in tiles and key', () => {

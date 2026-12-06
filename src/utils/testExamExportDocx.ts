@@ -30,7 +30,11 @@ import {
     ANSWER_LINE_SPACING_MM,
     CHOICE_CELL_GAP_MM,
     CHOICE_CELL_WIDTH_MM,
+    GRID_CELL_MM,
+    GRID_ROW_LABEL_MM,
+    GRID_ROW_MM,
     LONG_ANSWER_HEIGHT_MM,
+    letterRange,
     answerKeyText,
     answerSheetGeometry,
     categorizeBookletData,
@@ -284,29 +288,88 @@ async function orderingParagraphs(question: TestQuestion): Promise<Paragraph[]> 
     );
 }
 
-async function categorizeParagraphs(question: TestQuestion): Promise<Paragraph[]> {
-    const data = categorizeBookletData(question);
-    const items = await Promise.all(
-        data.items.map(
-            async (t, i) =>
-                new Paragraph({
+function instructionParagraph(text: string): Paragraph {
+    return new Paragraph({ children: [new TextRun({ text, size: 18, color: '6b7280' })], spacing: { before: 60 } });
+}
+
+/** Mirrors gridTableHtml: items as rows, lettered answer columns as headers, shaded cells (answers go on the answer sheet). */
+async function gridTable(
+    rows: { text: string; imageUrl?: string }[],
+    columns: { letter: string; text: string }[]
+): Promise<Table> {
+    const header = new TableRow({
+        tableHeader: true,
+        children: [
+            new TableCell({ borders: CELL_BORDER, children: [new Paragraph('')] }),
+            ...columns.map(
+                (c) =>
+                    new TableCell({
+                        borders: CELL_BORDER,
+                        children: [
+                            new Paragraph({
+                                alignment: 'center',
+                                children: [new TextRun({ text: c.letter, bold: true })],
+                            }),
+                            new Paragraph({ alignment: 'center', children: scriptRuns(c.text) }),
+                        ],
+                    })
+            ),
+        ],
+    });
+    const body = await Promise.all(
+        rows.map(
+            async (r, i) =>
+                new TableRow({
+                    cantSplit: true,
                     children: [
-                        new TextRun(`${i + 1}.  `),
-                        ...(await itemImageRuns(data.itemImages[i])),
-                        ...scriptRuns(t),
+                        new TableCell({
+                            borders: CELL_BORDER,
+                            children: [
+                                new Paragraph({
+                                    children: [
+                                        new TextRun(`${i + 1}.  `),
+                                        ...(await itemImageRuns(r.imageUrl)),
+                                        ...scriptRuns(r.text),
+                                    ],
+                                }),
+                            ],
+                        }),
+                        ...columns.map(
+                            () =>
+                                new TableCell({
+                                    borders: CELL_BORDER,
+                                    shading: { fill: 'f1f5f9' },
+                                    width: { size: Math.round(18 * MM_TO_TWIPS), type: WidthType.DXA },
+                                    children: [new Paragraph('')],
+                                })
+                        ),
                     ],
-                    indent: { left: 360 },
                 })
         )
     );
-    const categoryLine = new Paragraph({
-        children: [
-            new TextRun({ text: `${tx('categories_label')}: `, bold: true }),
-            new TextRun(data.categories.join(' / ')),
-        ],
-        spacing: { before: 80 },
-    });
-    return [...items, categoryLine];
+    return new Table({ rows: [header, ...body] });
+}
+
+async function categorizeBlocks(question: TestQuestion): Promise<(Paragraph | Table)[]> {
+    const data = categorizeBookletData(question);
+    return [
+        instructionParagraph(tx('categorize_paper_instruction', { letters: letterRange(data.categories) })),
+        await gridTable(
+            data.items.map((text, i) => ({ text, imageUrl: data.itemImages[i] })),
+            data.categories
+        ),
+    ];
+}
+
+async function matrixBlocks(question: TestQuestion): Promise<(Paragraph | Table)[]> {
+    const data = matrixBookletData(question);
+    return [
+        instructionParagraph(tx('matrix_paper_instruction', { letters: letterRange(data.columns) })),
+        await gridTable(
+            data.rows.map((text) => ({ text })),
+            data.columns
+        ),
+    ];
 }
 
 /** Image MIME types docx can embed directly; WebP is converted to PNG, anything else (e.g. svg) is skipped rather than crash the export. */
@@ -562,20 +625,9 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
                 );
             }
             break;
-        case 'matrix': {
-            const data = matrixBookletData(question);
-            blocks.push(
-                new Paragraph({
-                    children: data.columns.flatMap((c) => [
-                        new TextRun({ text: `${c.letter} `, bold: true }),
-                        new TextRun(`${c.text}    `),
-                    ]),
-                    indent: { left: 360 },
-                }),
-                ...data.rows.map((r, i) => new Paragraph({ text: `${i + 1}.  ${r}`, indent: { left: 360 } }))
-            );
+        case 'matrix':
+            blocks.push(...(await matrixBlocks(question)));
             break;
-        }
         case 'matching':
             blocks.push(await matchingTable(question));
             break;
@@ -583,7 +635,7 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
             blocks.push(...(await orderingParagraphs(question)));
             break;
         case 'categorize':
-            blocks.push(...(await categorizeParagraphs(question)));
+            blocks.push(...(await categorizeBlocks(question)));
             break;
         case 'hot-text':
             blocks.push(
@@ -728,6 +780,53 @@ function choiceAnswerTable(letters: string[]): Table {
     });
 }
 
+/** A row of lettered bubbles per item, numbered, with GRID_ROW_MM between row starts — mirrors the HTML grid. */
+function gridAnswerTable(letters: string[], rowCount: number): Table {
+    const cellTwips = Math.round(GRID_CELL_MM * MM_TO_TWIPS);
+    const gapTwips = Math.round(CHOICE_CELL_GAP_MM * MM_TO_TWIPS);
+    const labelTwips = Math.round(GRID_ROW_LABEL_MM * MM_TO_TWIPS);
+    const blank = (width: number) =>
+        new TableCell({ borders: NO_BORDER, width: { size: width, type: WidthType.DXA }, children: [] });
+    const bubbleRow = (n: number) =>
+        new TableRow({
+            height: { value: cellTwips, rule: HeightRule.EXACT },
+            cantSplit: true,
+            children: [
+                new TableCell({
+                    borders: NO_BORDER,
+                    width: { size: labelTwips, type: WidthType.DXA },
+                    children: [new Paragraph({ children: [new TextRun({ text: String(n), bold: true, size: 20 })] })],
+                }),
+                ...letters.flatMap((l, i) => [
+                    ...(i === 0 ? [] : [blank(gapTwips)]),
+                    new TableCell({
+                        borders: CELL_BORDER,
+                        width: { size: cellTwips, type: WidthType.DXA },
+                        children: [
+                            new Paragraph({ alignment: 'center', children: [new TextRun({ text: l, size: 16 })] }),
+                        ],
+                    }),
+                ]),
+            ],
+        });
+    const gapRow = () =>
+        new TableRow({
+            height: { value: Math.round((GRID_ROW_MM - GRID_CELL_MM) * MM_TO_TWIPS), rule: HeightRule.EXACT },
+            children: [
+                blank(labelTwips),
+                ...letters.flatMap((_, i) => [...(i === 0 ? [] : [blank(gapTwips)]), blank(cellTwips)]),
+            ],
+        });
+    const rows = Array.from({ length: rowCount }, (_, i) => [bubbleRow(i + 1), gapRow()]).flat();
+    return new Table({
+        rows: rows.length > 0 ? rows : [gapRow()],
+        width: {
+            size: labelTwips + cellTwips * letters.length + gapTwips * Math.max(0, letters.length - 1),
+            type: WidthType.DXA,
+        },
+    });
+}
+
 /**
  * Ruled writing box for a 'long' open-answer question: a bordered table with one thin row per
  * ANSWER_LINE_SPACING_MM, each carrying a bottom rule, so handwriting stays on straight lines
@@ -807,6 +906,8 @@ function answerSpaceChildren(space: AnswerSpaceSpec): (Paragraph | Table)[] {
             return [choiceAnswerTable(space.optionLetters ?? [])];
         case 'short':
             return [ruledLinesTable(2, false)];
+        case 'grid':
+            return [gridAnswerTable(space.optionLetters ?? [], space.gridRows ?? 0)];
         case 'long':
             return [longAnswerTable()];
         case 'numeric':

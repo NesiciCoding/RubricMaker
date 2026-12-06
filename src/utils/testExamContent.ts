@@ -217,9 +217,29 @@ export function bankBookletTiles(question: TestQuestion): { letter: string; text
     return tiles.map((text, i) => ({ letter: optionLetter(i), text }));
 }
 
+/** One "n→B (name)" entry per grid row, so the key reads the way the answer sheet is filled in. */
+function gridLetterKey(columns: { id: string; text: string }[], rowAnswers: string[]): string {
+    const byId = new Map(columns.map((c, i) => [c.id, { letter: optionLetter(i), text: c.text }]));
+    return rowAnswers
+        .map((columnId, i) => {
+            const column = byId.get(columnId);
+            return `${i + 1}→${column ? `${column.letter} (${column.text})` : '?'}`;
+        })
+        .join('; ');
+}
+
 function matrixCorrectLetterKey(question: TestQuestion): string {
-    const letters = new Map((question.matrixColumns ?? []).map((c, i) => [c.id, optionLetter(i)]));
-    return (question.matrixRows ?? []).map((r, i) => `${i + 1}→${letters.get(r.correctColumnId) ?? '?'}`).join('; ');
+    return gridLetterKey(
+        question.matrixColumns ?? [],
+        (question.matrixRows ?? []).map((r) => r.correctColumnId)
+    );
+}
+
+function categorizeCorrectLetterKey(question: TestQuestion): string {
+    return gridLetterKey(
+        (question.categories ?? []).map((c) => ({ id: c.id, text: c.label })),
+        (question.categorizeItems ?? []).map((item) => item.categoryId)
+    );
 }
 
 /**
@@ -334,6 +354,8 @@ export function answerKeyText(question: TestQuestion): string {
             return (question.correctBoolean ?? true) ? 'A' : 'B';
         case 'matrix':
             return matrixCorrectLetterKey(question);
+        case 'categorize':
+            return categorizeCorrectLetterKey(question);
         case 'error-correction':
             return errorCorrectionKey(question);
         case 'hot-text':
@@ -355,25 +377,34 @@ export interface CategorizeBookletData {
     items: string[];
     /** Picture of each item (same order); undefined where it has none. */
     itemImages: (string | undefined)[];
-    categories: string[];
+    /** The categories as lettered columns: students answer with the letter. */
+    categories: { letter: string; text: string }[];
 }
 
-/** Categorize items + the category labels to sort them into — item order carries no answer information (each item's correct bucket is independent), so no shuffling is needed. */
+/** Categorize items + the lettered categories to sort them into — item order carries no answer information (each item's correct bucket is independent), so no shuffling is needed. */
 export function categorizeBookletData(question: TestQuestion): CategorizeBookletData {
     return {
         items: (question.categorizeItems ?? []).map((i) => i.text),
         itemImages: (question.categorizeItems ?? []).map((i) => i.imageUrl),
-        categories: (question.categories ?? []).map((c) => c.label),
+        categories: (question.categories ?? []).map((c, i) => ({ letter: optionLetter(i), text: c.label })),
     };
 }
 
+/** "A–C": the letter range a grid question is answered with, for its instruction line. */
+export function letterRange(letters: { letter: string }[]): string {
+    if (letters.length === 0) return '';
+    return letters.length === 1 ? letters[0].letter : `${letters[0].letter}–${letters[letters.length - 1].letter}`;
+}
+
 /** How a question's answer space should be laid out on the answer sheet. */
-export type AnswerSpaceKind = 'choice' | 'short' | 'long' | 'numeric' | 'subitems' | 'none';
+export type AnswerSpaceKind = 'choice' | 'grid' | 'short' | 'long' | 'numeric' | 'subitems' | 'none';
 
 export interface AnswerSpaceSpec {
     kind: AnswerSpaceKind;
-    /** For 'choice': one entry per selectable option (A, B, C, ...). */
+    /** For 'choice': one entry per selectable option (A, B, C, ...). For 'grid': one per column, repeated on every row. */
     optionLetters?: string[];
+    /** For 'grid': how many rows of bubbles (one per item or statement). */
+    gridRows?: number;
     /** For 'choice': true when more than one option may be correct (multiple-response) — rendered as squares instead of circles. */
     multiSelect?: boolean;
     /** For 'subitems': how many independently-answered sub-lines to draw (matches subItemCount()). */
@@ -384,7 +415,8 @@ export interface AnswerSpaceSpec {
  * Maps a question type to how much/what kind of writing space it needs on the answer sheet:
  * empty bubbles for choice questions, two lines for a short answer, a half-page box for a long
  * open answer, a single short line for a number, and one numbered sub-line per gradable part for
- * multi-part types (cloze, matching, ordering, categorize, hot-text) — mirroring how CITO
+ * multi-part types (cloze, matching, ordering, hot-text), and a row of bubbles per item for the
+ * table types (categorize, matrix) — mirroring how CITO
  * sub-numbers answer rows for exactly these question shapes.
  */
 export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
@@ -408,14 +440,24 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
             return { kind: 'long' };
         case 'numeric':
             return { kind: 'numeric' };
+        case 'matrix':
+            return {
+                kind: 'grid',
+                gridRows: question.matrixRows?.length ?? 0,
+                optionLetters: (question.matrixColumns ?? []).map((_, i) => optionLetter(i)),
+            };
+        case 'categorize':
+            return {
+                kind: 'grid',
+                gridRows: question.categorizeItems?.length ?? 0,
+                optionLetters: (question.categories ?? []).map((_, i) => optionLetter(i)),
+            };
         case 'cloze':
         case 'cloze-dropdown':
         case 'cloze-bank':
-        case 'matrix':
         case 'error-correction':
         case 'matching':
         case 'ordering':
-        case 'categorize':
         case 'hot-text':
             return { kind: 'subitems', subItemCount: subItemCount(question) ?? 1 };
         case 'audio-response':
@@ -569,6 +611,7 @@ export const CHOICE_CELL_GAP_MM = 4;
 /** Fixed printed height per answer-space kind, including the block's padding and question number. Kept in sync with answerBlockHtml/answerSpaceHtml in testExamExportHtml.ts. */
 const ANSWER_SPACE_HEIGHT_MM: Record<AnswerSpaceKind, number> = {
     choice: 20,
+    grid: 10,
     short: 20,
     long: LONG_ANSWER_HEIGHT_MM + 10,
     numeric: 14,
@@ -579,8 +622,16 @@ const ANSWER_SPACE_HEIGHT_MM: Record<AnswerSpaceKind, number> = {
 /** Fixed height of one numbered sub-item line, in mm — shared with the renderer so the block height and the printed lines can't drift. */
 export const SUBITEM_LINE_MM = 5;
 
+/** Bubble size in a 'grid' answer space: smaller than a choice bubble, so a table of them stays compact. */
+export const GRID_CELL_MM = 7;
+/** Height of one 'grid' row: a bubble plus the gap below it. */
+export const GRID_ROW_MM = 9;
+/** Width of a 'grid' row's number label, left of its first bubble. */
+export const GRID_ROW_LABEL_MM = 8;
+
 function blockHeightMm(space: AnswerSpaceSpec): number {
     if (space.kind === 'subitems') return ANSWER_SPACE_HEIGHT_MM.subitems + (space.subItemCount ?? 1) * SUBITEM_LINE_MM;
+    if (space.kind === 'grid') return ANSWER_SPACE_HEIGHT_MM.grid + (space.gridRows ?? 0) * GRID_ROW_MM;
     return ANSWER_SPACE_HEIGHT_MM[space.kind];
 }
 

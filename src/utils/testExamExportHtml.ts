@@ -45,6 +45,10 @@ import {
     SCAN_QR_SIZE_MM,
     SUBITEM_LINE_MM,
     subItemCount,
+    GRID_CELL_MM,
+    GRID_ROW_LABEL_MM,
+    GRID_ROW_MM,
+    letterRange,
     EXAM_BASE_FONT_PT,
     EXAM_BASE_LINE_SPACING,
     type AnswerBlockGeometry,
@@ -120,14 +124,55 @@ function hotTextBookletHtml(question: TestQuestion): string {
     return `<div style="margin-top:6px;padding:8px 12px;background:#f8fafc;border-left:3px solid #94a3b8;line-height:1.7">${marked}</div>`;
 }
 
-function categorizeBookletHtml(question: TestQuestion): string {
-    const data = categorizeBookletData(question);
-    const items = data.items
-        .map((t, i) => `<div style="margin:2px 0">${i + 1}. ${itemImageHtml(data.itemImages[i])}${scriptHtml(t)}</div>`)
+function instructionHtml(text: string): string {
+    return `<div style="margin-top:4px;font-size:11px;color:#6b7280">${escapeHtml(text)}</div>`;
+}
+
+/**
+ * Items as rows, lettered answer columns as headers. On a sheet that is written on, the cells are
+ * blank tick boxes; in a booklet whose answers go on the answer sheet they are shaded, so they read
+ * as a table rather than a place to answer.
+ */
+function gridTableHtml(
+    rows: { text: string; imageUrl?: string }[],
+    columns: { letter: string; text: string }[],
+    writeIn: boolean
+): string {
+    const cell = 'border:1px solid #000;padding:3px 6px';
+    const tick = `${cell};width:18mm;${writeIn ? '' : 'background:#f1f5f9;-webkit-print-color-adjust:exact;print-color-adjust:exact'}`;
+    const header = `<tr><th style="${cell}"></th>${columns
+        .map(
+            (c) =>
+                `<th style="${cell};text-align:center;font-weight:400;min-width:18mm"><strong>${c.letter}</strong><br>${scriptHtml(c.text)}</th>`
+        )
+        .join('')}</tr>`;
+    const body = rows
+        .map(
+            (r, i) =>
+                `<tr><td style="${cell}">${i + 1}.&nbsp;${itemImageHtml(r.imageUrl)}${scriptHtml(r.text)}</td>${columns
+                    .map(() => `<td style="${tick}"></td>`)
+                    .join('')}</tr>`
+        )
         .join('');
-    const categories = data.categories.map((c) => escapeHtml(c)).join(' / ');
-    return `<div style="margin-top:6px">${items}</div>
-  <div style="margin-top:4px;font-size:11px;color:#6b7280">${tx('categories_label')}: ${categories}</div>`;
+    return `<table style="margin-top:6px;border-collapse:collapse;page-break-inside:avoid">${header}${body}</table>`;
+}
+
+function categorizeBookletHtml(question: TestQuestion, writeIn: boolean): string {
+    const data = categorizeBookletData(question);
+    return `${instructionHtml(tx('categorize_paper_instruction', { letters: letterRange(data.categories) }))}${gridTableHtml(
+        data.items.map((text, i) => ({ text, imageUrl: data.itemImages[i] })),
+        data.categories,
+        writeIn
+    )}`;
+}
+
+function matrixBookletHtml(question: TestQuestion, writeIn: boolean): string {
+    const data = matrixBookletData(question);
+    return `${instructionHtml(tx('matrix_paper_instruction', { letters: letterRange(data.columns) }))}${gridTableHtml(
+        data.rows.map((text) => ({ text })),
+        data.columns,
+        writeIn
+    )}`;
 }
 
 const RICH_CONTENT_CSS =
@@ -286,15 +331,9 @@ function questionBodyHtml(
                 )
                 .join('')}</div>`;
             break;
-        case 'matrix': {
-            const data = matrixBookletData(question);
-            extra += `<div style="margin-top:6px"><div style="font-size:11px;color:#6b7280">${data.columns
-                .map((c) => `<strong>${c.letter}</strong>&nbsp;${escapeHtml(c.text)}`)
-                .join(' &nbsp;·&nbsp; ')}</div>${data.rows
-                .map((r, i) => `<div style="margin:2px 0">${i + 1}. ${escapeHtml(r)}</div>`)
-                .join('')}</div>`;
+        case 'matrix':
+            extra += matrixBookletHtml(question, !!flags.writeIn);
             break;
-        }
         case 'matching':
             extra += matchingBookletHtml(question);
             break;
@@ -302,7 +341,7 @@ function questionBodyHtml(
             extra += orderingBookletHtml(question);
             break;
         case 'categorize':
-            extra += categorizeBookletHtml(question);
+            extra += categorizeBookletHtml(question, !!flags.writeIn);
             break;
         case 'hot-text':
             extra += hotTextBookletHtml(question);
@@ -586,6 +625,19 @@ function answerSpaceHtml(space: AnswerSpaceSpec): string {
                         `<div style="box-sizing:border-box;width:${CHOICE_CELL_WIDTH_MM}mm;height:${CHOICE_CELL_WIDTH_MM}mm;border:1.5px solid #000;border-radius:${shape};display:flex;align-items:center;justify-content:center;font-size:11px">${l}</div>`
                 )
                 .join('')}</div>`;
+        }
+        case 'grid': {
+            // Row label width, bubble size, gap and row pitch share their constants with the
+            // block height in testExamContent.ts and the scanner's cell crops.
+            const letters = space.optionLetters ?? [];
+            const row = (n: number) =>
+                `<div style="display:flex;align-items:flex-start;height:${GRID_ROW_MM}mm"><span style="width:${GRID_ROW_LABEL_MM}mm;font-size:11px;font-weight:700;line-height:${GRID_CELL_MM}mm">${n}</span><span style="display:flex;gap:${CHOICE_CELL_GAP_MM}mm">${letters
+                    .map(
+                        (l) =>
+                            `<span style="box-sizing:border-box;width:${GRID_CELL_MM}mm;height:${GRID_CELL_MM}mm;border:1.2px solid #000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px">${l}</span>`
+                    )
+                    .join('')}</span></div>`;
+            return `<div>${Array.from({ length: space.gridRows ?? 0 }, (_, i) => row(i + 1)).join('')}</div>`;
         }
         case 'short':
             return `<div>
