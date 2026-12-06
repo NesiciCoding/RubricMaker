@@ -1,22 +1,24 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import FlashcardFace from './FlashcardFace';
-import type { FlashcardCard, FlashcardDeck } from '../../types';
+import type { FlashcardCard, FlashcardDeck, FlashcardStyle } from '../../types';
+import { flashcardSurfaceStyle } from '../../utils/flashcardStyle';
 
 export interface FlashcardCardPreviewProps {
     /** The card being edited; undefined when the deck has no cards yet. */
     card: FlashcardCard | undefined;
     number: number;
     deckKind: FlashcardDeck['deckKind'];
+    /** The deck's resolved card style. */
+    cardStyle: FlashcardStyle;
 }
 
-const face = { textAlign: 'center', padding: '24px 16px', margin: 0 } as const;
-
 /** Both sides of the card being edited, drawn the way practice mode draws them. */
-export default function FlashcardCardPreview({ card, number, deckKind }: FlashcardCardPreviewProps) {
+export default function FlashcardCardPreview({ card, number, deckKind, cardStyle }: FlashcardCardPreviewProps) {
     const { t } = useTranslation();
     const headingId = useId();
     const empty = !card || (!card.front.trim() && !card.back.trim());
+    const face = { ...flashcardSurfaceStyle(cardStyle), padding: '24px 16px', margin: 0 };
     return (
         <aside
             aria-labelledby={headingId}
@@ -45,13 +47,13 @@ export default function FlashcardCardPreview({ card, number, deckKind }: Flashca
                         {t('flashcards.card_preview_front')}
                     </h3>
                     <div className="card" style={face}>
-                        <FlashcardFace card={card} deckKind={deckKind} revealed={false} />
+                        <FlashcardFace card={card} deckKind={deckKind} revealed={false} cardStyle={cardStyle} />
                     </div>
                     <h3 className="text-muted text-xs" style={{ margin: 0, textTransform: 'uppercase' }}>
                         {t('flashcards.card_preview_back')}
                     </h3>
                     <div className="card" style={face}>
-                        <FlashcardFace card={card} deckKind={deckKind} revealed />
+                        <FlashcardFace card={card} deckKind={deckKind} revealed cardStyle={cardStyle} />
                     </div>
                 </>
             )}

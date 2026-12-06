@@ -3,6 +3,7 @@ import { RotateCcw, PartyPopper, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { FlashcardCard, FlashcardCardState, FlashcardDeck } from '../../types';
 import FlashcardFace from './FlashcardFace';
+import { flashcardSurfaceStyle, resolveFlashcardStyle } from '../../utils/flashcardStyle';
 import { buildStudyQueue, previewIntervals, rateCard, type FlashcardRating } from '../../utils/flashcardScheduler';
 
 interface Props {
@@ -42,6 +43,7 @@ export default function FlashcardStudySession({ deck, initialStates, onStatesCha
     const [reviewedIds, setReviewedIds] = useState<Set<string>>(new Set());
 
     const card = queue[0];
+    const cardStyle = useMemo(() => resolveFlashcardStyle(deck.cardStyle), [deck.cardStyle]);
     const intervals = useMemo(() => (card ? previewIntervals(states[card.id]) : null), [card, states]);
     // Session progress: reviews landed vs. what's still pending (reaches 100% when the queue drains).
     const progressPct =
@@ -136,7 +138,11 @@ export default function FlashcardStudySession({ deck, initialStates, onStatesCha
 
                 <div
                     className="card"
-                    style={{ textAlign: 'center', padding: '40px 24px', cursor: revealed ? 'default' : 'pointer' }}
+                    style={{
+                        ...flashcardSurfaceStyle(cardStyle),
+                        padding: '40px 24px',
+                        cursor: revealed ? 'default' : 'pointer',
+                    }}
                     onClick={() => !revealed && setRevealed(true)}
                     {...(!revealed
                         ? {
@@ -152,7 +158,7 @@ export default function FlashcardStudySession({ deck, initialStates, onStatesCha
                           }
                         : {})}
                 >
-                    <FlashcardFace card={card} deckKind={deck.deckKind} revealed={revealed} />
+                    <FlashcardFace card={card} deckKind={deck.deckKind} revealed={revealed} cardStyle={cardStyle} />
                 </div>
                 <div style={{ marginTop: 16 }}>
                     {revealed ? (
