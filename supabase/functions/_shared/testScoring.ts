@@ -42,6 +42,7 @@ export interface ScorableQuestion {
     sentenceTargets?: string[];
     sentenceTiles?: string[];
     builderScoring?: 'longest-run' | 'all-or-nothing';
+    builderUnit?: BuilderUnit;
 }
 
 /** Opt-in leniencies for typed answers (short-answer, open cloze). Absent/false = exact match after trim + lowercase. */
@@ -732,6 +733,43 @@ export function sentenceBuilderText(sentence: string): string {
     return sentenceBuilderChunks(sentence).join(' ');
 }
 
+/** What a sentence builder's tiles are: words (the default), the letters of one word, or its syllables. */
+export type BuilderUnit = 'word' | 'letter' | 'syllable';
+
+export function builderUnitOf(question: Pick<ScorableQuestion, 'builderUnit'>): BuilderUnit {
+    return question.builderUnit ?? 'word';
+}
+
+/** User-perceived characters, so é, ß or ĳ stay one tile even when written with combining marks. */
+export function graphemes(text: string): string[] {
+    if (typeof Intl.Segmenter === 'function') {
+        return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map((s) => s.segment);
+    }
+    return Array.from(text);
+}
+
+/** The tiles one target is split into: words (with bracketed groups), letters, or the syllables the author marked with hyphens ("pho-to-graph"). */
+export function builderTargetTiles(question: Pick<ScorableQuestion, 'builderUnit'>, target: string): string[] {
+    switch (builderUnitOf(question)) {
+        case 'letter':
+            return graphemes(target.replace(/-/g, '')).filter((g) => g.trim() !== '');
+        case 'syllable':
+            return target.split(/[\s-]+/).filter(Boolean);
+        default:
+            return sentenceBuilderChunks(target);
+    }
+}
+
+/** Placed tiles as text: words are spaced, letters and syllables run together into one word. */
+export function builderJoin(question: Pick<ScorableQuestion, 'builderUnit'>, tiles: string[]): string {
+    return builderUnitOf(question) === 'word' ? tiles.join(' ') : tiles.join('');
+}
+
+/** An accepted target as the student reads it once built. */
+export function builderTargetText(question: Pick<ScorableQuestion, 'builderUnit'>, target: string): string {
+    return builderJoin(question, builderTargetTiles(question, target));
+}
+
 function sentenceWordsOf(texts: string[]): string[] {
     return texts
         .flatMap((text) => text.trim().split(/\s+/))
@@ -754,13 +792,34 @@ export function placedSentenceWords(response: string): string[] {
     return sentenceWordsOf(texts);
 }
 
-/** True when the placed tiles reproduce one accepted target word for word, in order. */
+/**
+ * The units an answer is scored in. Words for a sentence; for letter and syllable tiles the letters
+ * of the word, so a word written on paper scores exactly like the same word built from tiles.
+ */
+function builderUnits(question: ScorableQuestion, texts: string[]): string[] {
+    if (builderUnitOf(question) === 'word') return sentenceWordsOf(texts);
+    return graphemes(texts.join('')).map(normaliseWord).filter(Boolean);
+}
+
+function placedBuilderUnits(question: ScorableQuestion, response: string): string[] {
+    if (builderUnitOf(question) === 'word') return placedSentenceWords(response);
+    let value: unknown = null;
+    try {
+        value = JSON.parse(response);
+    } catch {
+        // Not JSON: the word as written on paper.
+    }
+    const texts = Array.isArray(value) ? value.filter((w): w is string => typeof w === 'string') : [response];
+    return builderUnits(question, texts);
+}
+
+/** True when the placed tiles reproduce one accepted target unit for unit, in order. */
 export function isExactSentenceOrder(question: ScorableQuestion, response: string): boolean {
-    const placed = placedSentenceWords(response);
+    const placed = placedBuilderUnits(question, response);
     if (placed.length === 0) return false;
     return (question.sentenceTargets ?? []).some((target) => {
-        const accepted = sentenceWordsOf(sentenceBuilderChunks(target));
-        return accepted.length === placed.length && accepted.every((word, i) => word === placed[i]);
+        const accepted = builderUnits(question, builderTargetTiles(question, target));
+        return accepted.length === placed.length && accepted.every((unit, i) => unit === placed[i]);
     });
 }
 
@@ -771,7 +830,7 @@ function sentenceWords(sentence: string): string[] {
 /** The shuffled tiles for a sentence-builder question, never in the target order (for 2+ different tiles). */
 export function sentenceBuilderTiles(question: ScorableQuestion): string[] {
     if (question.sentenceTiles?.length) return question.sentenceTiles;
-    const words = sentenceBuilderChunks(question.sentenceTargets?.[0] ?? '');
+    const words = builderTargetTiles(question, question.sentenceTargets?.[0] ?? '');
     const shuffled = seededShuffle(words, question.prompt + words.join(' '));
     return shuffled.length > 1 && shuffled.every((w, i) => w === words[i])
         ? [...shuffled.slice(1), shuffled[0]]
@@ -779,7 +838,11 @@ export function sentenceBuilderTiles(question: ScorableQuestion): string[] {
 }
 
 function normaliseWord(word: string): string {
-    return word.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
+    // NFC first, so a letter typed with a combining accent matches the precomposed one.
+    return word
+        .normalize('NFC')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}']/gu, '');
 }
 
 function longestCommonRun(a: string[], b: string[]): number {
@@ -801,11 +864,15 @@ function longestCommonRun(a: string[], b: string[]): number {
 /** Auto-score a sentence builder: the response is the JSON array of tile texts in the order placed, or the sentence as written on paper. */
 export function scoreSentenceBuilder(question: ScorableQuestion, response: string): number {
     const targets = (question.sentenceTargets ?? [])
-        .map((t) => sentenceWords(t).map(normaliseWord))
+        .map((t) =>
+            builderUnitOf(question) === 'word'
+                ? sentenceWords(t).map(normaliseWord)
+                : builderUnits(question, builderTargetTiles(question, t))
+        )
         .filter((t) => t.length > 0);
     if (targets.length === 0) return 0;
     // Scored per word, so a group tile counts for each of its words and alternatives may re-order freely.
-    const placed = placedSentenceWords(response);
+    const placed = placedBuilderUnits(question, response);
     if (placed.length === 0) return 0;
     const fraction = Math.max(
         ...targets.map((target) => {

@@ -475,7 +475,16 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
             return [{ key: 'paper_kwt', params: { min: limit.min, max: limit.max } }];
         }
         case 'sentence-builder':
-            return [{ key: 'paper_sentence_builder' }];
+            return [
+                {
+                    key:
+                        question.builderUnit === 'letter'
+                            ? 'paper_word_builder_letters'
+                            : question.builderUnit === 'syllable'
+                              ? 'paper_word_builder_syllables'
+                              : 'paper_sentence_builder',
+                },
+            ];
         case 'numeric':
             return question.numericUnit?.trim()
                 ? [{ key: 'paper_numeric_unit', params: { unit: question.numericUnit.trim() } }]

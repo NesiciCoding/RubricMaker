@@ -1705,6 +1705,8 @@ export interface TestQuestion {
     sentenceTiles?: string[];
     /** For 'sentence-builder': 'longest-run' (default) gives credit for the longest correctly ordered run of tiles, 'all-or-nothing' only for the full sentence */
     builderScoring?: 'longest-run' | 'all-or-nothing';
+    /** For 'sentence-builder': what the tiles are — words (default), the letters of one word, or its syllables (marked with hyphens: "pho-to-graph"). Letters and syllables are scored letter by letter. */
+    builderUnit?: 'word' | 'letter' | 'syllable';
     /** For 'key-word-transformation': the word the student must use unchanged */
     keyWord?: string;
     /** For 'key-word-transformation': the second sentence, with a run of 3+ underscores where the answer goes */

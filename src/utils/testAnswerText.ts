@@ -4,7 +4,12 @@ import type { CefrLevel, Student, StudentTest, Test, TestAnswer, TestQuestion } 
 import { stripHtmlTags } from './exportDataPrep';
 import { gapCorrectAnswers, renderClozeSegments, parseHotTextFragments, plainQuestionPromptText } from './clozeParse';
 import { parseErrorPicks, parsePlacedWords } from './answerResponseParsers';
-import { keyWordChunks, parseErrorPassage, sentenceBuilderText } from '../../supabase/functions/_shared/testScoring';
+import {
+    builderJoin,
+    builderTargetText,
+    keyWordChunks,
+    parseErrorPassage,
+} from '../../supabase/functions/_shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
 import { autoScoreResponse, calcStudentTestRawPoints, calcTestMaxPoints, calcTestPercentage } from './testCalc';
 import { estimatePlacement, type PlacementPathStep } from './placementResult';
@@ -79,7 +84,7 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
         }
         case 'sentence-builder': {
             const words = parsePlacedWords(response);
-            return words.length > 0 ? words.join(' ') : NO_RESPONSE;
+            return words.length > 0 ? builderJoin(question, words) : NO_RESPONSE;
         }
         case 'matrix': {
             const rows = question.matrixRows ?? [];
@@ -179,7 +184,7 @@ export function formatCorrectAnswer(question: TestQuestion): string {
                 )
                 .join('; ');
         case 'sentence-builder':
-            return (question.sentenceTargets ?? []).map(sentenceBuilderText).join(' / ');
+            return (question.sentenceTargets ?? []).map((t) => builderTargetText(question, t)).join(' / ');
         case 'key-word-transformation':
             return (question.expectedAnswers ?? []).map((a) => keyWordChunks(a).join(' + ')).join(' / ');
         case 'matrix': {

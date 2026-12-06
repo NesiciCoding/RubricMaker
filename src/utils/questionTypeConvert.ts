@@ -36,7 +36,7 @@ const PAYLOAD = {
     categorize: ['categories', 'categorizeItems'],
     hotText: ['hotTextPassage', 'hotTextCorrectIndices'],
     errorCorrection: ['errorPassage', 'penaliseFalsePicks'],
-    sentenceBuilder: ['sentenceTargets', 'sentenceTiles', 'builderScoring'],
+    sentenceBuilder: ['sentenceTargets', 'sentenceTiles', 'builderScoring', 'builderUnit'],
     keyWord: ['keyWord', 'gappedSentence', 'answerWordLimit'],
     dictation: ['dictationText'],
     audioResponse: ['maxRecordingSeconds', 'prepSeconds', 'cueBullets'],

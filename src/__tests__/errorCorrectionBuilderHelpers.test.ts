@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
     parseErrorPassage,
+    builderJoin,
+    builderTargetText,
+    builderTargetTiles,
+    graphemes,
     scoreSentenceBuilder,
     sentenceBuilderChunks,
     sentenceBuilderText,
@@ -42,6 +46,37 @@ describe('sentenceBuilderTiles', () => {
             'a',
         ]);
         expect(sentenceBuilderTiles({ type: 'sentence-builder', points: 1, prompt: '' })).toEqual([]);
+    });
+});
+
+describe('letter and syllable tiles', () => {
+    const letters = { type: 'sentence-builder', points: 1, prompt: 'p', builderUnit: 'letter' as const };
+
+    it('splits a word into letters, keeping a letter with a combining accent as one tile', () => {
+        expect(builderTargetTiles(letters, 'letter')).toEqual(['l', 'e', 't', 't', 'e', 'r']);
+        expect(builderTargetTiles(letters, 'cafe\u0301')).toEqual(['c', 'a', 'f', 'e\u0301']);
+        expect(graphemes('ĳs')).toEqual(['ĳ', 's']);
+    });
+
+    it('splits syllables at the author’s hyphens', () => {
+        expect(builderTargetTiles({ ...letters, builderUnit: 'syllable' }, 'pho-to-graph')).toEqual([
+            'pho',
+            'to',
+            'graph',
+        ]);
+    });
+
+    it('runs letters together when showing the built word', () => {
+        expect(builderJoin(letters, ['c', 'a', 't'])).toBe('cat');
+        expect(builderTargetText({ ...letters, builderUnit: 'syllable' }, 'pho-to-graph')).toBe('photograph');
+        expect(builderJoin({}, ['I', 'go'])).toBe('I go');
+    });
+
+    it('shuffles letter tiles, keeping every letter and never the spelled order', () => {
+        const q = { ...letters, sentenceTargets: ['letter'] };
+        const tiles = sentenceBuilderTiles(q);
+        expect([...tiles].sort()).toEqual(['e', 'e', 'l', 'r', 't', 't']);
+        expect(tiles.join('')).not.toBe('letter');
     });
 });
 

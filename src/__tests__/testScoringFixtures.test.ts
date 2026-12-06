@@ -230,6 +230,22 @@ const builder: ScorableQuestion = {
     sentenceTargets: ['Yesterday I went to school.', 'I went to school yesterday.'],
 };
 
+const letters: ScorableQuestion = {
+    type: 'sentence-builder',
+    points: 4,
+    prompt: '',
+    builderUnit: 'letter',
+    sentenceTargets: ['letter'],
+};
+
+const syllables: ScorableQuestion = {
+    type: 'sentence-builder',
+    points: 4,
+    prompt: '',
+    builderUnit: 'syllable',
+    sentenceTargets: ['pho-to-graph'],
+};
+
 const fixtures: Fixture[] = [
     { name: 'multiple-choice correct', question: mc, response: 'a', expected: 2 },
     { name: 'multiple-choice wrong', question: mc, response: 'b', expected: 0 },
@@ -539,6 +555,35 @@ const fixtures: Fixture[] = [
         expected: 4,
     },
     { name: 'sentence-builder blank and wrong shape', question: builder, response: '{"0":"I"}', expected: 0 },
+
+    // Letter and syllable tiles (#1422): scored letter by letter, tiles compared by text.
+    {
+        name: 'letter tiles exact, repeated letters',
+        question: letters,
+        response: '["l","e","t","t","e","r"]',
+        expected: 4,
+    },
+    { name: 'letter tiles longest run', question: letters, response: '["l","e","t","e","t","r"]', expected: 2 },
+    { name: 'letter tiles written on paper', question: letters, response: 'Letter', expected: 4 },
+    {
+        name: 'letter tiles: a combining accent matches the precomposed letter',
+        question: { ...letters, sentenceTargets: ['caf\u00e9'] },
+        response: '["c","a","f","e\u0301"]',
+        expected: 4,
+    },
+    {
+        name: 'letter tiles accept a variant spelling',
+        question: { ...letters, sentenceTargets: ['colour', 'color'] },
+        response: '["c","o","l","o","r"]',
+        expected: 4,
+    },
+    { name: 'syllable tiles exact', question: syllables, response: '["pho","to","graph"]', expected: 4 },
+    {
+        name: 'syllable tiles longest run, by letters',
+        question: syllables,
+        response: '["graph","pho","to"]',
+        expected: 2,
+    },
 
     // Valid JSON of the wrong shape scores as unanswered instead of throwing.
     { name: 'multiple-response non-array JSON scores nothing', question: mr, response: '5', expected: 0 },

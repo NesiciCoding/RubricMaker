@@ -78,4 +78,29 @@ describe('SentenceBuilderFields', () => {
         );
         expect(screen.getByRole('alert')).toHaveTextContent('tests.builder_unbalanced_brackets');
     });
+
+    it('switches to letter tiles: one tile per letter, no word groups, and variant spellings may leave tiles over', () => {
+        const update = vi.fn();
+        const { rerender } = render(
+            <SentenceBuilderFields question={{ ...base, sentenceTargets: ['colour'] }} update={update} />
+        );
+        fireEvent.change(screen.getByLabelText('tests.builder_unit_label'), { target: { value: 'letter' } });
+        expect(update).toHaveBeenLastCalledWith({ builderUnit: 'letter' });
+
+        rerender(
+            <SentenceBuilderFields
+                question={{ ...base, builderUnit: 'letter', sentenceTargets: ['colour', 'color', 'culler'] }}
+                update={update}
+            />
+        );
+        expect(screen.getByLabelText('tests.builder_tiles_label')).toHaveTextContent('colour');
+        expect(screen.getByLabelText('tests.builder_tiles_label').querySelectorAll('.te-chip')).toHaveLength(6);
+        expect(screen.queryByRole('button', { name: /tests.builder_join_tiles/ })).not.toBeInTheDocument();
+        expect(screen.getByText('tests.builder_unit_letter_hint')).toBeInTheDocument();
+        // "color" only drops a tile; "culler" needs a second l and an e the tiles don't have.
+        expect(screen.getByRole('alert')).toHaveTextContent('tests.builder_alt_spelling_mismatch {"lines":"3"}');
+
+        fireEvent.change(screen.getByLabelText('tests.builder_unit_label'), { target: { value: 'word' } });
+        expect(update).toHaveBeenLastCalledWith({ builderUnit: undefined });
+    });
 });

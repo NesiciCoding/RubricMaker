@@ -111,6 +111,7 @@ interface RawQuestion {
     penaliseFalsePicks?: unknown;
     sentenceTargets?: unknown;
     builderScoring?: unknown;
+    builderUnit?: unknown;
     keyWord?: unknown;
     gappedSentence?: unknown;
     answerWordLimit?: unknown;
@@ -611,6 +612,7 @@ function normaliseQuestion(
     if (q.builderScoring === 'longest-run' || q.builderScoring === 'all-or-nothing') {
         question.builderScoring = q.builderScoring;
     }
+    if (q.builderUnit === 'letter' || q.builderUnit === 'syllable') question.builderUnit = q.builderUnit;
     if (typeof q.keyWord === 'string' && q.keyWord) question.keyWord = q.keyWord;
     if (typeof q.gappedSentence === 'string' && q.gappedSentence) question.gappedSentence = q.gappedSentence;
     if (isRecord(q.answerWordLimit)) {

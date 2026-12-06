@@ -373,3 +373,40 @@ describe('per-gap credit choices', () => {
         expect(matched).toBe(0);
     });
 });
+
+describe('letter-tile spelling adoption', () => {
+    const spelling: TestQuestion = {
+        id: 'sp',
+        type: 'sentence-builder',
+        prompt: 'Spell it.',
+        points: 2,
+        builderUnit: 'letter',
+        sentenceTargets: ['colour'],
+    };
+    const spellTest: Test = { ...test, questions: [spelling] };
+    const color = JSON.stringify([...'color']);
+
+    it('offers full-marks adoption only, and never for word tiles', () => {
+        expect(canAdoptAnswer(spelling)).toBe(true);
+        expect(canAdoptAnswer({ ...spelling, builderUnit: undefined })).toBe(false);
+        expect(withAdoptedMarks(spellTest, 'sp', color, 1)).toBe(spellTest);
+    });
+
+    it('adds the spelled word as an accepted spelling, once, so it then scores in full', () => {
+        const next = withAdoptedAnswer(spellTest, 'sp', color);
+        const adopted = next.questions[0];
+        expect(adopted.sentenceTargets).toEqual(['colour', 'color']);
+        expect(autoGradeVerdict(adopted, color)).toEqual({ score: 2, confident: true });
+        expect(withAdoptedAnswer(next, 'sp', JSON.stringify(['C', 'o', 'l', 'o', 'r']))).toBe(next);
+    });
+
+    it('marks other students who spelled the same word, by tiles or on paper', () => {
+        const adopted = withAdoptedAnswer(spellTest, 'sp', color);
+        const { matched } = markAdoptedAnswersCorrect(adopted, 'sp', color, [
+            attempt('a1', 's1', [{ questionId: 'sp', response: color }]),
+            attempt('a2', 's2', [{ questionId: 'sp', response: JSON.stringify(['Color']) }]),
+            attempt('a3', 's3', [{ questionId: 'sp', response: JSON.stringify([...'colr']) }]),
+        ]);
+        expect(matched).toBe(2);
+    });
+});

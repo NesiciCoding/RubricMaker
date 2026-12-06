@@ -186,6 +186,15 @@ describe('sentence-builder auto-confirmation', () => {
         });
     });
 
+    it('confirms an exactly spelled word from letter tiles and queues a partly spelled one', () => {
+        const spelling: TestQuestion = { ...builder, builderUnit: 'letter', sentenceTargets: ['letter'] };
+        expect(autoGradeVerdict(spelling, JSON.stringify([...'letter']))).toEqual({ score: 4, confident: true });
+        expect(autoGradeVerdict(spelling, JSON.stringify([...'leettr']))).toMatchObject({
+            confident: false,
+            reason: 'near-miss',
+        });
+    });
+
     it('needs manual grading without a target sentence', () => {
         expect(autoGradeVerdict({ ...builder, sentenceTargets: [] }, '[]')).toMatchObject({
             confident: false,

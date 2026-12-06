@@ -25,9 +25,10 @@ import { matchingRightById } from '../utils/testAnswerText';
 import {
     alignDictation,
     answersMatch,
+    builderJoin,
+    builderTargetText,
     gapAccepts,
     parseErrorPassage,
-    sentenceBuilderText,
 } from '../../supabase/functions/_shared/testScoring';
 import { calcTestTimeOnTask } from '../utils/proctorAggregator';
 import { parseAudioResponse } from '../utils/audioResponseCode';
@@ -342,9 +343,9 @@ function formatStudentResponse(
         const placed = parsePlacedWords(response);
         return (
             <>
-                <div>{placed.join(' ')}</div>
+                <div>{builderJoin(question, placed)}</div>
                 <div className="text-muted" style={{ marginTop: 4 }}>
-                    {(question.sentenceTargets ?? []).map(sentenceBuilderText).join(' / ')}
+                    {(question.sentenceTargets ?? []).map((target) => builderTargetText(question, target)).join(' / ')}
                 </div>
             </>
         );

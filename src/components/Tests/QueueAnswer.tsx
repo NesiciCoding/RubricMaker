@@ -4,7 +4,7 @@ import type { TestQuestion } from '../../types';
 import { gapCorrectAnswers, parseClozeGaps, renderClozeSegments } from '../../utils/clozeParse';
 import { stripHtmlTags } from '../../utils/exportDataPrep';
 import { parseClozeAnswers, parsePlacedWords } from '../../utils/answerResponseParsers';
-import { clozeGapCredits, sentenceBuilderChunks } from '../../../supabase/functions/_shared/testScoring';
+import { builderTargetTiles, clozeGapCredits } from '../../../supabase/functions/_shared/testScoring';
 import { formatCorrectAnswer, formatGivenAnswer } from '../../utils/testAnswerText';
 
 const PILL: CSSProperties = {
@@ -115,7 +115,7 @@ export default function QueueAnswer({ question, response, gapCredits, onGapClick
     if (question.type === 'sentence-builder') {
         const rows =
             response === undefined
-                ? (question.sentenceTargets ?? []).map(sentenceBuilderChunks)
+                ? (question.sentenceTargets ?? []).map((target) => builderTargetTiles(question, target))
                 : [parsePlacedWords(response)];
         return (
             <>

@@ -55,6 +55,7 @@ interface RawQuestion {
     penaliseFalsePicks?: boolean;
     sentenceTargets?: string[];
     builderScoring?: string;
+    builderUnit?: string;
     prepSeconds?: number;
     cueBullets?: string[];
     expectedAnswer?: string;
@@ -315,6 +316,7 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (raw.builderScoring === 'longest-run' || raw.builderScoring === 'all-or-nothing') {
         question.builderScoring = raw.builderScoring;
     }
+    if (raw.builderUnit === 'letter' || raw.builderUnit === 'syllable') question.builderUnit = raw.builderUnit;
     if (typeof raw.prepSeconds === 'number' && raw.prepSeconds > 0) question.prepSeconds = raw.prepSeconds;
     if (Array.isArray(raw.cueBullets))
         question.cueBullets = raw.cueBullets.filter((b): b is string => typeof b === 'string');
