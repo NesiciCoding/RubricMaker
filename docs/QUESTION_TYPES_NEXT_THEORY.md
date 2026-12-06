@@ -11,12 +11,44 @@ new type has to be wired in, so this document doesn't repeat it. Several Tier C 
 
 **Constraints (from `CLAUDE.md`):**
 
-- No AI or LLM scoring or generation. Every scorer below is deterministic.
+- No AI or LLM scoring or generation. Auto-grading is allowed and expected, as long as it is
+  deterministic and rule-based (see "How auto-grading works" below).
 - All scoring lives only in `supabase/functions/_shared/testScoring.ts`.
 - Answer keys are stripped by `get-test-assignment` before a student sees the question, the same
   way `errorPassage` and `sentenceTargets` are today.
 - The app must work offline.
 - All UI text goes into the five locale files.
+
+### How auto-grading works (the contract every new type has to meet)
+
+Auto-grading already works like this, and each candidate below is designed to fit it:
+
+1. **Rule-based scorer.** `autoScoreResponse` gives a deterministic score.
+2. **Verdict.** `autoGradeVerdict` adds `confident` and, when it isn't, a `reason`: `manual-type`,
+   `no-answer-model`, `near-miss` or `unparseable`.
+3. **Review state.** `answerReviewState` (`src/utils/testAutoConfirm.ts`) auto-confirms confident
+   scores, unless the test turns that off with `autoConfirmScores: false`. Everything else goes to
+   the grading queue, showing the reason.
+4. **Teacher decides in the queue.** The teacher marks the answer right, wrong or partial credit.
+5. **The key learns from that decision.** `src/utils/answerKey.ts` adopts the decision into the
+   answer key, either as an accepted answer, a remembered partial answer or a per-gap credit.
+   `markAdoptedAnswersCorrect` then applies it to other students who gave the same answer, so the
+   same answer never comes up twice.
+
+A new type therefore has to define four things, not just a scorer:
+
+| Part               | Question it answers                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| **Scorer**         | What score does the rule give?                                                               |
+| **Confident when** | When is that score safe to auto-confirm without a teacher looking at it?                     |
+| **Queued when**    | Which cases go to the queue, with which `AutoGradeReason` (new ones get i18n labels)?        |
+| **Adoption unit**  | What does the teacher's decision add to the key: the whole answer, a cell, a chunk, a point? |
+
+The rule of thumb used throughout: **confident when the rule's outcome can't reasonably be
+disputed** (an exact match, a clean miss, or an option pick). **Queued when a human would plausibly
+disagree with the rule** (a near miss, a partial match, a pattern the rule can't interpret). The
+adoption unit should be as small as the scoring unit, so one queue decision settles that part for
+every later answer.
 
 ---
 
@@ -58,8 +90,13 @@ the more central model (the scorer or the placement engine) goes first.
 | 12  | Image labelling / hotspot                   | new type `image-label`             | 3   | 5   | 2   | 21    |
 | 13  | Number line / timeline placement            | new type `number-line`             | 3   | 3   | 3   | 18    |
 
-Three shared foundations (§2) sit under several candidates. If they're built first, candidates 2,
-4, 7, 8 and 11 get cheaper.
+Five shared foundations (§2) sit under several candidates. If they're built first, candidates 1,
+2, 4, 6, 7, 8 and 11 get cheaper.
+
+The rule-based auto-grading contract doesn't change the ranking. It does change how marking points
+(#7), translation (#2) and dictogloss (#11) are designed: clear-cut answers auto-confirm, and only
+the doubtful ones reach the teacher. That makes their value in practice higher than a "teacher
+always confirms" design would.
 
 ---
 
@@ -73,6 +110,8 @@ Each entry follows the same template:
 - **Reuses:** existing code it builds on
 - **New:** what has to be built
 - **Data / response / scoring:** a sketch, not a final schema
+- **Auto-grading:** when the score is final, when it goes to the queue and with which reason, and
+  what the teacher's decision adds to the answer key
 - **Insight:** what the results show beyond a score
 - **PoC:** the smallest slice worth building
 - **Risks:** open questions and pitfalls
@@ -122,6 +161,16 @@ Scoring reuses the cloze per-gap logic cell by cell. A cell with `given` set is 
 cells are hidden at random, the server has to know the pattern, so it stores the seed and works the
 hidden cells out again when it scores. Variant delivery (`_shared/variantDelivery.ts`) already does
 this.
+
+**Auto-grading:**
+
+- **Confident when** every cell is an exact match or a clean miss. This is the same per-gap rule
+  open cloze follows.
+- **Queued when** a cell is a near miss (`near-miss`), for example _brung_ for _brought_ or a slip
+  with an accent. The queue shows the doubtful cells only, not the whole table.
+- **Adoption unit:** the cell. A teacher's right or partial decision becomes an alternative or a
+  partial credit for that cell (the cell equivalent of `withClozeGapCredits` and
+  `gapPartials`). It is then applied to every other student who typed the same thing in that cell.
 
 **Insight:** Error rate per column, for example "past participles are this class's weak form".
 Error rate per row, for example "_lie / lay_ is the problem". If a column has a `grammarItemId`, its
@@ -182,9 +231,21 @@ chunksOrdered?: boolean;                  // default true
 ```
 
 Scoring is `keyWordMarks` built on the marking-point engine (§2 F1), with no key word, no limit and
-the `ordered` setting. The auto-score counts as final (confident) only when every chunk is found in
-some accepted answer. Every partial match goes to the queue, the same rule
-`key-word-transformation` already follows.
+the `ordered` setting.
+
+**Auto-grading:**
+
+- **Confident when** every chunk is found (full marks), or when no chunk is found and nothing is
+  a near miss to any accepted answer (zero).
+- **Queued when** some chunks are found but not all (`near-miss`). This is the same rule
+  `key-word-transformation` follows, because a partly matched sentence is usually a valid
+  translation the key doesn't know yet. A complete answer that is close to an accepted one is also
+  queued.
+- **Adoption unit:** the chunk. The queue shows the sentence with matched chunks highlighted, and
+  the teacher marks each unmatched part right, wrong or partial. A "right" adds that wording as an
+  alternative for the chunk (written as `[[gelesen|durchgelesen]]` in the key), so it combines with
+  every other chunk's alternatives. Without that, every combination of alternatives would need its
+  own accepted sentence. Whole-answer `partialAnswers` stays as the fallback.
 
 **Insight:** Which chunk failed is more useful than the total. With chunk tags, a failed "perfect
 tense with _sein_" chunk counts as grammar evidence (the mastery aggregator already weights
@@ -192,9 +253,8 @@ evidence from tests).
 
 **PoC:** One direction only, ordered chunks, no per-chunk tags, and the existing queue flow.
 
-**Risks:** The number of valid translations grows fast. That's why the teacher's queue decisions
-have to be saved and reused (`partialAnswers`, plus "accept as alternative"). Without that, teachers
-grade the same variant again in every class. Teachers have to learn the chunk notation; the `//`
+**Risks:** The number of valid translations grows fast. Adopting decisions per chunk is what
+keeps the queue short after the first class has been marked. Teachers have to learn the chunk notation; the `//`
 syntax from key word transformation is already familiar.
 
 ### 3. Can-do self-rating (`can-do-rating`), score 27 (unscored)
@@ -235,6 +295,9 @@ canDoDescriptors?: LinkedCefrDescriptor[];   // reuse type as-is
 
 The type has no points and no scorer, so it has to be excluded in `isAutoScorable`, in
 `calcTestQuality` / Cronbach's alpha and in the placement engines.
+
+**Auto-grading:** Not applicable. There is nothing to score and nothing goes to the queue. The type
+must not show up in `attemptNeedsReview` as an undecided answer (§2 F4).
 
 **Insight:** A 2×2 per descriptor: rates high and performs high, rates high but performs low
 (overconfident), and so on. It is also a self-assessment record that could feed the existing
@@ -286,6 +349,14 @@ twoPartScoring?: 'dependent' | 'independent' | 'all-or-nothing';
 PARCC scoring is the "dependent" setting: A and B both right gets full marks, A right gets partial
 credit, and B earns credit only when A is right.
 
+**Auto-grading:**
+
+- **Confident** in every case. Both parts are picks (options or hot-text fragments), so the scorer
+  can't be wrong about them. It joins `OPTION_TYPES`.
+- **Queued when:** never by default. If the teacher marks one of the "evidence" sentences as only
+  partially supporting, that becomes a weighted fragment in the key, still deterministic.
+- **Adoption unit:** not needed.
+
 **Insight:** A contingency table of A against B for each item. "Right answer, wrong reason" points
 to guessing or a hidden misconception. "Wrong answer, right reason" points to a slip. A plain total
 can't show either.
@@ -317,6 +388,13 @@ hyphens: `pho-to-graph`.
 
 **Scoring:** Unchanged. Longest correct run, or all-or-nothing.
 
+**Auto-grading:** The sentence-builder rule, unchanged.
+
+- **Confident when** the word is spelt exactly, or no letters are in a correct run.
+- **Queued when** the spelling is only partly ordered (`near-miss`).
+- **Adoption unit:** the whole answer. An alternative spelling the teacher accepts (_colour_ /
+  _color_) is added to `sentenceTargets`.
+
 **PoC:** Letter unit only.
 
 **Risks:** Repeated letters make tiles identical. The scorer has to compare tile text, not tile
@@ -346,6 +424,13 @@ logic of `scoreMultipleResponse`.
 **Scoring:** Each cell scores like multiple-response, per row, or per cell when partial credit is
 on.
 
+**Auto-grading:**
+
+- **Confident** in every case. Ticks are picks, as in multiple-response, so it stays in
+  `OPTION_TYPES`.
+- **Queued when:** never.
+- **Adoption unit:** not needed.
+
 **PoC:** Editor toggle, a checkbox rendering, and the scorer.
 
 **Risks:** The response format changes from a single column id to an array of ids. Every place that
@@ -367,7 +452,8 @@ the following, max 2"; Dutch "antwoordmodel" keys work the same way.
 - SOLO taxonomy (Biggs & Collis 1982): the number of distinct, relevant points separates
   unistructural from multistructural answers.
 
-This is not concept scoring by AI. It is deterministic phrase matching that a teacher confirms.
+This is not concept scoring by AI. It is deterministic phrase matching: rule-based, with doubtful
+cases sent to the teacher.
 
 **Reuses:** `answerTokens`, `tokensMatch`/`AnswerTolerance`, the contiguous-run search in
 `indexOfTokens`, `partialAnswers`, the grading queue, and `autoGradeVerdict`.
@@ -383,23 +469,39 @@ markingMax?: number;                                                 // "any 2 o
 // response: plain string
 ```
 
-The score is min(points found, max) ÷ max × the question's points. **The result is never
-confident: it always goes to the queue, with the points that were found ticked in advance.** The
-teacher confirms or corrects them, so the matching only speeds marking up and never makes the
-decision.
+The score is min(points found, max) ÷ max × the question's points.
+
+**Auto-grading:**
+
+- **Confident when** the cap is reached with clean matches (no negation flag, every match exact
+  rather than a tolerance slip), or when nothing matches and nothing is a near miss to any point
+  (a blank or off-topic answer).
+- **Queued when:**
+    - Fewer points are found than the cap (`near-miss`). This is the common case where the student
+      probably made a point in words the key doesn't have yet.
+    - A matched phrase follows a negation (new reason `negation`, see Risks).
+    - A match relies on a tolerance slip (`near-miss`).
+- **In the queue,** the matched points are ticked and shown against the answer. The teacher ticks
+  or unticks points, or gives partial credit for a point.
+- **Adoption unit:** the point. When a teacher ticks a point the rule missed, they select the
+  student's phrase for it, and that phrase is added to that point's `accept` list. It is then
+  applied to other answers that contain the same phrase. An untick on a negated match can be
+  remembered for that exact phrase, so the same pattern is marked wrong in later answers.
 
 **Insight:** How often each marking point is found across a class shows which ideas the class
 never mentions.
 
-**PoC:** Unordered matching, the max cap, and queue pre-ticking. No negation guard yet.
+**PoC:** Unordered matching, the max cap, the confident/queued rules above, and per-point
+adoption from the queue. The negation guard is added right after, before real use.
 
 **Risks:**
 
 - Students can stuff answers with keywords.
 - Negation: "it is _not_ because of X" matches X. A guard that flags a match within three tokens
   after _not / no / never / niet / pas / nicht_ as doubtful is cheap and deterministic.
-- `CLAUDE.md` forbids auto-grading. Keeping the score as a pre-ticked suggestion that always goes
-  to the queue keeps this on the right side of that line, so it has to stay that way.
+- The confident rule is what stops keyword stuffing from earning auto-confirmed full marks. A
+  "suspiciously long list" check (more points matched than sentences written) is a cheap extra
+  reason to queue an answer.
 
 ### 8. Confidence rating / certainty-based marking (layer), score 24
 
@@ -428,6 +530,11 @@ transforming the score; a confidence-by-correctness quadrant view.
 **Scoring (CBM, Gardner-Medwin):** right answers earn 1, 2 or 3 at confidence 1, 2 or 3; wrong
 answers earn 0, −2 or −6. The result is rescaled to the question's points, with zero as the floor
 of the test total. In `report` mode the confidence is only recorded and the score is unchanged.
+
+**Auto-grading:** The layer doesn't change the underlying question's verdict. A confident answer is
+auto-confirmed and then the CBM transform is applied. A queued answer gets the transform once the
+teacher has decided, so the transform always runs on a final score. In `report` mode there is
+nothing to transform.
 
 **Insight:** For each item, the share of students who were confident and wrong. These are the items
 where re-teaching has the biggest effect. Each student also gets a calibration curve.
@@ -481,6 +588,21 @@ vocabChecklist?: { bands: CefrLevel[]; perBand: number; pseudoRatio: number; see
 
 The score is `max(0, H − F)` for each band. The question's points scale with the mean across
 bands, or the type is marked unscored and reported only.
+
+**Auto-grading:**
+
+- **Confident when** the false-alarm rate is within a set threshold. Each answer is a pick, so the
+  scoring itself is never doubtful.
+- **Queued when** the response pattern makes the score unreliable (new reason `unreliable`):
+    - F is above the threshold (for example 0.25, or roughly every fourth pseudoword claimed);
+    - every word is answered "yes", or every word "no";
+    - the answers were given too fast to have been read (timing is already known from the
+      proctoring data).
+
+    The teacher then chooses to accept the corrected score, set it to zero, or ask for a retake.
+
+- **Adoption unit:** none per item. A pseudoword that turns out to be a real word in a student's
+  dialect or L1 (it happens) is removed from the list instead.
 
 **Insight:** A vocabulary profile by band, for example "knows about 90 % of A2 words and about 40 %
 of B2 words". A high false-alarm rate is itself a warning that the student is guessing or
@@ -545,6 +667,10 @@ No speech recognition is involved, in line with plan §6.1: the teacher marks ev
 are not errors. Points come from the rubric, and WCPM and accuracy are shown alongside. The type is
 manually graded (`manual-type`).
 
+**Auto-grading:** Always queued (`manual-type`), because the teacher's miscue marks are the input.
+Once the marks are made, WCPM, accuracy and the accuracy-based part of the score are computed by
+rule, so the teacher doesn't do any arithmetic. Only the prosody rubric is a judgement.
+
 **Insight:** WCPM and accuracy trends per student, and the most common kinds of miscue (for example
 a run of substitutions on _-ed_ endings).
 
@@ -579,11 +705,19 @@ It is a classic communicative-classroom task.
 **New:** A two-phase student flow (notes, then reconstruction). Content coverage scoring reuses
 marking points.
 
-**Scoring:** Split in two. Content is the marking points found (pre-ticked, teacher confirms).
-Language is scored with a rubric.
+**Scoring:** Split in two. Content is the marking points found. Language is scored with a rubric.
 
-**PoC:** Build after marking points (#7). Audio, notes, reconstruction, and coverage shown as a
-suggestion only.
+**Auto-grading:**
+
+- **Content** follows the marking-point rules (#7): confident when the cap is reached cleanly,
+  queued otherwise, adopted per point.
+- **Language** is a rubric judgement, so the question as a whole goes to the queue
+  (`manual-type`) unless the teacher leaves out the language rubric. In the queue, the content
+  part arrives already scored, and only the rubric is left for the teacher.
+- **Adoption unit:** the point, as in #7.
+
+**PoC:** Build after marking points (#7). Audio, notes, reconstruction, and content scored by
+marking points. No rubric part yet.
 
 **Risks:** The phase change has to be enforced on the client and recorded as a proctor event so
 students can't keep their notes open during reconstruction.
@@ -625,6 +759,14 @@ imageLabelMode?: 'labels' | 'hotspot';
 
 Scoring is per zone like `scoreMatching`, or like multiple-response in hotspot mode.
 
+**Auto-grading:**
+
+- **Confident** in every case. Labels are picks from a fixed set and zones are fixed areas, so it
+  joins `OPTION_TYPES`.
+- **Queued when:** never. Hotspot clicks are tested against the zone rectangle, so there is no
+  "almost on it" case, provided zones are drawn with a margin. The zone editor should suggest one.
+- **Adoption unit:** not needed.
+
 **PoC:** Rectangle zones, labels mode, and the dropdown fallback. Building the dropdown fallback
 first also gives the accessible baseline.
 
@@ -656,6 +798,14 @@ multi-marker timelines that only check order.
 
 **Scoring:** Credit falls in bands of PAE, for example within 5 % gives full credit and within 10 %
 gives half.
+
+**Auto-grading:**
+
+- **Confident when** the marker falls inside a credit band, or clearly outside all of them.
+- **Queued when** the marker is within a small margin of a band edge (`near-miss`), because a
+  pixel of dragging shouldn't decide between full and half credit.
+- **Adoption unit:** the band edges. A teacher who keeps accepting just-outside answers is shown a
+  prompt to widen the band, which is then applied to all answers.
 
 **PoC:** One marker on a numeric scale.
 
@@ -690,7 +840,17 @@ grammar mastery aggregator at a finer level than one tag per question. Used by t
 
 **F4. Unscored item class.** One predicate, `isScoredType`, used by totals, `calcTestQuality`,
 alpha, placement engines and the response grid. Today `isAutoScorable` only excludes `open`. Used
-by can-do self-rating (#3), and by the vocabulary checklist (#9) if it is report-only.
+by can-do self-rating (#3), and by the vocabulary checklist (#9) if it is report-only. It also
+keeps unscored answers out of `attemptNeedsReview`.
+
+**F5. Adoption per part.** Today `answerKey.ts` adopts decisions per whole answer (short answer,
+key word transformation, open) or per gap (cloze types). Generalise this into one "adoption unit"
+interface per type: `partsOf(question, response)`, `withAdoptedPart(question, partId, value,
+credit)` and `responsesMatchingPart(...)` for the "apply to other students" step. Cells (#1),
+chunks (#2), points (#7, #11) and band edges (#13) each implement it. The cloze path is the first
+implementation to move over, and its tests pin the behaviour. The queue UI then needs only one
+per-part review component instead of one per type. New `AutoGradeReason` values (`negation`,
+`unreliable`) are added here too, with their queue labels in all five locales.
 
 ---
 
@@ -709,24 +869,27 @@ These are better delivered as authoring aids or modes of existing types:
   `open` or `audio-response`. The builder can already do this.
 - **Concept maps:** low reuse, and they can't be scored deterministically without heavy
   constraints. Not worth it now.
-- **Anything scored by AI** (free-text meaning, pronunciation through speech recognition): out of
-  scope under `CLAUDE.md` and plan §6.1.
+- **Anything scored by AI or another non-deterministic model** (free-text meaning, pronunciation
+  through speech recognition): out of scope under `CLAUDE.md` and plan §6.1. Rule-based scoring
+  with the queue handling doubtful cases covers the same ground in a form a teacher can check.
 
 ---
 
 ## 4. Suggested PoC order
 
-| Step | Contents                                                                                | Why                                                                                                                  |
-| ---- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| 1    | Paradigm table (#1), letter tiles (#5)                                                  | No scorer work (cloze and sentence-builder scorers as they are), high weekly use, proves the per-column insight view |
-| 2    | F1 marking-point engine, then translation (#2) and marking points (#7)                  | One scorer refactor unlocks the two highest-value text types. Key word transformation fixtures guard it              |
-| 3    | F4 unscored class, then can-do self-rating (#3); confidence layer in `report` mode (#8) | Both are metacognition features that share the calibration view                                                      |
-| 4    | F2 composite answer, then two-part (#4); multi-select grid (#6)                         | Both change response shapes, so the readers of answers get updated once                                              |
-| 5    | Vocabulary checklist (#9), read-aloud (#10), dictogloss (#11)                           | Each needs data curation or a new interaction, and each benefits from steps 2–3                                      |
-| 6    | Image labelling (#12), number line (#13)                                                | New interaction models with the highest accessibility cost                                                           |
+| Step | Contents                                                                                        | Why                                                                                                                                          |
+| ---- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Paradigm table (#1), letter tiles (#5)                                                          | No scorer work (cloze and sentence-builder scorers as they are), high weekly use, proves the per-column insight view                         |
+| 2    | F1 marking-point engine and F5 adoption per part, then translation (#2) and marking points (#7) | One scorer refactor and one adoption refactor unlock the two highest-value text types. Key word transformation and cloze fixtures guard both |
+| 3    | F4 unscored class, then can-do self-rating (#3); confidence layer in `report` mode (#8)         | Both are metacognition features that share the calibration view                                                                              |
+| 4    | F2 composite answer, then two-part (#4); multi-select grid (#6)                                 | Both change response shapes, so the readers of answers get updated once                                                                      |
+| 5    | Vocabulary checklist (#9), read-aloud (#10), dictogloss (#11)                                   | Each needs data curation or a new interaction, and each benefits from steps 2–3                                                              |
+| 6    | Image labelling (#12), number line (#13)                                                        | New interaction models with the highest accessibility cost                                                                                   |
 
-Before a PoC becomes a real type, also cover the two items new types tend to miss:
+Before a PoC becomes a real type, also cover the items new types tend to miss:
 
 1. Stripping the answer key in `get-test-assignment`.
-2. Its entry in `QUESTION_TYPE_GROUPS`, which `questionTypes.test.ts` checks. Then the docs: the
+2. The type's four-part auto-grading contract (scorer, confident rule, queue reasons, adoption
+   unit) pinned by golden fixtures in `testScoringFixtures.test.ts`.
+3. Its entry in `QUESTION_TYPE_GROUPS`, which `questionTypes.test.ts` checks. Then the docs: the
    in-app docs, the README and possibly the landing page.
