@@ -992,7 +992,7 @@ function ComparativeGradingSession({ classId, rubricId }: { classId: string; rub
 
                         {/* Per-student progress — collapsible */}
                         <div
-                            className="card"
+                            className="card focus-inset"
                             style={{ background: 'var(--bg-elevated)', padding: 0, overflow: 'hidden' }}
                         >
                             <button

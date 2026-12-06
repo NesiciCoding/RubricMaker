@@ -153,6 +153,29 @@ svg {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
     border-radius: 4px;
+    /* 2.4.11 / 2.4.13: Tab scrolls a control only until it touches its scroller's edge, which cut the
+       ring off there. The margin keeps the whole ring inside the scroll port. */
+    scroll-margin: 12px;
+}
+
+/* Gives a scrolling strip (overflow-x: auto also clips vertically) room for its children's focus
+   rings without moving anything: the padding is taken back by the negative margin. */
+.focus-room {
+    padding: 4px;
+    margin: -4px;
+}
+
+/* For controls flush against an `overflow: hidden` card or list edge, where an outer ring is cut off. */
+.focus-inset :focus-visible,
+.export-student-scroll :focus-visible {
+    outline-offset: -2px;
+}
+
+/* A focusable cell or row sits flush against its table's scroll or card edge; ring it inside. */
+td:focus-visible,
+th:focus-visible,
+tr:focus-visible {
+    outline-offset: -2px;
 }
 
 /* Screen-reader only utility */
@@ -187,6 +210,12 @@ svg {
 }
 .skip-nav:focus {
     inset-inline-start: 0;
+}
+
+/* Pinned to the viewport corner, an outer ring would be clipped by .app-layout; draw it inside. */
+.skip-nav:focus-visible {
+    outline-color: var(--accent-fg);
+    outline-offset: -4px;
 }
 
 /* ─── Scrollbar ─────────────────────────────────────────────────────────────── */
@@ -487,6 +516,9 @@ h3 {
     overflow-x: auto;
     flex-shrink: 1;
     min-width: 0;
+    /* Room for the buttons' focus rings inside the scroll strip, without changing the bar's size. */
+    padding: 4px;
+    margin: -4px;
 }
 
 .topbar-global {
@@ -2848,6 +2880,14 @@ select.input-error {
 .tiptap-editor:focus-within {
     border-color: var(--accent);
     box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+/* The essay/question and pill editors' text areas drop their own outline (it would hug the text,
+   not the box), so the box carries the focus ring while typing there (2.4.7). */
+.essay-editor:has(.essay-editor-content:focus-visible),
+.pill-editor-frame:has(.ProseMirror:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 .tiptap-toolbar {

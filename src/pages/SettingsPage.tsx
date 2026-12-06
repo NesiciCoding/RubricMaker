@@ -867,7 +867,6 @@ export default function SettingsPage() {
                                                                 : '2px solid transparent',
                                                         cursor: 'pointer',
                                                         padding: 0,
-                                                        outline: 'none',
                                                         boxShadow:
                                                             accentInput === color && !settings.colorPreset
                                                                 ? `0 0 0 1px ${color}`
@@ -1759,7 +1758,6 @@ export default function SettingsPage() {
                                                 border: 'none',
                                                 color: 'var(--text)',
                                                 fontSize: '0.9rem',
-                                                outline: 'none',
                                             }}
                                         />
                                         <div style={{ display: 'flex', gap: 4 }}>

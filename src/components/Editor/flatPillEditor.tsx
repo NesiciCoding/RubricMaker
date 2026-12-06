@@ -39,7 +39,10 @@ interface FrameProps {
 /** The bordered box shared by the pill editors: a toolbar row, the editor, an optional footer, and its CSS. */
 export function FlatPillEditorFrame({ toolbar, children, footer, css }: FrameProps) {
     return (
-        <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
+        <div
+            className="pill-editor-frame"
+            style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}
+        >
             <div
                 style={{
                     display: 'flex',

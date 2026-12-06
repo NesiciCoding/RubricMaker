@@ -1050,6 +1050,7 @@ export default function StudentsPage() {
                         role="group"
                         aria-label={t('studentsPage.cohort_filter_label')}
                         data-tour="students-cohorts"
+                        className="focus-room"
                         style={{
                             display: 'flex',
                             flexWrap: 'nowrap',

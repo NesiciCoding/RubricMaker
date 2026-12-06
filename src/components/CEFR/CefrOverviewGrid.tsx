@@ -49,7 +49,7 @@ export default function CefrOverviewGrid({ cells, targetLevel, lang }: Props) {
     const colTemplate = '130px repeat(6, 1fr)';
 
     return (
-        <div style={{ overflowX: 'auto' }}>
+        <div className="focus-room" style={{ overflowX: 'auto' }}>
             <div
                 style={{
                     display: 'grid',

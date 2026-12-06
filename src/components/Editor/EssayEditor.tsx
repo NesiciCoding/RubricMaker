@@ -262,6 +262,7 @@ export default function EssayEditor({
 
     return (
         <div
+            className="essay-editor"
             style={{
                 border: '1px solid var(--border)',
                 borderRadius: 10,
@@ -456,6 +457,9 @@ export default function EssayEditor({
                         <input
                             ref={colorInputRef}
                             type="color"
+                            // The button beside it opens this picker; a second, invisible tab stop
+                            // would leave keyboard focus with nothing to show.
+                            tabIndex={-1}
                             defaultValue="#000000"
                             style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
                             onChange={(e) => editor.chain().focus().setColor(e.target.value).run()}
@@ -494,6 +498,9 @@ export default function EssayEditor({
                         <input
                             ref={highlightInputRef}
                             type="color"
+                            // The button beside it opens this picker; a second, invisible tab stop
+                            // would leave keyboard focus with nothing to show.
+                            tabIndex={-1}
                             defaultValue="#fde68a"
                             style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
                             onChange={(e) => editor.chain().focus().setHighlight({ color: e.target.value }).run()}
