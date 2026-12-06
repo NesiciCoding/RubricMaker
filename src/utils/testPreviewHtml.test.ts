@@ -178,6 +178,77 @@ describe('test A4 preview html', () => {
     });
 });
 
+describe('A4 Printed test answer spaces', () => {
+    type Q = Test['questions'][0];
+    const printed = (question: Partial<Q>) => {
+        const test = makeTest({
+            questions: [{ id: 'q', points: 2, prompt: 'Prompt', partialCredit: true, ...question } as Q],
+        });
+        return {
+            a4: buildTestPreviewSections(test, DEFAULT_TEST_PREVIEW_OPTIONS).questions,
+            booklet: buildExamBookletHtml(test, DEFAULT_EXAM_EXPORT_OPTIONS),
+        };
+    };
+    const ruledLines = (html: string) => (html.match(/height:8mm;border-bottom:0\.25mm solid #6b7280/g) ?? []).length;
+    const boxes = (html: string) => (html.match(/width:9mm;height:9mm;border:1px solid #000/g) ?? []).length;
+
+    it('gives written answers ruled lines on the A4 sheet only', () => {
+        for (const [type, lines] of [
+            ['short-answer', 2],
+            ['sentence-builder', 2],
+            ['key-word-transformation', 1],
+            ['dictation', 3],
+            ['open', 10],
+        ] as const) {
+            const { a4, booklet } = printed({ type, sentenceTargets: ['I go'] });
+            expect(ruledLines(a4), type).toBe(lines);
+            expect(ruledLines(booklet), type).toBe(0);
+        }
+    });
+
+    it('prints a numeric line with its unit', () => {
+        const { a4 } = printed({ type: 'numeric', numericUnit: 'km' });
+        expect(a4).toContain('width:45mm');
+        expect(a4).toContain('<span>km</span>');
+    });
+
+    it('gives one box per part to letter and number answers, with arrows for an order', () => {
+        const matching = printed({
+            type: 'matching',
+            matchingPairs: [
+                { id: 'a', left: 'one', right: '1' },
+                { id: 'b', left: 'two', right: '2' },
+            ],
+        });
+        expect(boxes(matching.a4)).toBe(2);
+        expect(boxes(matching.booklet)).toBe(0);
+
+        const ordering = printed({
+            type: 'ordering',
+            orderItems: [
+                { id: 'a', text: 'first' },
+                { id: 'b', text: 'second' },
+                { id: 'c', text: 'third' },
+            ],
+        });
+        expect(boxes(ordering.a4)).toBe(3);
+        expect(ordering.a4.match(/→/g)?.length).toBe(2);
+
+        const hotText = printed({
+            type: 'hot-text',
+            hotTextPassage: '[[a]] b [[c]] [[d]]',
+            hotTextCorrectIndices: [0, 2],
+        });
+        expect(boxes(hotText.a4)).toBe(2);
+    });
+
+    it('widens word gaps in a cloze on the A4 sheet', () => {
+        const { a4, booklet } = printed({ type: 'cloze', prompt: 'I {{go}} home.' });
+        expect(a4).toContain('min-width:32mm');
+        expect(booklet).not.toContain('min-width:32mm');
+    });
+});
+
 describe('hasRichContent', () => {
     it('is false for blank markup and true for text or images, even with split script tags', async () => {
         const { hasRichContent } = await import('./exportDataPrep');

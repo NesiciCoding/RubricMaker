@@ -44,6 +44,7 @@ import {
     SCAN_QR_INSET_MM,
     SCAN_QR_SIZE_MM,
     SUBITEM_LINE_MM,
+    subItemCount,
     EXAM_BASE_FONT_PT,
     EXAM_BASE_LINE_SPACING,
     type AnswerBlockGeometry,
@@ -55,17 +56,19 @@ const tx = (key: string, opts?: Record<string, unknown>) =>
     opts ? i18n.t(`tests.export.exam.${key}`, opts) : i18n.t(`tests.export.exam.${key}`);
 
 const BLANK_STYLE = 'display:inline-block;border-bottom:1px solid #000;min-width:50px;text-align:center;padding:0 4px';
+/** A gap a student writes a word into on the sheet itself, rather than on a separate answer sheet. */
+const WRITE_IN_BLANK_STYLE = `${BLANK_STYLE};min-width:32mm;text-align:left`;
+/** Line pitch for handwriting on the A4 Printed test. */
+const WRITE_IN_LINE_MM = 8;
 
-function clozeBookletHtml(question: TestQuestion): string {
+function clozeBookletHtml(question: TestQuestion, writeIn = false): string {
+    const style = writeIn && question.type === 'cloze' ? WRITE_IN_BLANK_STYLE : BLANK_STYLE;
     if (isRichClozePrompt(question.prompt)) {
         // Formatted text keeps its formatting; each gap becomes the numbered blank.
-        return richClozeHtmlWithBlanks(
-            question.prompt,
-            (index) => `<span style="${BLANK_STYLE}">(${index + 1})</span>`
-        );
+        return richClozeHtmlWithBlanks(question.prompt, (index) => `<span style="${style}">(${index + 1})</span>`);
     }
     return clozeBookletParts(question)
-        .map((p) => (p.blankNumber ? `<span style="${BLANK_STYLE}">(${p.blankNumber})</span>` : escapeHtml(p.text)))
+        .map((p) => (p.blankNumber ? `<span style="${style}">(${p.blankNumber})</span>` : escapeHtml(p.text)))
         .join('');
 }
 
@@ -137,6 +140,64 @@ function richPromptHtml(question: TestQuestion): string {
 interface QuestionBodyFlags {
     answerKey?: boolean;
     hidePoints?: boolean;
+    /** The sheet is written on (A4 Printed test), so each question gets its own answer space. */
+    writeIn?: boolean;
+}
+
+function writeInLinesHtml(count: number): string {
+    return `<div style="margin-top:6px">${ruledLinesHtml(count, WRITE_IN_LINE_MM)}</div>`;
+}
+
+/** Labelled boxes to write one letter or number in; `joiner` goes between boxes (an arrow for an order). */
+function writeInBoxesHtml(labels: string[], joiner = ''): string {
+    const box = (label: string) =>
+        `<span style="display:inline-flex;align-items:center;gap:4px"><span style="font-size:11px;font-weight:700">${escapeHtml(label)}</span><span style="display:inline-block;box-sizing:border-box;width:9mm;height:9mm;border:1px solid #000"></span></span>`;
+    return `<div style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px">${labels
+        .map(box)
+        .join(joiner ? `<span aria-hidden="true">${joiner}</span>` : '')}</div>`;
+}
+
+function numberedWriteInLinesHtml(count: number): string {
+    return `<div style="margin-top:6px">${Array.from(
+        { length: count },
+        (_, i) =>
+            `<div style="display:flex;gap:8px;align-items:flex-end;height:${WRITE_IN_LINE_MM}mm"><span style="width:16px;font-size:11px;font-weight:700;line-height:1">${i + 1}</span><span style="flex:1;border-bottom:0.25mm solid #000"></span></div>`
+    ).join('')}</div>`;
+}
+
+const numbers = (count: number) => Array.from({ length: count }, (_, i) => String(i + 1));
+
+/** Where a student writes the answer when the question sheet is also the answer sheet. */
+function writeInHtml(question: TestQuestion): string {
+    switch (question.type) {
+        case 'short-answer':
+        case 'sentence-builder':
+            return writeInLinesHtml(2);
+        case 'key-word-transformation':
+            return writeInLinesHtml(1);
+        case 'dictation':
+            return writeInLinesHtml(3);
+        case 'open':
+            return writeInLinesHtml(10);
+        case 'numeric':
+            return `<div style="margin-top:8px;display:flex;align-items:flex-end;gap:6px"><span style="display:inline-block;width:45mm;height:${WRITE_IN_LINE_MM}mm;border-bottom:0.25mm solid #000"></span>${
+                question.numericUnit?.trim() ? `<span>${escapeHtml(question.numericUnit.trim())}</span>` : ''
+            }</div>`;
+        case 'matching':
+        case 'cloze-bank':
+        case 'cloze-dropdown':
+            return writeInBoxesHtml(numbers(subItemCount(question) ?? 0));
+        case 'ordering':
+            return writeInBoxesHtml(numbers(subItemCount(question) ?? 0), '→');
+        case 'hot-text':
+            return writeInBoxesHtml(numbers(subItemCount(question) ?? 0).map(() => ''));
+        case 'error-correction':
+            return numberedWriteInLinesHtml(subItemCount(question) ?? 0);
+        default:
+            // Choice questions are answered by circling a printed letter; cloze is written in its gaps;
+            // categorize and matrix get tick cells in their tables; audio is recorded.
+            return '';
+    }
 }
 
 function questionBodyHtml(
@@ -149,8 +210,8 @@ function questionBodyHtml(
     const prompt = isCloze
         ? `${question.clozeIntro ? `${RICH_CONTENT_CSS}<div class="exam-rich" style="margin-bottom:6px">${DOMPurify.sanitize(promptToHtml(question.clozeIntro))}</div>` : ''}${
               isRichClozePrompt(question.prompt)
-                  ? `${RICH_CONTENT_CSS}<div class="exam-rich" style="line-height:1.8">${clozeBookletHtml(question)}</div>`
-                  : `<div style="line-height:1.8;white-space:pre-line">${clozeBookletHtml(question)}</div>`
+                  ? `${RICH_CONTENT_CSS}<div class="exam-rich" style="line-height:1.8">${clozeBookletHtml(question, flags.writeIn)}</div>`
+                  : `<div style="line-height:1.8;white-space:pre-line">${clozeBookletHtml(question, flags.writeIn)}</div>`
           }`
         : richPromptHtml(question);
     let extra = '';
@@ -254,6 +315,8 @@ function questionBodyHtml(
             // short-answer / open / numeric: the prompt is self-sufficient — writing space lives on the answer sheet, not the booklet.
             break;
     }
+
+    if (flags.writeIn) extra += writeInHtml(question);
 
     const key = flags.answerKey ? answerKeyText(question) : '';
     if (key) {
@@ -409,6 +472,7 @@ export function buildTestPreviewSections(
                 questionBodyHtml(question, number, PREVIEW_EXAM_OPTIONS, {
                     answerKey: preview.answerKey,
                     hidePoints: !preview.showPoints,
+                    writeIn: true,
                 })
             )
             .join('');
