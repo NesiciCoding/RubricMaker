@@ -22,7 +22,7 @@ import { fileToDataUrl } from '../../utils/fileToDataUrl';
 import { imageSourceToRgbaImage, rgbaImageToDataUrl } from '../../utils/rgbaImageCanvas';
 import { orderCorners, cropQuadrilateral, type Point } from '../../utils/documentCrop';
 import { preprocessScan } from '../../utils/preprocessScan';
-import { ANSWER_SHEET_LAYOUT, EXAM_PAGE_MM, hotTextMirrorParts } from '../../utils/testExamContent';
+import { ANSWER_SHEET_LAYOUT, EXAM_PAGE_MM, hotTextMirrorParts, optionLetter } from '../../utils/testExamContent';
 import { versionLabels, versionedTest } from '../../utils/testVersions';
 import { gridAnswerModel, type GridAnswerModel } from '../../utils/examGridAnswers';
 import { writtenPartsModel, type WrittenPartsModel } from '../../utils/examWrittenAnswers';
@@ -246,9 +246,9 @@ function AnswerEditor({
                 onChange={(e) => onChange(e.target.value)}
             >
                 <option value="">{t('tests.scan.no_answer_option')}</option>
-                {(question.options ?? []).map((o) => (
+                {(question.options ?? []).map((o, i) => (
                     <option key={o.id} value={o.id}>
-                        {o.text}
+                        {optionLetter(i)} — {o.text}
                     </option>
                 ))}
             </select>
@@ -264,8 +264,8 @@ function AnswerEditor({
                 onChange={(e) => onChange(e.target.value)}
             >
                 <option value="">{t('tests.scan.no_answer_option')}</option>
-                <option value="true">{t('tests.true_false_true')}</option>
-                <option value="false">{t('tests.true_false_false')}</option>
+                <option value="true">A — {t('tests.true_false_true')}</option>
+                <option value="false">B — {t('tests.true_false_false')}</option>
             </select>
         );
     }
@@ -280,10 +280,10 @@ function AnswerEditor({
         };
         return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {(question.options ?? []).map((o) => (
+                {(question.options ?? []).map((o, i) => (
                     <label key={o.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem' }}>
                         <input type="checkbox" checked={selected.has(o.id)} onChange={() => toggle(o.id)} />
-                        {o.text}
+                        {optionLetter(i)} — {o.text}
                     </label>
                 ))}
             </div>
@@ -366,7 +366,6 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
         applyToAll: boolean;
     } | null>(null);
 
-    const questionsById = useMemo(() => new Map(test.questions.map((q) => [q.id, q])), [test.questions]);
     // The paper version the stack was printed in. Choice letters on the sheet follow that
     // version's option order, so detection and merging must read the same versioned layout.
     const [version, setVersion] = useState('');
@@ -1232,6 +1231,13 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                             {orderedStudents.map((group) => {
                                 const name = studentNames.get(group.studentId) ?? group.studentId;
                                 const detected = detectedByStudent[group.studentId] ?? [];
+                                // The questions as this student's sheet printed them, so option letters match the bubbles.
+                                const printedQuestions = new Map(
+                                    scannableTestFor(
+                                        group.studentId,
+                                        printedVariantsByStudent.get(group.studentId)
+                                    ).questions.map((q) => [q.id, q])
+                                );
                                 const mismatch = mismatches.find((m) => m.studentId === group.studentId);
                                 return (
                                     <div key={group.studentId} className="card" style={{ padding: 12 }}>
@@ -1269,7 +1275,7 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                                         )}
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                                             {detected.map((d) => {
-                                                const question = questionsById.get(d.questionId);
+                                                const question = printedQuestions.get(d.questionId);
                                                 if (!question) return null;
                                                 return (
                                                     <div
@@ -1300,7 +1306,7 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                                                                 </span>
                                                             )}
                                                         </div>
-                                                        {d.source === 'unscanned' && d.imageDataUrl && (
+                                                        {d.imageDataUrl && (
                                                             <img
                                                                 src={d.imageDataUrl}
                                                                 alt={t('tests.scan.answer_crop_alt', {

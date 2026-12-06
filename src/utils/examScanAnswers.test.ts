@@ -152,7 +152,15 @@ describe('detectScannedAnswers', () => {
         paintBlack(page, aCell.rect.x, aCell.rect.y, aCell.rect.width, aCell.rect.height);
 
         const results = await detectScannedAnswers(page, test);
-        expect(results).toEqual([{ questionId: 'q1', number: 1, response: 'o1', source: 'bubble' }]);
+        expect(results).toEqual([
+            {
+                questionId: 'q1',
+                number: 1,
+                response: 'o1',
+                source: 'bubble',
+                imageDataUrl: 'data:image/png;base64,region',
+            },
+        ]);
     });
 
     it('OCRs a short-answer region and seeds the dictionary from the test’s model answers', async () => {
@@ -172,7 +180,14 @@ describe('detectScannedAnswers', () => {
             userWords: ['photosynthesis'],
         });
         expect(results).toEqual([
-            { questionId: 'q1', number: 1, response: 'photosynthesis', source: 'ocr', confidence: 0.82 },
+            {
+                questionId: 'q1',
+                number: 1,
+                response: 'photosynthesis',
+                source: 'ocr',
+                confidence: 0.82,
+                imageDataUrl: 'data:image/png;base64,region',
+            },
         ]);
     });
 
@@ -230,6 +245,7 @@ describe('detectScannedAnswers', () => {
                 number: 1,
                 response: JSON.stringify({ p1: 'p1' }),
                 source: 'bubble',
+                imageDataUrl: 'data:image/png;base64,region',
                 ambiguousParts: [3],
             },
         ]);
@@ -250,7 +266,14 @@ describe('detectScannedAnswers', () => {
         const results = await detectScannedAnswers(solidImage(PAGE_WIDTH, PAGE_HEIGHT, 255), test, 2);
 
         expect(results).toEqual([
-            { questionId: 'q1', number: 2, response: 'page two answer', source: 'ocr', confidence: 0.7 },
+            {
+                questionId: 'q1',
+                number: 2,
+                response: 'page two answer',
+                source: 'ocr',
+                confidence: 0.7,
+                imageDataUrl: 'data:image/png;base64,region',
+            },
         ]);
         expect(recognizeImage).toHaveBeenCalledTimes(1);
     });

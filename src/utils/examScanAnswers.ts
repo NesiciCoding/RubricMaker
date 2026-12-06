@@ -12,7 +12,7 @@
  */
 
 import type { RgbaImage, Test, TestQuestion } from '../types';
-import { answerSheetPages, groupQuestionsBySection } from './testExamContent';
+import { answerSheetPages, groupQuestionsBySection, type AnswerBlockGeometry } from './testExamContent';
 import { detectChoiceAnswer, detectGridAnswer, cropAnswerBlock } from './examScanRegions';
 import { gridAnswerModel, gridLettersToResponse } from './examGridAnswers';
 import { recognizeImage, type OcrResult, type RecognizeImageOptions } from './textExtraction';
@@ -31,7 +31,7 @@ export interface ScannedAnswer {
     confidence?: number;
     /** 1-based parts of a bubble grid with more than one bubble filled; left unanswered for review. */
     ambiguousParts?: number[];
-    /** The printed answer block as scanned, for a part the teacher enters by hand in review. */
+    /** The printed answer block as scanned, so review can check a read answer, or enter one by hand, against the paper. */
     imageDataUrl?: string;
 }
 
@@ -73,6 +73,10 @@ export function writtenTextToResponse(question: TestQuestion, text: string): str
     return words.length > 0 ? JSON.stringify(words) : '';
 }
 
+function blockImage(pageImage: RgbaImage, block: AnswerBlockGeometry): string {
+    return rgbaImageToDataUrl(cropAnswerBlock(pageImage, block));
+}
+
 /**
  * Detects the answers printed on one page of a student's answer sheet. `pageNumber` is 1-based and
  * follows `answerSheetPages()`: only the blocks the renderer actually placed on that page are read,
@@ -108,6 +112,7 @@ export async function detectScannedAnswers(
                 number: block.number,
                 response: choiceLettersToResponse(question, letters, block.space.optionLetters ?? []),
                 source: 'bubble',
+                imageDataUrl: blockImage(pageImage, block),
             });
             continue;
         }
@@ -120,6 +125,7 @@ export async function detectScannedAnswers(
                 number: block.number,
                 response: gridLettersToResponse(grid, detection.letters),
                 source: 'bubble',
+                imageDataUrl: blockImage(pageImage, block),
                 ...(detection.ambiguousRows.length > 0
                     ? { ambiguousParts: detection.ambiguousRows.map((row) => row + 1) }
                     : {}),
@@ -142,6 +148,7 @@ export async function detectScannedAnswers(
                 response: ocr.text.trim(),
                 source: 'ocr',
                 confidence: ocr.confidence,
+                imageDataUrl: dataUrl,
             });
             continue;
         }
@@ -151,9 +158,7 @@ export async function detectScannedAnswers(
             number: block.number,
             response: '',
             source: 'unscanned',
-            ...(block.space.kind === 'none'
-                ? {}
-                : { imageDataUrl: rgbaImageToDataUrl(cropAnswerBlock(pageImage, block)) }),
+            ...(block.space.kind === 'none' ? {} : { imageDataUrl: blockImage(pageImage, block) }),
         });
     }
 

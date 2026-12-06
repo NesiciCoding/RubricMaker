@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import ExamScanBatchModal from '../ExamScanBatchModal';
 import type { Student, Test } from '../../../types';
 import { ANSWER_SHEET_LAYOUT } from '../../../utils/testExamContent';
+import { versionedTest } from '../../../utils/testVersions';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -334,6 +335,79 @@ describe('ExamScanBatchModal', () => {
             { questionId: 'a1', response: '', notTranscribed: true },
         ]);
         expect(Object.values(JSON.parse(saved.answers[0].response))).toEqual(['have', 'since']);
+    });
+
+    it('labels every choice with the letter printed on the student’s version of the sheet', async () => {
+        const choiceTest: Test = {
+            ...test,
+            versionCount: 2,
+            questions: [
+                {
+                    id: 'q1',
+                    type: 'multiple-choice',
+                    points: 1,
+                    prompt: 'Pick one',
+                    partialCredit: true,
+                    options: ['red', 'green', 'blue', 'white', 'black'].map((text, i) => ({
+                        id: `o${i}`,
+                        text,
+                        isCorrect: i === 0,
+                    })),
+                },
+                {
+                    id: 'q2',
+                    type: 'multiple-response',
+                    points: 1,
+                    prompt: 'Pick some',
+                    partialCredit: true,
+                    options: [
+                        { id: 'm1', text: 'cat', isCorrect: true },
+                        { id: 'm2', text: 'dog', isCorrect: true },
+                    ],
+                },
+                {
+                    id: 'q3',
+                    type: 'true-false',
+                    points: 1,
+                    prompt: 'True?',
+                    partialCredit: true,
+                    expectedAnswer: 'true',
+                },
+            ],
+        };
+        decodeAnswerSheetQr
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1 })
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1 });
+        detectScannedAnswers.mockImplementation(async () => [
+            { questionId: 'q1', number: 1, response: 'o0', source: 'bubble', imageDataUrl: 'data:image/png;base64,q1' },
+            { questionId: 'q2', number: 2, response: '[]', source: 'bubble' },
+            { questionId: 'q3', number: 3, response: 'true', source: 'bubble' },
+        ]);
+        renderModal(vi.fn(), choiceTest);
+        pickTwoPages();
+        await screen.findByLabelText('tests.scan.batch_page_student:1');
+        fireEvent.change(screen.getByLabelText(/tests.versioning_scan_label/), { target: { value: 'B' } });
+        fireEvent.click(await screen.findByText('tests.scan.batch_detect_button'));
+        await screen.findByText('tests.scan.batch_save_all');
+
+        const printed = versionedTest(choiceTest, 'B').questions[0].options!.map((o) => o.text);
+        expect(printed).not.toEqual(['red', 'green', 'blue', 'white', 'black']);
+        const [mc, tf] = screen
+            .getAllByRole('combobox')
+            .filter((el) => el.getAttribute('aria-label')?.startsWith('tests.scan.answer_for_label'));
+        expect([...(mc as HTMLSelectElement).options].slice(1).map((o) => o.textContent)).toEqual(
+            printed.map((text, i) => `${'ABCDE'[i]} — ${text}`)
+        );
+        expect((mc as HTMLSelectElement).selectedOptions[0].textContent).toBe(
+            `${'ABCDE'[printed.indexOf('red')]} — red`
+        );
+        expect([...(tf as HTMLSelectElement).options].slice(1).map((o) => o.textContent)).toEqual([
+            'A — tests.true_false_true',
+            'B — tests.true_false_false',
+        ]);
+        expect(screen.getByLabelText(/— cat$/)).toBeInTheDocument();
+        expect(screen.getByLabelText(/— dog$/)).toBeInTheDocument();
+        expect(screen.getByAltText(/^tests.scan.answer_crop_alt/)).toHaveAttribute('src', 'data:image/png;base64,q1');
     });
 
     it('records the printed version picked in the intake on every saved attempt', async () => {
