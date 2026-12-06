@@ -106,6 +106,21 @@ export const QUESTION_TYPE_SAMPLES: Record<TestQuestionType, QuestionTypeSample>
         },
         value: '{"r1":"col1"}',
     },
+    'paradigm-table': {
+        question: {
+            ...base('paradigm-table', 'Fill in the missing forms of the irregular verbs.'),
+            paradigmColumns: [
+                { id: 'inf', label: 'Infinitive' },
+                { id: 'past', label: 'Past simple' },
+                { id: 'pp', label: 'Past participle' },
+            ],
+            paradigmRows: [
+                { id: 'go', cells: { inf: { given: 'go' }, past: { accept: ['went'] }, pp: { accept: ['gone'] } } },
+                { id: 'see', cells: { inf: { given: 'see' }, past: { given: 'saw' }, pp: { accept: ['seen'] } } },
+            ],
+        },
+        value: '{"go:past":"went"}',
+    },
     'short-answer': {
         question: { ...base('short-answer', 'How long does the journey take?'), expectedAnswer: 'two hours' },
         value: 'two hours',

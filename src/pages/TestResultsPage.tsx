@@ -34,6 +34,7 @@ import { calcTestTimeOnTask } from '../utils/proctorAggregator';
 import { parseAudioResponse } from '../utils/audioResponseCode';
 import { parseErrorPicks, parsePlacedWords } from '../utils/answerResponseParsers';
 import RubricTaskScorer from '../components/Tests/RubricTaskScorer';
+import ParadigmResponseTable from '../components/Tests/ParadigmResponseTable';
 import OpenAnswerInsightsPanel from '../components/Tests/OpenAnswerInsightsPanel';
 import { blankRubricEntries, rubricAnswerPoints } from '../utils/rubricTaskScoring';
 import { questionTypeLabelKey } from '../utils/questionTypeKey';
@@ -86,6 +87,7 @@ function isAutoScored(question: TestQuestion, answer: TestAnswer | undefined): b
         question.type === 'cloze-dropdown' ||
         question.type === 'cloze-bank' ||
         question.type === 'matrix' ||
+        question.type === 'paradigm-table' ||
         question.type === 'dictation' ||
         question.type === 'error-correction' ||
         question.type === 'sentence-builder' ||
@@ -176,6 +178,7 @@ function formatStudentResponse(
             </>
         );
     }
+    if (question.type === 'paradigm-table') return <ParadigmResponseTable question={question} response={response} />;
     if (question.type === 'matrix') {
         const rows = question.matrixRows ?? [];
         if (rows.length === 0) return t('tests.results.no_response');
@@ -952,6 +955,7 @@ export default function TestResultsPage() {
                             question.type === 'cloze-dropdown' ||
                             question.type === 'cloze-bank' ||
                             question.type === 'matrix' ||
+                            question.type === 'paradigm-table' ||
                             question.type === 'dictation' ||
                             question.type === 'error-correction' ||
                             question.type === 'sentence-builder' ||

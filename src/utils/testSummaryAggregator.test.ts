@@ -694,3 +694,49 @@ describe('calcTestItemAnalysis per-part accuracy', () => {
         expect(rows[2].partAccuracy).toBeNull();
     });
 });
+
+describe('calcTestItemAnalysis paradigm tables', () => {
+    const table: TestQuestion = {
+        id: 'qp',
+        prompt: 'Verbs',
+        type: 'paradigm-table',
+        points: 2,
+        paradigmColumns: [
+            { id: 'inf', label: 'Infinitive' },
+            { id: 'past', label: 'Past' },
+            { id: 'pp', label: 'Participle' },
+        ],
+        paradigmRows: [
+            { id: 'go', cells: { inf: { given: 'go' }, past: { accept: ['went'] }, pp: { accept: ['gone'] } } },
+            { id: 'lie', cells: { inf: { given: 'lie' }, past: { accept: ['lay'] }, pp: { accept: ['lain'] } } },
+        ],
+    };
+    const test = makeTest({ id: 't2', questions: [table] });
+    const sub = (studentId: string, response: Record<string, string>) =>
+        makeStudentTest({
+            testId: 't2',
+            studentId,
+            answers: [{ questionId: 'qp', response: JSON.stringify(response) }],
+        });
+
+    it('shows how often each form and each word was right', () => {
+        const [row] = calcTestItemAnalysis(
+            [
+                sub('s1', { 'go:past': 'went', 'go:pp': 'gone', 'lie:past': 'lay', 'lie:pp': 'laid' }),
+                sub('s2', { 'go:past': 'went', 'go:pp': 'went', 'lie:past': 'lied' }),
+            ],
+            test
+        );
+        expect(row.partAccuracy).toBeNull();
+        expect(row.paradigmAccuracy).toEqual({
+            columns: [
+                { label: 'Past', accuracy: 0.75 },
+                { label: 'Participle', accuracy: 0.25 },
+            ],
+            rows: [
+                { label: 'go', accuracy: 0.75 },
+                { label: 'lie', accuracy: 0.25 },
+            ],
+        });
+    });
+});

@@ -1497,6 +1497,7 @@ export type TestQuestionType =
     | 'cloze-dropdown'
     | 'cloze-bank'
     | 'matrix'
+    | 'paradigm-table'
     | 'dictation'
     | 'key-word-transformation'
     | 'error-correction'
@@ -1542,6 +1543,25 @@ export interface MatrixRow {
     id: string;
     text: string;
     correctColumnId: string;
+}
+
+/** A form column of a paradigm table (e.g. infinitive, past simple, past participle, meaning) */
+export interface ParadigmColumn {
+    id: string;
+    label: string;
+}
+
+/** One cell of a paradigm table: shown to the student when `given` is set, otherwise a gap scored against `accept` */
+export interface ParadigmCell {
+    given?: string;
+    /** Accepted answers for a gap; matched like a typed cloze gap (answerTolerance applies) */
+    accept?: string[];
+}
+
+/** One lexeme of a paradigm table, with a cell per column id (a missing cell is an unscored gap with no answer) */
+export interface ParadigmRow {
+    id: string;
+    cells: Record<string, ParadigmCell>;
 }
 
 /** An item for ordering questions; array order in TestQuestion.orderItems defines the correct order */
@@ -1630,6 +1650,12 @@ export interface TestQuestion {
     matrixRows?: MatrixRow[];
     /** Shared answer columns for matrix questions */
     matrixColumns?: MatrixColumn[];
+    /** For 'paradigm-table': the form columns, left to right */
+    paradigmColumns?: ParadigmColumn[];
+    /** For 'paradigm-table': one row per lexeme; given cells are shown, every other cell is a gap */
+    paradigmRows?: ParadigmRow[];
+    /** For 'paradigm-table': 'per-cell' (default) credits each right gap, 'per-row' credits a row only when every gap in it is right */
+    paradigmScoring?: 'per-cell' | 'per-row';
     /** Cloze types: rich-text (HTML) instructions or context shown above the gap text */
     clozeIntro?: string;
     /** Cloze: relative worth of each gap in order (default 1 each). Ignored when its length no longer matches the gap count. */

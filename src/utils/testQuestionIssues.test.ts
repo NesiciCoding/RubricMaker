@@ -53,6 +53,22 @@ describe('testQuestionIssues (#702)', () => {
         ).toEqual(['empty_statement', 'too_few_columns']);
     });
 
+    it('needs a paradigm table with cells to fill in, each with an accepted answer', () => {
+        const paradigmColumns = [
+            { id: 'inf', label: 'Infinitive' },
+            { id: 'past', label: 'Past' },
+        ];
+        const table = (past: { given?: string; accept?: string[] }) =>
+            q({
+                type: 'paradigm-table',
+                paradigmColumns,
+                paradigmRows: [{ id: 'go', cells: { inf: { given: 'go' }, past } }],
+            });
+        expect(testQuestionIssues(table({ accept: ['went'] }))).toEqual([]);
+        expect(testQuestionIssues(table({}))).toEqual(['empty_table_gap']);
+        expect(testQuestionIssues(table({ given: 'went' }))).toEqual(['no_table_gaps']);
+    });
+
     it('needs a marked error in error correction and a correct fragment in hot text', () => {
         expect(testQuestionIssues(q({ type: 'error-correction', errorPassage: 'All [[fine]] here' }))).toEqual([
             'no_errors',

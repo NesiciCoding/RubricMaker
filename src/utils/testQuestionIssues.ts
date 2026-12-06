@@ -5,6 +5,7 @@ import {
     parseHotTextFragments,
     parseErrorPassage,
     builderTargetTiles,
+    paradigmGaps,
 } from '../../supabase/functions/_shared/testScoring.ts';
 import { stripHtmlTags } from './exportDataPrep';
 
@@ -19,6 +20,8 @@ export type TestQuestionIssue =
     | 'no_statements'
     | 'empty_statement'
     | 'too_few_columns'
+    | 'no_table_gaps'
+    | 'empty_table_gap'
     | 'no_errors'
     | 'no_fragments'
     | 'no_correct_fragment'
@@ -84,6 +87,12 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
             else if (rows.some((r) => isBlank(r.text) || !columns.some((c) => c.id === r.correctColumnId)))
                 issues.push('empty_statement');
             if (columns.filter((c) => !isBlank(c.text)).length < 2) issues.push('too_few_columns');
+            break;
+        }
+        case 'paradigm-table': {
+            const gaps = paradigmGaps(q);
+            if (gaps.length === 0) issues.push('no_table_gaps');
+            else if (gaps.some((gap) => gap.accept.length === 0)) issues.push('empty_table_gap');
             break;
         }
         case 'error-correction': {

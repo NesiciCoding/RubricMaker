@@ -101,6 +101,18 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
         },
     },
     {
+        type: 'paradigm-table',
+        question: {
+            ...base('paradigm-table', '<p>Fill in the missing forms.</p>'),
+            paradigmColumns: [
+                { id: 'inf', label: 'Infinitive' },
+                { id: 'past', label: 'Past simple' },
+            ],
+            paradigmRows: [{ id: 'go', cells: { inf: { given: 'go' }, past: { accept: ['went'] } } }],
+        },
+        expectText: ['Infinitive', 'Past simple', 'go'],
+    },
+    {
         type: 'dictation',
         question: {
             ...base('dictation', '<p>Listen and write the sentence.</p>'),

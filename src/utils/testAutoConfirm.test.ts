@@ -104,6 +104,47 @@ describe('typed cloze and key-word transformation', () => {
     });
 });
 
+describe('paradigm-table auto-confirmation', () => {
+    const table: TestQuestion = {
+        id: 'pt',
+        type: 'paradigm-table',
+        prompt: 'Irregular verbs',
+        points: 2,
+        paradigmColumns: [
+            { id: 'inf', label: 'Infinitive' },
+            { id: 'past', label: 'Past simple' },
+            { id: 'pp', label: 'Past participle' },
+        ],
+        paradigmRows: [
+            {
+                id: 'bring',
+                cells: { inf: { given: 'bring' }, past: { accept: ['brought'] }, pp: { accept: ['brought'] } },
+            },
+        ],
+    };
+
+    it('confirms cells that are exact matches or clean misses', () => {
+        expect(autoGradeVerdict(table, '{"bring:past":"brought","bring:pp":"brought"}')).toEqual({
+            score: 2,
+            confident: true,
+        });
+        expect(autoGradeVerdict(table, '{"bring:past":"took","bring:pp":""}').confident).toBe(true);
+    });
+
+    it('queues a near-miss cell', () => {
+        expect(autoGradeVerdict(table, '{"bring:past":"brung","bring:pp":"brought"}').confident).toBe(true);
+        expect(autoGradeVerdict(table, '{"bring:past":"brougt","bring:pp":"brought"}')).toMatchObject({
+            confident: false,
+            reason: 'near-miss',
+        });
+    });
+
+    it('needs manual grading when a gap has no accepted answer', () => {
+        const blank = { ...table, paradigmRows: [{ id: 'bring', cells: { inf: { given: 'bring' }, past: {} } }] };
+        expect(autoGradeVerdict(blank, '{}').reason).toBe('no-answer-model');
+    });
+});
+
 describe('answerReviewState / attemptNeedsReview', () => {
     const test = { questions: [mc, sa, { ...sa, id: 'essay', type: 'open' as const }] } as Test;
     const attempt = (answers: StudentTest['answers']) => ({ answers }) as StudentTest;

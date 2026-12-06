@@ -50,6 +50,7 @@ import {
     hotTextMirrorParts,
     matchingBookletData,
     matrixBookletData,
+    paradigmBookletData,
     bankBookletTiles,
     builderBookletTiles,
     errorBookletParts,
@@ -384,6 +385,45 @@ async function matrixBlocks(question: TestQuestion): Promise<(Paragraph | Table)
     ];
 }
 
+/** Mirrors paradigmBookletHtml: given cells as text, each gap a shaded cell with its part number. */
+function paradigmBlocks(question: TestQuestion): (Paragraph | Table)[] {
+    const data = paradigmBookletData(question);
+    const header = new TableRow({
+        tableHeader: true,
+        children: data.columns.map(
+            (label) =>
+                new TableCell({
+                    borders: CELL_BORDER,
+                    children: [new Paragraph({ children: scriptRuns(label) })],
+                })
+        ),
+    });
+    const body = data.rows.map(
+        (row) =>
+            new TableRow({
+                cantSplit: true,
+                children: row.map((c) =>
+                    'text' in c
+                        ? new TableCell({
+                              borders: CELL_BORDER,
+                              children: [new Paragraph({ children: scriptRuns(c.text) })],
+                          })
+                        : new TableCell({
+                              borders: CELL_BORDER,
+                              shading: { fill: 'f1f5f9' },
+                              width: { size: Math.round(25 * MM_TO_TWIPS), type: WidthType.DXA },
+                              children: [
+                                  new Paragraph({
+                                      children: [new TextRun({ text: `(${c.number})`, bold: true, size: 18 })],
+                                  }),
+                              ],
+                          })
+                ),
+            })
+    );
+    return [new Table({ rows: [header, ...body] })];
+}
+
 /** Image MIME types docx can embed directly; WebP is converted to PNG, anything else (e.g. svg) is skipped rather than crash the export. */
 const DOCX_IMAGE_TYPE: Record<string, 'jpg' | 'png' | 'gif' | 'bmp'> = {
     'image/jpeg': 'jpg',
@@ -631,6 +671,9 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
             break;
         case 'matrix':
             blocks.push(...(await matrixBlocks(question)));
+            break;
+        case 'paradigm-table':
+            blocks.push(...paradigmBlocks(question));
             break;
         case 'matching':
             blocks.push(await matchingTable(question));

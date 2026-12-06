@@ -1,5 +1,6 @@
 import ClozeAnswer from './ClozeAnswer';
 import MatrixAnswer from './MatrixAnswer';
+import ParadigmTableAnswer from './ParadigmTableAnswer';
 import MatchingAnswer from './MatchingAnswer';
 import OrderingAnswer from './OrderingAnswer';
 import CategorizeAnswer from './CategorizeAnswer';
@@ -46,6 +47,7 @@ export default function StudentAnswerSurface({ question, value, onChange, code, 
             )}
             {isCloze && <ClozeAnswer {...answer} />}
             {question.type === 'matrix' && <MatrixAnswer {...answer} />}
+            {question.type === 'paradigm-table' && <ParadigmTableAnswer {...answer} />}
             {question.type === 'matching' && <MatchingAnswer {...answer} />}
             {question.type === 'categorize' && <CategorizeAnswer {...answer} />}
             {question.type === 'hot-text' && <HotTextAnswer {...answer} />}

@@ -24,6 +24,7 @@ import type {
 } from '../types';
 import type { ImportWarning } from './questionBankImport';
 import { nanoid } from './nanoid';
+import { importParadigmTable } from './paradigmTable';
 import { isDocumentImportFile } from './import/extractBlocks';
 import { importTestDocument, type DocumentReview } from './import/draftImport';
 
@@ -54,6 +55,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'cloze-dropdown',
     'cloze-bank',
     'matrix',
+    'paradigm-table',
     'dictation',
     'key-word-transformation',
     'error-correction',
@@ -112,6 +114,9 @@ interface RawQuestion {
     sentenceTargets?: unknown;
     builderScoring?: unknown;
     builderUnit?: unknown;
+    paradigmColumns?: unknown;
+    paradigmRows?: unknown;
+    paradigmScoring?: unknown;
     keyWord?: unknown;
     gappedSentence?: unknown;
     answerWordLimit?: unknown;
@@ -613,6 +618,13 @@ function normaliseQuestion(
         question.builderScoring = q.builderScoring;
     }
     if (q.builderUnit === 'letter' || q.builderUnit === 'syllable') question.builderUnit = q.builderUnit;
+    const paradigm = importParadigmTable(q.paradigmColumns, q.paradigmRows);
+    if (paradigm) {
+        question.paradigmColumns = paradigm.columns;
+        question.paradigmRows = paradigm.rows;
+        if (paradigm.unknownColumn) warnings.push({ key: 'importTest.warn_unknown_column', params: { item: label } });
+    }
+    if (q.paradigmScoring === 'per-row') question.paradigmScoring = 'per-row';
     if (typeof q.keyWord === 'string' && q.keyWord) question.keyWord = q.keyWord;
     if (typeof q.gappedSentence === 'string' && q.gappedSentence) question.gappedSentence = q.gappedSentence;
     if (isRecord(q.answerWordLimit)) {

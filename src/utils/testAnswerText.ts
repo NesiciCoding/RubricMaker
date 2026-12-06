@@ -11,6 +11,7 @@ import {
     parseErrorPassage,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
+import { paradigmKeyText, paradigmResponseText } from './paradigmTable';
 import { autoScoreResponse, calcStudentTestRawPoints, calcTestMaxPoints, calcTestPercentage } from './testCalc';
 import { estimatePlacement, type PlacementPathStep } from './placementResult';
 import { clamp } from './clamp';
@@ -86,6 +87,8 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
             const words = parsePlacedWords(response);
             return words.length > 0 ? builderJoin(question, words) : NO_RESPONSE;
         }
+        case 'paradigm-table':
+            return (question.paradigmRows ?? []).length > 0 ? paradigmResponseText(question, response) : NO_RESPONSE;
         case 'matrix': {
             const rows = question.matrixRows ?? [];
             if (rows.length === 0) return NO_RESPONSE;
@@ -187,6 +190,8 @@ export function formatCorrectAnswer(question: TestQuestion): string {
             return (question.sentenceTargets ?? []).map((t) => builderTargetText(question, t)).join(' / ');
         case 'key-word-transformation':
             return (question.expectedAnswers ?? []).map((a) => keyWordChunks(a).join(' + ')).join(' / ');
+        case 'paradigm-table':
+            return paradigmKeyText(question);
         case 'matrix': {
             const columns = new Map((question.matrixColumns ?? []).map((c) => [c.id, c.text]));
             return (question.matrixRows ?? [])

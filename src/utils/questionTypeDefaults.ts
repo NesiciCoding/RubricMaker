@@ -5,6 +5,8 @@ import type {
     MatrixColumn,
     MatrixRow,
     OrderItem,
+    ParadigmColumn,
+    ParadigmRow,
     TestCategory,
     TestOption,
     TestQuestion,
@@ -51,6 +53,18 @@ export const defaultMatrixRows = (columns: MatrixColumn[]): MatrixRow[] => [
     { id: nanoid(), text: '', correctColumnId: columns[0].id },
 ];
 
+export const defaultParadigmColumns = (): ParadigmColumn[] => [
+    { id: nanoid(), label: '' },
+    { id: nanoid(), label: '' },
+    { id: nanoid(), label: '' },
+];
+
+/** A new row gives its first form (the base word) and leaves the other columns as gaps. */
+export const defaultParadigmRow = (columns: ParadigmColumn[]): ParadigmRow => ({
+    id: nanoid(),
+    cells: Object.fromEntries(columns.map((column, i) => [column.id, i === 0 ? { given: '' } : {}])),
+});
+
 /**
  * The answer shape a question of `type` needs before the teacher types anything. The type-specific
  * editors read their lists straight off the question, so a question created from the type picker
@@ -67,6 +81,13 @@ export function questionDefaultsFor(type: TestQuestionType): Partial<TestQuestio
         case 'matrix': {
             const matrixColumns = defaultMatrixColumns();
             return { matrixColumns, matrixRows: defaultMatrixRows(matrixColumns) };
+        }
+        case 'paradigm-table': {
+            const paradigmColumns = defaultParadigmColumns();
+            return {
+                paradigmColumns,
+                paradigmRows: [defaultParadigmRow(paradigmColumns), defaultParadigmRow(paradigmColumns)],
+            };
         }
         case 'matching':
             return { matchingPairs: defaultMatchingPairs() };

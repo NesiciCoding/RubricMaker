@@ -5,7 +5,7 @@
  * instead of reverse-engineering positions from a rendered PDF.
  */
 import type { Test, TestQuestion, TestSection } from '../types';
-import { parseErrorPassage, sentenceBuilderTiles } from '../../supabase/functions/_shared/testScoring';
+import { paradigmGaps, parseErrorPassage, sentenceBuilderTiles } from '../../supabase/functions/_shared/testScoring';
 import { gapCorrectAnswers, renderClozeSegments, parseHotTextFragments } from './clozeParse';
 import { stripHtmlKeepLineBreaks, stripHtmlTags } from './exportDataPrep';
 import { seededShuffle } from './seededShuffle';
@@ -64,6 +64,8 @@ export function subItemCount(question: TestQuestion): number | null {
             return renderClozeSegments(question.prompt).filter((s) => s.type === 'gap').length || null;
         case 'hot-text':
             return question.hotTextCorrectIndices?.length || null;
+        case 'paradigm-table':
+            return paradigmGaps(question).length || null;
         default:
             return null;
     }
@@ -155,6 +157,28 @@ function clozeKey(question: TestQuestion): string {
             s.type === 'gap' ? [gapCorrectAnswers(s.gap, false).join(' / ')] : []
         )
     );
+}
+
+/** One cell of a printed paradigm table: given text, or the numbered blank the student fills in. */
+export type ParadigmBookletCell = { text: string } | { number: number };
+
+/** A paradigm table as printed: column headings and, per row, each cell given or numbered in reading order. */
+export function paradigmBookletData(question: TestQuestion): { columns: string[]; rows: ParadigmBookletCell[][] } {
+    const columns = question.paradigmColumns ?? [];
+    let number = 0;
+    return {
+        columns: columns.map((column) => column.label),
+        rows: (question.paradigmRows ?? []).map((row) =>
+            columns.map((column) => {
+                const given = row.cells?.[column.id]?.given;
+                return given !== undefined ? { text: given } : { number: ++number };
+            })
+        ),
+    };
+}
+
+function paradigmKey(question: TestQuestion): string {
+    return partsKey(paradigmGaps(question).map((gap) => gap.accept.join(' / ') || '?'));
 }
 
 export interface ClozeBlankPart {
@@ -394,6 +418,8 @@ export function answerKeyText(question: TestQuestion): string {
             return hotTextKey(question);
         case 'cloze':
             return clozeKey(question);
+        case 'paradigm-table':
+            return paradigmKey(question);
         case 'cloze-bank':
             return bankCorrectLetterKey(question);
         case 'cloze-dropdown':
@@ -457,6 +483,8 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
         }
         case 'cloze':
             return [{ key: 'paper_cloze' }];
+        case 'paradigm-table':
+            return [{ key: 'paper_paradigm_table' }];
         case 'cloze-dropdown':
             return [{ key: 'paper_cloze_dropdown' }];
         case 'cloze-bank': {
@@ -677,6 +705,7 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
         }
         case 'cloze':
         case 'error-correction':
+        case 'paradigm-table':
             return { kind: 'subitems', subItemCount: subItemCount(question) ?? 1 };
         case 'audio-response':
             return { kind: 'none' };

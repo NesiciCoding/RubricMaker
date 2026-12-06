@@ -43,6 +43,15 @@ export interface ScorableQuestion {
     sentenceTiles?: string[];
     builderScoring?: 'longest-run' | 'all-or-nothing';
     builderUnit?: BuilderUnit;
+    paradigmColumns?: { id: string }[];
+    paradigmRows?: { id: string; cells: Record<string, ParadigmCellKey> }[];
+    paradigmScoring?: 'per-cell' | 'per-row';
+}
+
+/** A paradigm-table cell as the scorer reads it: shown when `given` is set, otherwise a gap. */
+export interface ParadigmCellKey {
+    given?: string;
+    accept?: string[];
 }
 
 /** Opt-in leniencies for typed answers (short-answer, open cloze). Absent/false = exact match after trim + lowercase. */
@@ -932,6 +941,98 @@ export function scoreHotText(question: ScorableQuestion, response: string): numb
     return question.points * (matches / fragments.length);
 }
 
+// ── Paradigm table ──────────────────────────────────────────────────────────
+
+export interface ParadigmGap {
+    rowId: string;
+    columnId: string;
+    /** The cell's key in the response record */
+    key: string;
+    accept: string[];
+}
+
+export function paradigmCellKey(rowId: string, columnId: string): string {
+    return `${rowId}:${columnId}`;
+}
+
+/** Every cell the student fills in, row by row and left to right: each cell without a `given` value. */
+export function paradigmGaps(question: Pick<ScorableQuestion, 'paradigmColumns' | 'paradigmRows'>): ParadigmGap[] {
+    const columns = question.paradigmColumns ?? [];
+    return (question.paradigmRows ?? []).flatMap((row) =>
+        columns.flatMap((column) => {
+            const cell = row.cells?.[column.id];
+            if (cell?.given !== undefined) return [];
+            const accept = (cell?.accept ?? []).map((a) => a.trim()).filter(Boolean);
+            return [{ rowId: row.id, columnId: column.id, key: paradigmCellKey(row.id, column.id), accept }];
+        })
+    );
+}
+
+/**
+ * The rows a student receives: given cells keep their text, every gap is an empty cell, so the
+ * accepted answers never leave the server. Anything that is not a well-formed row is dropped.
+ */
+export function stripParadigmKey(rows: unknown): { id: string; cells: Record<string, { given?: string }> }[] {
+    if (!Array.isArray(rows)) return [];
+    return rows.flatMap((row) => {
+        if (!row || typeof row !== 'object' || typeof (row as { id?: unknown }).id !== 'string') return [];
+        const cells = (row as { cells?: unknown }).cells;
+        const safe: Record<string, { given?: string }> = {};
+        if (cells && typeof cells === 'object') {
+            for (const [columnId, cell] of Object.entries(cells as Record<string, unknown>)) {
+                const given = cell && typeof cell === 'object' ? (cell as { given?: unknown }).given : undefined;
+                safe[columnId] = typeof given === 'string' ? { given } : {};
+            }
+        }
+        return [{ id: (row as { id: string }).id, cells: safe }];
+    });
+}
+
+function paradigmAnswer(answers: Record<string, unknown>, gap: ParadigmGap): string {
+    const raw = answers[gap.key];
+    return typeof raw === 'string' ? raw.trim() : '';
+}
+
+/** Per-gap correctness of a paradigm-table response, in `paradigmGaps` order. */
+export function paradigmCellCorrectness(question: ScorableQuestion, response: string): boolean[] {
+    const answers = parseJsonRecord(response);
+    return paradigmGaps(question).map((gap) => {
+        const given = paradigmAnswer(answers, gap);
+        return !!given && gap.accept.some((a) => answersMatch(a, given, question.answerTolerance));
+    });
+}
+
+/**
+ * Auto-score a paradigm table. Per cell (default) each right gap earns its share; per row a row earns
+ * its share only when every gap in it is right ("a verb only counts if all its forms are right").
+ */
+export function scoreParadigmTable(question: ScorableQuestion, response: string): number {
+    const gaps = paradigmGaps(question);
+    if (gaps.length === 0) return 0;
+    const correct = paradigmCellCorrectness(question, response);
+    if (question.paradigmScoring !== 'per-row') {
+        return partialOrAll(question, correct.filter(Boolean).length, gaps.length);
+    }
+    const rows = new Map<string, boolean>();
+    gaps.forEach((gap, i) => rows.set(gap.rowId, (rows.get(gap.rowId) ?? true) && correct[i]));
+    const rowsRight = [...rows.values()].filter(Boolean).length;
+    return partialOrAll(question, rowsRight, rows.size);
+}
+
+/** How each gap of a paradigm table was answered, in `paradigmGaps` order; a near miss is what sends it to the queue. */
+export type ParadigmGapState = 'right' | 'wrong' | 'near-miss' | 'empty';
+
+export function paradigmGapStates(question: ScorableQuestion, response: string): ParadigmGapState[] {
+    const answers = parseJsonRecord(response);
+    const correct = paradigmCellCorrectness(question, response);
+    return paradigmGaps(question).map((gap, i) => {
+        const given = paradigmAnswer(answers, gap);
+        if (!given) return 'empty';
+        if (correct[i]) return 'right';
+        return isNearMiss(gap.accept, given) ? 'near-miss' : 'wrong';
+    });
+}
+
 // ── Auto-confirm verdict ────────────────────────────────────────────────────
 
 export type AutoGradeReason =
@@ -1032,6 +1133,10 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
             return acceptedAnswers(question).some((a) => keyWordChunks(a).length > 0);
         case 'sentence-builder':
             return !!question.sentenceTargets?.length;
+        case 'paradigm-table': {
+            const gaps = paradigmGaps(question);
+            return gaps.length > 0 && gaps.every((g) => g.accept.length > 0);
+        }
         default:
             return false;
     }
@@ -1046,7 +1151,9 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
 export function autoGradeVerdict(question: ScorableQuestion, response: string): AutoGradeVerdict {
     const score = autoScoreResponse(question, response);
     const isOption = OPTION_TYPES.has(question.type);
-    const typed = ['short-answer', 'numeric', 'cloze', 'key-word-transformation'].includes(question.type);
+    const typed = ['short-answer', 'numeric', 'cloze', 'key-word-transformation', 'paradigm-table'].includes(
+        question.type
+    );
     // Tile order is a deterministic check like an option pick, but a partial order is still a wrong sentence.
     const isTileOrder = question.type === 'sentence-builder';
     if (!isOption && !typed && !isTileOrder) {
@@ -1075,6 +1182,9 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
             );
         });
         if (unsure) return { score, confident: false, reason: 'near-miss' };
+    }
+    if (question.type === 'paradigm-table' && paradigmGapStates(question, response).includes('near-miss')) {
+        return { score, confident: false, reason: 'near-miss' };
     }
     if (question.type === 'key-word-transformation' && score < question.points) {
         // Chunk-based partial credit is exactly the case a teacher wants to eyeball.
@@ -1119,6 +1229,8 @@ export function autoScoreResponse(question: ScorableQuestion, response: string):
             return scoreCloze(question, response);
         case 'matrix':
             return scoreMatrix(question, response);
+        case 'paradigm-table':
+            return scoreParadigmTable(question, response);
         case 'error-correction':
             return scoreErrorCorrection(question, response);
         case 'sentence-builder':

@@ -60,6 +60,7 @@ import KeyWordTransformationFields from './KeyWordTransformationFields';
 import ListeningControlsFields from './ListeningControlsFields';
 import ClozeBankFields from './ClozeBankFields';
 import MatrixEditor from './MatrixEditor';
+import ParadigmTableEditor from './ParadigmTableEditor';
 import { DEFAULT_MAX_RECORDING_SECONDS } from '../../utils/questionTypeDefaults';
 import { convertQuestionType } from '../../utils/questionTypeConvert';
 import AnswerToleranceFields from './AnswerToleranceFields';
@@ -1444,6 +1445,14 @@ export default function QuestionEditor({
 
             {question.type === 'matrix' && (
                 <MatrixEditor question={question} update={update} partialCreditToggle={renderPartialCreditToggle()} />
+            )}
+
+            {question.type === 'paradigm-table' && (
+                <ParadigmTableEditor
+                    question={question}
+                    update={update}
+                    partialCreditToggle={renderPartialCreditToggle()}
+                />
             )}
 
             {question.type === 'matching' && (

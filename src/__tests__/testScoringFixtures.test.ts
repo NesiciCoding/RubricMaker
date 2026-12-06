@@ -50,6 +50,24 @@ const clozeDropdown: ScorableQuestion = {
     prompt: 'I {{went|go|gone}} home and {{ate|eat}} dinner.',
 };
 
+// go | went | gone, be | was/were | been, with the infinitive given.
+const paradigm: ScorableQuestion = {
+    type: 'paradigm-table',
+    points: 4,
+    prompt: 'Irregular verbs',
+    paradigmColumns: [{ id: 'inf' }, { id: 'past' }, { id: 'pp' }],
+    paradigmRows: [
+        { id: 'go', cells: { inf: { given: 'go' }, past: { accept: ['went'] }, pp: { accept: ['gone'] } } },
+        { id: 'be', cells: { inf: { given: 'be' }, past: { accept: ['was', 'were'] }, pp: { accept: ['been'] } } },
+    ],
+};
+
+const bring: ScorableQuestion = {
+    ...paradigm,
+    paradigmColumns: [{ id: 'inf' }, { id: 'past' }],
+    paradigmRows: [{ id: 'r', cells: { inf: { given: 'bring' }, past: { accept: ['brought'] } } }],
+};
+
 const matching: ScorableQuestion = {
     type: 'matching',
     points: 3,
@@ -582,6 +600,56 @@ const fixtures: Fixture[] = [
         name: 'syllable tiles longest run, by letters',
         question: syllables,
         response: '["graph","pho","to"]',
+        expected: 2,
+    },
+
+    {
+        name: 'paradigm table every cell right',
+        question: paradigm,
+        response: '{"go:past":"went","go:pp":"gone","be:past":"was","be:pp":"been"}',
+        expected: 4,
+    },
+    {
+        name: 'paradigm table per cell, alternatives accepted',
+        question: paradigm,
+        response: '{"go:past":"went","go:pp":"went","be:past":" Were ","be:pp":"been"}',
+        expected: 3,
+    },
+    {
+        name: 'paradigm table per row: a row counts only when every gap is right',
+        question: { ...paradigm, paradigmScoring: 'per-row' },
+        response: '{"go:past":"went","go:pp":"went","be:past":"were","be:pp":"been"}',
+        expected: 2,
+    },
+    {
+        name: 'paradigm table answers in given cells are ignored',
+        question: paradigm,
+        response: '{"go:inf":"go","be:inf":"be","go:past":"went"}',
+        expected: 1,
+    },
+    {
+        name: 'paradigm table typo only with the slips tolerance',
+        question: bring,
+        response: '{"r:past":"brougt"}',
+        expected: 0,
+    },
+    {
+        name: 'paradigm table typo accepted with the slips tolerance',
+        question: { ...bring, answerTolerance: { slips: true } },
+        response: '{"r:past":"brougt"}',
+        expected: 4,
+    },
+    {
+        name: 'paradigm table all-or-nothing',
+        question: { ...paradigm, partialCredit: false },
+        response: '{"go:past":"went","go:pp":"gone","be:past":"was"}',
+        expected: 0,
+    },
+    { name: 'paradigm table array response', question: paradigm, response: '["went"]', expected: 0 },
+    {
+        name: 'paradigm table cell missing from a row is an unanswerable gap',
+        question: { ...bring, paradigmColumns: [{ id: 'inf' }, { id: 'past' }, { id: 'pp' }] },
+        response: '{"r:past":"brought","r:pp":"brought"}',
         expected: 2,
     },
 

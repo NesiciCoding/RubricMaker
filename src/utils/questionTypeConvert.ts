@@ -10,6 +10,8 @@ import {
     defaultMatrixRows,
     defaultOptions,
     defaultOrderItems,
+    defaultParadigmColumns,
+    defaultParadigmRow,
 } from './questionTypeDefaults';
 
 type OptionalKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? K : never }[keyof T];
@@ -29,6 +31,7 @@ const PAYLOAD = {
     typedAnswer: ['expectedAnswer', 'expectedAnswers', 'answerTolerance'],
     numeric: ['expectedNumericValue', 'numericTolerance', 'numericTolerancePercent', 'numericUnit'],
     matrix: ['matrixColumns', 'matrixRows'],
+    paradigm: ['paradigmColumns', 'paradigmRows', 'paradigmScoring', 'answerTolerance'],
     cloze: ['clozeIntro', 'gapWeights', 'wordFormation'],
     clozeBank: ['bankDistractors', 'bankUniqueUse'],
     matching: ['matchingPairs', 'matchingDistractors'],
@@ -52,6 +55,7 @@ const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
     'cloze-dropdown': [...PAYLOAD.typedAnswer, ...PAYLOAD.cloze],
     'cloze-bank': [...PAYLOAD.typedAnswer, ...PAYLOAD.cloze, ...PAYLOAD.clozeBank],
     matrix: PAYLOAD.matrix,
+    'paradigm-table': PAYLOAD.paradigm,
     dictation: [...PAYLOAD.typedAnswer, ...PAYLOAD.dictation],
     'key-word-transformation': [...PAYLOAD.typedAnswer, ...PAYLOAD.keyWord],
     'error-correction': PAYLOAD.errorCorrection,
@@ -73,6 +77,7 @@ const GRAMMAR_LINK_TYPES: TestQuestionType[] = [
     'cloze-dropdown',
     'cloze-bank',
     'matrix',
+    'paradigm-table',
     'hot-text',
     'matching',
 ];
@@ -147,6 +152,18 @@ function hydrate(question: TestQuestion, type: TestQuestionType): TestQuestion {
                 ...question,
                 matrixColumns,
                 matrixRows: question.matrixRows?.length ? question.matrixRows : defaultMatrixRows(matrixColumns),
+            };
+        }
+        case 'paradigm-table': {
+            const paradigmColumns = question.paradigmColumns?.length
+                ? question.paradigmColumns
+                : defaultParadigmColumns();
+            return {
+                ...question,
+                paradigmColumns,
+                paradigmRows: question.paradigmRows?.length
+                    ? question.paradigmRows
+                    : [defaultParadigmRow(paradigmColumns), defaultParadigmRow(paradigmColumns)],
             };
         }
         case 'matching':

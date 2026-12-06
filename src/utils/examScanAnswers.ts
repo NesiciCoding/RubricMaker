@@ -3,7 +3,7 @@
  * choice bubbles (multiple choice, true/false, multiple response, hot-text) and bubble grids (one
  * lettered row per part: categorize, matrix, matching, ordering, word-bank and dropdown gaps) by
  * ink coverage, and short-answer/numeric/dictation/open text by per-region OCR. Written sub-answers
- * (cloze, error correction) and audio-response questions come back as 'unscanned', for the teacher
+ * (cloze, error correction, paradigm-table cells) and audio-response questions come back as 'unscanned', for the teacher
  * to enter in review.
  *
  * An answer sheet can span several printed pages. `detectScannedAnswers()` reads one page using the

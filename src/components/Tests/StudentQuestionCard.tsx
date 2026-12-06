@@ -114,6 +114,7 @@ export default function StudentQuestionCard({
                     question.type === 'categorize' ||
                     question.type === 'hot-text' ||
                     question.type === 'matrix' ||
+                    question.type === 'paradigm-table' ||
                     isCloze) && (
                     <HelpPopover title={t(questionTypeHelpKey(question.type, 'student', 'title'))}>
                         {t(questionTypeHelpKey(question.type, 'student', 'body'))}

@@ -20,6 +20,7 @@ export function newQuestion(sectionId?: string, type: TestQuestionType = 'multip
 export function cloneQuestionWithFreshIds(question: TestQuestion): TestQuestion {
     const categoryIdMap = new Map((question.categories ?? []).map((c) => [c.id, nanoid()]));
     const columnIdMap = new Map((question.matrixColumns ?? []).map((c) => [c.id, nanoid()]));
+    const formIdMap = new Map((question.paradigmColumns ?? []).map((c) => [c.id, nanoid()]));
     return {
         ...question,
         id: nanoid(),
@@ -38,6 +39,13 @@ export function cloneQuestionWithFreshIds(question: TestQuestion): TestQuestion 
             ...r,
             id: nanoid(),
             correctColumnId: columnIdMap.get(r.correctColumnId) ?? r.correctColumnId,
+        })),
+        paradigmColumns: question.paradigmColumns?.map((c) => ({ ...c, id: formIdMap.get(c.id)! })),
+        paradigmRows: question.paradigmRows?.map((r) => ({
+            id: nanoid(),
+            cells: Object.fromEntries(
+                Object.entries(r.cells ?? {}).map(([columnId, cell]) => [formIdMap.get(columnId) ?? columnId, cell])
+            ),
         })),
     };
 }

@@ -39,6 +39,7 @@ import {
     hotTextMirrorParts,
     matchingBookletData,
     matrixBookletData,
+    paradigmBookletData,
     optionLetter,
     orderingBookletItems,
     partialCreditLadder,
@@ -190,6 +191,26 @@ function matrixBookletHtml(question: TestQuestion, writeIn: boolean): string {
     )}`;
 }
 
+/** The table with given cells printed and each gap a numbered blank: answered on the sheet, or in the cell when written in. */
+function paradigmBookletHtml(question: TestQuestion, writeIn: boolean): string {
+    const data = paradigmBookletData(question);
+    const cell = 'border:1px solid #000;padding:3px 6px;vertical-align:top';
+    const header = `<tr>${data.columns.map((label) => `<th style="${cell};text-align:left">${scriptHtml(label)}</th>`).join('')}</tr>`;
+    const body = data.rows
+        .map(
+            (row) =>
+                `<tr>${row
+                    .map((c) =>
+                        'text' in c
+                            ? `<td style="${cell}">${scriptHtml(c.text)}</td>`
+                            : `<td style="${cell};${writeIn ? `min-width:32mm;height:${WRITE_IN_LINE_MM}mm` : 'background:#f1f5f9;-webkit-print-color-adjust:exact;print-color-adjust:exact'}"><span style="font-size:10px;font-weight:700">(${c.number})</span></td>`
+                    )
+                    .join('')}</tr>`
+        )
+        .join('');
+    return `<table style="margin-top:6px;border-collapse:collapse;page-break-inside:avoid">${header}${body}</table>`;
+}
+
 const RICH_CONTENT_CSS =
     '<style>.exam-rich p{margin:0 0 4px}.exam-rich p:empty{min-height:1em}.exam-rich mark{-webkit-print-color-adjust:exact;print-color-adjust:exact}.exam-rich ul,.exam-rich ol{margin:2px 0;padding-left:20px}.exam-rich img{max-width:100%;height:auto;max-height:220px}</style>';
 
@@ -254,7 +275,7 @@ function writeInHtml(question: TestQuestion): string {
         case 'error-correction':
             return numberedWriteInLinesHtml(subItemCount(question) ?? 0);
         default:
-            // Choice questions are answered by circling a printed letter; cloze is written in its gaps;
+            // Choice questions are answered by circling a printed letter; cloze and paradigm tables are written in their gaps;
             // categorize and matrix get tick cells in their tables; audio is recorded.
             return '';
     }
@@ -343,6 +364,9 @@ function questionBodyHtml(
             break;
         case 'matrix':
             extra += matrixBookletHtml(question, !!flags.writeIn);
+            break;
+        case 'paradigm-table':
+            extra += paradigmBookletHtml(question, !!flags.writeIn);
             break;
         case 'matching':
             extra += matchingBookletHtml(question);

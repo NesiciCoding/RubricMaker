@@ -28,6 +28,7 @@ import {
     errorBookletParts,
     bankBookletTiles,
     matrixBookletData,
+    paradigmBookletData,
     subItemCount,
     answerSheetQrPayload,
     clozeBookletParts,
@@ -280,6 +281,7 @@ describe('answerSpaceFor', () => {
         'cloze-dropdown': 'grid',
         'cloze-bank': 'grid',
         matrix: 'grid',
+        'paradigm-table': 'subitems',
         'error-correction': 'subitems',
         matching: 'grid',
         ordering: 'grid',
@@ -326,6 +328,17 @@ describe('answerSpaceFor', () => {
                 type: 'cloze-bank',
                 points: 2,
                 prompt: 'The {{cat}} and the {{dog}}.',
+            }),
+            'paradigm-table': q({
+                id: 't-pt',
+                type: 'paradigm-table',
+                points: 2,
+                prompt: '',
+                paradigmColumns: [
+                    { id: 'inf', label: 'Infinitive' },
+                    { id: 'past', label: 'Past' },
+                ],
+                paradigmRows: [{ id: 'go', cells: { inf: { given: 'go' }, past: { accept: ['went'] } } }],
             }),
             matrix: q({
                 id: 't-ma',
@@ -440,6 +453,40 @@ describe('clozeBookletParts', () => {
             { text: '', blankNumber: 2 },
         ]);
         expect(parts.some((p) => p.text.includes('cat') || p.text.includes('mat'))).toBe(false);
+    });
+});
+
+describe('paradigm table on paper', () => {
+    const table = {
+        id: 'pt',
+        type: 'paradigm-table',
+        points: 3,
+        prompt: '',
+        paradigmColumns: [
+            { id: 'inf', label: 'Infinitive' },
+            { id: 'past', label: 'Past' },
+            { id: 'pp', label: 'Participle' },
+        ],
+        paradigmRows: [
+            { id: 'go', cells: { inf: { given: 'go' }, past: { accept: ['went'] }, pp: { accept: ['gone'] } } },
+            { id: 'be', cells: { inf: { given: 'be' }, past: { accept: ['was', 'were'] }, pp: { given: 'been' } } },
+        ],
+    } as TestQuestion;
+
+    it('prints given cells and numbers the gaps in reading order', () => {
+        expect(paradigmBookletData(table)).toEqual({
+            columns: ['Infinitive', 'Past', 'Participle'],
+            rows: [
+                [{ text: 'go' }, { number: 1 }, { number: 2 }],
+                [{ text: 'be' }, { number: 3 }, { text: 'been' }],
+            ],
+        });
+    });
+
+    it('answers each numbered gap on its own answer-sheet line and keys it by number', () => {
+        expect(answerSpaceFor(table)).toEqual({ kind: 'subitems', subItemCount: 3 });
+        expect(answerKeyText(table)).toBe('1 → went · 2 → gone · 3 → was / were');
+        expect(paperInstructions(table)).toEqual([{ key: 'paper_paradigm_table' }]);
     });
 });
 

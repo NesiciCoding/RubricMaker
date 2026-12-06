@@ -44,6 +44,30 @@ describe('writtenPartsModel', () => {
         expect(writtenPartsModel(errors)!.toResponse(['', '✓', ''])).toBe('');
     });
 
+    it('numbers paradigm-table gaps as the booklet does and names each by its row and column', () => {
+        const table = q({
+            type: 'paradigm-table',
+            paradigmColumns: [
+                { id: 'inf', label: 'Infinitive' },
+                { id: 'past', label: 'Past' },
+            ],
+            paradigmRows: [
+                { id: 'go', cells: { inf: { given: 'go' }, past: { accept: ['went'] } } },
+                { id: 'be', cells: { inf: { given: 'be' }, past: { accept: ['was', 'were'] } } },
+            ],
+        });
+        const model = writtenPartsModel(table)!;
+        expect(model.parts).toEqual([
+            { number: 1, text: 'go — Past' },
+            { number: 2, text: 'be — Past' },
+        ]);
+        expect(model.parts).toHaveLength(answerSpaceFor(table).subItemCount!);
+        const response = model.toResponse(['went', 'were']);
+        expect(autoScoreResponse(table, response)).toBe(4);
+        expect(model.fromResponse(response)).toEqual(['went', 'were']);
+        expect(model.toResponse(['', ''])).toBe('');
+    });
+
     it('is null for other types and for a question with no parts', () => {
         expect(writtenPartsModel(q({ type: 'short-answer' }))).toBeNull();
         expect(writtenPartsModel(q({ type: 'cloze', prompt: 'No gaps.' }))).toBeNull();

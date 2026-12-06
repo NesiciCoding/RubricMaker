@@ -18,6 +18,7 @@ import type {
     TestQuestionType,
 } from '../types';
 import { nanoid } from './nanoid';
+import { importParadigmTable } from './paradigmTable';
 
 export type ParsedQuestionBankItem = Omit<QuestionBankItem, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -56,6 +57,10 @@ interface RawQuestion {
     sentenceTargets?: string[];
     builderScoring?: string;
     builderUnit?: string;
+    /** Paradigm tables: columns `{ id?, label }`, rows `{ cells: { [column id or index]: { given? , accept? } } }` */
+    paradigmColumns?: unknown[];
+    paradigmRows?: unknown[];
+    paradigmScoring?: string;
     prepSeconds?: number;
     cueBullets?: string[];
     expectedAnswer?: string;
@@ -122,6 +127,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'cloze-dropdown',
     'cloze-bank',
     'matrix',
+    'paradigm-table',
     'dictation',
     'key-word-transformation',
     'error-correction',
@@ -317,6 +323,12 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
         question.builderScoring = raw.builderScoring;
     }
     if (raw.builderUnit === 'letter' || raw.builderUnit === 'syllable') question.builderUnit = raw.builderUnit;
+    const paradigm = importParadigmTable(raw.paradigmColumns, raw.paradigmRows);
+    if (paradigm) {
+        question.paradigmColumns = paradigm.columns;
+        question.paradigmRows = paradigm.rows;
+    }
+    if (raw.paradigmScoring === 'per-row') question.paradigmScoring = 'per-row';
     if (typeof raw.prepSeconds === 'number' && raw.prepSeconds > 0) question.prepSeconds = raw.prepSeconds;
     if (Array.isArray(raw.cueBullets))
         question.cueBullets = raw.cueBullets.filter((b): b is string => typeof b === 'string');

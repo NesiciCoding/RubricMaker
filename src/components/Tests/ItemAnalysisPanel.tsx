@@ -102,6 +102,29 @@ export default function ItemAnalysisPanel({ test, studentTests }: Props) {
                                             : '—'}
                                     </td>
                                 </tr>
+                                {row.paradigmAccuracy &&
+                                    (
+                                        [
+                                            ['columns', 'tests.results.item_analysis_paradigm_columns'],
+                                            ['rows', 'tests.results.item_analysis_paradigm_rows'],
+                                        ] as const
+                                    ).map(([kind, labelKey]) => (
+                                        <tr key={kind} style={{ borderBottom: '1px solid var(--border)' }}>
+                                            <td colSpan={4} style={{ padding: '2px 8px 8px 24px', fontSize: '0.8rem' }}>
+                                                <span className="text-muted">{t(labelKey)}: </span>
+                                                {row.paradigmAccuracy![kind].map((part, i) => (
+                                                    <span key={i} style={{ marginRight: 12, whiteSpace: 'nowrap' }}>
+                                                        {part.label}{' '}
+                                                        <strong
+                                                            style={{ color: asTextColor(pValueColor(part.accuracy)) }}
+                                                        >
+                                                            {Math.round(part.accuracy * 100)}%
+                                                        </strong>
+                                                    </span>
+                                                ))}
+                                            </td>
+                                        </tr>
+                                    ))}
                                 {row.partAccuracy && (
                                     <tr style={{ borderBottom: '1px solid var(--border)' }}>
                                         <td colSpan={4} style={{ padding: '2px 8px 8px 24px', fontSize: '0.8rem' }}>

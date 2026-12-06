@@ -23,6 +23,7 @@ import {
     isAutoScorable,
     sentenceBuilderTiles,
     stripErrorKey,
+    stripParadigmKey,
     type ScorableQuestion,
 } from '../_shared/testScoring.ts';
 import {
@@ -83,6 +84,7 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
         options,
         categorizeItems,
         matrixRows,
+        paradigmRows,
         dictationText,
         // Placement runs are never practice mode, so neither is revealed to the student.
         transcript: _tr,
@@ -102,6 +104,7 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
             : {}),
         ...(dictationText !== undefined && !rest.audioUrl ? { dictationText } : {}),
         ...(matrixRows ? { matrixRows: matrixRows.map(({ correctColumnId: _ccid, ...row }) => row) } : {}),
+        ...(paradigmRows !== undefined ? { paradigmRows: stripParadigmKey(paradigmRows) } : {}),
     } as MinimalQuestion;
 }
 

@@ -51,6 +51,16 @@ export function cellState(question: TestQuestion, answer: TestAnswer | undefined
         if (!Object.values(answers).some((v) => v.trim() !== '')) return 'empty';
         return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
     }
+    if (question.type === 'paradigm-table') {
+        let answers: Record<string, unknown> = {};
+        try {
+            answers = JSON.parse(answer.response) as Record<string, unknown>;
+        } catch {
+            /* ignore malformed response */
+        }
+        if (!answers || !Object.values(answers).some((v) => typeof v === 'string' && v.trim() !== '')) return 'empty';
+        return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
+    }
     if (question.type === 'matching' || question.type === 'categorize' || question.type === 'matrix') {
         let answers: Record<string, string> = {};
         try {

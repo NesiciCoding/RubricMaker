@@ -11,6 +11,7 @@ export const QUESTION_TYPES: TestQuestionType[] = [
     'cloze-dropdown',
     'cloze-bank',
     'matrix',
+    'paradigm-table',
     'dictation',
     'key-word-transformation',
     'error-correction',
@@ -50,7 +51,7 @@ export const QUESTION_TYPE_GROUPS: QuestionTypeGroup[] = [
         ],
     },
     { id: 'type', types: ['short-answer', 'numeric', 'open', 'dictation'] },
-    { id: 'gaps', types: ['cloze', 'cloze-dropdown', 'cloze-bank'] },
+    { id: 'gaps', types: ['cloze', 'cloze-dropdown', 'cloze-bank', 'paradigm-table'] },
     { id: 'efl', types: ['key-word-transformation', 'error-correction', 'sentence-builder'] },
     { id: 'speak', types: ['audio-response'] },
 ];

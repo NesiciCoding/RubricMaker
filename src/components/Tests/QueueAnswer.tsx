@@ -6,6 +6,7 @@ import { stripHtmlTags } from '../../utils/exportDataPrep';
 import { parseClozeAnswers, parsePlacedWords } from '../../utils/answerResponseParsers';
 import { builderTargetTiles, clozeGapCredits } from '../../../supabase/functions/_shared/testScoring';
 import { formatCorrectAnswer, formatGivenAnswer } from '../../utils/testAnswerText';
+import ParadigmResponseTable from './ParadigmResponseTable';
 
 const PILL: CSSProperties = {
     display: 'inline-block',
@@ -111,6 +112,8 @@ export default function QueueAnswer({ question, response, gapCredits, onGapClick
             </p>
         );
     }
+
+    if (question.type === 'paradigm-table') return <ParadigmResponseTable question={question} response={response} />;
 
     if (question.type === 'sentence-builder') {
         const rows =

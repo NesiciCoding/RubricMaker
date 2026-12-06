@@ -1,12 +1,13 @@
 /**
  * The paper form of questions answered with a written word or phrase per numbered part: a typed
- * gap (cloze) or an error-correction line. The scanner does not read these, so scan review enters
+ * gap (cloze), an error-correction line or a paradigm-table cell. The scanner does not read these, so scan review enters
  * them by hand through this model, which numbers the parts as the booklet does and writes the
  * response the online test saves (the scorer reads it unchanged).
  */
 
 import type { TestQuestion } from '../types';
-import { parseClozeGaps, parseErrorPassage } from '../../supabase/functions/_shared/testScoring';
+import { paradigmGaps, parseClozeGaps, parseErrorPassage } from '../../supabase/functions/_shared/testScoring';
+import { paradigmRowLabel } from './paradigmTable';
 
 export interface WrittenPart {
     /** The part's printed number. */
@@ -51,6 +52,30 @@ export function writtenPartsModel(question: TestQuestion): WrittenPartsModel | n
             fromResponse(response) {
                 const record = parseRecord(response);
                 return keys.map((key) => (typeof record[key] === 'string' ? (record[key] as string) : ''));
+            },
+        };
+    }
+    if (question.type === 'paradigm-table') {
+        const gaps = paradigmGaps(question);
+        if (gaps.length === 0) return null;
+        const columns = question.paradigmColumns ?? [];
+        const rows = new Map((question.paradigmRows ?? []).map((row) => [row.id, paradigmRowLabel(row, columns)]));
+        const labels = new Map(columns.map((column) => [column.id, column.label]));
+        return {
+            parts: gaps.map((gap, i) => ({
+                number: i + 1,
+                text: [rows.get(gap.rowId), labels.get(gap.columnId)].filter(Boolean).join(' — ') || undefined,
+            })),
+            toResponse(texts) {
+                const record: Record<string, string> = {};
+                texts.forEach((text, i) => {
+                    if (text.trim() !== '' && gaps[i]) record[gaps[i].key] = text;
+                });
+                return Object.keys(record).length > 0 ? JSON.stringify(record) : '';
+            },
+            fromResponse(response) {
+                const record = parseRecord(response);
+                return gaps.map((gap) => (typeof record[gap.key] === 'string' ? (record[gap.key] as string) : ''));
             },
         };
     }

@@ -17,6 +17,7 @@ import {
 } from '../../supabase/functions/_shared/testScoring';
 import { parseClozeGaps } from './clozeParse';
 import { clamp } from './clamp';
+import { paradigmRates } from './paradigmTable';
 
 /** Same thresholds as gradeColor() in periodReportExport.ts — keep these in sync. */
 export function bucketForAccuracy(accuracyPct: number): TestStrengthBucket {
@@ -271,6 +272,8 @@ export interface QuestionItemAnalysis {
     topDistractor: QuestionDistractor | null;
     /** Share of answering students who got each row (matrix) or gap (cloze types) right; null for other question types. */
     partAccuracy: QuestionPartAccuracy[] | null;
+    /** Paradigm tables: share of gap answers right per column (form) and per row (word), so a weak form or word stands out. */
+    paradigmAccuracy?: { columns: QuestionPartAccuracy[]; rows: QuestionPartAccuracy[] };
 }
 
 export interface QuestionPartAccuracy {
@@ -291,6 +294,16 @@ function partLabels(question: Test['questions'][number]): string[] {
     return parseClozeGaps(question.prompt).map(
         (g) => `#${g.index + 1} ${gapCorrectAnswers(g, question.type === 'cloze-dropdown').join(' / ')}`
     );
+}
+
+function paradigmAccuracyOf(
+    question: Test['questions'][number],
+    responses: string[]
+): { columns: QuestionPartAccuracy[]; rows: QuestionPartAccuracy[] } {
+    const rates = paradigmRates(question, responses);
+    const toAccuracy = (list: typeof rates.columns) =>
+        list.map((rate) => ({ label: rate.label, accuracy: rate.correct / rate.total }));
+    return { columns: toAccuracy(rates.columns), rows: toAccuracy(rates.rows) };
 }
 
 // ponytail: classic upper/lower-27% split, needs at least this many submissions per
@@ -333,6 +346,7 @@ export function calcTestItemAnalysis(studentTests: StudentTest[], test: Test): Q
         let lowerCount = 0;
         const optionCounts = new Map<string, number>();
         const partHits: number[] = [];
+        const responses: string[] = [];
 
         for (const { studentId, byQuestion } of answersByStudent) {
             const answer = byQuestion.get(question.id);
@@ -348,6 +362,7 @@ export function calcTestItemAnalysis(studentTests: StudentTest[], test: Test): Q
                 lowerSum += fraction;
                 lowerCount++;
             }
+            responses.push(answer.response);
             const parts = partCorrectness(question, answer.response);
             parts?.forEach((ok, i) => {
                 partHits[i] = (partHits[i] ?? 0) + (ok ? 1 : 0);
@@ -384,6 +399,17 @@ export function calcTestItemAnalysis(studentTests: StudentTest[], test: Test): Q
                 ? null
                 : partLabels(question).map((label, i) => ({ label, accuracy: (partHits[i] ?? 0) / sampleSize }));
 
-        return { questionId: question.id, sampleSize, pValue, discrimination, topDistractor, partAccuracy };
+        const paradigmAccuracy =
+            question.type === 'paradigm-table' && sampleSize > 0 ? paradigmAccuracyOf(question, responses) : undefined;
+
+        return {
+            questionId: question.id,
+            sampleSize,
+            pValue,
+            discrimination,
+            topDistractor,
+            partAccuracy,
+            ...(paradigmAccuracy ? { paradigmAccuracy } : {}),
+        };
     });
 }

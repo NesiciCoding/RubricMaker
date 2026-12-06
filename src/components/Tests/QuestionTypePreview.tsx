@@ -6,6 +6,7 @@ import TrueFalseAnswer from './TrueFalseAnswer';
 import { DictationAnswer, NumericInput, OpenAnswer, ShortAnswerInput } from './TextAnswer';
 import ClozeAnswer from './ClozeAnswer';
 import MatrixAnswer from './MatrixAnswer';
+import ParadigmTableAnswer from './ParadigmTableAnswer';
 import MatchingAnswer from './MatchingAnswer';
 import OrderingAnswer from './OrderingAnswer';
 import CategorizeAnswer from './CategorizeAnswer';
@@ -48,6 +49,7 @@ const RENDERERS: Record<TestQuestionType, Renderer> = {
     ),
     'hot-text': (question, value) => <HotTextAnswer question={question} value={value} onChange={noop} />,
     matrix: (question, value) => <MatrixAnswer question={question} value={value} onChange={noop} />,
+    'paradigm-table': (question, value) => <ParadigmTableAnswer question={question} value={value} onChange={noop} />,
     'short-answer': (_question, value) => <ShortAnswerInput value={value} onChange={noop} />,
     numeric: (_question, value) => <NumericInput value={value} onChange={noop} />,
     open: (_question, value) => <OpenAnswer value={value} onChange={noop} />,
