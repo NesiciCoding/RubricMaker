@@ -29,6 +29,7 @@ import {
     detectScannedAnswers,
     mergeScannedAnswers,
     UnsupportedAnswerSheetError,
+    writtenTextToResponse,
     type ScannedAnswer,
 } from '../../utils/examScanAnswers';
 import { decodeAnswerSheetQr } from '../../utils/examScanQr';
@@ -554,7 +555,7 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                 printedVariantsByStudent.get(studentId)
             ).map((q) => ({
                 questionId: q.id,
-                response: responsesByStudent[studentId]?.[q.id] ?? '',
+                response: writtenTextToResponse(q, responsesByStudent[studentId]?.[q.id] ?? ''),
             }));
             const existing = studentTests.find((st) => st.testId === test.id && st.studentId === studentId);
             const base: StudentTest = existing ?? {

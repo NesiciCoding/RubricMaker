@@ -732,17 +732,34 @@ export function sentenceBuilderText(sentence: string): string {
     return sentenceBuilderChunks(sentence).join(' ');
 }
 
+function sentenceWordsOf(texts: string[]): string[] {
+    return texts
+        .flatMap((text) => text.trim().split(/\s+/))
+        .map(normaliseWord)
+        .filter(Boolean);
+}
+
+/**
+ * The words a sentence-builder answer placed, in order. Online the response is the JSON array of
+ * tiles; on paper (scan, scan review, typed in) it is the sentence as written, which scores the same way.
+ */
+export function placedSentenceWords(response: string): string[] {
+    let value: unknown = null;
+    try {
+        value = JSON.parse(response);
+    } catch {
+        // Not JSON: a sentence written on paper.
+    }
+    const texts = Array.isArray(value) ? value.filter((w): w is string => typeof w === 'string') : [response];
+    return sentenceWordsOf(texts);
+}
+
 /** True when the placed tiles reproduce one accepted target word for word, in order. */
 export function isExactSentenceOrder(question: ScorableQuestion, response: string): boolean {
-    const words = (texts: string[]) =>
-        texts
-            .flatMap((text) => text.trim().split(/\s+/))
-            .map(normaliseWord)
-            .filter(Boolean);
-    const placed = words(parseJsonArray(response).filter((w): w is string => typeof w === 'string'));
+    const placed = placedSentenceWords(response);
     if (placed.length === 0) return false;
     return (question.sentenceTargets ?? []).some((target) => {
-        const accepted = words(sentenceBuilderChunks(target));
+        const accepted = sentenceWordsOf(sentenceBuilderChunks(target));
         return accepted.length === placed.length && accepted.every((word, i) => word === placed[i]);
     });
 }
@@ -781,17 +798,14 @@ function longestCommonRun(a: string[], b: string[]): number {
     return best;
 }
 
-/** Auto-score a sentence builder: the response is the JSON array of tile texts in the order placed. */
+/** Auto-score a sentence builder: the response is the JSON array of tile texts in the order placed, or the sentence as written on paper. */
 export function scoreSentenceBuilder(question: ScorableQuestion, response: string): number {
     const targets = (question.sentenceTargets ?? [])
         .map((t) => sentenceWords(t).map(normaliseWord))
         .filter((t) => t.length > 0);
     if (targets.length === 0) return 0;
     // Scored per word, so a group tile counts for each of its words and alternatives may re-order freely.
-    const placed = parseJsonArray(response)
-        .filter((w): w is string => typeof w === 'string')
-        .flatMap((tile) => tile.trim().split(/\s+/))
-        .map(normaliseWord);
+    const placed = placedSentenceWords(response);
     if (placed.length === 0) return 0;
     const fraction = Math.max(
         ...targets.map((target) => {

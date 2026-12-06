@@ -54,6 +54,17 @@ export function choiceLettersToResponse(question: TestQuestion, letters: string[
 }
 
 /**
+ * Converts text read from paper (OCR or typed in during review) into the TestAnswer.response encoding
+ * the question's online answer uses, so scoring and result views treat both alike. A sentence builder
+ * is stored as its words in order; other text types store the text itself.
+ */
+export function writtenTextToResponse(question: TestQuestion, text: string): string {
+    if (question.type !== 'sentence-builder') return text;
+    const words = text.trim().split(/\s+/).filter(Boolean);
+    return words.length > 0 ? JSON.stringify(words) : '';
+}
+
+/**
  * Detects the answers printed on one page of a student's answer sheet. `pageNumber` is 1-based and
  * follows `answerSheetPages()`: only the blocks the renderer actually placed on that page are read,
  * so a multi-page sheet is scanned page by page rather than assumed to fit on one page. The layout

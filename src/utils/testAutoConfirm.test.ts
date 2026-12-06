@@ -164,6 +164,15 @@ describe('sentence-builder auto-confirmation', () => {
         });
     });
 
+    it('scores a sentence written on paper like the same tiles placed online', () => {
+        expect(autoGradeVerdict(builder, 'She has been waiting.')).toEqual({ score: 4, confident: true });
+        expect(autoGradeVerdict(builder, 'waiting she has been')).toEqual({
+            score: 3,
+            confident: false,
+            reason: 'near-miss',
+        });
+    });
+
     it('needs manual grading without a target sentence', () => {
         expect(autoGradeVerdict({ ...builder, sentenceTargets: [] }, '[]')).toMatchObject({
             confident: false,

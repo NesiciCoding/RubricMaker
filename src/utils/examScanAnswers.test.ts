@@ -14,7 +14,9 @@ import {
     detectScannedAnswers,
     mergeScannedAnswers,
     UnsupportedAnswerSheetError,
+    writtenTextToResponse,
 } from './examScanAnswers';
+import { autoScoreResponse } from './testCalc';
 
 function q(overrides: Partial<TestQuestion> & Pick<TestQuestion, 'id' | 'type' | 'points' | 'prompt'>): TestQuestion {
     return { partialCredit: true, ...overrides };
@@ -91,6 +93,28 @@ describe('choiceLettersToResponse', () => {
             ],
         });
         expect(choiceLettersToResponse(question, ['A', 'C'], ['A', 'B', 'C'])).toBe(JSON.stringify(['o1', 'o3']));
+    });
+});
+
+describe('writtenTextToResponse', () => {
+    const builder = {
+        id: 'sb',
+        type: 'sentence-builder',
+        prompt: 'Order',
+        points: 2,
+        sentenceTargets: ['She [has been] waiting.'],
+    } as TestQuestion;
+
+    it('stores a written sentence-builder answer as its words, which scores like the online tiles', () => {
+        const response = writtenTextToResponse(builder, '  She has  been waiting. ');
+        expect(response).toBe(JSON.stringify(['She', 'has', 'been', 'waiting.']));
+        expect(autoScoreResponse(builder, response)).toBe(2);
+    });
+
+    it('keeps an empty sentence empty and leaves other types untouched', () => {
+        expect(writtenTextToResponse(builder, '   ')).toBe('');
+        const short = { ...builder, type: 'short-answer' } as TestQuestion;
+        expect(writtenTextToResponse(short, ' since ')).toBe(' since ');
     });
 });
 
