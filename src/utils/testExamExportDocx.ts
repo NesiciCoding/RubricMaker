@@ -14,6 +14,7 @@ import {
     BorderStyle,
     HeightRule,
     type ITableCellBorders,
+    TabStopType,
 } from 'docx';
 import { saveAs } from 'file-saver';
 import i18n from 'i18next';
@@ -937,8 +938,10 @@ function answerSpaceChildren(space: AnswerSpaceSpec): (Paragraph | Table)[] {
 async function answerSheetChildren(
     test: Test,
     student?: Student,
-    versionLabel?: string
+    versionLabel?: string,
+    classNames?: Record<string, string>
 ): Promise<(Paragraph | Table)[]> {
+    const className = student ? classNames?.[student.classId] : undefined;
     const blocks = answerSheetGeometry(test).flatMap((block) => [
         new Paragraph({
             children: [new TextRun({ text: String(block.number), bold: true })],
@@ -964,8 +967,11 @@ async function answerSheetChildren(
         new Paragraph({
             children: [
                 new TextRun({ text: `${tx('candidate_name')}: `, bold: true }),
-                new TextRun(student?.name ?? ''),
+                new TextRun(student?.name ?? '______________________'),
+                new TextRun({ text: `\t${tx('cover_class_label')}: `, bold: true }),
+                new TextRun(className ?? '__________'),
             ],
+            tabStops: [{ type: TabStopType.LEFT, position: 5400 }],
             spacing: { before: 200, after: 200 },
         }),
         ...blocks,
@@ -1161,11 +1167,11 @@ async function examPaperFiles(
                   await Promise.all(
                       students.map(async (s, i) => [
                           ...(i > 0 ? [new Paragraph({ children: [new PageBreak()] })] : []),
-                          ...(await answerSheetChildren(test, s, options.versionLabel)),
+                          ...(await answerSheetChildren(test, s, options.versionLabel, options.classNames)),
                       ])
                   )
               ).flat()
-            : await answerSheetChildren(test, undefined, options.versionLabel);
+            : await answerSheetChildren(test, undefined, options.versionLabel, options.classNames);
     files.push({ name: `${prefix}-answer-sheet.docx`, blob: await buildDocxBlob(answerChildren, options) });
     return files;
 }

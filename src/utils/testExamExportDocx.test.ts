@@ -262,6 +262,34 @@ describe('categorize on paper (.docx)', () => {
     });
 });
 
+describe('exam .docx answer sheet header', () => {
+    it('prints the student’s name and class', async () => {
+        saved.length = 0;
+        const test: Test = {
+            id: 't1',
+            name: 'Quiz',
+            requireSEB: false,
+            shuffleQuestions: false,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            questions: [{ id: 'q1', type: 'open', points: 1, prompt: 'Write' }],
+        };
+        await exportExamDocx(test, {
+            attachmentMode: 'inline',
+            scanMarkers: false,
+            students: [{ id: 's1', name: 'Ann', classId: 'c1' } as Student],
+            classNames: { c1: '3B' },
+        });
+        const zip = await JSZip.loadAsync(saved[0]);
+        const name = Object.keys(zip.files).find((f) => f.endsWith('-answer-sheet.docx'))!;
+        const doc = await JSZip.loadAsync(await zip.files[name].async('arraybuffer'));
+        const xml = await doc.files['word/document.xml'].async('string');
+        expect(xml).toContain('Candidate name: ');
+        expect(xml).toContain('>Ann<');
+        expect(xml).toContain('Class: ');
+        expect(xml).toContain('>3B<');
+    });
+});
+
 describe('exam .docx export with easier-cloze variants', () => {
     const base: Test = {
         id: 't1',

@@ -133,10 +133,28 @@ function hotTextKey(question: TestQuestion): string {
         .join(', ');
 }
 
+/** A multi-part key the way the answer sheet numbers its parts: "1 → C (since) · 2 → does / did". */
+function partsKey(answers: string[]): string {
+    return answers.map((answer, i) => `${i + 1} → ${answer}`).join(' · ');
+}
+
+/** "C (since)": a letter answer with the word it stands for, so the key reads without the booklet. */
+const letterWithText = (letter: string, text: string) => `${letter} (${text})`;
+
 function errorCorrectionKey(question: TestQuestion): string {
-    return parseErrorPassage(question.errorPassage ?? '')
-        .flatMap((s) => (s.type === 'fragment' ? [`${s.index + 1}→${s.corrections.join(' / ') || '✓'}`] : []))
-        .join('; ');
+    return partsKey(
+        parseErrorPassage(question.errorPassage ?? '').flatMap((s) =>
+            s.type === 'fragment' ? [s.corrections.join(' / ') || '✓'] : []
+        )
+    );
+}
+
+function clozeKey(question: TestQuestion): string {
+    return partsKey(
+        renderClozeSegments(stripHtmlKeepLineBreaks(question.prompt)).flatMap((s) =>
+            s.type === 'gap' ? [gapCorrectAnswers(s.gap, false).join(' / ')] : []
+        )
+    );
 }
 
 export interface ClozeBlankPart {
@@ -226,15 +244,10 @@ export function bankBookletTiles(question: TestQuestion): { letter: string; text
     return tiles.map((text, i) => ({ letter: optionLetter(i), text }));
 }
 
-/** One "n→B (name)" entry per grid row, so the key reads the way the answer sheet is filled in. */
+/** One "n → B (name)" entry per grid row, so the key reads the way the answer sheet is filled in. */
 function gridLetterKey(columns: { id: string; text: string }[], rowAnswers: string[]): string {
-    const byId = new Map(columns.map((c, i) => [c.id, { letter: optionLetter(i), text: c.text }]));
-    return rowAnswers
-        .map((columnId, i) => {
-            const column = byId.get(columnId);
-            return `${i + 1}→${column ? `${column.letter} (${column.text})` : '?'}`;
-        })
-        .join('; ');
+    const byId = new Map(columns.map((c, i) => [c.id, letterWithText(optionLetter(i), c.text)]));
+    return partsKey(rowAnswers.map((columnId) => byId.get(columnId) ?? '?'));
 }
 
 function matrixCorrectLetterKey(question: TestQuestion): string {
@@ -287,36 +300,36 @@ export function clozeDropdownBookletData(question: TestQuestion): ClozeDropdownG
         }));
 }
 
-/** The grading key in the letters the booklet prints for each dropdown gap — e.g. "1→A/B; 2→C". */
+/** The grading key in the letters the booklet prints for each dropdown gap — e.g. "1 → A (since) / B (for) · 2 → C (did)". */
 function clozeDropdownCorrectLetterKey(question: TestQuestion): string {
-    return clozeDropdownBookletData(question)
-        .map((gap) => {
-            const letters = gap.correct.flatMap((answer) => {
+    return partsKey(
+        clozeDropdownBookletData(question).map((gap) => {
+            const matches = gap.correct.flatMap((answer) => {
                 const match = gap.options.find(
                     (option) => option.text.trim().toLowerCase() === answer.trim().toLowerCase()
                 );
-                return match ? [match.letter] : [];
+                return match ? [match] : [];
             });
-            return `${gap.number}→${[...new Set(letters)].join('/') || '?'}`;
+            const unique = [...new Map(matches.map((m) => [m.letter, m])).values()];
+            return unique.map((m) => letterWithText(m.letter, m.text)).join(' / ') || '?';
         })
-        .join('; ');
+    );
 }
 
 function bankCorrectLetterKey(question: TestQuestion): string {
     const unused = bankBookletTiles(question);
-    return (
+    return partsKey(
         renderClozeSegments(stripHtmlKeepLineBreaks(question.prompt))
             // Only accepted answers belong in the key; a `~` option can still be a word-box tile.
             .flatMap((s) => (s.type === 'gap' ? [gapCorrectAnswers(s.gap, false)] : []))
-            .map((alternatives, i) => {
-                const letters = alternatives.map((answer) => {
+            .map((alternatives) => {
+                const tiles = alternatives.map((answer) => {
                     const at = unused.findIndex((t) => t.text === answer);
-                    return at >= 0 ? unused.splice(at, 1)[0].letter : '?';
+                    return at >= 0 ? letterWithText(unused.splice(at, 1)[0].letter, answer) : '?';
                 });
                 // Any of a gap's alternatives earns the mark, so the key lists every tile that would.
-                return `${i + 1}→${[...new Set(letters)].join('/')}`;
+                return [...new Set(tiles)].join(' / ');
             })
-            .join('; ')
     );
 }
 
@@ -328,19 +341,27 @@ export function orderingBookletItems(
     return items.map((item, i) => ({ id: item.id, letter: optionLetter(i), text: item.text, imageUrl: item.imageUrl }));
 }
 
-/** For each left-hand item (by row), the letter of its correct match in the booklet's shuffled right-hand word bank — e.g. "1→C; 2→A" — matching what a student actually writes, for the grading key. */
+/** For each left-hand item (by row), its correct match in the booklet's shuffled, lettered right-hand column — e.g. "1 → C (Woof) · 2 → A (Meow)". */
 function matchingCorrectLetterKey(question: TestQuestion): string {
     const pairs = question.matchingPairs ?? [];
     const letterByPairId = new Map(shuffledMatchingRight(question).map((p, i) => [p.id, optionLetter(i)]));
-    return pairs.map((p, i) => `${i + 1}→${letterByPairId.get(p.id) ?? '?'}`).join('; ');
+    return partsKey(
+        pairs.map((p) => {
+            const letter = letterByPairId.get(p.id);
+            return letter ? letterWithText(letter, p.right) : '?';
+        })
+    );
 }
 
-/** The correct sequence expressed in the booklet's shuffled letters — e.g. "C → A → B" — matching what a student actually writes, for the grading key. */
+/** Per position, the booklet letter of the item that belongs there — e.g. "1 → C (Wake up) · 2 → A (Shower)", as the answer sheet's rows are filled in. */
 function orderingCorrectLetterSequence(question: TestQuestion): string {
-    const original = question.orderItems ?? [];
-    const shuffled = nonIdentityShuffle(original, question.id);
-    const letterById = new Map(shuffled.map((item, i) => [item.id, optionLetter(i)]));
-    return original.map((item) => letterById.get(item.id) ?? '?').join(' → ');
+    const letterById = new Map(orderingBookletItems(question).map((item) => [item.id, item.letter]));
+    return partsKey(
+        (question.orderItems ?? []).map((item) => {
+            const letter = letterById.get(item.id);
+            return letter ? letterWithText(letter, item.text) : '?';
+        })
+    );
 }
 
 /**
@@ -371,6 +392,8 @@ export function answerKeyText(question: TestQuestion): string {
             return errorCorrectionKey(question);
         case 'hot-text':
             return hotTextKey(question);
+        case 'cloze':
+            return clozeKey(question);
         case 'cloze-bank':
             return bankCorrectLetterKey(question);
         case 'cloze-dropdown':
@@ -672,6 +695,8 @@ export interface TestExamExportOptions {
     attachmentMode: 'inline' | 'separate';
     /** Fiducial markers + a per-page QR header on answer sheets, for a future scan-ingestion pipeline. Off by default. */
     scanMarkers: boolean;
+    /** Class name per class id, to print a named student's class on their answer sheet. */
+    classNames?: Record<string, string>;
     /** Localized "Version B" label when exporting one parallel version; printed in the document header. */
     versionLabel?: string;
 }
@@ -756,6 +781,9 @@ export interface AnswerBlockGeometry {
 
 /** Content below the first page's title/name header, in mm from the physical page top. */
 export const ANSWER_SHEET_FIRST_BLOCK_MM = 56;
+
+/** Height of the name/class/page line at the top of every answer-sheet page after the first, so a loose page can still be matched to its student. */
+export const ANSWER_SHEET_CONTINUATION_MM = 8;
 
 /**
  * Space reserved at the bottom of every printed page for the teacher's print footer (rendered on the
@@ -870,7 +898,7 @@ export function answerSheetPages(test: Test): AnswerSheetPage[] {
         if (blocks.length > 0 && y + block.height > bottomLimit) {
             pages.push({ pageNumber: pages.length + 1, blocks });
             blocks = [];
-            y = margins.top;
+            y = margins.top + ANSWER_SHEET_CONTINUATION_MM;
         }
         blocks.push({ ...block, y });
         y += block.height;
@@ -887,7 +915,8 @@ export function answerSheetPageCount(test: Test): number {
  * Version of the answer-sheet block layout, written into the QR. Bump it whenever a change to
  * answerSpaceFor or the block heights moves where answers are printed: a scan of a sheet printed
  * with another layout would read answers from the wrong places, and the scanner warns about it.
- * 1 (no field) = before bubble grids; 2 = bubble grids, hot-text bubbles, dictation lines, 8 mm sub-item lines.
+ * 1 (no field) = before bubble grids; 2 = bubble grids, hot-text bubbles, dictation lines, 8 mm sub-item lines,
+ * a name/class line atop every later page.
  */
 export const ANSWER_SHEET_LAYOUT = 2;
 

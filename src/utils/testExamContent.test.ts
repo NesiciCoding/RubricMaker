@@ -3,6 +3,7 @@ import type { Test, TestQuestion, TestQuestionType } from '../types';
 import type { AnswerSpaceKind } from './testExamContent';
 import enLocale from '../locales/en.json';
 import {
+    ANSWER_SHEET_CONTINUATION_MM,
     ANSWER_SHEET_FIRST_BLOCK_MM,
     ANSWER_SHEET_FOOTER_MM,
     EXAM_PAGE_MM,
@@ -34,6 +35,7 @@ import {
     groupQuestionsBySection,
     hotTextMirrorParts,
     optionLetter,
+    matchingRightChoices,
     orderingBookletItems,
     partialCreditLadder,
 } from './testExamContent';
@@ -205,13 +207,13 @@ describe('answerSheetPages', () => {
             })
         );
 
-    it('starts page 1 below the title header and later pages at the print band', () => {
+    it('starts page 1 below the title header and later pages below their name/class line', () => {
         const test = makeTest({ questions: choiceQuestions(30) });
         const pages = answerSheetPages(test);
         expect(pages.length).toBeGreaterThan(1);
         expect(pages[0].pageNumber).toBe(1);
         expect(pages[0].blocks[0].y).toBe(ANSWER_SHEET_FIRST_BLOCK_MM);
-        expect(pages[1].blocks[0].y).toBe(answerSheetPageMargins().top);
+        expect(pages[1].blocks[0].y).toBe(answerSheetPageMargins().top + ANSWER_SHEET_CONTINUATION_MM);
     });
 
     it('packs blocks into explicit pages without crossing the reserved bottom area', () => {
@@ -385,7 +387,7 @@ describe('answerSpaceFor', () => {
             expect(answerSpaceFor(question).kind, type).toBe(EXPECTED_KIND[type]);
         }
         expect(answerSpaceFor(fixtures.categorize)).toEqual({ kind: 'grid', gridRows: 2, optionLetters: ['A', 'B'] });
-        expect(answerKeyText(fixtures.categorize)).toBe('1→A (A); 2→B (B)');
+        expect(answerKeyText(fixtures.categorize)).toBe('1 → A (A) · 2 → B (B)');
     });
 });
 
@@ -438,6 +440,49 @@ describe('clozeBookletParts', () => {
             { text: '', blankNumber: 2 },
         ]);
         expect(parts.some((p) => p.text.includes('cat') || p.text.includes('mat'))).toBe(false);
+    });
+});
+
+describe('per-part grading keys', () => {
+    it('keys each typed gap by its number', () => {
+        const cloze = {
+            id: 'c',
+            type: 'cloze',
+            points: 2,
+            prompt: 'I {{have}} lived here {{since|for}} 2010.',
+        } as TestQuestion;
+        expect(answerKeyText(cloze)).toBe('1 → have · 2 → since / for');
+    });
+
+    it('keys matching and ordering rows by letter with the word they stand for', () => {
+        const matching = {
+            id: 'm',
+            type: 'matching',
+            points: 2,
+            prompt: '',
+            matchingPairs: [
+                { id: 'p1', left: 'Dog', right: 'Woof' },
+                { id: 'p2', left: 'Cat', right: 'Meow' },
+            ],
+        } as TestQuestion;
+        const letters = new Map(matchingRightChoices(matching).map((c) => [c.text, c.letter]));
+        expect(answerKeyText(matching)).toBe(`1 → ${letters.get('Woof')} (Woof) · 2 → ${letters.get('Meow')} (Meow)`);
+
+        const ordering = {
+            id: 'o',
+            type: 'ordering',
+            points: 3,
+            prompt: '',
+            orderItems: [
+                { id: 'a', text: 'Wake up' },
+                { id: 'b', text: 'Shower' },
+                { id: 'c', text: 'Leave' },
+            ],
+        } as TestQuestion;
+        const letterOf = new Map(orderingBookletItems(ordering).map((i) => [i.text, i.letter]));
+        expect(answerKeyText(ordering)).toBe(
+            `1 → ${letterOf.get('Wake up')} (Wake up) · 2 → ${letterOf.get('Shower')} (Shower) · 3 → ${letterOf.get('Leave')} (Leave)`
+        );
     });
 });
 
@@ -524,7 +569,7 @@ describe('matrix and cloze-bank paper helpers', () => {
 
     it('prints lettered columns and numbered rows, with a letter key', () => {
         expect(matrixBookletData(matrix).columns.map((c) => c.letter)).toEqual(['A', 'B']);
-        expect(answerKeyText(matrix)).toBe('1→B (Wrong); 2→A (Right)');
+        expect(answerKeyText(matrix)).toBe('1 → B (Wrong) · 2 → A (Right)');
         expect(subItemCount(matrix)).toBe(2);
         expect(answerSpaceFor(matrix)).toEqual({ kind: 'grid', gridRows: 2, optionLetters: ['A', 'B'] });
     });
@@ -543,7 +588,7 @@ describe('matrix and cloze-bank paper helpers', () => {
         const tiles = bankBookletTiles(bank);
         expect(tiles.map((t) => t.text).sort()).toEqual(['cat', 'cow', 'dog']);
         const letterOf = (text: string) => tiles.find((t) => t.text === text)!.letter;
-        expect(answerKeyText(bank)).toBe(`1→${letterOf('cat')}; 2→${letterOf('dog')}`);
+        expect(answerKeyText(bank)).toBe(`1 → ${letterOf('cat')} (cat) · 2 → ${letterOf('dog')} (dog)`);
         expect(subItemCount(bank)).toBe(2);
     });
 });
@@ -569,7 +614,7 @@ describe('cloze-dropdown paper options', () => {
     });
 
     it('keys the accepted answers as the printed letters', () => {
-        expect(answerKeyText(dropdown)).toBe('1→A/B; 2→A');
+        expect(answerKeyText(dropdown)).toBe("1 → A (doesn't) / B (does not) · 2 → A (tea)");
     });
 
     it('deduplicates repeated options case-insensitively', () => {
@@ -605,13 +650,13 @@ describe('error-correction and sentence-builder paper helpers', () => {
     it('numbers fragments without printing the corrections and keys them', () => {
         expect(errorBookletParts(errors).map((p) => p.number)).toEqual([undefined, 1, undefined, 2, undefined]);
         expect(JSON.stringify(errorBookletParts(errors))).not.toContain('goes');
-        expect(answerKeyText(errors)).toBe('1→goes; 2→✓');
+        expect(answerKeyText(errors)).toBe('1 → goes · 2 → ✓');
         expect(subItemCount(errors)).toBe(2);
     });
 
     it('keys every accepted correction', () => {
         const multi = { ...errors, errorPassage: 'He [[go|goes|is going]] to school.' };
-        expect(answerKeyText(multi)).toBe('1→goes / is going');
+        expect(answerKeyText(multi)).toBe('1 → goes / is going');
     });
 
     it('prints shuffled tiles but keys the accepted sentence', () => {

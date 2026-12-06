@@ -106,6 +106,7 @@ export default function ExamBookletExportPanel({ test, students, fontFamily, sty
                 attachmentMode: hasAttachment ? attachmentMode : 'inline',
                 scanMarkers,
                 versionLabel,
+                classNames: Object.fromEntries(classes.map((c) => [c.id, c.name])),
             };
             const selectedStudents = students.filter((s) => selectedStudentIds.has(s.id));
             if (format === 'pdf') {

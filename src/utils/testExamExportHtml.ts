@@ -15,6 +15,7 @@ import {
     ANSWER_BLOCK_PADDING_MM,
     ANSWER_LINE_SPACING_MM,
     ANSWER_NUMBER_LINE_MM,
+    ANSWER_SHEET_CONTINUATION_MM,
     ANSWER_SHEET_FIRST_BLOCK_MM,
     ANSWER_SHEET_FOOTER_MM,
     CHOICE_CELL_GAP_MM,
@@ -697,6 +698,12 @@ function answerBlockHtml(block: AnswerBlockGeometry): string {
   </div>`;
 }
 
+/** "Candidate name: … Class: …", filled in for a named student and left as write-in lines otherwise. */
+function candidateFieldsHtml(student: Student | undefined, classNames: Record<string, string> | undefined): string {
+    const className = student ? classNames?.[student.classId] : undefined;
+    return `<span><strong>${tx('candidate_name')}:</strong> ${student ? escapeHtml(student.name) : '______________________'}</span><span><strong>${tx('cover_class_label')}:</strong> ${className ? escapeHtml(className) : '__________'}</span>`;
+}
+
 /** Renders one student's answer sheet as explicit, fixed-height printed pages that match answerSheetPages(). */
 async function answerSheetPagesHtml(test: Test, options: TestExamExportOptions, student?: Student): Promise<string> {
     const layout = answerSheetPages(test);
@@ -711,11 +718,12 @@ async function answerSheetPagesHtml(test: Test, options: TestExamExportOptions, 
     ${richBlockHtml(test.printHeader)}
     <div style="text-align:right;font-weight:700;font-size:16px">${tx('answer_sheet_title')}${options.versionLabel ? ` · ${escapeHtml(options.versionLabel)}` : ''}</div>
     ${blackBannerHtml(test.name)}
-    <div style="margin-top:16px;font-size:13px">
-      <strong>${tx('candidate_name')}:</strong> ${student ? escapeHtml(student.name) : '______________________'}
-    </div>
+    <div style="margin-top:16px;font-size:13px;display:flex;gap:10mm">${candidateFieldsHtml(student, options.classNames)}</div>
   </div>`
-                    : '';
+                    : `<div style="height:${ANSWER_SHEET_CONTINUATION_MM}mm;box-sizing:border-box;overflow:hidden;display:flex;gap:10mm;align-items:center;font-size:11px;border-bottom:1px solid #e5e7eb">${candidateFieldsHtml(
+                          student,
+                          options.classNames
+                      )}<span style="margin-left:auto">${tx('answer_sheet_page_of', { page: page.pageNumber, count: layout.length })}</span></div>`;
             const breakStyle = page.pageNumber < layout.length ? 'page-break-after:always;' : '';
             const footer =
                 page.pageNumber === layout.length

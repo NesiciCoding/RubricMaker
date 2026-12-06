@@ -11,6 +11,8 @@ import {
     ANSWER_BLOCK_PADDING_MM,
     ANSWER_LINE_SPACING_MM,
     ANSWER_NUMBER_LINE_MM,
+    ANSWER_SHEET_CONTINUATION_MM,
+    answerSheetPages,
     answerSheetPageMargins,
     CHOICE_CELL_WIDTH_MM,
     CHOICE_CELL_GAP_MM,
@@ -243,6 +245,40 @@ describe('answer sheet scan markers', () => {
         expect(html).toContain(`height:${band.top}mm`);
         expect(html).toContain(`height:${band.bottom}mm`);
         expect(html).not.toContain('position:absolute');
+    });
+});
+
+describe('answer sheet name and class fields', () => {
+    const many = (): Test => ({
+        ...makeTest(),
+        questions: Array.from({ length: 30 }, (_, i) => ({ ...makeTest().questions[0], id: `q${i}` })),
+    });
+
+    it('prints the student’s class next to their name, from the class names passed in', async () => {
+        const html = await buildAnswerSheetHtml(
+            makeTest(),
+            { ...DEFAULT_EXAM_EXPORT_OPTIONS, classNames: { c1: '3B' } },
+            [{ id: 's1', name: 'Ann', classId: 'c1' } as Student]
+        );
+        expect(html).toMatch(/Candidate name:<\/strong> Ann<\/span><span><strong>Class:<\/strong> 3B/);
+    });
+
+    it('leaves write-in lines on a blank sheet', async () => {
+        const html = await buildAnswerSheetHtml(makeTest(), DEFAULT_EXAM_EXPORT_OPTIONS);
+        expect(html).toContain('<strong>Class:</strong> __________');
+    });
+
+    it('repeats name, class and page number on every later page, at the height the layout reserves', async () => {
+        const html = await buildAnswerSheetHtml(many(), { ...DEFAULT_EXAM_EXPORT_OPTIONS, classNames: { c1: '3B' } }, [
+            { id: 's1', name: 'Ann', classId: 'c1' } as Student,
+        ]);
+        const pageCount = answerSheetPages(many()).length;
+        expect(pageCount).toBeGreaterThan(1);
+        expect(html.match(/Ann/g)).toHaveLength(pageCount);
+        expect(html.match(/3B/g)).toHaveLength(pageCount);
+        expect(html).toContain(`Page 2 of ${pageCount}`);
+        expect(html).not.toContain(`Page 1 of ${pageCount}`);
+        expect(html).toContain(`height:${ANSWER_SHEET_CONTINUATION_MM}mm`);
     });
 });
 
