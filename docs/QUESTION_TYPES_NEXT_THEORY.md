@@ -3,6 +3,8 @@
 **Status:** Theory only. Nothing is built. Each entry should give enough to start a proof of concept
 (PoC). The PoC then turns into a question type through the usual touchpoints.
 
+**Tracked in:** epic [#1412](https://github.com/NesiciCoding/RubricMaker/issues/1412), with one issue per question type and per shared foundation.
+
 **Builds on:** `docs/TEST_BUILDER_EFL_EXPANSION_PLAN.md`. Most of that plan's Tier B has shipped:
 matrix, cloze-bank, dictation, error correction, key word transformation, word formation, sentence
 builder and rubric-scored tasks. Its §1 "Cost of a new question type" table still lists where a
@@ -893,3 +895,205 @@ Before a PoC becomes a real type, also cover the items new types tend to miss:
    unit) pinned by golden fixtures in `testScoringFixtures.test.ts`.
 3. Its entry in `QUESTION_TYPE_GROUPS`, which `questionTypes.test.ts` checks. Then the docs: the
    in-app docs, the README and possibly the landing page.
+
+---
+
+## 5. Brainstorm round 2
+
+A second pass, looking for types that build on what round 1 adds (the marking-point engine, the
+paradigm table layout, the unscored class, the read-aloud overlay) or on parts of the app round 1
+didn't use (proofreading marks, rubric scoring by students, linker data, the mediation part of
+CEFR). Scored the same way (3·R + 2·V + E). The scores assume the round-1 foundations already
+exist, because most of these reuse them.
+
+| #     | Candidate                               | Delivered as                               | R   | V   | E   | Score |
+| ----- | --------------------------------------- | ------------------------------------------ | --- | --- | --- | ----- |
+| R2-1  | Word-limited note / table completion    | mode of cloze (`gapWordLimit`)             | 5   | 4   | 5   | 28    |
+| R2-2  | Sentence combining                      | mode of key word transformation            | 5   | 4   | 4   | 27    |
+| R2-3  | Rating scale / questionnaire            | generalisation of #3, unscored             | 5   | 3   | 5   | 26    |
+| R2-4  | Rate-the-sample (calibrated assessment) | new type                                   | 4   | 4   | 3   | 23    |
+| R2-5  | Mediation (relay an L1 text in L2)      | source mode of dictogloss (#11)            | 4   | 4   | 3   | 23    |
+| R2-6  | Grammaticality judgement (timed)        | new type on matrix + error correction      | 4   | 3   | 4   | 22    |
+| R2-7  | Proofreading-marks task                 | new type                                   | 4   | 3   | 3   | 21    |
+| R2-8  | Elicited imitation (listen and repeat)  | new type, shares the read-aloud overlay    | 4   | 3   | 3   | 21    |
+| R2-9  | Phonemic (IPA) transcription            | mode of short answer                       | 4   | 2   | 4   | 20    |
+| R2-10 | Discourse completion (pragmatics)       | MC layout + rubric template; branching new | 3   | 4   | 2   | 19    |
+
+### R2-1 Word-limited note / table completion (28)
+
+- **What:** Gap-fill in notes, a table or a flow-chart, under a rule like "NO MORE THAN TWO
+  WORDS AND/OR A NUMBER". The answer is copied from a reading text or heard in a listening clip.
+- **Teacher use:** Cambridge Listening and Reading note/sentence completion, IELTS completion
+  tasks, and lessons on reading for specific information.
+- **Theory:**
+    - Information-transfer tasks (Palmer 1982).
+    - Scanning and selective listening as sub-skills (Field 2008).
+    - The word limit separates finding the answer from producing language: the construct is
+      comprehension, not writing.
+- **Reuses:**
+    - Cloze gaps and tolerance.
+    - The word-limit rule and `answerWordCount` from key word transformation.
+    - The paradigm table layout (#1) for table completion.
+    - Section passages and audio.
+- **Auto-grading:** The cloze contract per gap. An answer over the word limit is wrong, as in the
+  exams, and that counts as confident. The adoption unit is the gap.
+
+### R2-2 Sentence combining (27)
+
+- **What:** Two or three short sentences plus a required linker (_although, despite, which,
+  unless_). The student writes one sentence.
+- **Teacher use:** Linkers, relative clauses, cohesion practice before writing tasks.
+- **Theory:**
+    - Sentence-combining research (Strong 1986; meta-analysis in Graham & Perin 2007).
+    - Cohesion (Halliday & Hasan 1976).
+    - The CEFR coherence and cohesion scale.
+- **Reuses:**
+    - Key word transformation, with the key word as the linker.
+    - The marking-point engine (F1) for ordered chunks.
+    - Grammar tagging through `linkedGrammarItemIds`. The relative-clause items in
+      `src/data/grammarStandards.ts` cover the most common combining targets.
+- **Auto-grading:** The key word transformation contract. The adoption unit is the chunk.
+
+### R2-3 Rating scale / questionnaire (26, unscored)
+
+- **What:** Free Likert-style statements (a 3–7 point scale or a slider) with an optional comment.
+  It generalises #3 from Can-Do descriptors to any statement.
+- **Teacher use:**
+    - Motivation and attitude questionnaires.
+    - Unit evaluations.
+    - Anxiety checks such as items adapted from FLCAS (Horwitz, Horwitz & Cope 1986).
+    - Exit tickets.
+- **Theory:** The L2 Motivational Self System (Dörnyei 2005), student voice, and Likert scaling.
+- **Reuses:** The #3 UI, the matrix layout, and F4.
+- **Auto-grading:** Not applicable.
+- **Risk:** Questions about wellbeing collect sensitive data. It needs an "anonymous results"
+  option (class aggregates only), and the privacy page has to be updated.
+
+### R2-4 Rate-the-sample (23)
+
+- **What:** The student scores an exemplar answer with the task's rubric, and optionally explains
+  one score. Credit depends on how close each criterion is to the teacher's reference score.
+- **Teacher use:**
+    - Teaching the rubric before a writing task.
+    - Preparing students for peer review.
+    - Checking whether students understand what "good" looks like.
+- **Theory:**
+    - Sadler (1989) on formative assessment and "guild knowledge".
+    - Calibrated Peer Review (Russell 2004).
+    - Feedback literacy (Carless & Boud 2018).
+- **Reuses:**
+    - `RubricTaskScorer`, rubric snapshots, `rubricTaskScoring.ts`.
+    - The peer review aggregator, which already compares raters.
+- **Auto-grading:** Confident on the distance per criterion (a level within ±tolerance gives full
+  credit, one level further gives half). The optional explanation makes it `manual-type` for that
+  part only.
+
+### R2-5 Mediation (23)
+
+- **What:** Read an L1 (Dutch) text, then pass on specific information in L2, for example an email
+  to an exchange partner.
+- **Teacher use:** Mediation tasks, which the CEFR Companion Volume (2020) added and newer
+  curricula increasingly assess.
+- **Theory:**
+    - The CEFR CV mediation scales: relaying specific information, processing text.
+    - The communicative purpose of translation (Cook 2010).
+- **Reuses:**
+    - The dictogloss contract (#11): marking points for the information, a rubric for the language.
+    - Section passages with `contentLanguage` for the L1 source.
+- **Recommendation:** Make the source of #11 configurable (`audio | text`) instead of adding a
+  separate type.
+
+### R2-6 Grammaticality judgement (22)
+
+- **What:** A list of sentences. The student decides "correct / incorrect" for each within a short
+  per-item time limit, and optionally corrects the incorrect ones.
+- **Teacher use:** Quick grammar diagnostics. The timed version separates knowledge a student can
+  use automatically from rules they have only memorised.
+- **Theory:**
+    - Implicit versus explicit knowledge measured with a timed grammaticality judgement test
+      (Ellis 2005; Ellis et al. 2009).
+    - Noticing (Schmidt 1990).
+- **Reuses:**
+    - Matrix rows (two columns).
+    - Error correction for the correction step.
+    - The proctoring timer.
+- **New:** A time limit per row.
+- **Auto-grading:** The judgement is a pick, so it's confident. The correction follows the
+  short-answer / near-miss rules.
+
+### R2-7 Proofreading-marks task (21)
+
+- **What:** The student marks the errors in a passage with the app's proofreading symbols (from
+  the proofreading-marks epic, #1346).
+- **Teacher use:** Teaching students the code their teacher uses on their essays, and practising
+  editing.
+- **Theory:**
+    - Ferris (2002, 2006) on coded error feedback in L2 writing: students who understand the code
+      act on more of the feedback.
+    - Metalinguistic awareness.
+- **Reuses:**
+    - The `proofMarks` registry, glyphs and mark palette.
+    - `DocumentMark` anchors.
+    - The `errorPassage` key format from error correction, with a symbol per error.
+- **Auto-grading:**
+    - Location and symbol both right: full credit, confident.
+    - Right location, wrong symbol: partial credit, confident.
+    - The anchor only partly overlaps an error: queued (`near-miss`).
+    - Adoption unit: an accepted alternative symbol for that error.
+
+### R2-8 Elicited imitation (21)
+
+- **What:** The student hears a sentence once and repeats it while recording. The sentences get
+  longer and harder.
+- **Teacher use:** A quick oral proficiency check, either for speaking placement or as a speaking
+  baseline.
+- **Theory:**
+    - Elicited imitation as a global proficiency measure (Ortega et al. 2002).
+    - Elicited imitation as a measure of implicit knowledge (Erlam 2006).
+    - Chunking limits in working memory.
+- **Reuses:**
+    - The `audio-response` recording.
+    - `dictationText` as the target sentence.
+    - The read-aloud miscue overlay (#10), so the teacher taps missing or changed words.
+    - Ortega's 0–4 per-sentence scale as a rubric template.
+- **Auto-grading:** `manual-type`. The score is computed from the teacher's marks, as in #10.
+
+### R2-9 Phonemic (IPA) transcription (20)
+
+- **What:** A short answer typed in IPA, using an on-screen symbol palette.
+- **Teacher use:** Pronunciation units in upper secondary, and teacher-training courses.
+- **Theory:** Phonological awareness, and phonemic notation as a support for perception.
+- **Reuses:**
+    - Short answer.
+    - `characterKeyShortcuts` for the palette.
+    - The Free Dictionary API phonetics as an authoring aid.
+- **New:** IPA-aware tolerance (optional length and stress marks, and treating `ɹ` and `r` as the
+  same).
+- **Auto-grading:** The short-answer contract.
+
+### R2-10 Discourse completion (19)
+
+- **What:** A situation and a dialogue with one turn missing. Either the student picks the most
+  appropriate reply (multiple-choice discourse completion), or writes it (written discourse
+  completion, scored with a rubric). Optional branching dialogues are the expensive part.
+- **Teacher use:**
+    - Requests, apologies and refusals.
+    - Register and politeness.
+    - Opening and closing emails.
+- **Theory:**
+    - Discourse Completion Tasks (Blum-Kulka, House & Kasper 1989).
+    - Pragmatic competence (Bachman & Palmer 1996; Kasper & Rose 2002).
+    - The CEFR sociolinguistic appropriateness scale.
+- **Recommendation:** Ship the multiple-choice and written versions as a dialogue layout for
+  multiple choice plus a rubric template for `open`. Branching only if there is demand.
+
+### Round 2: not new types
+
+- **Spot the difference while listening:** hot-text with section audio, where the student clicks
+  the words that differ from the clip. This is an authoring aid.
+- **Timed sprint ("as many as you can in 60 s"):** a section or test mode, not a question type.
+- **Mathematical expressions:** checking that two expressions are equal by evaluating them at
+  seeded points is deterministic. It is outside the EFL-first focus, so revisit if maths teachers
+  ask for it.
+- **Free-hand drawing on a canvas:** manual grading only, and the paper/scan route already covers
+  it.
