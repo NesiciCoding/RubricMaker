@@ -22,14 +22,12 @@ export default function ExamBookletExportPanel({ test, students, fontFamily, sty
     const { t } = useTranslation();
     const { showToast } = useToast();
     const [attachmentMode, setAttachmentMode] = useState<'inline' | 'separate'>('separate');
-    const [hotTextMirror, setHotTextMirror] = useState(false);
     const [scanMarkers, setScanMarkers] = useState(false);
     const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(new Set());
     const [exporting, setExporting] = useState(false);
     const [version, setVersion] = useState('');
     const classes = useStoreSelector((st) => st.classes);
 
-    const hasHotText = test.questions.some((q) => q.type === 'hot-text');
     const hasAttachment = (test.sections ?? []).some((s) => s.content);
     const versions = versionLabels(test.versionCount);
     const exportTest = version ? versionedTest(test, version) : test;
@@ -90,7 +88,6 @@ export default function ExamBookletExportPanel({ test, students, fontFamily, sty
                 fontFamily,
                 styleTemplate,
                 attachmentMode: hasAttachment ? attachmentMode : 'inline',
-                hotTextMirror,
                 scanMarkers,
                 versionLabel,
             };
@@ -125,7 +122,6 @@ export default function ExamBookletExportPanel({ test, students, fontFamily, sty
                 fontFamily,
                 styleTemplate,
                 attachmentMode: hasAttachment ? attachmentMode : 'inline',
-                hotTextMirror,
                 scanMarkers,
                 versionLabel,
             };
@@ -180,20 +176,6 @@ export default function ExamBookletExportPanel({ test, students, fontFamily, sty
                         <option value="inline">{t('tests.export.exam.attachment_inline')}</option>
                     </select>
                 </div>
-            )}
-
-            {hasHotText && (
-                <label
-                    style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, cursor: 'pointer' }}
-                    title={t('tests.export.exam.hot_text_mirror_hint')}
-                >
-                    <input
-                        type="checkbox"
-                        checked={hotTextMirror}
-                        onChange={(e) => setHotTextMirror(e.target.checked)}
-                    />
-                    {t('tests.export.exam.hot_text_mirror_label')}
-                </label>
             )}
 
             <label

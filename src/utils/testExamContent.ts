@@ -94,20 +94,13 @@ export function partialCreditLadder(question: TestQuestion): PartialCreditRow[] 
     return ladder;
 }
 
-/** Plain, unmarked reading of a hot-text passage (fragment brackets stripped) — used as the booklet fallback quote. */
-export function hotTextFallbackText(question: TestQuestion): string {
-    return parseHotTextFragments(stripHtmlTags(question.hotTextPassage ?? ''))
-        .map((s) => s.text)
-        .join('');
-}
-
 export interface HotTextMirrorPart {
     text: string;
     /** Present for a selectable fragment; its 1-based display number (matches hotTextCorrectIndices + 1). */
     number?: number;
 }
 
-/** Passage broken into text/fragment parts with each fragment's display number, for the "mirror the selectable text" booklet mode. */
+/** Passage broken into text/fragment parts with each fragment's display number — students answer with these numbers on paper. */
 export function hotTextMirrorParts(question: TestQuestion): HotTextMirrorPart[] {
     return parseHotTextFragments(stripHtmlTags(question.hotTextPassage ?? '')).map((s) =>
         s.type === 'fragment' ? { text: s.text, number: s.index + 1 } : { text: s.text }
@@ -130,6 +123,14 @@ export function errorBookletParts(question: TestQuestion): ErrorBookletPart[] {
 /** Sentence-builder word tiles, lettered, for the booklet. */
 export function builderBookletTiles(question: TestQuestion): { letter: string; text: string }[] {
     return sentenceBuilderTiles(question).map((text, i) => ({ letter: optionLetter(i), text }));
+}
+
+/** Correct fragments by number, each followed by its text: "3 (was built), 7 (still serves)". */
+function hotTextKey(question: TestQuestion): string {
+    const correct = new Set(question.hotTextCorrectIndices ?? []);
+    return hotTextMirrorParts(question)
+        .flatMap((p) => (p.number !== undefined && correct.has(p.number - 1) ? [`${p.number} (${p.text})`] : []))
+        .join(', ');
 }
 
 function errorCorrectionKey(question: TestQuestion): string {
@@ -335,6 +336,8 @@ export function answerKeyText(question: TestQuestion): string {
             return matrixCorrectLetterKey(question);
         case 'error-correction':
             return errorCorrectionKey(question);
+        case 'hot-text':
+            return hotTextKey(question);
         case 'cloze-bank':
             return bankCorrectLetterKey(question);
         case 'cloze-dropdown':
@@ -439,8 +442,6 @@ export interface TestExamExportOptions {
     styleTemplate?: DocxStyleTemplateOverrides;
     /** Whether the attachment (reading passages) is its own document or appended inline in the booklet. */
     attachmentMode: 'inline' | 'separate';
-    /** Hot-text questions: mirror the full selectable passage with numbered fragments, vs. a plain quoted excerpt. */
-    hotTextMirror: boolean;
     /** Fiducial markers + a per-page QR header on answer sheets, for a future scan-ingestion pipeline. Off by default. */
     scanMarkers: boolean;
     /** Localized "Version B" label when exporting one parallel version; printed in the document header. */
@@ -452,7 +453,6 @@ export const EXAM_BASE_LINE_SPACING = 1.15;
 
 export const DEFAULT_EXAM_EXPORT_OPTIONS: TestExamExportOptions = {
     attachmentMode: 'separate',
-    hotTextMirror: false,
     scanMarkers: false,
 };
 

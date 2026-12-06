@@ -1,7 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import '../i18n';
 import type { Student, Test } from '../types';
-import { buildAnswerSheetHtml, buildExamAttachmentHtml, buildExamBookletHtml } from './testExamExportHtml';
+import {
+    buildAnswerSheetHtml,
+    buildExamAttachmentHtml,
+    buildExamBookletHtml,
+    buildGradingSheetHtml,
+} from './testExamExportHtml';
 import {
     ANSWER_BLOCK_PADDING_MM,
     ANSWER_NUMBER_LINE_MM,
@@ -139,6 +144,37 @@ describe('booklet images and cloze layout', () => {
         expect(html).toContain('white-space:pre-line');
         expect(html).toContain('Line one');
         expect(html).toContain('\nLine two');
+    });
+});
+
+describe('hot-text on paper', () => {
+    function hotTextTest(): Test {
+        const test = makeTest();
+        test.questions[0] = {
+            id: 'h',
+            type: 'hot-text',
+            points: 2,
+            prompt: 'Which verbs are passive?',
+            hotTextPassage: 'The bridge [[was built]] in 1890 and [[carries]] trains; it [[is still used]] today.',
+            hotTextCorrectIndices: [0, 2],
+        } as Test['questions'][0];
+        return test;
+    }
+
+    it('numbers every selectable fragment in the booklet, so the numbers on the answer sheet refer to something', () => {
+        const html = buildExamBookletHtml(hotTextTest(), DEFAULT_EXAM_EXPORT_OPTIONS);
+        expect(html).toContain(
+            '<sup style="font-weight:700">1</sup><span style="text-decoration:underline">was built</span>'
+        );
+        expect(html).toContain(
+            '<sup style="font-weight:700">2</sup><span style="text-decoration:underline">carries</span>'
+        );
+        expect(html).toContain('<sup style="font-weight:700">3</sup>');
+        expect(html).not.toContain('[[');
+    });
+
+    it('keys the grading sheet by fragment number', () => {
+        expect(buildGradingSheetHtml(hotTextTest())).toContain('1 (was built), 3 (is still used)');
     });
 });
 

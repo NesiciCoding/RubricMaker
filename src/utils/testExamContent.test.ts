@@ -20,7 +20,6 @@ import {
     clozeBookletParts,
     clozeDropdownBookletData,
     groupQuestionsBySection,
-    hotTextFallbackText,
     hotTextMirrorParts,
     optionLetter,
     orderingBookletItems,
@@ -139,11 +138,11 @@ describe('hot-text helpers', () => {
         hotTextCorrectIndices: [1],
     });
 
-    it('produces a plain fallback quote with brackets stripped', () => {
-        expect(hotTextFallbackText(question)).toBe('The quick brown fox jumps over the lazy dog.');
+    it('keys the correct fragments by number, with their text', () => {
+        expect(answerKeyText(question)).toBe('2 (lazy dog)');
     });
 
-    it('numbers each selectable fragment for the mirror mode', () => {
+    it('numbers each selectable fragment', () => {
         const parts = hotTextMirrorParts(question);
         const fragments = parts.filter((p) => p.number !== undefined);
         expect(fragments).toEqual([

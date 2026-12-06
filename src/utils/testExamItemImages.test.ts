@@ -75,7 +75,7 @@ describe('item pictures in the printed booklet', () => {
             saved.length = 0;
             await exportExamDocx(test(questions), {
                 attachmentMode: 'inline',
-                hotTextMirror: false,
+
                 scanMarkers: false,
             });
             const zip = await JSZip.loadAsync(saved[0]);
@@ -121,7 +121,7 @@ describe('item pictures in the printed booklet', () => {
             vi.fn(async () => ({ blob: async () => new Blob([new Uint8Array(4)], { type: 'image/webp' }) }))
         );
         saved.length = 0;
-        await exportExamDocx(test(questions), { attachmentMode: 'inline', hotTextMirror: false, scanMarkers: false });
+        await exportExamDocx(test(questions), { attachmentMode: 'inline', scanMarkers: false });
         const zip = await JSZip.loadAsync(saved[0]);
         const name = Object.keys(zip.files).find((f) => f.endsWith('-booklet.docx'))!;
         const inner = await JSZip.loadAsync(await zip.files[name].async('arraybuffer'));
@@ -151,7 +151,7 @@ describe('sub- and superscript in option text', () => {
 
     it('marks the runs as sub- and superscript in the DOCX booklet', async () => {
         saved.length = 0;
-        await exportExamDocx(test([chem]), { attachmentMode: 'inline', hotTextMirror: false, scanMarkers: false });
+        await exportExamDocx(test([chem]), { attachmentMode: 'inline', scanMarkers: false });
         const zip = await JSZip.loadAsync(saved[0]);
         const name = Object.keys(zip.files).find((f) => f.endsWith('-booklet.docx'))!;
         const xml = await (

@@ -37,7 +37,6 @@ import {
     clozeBookletParts,
     clozeDropdownBookletData,
     groupQuestionsBySection,
-    hotTextFallbackText,
     hotTextMirrorParts,
     matchingBookletData,
     matrixBookletData,
@@ -418,11 +417,7 @@ export async function richPromptToDocx(html: string): Promise<ReturnType<typeof 
     return htmlToDocxLead(normalized, await loadDocxImages(normalized));
 }
 
-async function questionParagraphs(
-    question: TestQuestion,
-    number: number,
-    options: TestExamExportOptions
-): Promise<(Paragraph | Table)[]> {
+async function questionParagraphs(question: TestQuestion, number: number): Promise<(Paragraph | Table)[]> {
     const isCloze = question.type === 'cloze' || question.type === 'cloze-dropdown' || question.type === 'cloze-bank';
     const intro = isCloze && question.clozeIntro ? await richPromptToDocx(question.clozeIntro) : null;
     const richCloze =
@@ -591,28 +586,24 @@ async function questionParagraphs(
             blocks.push(...(await categorizeParagraphs(question)));
             break;
         case 'hot-text':
-            if (options.hotTextMirror) {
-                const runs = hotTextMirrorParts(question).map(
-                    (p) =>
-                        new TextRun({
-                            text: p.number ? `[${p.number}] ${p.text}` : p.text,
-                            underline: p.number ? {} : undefined,
-                        })
-                );
-                blocks.push(new Paragraph({ children: runs, spacing: { after: 60 } }));
-                blocks.push(
-                    new Paragraph({
-                        children: [new TextRun({ text: tx('hot_text_instruction'), size: 18, color: '6b7280' })],
-                    })
-                );
-            } else {
-                blocks.push(
-                    new Paragraph({
-                        children: [new TextRun({ text: hotTextFallbackText(question), italics: true })],
-                        spacing: { after: 60 },
-                    })
-                );
-            }
+            blocks.push(
+                new Paragraph({
+                    children: hotTextMirrorParts(question).flatMap((p) =>
+                        p.number === undefined
+                            ? [new TextRun({ text: p.text })]
+                            : [
+                                  new TextRun({ text: `${p.number}`, bold: true, superScript: true }),
+                                  new TextRun({ text: p.text, underline: {} }),
+                              ]
+                    ),
+                    spacing: { after: 60 },
+                })
+            );
+            blocks.push(
+                new Paragraph({
+                    children: [new TextRun({ text: tx('hot_text_instruction'), size: 18, color: '6b7280' })],
+                })
+            );
             break;
         case 'audio-response':
             blocks.push(
@@ -678,7 +669,7 @@ async function buildBookletChildren(test: Test, options: TestExamExportOptions):
             }
         }
         for (const { question, number } of group.questions) {
-            children.push(questionCard(await questionParagraphs(question, number, options)));
+            children.push(questionCard(await questionParagraphs(question, number)));
             children.push(new Paragraph({ text: '', spacing: { after: 80 } }));
         }
     }

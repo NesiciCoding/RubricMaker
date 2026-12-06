@@ -35,7 +35,6 @@ import {
     EXAM_PAGE_MM,
     fiducialMarkers,
     groupQuestionsBySection,
-    hotTextFallbackText,
     hotTextMirrorParts,
     matchingBookletData,
     matrixBookletData,
@@ -105,6 +104,17 @@ function orderingBookletHtml(question: TestQuestion): string {
                 `<div style="margin:2px 0"><strong>${it.letter}</strong>&nbsp;&nbsp;${itemImageHtml(it.imageUrl)}${scriptHtml(it.text)}</div>`
         )
         .join('')}</div>`;
+}
+
+function hotTextBookletHtml(question: TestQuestion): string {
+    const marked = hotTextMirrorParts(question)
+        .map((p) =>
+            p.number === undefined
+                ? escapeHtml(p.text)
+                : `<sup style="font-weight:700">${p.number}</sup><span style="text-decoration:underline">${escapeHtml(p.text)}</span>`
+        )
+        .join('');
+    return `<div style="margin-top:6px;padding:8px 12px;background:#f8fafc;border-left:3px solid #94a3b8;line-height:1.7">${marked}</div>`;
 }
 
 function categorizeBookletHtml(question: TestQuestion): string {
@@ -234,19 +244,8 @@ function questionBodyHtml(
             extra += categorizeBookletHtml(question);
             break;
         case 'hot-text':
-            if (options.hotTextMirror) {
-                const marked = hotTextMirrorParts(question)
-                    .map((p) =>
-                        p.number
-                            ? `<span style="text-decoration:underline">[${p.number}] ${escapeHtml(p.text)}</span>`
-                            : escapeHtml(p.text)
-                    )
-                    .join('');
-                extra += `<div style="margin-top:6px;padding:8px;background:#f8fafc;border-left:3px solid #94a3b8">${marked}</div>`;
-                extra += `<div style="margin-top:4px;font-size:11px;color:#6b7280">${tx('hot_text_instruction')}</div>`;
-            } else {
-                extra += `<blockquote style="margin:6px 0;padding:8px 12px;background:#f8fafc;border-left:3px solid #94a3b8;font-style:italic">${escapeHtml(hotTextFallbackText(question))}</blockquote>`;
-            }
+            extra += hotTextBookletHtml(question);
+            extra += `<div style="margin-top:4px;font-size:11px;color:#6b7280">${tx('hot_text_instruction')}</div>`;
             break;
         case 'audio-response':
             extra += `<div style="margin-top:4px;font-size:11px;color:#6b7280;font-style:italic">${tx('recorded_answer_note')}</div>`;

@@ -115,7 +115,7 @@ describe('rich docx blocks with images', () => {
 describe('exam booklet .docx content', () => {
     async function bookletXml(test: Test): Promise<string> {
         saved.length = 0;
-        await exportExamDocx(test, { attachmentMode: 'inline', hotTextMirror: false, scanMarkers: false });
+        await exportExamDocx(test, { attachmentMode: 'inline', scanMarkers: false });
         const zip = await JSZip.loadAsync(saved[0]);
         const name = Object.keys(zip.files).find((f) => f.endsWith('-booklet.docx'))!;
         const booklet = await JSZip.loadAsync(await zip.files[name].async('arraybuffer'));
@@ -233,7 +233,7 @@ describe('exam .docx export with easier-cloze variants', () => {
         saved.length = 0;
         await exportExamDocx(base, {
             attachmentMode: 'inline',
-            hotTextMirror: false,
+
             scanMarkers: false,
             students,
         });
@@ -255,7 +255,7 @@ describe('exam .docx export with easier-cloze variants', () => {
         saved.length = 0;
         await exportExamDocx(
             { ...base, questions: [base.questions[0]] },
-            { attachmentMode: 'inline', hotTextMirror: false, scanMarkers: false }
+            { attachmentMode: 'inline', scanMarkers: false }
         );
         const files = Object.keys((await JSZip.loadAsync(saved[0])).files);
         expect(files.filter((f) => f.endsWith('-booklet.docx'))).toHaveLength(1);
