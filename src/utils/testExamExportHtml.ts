@@ -498,6 +498,17 @@ async function scanMarkerHtml(
 }
 
 /** Renders one question's answer space per its AnswerSpaceSpec — empty bubbles, ruled lines, a half-page box, or numbered sub-lines. */
+/**
+ * Writing lines as real borders. A thin gradient stop (the old approach) rounds away at print
+ * resolution, so most lines never reached the paper.
+ */
+function ruledLinesHtml(count: number, spacingMm = ANSWER_LINE_SPACING_MM): string {
+    return Array.from(
+        { length: count },
+        () => `<div style="box-sizing:border-box;height:${spacingMm}mm;border-bottom:0.25mm solid #6b7280"></div>`
+    ).join('');
+}
+
 function answerSpaceHtml(space: AnswerSpaceSpec): string {
     switch (space.kind) {
         case 'choice': {
@@ -518,7 +529,9 @@ function answerSpaceHtml(space: AnswerSpaceSpec): string {
         <div style="border-bottom:1px solid #000;height:18px;margin-top:4px"></div>
       </div>`;
         case 'long':
-            return `<div style="border:1px solid #000;height:${LONG_ANSWER_HEIGHT_MM}mm;width:100%;background-image:repeating-linear-gradient(to bottom, transparent, transparent ${ANSWER_LINE_SPACING_MM}mm, #9ca3af ${ANSWER_LINE_SPACING_MM}mm, #9ca3af calc(${ANSWER_LINE_SPACING_MM}mm + 0.4px))"></div>`;
+            return `<div style="box-sizing:border-box;border:1px solid #000;height:${LONG_ANSWER_HEIGHT_MM}mm;margin:0 0.5mm;padding:0 3mm;overflow:hidden">${ruledLinesHtml(
+                Math.floor(LONG_ANSWER_HEIGHT_MM / ANSWER_LINE_SPACING_MM)
+            )}</div>`;
         case 'numeric':
             return `<div style="border-bottom:1px solid #000;width:70px;height:20px"></div>`;
         case 'subitems': {

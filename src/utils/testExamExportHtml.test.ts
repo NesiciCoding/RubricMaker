@@ -9,11 +9,13 @@ import {
 } from './testExamExportHtml';
 import {
     ANSWER_BLOCK_PADDING_MM,
+    ANSWER_LINE_SPACING_MM,
     ANSWER_NUMBER_LINE_MM,
     answerSheetPageMargins,
     CHOICE_CELL_WIDTH_MM,
     CHOICE_CELL_GAP_MM,
     DEFAULT_EXAM_EXPORT_OPTIONS,
+    LONG_ANSWER_HEIGHT_MM,
     scanMarkerMarginsMm,
 } from './testExamContent';
 import { PRINT_MARGIN_MM } from './pdfExport';
@@ -175,6 +177,18 @@ describe('hot-text on paper', () => {
 
     it('keys the grading sheet by fragment number', () => {
         expect(buildGradingSheetHtml(hotTextTest())).toContain('1 (was built), 3 (is still used)');
+    });
+});
+
+describe('open-answer box', () => {
+    it('draws its writing lines as real borders and keeps its own border inside the block', async () => {
+        const test = makeTest();
+        test.questions[0] = { id: 'o', type: 'open', points: 4, prompt: 'Describe your town.' } as Test['questions'][0];
+        const html = await buildAnswerSheetHtml(test, DEFAULT_EXAM_EXPORT_OPTIONS);
+        expect(html).not.toContain('repeating-linear-gradient');
+        const lines = html.match(/border-bottom:0\.25mm solid #6b7280/g) ?? [];
+        expect(lines.length).toBe(Math.floor(LONG_ANSWER_HEIGHT_MM / ANSWER_LINE_SPACING_MM));
+        expect(html).toMatch(/box-sizing:border-box;border:1px solid #000;height:130mm;margin:0 0\.5mm/);
     });
 });
 

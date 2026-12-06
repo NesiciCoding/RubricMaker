@@ -746,7 +746,7 @@ function longAnswerTable(): Table {
                 new TableCell({
                     borders: {
                         top: isFirst ? CELL_BORDER.top : { style: BorderStyle.NONE },
-                        bottom: isLast ? CELL_BORDER.bottom : { style: BorderStyle.SINGLE, size: 2, color: 'd1d5db' },
+                        bottom: isLast ? CELL_BORDER.bottom : { style: BorderStyle.SINGLE, size: 4, color: '6b7280' },
                         left: CELL_BORDER.left,
                         right: CELL_BORDER.right,
                     },
