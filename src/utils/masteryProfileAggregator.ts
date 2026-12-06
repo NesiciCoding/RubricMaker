@@ -11,7 +11,7 @@ import type {
 import { GRAMMAR_CATEGORIES } from '../data/grammarStandards';
 import { criterionMaxPoints, criterionPercentage } from './gradeCalc';
 import { autoScoreResponse } from './testCalc';
-import { getQuestionGrammarIds } from './grammarLinks';
+import { getLinkedGrammarIds, getQuestionGrammarIds } from './grammarLinks';
 import { isMastered } from './flashcardScheduler';
 import { State } from 'ts-fsrs';
 
@@ -118,27 +118,28 @@ function flashcardEvidenceByItem(
         if (!assignedDeckIds.has(deck.id)) continue;
         const review = reviewByDeckId.get(deck.id);
         for (const card of deck.cards) {
-            if (!card.linkedGrammarItemId) continue;
-            const entry = out.get(card.linkedGrammarItemId) ?? {
-                cardCount: 0,
-                newCount: 0,
-                learningCount: 0,
-                reviewCount: 0,
-                masteredCount: 0,
-                dueCount: 0,
-            };
-            entry.cardCount += 1;
             const state = review?.cardStates[card.id];
-            if (!state) {
-                entry.newCount += 1;
-            } else {
-                if (new Date(state.due).getTime() <= Date.now()) entry.dueCount += 1;
-                if (isMastered(state)) entry.masteredCount += 1;
-                else if (state.state === State.Review) entry.reviewCount += 1;
-                else if (state.state === State.New) entry.newCount += 1;
-                else entry.learningCount += 1;
+            for (const grammarItemId of getLinkedGrammarIds(card)) {
+                const entry = out.get(grammarItemId) ?? {
+                    cardCount: 0,
+                    newCount: 0,
+                    learningCount: 0,
+                    reviewCount: 0,
+                    masteredCount: 0,
+                    dueCount: 0,
+                };
+                entry.cardCount += 1;
+                if (!state) {
+                    entry.newCount += 1;
+                } else {
+                    if (new Date(state.due).getTime() <= Date.now()) entry.dueCount += 1;
+                    if (isMastered(state)) entry.masteredCount += 1;
+                    else if (state.state === State.Review) entry.reviewCount += 1;
+                    else if (state.state === State.New) entry.newCount += 1;
+                    else entry.learningCount += 1;
+                }
+                out.set(grammarItemId, entry);
             }
-            out.set(card.linkedGrammarItemId, entry);
         }
     }
     return out;

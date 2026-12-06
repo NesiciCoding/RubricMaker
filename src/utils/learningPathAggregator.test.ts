@@ -556,6 +556,27 @@ describe('getGrammarRecommendations', () => {
         expect(recs[0].suggestedGrammarDeckIds).toEqual(['d1']);
     });
 
+    it('suggests a grammar deck whose card is tagged with the item as its second grammar point', () => {
+        const c1 = mkGrammarCriterion('c1', 'gr-past-simple-irregular', 10);
+        const srs = [
+            mkSR('a', 'r1', 's1', { c1: 2 }, '2024-01-01'),
+            mkSR('b', 'r1', 's1', { c1: 2 }, '2024-01-02'),
+            mkSR('c', 'r1', 's1', { c1: 2 }, '2024-01-03'),
+        ];
+        const deck = mkDeck('d1', 'grammar');
+        deck.cards = [
+            {
+                id: 'card',
+                front: 'f',
+                back: 'b',
+                linkedGrammarItemIds: ['gr-present-simple-affirmative', 'gr-past-simple-irregular'],
+                linkedGrammarItemId: 'gr-present-simple-affirmative',
+            },
+        ];
+        const recs = getGrammarRecommendations('s1', srs, [mkRubric('r1', [c1])], [], [], [deck]);
+        expect(recs[0].suggestedGrammarDeckIds).toEqual(['d1']);
+    });
+
     it('suggests only matching practice-mode, grammar-contentArea tests, not assessment-mode or other-area tests', () => {
         const c1 = mkGrammarCriterion('c1', 'gr-past-simple-irregular', 10);
         const rubric = mkRubric('r1', [c1]);

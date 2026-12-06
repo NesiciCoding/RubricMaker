@@ -2075,7 +2075,18 @@ export interface FlashcardCard {
     /** Part of speech, e.g. "noun", "verb (irregular)" — surfaced in the study view (vocabulary decks). */
     partOfSpeech?: string;
     cefrLevel?: CefrLevel;
-    /** References GrammarItem.id (src/data/grammarStandards.ts) — set only on cards in a 'grammar' deck. */
+    /** Academic standards linked through the "Link standard" picker. */
+    linkedStandards?: LinkedStandard[];
+    /** CEFR Can-Do descriptors linked through the "Link CEFR / framework" picker. */
+    linkedCefrDescriptors?: LinkedCefrDescriptor[];
+    /** Grammar, IB, Bloom's and SLO chips from the same picker; the grammar chips are the source of the grammar ids. */
+    frameworkDescriptors?: LinkedFrameworkDescriptor[];
+    /** Every GrammarItem.id the card practises, derived from the grammar chips (see `withGrammarIds`). */
+    linkedGrammarItemIds?: string[];
+    /**
+     * The first of `linkedGrammarItemIds`. Cards from before multi-tagging carry only this, set by the
+     * old per-card grammar dropdown; `getLinkedGrammarIds` still reads it.
+     */
     linkedGrammarItemId?: string;
 }
 

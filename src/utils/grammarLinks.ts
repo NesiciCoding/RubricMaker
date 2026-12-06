@@ -1,29 +1,55 @@
-import type { LinkedFrameworkDescriptor, TestQuestion } from '../types';
-import { resolveGrammarItemId } from '../data/grammarStandards';
+import type { LinkedFrameworkDescriptor } from '../types';
+import { grammarItemToFrameworkDescriptor, resolveGrammarItemId } from '../data/grammarStandards';
 
-/** All grammar item ids linked to a question: prefers the explicit multi field, then framework chips, then the legacy single field. */
-export function getQuestionGrammarIds(
-    q: Pick<TestQuestion, 'linkedGrammarItemIds' | 'linkedGrammarItemId' | 'frameworkDescriptors'>
-): string[] {
-    if (q.linkedGrammarItemIds && q.linkedGrammarItemIds.length > 0) return [...q.linkedGrammarItemIds];
-    const fromChips = (q.frameworkDescriptors ?? [])
+/** The grammar-tag fields a test question and a flashcard card share. */
+export interface GrammarTagged {
+    frameworkDescriptors?: LinkedFrameworkDescriptor[];
+    linkedGrammarItemIds?: string[];
+    linkedGrammarItemId?: string;
+}
+
+/** All grammar item ids linked to a question or card: prefers the explicit multi field, then framework chips, then the legacy single field. */
+export function getLinkedGrammarIds(item: GrammarTagged): string[] {
+    if (item.linkedGrammarItemIds && item.linkedGrammarItemIds.length > 0) return [...item.linkedGrammarItemIds];
+    const fromChips = (item.frameworkDescriptors ?? [])
         .filter((d) => d.framework === 'grammar')
         .map((d) => d.descriptorId);
     if (fromChips.length > 0) return fromChips;
-    if (q.linkedGrammarItemId) return [q.linkedGrammarItemId];
+    if (item.linkedGrammarItemId) return [item.linkedGrammarItemId];
     return [];
 }
 
+export const getQuestionGrammarIds = getLinkedGrammarIds;
+
 /** Keeps linkedGrammarItemIds / legacy linkedGrammarItemId derived from framework chips (single source of truth for the picker). */
-export function withGrammarIds(q: TestQuestion, frameworkDescriptors: LinkedFrameworkDescriptor[]): TestQuestion {
+export function withGrammarIds<T extends GrammarTagged>(item: T, frameworkDescriptors: LinkedFrameworkDescriptor[]): T {
     const ids = frameworkDescriptors.filter((d) => d.framework === 'grammar').map((d) => d.descriptorId);
     return {
-        ...q,
+        ...item,
         frameworkDescriptors,
         linkedGrammarItemIds: ids.length > 0 ? ids : undefined,
         // Legacy single field stays populated with the first id so older aggregations/exports keep working.
         linkedGrammarItemId: ids[0],
     };
+}
+
+/**
+ * The framework chips to show for an item, with grammar ids that were set without a chip — by the
+ * retired grammar dropdowns or an import — restored as grammar chips. Returns the stored array itself
+ * when nothing is missing, so callers can tell a no-op apart.
+ */
+export function withLegacyGrammarChips(item: GrammarTagged): LinkedFrameworkDescriptor[] {
+    const frameworkDescriptors = item.frameworkDescriptors ?? [];
+    const legacyIds = getLinkedGrammarIds({ ...item, frameworkDescriptors: undefined });
+    if (legacyIds.length === 0) return frameworkDescriptors;
+    const existing = new Set(frameworkDescriptors.filter((d) => d.framework === 'grammar').map((d) => d.descriptorId));
+    const restored = legacyIds
+        .filter((id) => !existing.has(id) && !existing.has(resolveGrammarItemId(id)))
+        .flatMap((id) => {
+            const descriptor = grammarItemToFrameworkDescriptor(id);
+            return descriptor && !existing.has(descriptor.descriptorId) ? [descriptor] : [];
+        });
+    return restored.length === 0 ? frameworkDescriptors : [...frameworkDescriptors, ...restored];
 }
 
 /**

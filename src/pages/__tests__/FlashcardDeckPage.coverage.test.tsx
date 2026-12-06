@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import type { Class, FlashcardAssignment, FlashcardDeck, FlashcardReview, Student } from '../../types';
@@ -108,16 +108,70 @@ vi.mock('../../components/Flashcards/FlashcardInsightsPanel', () => ({
     default: () => <div data-testid="insights-panel" />,
 }));
 
-vi.mock('../../components/CEFR/GrammarItemSelect', () => ({
-    default: ({ value, onChange }: { value?: string; onChange: (id: string | undefined) => void }) => (
-        <select
-            aria-label="flashcards.card_grammar_item_label"
-            value={value ?? ''}
-            onChange={(e) => onChange(e.target.value || undefined)}
-        >
-            <option value="">none</option>
-            <option value="g1">Past Simple</option>
-        </select>
+vi.mock('../../components/CEFR/CefrPickerModal', () => ({
+    default: (props: {
+        onAdd: (d: unknown) => void;
+        onRemove: (id: string) => void;
+        onAddFramework: (d: unknown) => void;
+        onRemoveFramework: (id: string) => void;
+        onClose: () => void;
+    }) => (
+        <div data-testid="cefr-picker">
+            <button
+                onClick={() =>
+                    props.onAddFramework({
+                        descriptorId: 'gr-past-simple-irregular',
+                        framework: 'grammar',
+                        categoryId: 'tenses',
+                        categoryLabelEn: 'Tenses',
+                        categoryLabelNl: 'Tijden',
+                        categoryColor: '#336699',
+                        descriptionEn: 'Past simple irregular',
+                        descriptionNl: 'Verleden tijd onregelmatig',
+                        level: 'A2',
+                    })
+                }
+            >
+                Pick grammar
+            </button>
+            <button onClick={() => props.onRemoveFramework('gr-past-simple-irregular')}>Unpick grammar</button>
+            <button
+                onClick={() =>
+                    props.onAdd({
+                        descriptorId: 'cefr-1',
+                        level: 'B1',
+                        skill: 'writing',
+                        descriptionEn: 'Can write a short story',
+                        descriptionNl: 'Kan een kort verhaal schrijven',
+                    })
+                }
+            >
+                Pick can-do
+            </button>
+            <button onClick={() => props.onRemove('cefr-1')}>Unpick can-do</button>
+            <button onClick={props.onClose}>Close picker</button>
+        </div>
+    ),
+}));
+
+vi.mock('../../components/Standards/LinkStandardModal', () => ({
+    default: ({ onSelect, onClose }: { onSelect: (s: unknown) => void; onClose: () => void }) => (
+        <div data-testid="standard-picker">
+            <button
+                onClick={() =>
+                    onSelect({
+                        guid: 'std-1',
+                        statementNotation: 'CCSS.L.5.1',
+                        description: 'Grammar conventions',
+                        standardSetTitle: 'Grade 5',
+                        jurisdictionTitle: 'CCSS',
+                    })
+                }
+            >
+                Pick standard
+            </button>
+            <button onClick={onClose}>Close standards</button>
+        </div>
     ),
 }));
 
@@ -199,13 +253,108 @@ describe('FlashcardDeckPage coverage', () => {
         expect(saved.cards[1]).toEqual(expect.objectContaining({ front: 'bye', back: 'doei' }));
     });
 
-    it('links a grammar item on a grammar deck', async () => {
+    const cardGroup = (number: number) =>
+        screen.getByRole('group', { name: `flashcards.card_group_label:${JSON.stringify({ number })}` });
+
+    function openTags(number: number) {
+        const toggle = within(cardGroup(number)).getByRole('button', { name: /flashcards\.card_tags_button/ });
+        fireEvent.click(toggle);
+        expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        return toggle;
+    }
+
+    it('links a grammar point through Link CEFR / framework, as a chip and as grammar ids', async () => {
         mockUseApp.flashcardDecks = [{ ...mockDeck, deckKind: 'grammar' }];
         renderPage();
-        const select = screen.getAllByLabelText('flashcards.card_grammar_item_label')[0];
-        fireEvent.change(select, { target: { value: 'g1' } });
+        openTags(1);
+        expect(within(cardGroup(1)).getByText('flashcards.card_tags_empty')).toBeInTheDocument();
+        fireEvent.click(within(cardGroup(1)).getByRole('button', { name: /tests\.link_cefr/ }));
+        fireEvent.click(screen.getByText('Pick grammar'));
+        fireEvent.click(screen.getByText('Pick grammar'));
+        fireEvent.click(screen.getByText('Close picker'));
+        expect(within(cardGroup(1)).getByText('Past simple irregular')).toBeInTheDocument();
+        expect(
+            within(cardGroup(1)).getByRole('button', { name: /flashcards\.card_tags_button\s*1/ })
+        ).toBeInTheDocument();
+
         await waitFor(() => expect(mockUpdateFlashcardDeck).toHaveBeenCalled(), { timeout: 2000 });
-        expect(mockUpdateFlashcardDeck.mock.calls[0][0].cards[0].linkedGrammarItemId).toBe('g1');
+        const card = mockUpdateFlashcardDeck.mock.calls.at(-1)![0].cards[0];
+        expect(card.frameworkDescriptors).toHaveLength(1);
+        expect(card.linkedGrammarItemIds).toEqual(['gr-past-simple-irregular']);
+        expect(card.linkedGrammarItemId).toBe('gr-past-simple-irregular');
+    });
+
+    it('removes a grammar chip, clearing the grammar ids', async () => {
+        mockUseApp.flashcardDecks = [
+            { ...mockDeck, cards: [{ ...mockDeck.cards[0], linkedGrammarItemId: 'gr-past-simple-irregular' }] },
+        ];
+        renderPage();
+        openTags(1);
+        fireEvent.click(within(cardGroup(1)).getByRole('button', { name: 'rubricBuilder.action_remove_descriptor' }));
+        await waitFor(() => expect(mockUpdateFlashcardDeck).toHaveBeenCalled(), { timeout: 2000 });
+        const card = mockUpdateFlashcardDeck.mock.calls.at(-1)![0].cards[0];
+        expect(card.frameworkDescriptors).toBeUndefined();
+        expect(card.linkedGrammarItemIds).toBeUndefined();
+        expect(card.linkedGrammarItemId).toBeUndefined();
+    });
+
+    it('shows a card tagged with the old grammar dropdown as a chip, saving it only with a real edit', async () => {
+        mockUseApp.flashcardDecks = [
+            { ...mockDeck, cards: [{ ...mockDeck.cards[0], linkedGrammarItemId: 'gr-past-simple-irregular' }] },
+        ];
+        renderPage();
+        const toggle = openTags(1);
+        expect(toggle).toHaveTextContent('1');
+        expect(
+            within(cardGroup(1)).getAllByRole('button', { name: 'rubricBuilder.action_remove_descriptor' })
+        ).toHaveLength(1);
+        await new Promise((resolve) => setTimeout(resolve, 900));
+        expect(mockUpdateFlashcardDeck).not.toHaveBeenCalled();
+
+        fireEvent.change(within(cardGroup(1)).getByLabelText('flashcards.card_back'), { target: { value: 'hoi' } });
+        await waitFor(() => expect(mockUpdateFlashcardDeck).toHaveBeenCalled(), { timeout: 2000 });
+        const card = mockUpdateFlashcardDeck.mock.calls.at(-1)![0].cards[0];
+        expect(card.frameworkDescriptors.map((d: { descriptorId: string }) => d.descriptorId)).toEqual([
+            'gr-past-simple-irregular',
+        ]);
+        expect(card.linkedGrammarItemIds).toEqual(['gr-past-simple-irregular']);
+    });
+
+    it('links and unlinks a standard and a CEFR Can-Do on one card only', async () => {
+        renderPage();
+        openTags(2);
+        fireEvent.click(within(cardGroup(2)).getByRole('button', { name: /tests\.link_standard/ }));
+        fireEvent.click(screen.getByText('Pick standard'));
+        expect(screen.queryByTestId('standard-picker')).not.toBeInTheDocument();
+        expect(within(cardGroup(2)).getByText('CCSS.L.5.1')).toBeInTheDocument();
+
+        fireEvent.click(within(cardGroup(2)).getByRole('button', { name: /tests\.link_standard/ }));
+        fireEvent.click(screen.getByText('Close standards'));
+        fireEvent.click(within(cardGroup(2)).getByRole('button', { name: /tests\.link_cefr/ }));
+        fireEvent.click(screen.getByText('Pick can-do'));
+        fireEvent.click(screen.getByText('Pick can-do'));
+        fireEvent.click(screen.getByText('Close picker'));
+        expect(within(cardGroup(2)).getByText('Can write a short story')).toBeInTheDocument();
+
+        await waitFor(() => expect(mockUpdateFlashcardDeck).toHaveBeenCalled(), { timeout: 2000 });
+        let saved = mockUpdateFlashcardDeck.mock.calls.at(-1)![0];
+        expect(saved.cards[1].linkedStandards).toHaveLength(1);
+        expect(saved.cards[1].linkedCefrDescriptors).toHaveLength(1);
+        expect(saved.cards[0].linkedStandards).toBeUndefined();
+
+        mockUpdateFlashcardDeck.mockClear();
+        fireEvent.click(within(cardGroup(2)).getByRole('button', { name: 'rubricBuilder.action_unlink_standard' }));
+        fireEvent.click(within(cardGroup(2)).getByRole('button', { name: /tests\.link_cefr/ }));
+        fireEvent.click(screen.getByText('Unpick can-do'));
+        fireEvent.click(screen.getByText('Unpick grammar'));
+        fireEvent.click(screen.getByText('Close picker'));
+        await waitFor(() => expect(mockUpdateFlashcardDeck).toHaveBeenCalled(), { timeout: 2000 });
+        saved = mockUpdateFlashcardDeck.mock.calls.at(-1)![0];
+        expect(saved.cards[1].linkedStandards).toBeUndefined();
+        expect(saved.cards[1].linkedCefrDescriptors).toBeUndefined();
+
+        fireEvent.click(within(cardGroup(2)).getByRole('button', { name: /flashcards\.card_tags_button/ }));
+        expect(within(cardGroup(2)).queryByRole('button', { name: /tests\.link_cefr/ })).not.toBeInTheDocument();
     });
 
     it('adopts a fresher synced deck when there are no unsaved edits', () => {
