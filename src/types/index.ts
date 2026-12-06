@@ -2098,11 +2098,41 @@ export interface FlashcardCard {
     linkedGrammarItemId?: string;
 }
 
+export type FlashcardStylePresetId = 'classic' | 'index-card' | 'chalkboard' | 'bold' | 'storybook' | 'night';
+
+/** A vendored font family (public/fonts) or a system stack; 'theme' follows the app's UI font. */
+export type FlashcardStyleFont =
+    | 'theme'
+    | 'Inter'
+    | 'Nunito'
+    | 'Lato'
+    | 'Bricolage Grotesque'
+    | 'Playfair Display'
+    | 'Special Elite'
+    | 'Courier Prime'
+    | 'Georgia';
+
+/** How a deck's cards look in practice mode. Every field is set: a style is a preset, perhaps adjusted. */
+export interface FlashcardStyle {
+    /** The preset this style started from, kept after adjustments so the picker can mark it as edited. */
+    presetId: FlashcardStylePresetId;
+    /** Hex colours; absent = the app theme's card colours, so the card follows light and dark mode. */
+    colors?: { background: string; text: string; accent: string };
+    font: FlashcardStyleFont;
+    textSize: 'small' | 'medium' | 'large';
+    align: 'center' | 'start';
+    corners: 'square' | 'rounded' | 'round';
+    border: 'none' | 'thin' | 'thick';
+    pattern: 'none' | 'lines' | 'grid' | 'dots';
+}
+
 export interface FlashcardDeck {
     id: string;
     name: string;
     description?: string;
     cards: FlashcardCard[];
+    /** Card look in practice mode; absent = the classic preset. */
+    cardStyle?: FlashcardStyle;
     createdAt: string;
     updatedAt?: string;
     /** 'vocabulary' (default when unset, for back-compat) or 'grammar' — controls copy framing and grammar-recommendation matching. */

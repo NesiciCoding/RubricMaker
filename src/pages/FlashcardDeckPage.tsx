@@ -25,6 +25,8 @@ import FlashcardImportModal from '../components/Flashcards/FlashcardImportModal'
 import FlashcardStudySession from '../components/Flashcards/FlashcardStudySession';
 import FlashcardInsightsPanel from '../components/Flashcards/FlashcardInsightsPanel';
 import FlashcardCardPreview from '../components/Flashcards/FlashcardCardPreview';
+import FlashcardStylePicker from '../components/Flashcards/FlashcardStylePicker';
+import { resolveFlashcardStyle, storedFlashcardStyle } from '../utils/flashcardStyle';
 import EssayEditor from '../components/Editor/EssayEditor';
 import CefrPickerModal from '../components/CEFR/CefrPickerModal';
 import LinkedTagChips from '../components/CEFR/LinkedTagChips';
@@ -230,6 +232,7 @@ export default function FlashcardDeckPage() {
         draft.cards.findIndex((c) => c.id === activeCardId)
     );
     const activeCard = draft.cards[activeIndex];
+    const cardStyle = resolveFlashcardStyle(draft.cardStyle);
 
     function renderSide(card: FlashcardCard, field: FlashcardRichField, label: string) {
         if (!richEditor && !hasFormatting(card, field)) {
@@ -380,6 +383,11 @@ export default function FlashcardDeckPage() {
                         </div>
                     </div>
                 </div>
+
+                <FlashcardStylePicker
+                    value={cardStyle}
+                    onChange={(style) => patchDraft({ cardStyle: storedFlashcardStyle(style) })}
+                />
 
                 <div
                     style={{
@@ -586,7 +594,12 @@ export default function FlashcardDeckPage() {
                     </div>
 
                     {showCardPreview && (
-                        <FlashcardCardPreview card={activeCard} number={activeIndex + 1} deckKind={draft.deckKind} />
+                        <FlashcardCardPreview
+                            card={activeCard}
+                            number={activeIndex + 1}
+                            deckKind={draft.deckKind}
+                            cardStyle={cardStyle}
+                        />
                     )}
                 </div>
 

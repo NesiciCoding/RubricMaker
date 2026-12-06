@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import FlashcardStudySession from '../FlashcardStudySession';
 import type { FlashcardDeck } from '../../../types';
+import { getFlashcardStylePreset } from '../../../data/flashcardStyles';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -92,5 +93,13 @@ describe('FlashcardStudySession', () => {
         fireEvent.click(screen.getByText('flashcards.rate_easy'));
         // Easy pushes the card out to the 8-day step — past the window, so it leaves.
         expect(screen.getByText('flashcards.study_progress_count:{"done":1,"remaining":1}')).toBeInTheDocument();
+    });
+
+    it('draws the card in the deck’s card style', () => {
+        const styled: FlashcardDeck = { ...deck, cardStyle: getFlashcardStylePreset('chalkboard') };
+        render(<FlashcardStudySession deck={styled} initialStates={{}} />);
+        const card = screen.getByTestId('study-card-front').parentElement!;
+        expect(card).toHaveStyle({ backgroundColor: '#23392d', color: '#f8fafc', borderRadius: '4px' });
+        expect(card.style.fontFamily).toContain('Special Elite');
     });
 });

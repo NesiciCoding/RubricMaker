@@ -343,4 +343,20 @@ describe('FlashcardDeckPage rich editor and card preview', () => {
         expect(saved.front).toBe('plain again');
         expect(saved.frontHtml).toBeUndefined();
     });
+
+    it('styles the preview with the chosen card style and saves it, storing nothing for plain Classic', async () => {
+        renderPage();
+        const picker = screen.getByTestId('flashcard-style-picker');
+        fireEvent.click(within(picker).getByRole('button', { name: 'flashcards.style_preset_night' }));
+        const previewCard = within(screen.getByTestId('flashcard-card-preview')).getAllByTestId('study-card-front')[0]
+            .parentElement!;
+        expect(previewCard).toHaveStyle({ backgroundColor: '#0f172a', color: '#e2e8f0' });
+        await waitFor(() => expect(mockUpdateFlashcardDeck).toHaveBeenCalled(), { timeout: 2000 });
+        expect(mockUpdateFlashcardDeck.mock.calls.at(-1)![0].cardStyle.presetId).toBe('night');
+
+        mockUpdateFlashcardDeck.mockClear();
+        fireEvent.click(within(picker).getByRole('button', { name: 'flashcards.style_preset_classic' }));
+        await waitFor(() => expect(mockUpdateFlashcardDeck).toHaveBeenCalled(), { timeout: 2000 });
+        expect(mockUpdateFlashcardDeck.mock.calls.at(-1)![0].cardStyle).toBeUndefined();
+    });
 });
