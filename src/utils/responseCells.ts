@@ -5,6 +5,7 @@ import type { Test, TestAnswer, TestQuestion } from '../types';
 export type CellState = 'correct' | 'incorrect' | 'ungraded' | 'empty';
 
 export function cellState(question: TestQuestion, answer: TestAnswer | undefined): CellState {
+    if (answer?.notTranscribed && answer.pointsEarned === undefined && answer.response.trim() === '') return 'ungraded';
     if (!answer || answer.response.trim() === '') return 'empty';
     if (answer.pointsEarned !== undefined) {
         return answer.pointsEarned >= question.points ? 'correct' : 'incorrect';

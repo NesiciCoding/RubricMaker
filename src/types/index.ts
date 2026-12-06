@@ -1881,6 +1881,8 @@ export interface TestAnswer {
     response: string;
     /** Manually awarded points; overrides auto-scoring when present */
     pointsEarned?: number;
+    /** Answered on a paper sheet but not entered during scan review: queued for a teacher instead of scoring an empty answer 0. Only meaningful while `response` is empty. */
+    notTranscribed?: true;
     feedback?: string;
     /** Per-criterion scores when the question is graded with a rubric (TestQuestion.rubricId); pointsEarned is derived from them */
     rubricEntries?: ScoreEntry[];

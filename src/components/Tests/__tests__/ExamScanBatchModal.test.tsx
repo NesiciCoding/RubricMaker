@@ -184,12 +184,13 @@ describe('ExamScanBatchModal', () => {
         );
         const ada = saved.find((st) => st.studentId === 's1');
         const grace = saved.find((st) => st.studentId === 's2');
+        // Each student's page read one question; the other was on no scanned page, so it is queued, not scored 0.
         expect(ada?.answers).toEqual([
             { questionId: 'q1', response: 'o1' },
-            { questionId: 'q2', response: '' },
+            { questionId: 'q2', response: '', notTranscribed: true },
         ]);
         expect(grace?.answers).toEqual([
-            { questionId: 'q1', response: '' },
+            { questionId: 'q1', response: '', notTranscribed: true },
             { questionId: 'q2', response: 'false' },
         ]);
     });
@@ -263,6 +264,76 @@ describe('ExamScanBatchModal', () => {
         fireEvent.click(screen.getByText('tests.scan.batch_save_all'));
         const saved = onSave.mock.calls[0][0] as { answers: { questionId: string; response: string }[] };
         expect(JSON.parse(saved.answers[0].response)).toEqual({ p1: 'p1', p2: 'p2' });
+    });
+
+    it('lets the teacher type unscanned written parts next to the scanned block, and queues what is left empty', async () => {
+        const writtenTest: Test = {
+            ...test,
+            questions: [
+                {
+                    id: 'c1',
+                    type: 'cloze',
+                    points: 2,
+                    prompt: 'I {{have}} lived here {{since}} 2010.',
+                    partialCredit: true,
+                },
+                {
+                    id: 'e1',
+                    type: 'error-correction',
+                    points: 2,
+                    prompt: 'Fix it',
+                    partialCredit: true,
+                    errorPassage: 'She [[go|goes]] home.',
+                },
+                { id: 'a1', type: 'audio-response', points: 2, prompt: 'Say it', partialCredit: true },
+            ],
+        };
+        decodeAnswerSheetQr
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1 })
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1 });
+        detectScannedAnswers.mockImplementation(async () => [
+            {
+                questionId: 'c1',
+                number: 1,
+                response: '',
+                source: 'unscanned',
+                imageDataUrl: 'data:image/png;base64,c1',
+            },
+            {
+                questionId: 'e1',
+                number: 2,
+                response: '',
+                source: 'unscanned',
+                imageDataUrl: 'data:image/png;base64,e1',
+            },
+            { questionId: 'a1', number: 3, response: '', source: 'unscanned' },
+        ]);
+        const onSave = renderModal(vi.fn(), writtenTest);
+        pickTwoPages();
+        fireEvent.click(await screen.findByText('tests.scan.batch_detect_button'));
+        await screen.findByText('tests.scan.batch_save_all');
+
+        expect(screen.getAllByAltText(/^tests.scan.answer_crop_alt/).map((img) => img.getAttribute('src'))).toEqual([
+            'data:image/png;base64,c1',
+            'data:image/png;base64,e1',
+        ]);
+        expect(screen.getByText('tests.scan.audio_graded_later')).toBeInTheDocument();
+        expect(screen.getAllByText('tests.scan.not_transcribed_hint')).toHaveLength(2);
+
+        const [gap1, gap2] = screen.getAllByRole('textbox');
+        fireEvent.change(gap1, { target: { value: 'have' } });
+        fireEvent.change(gap2, { target: { value: 'since' } });
+        fireEvent.click(screen.getByText('tests.scan.batch_save_all'));
+
+        const saved = onSave.mock.calls[0][0] as {
+            answers: { questionId: string; response: string; notTranscribed?: true }[];
+        };
+        expect(saved.answers).toEqual([
+            { questionId: 'c1', response: expect.any(String) },
+            { questionId: 'e1', response: '', notTranscribed: true },
+            { questionId: 'a1', response: '', notTranscribed: true },
+        ]);
+        expect(Object.values(JSON.parse(saved.answers[0].response))).toEqual(['have', 'since']);
     });
 
     it('records the printed version picked in the intake on every saved attempt', async () => {

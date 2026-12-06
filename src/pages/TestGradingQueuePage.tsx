@@ -53,7 +53,12 @@ import {
 } from '../utils/gradeQueueSession';
 import { scoreTestAnswer } from '../utils/testCalc';
 import { scoreStudentTest } from '../utils/studentTestScore';
-import { answerReviewState, autoConfirmEnabled, type AnswerReviewState } from '../utils/testAutoConfirm';
+import {
+    answerReviewState,
+    autoConfirmEnabled,
+    isNotTranscribed,
+    type AnswerReviewState,
+} from '../utils/testAutoConfirm';
 import { clamp } from '../utils/clamp';
 import { stripHtmlTags } from '../utils/exportDataPrep';
 import { useTranslation } from 'react-i18next';
@@ -175,7 +180,7 @@ export default function TestGradingQueuePage() {
             test.questions.forEach((q, qi) => {
                 for (const st of attempts) {
                     const answer = st.answers.find((a) => a.questionId === q.id);
-                    if (!answer || answer.response.trim() === '') continue;
+                    if (!answer || (answer.response.trim() === '' && !isNotTranscribed(answer))) continue;
                     out.push({
                         key: `${st.id}:${q.id}`,
                         studentTestId: st.id,
@@ -196,7 +201,7 @@ export default function TestGradingQueuePage() {
             for (const st of attempts) {
                 for (const [qi, q] of test.questions.entries()) {
                     const answer = st.answers.find((a) => a.questionId === q.id);
-                    if (!answer || answer.response.trim() === '') continue;
+                    if (!answer || (answer.response.trim() === '' && !isNotTranscribed(answer))) continue;
                     out.push({
                         key: `${st.id}:${q.id}`,
                         studentTestId: st.id,

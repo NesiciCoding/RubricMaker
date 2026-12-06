@@ -25,6 +25,7 @@ import { preprocessScan } from '../../utils/preprocessScan';
 import { ANSWER_SHEET_LAYOUT, EXAM_PAGE_MM, hotTextMirrorParts } from '../../utils/testExamContent';
 import { versionLabels, versionedTest } from '../../utils/testVersions';
 import { gridAnswerModel, type GridAnswerModel } from '../../utils/examGridAnswers';
+import { writtenPartsModel, type WrittenPartsModel } from '../../utils/examWrittenAnswers';
 import { deliveredQuestions, deliveredTest, deliveredVariantIds } from '../../utils/variantDelivery';
 import {
     detectScannedAnswers,
@@ -157,6 +158,49 @@ function GridAnswerEditor({
     );
 }
 
+function WrittenPartsEditor({
+    model,
+    response,
+    onChange,
+}: {
+    model: WrittenPartsModel;
+    response: string;
+    onChange: (response: string) => void;
+}) {
+    const texts = model.fromResponse(response);
+    const write = (part: number, text: string) =>
+        onChange(model.toResponse(texts.map((t, i) => (i === part ? text : t))));
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {model.parts.map((part, i) => (
+                <label
+                    key={part.number}
+                    style={{
+                        display: 'grid',
+                        gridTemplateColumns:
+                            part.text === undefined ? '2em minmax(0, 1fr)' : '2em minmax(0, 1fr) minmax(0, 1.4fr)',
+                        alignItems: 'center',
+                        gap: 6,
+                        fontSize: '0.85rem',
+                    }}
+                >
+                    <span style={{ fontWeight: 700 }}>{part.number}</span>
+                    {part.text !== undefined && <span>{part.text}</span>}
+                    <input className="input" value={texts[i] ?? ''} onChange={(e) => write(i, e.target.value)} />
+                </label>
+            ))}
+        </div>
+    );
+}
+
+/** Whether review can show an editor for this question's answer; an unconfigured multi-part question has nothing to enter. */
+function hasAnswerEditor(question: TestQuestion): boolean {
+    const grid = gridAnswerModel(question);
+    if (grid) return grid.rows.length > 0;
+    if (question.type === 'cloze' || question.type === 'error-correction') return writtenPartsModel(question) !== null;
+    return true;
+}
+
 function AnswerEditor({
     question,
     response,
@@ -169,6 +213,17 @@ function AnswerEditor({
     onChange: (response: string) => void;
 }) {
     const { t } = useTranslation();
+
+    if (question.type === 'audio-response') {
+        return (
+            <p className="text-xs text-muted" style={{ margin: 0 }}>
+                {t('tests.scan.audio_graded_later')}
+            </p>
+        );
+    }
+
+    const written = writtenPartsModel(question);
+    if (written) return <WrittenPartsEditor model={written} response={response} onChange={onChange} />;
 
     const grid = gridAnswerModel(question);
     if (grid) {
@@ -671,10 +726,13 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                 test,
                 studentId,
                 printedVariantsByStudent.get(studentId)
-            ).map((q) => ({
-                questionId: q.id,
-                response: writtenTextToResponse(q, responsesByStudent[studentId]?.[q.id] ?? ''),
-            }));
+            ).map((q) => {
+                const response = writtenTextToResponse(q, responsesByStudent[studentId]?.[q.id] ?? '');
+                const read = detectedByStudent[studentId]?.find((d) => d.questionId === q.id);
+                // An answer the scanner could not read and nobody entered is unknown, not blank: queue it.
+                const notTranscribed = (!read || read.source === 'unscanned') && response.trim() === '';
+                return { questionId: q.id, response, ...(notTranscribed ? { notTranscribed: true as const } : {}) };
+            });
             const existing = studentTests.find((st) => st.testId === test.id && st.studentId === studentId);
             const base: StudentTest = existing ?? {
                 id: nanoid(),
@@ -703,7 +761,18 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
         }
         setSavedCount(groups.length);
         setPhase('done');
-    }, [confirm, groups, onSave, printedVariantsByStudent, responsesByStudent, studentTests, t, test, version]);
+    }, [
+        confirm,
+        detectedByStudent,
+        groups,
+        onSave,
+        printedVariantsByStudent,
+        responsesByStudent,
+        studentTests,
+        t,
+        test,
+        version,
+    ]);
 
     const close = useCallback(() => {
         cancelledRef.current = true;
@@ -1231,7 +1300,20 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                                                                 </span>
                                                             )}
                                                         </div>
-                                                        {d.source === 'unscanned' ? (
+                                                        {d.source === 'unscanned' && d.imageDataUrl && (
+                                                            <img
+                                                                src={d.imageDataUrl}
+                                                                alt={t('tests.scan.answer_crop_alt', {
+                                                                    number: d.number,
+                                                                })}
+                                                                style={{
+                                                                    maxWidth: '100%',
+                                                                    border: '1px solid var(--border)',
+                                                                    borderRadius: 4,
+                                                                }}
+                                                            />
+                                                        )}
+                                                        {d.source === 'unscanned' && !hasAnswerEditor(question) ? (
                                                             <p className="text-xs text-muted" style={{ margin: 0 }}>
                                                                 {t('tests.scan.unscanned_note')}
                                                             </p>
@@ -1249,6 +1331,13 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                                                                 }
                                                             />
                                                         )}
+                                                        {d.source === 'unscanned' &&
+                                                            question.type !== 'audio-response' &&
+                                                            hasAnswerEditor(question) && (
+                                                                <p className="text-xs text-muted" style={{ margin: 0 }}>
+                                                                    {t('tests.scan.not_transcribed_hint')}
+                                                                </p>
+                                                            )}
                                                     </div>
                                                 );
                                             })}

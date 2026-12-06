@@ -31,6 +31,8 @@ export interface ScannedAnswer {
     confidence?: number;
     /** 1-based parts of a bubble grid with more than one bubble filled; left unanswered for review. */
     ambiguousParts?: number[];
+    /** The printed answer block as scanned, for a part the teacher enters by hand in review. */
+    imageDataUrl?: string;
 }
 
 export class UnsupportedAnswerSheetError extends Error {
@@ -144,7 +146,15 @@ export async function detectScannedAnswers(
             continue;
         }
 
-        results.push({ questionId: block.questionId, number: block.number, response: '', source: 'unscanned' });
+        results.push({
+            questionId: block.questionId,
+            number: block.number,
+            response: '',
+            source: 'unscanned',
+            ...(block.space.kind === 'none'
+                ? {}
+                : { imageDataUrl: rgbaImageToDataUrl(cropAnswerBlock(pageImage, block)) }),
+        });
     }
 
     return results;

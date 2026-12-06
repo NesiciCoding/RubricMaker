@@ -126,6 +126,19 @@ describe('answerReviewState / attemptNeedsReview', () => {
             false
         );
     });
+    it('queues a paper answer nobody entered instead of scoring it as blank', () => {
+        const unentered = { questionId: 'mc', response: '', notTranscribed: true as const };
+        expect(answerReviewState(test, mc, unentered)).toEqual({
+            state: 'needs-review',
+            reason: 'not-transcribed',
+            score: 0,
+        });
+        expect(attemptNeedsReview(test, attempt([unentered]))).toBe(true);
+        expect(attemptNeedsReview(test, attempt([{ questionId: 'mc', response: '' }]))).toBe(false);
+        expect(answerReviewState(test, mc, { ...unentered, pointsEarned: 0 }).state).toBe('decided');
+        // Once an answer is entered the flag no longer means anything.
+        expect(answerReviewState(test, mc, { ...unentered, response: 'a' }).state).toBe('auto-confirmed');
+    });
 });
 
 describe('sentence-builder auto-confirmation', () => {

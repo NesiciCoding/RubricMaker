@@ -182,7 +182,15 @@ describe('detectScannedAnswers', () => {
         });
         const page = solidImage(PAGE_WIDTH, PAGE_HEIGHT, 255);
         const results = await detectScannedAnswers(page, test);
-        expect(results).toEqual([{ questionId: 'q1', number: 1, response: '', source: 'unscanned' }]);
+        expect(results).toEqual([
+            {
+                questionId: 'q1',
+                number: 1,
+                response: '',
+                source: 'unscanned',
+                imageDataUrl: 'data:image/png;base64,region',
+            },
+        ]);
         expect(recognizeImage).not.toHaveBeenCalled();
     });
 
