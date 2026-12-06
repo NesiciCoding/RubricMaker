@@ -841,7 +841,7 @@ describe('GradeStudent', () => {
     it('opens the keyboard shortcuts panel via the "?" key', () => {
         renderPage();
         fireEvent.keyDown(window, { key: '?' });
-        expect(screen.getByText('Keyboard Shortcuts')).toBeInTheDocument();
+        expect(screen.getByText('gradeStudent.shortcuts_title')).toBeInTheDocument();
     });
 
     describe('Assign Essay modal prefill', () => {

@@ -27,6 +27,7 @@ import {
     Rows3,
     SlidersHorizontal,
     History,
+    Keyboard,
 } from 'lucide-react';
 import PageTour from '../components/Tour/PageTour';
 import Topbar from '../components/Layout/Topbar';
@@ -40,6 +41,8 @@ import EssayImportModal from '../components/Essay/EssayImportModal';
 import EssaySlipSheet from '../components/Essay/EssaySlipSheet';
 import HelpPopover from '../components/Tests/HelpPopover';
 import Modal from '../components/ui/Modal';
+import CharacterShortcutsToggle from '../components/ui/CharacterShortcutsToggle';
+import { blockedCharacterShortcut, characterKeyShortcutsEnabled } from '../utils/characterKeyShortcuts';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import RubricVersionDiffModal from '../components/Modals/RubricVersionDiffModal';
 import { diffRubricSettings, diffRubricVersions } from '../utils/rubricVersionDiff';
@@ -317,6 +320,7 @@ function GradeStudentEditor() {
     const [focusedCriterionIdx, setFocusedCriterionIdx] = useState<number | null>(null);
     const [gradingView, setGradingView] = useState<'cards' | 'grid'>('cards');
     const [showShortcuts, setShowShortcuts] = useState(false);
+    const characterShortcuts = characterKeyShortcutsEnabled(settings);
     const [tourRun, setTourRun] = useState(false);
     const gradingTourSteps = useMemo(() => getGradingTourSteps(t), [t]);
     const criterionCardsRef = useRef<(HTMLDivElement | null)[]>([]);
@@ -716,6 +720,7 @@ function GradeStudentEditor() {
     React.useEffect(() => {
         if (!rubric || !sr) return;
         const handleKeyDown = (e: KeyboardEvent) => {
+            if (blockedCharacterShortcut(e, settings)) return;
             const target = e.target as HTMLElement;
             const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable;
 
@@ -787,7 +792,7 @@ function GradeStudentEditor() {
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [handleSave, handleSaveAndNext, nextStudent, rubric, sr, focusedCriterionIdx, updateEntry]);
+    }, [handleSave, handleSaveAndNext, nextStudent, rubric, sr, focusedCriterionIdx, updateEntry, settings]);
 
     const handleTouchStart = useCallback((e: React.TouchEvent) => {
         // A second finger cancels the gesture: start and end could otherwise come from different touches.
@@ -1101,6 +1106,12 @@ function GradeStudentEditor() {
             icon: <Printer size={15} />,
             label: t('gradeStudent.action_print'),
             onClick: handlePrint,
+        },
+        {
+            key: 'shortcuts',
+            icon: <Keyboard size={15} />,
+            label: t('gradeStudent.shortcuts_title'),
+            onClick: () => setShowShortcuts(true),
         },
         {
             key: 'tour',
@@ -1834,7 +1845,7 @@ function GradeStudentEditor() {
                                                             className="level-btn-select"
                                                             aria-pressed={isSelected}
                                                             title={
-                                                                shortcutNum <= 5
+                                                                characterShortcuts && shortcutNum <= 5
                                                                     ? t('gradeStudent.level_shortcut_hint', {
                                                                           num: shortcutNum,
                                                                       })
@@ -1861,29 +1872,31 @@ function GradeStudentEditor() {
                                                                             : 'var(--text)',
                                                                     }}
                                                                 >
-                                                                    {isCriterionFocused && shortcutNum <= 5 && (
-                                                                        <span
-                                                                            className="level-btn-shortcut-hint"
-                                                                            style={{
-                                                                                display: 'inline-block',
-                                                                                marginRight: 5,
-                                                                                fontSize: '0.75em',
-                                                                                fontWeight: 700,
-                                                                                background: isSelected
-                                                                                    ? fmt.accentColor
-                                                                                    : 'var(--bg)',
-                                                                                color: isSelected
-                                                                                    ? '#fff'
-                                                                                    : 'var(--text-muted)',
-                                                                                border: '1px solid var(--border)',
-                                                                                borderRadius: 3,
-                                                                                padding: '0 4px',
-                                                                                verticalAlign: 'middle',
-                                                                            }}
-                                                                        >
-                                                                            {shortcutNum}
-                                                                        </span>
-                                                                    )}
+                                                                    {characterShortcuts &&
+                                                                        isCriterionFocused &&
+                                                                        shortcutNum <= 5 && (
+                                                                            <span
+                                                                                className="level-btn-shortcut-hint"
+                                                                                style={{
+                                                                                    display: 'inline-block',
+                                                                                    marginRight: 5,
+                                                                                    fontSize: '0.75em',
+                                                                                    fontWeight: 700,
+                                                                                    background: isSelected
+                                                                                        ? fmt.accentColor
+                                                                                        : 'var(--bg)',
+                                                                                    color: isSelected
+                                                                                        ? '#fff'
+                                                                                        : 'var(--text-muted)',
+                                                                                    border: '1px solid var(--border)',
+                                                                                    borderRadius: 3,
+                                                                                    padding: '0 4px',
+                                                                                    verticalAlign: 'middle',
+                                                                                }}
+                                                                            >
+                                                                                {shortcutNum}
+                                                                            </span>
+                                                                        )}
                                                                     {level.label}
                                                                 </span>
                                                                 {level.cefrLevel && (
@@ -2610,7 +2623,7 @@ function GradeStudentEditor() {
                 <Modal titleId="grade-shortcuts-title" onClose={() => setShowShortcuts(false)} maxWidth={440}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
                         <h3 id="grade-shortcuts-title" style={{ margin: 0, flex: 1 }}>
-                            {t('gradeStudent.shortcuts_title', 'Keyboard Shortcuts')}
+                            {t('gradeStudent.shortcuts_title')}
                         </h3>
                         <button
                             className="btn btn-ghost btn-icon"
@@ -2659,6 +2672,9 @@ function GradeStudentEditor() {
                             ))}
                         </tbody>
                     </table>
+                    <div style={{ marginTop: 16 }}>
+                        <CharacterShortcutsToggle />
+                    </div>
                 </Modal>
             )}
 

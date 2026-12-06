@@ -19,6 +19,7 @@ import {
     ClipboardCheck,
     Undo2,
     Redo2,
+    Keyboard,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageTour from '../components/Tour/PageTour';
@@ -98,6 +99,7 @@ import SharedMaterialBanner from '../components/Sharing/SharedMaterialBanner';
 import BuilderShortcutsOverlay from '../components/Tests/BuilderShortcutsOverlay';
 import BuilderQuickJump from '../components/Tests/BuilderQuickJump';
 import { builderCommandFor, isTypingTarget, type BuilderCommand } from '../utils/builderShortcuts';
+import { blockedCharacterShortcut } from '../utils/characterKeyShortcuts';
 import BuilderDraftBanner from '../components/Tests/BuilderDraftBanner';
 import { useBuilderHistory } from '../hooks/useBuilderHistory';
 import {
@@ -171,6 +173,10 @@ function TestBuilderEditor({
     const { gradeScales, addSectionBankItem, questionBank } = useAuthoring();
     const { tests, studentTests, addTest, updateTest } = useAssessment();
     const { settings } = useSettings();
+    const settingsRef = useRef(settings);
+    useEffect(() => {
+        settingsRef.current = settings;
+    });
     const { addFlashcardDeck } = useFlashcards();
 
     const { save: saveSharedTest } = useSharedMaterials('test', false);
@@ -1341,6 +1347,7 @@ function TestBuilderEditor({
     useEffect(() => {
         function handleKeyDown(event: KeyboardEvent) {
             if (isTypingTarget(event.target)) return;
+            if (blockedCharacterShortcut(event, settingsRef.current)) return;
             const command = builderCommandFor(event);
             if (!command) return;
             event.preventDefault();
@@ -1687,6 +1694,16 @@ function TestBuilderEditor({
                                     data-testid="builder_redo"
                                 >
                                     <Redo2 size={15} />
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost btn-icon btn-sm"
+                                    onClick={() => setShortcutsOpen(true)}
+                                    aria-label={t('tests.shortcuts_title')}
+                                    title={t('tests.shortcuts_title')}
+                                    data-testid="builder_shortcuts"
+                                >
+                                    <Keyboard size={15} />
                                 </button>
                             </div>
                         )}

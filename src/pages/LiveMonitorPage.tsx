@@ -32,6 +32,7 @@ import { useAssessment, useEssays, useStudents, useClasses, useSettings } from '
 import { useToast } from '../hooks/useToast';
 import { useDbStatus } from '../hooks/useDbStatus';
 import { useMonitorShortcuts } from '../hooks/useMonitorShortcuts';
+import { characterKeyShortcutsEnabled } from '../utils/characterKeyShortcuts';
 import { useOwnOrSharedItem } from '../hooks/useSharedMaterials';
 import { loadSupabaseConfig } from '../services/database';
 import { LiveDraftAdapter, type PersistedDraftSnapshot } from '../services/database/LiveDraftAdapter';
@@ -1081,7 +1082,7 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
             },
             flag: () => toggleFlag(actionTargetId),
         },
-        kind === 'essay' && !sortModalOpen && shownRows.length > 0
+        kind === 'essay' && !sortModalOpen && shownRows.length > 0 && characterKeyShortcutsEnabled(settings)
     );
 
     // Where the class — not one student — is stuck: questions someone answered past but left blank.
@@ -1477,7 +1478,7 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
                         <FileText size={14} />
                         {t('tests.monitor.export.button_pdf')}
                     </button>
-                    {kind === 'essay' && (
+                    {kind === 'essay' && characterKeyShortcutsEnabled(settings) && (
                         <span
                             data-testid="monitor-shortcuts-hint"
                             style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}

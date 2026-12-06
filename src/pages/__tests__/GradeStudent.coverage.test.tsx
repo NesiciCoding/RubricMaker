@@ -655,6 +655,43 @@ describe('GradeStudent coverage', () => {
         mockStudentsArr.push(mockStudentBob);
     });
 
+    describe('with single-key shortcuts turned off (WCAG 2.1.4)', () => {
+        beforeEach(() => {
+            mockAppValue.settings = { ...mockSettingsObj, characterKeyShortcuts: false };
+        });
+        afterEach(() => {
+            mockAppValue.settings = mockSettingsObj;
+        });
+
+        it('ignores letter, digit and ? keys but keeps Ctrl+S', () => {
+            mockStudentsArr.length = 1;
+            renderPage();
+            fireEvent.click(screen.getByText('Excellent'));
+            fireEvent.keyDown(window, { key: 'a' });
+            fireEvent.keyDown(window, { key: '2' });
+            fireEvent.keyDown(window, { key: '?' });
+            expect(screen.queryByText('gradeStudent.shortcuts_title')).not.toBeInTheDocument();
+            expect(screen.queryByTitle('gradeStudent.level_shortcut_hint:{"num":1}')).not.toBeInTheDocument();
+            fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+            expect(mockSaveStudentRubric).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    entries: expect.arrayContaining([expect.objectContaining({ criterionId: 'c1', levelId: 'l1' })]),
+                })
+            );
+            mockStudentsArr.push(mockStudentBob);
+        });
+
+        it('still opens the shortcut list from the actions menu, with the switch to turn them back on', () => {
+            renderPage();
+            openMenu();
+            fireEvent.click(screen.getByText('gradeStudent.shortcuts_title'));
+            const toggle = screen.getByTestId('character-shortcuts-toggle');
+            expect(toggle).not.toBeChecked();
+            fireEvent.click(toggle);
+            expect(mockUpdateSettings).toHaveBeenCalledWith({ characterKeyShortcuts: true });
+        });
+    });
+
     it('leaves Tab to the browser so focus can reach every control (#671)', () => {
         renderPage();
         const tab = createEvent.keyDown(window, { key: 'Tab' });
@@ -709,7 +746,7 @@ describe('GradeStudent coverage', () => {
         const input = screen.getByPlaceholderText('gradeStudent.modifier_reason_placeholder');
         fireEvent.click(input);
         fireEvent.keyDown(input, { key: '?' });
-        expect(screen.queryByText('Keyboard Shortcuts')).not.toBeInTheDocument();
+        expect(screen.queryByText('gradeStudent.shortcuts_title')).not.toBeInTheDocument();
     });
 
     it('ArrowUp from the first criterion wraps to the last one', () => {
@@ -1589,10 +1626,10 @@ describe('GradeStudent coverage', () => {
         renderPage();
         fireEvent.keyDown(window, { key: '?' });
         fireEvent.click(screen.getByLabelText('common.close'));
-        expect(screen.queryByText('Keyboard Shortcuts')).not.toBeInTheDocument();
+        expect(screen.queryByText('gradeStudent.shortcuts_title')).not.toBeInTheDocument();
         fireEvent.keyDown(window, { key: '?' });
         fireEvent.keyDown(document, { key: 'Escape' });
-        expect(screen.queryByText('Keyboard Shortcuts')).not.toBeInTheDocument();
+        expect(screen.queryByText('gradeStudent.shortcuts_title')).not.toBeInTheDocument();
     });
 
     it('navigates back to the rubric grading queue via the topbar back button', () => {

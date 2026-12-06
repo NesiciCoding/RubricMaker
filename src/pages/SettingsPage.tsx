@@ -24,6 +24,7 @@ import {
     User,
     GraduationCap,
     BookOpen,
+    Keyboard,
     Settings,
     Eye,
     EyeOff,
@@ -34,6 +35,7 @@ import TemplateUploadModal from '../components/Rubric/TemplateUploadModal';
 import StandardMasteryTargetModal from '../components/Standards/StandardMasteryTargetModal';
 import Modal from '../components/ui/Modal';
 import LanguageSelect from '../components/ui/LanguageSelect';
+import CharacterShortcutsToggle from '../components/ui/CharacterShortcutsToggle';
 import Topbar from '../components/Layout/Topbar';
 import { usePlatform } from '../context/AppContext';
 import { useStoreActions, useStoreSelector } from '../context/useStore';
@@ -1074,6 +1076,17 @@ export default function SettingsPage() {
                                     </div>
                                 </div>
                             </label>
+                        </div>
+
+                        {/* Single-key shortcuts (WCAG 2.1.4) */}
+                        <div className="card" style={{ marginBottom: 24 }}>
+                            <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 16 }}>
+                                <Keyboard size={20} style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
+                                <h2 className="card-heading" style={{ margin: 0 }}>
+                                    {t('settings.keyboard_section_title')}
+                                </h2>
+                            </div>
+                            <CharacterShortcutsToggle />
                         </div>
 
                         {/* School highlights wall display */}

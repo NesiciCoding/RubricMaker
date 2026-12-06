@@ -823,6 +823,7 @@ function GettingStartedTab() {
                         t('docs.gs_themes_item_bundles'),
                         t('docs.gs_themes_item_export_font'),
                         t('docs.gs_themes_item_dyslexia'),
+                        t('docs.gs_themes_item_character_shortcuts'),
                     ]}
                 />
             </FeatureSection>
