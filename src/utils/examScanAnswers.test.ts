@@ -96,6 +96,14 @@ describe('choiceLettersToResponse', () => {
     });
 });
 
+describe('hot-text bubbles', () => {
+    it('turns filled fragment-number bubbles into 0-based fragment indices', () => {
+        const hot = { id: 'h', type: 'hot-text', points: 1, prompt: 'p' } as TestQuestion;
+        expect(choiceLettersToResponse(hot, ['1', '3'], ['1', '2', '3'])).toBe('[0,2]');
+        expect(choiceLettersToResponse(hot, [], ['1', '2'])).toBe('[]');
+    });
+});
+
 describe('writtenTextToResponse', () => {
     const builder = {
         id: 'sb',

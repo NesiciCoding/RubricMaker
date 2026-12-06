@@ -49,6 +49,11 @@ export function choiceLettersToResponse(question: TestQuestion, letters: string[
             .filter((id): id is string => !!id);
         return JSON.stringify(ids);
     }
+    if (question.type === 'hot-text') {
+        // The bubbles are labelled with the fragment numbers; the answer is the 0-based fragment indices.
+        const indices = letters.map((label) => Number(label) - 1).filter((i) => Number.isInteger(i) && i >= 0);
+        return JSON.stringify(indices);
+    }
     // multiple-choice (single-select)
     return question.options?.[optionLetters.indexOf(letters[0])]?.id ?? '';
 }
@@ -103,7 +108,12 @@ export async function detectScannedAnswers(
             continue;
         }
 
-        if (block.space.kind === 'short' || block.space.kind === 'numeric' || block.space.kind === 'long') {
+        if (
+            block.space.kind === 'short' ||
+            block.space.kind === 'lines' ||
+            block.space.kind === 'numeric' ||
+            block.space.kind === 'long'
+        ) {
             const region = cropAnswerBlock(pageImage, block);
             const dataUrl = rgbaImageToDataUrl(region);
             const ocr = await recognize(dataUrl, { captureHint: 'sparse', userWords });

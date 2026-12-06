@@ -22,7 +22,7 @@ import { fileToDataUrl } from '../../utils/fileToDataUrl';
 import { imageSourceToRgbaImage, rgbaImageToDataUrl } from '../../utils/rgbaImageCanvas';
 import { orderCorners, cropQuadrilateral, type Point } from '../../utils/documentCrop';
 import { preprocessScan } from '../../utils/preprocessScan';
-import { EXAM_PAGE_MM } from '../../utils/testExamContent';
+import { ANSWER_SHEET_LAYOUT, EXAM_PAGE_MM, hotTextMirrorParts } from '../../utils/testExamContent';
 import { versionLabels, versionedTest } from '../../utils/testVersions';
 import { deliveredQuestions, deliveredTest, deliveredVariantIds } from '../../utils/variantDelivery';
 import {
@@ -72,6 +72,8 @@ interface BatchPage {
     qrStudentId?: string;
     qrPageCount?: number;
     qrVariantIds?: string[];
+    /** Answer-sheet layout version the page was printed with. */
+    qrLayout?: number;
     /** Four page corners as fractions of the image; null = the image is already the page. */
     corners: CornerFraction[] | null;
     /** Detection failure for this page, if any. */
@@ -84,6 +86,15 @@ function parseIdArray(response: string): string[] {
     try {
         const parsed: unknown = JSON.parse(response);
         return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+    } catch {
+        return [];
+    }
+}
+
+function parseIndexArray(response: string): number[] {
+    try {
+        const parsed: unknown = JSON.parse(response);
+        return Array.isArray(parsed) ? parsed.filter((v): v is number => Number.isInteger(v)) : [];
     } catch {
         return [];
     }
@@ -149,6 +160,37 @@ function AnswerEditor({
                         {o.text}
                     </label>
                 ))}
+            </div>
+        );
+    }
+
+    if (question.type === 'hot-text') {
+        const selected = new Set(parseIndexArray(response));
+        const toggle = (index: number) => {
+            const next = new Set(selected);
+            if (next.has(index)) next.delete(index);
+            else next.add(index);
+            onChange(JSON.stringify([...next].sort((a, b) => a - b)));
+        };
+        return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {hotTextMirrorParts(question).flatMap((part) =>
+                    part.number === undefined
+                        ? []
+                        : [
+                              <label
+                                  key={part.number}
+                                  style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem' }}
+                              >
+                                  <input
+                                      type="checkbox"
+                                      checked={selected.has(part.number - 1)}
+                                      onChange={() => toggle(part.number! - 1)}
+                                  />
+                                  {part.number} — {part.text}
+                              </label>,
+                          ]
+                )}
             </div>
         );
     }
@@ -233,6 +275,10 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
         [groups]
     );
     const unassigned = useMemo(() => unassignedPages(pages), [pages]);
+    const oldLayoutPages = useMemo(
+        () => pages.filter((p) => p.qrLayout !== undefined && p.qrLayout !== ANSWER_SHEET_LAYOUT).length,
+        [pages]
+    );
     const mismatches = useMemo(() => pageCountMismatches(groups), [groups]);
 
     const updatePage = useCallback((id: string, patch: Partial<BatchPage>) => {
@@ -255,6 +301,7 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                     qrStudentId: identity.studentId,
                     qrPageCount: identity.pages,
                     qrVariantIds: identity.variantIds,
+                    qrLayout: identity.layout,
                     studentId,
                 });
             } catch {
@@ -991,6 +1038,11 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                                         })}
                                     </div>
 
+                                    {oldLayoutPages > 0 && (
+                                        <p className="text-xs" style={{ margin: 0, color: 'var(--yellow-text)' }}>
+                                            {t('tests.scan.batch_old_layout_warning', { count: oldLayoutPages })}
+                                        </p>
+                                    )}
                                     {unassigned.length > 0 && (
                                         <p className="text-xs" style={{ margin: 0, color: 'var(--yellow-text)' }}>
                                             {t('tests.scan.batch_unassigned_warning', { count: unassigned.length })}

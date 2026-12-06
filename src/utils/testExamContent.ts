@@ -501,7 +501,7 @@ export function paperWordingHints(question: TestQuestion): PaperWordingHint[] {
 }
 
 /** How a question's answer space should be laid out on the answer sheet. */
-export type AnswerSpaceKind = 'choice' | 'grid' | 'short' | 'long' | 'numeric' | 'subitems' | 'none';
+export type AnswerSpaceKind = 'choice' | 'grid' | 'short' | 'lines' | 'long' | 'numeric' | 'subitems' | 'none';
 
 export interface AnswerSpaceSpec {
     kind: AnswerSpaceKind;
@@ -513,6 +513,45 @@ export interface AnswerSpaceSpec {
     multiSelect?: boolean;
     /** For 'subitems': how many independently-answered sub-lines to draw (matches subItemCount()). */
     subItemCount?: number;
+    /** For 'grid': the letters of each row, when rows differ (a dropdown gap's own options); otherwise every row uses optionLetters. */
+    rowLetters?: string[][];
+    /** For 'lines': how many ruled writing lines. */
+    lineCount?: number;
+    /** For 'numeric': the unit printed after the answer line. */
+    unit?: string;
+}
+
+/** Most bubble columns a grid row holds within the page width; a wider grid falls back to written lines. */
+export const GRID_MAX_COLUMNS = 16;
+/** Most bubbles a single choice row holds: the scanner reads one unwrapped row. */
+export const CHOICE_MAX_OPTIONS = 12;
+/** Writing lines for a dictation: one sentence, written out by hand. */
+export const DICTATION_LINES = 3;
+
+/**
+ * A row of lettered bubbles per part, when every part is answered with a letter. Students fill a
+ * bubble instead of writing a letter, which is unambiguous to read and lets the scanner detect it.
+ * Parts with nothing configured, or more letters than fit across the page, keep the numbered lines.
+ */
+function gridSpace(question: TestQuestion, rows: string[][]): AnswerSpaceSpec {
+    const widest = rows.reduce<string[]>((a, b) => (b.length > a.length ? b : a), []);
+    if (rows.length === 0 || rows.some((r) => r.length === 0) || widest.length > GRID_MAX_COLUMNS) {
+        return { kind: 'subitems', subItemCount: subItemCount(question) ?? 1 };
+    }
+    const uniform = rows.every((r) => r.join() === widest.join());
+    return {
+        kind: 'grid',
+        gridRows: rows.length,
+        optionLetters: widest,
+        ...(uniform ? {} : { rowLetters: rows }),
+    };
+}
+
+const letters = (count: number) => Array.from({ length: count }, (_, i) => optionLetter(i));
+
+/** The bubble letters of one grid row. */
+export function gridRowLetters(space: AnswerSpaceSpec, row: number): string[] {
+    return space.rowLetters?.[row] ?? space.optionLetters ?? [];
 }
 
 /**
@@ -540,29 +579,61 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
         case 'sentence-builder':
             return { kind: 'short' };
         case 'open':
-        case 'dictation':
             return { kind: 'long' };
+        case 'dictation':
+            return { kind: 'lines', lineCount: DICTATION_LINES };
         case 'numeric':
-            return { kind: 'numeric' };
+            return question.numericUnit?.trim()
+                ? { kind: 'numeric', unit: question.numericUnit.trim() }
+                : { kind: 'numeric' };
         case 'matrix':
-            return {
-                kind: 'grid',
-                gridRows: question.matrixRows?.length ?? 0,
-                optionLetters: (question.matrixColumns ?? []).map((_, i) => optionLetter(i)),
-            };
+            return gridSpace(
+                question,
+                (question.matrixRows ?? []).map(() => letters(question.matrixColumns?.length ?? 0))
+            );
         case 'categorize':
-            return {
-                kind: 'grid',
-                gridRows: question.categorizeItems?.length ?? 0,
-                optionLetters: (question.categories ?? []).map((_, i) => optionLetter(i)),
-            };
-        case 'cloze':
+            return gridSpace(
+                question,
+                (question.categorizeItems ?? []).map(() => letters(question.categories?.length ?? 0))
+            );
+        case 'matching': {
+            const right = matchingBookletData(question).rightOptions.length;
+            return gridSpace(
+                question,
+                (question.matchingPairs ?? []).map(() => letters(right))
+            );
+        }
+        case 'cloze-bank': {
+            const tiles = bankBookletTiles(question).length;
+            return gridSpace(
+                question,
+                Array.from({ length: subItemCount(question) ?? 0 }, () => letters(tiles))
+            );
+        }
         case 'cloze-dropdown':
-        case 'cloze-bank':
+            return gridSpace(
+                question,
+                clozeDropdownBookletData(question).map((gap) => gap.options.map((o) => o.letter))
+            );
+        case 'ordering': {
+            const items = question.orderItems?.length ?? 0;
+            return gridSpace(
+                question,
+                Array.from({ length: items }, () => letters(items))
+            );
+        }
+        case 'hot-text': {
+            // One numbered bubble per fragment; the student fills the correct ones, as in multiple response.
+            const numbers = hotTextMirrorParts(question).flatMap((p) =>
+                p.number === undefined ? [] : [String(p.number)]
+            );
+            if (numbers.length === 0 || numbers.length > CHOICE_MAX_OPTIONS) {
+                return { kind: 'subitems', subItemCount: subItemCount(question) ?? 1 };
+            }
+            return { kind: 'choice', optionLetters: numbers, multiSelect: true };
+        }
+        case 'cloze':
         case 'error-correction':
-        case 'matching':
-        case 'ordering':
-        case 'hot-text':
             return { kind: 'subitems', subItemCount: subItemCount(question) ?? 1 };
         case 'audio-response':
             return { kind: 'none' };
@@ -716,6 +787,7 @@ export const CHOICE_CELL_GAP_MM = 4;
 const ANSWER_SPACE_HEIGHT_MM: Record<AnswerSpaceKind, number> = {
     choice: 20,
     grid: 10,
+    lines: 10,
     short: 20,
     long: LONG_ANSWER_HEIGHT_MM + 10,
     numeric: 14,
@@ -723,8 +795,12 @@ const ANSWER_SPACE_HEIGHT_MM: Record<AnswerSpaceKind, number> = {
     none: 12,
 };
 
-/** Fixed height of one numbered sub-item line, in mm — shared with the renderer so the block height and the printed lines can't drift. */
-export const SUBITEM_LINE_MM = 5;
+/** Fixed height of one numbered sub-item line, in mm — room for a handwritten word; shared with the renderer so the block height and the printed lines can't drift. */
+export const SUBITEM_LINE_MM = 8;
+/** Pitch of the ruled lines in a 'lines' answer space, in mm. */
+export const WRITING_LINE_MM = 8;
+/** Width of a numeric answer's line, in mm: room for a long number written by hand. */
+export const NUMERIC_LINE_MM = 45;
 
 /** Bubble size in a 'grid' answer space: smaller than a choice bubble, so a table of them stays compact. */
 export const GRID_CELL_MM = 7;
@@ -736,6 +812,7 @@ export const GRID_ROW_LABEL_MM = 8;
 function blockHeightMm(space: AnswerSpaceSpec): number {
     if (space.kind === 'subitems') return ANSWER_SPACE_HEIGHT_MM.subitems + (space.subItemCount ?? 1) * SUBITEM_LINE_MM;
     if (space.kind === 'grid') return ANSWER_SPACE_HEIGHT_MM.grid + (space.gridRows ?? 0) * GRID_ROW_MM;
+    if (space.kind === 'lines') return ANSWER_SPACE_HEIGHT_MM.lines + (space.lineCount ?? 1) * WRITING_LINE_MM;
     return ANSWER_SPACE_HEIGHT_MM[space.kind];
 }
 
@@ -795,8 +872,18 @@ export function answerSheetPageCount(test: Test): number {
     return answerSheetPages(test).length;
 }
 
+/**
+ * Version of the answer-sheet block layout, written into the QR. Bump it whenever a change to
+ * answerSpaceFor or the block heights moves where answers are printed: a scan of a sheet printed
+ * with another layout would read answers from the wrong places, and the scanner warns about it.
+ * 1 (no field) = before bubble grids; 2 = bubble grids, hot-text bubbles, dictation lines, 8 mm sub-item lines.
+ */
+export const ANSWER_SHEET_LAYOUT = 2;
+
 export interface AnswerSheetQrPayload {
     testId: string;
+    /** ANSWER_SHEET_LAYOUT at print time. */
+    layout?: number;
     studentId?: string;
     sheetType: 'answer';
     /** Total printed pages of this student's answer sheet, when known. */
@@ -818,7 +905,7 @@ export interface AnswerSheetQrOptions {
  * scanned `studentId` as a prefilled suggestion for the teacher, never as proof of submission.
  */
 export function answerSheetQrPayload(testId: string, studentId?: string, opts: AnswerSheetQrOptions = {}): string {
-    const payload: AnswerSheetQrPayload = { testId, studentId, sheetType: 'answer' };
+    const payload: AnswerSheetQrPayload = { testId, studentId, sheetType: 'answer', layout: ANSWER_SHEET_LAYOUT };
     if (opts.pages !== undefined) payload.pages = opts.pages;
     if (opts.variants?.length) payload.variants = opts.variants;
     return JSON.stringify(payload);

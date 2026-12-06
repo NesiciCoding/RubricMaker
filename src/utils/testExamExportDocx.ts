@@ -33,6 +33,8 @@ import {
     GRID_CELL_MM,
     GRID_ROW_LABEL_MM,
     GRID_ROW_MM,
+    gridRowLetters,
+    NUMERIC_LINE_MM,
     LONG_ANSWER_HEIGHT_MM,
     isListening,
     listeningNote,
@@ -770,47 +772,51 @@ function choiceAnswerTable(letters: string[]): Table {
 }
 
 /** A row of lettered bubbles per item, numbered, with GRID_ROW_MM between row starts — mirrors the HTML grid. */
-function gridAnswerTable(letters: string[], rowCount: number): Table {
+function gridAnswerTable(space: AnswerSpaceSpec): Table {
+    const columns = (space.optionLetters ?? []).length;
+    const rowCount = space.gridRows ?? 0;
     const cellTwips = Math.round(GRID_CELL_MM * MM_TO_TWIPS);
     const gapTwips = Math.round(CHOICE_CELL_GAP_MM * MM_TO_TWIPS);
     const labelTwips = Math.round(GRID_ROW_LABEL_MM * MM_TO_TWIPS);
     const blank = (width: number) =>
         new TableCell({ borders: NO_BORDER, width: { size: width, type: WidthType.DXA }, children: [] });
-    const bubbleRow = (n: number) =>
-        new TableRow({
+    const bubble = (letter: string) =>
+        new TableCell({
+            borders: CELL_BORDER,
+            width: { size: cellTwips, type: WidthType.DXA },
+            children: [new Paragraph({ alignment: 'center', children: [new TextRun({ text: letter, size: 16 })] })],
+        });
+    // Every row gets the full column count so Word lines the cells up; a dropdown gap with fewer
+    // options leaves its last columns blank.
+    const cells = (letterAt: (column: number) => TableCell) =>
+        Array.from({ length: columns }, (_, i) => [...(i === 0 ? [] : [blank(gapTwips)]), letterAt(i)]).flat();
+    const bubbleRow = (row: number) => {
+        const rowLetters = gridRowLetters(space, row);
+        return new TableRow({
             height: { value: cellTwips, rule: HeightRule.EXACT },
             cantSplit: true,
             children: [
                 new TableCell({
                     borders: NO_BORDER,
                     width: { size: labelTwips, type: WidthType.DXA },
-                    children: [new Paragraph({ children: [new TextRun({ text: String(n), bold: true, size: 20 })] })],
+                    children: [
+                        new Paragraph({ children: [new TextRun({ text: String(row + 1), bold: true, size: 20 })] }),
+                    ],
                 }),
-                ...letters.flatMap((l, i) => [
-                    ...(i === 0 ? [] : [blank(gapTwips)]),
-                    new TableCell({
-                        borders: CELL_BORDER,
-                        width: { size: cellTwips, type: WidthType.DXA },
-                        children: [
-                            new Paragraph({ alignment: 'center', children: [new TextRun({ text: l, size: 16 })] }),
-                        ],
-                    }),
-                ]),
+                ...cells((i) => (rowLetters[i] === undefined ? blank(cellTwips) : bubble(rowLetters[i]))),
             ],
         });
+    };
     const gapRow = () =>
         new TableRow({
             height: { value: Math.round((GRID_ROW_MM - GRID_CELL_MM) * MM_TO_TWIPS), rule: HeightRule.EXACT },
-            children: [
-                blank(labelTwips),
-                ...letters.flatMap((_, i) => [...(i === 0 ? [] : [blank(gapTwips)]), blank(cellTwips)]),
-            ],
+            children: [blank(labelTwips), ...cells(() => blank(cellTwips))],
         });
-    const rows = Array.from({ length: rowCount }, (_, i) => [bubbleRow(i + 1), gapRow()]).flat();
+    const rows = Array.from({ length: rowCount }, (_, i) => [bubbleRow(i), gapRow()]).flat();
     return new Table({
         rows: rows.length > 0 ? rows : [gapRow()],
         width: {
-            size: labelTwips + cellTwips * letters.length + gapTwips * Math.max(0, letters.length - 1),
+            size: labelTwips + cellTwips * columns + gapTwips * Math.max(0, columns - 1),
             type: WidthType.DXA,
         },
     });
@@ -846,20 +852,31 @@ function longAnswerTable(): Table {
     return new Table({ rows, width: { size: 100, type: WidthType.PERCENTAGE } });
 }
 
-function numericAnswerTable(): Table {
+function numericAnswerTable(unit?: string): Table {
+    const lineTwips = Math.round(NUMERIC_LINE_MM * MM_TO_TWIPS);
+    const unitTwips = Math.round(25 * MM_TO_TWIPS);
     return new Table({
         rows: [
             new TableRow({
                 children: [
                     new TableCell({
                         borders: CELL_BORDER,
-                        width: { size: 30, type: WidthType.PERCENTAGE },
+                        width: { size: lineTwips, type: WidthType.DXA },
                         children: [new Paragraph({ text: '' })],
                     }),
+                    ...(unit
+                        ? [
+                              new TableCell({
+                                  borders: NO_BORDER,
+                                  width: { size: unitTwips, type: WidthType.DXA },
+                                  children: [new Paragraph({ text: ` ${unit}` })],
+                              }),
+                          ]
+                        : []),
                 ],
             }),
         ],
-        width: { size: 30, type: WidthType.PERCENTAGE },
+        width: { size: lineTwips + (unit ? unitTwips : 0), type: WidthType.DXA },
     });
 }
 
@@ -896,11 +913,13 @@ function answerSpaceChildren(space: AnswerSpaceSpec): (Paragraph | Table)[] {
         case 'short':
             return [ruledLinesTable(2, false)];
         case 'grid':
-            return [gridAnswerTable(space.optionLetters ?? [], space.gridRows ?? 0)];
+            return [gridAnswerTable(space)];
+        case 'lines':
+            return [ruledLinesTable(space.lineCount ?? 1, false)];
         case 'long':
             return [longAnswerTable()];
         case 'numeric':
-            return [numericAnswerTable()];
+            return [numericAnswerTable(space.unit)];
         case 'subitems':
             return [ruledLinesTable(space.subItemCount ?? 1, true)];
         case 'none':

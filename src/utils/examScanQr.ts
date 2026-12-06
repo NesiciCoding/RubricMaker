@@ -16,6 +16,8 @@ export interface AnswerSheetQrIdentity {
     pages?: number;
     /** Easier-cloze family members the printed paper carries (see answerSheetQrPayload). */
     variantIds?: string[];
+    /** ANSWER_SHEET_LAYOUT the sheet was printed with; 1 for sheets from before the field existed. */
+    layout: number;
 }
 
 /** Raw QR text from an RGBA image, or null when there is no readable code. */
@@ -42,7 +44,11 @@ export function parseAnswerSheetQr(raw: string | null | undefined): AnswerSheetQ
     const payload = parsed as Record<string, unknown>;
     if (payload.sheetType !== 'answer' || typeof payload.testId !== 'string' || !payload.testId) return null;
 
-    const identity: AnswerSheetQrIdentity = { testId: payload.testId };
+    const layout =
+        typeof payload.layout === 'number' && Number.isInteger(payload.layout) && payload.layout > 0
+            ? payload.layout
+            : 1;
+    const identity: AnswerSheetQrIdentity = { testId: payload.testId, layout };
     if (typeof payload.studentId === 'string' && payload.studentId) identity.studentId = payload.studentId;
     if (typeof payload.pages === 'number' && Number.isFinite(payload.pages) && payload.pages > 0) {
         identity.pages = Math.floor(payload.pages);

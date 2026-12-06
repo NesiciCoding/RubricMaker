@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import ExamScanBatchModal from '../ExamScanBatchModal';
 import type { Student, Test } from '../../../types';
+import { ANSWER_SHEET_LAYOUT } from '../../../utils/testExamContent';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -191,6 +192,26 @@ describe('ExamScanBatchModal', () => {
             { questionId: 'q1', response: '' },
             { questionId: 'q2', response: 'false' },
         ]);
+    });
+
+    it('warns when a page was printed with an older answer-sheet layout', async () => {
+        decodeAnswerSheetQr
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1, layout: 1 })
+            .mockReturnValueOnce({ testId: 't1', studentId: 's2', pages: 1, layout: ANSWER_SHEET_LAYOUT });
+        renderModal();
+        pickTwoPages();
+        expect(await screen.findByText('tests.scan.batch_old_layout_warning')).toBeInTheDocument();
+    });
+
+    it('says nothing about the layout when every page has the current one', async () => {
+        decodeAnswerSheetQr
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1, layout: ANSWER_SHEET_LAYOUT })
+            .mockReturnValueOnce({ testId: 't1', studentId: 's2', pages: 1, layout: ANSWER_SHEET_LAYOUT });
+        renderModal();
+        pickTwoPages();
+        const second = await screen.findByLabelText('tests.scan.batch_page_student:2');
+        await waitFor(() => expect((second as HTMLSelectElement).value).toBe('s2'));
+        expect(screen.queryByText('tests.scan.batch_old_layout_warning')).not.toBeInTheDocument();
     });
 
     it('records the printed version picked in the intake on every saved attempt', async () => {

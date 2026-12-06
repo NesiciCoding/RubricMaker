@@ -48,6 +48,9 @@ import {
     GRID_CELL_MM,
     GRID_ROW_LABEL_MM,
     GRID_ROW_MM,
+    gridRowLetters,
+    NUMERIC_LINE_MM,
+    WRITING_LINE_MM,
     isListening,
     listeningNote,
     paperInstructions,
@@ -637,9 +640,11 @@ function answerSpaceHtml(space: AnswerSpaceSpec): string {
         case 'grid': {
             // Row label width, bubble size, gap and row pitch share their constants with the
             // block height in testExamContent.ts and the scanner's cell crops.
-            const letters = space.optionLetters ?? [];
             const row = (n: number) =>
-                `<div style="display:flex;align-items:flex-start;height:${GRID_ROW_MM}mm"><span style="width:${GRID_ROW_LABEL_MM}mm;font-size:11px;font-weight:700;line-height:${GRID_CELL_MM}mm">${n}</span><span style="display:flex;gap:${CHOICE_CELL_GAP_MM}mm">${letters
+                `<div style="display:flex;align-items:flex-start;height:${GRID_ROW_MM}mm"><span style="width:${GRID_ROW_LABEL_MM}mm;font-size:11px;font-weight:700;line-height:${GRID_CELL_MM}mm">${n}</span><span style="display:flex;gap:${CHOICE_CELL_GAP_MM}mm">${gridRowLetters(
+                    space,
+                    n - 1
+                )
                     .map(
                         (l) =>
                             `<span style="box-sizing:border-box;width:${GRID_CELL_MM}mm;height:${GRID_CELL_MM}mm;border:1.2px solid #000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px">${l}</span>`
@@ -656,16 +661,20 @@ function answerSpaceHtml(space: AnswerSpaceSpec): string {
             return `<div style="box-sizing:border-box;border:1px solid #000;height:${LONG_ANSWER_HEIGHT_MM}mm;margin:0 0.5mm;padding:0 3mm;overflow:hidden">${ruledLinesHtml(
                 Math.floor(LONG_ANSWER_HEIGHT_MM / ANSWER_LINE_SPACING_MM)
             )}</div>`;
+        case 'lines':
+            return ruledLinesHtml(space.lineCount ?? 1, WRITING_LINE_MM);
         case 'numeric':
-            return `<div style="border-bottom:1px solid #000;width:70px;height:20px"></div>`;
+            return `<div style="display:flex;align-items:flex-end;gap:6px"><span style="display:inline-block;border-bottom:1px solid #000;width:${NUMERIC_LINE_MM}mm;height:20px"></span>${
+                space.unit ? `<span style="font-size:12px">${escapeHtml(space.unit)}</span>` : ''
+            }</div>`;
         case 'subitems': {
             const n = space.subItemCount ?? 1;
             return `<div>${Array.from({ length: n }, (_, i) => i + 1)
                 .map(
                     (i) =>
                         `<div style="display:flex;gap:8px;align-items:flex-end;height:${SUBITEM_LINE_MM}mm;box-sizing:border-box">
-            <span style="width:16px;font-size:11px;line-height:1;color:#6b7280">${i}</span>
-            <span style="flex:1;border-bottom:1px solid #000;height:4mm"></span>
+            <span style="width:16px;font-size:11px;line-height:1;font-weight:700">${i}</span>
+            <span style="flex:1;border-bottom:1px solid #000;height:${SUBITEM_LINE_MM - 1}mm"></span>
           </div>`
                 )
                 .join('')}</div>`;

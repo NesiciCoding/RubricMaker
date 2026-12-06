@@ -7,7 +7,12 @@ import {
     ANSWER_SHEET_FOOTER_MM,
     EXAM_PAGE_MM,
     answerSheetGeometry,
+    ANSWER_SHEET_LAYOUT,
+    CHOICE_MAX_OPTIONS,
+    DICTATION_LINES,
+    GRID_MAX_COLUMNS,
     GRID_ROW_MM,
+    gridRowLetters,
     isListening,
     letterRange,
     listeningNote,
@@ -254,7 +259,7 @@ describe('answerSpaceFor', () => {
                 ],
             })
         );
-        expect(matching).toMatchObject({ kind: 'subitems', subItemCount: 2 });
+        expect(matching).toEqual({ kind: 'grid', gridRows: 2, optionLetters: ['A', 'B'] });
     });
 
     // Compile-time exhaustiveness: adding a TestQuestionType without extending this map (and
@@ -267,17 +272,17 @@ describe('answerSpaceFor', () => {
         'key-word-transformation': 'short',
         'sentence-builder': 'short',
         open: 'long',
-        dictation: 'long',
+        dictation: 'lines',
         numeric: 'numeric',
         cloze: 'subitems',
-        'cloze-dropdown': 'subitems',
-        'cloze-bank': 'subitems',
+        'cloze-dropdown': 'grid',
+        'cloze-bank': 'grid',
         matrix: 'grid',
         'error-correction': 'subitems',
-        matching: 'subitems',
-        ordering: 'subitems',
+        matching: 'grid',
+        ordering: 'grid',
         categorize: 'grid',
-        'hot-text': 'subitems',
+        'hot-text': 'choice',
         'audio-response': 'none',
     };
 
@@ -479,6 +484,7 @@ describe('answerSheetQrPayload', () => {
             testId: 't1',
             studentId: 's1',
             sheetType: 'answer',
+            layout: ANSWER_SHEET_LAYOUT,
         });
     });
 
@@ -487,6 +493,7 @@ describe('answerSheetQrPayload', () => {
             testId: 't1',
             studentId: 's1',
             sheetType: 'answer',
+            layout: ANSWER_SHEET_LAYOUT,
             pages: 3,
         });
     });
@@ -731,5 +738,63 @@ describe('paper instructions', () => {
         expect(ec('He [[go|goes]] to [[school|scool]].')).toEqual(['error_count_visible']);
         expect(ec('He [[go|goes]] to [[school]].')).toEqual([]);
         expect(ec('No fragments.')).toEqual([]);
+    });
+});
+
+describe('answer-sheet spaces fit what is written', () => {
+    it('gives each dropdown gap its own option letters', () => {
+        const space = answerSpaceFor(
+            q({ id: 'd', type: 'cloze-dropdown', points: 2, prompt: 'I {{go|went|gone}} and {{ran|run}}.' })
+        );
+        expect(space.kind).toBe('grid');
+        expect(gridRowLetters(space, 0)).toEqual(['A', 'B', 'C']);
+        expect(gridRowLetters(space, 1)).toEqual(['A', 'B']);
+    });
+
+    it('keeps numbered lines when parts are missing or there are too many letters for a row', () => {
+        expect(answerSpaceFor(q({ id: 'c', type: 'categorize', points: 1, prompt: 'p', categories: [] }))).toEqual({
+            kind: 'subitems',
+            subItemCount: 1,
+        });
+        const wide = q({
+            id: 'w',
+            type: 'cloze-bank',
+            points: 1,
+            prompt: 'A {{b}} c.',
+            bankDistractors: Array.from({ length: GRID_MAX_COLUMNS }, (_, i) => `x${i}`),
+        });
+        expect(answerSpaceFor(wide).kind).toBe('subitems');
+        const manyFragments = q({
+            id: 'h',
+            type: 'hot-text',
+            points: 1,
+            prompt: 'p',
+            hotTextPassage: Array.from({ length: CHOICE_MAX_OPTIONS + 1 }, (_, i) => `[[w${i}]]`).join(' '),
+            hotTextCorrectIndices: [0],
+        });
+        expect(answerSpaceFor(manyFragments)).toEqual({ kind: 'subitems', subItemCount: 1 });
+    });
+
+    it('numbers hot-text bubbles by fragment, gives dictation lines and prints a numeric unit', () => {
+        expect(
+            answerSpaceFor(
+                q({
+                    id: 'h',
+                    type: 'hot-text',
+                    points: 1,
+                    prompt: 'p',
+                    hotTextPassage: '[[a]] b [[c]]',
+                    hotTextCorrectIndices: [1],
+                })
+            )
+        ).toEqual({ kind: 'choice', optionLetters: ['1', '2'], multiSelect: true });
+        expect(answerSpaceFor(q({ id: 'd', type: 'dictation', points: 1, prompt: 'p' }))).toEqual({
+            kind: 'lines',
+            lineCount: DICTATION_LINES,
+        });
+        expect(answerSpaceFor(q({ id: 'n', type: 'numeric', points: 1, prompt: 'p', numericUnit: ' cm ' }))).toEqual({
+            kind: 'numeric',
+            unit: 'cm',
+        });
     });
 });
