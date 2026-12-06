@@ -214,6 +214,57 @@ describe('ExamScanBatchModal', () => {
         expect(screen.queryByText('tests.scan.batch_old_layout_warning')).not.toBeInTheDocument();
     });
 
+    it('shows a scanned bubble grid as one lettered choice per row, flags unclear rows, and saves the edit', async () => {
+        const matchingTest: Test = {
+            ...test,
+            questions: [
+                {
+                    id: 'm1',
+                    type: 'matching',
+                    points: 2,
+                    prompt: 'Match the animals',
+                    partialCredit: true,
+                    matchingPairs: [
+                        { id: 'p1', left: 'Dog', right: 'Woof' },
+                        { id: 'p2', left: 'Cat', right: 'Meow' },
+                    ],
+                },
+            ],
+        };
+        decodeAnswerSheetQr
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1 })
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1 });
+        detectScannedAnswers.mockImplementation(async () => [
+            {
+                questionId: 'm1',
+                number: 1,
+                response: JSON.stringify({ p1: 'p1' }),
+                source: 'bubble',
+                ambiguousParts: [2],
+            },
+        ]);
+        const onSave = renderModal(vi.fn(), matchingTest);
+        pickTwoPages();
+        fireEvent.click(await screen.findByText('tests.scan.batch_detect_button'));
+        await screen.findByText('tests.scan.batch_save_all');
+
+        expect(screen.getByText('tests.scan.grid_ambiguous_note')).toBeInTheDocument();
+        const dog = screen.getByLabelText(/Dog/) as HTMLSelectElement;
+        const cat = screen.getByLabelText(/Cat/) as HTMLSelectElement;
+        expect(dog.value).toBe('p1');
+        expect(cat.value).toBe('');
+        expect(cat).toHaveAttribute('aria-invalid', 'true');
+        expect(dog).not.toHaveAttribute('aria-invalid');
+        expect([...cat.options].map((o) => o.textContent)).toEqual(
+            expect.arrayContaining([expect.stringMatching(/^[AB] — Meow$/)])
+        );
+
+        fireEvent.change(cat, { target: { value: 'p2' } });
+        fireEvent.click(screen.getByText('tests.scan.batch_save_all'));
+        const saved = onSave.mock.calls[0][0] as { answers: { questionId: string; response: string }[] };
+        expect(JSON.parse(saved.answers[0].response)).toEqual({ p1: 'p1', p2: 'p2' });
+    });
+
     it('records the printed version picked in the intake on every saved attempt', async () => {
         decodeAnswerSheetQr
             .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1 })

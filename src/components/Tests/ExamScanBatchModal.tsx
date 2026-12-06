@@ -24,6 +24,7 @@ import { orderCorners, cropQuadrilateral, type Point } from '../../utils/documen
 import { preprocessScan } from '../../utils/preprocessScan';
 import { ANSWER_SHEET_LAYOUT, EXAM_PAGE_MM, hotTextMirrorParts } from '../../utils/testExamContent';
 import { versionLabels, versionedTest } from '../../utils/testVersions';
+import { gridAnswerModel, type GridAnswerModel } from '../../utils/examGridAnswers';
 import { deliveredQuestions, deliveredTest, deliveredVariantIds } from '../../utils/variantDelivery';
 import {
     detectScannedAnswers,
@@ -100,16 +101,86 @@ function parseIndexArray(response: string): number[] {
     }
 }
 
+function GridAnswerEditor({
+    model,
+    response,
+    ambiguousParts,
+    onChange,
+}: {
+    model: GridAnswerModel;
+    response: string;
+    ambiguousParts: number[];
+    onChange: (response: string) => void;
+}) {
+    const { t } = useTranslation();
+    const values = model.fromResponse(response);
+    const ambiguous = new Set(ambiguousParts);
+    const pick = (row: number, value: string) =>
+        onChange(model.toResponse(values.map((v, i) => (i === row ? value || null : v))));
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {ambiguousParts.length > 0 && (
+                <p className="text-xs" role="note" style={{ margin: 0, color: 'var(--red-text)' }}>
+                    {t('tests.scan.grid_ambiguous_note', { rows: ambiguousParts.join(', ') })}
+                </p>
+            )}
+            {model.rows.map((row, i) => (
+                <label
+                    key={i}
+                    style={{
+                        display: 'grid',
+                        gridTemplateColumns: '2em minmax(0, 1fr) minmax(0, 1.4fr)',
+                        alignItems: 'center',
+                        gap: 6,
+                        fontSize: '0.85rem',
+                    }}
+                >
+                    <span style={{ fontWeight: 700 }}>{i + 1}</span>
+                    <span>{row.label}</span>
+                    <select
+                        className="input"
+                        aria-invalid={ambiguous.has(i + 1) || undefined}
+                        style={ambiguous.has(i + 1) ? { borderColor: 'var(--red-text)' } : undefined}
+                        value={values[i] ?? ''}
+                        onChange={(e) => pick(i, e.target.value)}
+                    >
+                        <option value="">{t('tests.scan.no_answer_option')}</option>
+                        {row.choices.map((c) => (
+                            <option key={c.letter} value={c.value}>
+                                {c.letter} — {c.text}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+            ))}
+        </div>
+    );
+}
+
 function AnswerEditor({
     question,
     response,
+    ambiguousParts,
     onChange,
 }: {
     question: TestQuestion;
     response: string;
+    ambiguousParts?: number[];
     onChange: (response: string) => void;
 }) {
     const { t } = useTranslation();
+
+    const grid = gridAnswerModel(question);
+    if (grid) {
+        return (
+            <GridAnswerEditor
+                model={grid}
+                response={response}
+                ambiguousParts={ambiguousParts ?? []}
+                onChange={onChange}
+            />
+        );
+    }
 
     if (question.type === 'multiple-choice') {
         return (
@@ -1167,6 +1238,7 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                                                         ) : (
                                                             <AnswerEditor
                                                                 question={question}
+                                                                ambiguousParts={d.ambiguousParts}
                                                                 response={
                                                                     responsesByStudent[group.studentId]?.[
                                                                         d.questionId

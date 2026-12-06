@@ -1,11 +1,10 @@
 /**
  * Turns a scanned, perspective-corrected answer-sheet page into a draft TestAnswer per question:
- * multiple-choice/true-false/multiple-response bubbles by ink coverage (detectChoiceAnswer), and
- * short-answer/numeric/open text by per-region OCR. Matching/ordering/cloze/categorize/hot-text
- * sub-item answers and audio-response questions aren't auto-detected — a student writes a letter
- * per sub-item there too, but the sub-item geometry doesn't have per-line boxes yet (see
- * testExamContent.ts's AnswerBlockGeometry docs), so those come back as 'unscanned' for the
- * teacher to fill in by hand during review.
+ * choice bubbles (multiple choice, true/false, multiple response, hot-text) and bubble grids (one
+ * lettered row per part: categorize, matrix, matching, ordering, word-bank and dropdown gaps) by
+ * ink coverage, and short-answer/numeric/dictation/open text by per-region OCR. Written sub-answers
+ * (cloze, error correction) and audio-response questions come back as 'unscanned', for the teacher
+ * to enter in review.
  *
  * An answer sheet can span several printed pages. `detectScannedAnswers()` reads one page using the
  * same `answerSheetPages()` layout the renderer printed, and `mergeScannedAnswers()` joins the
@@ -14,7 +13,8 @@
 
 import type { RgbaImage, Test, TestQuestion } from '../types';
 import { answerSheetPages, groupQuestionsBySection } from './testExamContent';
-import { detectChoiceAnswer, cropAnswerBlock } from './examScanRegions';
+import { detectChoiceAnswer, detectGridAnswer, cropAnswerBlock } from './examScanRegions';
+import { gridAnswerModel, gridLettersToResponse } from './examGridAnswers';
 import { recognizeImage, type OcrResult, type RecognizeImageOptions } from './textExtraction';
 import { examAnswerVocabulary } from './examScanVocabulary';
 import { rgbaImageToDataUrl } from './rgbaImageCanvas';
@@ -29,6 +29,8 @@ export interface ScannedAnswer {
     source: ScannedAnswerSource;
     /** OCR mean word confidence in [0,1]; only set for 'ocr'. */
     confidence?: number;
+    /** 1-based parts of a bubble grid with more than one bubble filled; left unanswered for review. */
+    ambiguousParts?: number[];
 }
 
 export class UnsupportedAnswerSheetError extends Error {
@@ -104,6 +106,21 @@ export async function detectScannedAnswers(
                 number: block.number,
                 response: choiceLettersToResponse(question, letters, block.space.optionLetters ?? []),
                 source: 'bubble',
+            });
+            continue;
+        }
+
+        const grid = block.space.kind === 'grid' ? gridAnswerModel(question) : null;
+        if (grid) {
+            const detection = detectGridAnswer(pageImage, block);
+            results.push({
+                questionId: block.questionId,
+                number: block.number,
+                response: gridLettersToResponse(grid, detection.letters),
+                source: 'bubble',
+                ...(detection.ambiguousRows.length > 0
+                    ? { ambiguousParts: detection.ambiguousRows.map((row) => row + 1) }
+                    : {}),
             });
             continue;
         }

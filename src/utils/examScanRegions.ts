@@ -20,6 +20,10 @@ import {
     EXAM_PAGE_MM,
     CHOICE_CELL_WIDTH_MM,
     CHOICE_CELL_GAP_MM,
+    GRID_CELL_MM,
+    GRID_ROW_LABEL_MM,
+    GRID_ROW_MM,
+    gridRowLetters,
     type AnswerBlockGeometry,
 } from './testExamContent';
 
@@ -144,4 +148,58 @@ export function detectChoiceAnswer(
     }
     const best = coverages.reduce((a, b) => (b.coverage > a.coverage ? b : a));
     return best.coverage >= markThreshold ? [best.letter] : [];
+}
+
+/** Per row of a 'grid' block, its lettered bubble cells, where the renderer prints them: after the row number, one GRID_ROW_MM per row. */
+export function gridCellRects(block: AnswerBlockGeometry): { letter: string; rect: MmRect }[][] {
+    return Array.from({ length: block.space.gridRows ?? 0 }, (_, row) =>
+        gridRowLetters(block.space, row).map((letter, i) => ({
+            letter,
+            rect: {
+                x: block.x + GRID_ROW_LABEL_MM + i * (GRID_CELL_MM + CHOICE_CELL_GAP_MM),
+                y: block.y + ANSWER_SPACE_TOP_MM + row * GRID_ROW_MM,
+                width: GRID_CELL_MM,
+                height: GRID_CELL_MM,
+            },
+        }))
+    );
+}
+
+export interface GridDetection {
+    /** Per row, the filled letter, or null when none is filled or the row is ambiguous. */
+    letters: (string | null)[];
+    /** 0-based rows with more than one bubble filled: left unanswered for the teacher to decide. */
+    ambiguousRows: number[];
+}
+
+/**
+ * Reads a 'grid' block row by row. A row's bubble counts as filled when its ink is above the mark
+ * threshold and clearly above the row's emptiest bubble, so a printed letter or a faint smudge in
+ * every cell does not read as an answer. Two filled bubbles in one row are never guessed between.
+ */
+export function detectGridAnswer(
+    pageImage: RgbaImage,
+    block: AnswerBlockGeometry,
+    opts: ChoiceDetectionOptions = {}
+): GridDetection {
+    const markThreshold = opts.markThreshold ?? 0.25;
+    const minContrast = 0.1;
+    const letters: (string | null)[] = [];
+    const ambiguousRows: number[] = [];
+    gridCellRects(block).forEach((cells, row) => {
+        const coverages = cells.map(({ letter, rect }) => ({
+            letter,
+            coverage: inkCoverage(
+                cropRegion(pageImage, mmRectToPixelRect(rect, pageImage.width, pageImage.height)),
+                opts.inkThreshold
+            ),
+        }));
+        const floor = coverages.length > 1 ? Math.min(...coverages.map((c) => c.coverage)) : 0;
+        const filled = coverages.filter((c) => c.coverage >= markThreshold && c.coverage - floor >= minContrast);
+        // Every bubble dark (filled in, or the row scribbled over) leaves no contrast to read: ask, don't guess.
+        const allDark = coverages.length > 1 && coverages.every((c) => c.coverage >= markThreshold);
+        if (filled.length > 1 || allDark) ambiguousRows.push(row);
+        letters.push(filled.length === 1 ? filled[0].letter : null);
+    });
+    return { letters, ambiguousRows };
 }

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { RgbaImage, Test, TestQuestion } from '../types';
 import { EXAM_PAGE_MM, answerSheetGeometry, answerSheetPages } from './testExamContent';
-import { choiceCellRects } from './examScanRegions';
+import { choiceCellRects, gridCellRects } from './examScanRegions';
+import { gridAnswerModel } from './examGridAnswers';
 
 const { recognizeImage } = vi.hoisted(() => ({ recognizeImage: vi.fn() }));
 vi.mock('./textExtraction', () => ({ recognizeImage }));
@@ -175,7 +176,17 @@ describe('detectScannedAnswers', () => {
         ]);
     });
 
-    it('leaves multi-part sub-item questions as unscanned for manual review', async () => {
+    it('leaves multi-part written questions as unscanned for manual review', async () => {
+        const test = makeTest({
+            questions: [q({ id: 'q1', type: 'cloze', points: 2, prompt: 'I {{go}} home and {{eat}}.' })],
+        });
+        const page = solidImage(PAGE_WIDTH, PAGE_HEIGHT, 255);
+        const results = await detectScannedAnswers(page, test);
+        expect(results).toEqual([{ questionId: 'q1', number: 1, response: '', source: 'unscanned' }]);
+        expect(recognizeImage).not.toHaveBeenCalled();
+    });
+
+    it('reads a bubble grid into the response the scorer expects, flagging rows with two marks', async () => {
         const test = makeTest({
             questions: [
                 q({
@@ -186,13 +197,34 @@ describe('detectScannedAnswers', () => {
                     matchingPairs: [
                         { id: 'p1', left: 'Dog', right: 'Woof' },
                         { id: 'p2', left: 'Cat', right: 'Meow' },
+                        { id: 'p3', left: 'Cow', right: 'Moo' },
                     ],
                 }),
             ],
         });
+        const block = answerSheetPages(test)[0].blocks[0];
+        const model = gridAnswerModel(test.questions[0])!;
+        const cells = gridCellRects(block);
         const page = solidImage(PAGE_WIDTH, PAGE_HEIGHT, 255);
+        const fill = (row: number, letter: string) => {
+            const rect = cells[row].find((c) => c.letter === letter)!.rect;
+            paintBlack(page, Math.round(rect.x), Math.round(rect.y), Math.round(rect.width), Math.round(rect.height));
+        };
+        const woof = model.rows[0].choices.find((c) => c.value === 'p1')!.letter;
+        fill(0, woof);
+        fill(2, 'A');
+        fill(2, 'B');
+
         const results = await detectScannedAnswers(page, test);
-        expect(results).toEqual([{ questionId: 'q1', number: 1, response: '', source: 'unscanned' }]);
+        expect(results).toEqual([
+            {
+                questionId: 'q1',
+                number: 1,
+                response: JSON.stringify({ p1: 'p1' }),
+                source: 'bubble',
+                ambiguousParts: [3],
+            },
+        ]);
         expect(recognizeImage).not.toHaveBeenCalled();
     });
 

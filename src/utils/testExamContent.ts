@@ -185,6 +185,15 @@ export function matchingBookletData(question: TestQuestion): MatchingBookletData
     };
 }
 
+/** The booklet's lettered right-hand choices with the id a response stores for each (a pair id, or a distractor's). */
+export function matchingRightChoices(question: TestQuestion): { id: string; letter: string; text: string }[] {
+    return shuffledMatchingRight(question).map((choice, i) => ({
+        id: choice.id,
+        letter: optionLetter(i),
+        text: choice.right,
+    }));
+}
+
 /** Every right-hand choice (pairs plus distractors) in the booklet's shuffled order. */
 function shuffledMatchingRight(question: TestQuestion): { id: string; right: string }[] {
     const choices = [
@@ -312,9 +321,11 @@ function bankCorrectLetterKey(question: TestQuestion): string {
 }
 
 /** Ordering items shuffled for booklet display — the stored array order IS the correct order, so printing it as-is would leak the answer. */
-export function orderingBookletItems(question: TestQuestion): { letter: string; text: string; imageUrl?: string }[] {
+export function orderingBookletItems(
+    question: TestQuestion
+): { id: string; letter: string; text: string; imageUrl?: string }[] {
     const items = nonIdentityShuffle(question.orderItems ?? [], question.id);
-    return items.map((item, i) => ({ letter: optionLetter(i), text: item.text, imageUrl: item.imageUrl }));
+    return items.map((item, i) => ({ id: item.id, letter: optionLetter(i), text: item.text, imageUrl: item.imageUrl }));
 }
 
 /** For each left-hand item (by row), the letter of its correct match in the booklet's shuffled right-hand word bank — e.g. "1→C; 2→A" — matching what a student actually writes, for the grading key. */
