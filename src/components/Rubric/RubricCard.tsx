@@ -322,8 +322,8 @@ function RubricCard({
                                 style={{ flex: '1 1 auto' }}
                                 title={
                                     hasActiveClass
-                                        ? 'Start Comparative Grading'
-                                        : "You'll choose a class on the next screen"
+                                        ? t('rubricList.compare_title_start')
+                                        : t('rubricList.compare_title_choose_class')
                                 }
                                 onClick={() => actions.onCompare(rubric.id)}
                             >

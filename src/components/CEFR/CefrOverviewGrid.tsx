@@ -215,9 +215,16 @@ export default function CefrOverviewGrid({ cells, targetLevel, lang }: Props) {
                                                         color: textOnTheme(CEFR_LEVEL_COLORS[cell.textVocabEstimate]),
                                                         border: `1px solid ${CEFR_LEVEL_COLORS[cell.textVocabEstimate]}44`,
                                                     }}
-                                                    title={`Vocabulary estimate: ${cell.textVocabEstimate}`}
+                                                    title={t('cefrOverview.text_vocab_estimate', {
+                                                        level: cell.textVocabEstimate,
+                                                    })}
                                                 >
-                                                    V{cell.textVocabEstimate}
+                                                    <span aria-hidden="true">V{cell.textVocabEstimate}</span>
+                                                    <span className="sr-only">
+                                                        {t('cefrOverview.text_vocab_estimate', {
+                                                            level: cell.textVocabEstimate,
+                                                        })}
+                                                    </span>
                                                 </span>
                                             )}
                                             {cell.textGrammarEstimate && (
@@ -231,9 +238,16 @@ export default function CefrOverviewGrid({ cells, targetLevel, lang }: Props) {
                                                         color: textOnTheme(CEFR_LEVEL_COLORS[cell.textGrammarEstimate]),
                                                         border: `1px solid ${CEFR_LEVEL_COLORS[cell.textGrammarEstimate]}44`,
                                                     }}
-                                                    title={`Grammar estimate: ${cell.textGrammarEstimate}`}
+                                                    title={t('cefrOverview.text_grammar_estimate', {
+                                                        level: cell.textGrammarEstimate,
+                                                    })}
                                                 >
-                                                    G{cell.textGrammarEstimate}
+                                                    <span aria-hidden="true">G{cell.textGrammarEstimate}</span>
+                                                    <span className="sr-only">
+                                                        {t('cefrOverview.text_grammar_estimate', {
+                                                            level: cell.textGrammarEstimate,
+                                                        })}
+                                                    </span>
                                                 </span>
                                             )}
                                         </div>
