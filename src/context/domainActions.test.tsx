@@ -11,6 +11,7 @@ import {
     useClasses,
 } from './AppContext';
 import { useStoreActions } from './useStore';
+import { getFlashcardStylePreset } from '../data/flashcardStyles';
 import type {
     Rubric,
     RubricVersion,
@@ -263,6 +264,42 @@ describe('domain action creators', () => {
     });
 
     // ─── Flashcards ─────────────────────────────────────────────────────────
+
+    it('starts a teacher’s new deck with their default saved card style, but never a student’s', () => {
+        const { result } = renderHook(() => ({ actions: useStoreActions(), flashcards: useFlashcards() }), {
+            wrapper,
+        });
+        const style = { ...getFlashcardStylePreset('night'), textSize: 'large' as const };
+        act(() => {
+            result.current.actions.updateSettings({
+                flashcardSavedStyles: [{ id: 'mine-1', name: 'Big night', style }],
+                flashcardDefaultStyleId: 'mine-1',
+            });
+        });
+        let made: FlashcardDeck[] = [];
+        act(() => {
+            made = [
+                result.current.flashcards.addFlashcardDeck({ name: 'Teacher', cards: [] }),
+                result.current.flashcards.addFlashcardDeck({ name: 'Student', cards: [], ownerStudentId: 's1' }),
+                result.current.flashcards.addFlashcardDeck({
+                    name: 'Own style',
+                    cards: [],
+                    cardStyle: getFlashcardStylePreset('bold'),
+                }),
+            ];
+        });
+        expect(made[0].cardStyle).toEqual({ ...style, savedStyleId: 'mine-1' });
+        expect(made[1].cardStyle).toBeUndefined();
+        expect(made[2].cardStyle).toEqual(getFlashcardStylePreset('bold'));
+
+        act(() => {
+            result.current.actions.updateSettings({ flashcardDefaultStyleId: undefined });
+        });
+        act(() => {
+            made = [result.current.flashcards.addFlashcardDeck({ name: 'Plain', cards: [] })];
+        });
+        expect(made[0].cardStyle).toBeUndefined();
+    });
 
     it('manages flashcard decks, mastery targets, assignments, and reviews', () => {
         const { result } = renderHook(() => useFlashcards(), { wrapper });

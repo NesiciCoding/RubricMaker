@@ -433,7 +433,7 @@ export default memo(function CriterionCard({
                                         <span
                                             style={{
                                                 background: 'var(--accent)',
-                                                color: '#fff',
+                                                color: 'var(--accent-fg)',
                                                 borderRadius: 8,
                                                 padding: '0px 6px',
                                                 fontSize: 10,
@@ -551,8 +551,9 @@ export default memo(function CriterionCard({
                                         >
                                             <span
                                                 style={{
-                                                    background: CEFR_LEVEL_COLORS[d.level],
-                                                    color: '#fff',
+                                                    background: `color-mix(in srgb, ${CEFR_LEVEL_COLORS[d.level]} 22%, var(--bg-card))`,
+                                                    border: `1px solid ${CEFR_LEVEL_COLORS[d.level]}`,
+                                                    color: 'var(--text)',
                                                     borderRadius: 4,
                                                     padding: '1px 5px',
                                                     fontSize: 10,
@@ -614,8 +615,9 @@ export default memo(function CriterionCard({
                                         >
                                             <span
                                                 style={{
-                                                    background: d.categoryColor,
-                                                    color: '#fff',
+                                                    background: `color-mix(in srgb, ${d.categoryColor} 22%, var(--bg-card))`,
+                                                    border: `1px solid ${d.categoryColor}`,
+                                                    color: 'var(--text)',
                                                     borderRadius: 4,
                                                     padding: '1px 5px',
                                                     fontSize: 10,
