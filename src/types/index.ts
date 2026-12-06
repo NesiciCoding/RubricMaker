@@ -1136,6 +1136,10 @@ export interface AppSettings {
     monitorShowClassProgress?: boolean;
     /** Activity Dashboard: use the denser matrix rows (default off, remembered per user) */
     activityDashboardCompact?: boolean;
+    /** Flashcard deck editor: edit card fronts and backs in the rich-text editor (default off) */
+    flashcardRichEditor?: boolean;
+    /** Flashcard deck editor: show the front/back preview of the card being edited (default on) */
+    flashcardCardPreview?: boolean;
     /** Live Monitor: flag connected students whose answers have not changed for monitorStallMinutes (default off) */
     monitorFlagStalled?: boolean;
     /** Live Monitor: minutes without progress before a student is flagged as stalled (default 4) */
@@ -2065,8 +2069,12 @@ export interface StudentTestAssignmentSummary {
 
 export interface FlashcardCard {
     id: string;
+    /** The front as plain text — always set, also for a formatted card (search, insights and question generation read it). */
     front: string;
     back: string;
+    /** The front as sanitised-on-render TipTap HTML, set only when the rich editor added formatting. */
+    frontHtml?: string;
+    backHtml?: string;
     example?: string;
     /** Pronunciation respelling or IPA, e.g. "/əˈbandən/" — surfaced in the study view (vocabulary decks). */
     phonetic?: string;

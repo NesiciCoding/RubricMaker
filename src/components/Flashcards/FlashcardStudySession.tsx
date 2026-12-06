@@ -2,6 +2,7 @@ import React, { useId, useMemo, useState } from 'react';
 import { RotateCcw, PartyPopper, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { FlashcardCard, FlashcardCardState, FlashcardDeck } from '../../types';
+import FlashcardFace from './FlashcardFace';
 import { buildStudyQueue, previewIntervals, rateCard, type FlashcardRating } from '../../utils/flashcardScheduler';
 
 interface Props {
@@ -85,10 +86,6 @@ export default function FlashcardStudySession({ deck, initialStates, onStatesCha
         );
     }
 
-    // Phonetic / part of speech are vocabulary concepts; grammar decks never show them,
-    // even if a card retains the fields from before its deck was switched to grammar.
-    const meta = deck.deckKind !== 'grammar' ? [card.phonetic, card.partOfSpeech].filter(Boolean).join(' · ') : '';
-
     return (
         <div
             style={{
@@ -155,28 +152,7 @@ export default function FlashcardStudySession({ deck, initialStates, onStatesCha
                           }
                         : {})}
                 >
-                    <div data-testid="study-card-front" style={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                        {card.front}
-                    </div>
-                    {meta && <div style={{ marginTop: 6, fontSize: '0.9rem', color: 'var(--text-muted)' }}>{meta}</div>}
-                    {revealed && (
-                        <>
-                            <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '20px 0' }} />
-                            <div style={{ fontSize: '1.2rem' }}>{card.back}</div>
-                            {card.example && (
-                                <div
-                                    style={{
-                                        marginTop: 12,
-                                        fontSize: '0.85rem',
-                                        color: 'var(--text-muted)',
-                                        fontStyle: 'italic',
-                                    }}
-                                >
-                                    {card.example}
-                                </div>
-                            )}
-                        </>
-                    )}
+                    <FlashcardFace card={card} deckKind={deck.deckKind} revealed={revealed} />
                 </div>
                 <div style={{ marginTop: 16 }}>
                     {revealed ? (
