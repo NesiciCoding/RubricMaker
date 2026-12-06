@@ -27,6 +27,7 @@ import FlashcardInsightsPanel from '../components/Flashcards/FlashcardInsightsPa
 import FlashcardCardPreview from '../components/Flashcards/FlashcardCardPreview';
 import FlashcardStylePicker from '../components/Flashcards/FlashcardStylePicker';
 import { resolveFlashcardStyle, storedFlashcardStyle } from '../utils/flashcardStyle';
+import { savedFlashcardStyles } from '../utils/flashcardSavedStyles';
 import EssayEditor from '../components/Editor/EssayEditor';
 import CefrPickerModal from '../components/CEFR/CefrPickerModal';
 import LinkedTagChips from '../components/CEFR/LinkedTagChips';
@@ -233,6 +234,7 @@ export default function FlashcardDeckPage() {
     );
     const activeCard = draft.cards[activeIndex];
     const cardStyle = resolveFlashcardStyle(draft.cardStyle);
+    const savedStyles = savedFlashcardStyles(settings);
 
     function renderSide(card: FlashcardCard, field: FlashcardRichField, label: string) {
         if (!richEditor && !hasFormatting(card, field)) {
@@ -387,6 +389,9 @@ export default function FlashcardDeckPage() {
                 <FlashcardStylePicker
                     value={cardStyle}
                     onChange={(style) => patchDraft({ cardStyle: storedFlashcardStyle(style) })}
+                    savedStyles={savedStyles}
+                    defaultStyleId={settings.flashcardDefaultStyleId}
+                    onLibraryChange={updateSettings}
                 />
 
                 <div

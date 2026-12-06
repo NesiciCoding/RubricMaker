@@ -1140,6 +1140,10 @@ export interface AppSettings {
     flashcardRichEditor?: boolean;
     /** Flashcard deck editor: show the front/back preview of the card being edited (default on) */
     flashcardCardPreview?: boolean;
+    /** Card styles the teacher saved from a designed deck, to reuse on other decks (#843). */
+    flashcardSavedStyles?: SavedFlashcardStyle[];
+    /** The saved style new decks start with; unset = the classic look. */
+    flashcardDefaultStyleId?: string;
     /** Live Monitor: flag connected students whose answers have not changed for monitorStallMinutes (default off) */
     monitorFlagStalled?: boolean;
     /** Live Monitor: minutes without progress before a student is flagged as stalled (default 4) */
@@ -2124,6 +2128,15 @@ export interface FlashcardStyle {
     corners: 'square' | 'rounded' | 'round';
     border: 'none' | 'thin' | 'thick';
     pattern: 'none' | 'lines' | 'grid' | 'dots';
+    /** Set when the style was applied from one of the teacher's saved styles; the deck keeps its own copy. */
+    savedStyleId?: string;
+}
+
+/** A card style a teacher saved under a name of their own. */
+export interface SavedFlashcardStyle {
+    id: string;
+    name: string;
+    style: FlashcardStyle;
 }
 
 export interface FlashcardDeck {

@@ -9,6 +9,7 @@ const ALIGNS = ['center', 'start'] as const;
 const CORNERS = ['square', 'rounded', 'round'] as const;
 const BORDERS = ['none', 'thin', 'thick'] as const;
 const PATTERNS = ['none', 'lines', 'grid', 'dots'] as const;
+const SAVED_ID = /^[\w-]{1,64}$/;
 
 function pick<T extends string>(allowed: readonly T[], value: unknown, fallback: T): T {
     return allowed.includes(value as T) ? (value as T) : fallback;
@@ -33,6 +34,9 @@ export function resolveFlashcardStyle(style: FlashcardStyle | undefined): Flashc
         corners: pick(CORNERS, style.corners, preset.corners),
         border: pick(BORDERS, style.border, preset.border),
         pattern: pick(PATTERNS, style.pattern, preset.pattern),
+        ...(typeof style.savedStyleId === 'string' && SAVED_ID.test(style.savedStyleId)
+            ? { savedStyleId: style.savedStyleId }
+            : {}),
     };
 }
 
@@ -45,23 +49,30 @@ function sameColors(a: FlashcardStyle['colors'], b: FlashcardStyle['colors']): b
     );
 }
 
-/** Whether the style differs from the preset it started from. */
-export function isFlashcardStyleEdited(style: FlashcardStyle): boolean {
-    const preset = getFlashcardStylePreset(style.presetId);
+/** Whether two styles look the same; which preset or saved style they came from does not matter. */
+export function sameFlashcardLook(a: FlashcardStyle, b: FlashcardStyle): boolean {
     return (
-        !sameColors(style.colors, preset.colors) ||
-        style.font !== preset.font ||
-        style.textSize !== preset.textSize ||
-        style.align !== preset.align ||
-        style.corners !== preset.corners ||
-        style.border !== preset.border ||
-        style.pattern !== preset.pattern
+        sameColors(a.colors, b.colors) &&
+        a.font === b.font &&
+        a.textSize === b.textSize &&
+        a.align === b.align &&
+        a.corners === b.corners &&
+        a.border === b.border &&
+        a.pattern === b.pattern
     );
+}
+
+/** Whether the style differs from what it started from: the preset, or the saved style passed as `base`. */
+export function isFlashcardStyleEdited(
+    style: FlashcardStyle,
+    base: FlashcardStyle = getFlashcardStylePreset(style.presetId)
+): boolean {
+    return !sameFlashcardLook(style, base);
 }
 
 /** The style to store on a deck: nothing for an untouched classic card, so existing decks stay as they are. */
 export function storedFlashcardStyle(style: FlashcardStyle): FlashcardStyle | undefined {
-    return style.presetId === 'classic' && !isFlashcardStyleEdited(style) ? undefined : style;
+    return style.presetId === 'classic' && !style.savedStyleId && !isFlashcardStyleEdited(style) ? undefined : style;
 }
 
 /** Text-on-background contrast, or null when the card uses the theme's colours (held to AAA by the palette tests). */
