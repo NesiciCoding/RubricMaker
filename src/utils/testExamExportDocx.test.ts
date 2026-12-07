@@ -115,7 +115,7 @@ describe('rich docx blocks with images', () => {
 describe('exam booklet .docx content', () => {
     async function bookletXml(test: Test): Promise<string> {
         saved.length = 0;
-        await exportExamDocx(test, { attachmentMode: 'inline', hotTextMirror: false, scanMarkers: false });
+        await exportExamDocx(test, { attachmentMode: 'inline', scanMarkers: false });
         const zip = await JSZip.loadAsync(saved[0]);
         const name = Object.keys(zip.files).find((f) => f.endsWith('-booklet.docx'))!;
         const booklet = await JSZip.loadAsync(await zip.files[name].async('arraybuffer'));
@@ -216,6 +216,80 @@ describe('exam booklet .docx content', () => {
     });
 });
 
+describe('categorize on paper (.docx)', () => {
+    it('prints the categories as lettered table columns in the booklet and a bubble grid on the answer sheet', async () => {
+        saved.length = 0;
+        const test: Test = {
+            id: 't1',
+            name: 'Quiz',
+            requireSEB: false,
+            shuffleQuestions: false,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            questions: [
+                {
+                    id: 'c',
+                    type: 'categorize',
+                    points: 2,
+                    prompt: 'Sort',
+                    categories: [
+                        { id: 'f', label: 'Formal' },
+                        { id: 'i', label: 'Informal' },
+                    ],
+                    categorizeItems: [
+                        { id: '1', text: 'commence', categoryId: 'f' },
+                        { id: '2', text: 'kick off', categoryId: 'i' },
+                        { id: '3', text: 'purchase', categoryId: 'f' },
+                    ],
+                },
+            ],
+        };
+        await exportExamDocx(test, { attachmentMode: 'inline', scanMarkers: false });
+        const zip = await JSZip.loadAsync(saved[0]);
+        const xmlOf = async (suffix: string) => {
+            const name = Object.keys(zip.files).find((f) => f.endsWith(suffix))!;
+            const doc = await JSZip.loadAsync(await zip.files[name].async('arraybuffer'));
+            return doc.files['word/document.xml'].async('string');
+        };
+        const booklet = await xmlOf('-booklet.docx');
+        expect(booklet).toContain('For each item, mark the letter of its category (A–B).');
+        expect(booklet).toContain('Formal');
+        expect(booklet).not.toContain('Categories:');
+        expect(booklet.match(/w:fill="f1f5f9"/g)).toHaveLength(6);
+
+        const sheet = await xmlOf('-answer-sheet.docx');
+        expect(sheet.match(/<w:t[^>]*>A<\/w:t>/g)).toHaveLength(3);
+        expect(sheet.match(/<w:t[^>]*>B<\/w:t>/g)).toHaveLength(3);
+    });
+});
+
+describe('exam .docx answer sheet header', () => {
+    it('prints the student’s name and class', async () => {
+        saved.length = 0;
+        const test: Test = {
+            id: 't1',
+            name: 'Quiz',
+            requireSEB: false,
+            shuffleQuestions: false,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            questions: [{ id: 'q1', type: 'open', points: 1, prompt: 'Write' }],
+        };
+        await exportExamDocx(test, {
+            attachmentMode: 'inline',
+            scanMarkers: false,
+            students: [{ id: 's1', name: 'Ann', classId: 'c1' } as Student],
+            classNames: { c1: '3B' },
+        });
+        const zip = await JSZip.loadAsync(saved[0]);
+        const name = Object.keys(zip.files).find((f) => f.endsWith('-answer-sheet.docx'))!;
+        const doc = await JSZip.loadAsync(await zip.files[name].async('arraybuffer'));
+        const xml = await doc.files['word/document.xml'].async('string');
+        expect(xml).toContain('Candidate name: ');
+        expect(xml).toContain('>Ann<');
+        expect(xml).toContain('Class: ');
+        expect(xml).toContain('>3B<');
+    });
+});
+
 describe('exam .docx export with easier-cloze variants', () => {
     const base: Test = {
         id: 't1',
@@ -233,7 +307,7 @@ describe('exam .docx export with easier-cloze variants', () => {
         saved.length = 0;
         await exportExamDocx(base, {
             attachmentMode: 'inline',
-            hotTextMirror: false,
+
             scanMarkers: false,
             students,
         });
@@ -255,7 +329,7 @@ describe('exam .docx export with easier-cloze variants', () => {
         saved.length = 0;
         await exportExamDocx(
             { ...base, questions: [base.questions[0]] },
-            { attachmentMode: 'inline', hotTextMirror: false, scanMarkers: false }
+            { attachmentMode: 'inline', scanMarkers: false }
         );
         const files = Object.keys((await JSZip.loadAsync(saved[0])).files);
         expect(files.filter((f) => f.endsWith('-booklet.docx'))).toHaveLength(1);

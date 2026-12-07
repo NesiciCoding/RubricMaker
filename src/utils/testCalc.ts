@@ -1,5 +1,10 @@
 import type { Test, TestQuestion, TestAnswer, StudentTest } from '../types';
-import { autoScoreResponse } from '../../supabase/functions/_shared/testScoring.ts';
+import {
+    autoScoreResponse,
+    cbmScore,
+    isScoredType,
+    supportsConfidence,
+} from '../../supabase/functions/_shared/testScoring.ts';
 import { clamp } from './clamp';
 
 export {
@@ -12,6 +17,9 @@ export {
     scoreOrdering,
     scoreCategorize,
     scoreHotText,
+    cbmScore,
+    supportsConfidence,
+    CBM_MARKS,
 } from '../../supabase/functions/_shared/testScoring.ts';
 import { deliveredMaxPoints } from './variantDelivery';
 
@@ -21,8 +29,34 @@ export function calcTestMaxPoints(test: Test, studentId?: string | null, recorde
 }
 
 export function scoreTestAnswer(question: TestQuestion, answer: TestAnswer): number {
+    if (!isScoredType(question)) return 0;
     if (answer.pointsEarned !== undefined) return clamp(answer.pointsEarned, 0, question.points);
     return autoScoreResponse(question, answer.response);
+}
+
+/** Whether a test asks for certainty ratings: placement tests never do, whatever the setting. */
+export function confidenceModeOf(test: Pick<Test, 'confidenceMode' | 'mode'>): 'off' | 'report' | 'cbm' {
+    if (test.mode === 'placement') return 'off';
+    return test.confidenceMode ?? 'off';
+}
+
+/** Whether the student rates their certainty on this question of this test. */
+export function asksConfidence(test: Pick<Test, 'confidenceMode' | 'mode'>, question: TestQuestion): boolean {
+    return confidenceModeOf(test) !== 'off' && supportsConfidence(question);
+}
+
+/**
+ * The points an answer contributes to the test total: its final score, put through certainty-based
+ * marking on a 'cbm' test. Can be negative; only the total is floored at 0.
+ */
+export function scoreTestAnswerInTest(
+    test: Pick<Test, 'confidenceMode' | 'mode'>,
+    question: TestQuestion,
+    answer: TestAnswer
+): number {
+    const score = scoreTestAnswer(question, answer);
+    if (confidenceModeOf(test) !== 'cbm' || !supportsConfidence(question)) return score;
+    return cbmScore(question.points, score, answer.response, answer.confidence);
 }
 
 /**
@@ -44,10 +78,11 @@ export function calcStudentTestRawPoints(test: Test, answers: TestAnswer[]): num
     for (const answer of answers) {
         latestByQuestionId.set(answer.questionId, answer);
     }
-    return Array.from(latestByQuestionId.values()).reduce((sum, a) => {
+    const total = Array.from(latestByQuestionId.values()).reduce((sum, a) => {
         const question = questionsById.get(a.questionId);
-        return question ? sum + scoreTestAnswer(question, a) : sum;
+        return question ? sum + scoreTestAnswerInTest(test, question, a) : sum;
     }, 0);
+    return Math.max(0, total);
 }
 
 export function calcTestPercentage(points: number, maxPoints: number): number {

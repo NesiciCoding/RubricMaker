@@ -22,13 +22,21 @@ import { fileToDataUrl } from '../../utils/fileToDataUrl';
 import { imageSourceToRgbaImage, rgbaImageToDataUrl } from '../../utils/rgbaImageCanvas';
 import { orderCorners, cropQuadrilateral, type Point } from '../../utils/documentCrop';
 import { preprocessScan } from '../../utils/preprocessScan';
-import { EXAM_PAGE_MM } from '../../utils/testExamContent';
+import { ANSWER_SHEET_LAYOUT, EXAM_PAGE_MM, hotTextMirrorParts, optionLetter } from '../../utils/testExamContent';
 import { versionLabels, versionedTest } from '../../utils/testVersions';
+import { gridAnswerModel, isMultiSelectGrid, type GridAnswerModel } from '../../utils/examGridAnswers';
+import { parseMatrixPicks } from '../../../supabase/functions/_shared/testScoring';
+import ImageLabelAnswer from './ImageLabelAnswer';
+import NumberLineValueFields from './NumberLineValueFields';
+import MatrixAnswer from './MatrixAnswer';
+import { writtenPartsModel, type WrittenPartsModel } from '../../utils/examWrittenAnswers';
+import { TWO_PART_KEYS, twoPartSubQuestion, twoPartSubValue, withTwoPartSubValue } from '../../utils/twoPart';
 import { deliveredQuestions, deliveredTest, deliveredVariantIds } from '../../utils/variantDelivery';
 import {
     detectScannedAnswers,
     mergeScannedAnswers,
     UnsupportedAnswerSheetError,
+    writtenTextToResponse,
     type ScannedAnswer,
 } from '../../utils/examScanAnswers';
 import { decodeAnswerSheetQr } from '../../utils/examScanQr';
@@ -71,6 +79,8 @@ interface BatchPage {
     qrStudentId?: string;
     qrPageCount?: number;
     qrVariantIds?: string[];
+    /** Answer-sheet layout version the page was printed with. */
+    qrLayout?: number;
     /** Four page corners as fractions of the image; null = the image is already the page. */
     corners: CornerFraction[] | null;
     /** Detection failure for this page, if any. */
@@ -88,16 +98,151 @@ function parseIdArray(response: string): string[] {
     }
 }
 
+function parseIndexArray(response: string): number[] {
+    try {
+        const parsed: unknown = JSON.parse(response);
+        return Array.isArray(parsed) ? parsed.filter((v): v is number => Number.isInteger(v)) : [];
+    } catch {
+        return [];
+    }
+}
+
+function GridAnswerEditor({
+    model,
+    response,
+    ambiguousParts,
+    onChange,
+}: {
+    model: GridAnswerModel;
+    response: string;
+    ambiguousParts: number[];
+    onChange: (response: string) => void;
+}) {
+    const { t } = useTranslation();
+    const values = model.fromResponse(response);
+    const ambiguous = new Set(ambiguousParts);
+    const pick = (row: number, value: string) =>
+        onChange(model.toResponse(values.map((v, i) => (i === row ? value || null : v))));
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {ambiguousParts.length > 0 && (
+                <p className="text-xs" role="note" style={{ margin: 0, color: 'var(--red-text)' }}>
+                    {t('tests.scan.grid_ambiguous_note', { rows: ambiguousParts.join(', ') })}
+                </p>
+            )}
+            {model.rows.map((row, i) => (
+                <label
+                    key={i}
+                    style={{
+                        display: 'grid',
+                        gridTemplateColumns: '2em minmax(0, 1fr) minmax(0, 1.4fr)',
+                        alignItems: 'center',
+                        gap: 6,
+                        fontSize: '0.85rem',
+                    }}
+                >
+                    <span style={{ fontWeight: 700 }}>{i + 1}</span>
+                    <span>{row.label}</span>
+                    <select
+                        className="input"
+                        aria-invalid={ambiguous.has(i + 1) || undefined}
+                        style={ambiguous.has(i + 1) ? { borderColor: 'var(--red-text)' } : undefined}
+                        value={values[i] ?? ''}
+                        onChange={(e) => pick(i, e.target.value)}
+                    >
+                        <option value="">{t('tests.scan.no_answer_option')}</option>
+                        {row.choices.map((c) => (
+                            <option key={c.letter} value={c.value}>
+                                {c.letter} — {c.text}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+            ))}
+        </div>
+    );
+}
+
+function WrittenPartsEditor({
+    model,
+    response,
+    onChange,
+}: {
+    model: WrittenPartsModel;
+    response: string;
+    onChange: (response: string) => void;
+}) {
+    const texts = model.fromResponse(response);
+    const write = (part: number, text: string) =>
+        onChange(model.toResponse(texts.map((t, i) => (i === part ? text : t))));
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {model.parts.map((part, i) => (
+                <label
+                    key={part.number}
+                    style={{
+                        display: 'grid',
+                        gridTemplateColumns:
+                            part.text === undefined ? '2em minmax(0, 1fr)' : '2em minmax(0, 1fr) minmax(0, 1.4fr)',
+                        alignItems: 'center',
+                        gap: 6,
+                        fontSize: '0.85rem',
+                    }}
+                >
+                    <span style={{ fontWeight: 700 }}>{part.number}</span>
+                    {part.text !== undefined && <span>{part.text}</span>}
+                    <input className="input" value={texts[i] ?? ''} onChange={(e) => write(i, e.target.value)} />
+                </label>
+            ))}
+        </div>
+    );
+}
+
+/** Whether review can show an editor for this question's answer; an unconfigured multi-part question has nothing to enter. */
+function hasAnswerEditor(question: TestQuestion): boolean {
+    const grid = gridAnswerModel(question);
+    if (grid) return grid.rows.length > 0;
+    if (question.type === 'cloze' || question.type === 'error-correction') return writtenPartsModel(question) !== null;
+    return true;
+}
+
 function AnswerEditor({
     question,
     response,
+    ambiguousParts,
     onChange,
 }: {
     question: TestQuestion;
     response: string;
+    ambiguousParts?: number[];
     onChange: (response: string) => void;
 }) {
     const { t } = useTranslation();
+
+    if (question.type === 'audio-response') {
+        return (
+            <p className="text-xs text-muted" style={{ margin: 0 }}>
+                {t('tests.scan.audio_graded_later')}
+            </p>
+        );
+    }
+
+    const written = writtenPartsModel(question);
+    if (written) return <WrittenPartsEditor model={written} response={response} onChange={onChange} />;
+
+    if (isMultiSelectGrid(question)) return <MatrixAnswer question={question} value={response} onChange={onChange} />;
+
+    const grid = gridAnswerModel(question);
+    if (grid) {
+        return (
+            <GridAnswerEditor
+                model={grid}
+                response={response}
+                ambiguousParts={ambiguousParts ?? []}
+                onChange={onChange}
+            />
+        );
+    }
 
     if (question.type === 'multiple-choice') {
         return (
@@ -108,9 +253,9 @@ function AnswerEditor({
                 onChange={(e) => onChange(e.target.value)}
             >
                 <option value="">{t('tests.scan.no_answer_option')}</option>
-                {(question.options ?? []).map((o) => (
+                {(question.options ?? []).map((o, i) => (
                     <option key={o.id} value={o.id}>
-                        {o.text}
+                        {optionLetter(i)} — {o.text}
                     </option>
                 ))}
             </select>
@@ -126,8 +271,8 @@ function AnswerEditor({
                 onChange={(e) => onChange(e.target.value)}
             >
                 <option value="">{t('tests.scan.no_answer_option')}</option>
-                <option value="true">{t('tests.true_false_true')}</option>
-                <option value="false">{t('tests.true_false_false')}</option>
+                <option value="true">A — {t('tests.true_false_true')}</option>
+                <option value="false">B — {t('tests.true_false_false')}</option>
             </select>
         );
     }
@@ -142,11 +287,68 @@ function AnswerEditor({
         };
         return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {(question.options ?? []).map((o) => (
+                {(question.options ?? []).map((o, i) => (
                     <label key={o.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem' }}>
                         <input type="checkbox" checked={selected.has(o.id)} onChange={() => toggle(o.id)} />
-                        {o.text}
+                        {optionLetter(i)} — {o.text}
                     </label>
+                ))}
+            </div>
+        );
+    }
+
+    if (question.type === 'image-label') {
+        return <ImageLabelAnswer question={question} value={response} onChange={onChange} />;
+    }
+
+    if (question.type === 'number-line') {
+        return <NumberLineValueFields question={question} value={response} onChange={onChange} />;
+    }
+
+    if (question.type === 'hot-text') {
+        const selected = new Set(parseIndexArray(response));
+        const toggle = (index: number) => {
+            const next = new Set(selected);
+            if (next.has(index)) next.delete(index);
+            else next.add(index);
+            onChange(JSON.stringify([...next].sort((a, b) => a - b)));
+        };
+        return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {hotTextMirrorParts(question).flatMap((part) =>
+                    part.number === undefined
+                        ? []
+                        : [
+                              <label
+                                  key={part.number}
+                                  style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem' }}
+                              >
+                                  <input
+                                      type="checkbox"
+                                      checked={selected.has(part.number - 1)}
+                                      onChange={() => toggle(part.number! - 1)}
+                                  />
+                                  {part.number} — {part.text}
+                              </label>,
+                          ]
+                )}
+            </div>
+        );
+    }
+
+    if (question.type === 'two-part') {
+        // A part with several picks prints as a line: review enters each part with its own editor.
+        return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {TWO_PART_KEYS.map((part) => (
+                    <div key={part} data-two-part={part}>
+                        <div className="text-xs text-muted">{t(`tests.taking.two_part_${part}`)}</div>
+                        <AnswerEditor
+                            question={twoPartSubQuestion(question, part)}
+                            response={twoPartSubValue(question, response, part)}
+                            onChange={(next) => onChange(withTwoPartSubValue(question, response, part, next))}
+                        />
+                    </div>
                 ))}
             </div>
         );
@@ -197,7 +399,6 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
         applyToAll: boolean;
     } | null>(null);
 
-    const questionsById = useMemo(() => new Map(test.questions.map((q) => [q.id, q])), [test.questions]);
     // The paper version the stack was printed in. Choice letters on the sheet follow that
     // version's option order, so detection and merging must read the same versioned layout.
     const [version, setVersion] = useState('');
@@ -232,6 +433,10 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
         [groups]
     );
     const unassigned = useMemo(() => unassignedPages(pages), [pages]);
+    const oldLayoutPages = useMemo(
+        () => pages.filter((p) => p.qrLayout !== undefined && p.qrLayout !== ANSWER_SHEET_LAYOUT).length,
+        [pages]
+    );
     const mismatches = useMemo(() => pageCountMismatches(groups), [groups]);
 
     const updatePage = useCallback((id: string, patch: Partial<BatchPage>) => {
@@ -254,6 +459,7 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                     qrStudentId: identity.studentId,
                     qrPageCount: identity.pages,
                     qrVariantIds: identity.variantIds,
+                    qrLayout: identity.layout,
                     studentId,
                 });
             } catch {
@@ -481,10 +687,14 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                 const pageResults: ScannedAnswer[][] = [];
                 for (let i = 0; i < group.pages.length; i += 1) {
                     const page = group.pages[i];
+                    // Only a page whose own QR proves the current PDF layout has grid cells where the scanner looks.
+                    const readGrids = page.qrLayout === ANSWER_SHEET_LAYOUT;
                     try {
                         const corrected = await pageImage(page);
                         const prepared = preprocessScan(corrected, { deskew: false });
-                        pageResults.push(await detectScannedAnswers(prepared, scannableTest, i + 1, recognize));
+                        pageResults.push(
+                            await detectScannedAnswers(prepared, scannableTest, i + 1, recognize, { readGrids })
+                        );
                         updatePage(page.id, { error: undefined });
                     } catch (err) {
                         const message =
@@ -552,10 +762,24 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                 test,
                 studentId,
                 printedVariantsByStudent.get(studentId)
-            ).map((q) => ({
-                questionId: q.id,
-                response: responsesByStudent[studentId]?.[q.id] ?? '',
-            }));
+            ).map((q) => {
+                const response = writtenTextToResponse(q, responsesByStudent[studentId]?.[q.id] ?? '');
+                const read = detectedByStudent[studentId]?.find((d) => d.questionId === q.id);
+                const grid = gridAnswerModel(q);
+                const picked = grid ? grid.fromResponse(response) : [];
+                const multi = isMultiSelectGrid(q);
+                const ticks = multi ? parseMatrixPicks(response) : {};
+                const unread = (read?.ambiguousParts ?? []).filter((part) =>
+                    grid ? picked[part - 1] === null : multi && !ticks[q.matrixRows?.[part - 1]?.id ?? '']?.length
+                );
+                // An answer the scanner could not read and nobody entered is unknown, not blank: queue it.
+                // A bubble grid without a single mark is queued too, so a missed faint mark never becomes a silent 0.
+                const notTranscribed =
+                    response.trim() === '' &&
+                    (!read || read.source === 'unscanned' || ((grid !== null || multi) && read.source === 'bubble'));
+                if (notTranscribed) return { questionId: q.id, response, notTranscribed: true as const };
+                return { questionId: q.id, response, ...(unread.length > 0 ? { scanUnreadParts: unread } : {}) };
+            });
             const existing = studentTests.find((st) => st.testId === test.id && st.studentId === studentId);
             const base: StudentTest = existing ?? {
                 id: nanoid(),
@@ -584,7 +808,18 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
         }
         setSavedCount(groups.length);
         setPhase('done');
-    }, [confirm, groups, onSave, printedVariantsByStudent, responsesByStudent, studentTests, t, test, version]);
+    }, [
+        confirm,
+        detectedByStudent,
+        groups,
+        onSave,
+        printedVariantsByStudent,
+        responsesByStudent,
+        studentTests,
+        t,
+        test,
+        version,
+    ]);
 
     const close = useCallback(() => {
         cancelledRef.current = true;
@@ -990,6 +1225,11 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                                         })}
                                     </div>
 
+                                    {oldLayoutPages > 0 && (
+                                        <p className="text-xs" style={{ margin: 0, color: 'var(--yellow-text)' }}>
+                                            {t('tests.scan.batch_old_layout_warning', { count: oldLayoutPages })}
+                                        </p>
+                                    )}
                                     {unassigned.length > 0 && (
                                         <p className="text-xs" style={{ margin: 0, color: 'var(--yellow-text)' }}>
                                             {t('tests.scan.batch_unassigned_warning', { count: unassigned.length })}
@@ -1039,6 +1279,13 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                             {orderedStudents.map((group) => {
                                 const name = studentNames.get(group.studentId) ?? group.studentId;
                                 const detected = detectedByStudent[group.studentId] ?? [];
+                                // The questions as this student's sheet printed them, so option letters match the bubbles.
+                                const printedQuestions = new Map(
+                                    scannableTestFor(
+                                        group.studentId,
+                                        printedVariantsByStudent.get(group.studentId)
+                                    ).questions.map((q) => [q.id, q])
+                                );
                                 const mismatch = mismatches.find((m) => m.studentId === group.studentId);
                                 return (
                                     <div key={group.studentId} className="card" style={{ padding: 12 }}>
@@ -1076,7 +1323,7 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                                         )}
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                                             {detected.map((d) => {
-                                                const question = questionsById.get(d.questionId);
+                                                const question = printedQuestions.get(d.questionId);
                                                 if (!question) return null;
                                                 return (
                                                     <div
@@ -1107,13 +1354,30 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                                                                 </span>
                                                             )}
                                                         </div>
-                                                        {d.source === 'unscanned' ? (
+                                                        {[d.imageDataUrl, ...(d.moreImageDataUrls ?? [])]
+                                                            .filter((src): src is string => !!src)
+                                                            .map((src, part) => (
+                                                                <img
+                                                                    key={part}
+                                                                    src={src}
+                                                                    alt={t('tests.scan.answer_crop_alt', {
+                                                                        number: d.number,
+                                                                    })}
+                                                                    style={{
+                                                                        maxWidth: '100%',
+                                                                        border: '1px solid var(--border)',
+                                                                        borderRadius: 4,
+                                                                    }}
+                                                                />
+                                                            ))}
+                                                        {d.source === 'unscanned' && !hasAnswerEditor(question) ? (
                                                             <p className="text-xs text-muted" style={{ margin: 0 }}>
                                                                 {t('tests.scan.unscanned_note')}
                                                             </p>
                                                         ) : (
                                                             <AnswerEditor
                                                                 question={question}
+                                                                ambiguousParts={d.ambiguousParts}
                                                                 response={
                                                                     responsesByStudent[group.studentId]?.[
                                                                         d.questionId
@@ -1124,6 +1388,13 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                                                                 }
                                                             />
                                                         )}
+                                                        {d.source === 'unscanned' &&
+                                                            question.type !== 'audio-response' &&
+                                                            hasAnswerEditor(question) && (
+                                                                <p className="text-xs text-muted" style={{ margin: 0 }}>
+                                                                    {t('tests.scan.not_transcribed_hint')}
+                                                                </p>
+                                                            )}
                                                     </div>
                                                 );
                                             })}

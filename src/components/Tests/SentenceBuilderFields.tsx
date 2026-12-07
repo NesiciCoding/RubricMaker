@@ -1,9 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link2, Plus, Trash2, Unlink } from 'lucide-react';
-import { sentenceBuilderChunks } from '../../../supabase/functions/_shared/testScoring';
+import { builderTargetTiles, builderUnitOf } from '../../../supabase/functions/_shared/testScoring';
 import type { TestQuestion } from '../../types';
-import { canBuildFromTiles, hasUnbalancedBrackets, joinTiles, splitTile } from '../../utils/sentenceBuilderGroups';
+import {
+    canBuildFromTiles,
+    canSpellFromTiles,
+    hasUnbalancedBrackets,
+    joinTiles,
+    splitTile,
+} from '../../utils/sentenceBuilderGroups';
 import HelpPopover from './HelpPopover';
 import LineListTextarea from './LineListTextarea';
 import RawTextToggle from './RawTextToggle';
@@ -20,17 +26,44 @@ export default function SentenceBuilderFields({ question, update }: Props) {
     const { t } = useTranslation();
     const targets = question.sentenceTargets ?? [];
     const id = question.id;
-    // Tiles come from the first sentence only, so an alternative must reuse exactly those tiles.
-    const tiles = sentenceBuilderChunks(targets[0] ?? '');
-    const unbuildable = targets
-        .map((sentence, i) => (i > 0 && !canBuildFromTiles(sentence, tiles) ? i + 1 : 0))
-        .filter(Boolean);
-    const unbalanced = targets.map((sentence, i) => (hasUnbalancedBrackets(sentence) ? i + 1 : 0)).filter(Boolean);
+    const unit = builderUnitOf(question);
+    // Tiles come from the first target only, so an alternative must reuse those tiles: every one of them
+    // for a sentence, or a subset for a variant spelling (color from the tiles of colour).
+    const tiles = builderTargetTiles(question, targets[0] ?? '');
+    const buildable = (target: string) =>
+        unit === 'word' ? canBuildFromTiles(target, tiles) : canSpellFromTiles(target, tiles, unit);
+    const unbuildable = targets.map((target, i) => (i > 0 && !buildable(target) ? i + 1 : 0)).filter(Boolean);
+    const unbalanced =
+        unit === 'word'
+            ? targets.map((sentence, i) => (hasUnbalancedBrackets(sentence) ? i + 1 : 0)).filter(Boolean)
+            : [];
     const setFirst = (first: string) => update({ sentenceTargets: [first, ...targets.slice(1)] });
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <label htmlFor={`builder-unit-${id}`}>{t('tests.builder_unit_label')}</label>
+            <select
+                id={`builder-unit-${id}`}
+                value={unit}
+                onChange={(e) =>
+                    update({
+                        builderUnit:
+                            e.target.value === 'word' ? undefined : (e.target.value as TestQuestion['builderUnit']),
+                    })
+                }
+                style={{ width: 'auto' }}
+                aria-describedby={unit === 'word' ? undefined : `builder-unit-hint-${id}`}
+            >
+                <option value="word">{t('tests.builder_unit_word')}</option>
+                <option value="letter">{t('tests.builder_unit_letter')}</option>
+                <option value="syllable">{t('tests.builder_unit_syllable')}</option>
+            </select>
+            {unit !== 'word' && (
+                <p id={`builder-unit-hint-${id}`} className="text-muted text-xs" style={{ margin: 0 }}>
+                    {t(unit === 'letter' ? 'tests.builder_unit_letter_hint' : 'tests.builder_unit_syllable_hint')}
+                </p>
+            )}
             <span>
-                {t('tests.builder_targets_label')}{' '}
+                {t(unit === 'word' ? 'tests.builder_targets_label' : 'tests.builder_words_label')}{' '}
                 <HelpPopover title={t('tests.help.sentence_builder_teacher_title')}>
                     {t('tests.help.sentence_builder_teacher_body')}
                 </HelpPopover>
@@ -39,6 +72,14 @@ export default function SentenceBuilderFields({ question, update }: Props) {
                 visual={
                     <SentenceCards
                         id={id}
+                        spelling={unit !== 'word'}
+                        placeholder={t(
+                            unit === 'letter'
+                                ? 'tests.builder_word_placeholder'
+                                : unit === 'syllable'
+                                  ? 'tests.builder_syllable_placeholder'
+                                  : 'tests.builder_target_placeholder'
+                        )}
                         targets={targets}
                         mismatched={unbuildable}
                         onChange={(next) => update({ sentenceTargets: next.length ? next : undefined })}
@@ -60,11 +101,14 @@ export default function SentenceBuilderFields({ question, update }: Props) {
             )}
             {unbuildable.length > 0 && (
                 <p role="alert" className="text-xs" style={{ margin: 0, color: 'var(--red-text)' }}>
-                    {t('tests.builder_alt_mismatch', { lines: unbuildable.join(', ') })}
+                    {t(unit === 'word' ? 'tests.builder_alt_mismatch' : 'tests.builder_alt_spelling_mismatch', {
+                        lines: unbuildable.join(', '),
+                    })}
                 </p>
             )}
             <TilePreview
                 tiles={tiles}
+                groupable={unit === 'word'}
                 onJoin={(i) => setFirst(joinTiles(targets[0], i))}
                 onSplit={(i) => setFirst(splitTile(targets[0], i))}
             />
@@ -84,10 +128,13 @@ export default function SentenceBuilderFields({ question, update }: Props) {
 
 function TilePreview({
     tiles,
+    groupable,
     onJoin,
     onSplit,
 }: {
     tiles: string[];
+    /** Word tiles can be joined into groups and split again; letters and syllables cannot. */
+    groupable: boolean;
     onJoin: (index: number) => void;
     onSplit: (index: number) => void;
 }) {
@@ -108,7 +155,7 @@ function TilePreview({
                     <span key={`${tile}-${i}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                         <span className="te-chip te-chip-plain" style={{ paddingRight: tile.includes(' ') ? 4 : 10 }}>
                             {tile}
-                            {tile.includes(' ') && (
+                            {groupable && tile.includes(' ') && (
                                 <button
                                     type="button"
                                     aria-label={t('tests.builder_split_tile', { tile })}
@@ -119,7 +166,7 @@ function TilePreview({
                                 </button>
                             )}
                         </span>
-                        {i < tiles.length - 1 && (
+                        {groupable && i < tiles.length - 1 && (
                             <button
                                 type="button"
                                 className="btn btn-ghost btn-icon btn-sm"
@@ -134,7 +181,7 @@ function TilePreview({
                     </span>
                 ))}
             </div>
-            {tiles.length > 0 && (
+            {groupable && tiles.length > 0 && (
                 <p className="text-muted text-xs" style={{ margin: '4px 0 0' }}>
                     {t('tests.builder_groups_hint')}
                 </p>
@@ -145,11 +192,16 @@ function TilePreview({
 
 function SentenceCards({
     id,
+    spelling,
+    placeholder,
     targets,
     mismatched,
     onChange,
 }: {
     id: string;
+    /** Letter or syllable tiles: the targets are words (one spelling each), not sentences. */
+    spelling: boolean;
+    placeholder: string;
     targets: string[];
     mismatched: number[];
     onChange: (targets: string[]) => void;
@@ -174,14 +226,16 @@ function SentenceCards({
             {rows.map((row, i) => (
                 <div key={i} className="te-card">
                     <label className="text-muted text-xs" htmlFor={`builder-row-${id}-${i}`}>
-                        {i === 0 ? t('tests.builder_target_sentence') : t('tests.builder_alternative', { number: i })}
+                        {i === 0
+                            ? t(spelling ? 'tests.builder_target_word' : 'tests.builder_target_sentence')
+                            : t('tests.builder_alternative', { number: i })}
                     </label>
                     <div style={{ display: 'flex', gap: 8 }}>
                         <input
                             id={`builder-row-${id}-${i}`}
                             type="text"
                             value={row}
-                            placeholder={i === 0 ? t('tests.builder_target_placeholder') : undefined}
+                            placeholder={i === 0 ? placeholder : undefined}
                             aria-invalid={mismatched.includes(i + 1) || undefined}
                             onChange={(e) => commit(rows.map((r, j) => (j === i ? e.target.value : r)))}
                             style={{ flex: 1 }}

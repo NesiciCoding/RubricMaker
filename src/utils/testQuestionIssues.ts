@@ -1,12 +1,21 @@
 import type { Test, TestQuestion } from '../types';
+import { overlappingZones } from './imageLabelZones';
 import {
+    activeGapWordLimit,
+    gapAnswerOverLimit,
     gapCorrectAnswers,
+    isSentenceCombining,
     parseClozeGaps,
     parseHotTextFragments,
     parseErrorPassage,
-    sentenceBuilderChunks,
+    builderTargetTiles,
+    matrixRowKey,
+    paradigmGaps,
+    translationChunkSets,
+    usableMarkingPoints,
 } from '../../supabase/functions/_shared/testScoring.ts';
 import { stripHtmlTags } from './exportDataPrep';
+import { TWO_PART_KEYS, twoPartSubQuestion } from './twoPart';
 
 export type TestQuestionIssue =
     | 'empty_prompt'
@@ -19,18 +28,44 @@ export type TestQuestionIssue =
     | 'no_statements'
     | 'empty_statement'
     | 'too_few_columns'
+    | 'no_table_gaps'
+    | 'empty_table_gap'
     | 'no_errors'
     | 'no_fragments'
     | 'no_correct_fragment'
     | 'no_target_sentence'
     | 'no_key_word'
+    | 'too_few_combine_sources'
+    | 'no_translation_source'
+    | 'no_marking_points'
+    | 'empty_marking_point'
+    | 'no_can_do_statements'
+    | 'no_rating_statements'
+    | 'rating_scale_no_anchors'
     | 'no_model_answer'
     | 'too_few_pairs'
     | 'empty_pair'
     | 'too_few_items'
     | 'empty_item'
     | 'no_categories'
-    | 'no_numeric_answer';
+    | 'no_numeric_answer'
+    | 'two_part_a_incomplete'
+    | 'two_part_b_incomplete'
+    | 'no_vocab_words'
+    | 'no_pseudowords'
+    | 'no_read_aloud_passage'
+    | 'no_dictogloss_text'
+    | 'no_image_label_image'
+    | 'no_image_label_zones'
+    | 'image_label_zone_no_alt'
+    | 'image_label_zone_no_label'
+    | 'no_image_label_target'
+    | 'image_label_zones_overlap'
+    | 'number_line_no_range'
+    | 'number_line_no_targets'
+    | 'number_line_target_off_scale'
+    | 'gap_answer_over_limit'
+    | 'duplicate_vocab_word';
 
 export interface TestIssueEntry {
     /** 1-based position in the order students see */
@@ -50,12 +85,17 @@ const PROMPT_OPTIONAL = new Set<TestQuestion['type']>([
     'error-correction',
     'hot-text',
     'dictation',
+    'can-do-rating',
+    'rating-scale',
+    'two-part',
 ]);
 
 /** What makes a question unanswerable or impossible to score, as issue codes (empty when it is complete). */
 export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
     const issues: TestQuestionIssue[] = [];
-    if (!PROMPT_OPTIONAL.has(q.type) && isBlankHtml(q.prompt)) issues.push('empty_prompt');
+    // In sentence combining the sentences to join stand where the prompt's first sentence would be.
+    const promptOptional = PROMPT_OPTIONAL.has(q.type) || isSentenceCombining(q);
+    if (!promptOptional && isBlankHtml(q.prompt)) issues.push('empty_prompt');
 
     switch (q.type) {
         case 'multiple-choice':
@@ -75,15 +115,32 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
             else if (gaps.some((g) => g.alternatives.length === 0)) issues.push('empty_gap');
             else if (gaps.some((g) => gapCorrectAnswers(g, q.type === 'cloze-dropdown').length === 0))
                 issues.push('no_correct_gap_answer');
+            const limit = activeGapWordLimit(q);
+            if (limit && gaps.some((g) => g.alternatives.some((answer) => gapAnswerOverLimit(limit, answer))))
+                issues.push('gap_answer_over_limit');
             break;
         }
         case 'matrix': {
             const rows = q.matrixRows ?? [];
             const columns = q.matrixColumns ?? [];
             if (rows.length === 0) issues.push('no_statements');
-            else if (rows.some((r) => isBlank(r.text) || !columns.some((c) => c.id === r.correctColumnId)))
+            else if (
+                rows.some(
+                    (r) =>
+                        isBlank(r.text) ||
+                        (q.matrixMultiSelect
+                            ? !matrixRowKey(r).every((id) => columns.some((c) => c.id === id))
+                            : !columns.some((c) => c.id === r.correctColumnId))
+                )
+            )
                 issues.push('empty_statement');
             if (columns.filter((c) => !isBlank(c.text)).length < 2) issues.push('too_few_columns');
+            break;
+        }
+        case 'paradigm-table': {
+            const gaps = paradigmGaps(q);
+            if (gaps.length === 0) issues.push('no_table_gaps');
+            else if (gaps.some((gap) => gap.accept.length === 0)) issues.push('empty_table_gap');
             break;
         }
         case 'error-correction': {
@@ -99,14 +156,37 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
             break;
         }
         case 'sentence-builder':
-            if (!(q.sentenceTargets ?? []).some((s) => sentenceBuilderChunks(s).length > 1))
+            if (!(q.sentenceTargets ?? []).some((s) => builderTargetTiles(q, s).length > 1))
                 issues.push('no_target_sentence');
             break;
         case 'key-word-transformation':
             if (isBlank(q.keyWord)) issues.push('no_key_word');
+            if (isSentenceCombining(q) && (q.combineSources ?? []).filter((s) => !isBlank(s)).length < 2)
+                issues.push('too_few_combine_sources');
             if (!(q.expectedAnswers ?? []).some((a) => !isBlank(a)) && isBlank(q.expectedAnswer))
                 issues.push('no_model_answer');
             break;
+        case 'translation':
+            if (isBlank(stripHtmlTags(q.translationSource ?? ''))) issues.push('no_translation_source');
+            if (translationChunkSets(q).length === 0) issues.push('no_model_answer');
+            break;
+        case 'marking-points':
+        case 'dictogloss':
+            if (q.type === 'dictogloss' && isBlank(q.audioUrl) && isBlank(q.spokenText))
+                issues.push('no_dictogloss_text');
+            if (usableMarkingPoints(q).length === 0) issues.push('no_marking_points');
+            else if ((q.markingPoints ?? []).some((point) => point.accept.every(isBlank)))
+                issues.push('empty_marking_point');
+            break;
+        case 'can-do-rating':
+            if (!(q.canDoDescriptors ?? []).length) issues.push('no_can_do_statements');
+            break;
+        case 'rating-scale': {
+            const spec = q.ratingScale;
+            if (!(spec?.statements ?? []).some((s) => !isBlank(s.text))) issues.push('no_rating_statements');
+            if (isBlank(spec?.anchors.low) || isBlank(spec?.anchors.high)) issues.push('rating_scale_no_anchors');
+            break;
+        }
         case 'dictation':
             if (isBlank(q.dictationText)) issues.push('no_model_answer');
             break;
@@ -129,6 +209,62 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
             if (items.length === 0) issues.push('too_few_items');
             else if (items.some((i) => isBlank(i.text) || !categories.some((c) => c.id === i.categoryId)))
                 issues.push('empty_item');
+            break;
+        }
+        case 'two-part':
+            for (const part of TWO_PART_KEYS) {
+                if (testQuestionIssues(twoPartSubQuestion(q, part)).length > 0)
+                    issues.push(`two_part_${part}_incomplete`);
+            }
+            break;
+        case 'read-aloud':
+            if (isBlank(q.readAloudPassage)) issues.push('no_read_aloud_passage');
+            break;
+        case 'number-line': {
+            const scale = q.numberLine;
+            const targets = (q.numberLineTargets ?? []).filter(
+                (target) => typeof target.value === 'number' && Number.isFinite(target.value)
+            );
+            if (!scale || !(scale.max > scale.min)) issues.push('number_line_no_range');
+            if (targets.length === 0) issues.push('number_line_no_targets');
+            else if (
+                scale &&
+                scale.max > scale.min &&
+                targets.some((t) => t.value! < scale.min || t.value! > scale.max)
+            )
+                issues.push('number_line_target_off_scale');
+            break;
+        }
+        case 'image-label': {
+            const zones = q.imageLabelZones ?? [];
+            if (isBlank(q.imageUrl)) issues.push('no_image_label_image');
+            if (zones.length === 0) {
+                issues.push('no_image_label_zones');
+                break;
+            }
+            if (zones.some((zone) => isBlank(zone.altText))) issues.push('image_label_zone_no_alt');
+            if (q.imageLabelMode === 'hotspot') {
+                if (!zones.some((zone) => zone.isTarget)) issues.push('no_image_label_target');
+            } else if (zones.some((zone) => isBlank(zone.correctLabel))) {
+                issues.push('image_label_zone_no_label');
+            }
+            if (overlappingZones(zones).length > 0) issues.push('image_label_zones_overlap');
+            break;
+        }
+        case 'vocab-checklist': {
+            const words = (q.vocabChecklistItems ?? []).filter((item) => !isBlank(item.word));
+            if (!words.some((item) => !item.pseudo)) issues.push('no_vocab_words');
+            if (!words.some((item) => item.pseudo)) issues.push('no_pseudowords');
+            const seen = new Set<string>();
+            if (
+                words.some((item) => {
+                    const key = item.word.trim().toLowerCase();
+                    if (seen.has(key)) return true;
+                    seen.add(key);
+                    return false;
+                })
+            )
+                issues.push('duplicate_vocab_word');
             break;
         }
         case 'numeric':

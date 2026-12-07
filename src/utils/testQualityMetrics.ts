@@ -1,5 +1,6 @@
 import type { StudentTest, Test, TestAnswer, TestQuestion } from '../types';
 import { scoreTestAnswer } from './testCalc';
+import { isScoredType } from '../../supabase/functions/_shared/testScoring.ts';
 import { calcTestItemAnalysis } from './testSummaryAggregator';
 import { chosenMemberId, variantFamilies } from './variantDelivery';
 
@@ -307,7 +308,7 @@ export function calcTestQuality(test: Test, studentTests: StudentTest[]): ItemQu
         familyByFirstMember.set(members[0].id, { familyId, members });
         for (const member of members.slice(1)) siblings.add(member.id);
     }
-    const questions = test.questions.filter((q) => !siblings.has(q.id));
+    const questions = test.questions.filter((q) => !siblings.has(q.id) && isScoredType(q));
     const matrix: ItemMatrix = {
         items: questions.map((q) => ({ id: q.id, maxPoints: q.points })),
         rows: submissions.map((st) => {

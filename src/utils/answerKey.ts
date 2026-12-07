@@ -4,13 +4,17 @@ import { addDropdownCorrectAnswer, addGapAlternative, parseClozeGaps, renderCloz
 import {
     clozeGapCredits,
     effectiveGapWeights,
+    clozeGapsOverLimit,
     gapAccepts,
     gapCorrectAnswers,
     recordedGapPartial,
     autoGradeVerdict,
+    builderJoin,
+    builderTargetText,
+    builderUnitOf,
     scoreCloze,
 } from '../../supabase/functions/_shared/testScoring';
-import { parseClozeAnswers } from './answerResponseParsers';
+import { parseClozeAnswers, parsePlacedWords } from './answerResponseParsers';
 
 /**
  * Types whose answer model can take another accepted answer. A dropdown gap holds its answer once the
@@ -20,13 +24,39 @@ const ADOPTABLE_TYPES: ReadonlySet<TestQuestion['type']> = new Set([
     'open',
     'short-answer',
     'key-word-transformation',
+    'translation',
     'cloze',
     'cloze-bank',
     'cloze-dropdown',
 ]);
 
+/** A sentence builder with letter or syllable tiles: its answer is one word, so a variant spelling can join the key. */
+export function isSpellingBuilder(question: TestQuestion): boolean {
+    return question.type === 'sentence-builder' && builderUnitOf(question) !== 'word';
+}
+
 export function canAdoptAnswer(question: TestQuestion): boolean {
-    return ADOPTABLE_TYPES.has(question.type);
+    return ADOPTABLE_TYPES.has(question.type) || isSpellingBuilder(question);
+}
+
+/** The word a letter or syllable builder answer spells, normalised for comparison. */
+function spelledWord(question: TestQuestion, response: string): string {
+    return normaliseAnswer(builderJoin(question, parsePlacedWords(response)));
+}
+
+/** Adds the word an answer spells to the accepted spellings (sentenceTargets). */
+function withBuilderSpelling(test: Test, questionId: string, response: string): Test {
+    const question = test.questions.find((q) => q.id === questionId);
+    if (!question) return test;
+    const word = builderJoin(question, parsePlacedWords(response)).trim();
+    const targets = question.sentenceTargets ?? [];
+    if (!word || targets.some((t) => normaliseAnswer(builderTargetText(question, t)) === normaliseAnswer(word)))
+        return test;
+    return {
+        ...test,
+        questions: test.questions.map((q) => (q.id === questionId ? { ...q, sentenceTargets: [...targets, word] } : q)),
+        updatedAt: new Date().toISOString(),
+    };
 }
 
 /** Typed-gap types accept several correct answers per gap (`{{cat|kitten}}`), unlike the dropdown. */
@@ -72,7 +102,8 @@ export function withAcceptedAnswer(test: Test, questionId: string, answer: strin
 
 /** A below-full grade can be remembered for every adoptable type; cloze marks it per gap, the others per whole answer. */
 export function canAdoptPartial(question: TestQuestion): boolean {
-    return canAdoptAnswer(question) && question.partialCredit !== false;
+    // The builder scorer reads no recorded partials, so a spelling is only adopted as fully right.
+    return canAdoptAnswer(question) && question.partialCredit !== false && !isSpellingBuilder(question);
 }
 
 const EPSILON = 1e-6;
@@ -178,6 +209,7 @@ export function withClozeAlternatives(test: Test, questionId: string, response: 
 export function withAdoptedAnswer(test: Test, questionId: string, response: string): Test {
     const question = test.questions.find((q) => q.id === questionId);
     if (!question) return test;
+    if (isSpellingBuilder(question)) return withBuilderSpelling(test, questionId, response);
     return isClozeAnswerKeyType(question)
         ? withClozeAlternatives(test, questionId, response)
         : withAcceptedAnswer(test, questionId, response);
@@ -194,7 +226,7 @@ export interface AdoptedAnswersResult {
  * is considered, answers a teacher already decided are left alone, and `excludeStudentTestId` skips the
  * submission the answer was adopted from (that one is saved with its feedback separately).
  */
-function markMatchingAttempts(
+export function markMatchingAttempts(
     test: Test,
     question: TestQuestion,
     attempts: StudentTest[],
@@ -268,7 +300,8 @@ export function markClozeAnswersCorrect(
     if (gaps.length === 0 || !adopted) return { attempts: [], matched: 0 };
     return markMatchingAttempts(test, question, attempts, excludeStudentTestId, (given) => {
         const typed = parseClozeAnswers(given.response);
-        return gaps.every((gap) => gapAccepts(gap, typed[String(gap.index)] ?? '', dropdown));
+        const over = clozeGapsOverLimit(question, given.response);
+        return gaps.every((gap, i) => !over[i] && gapAccepts(gap, typed[String(gap.index)] ?? '', dropdown));
     });
 }
 
@@ -335,6 +368,19 @@ export function markAdoptedAnswersCorrect(
 ): AdoptedAnswersResult {
     const question = test.questions.find((q) => q.id === questionId);
     if (!question) return { attempts: [], matched: 0 };
+    if (isSpellingBuilder(question)) {
+        const word = spelledWord(question, response);
+        if (!word) return { attempts: [], matched: 0 };
+        // Tiles placed online and a word written on paper spell the same word in different responses.
+        return markMatchingAttempts(
+            test,
+            question,
+            attempts,
+            excludeStudentTestId,
+            (given) => spelledWord(question, given.response) === word,
+            points
+        );
+    }
     if (isClozeAnswerKeyType(question) && points !== undefined && points < question.points) {
         return markClozePartialAnswers(test, question, response, attempts, excludeStudentTestId);
     }
@@ -348,6 +394,7 @@ export function withAdoptedMarks(test: Test, questionId: string, response: strin
     const question = test.questions.find((q) => q.id === questionId);
     if (!question) return test;
     if (points >= question.points) return withAdoptedAnswer(test, questionId, response);
+    if (isSpellingBuilder(question)) return test;
     return isClozeAnswerKeyType(question)
         ? withClozeGapPartials(test, questionId, response, points)
         : withPartialAnswer(test, questionId, response, points);

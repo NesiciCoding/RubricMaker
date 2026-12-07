@@ -26,11 +26,20 @@ describe('parseAnswerSheetQr variants', () => {
     });
 });
 
+describe('parseAnswerSheetQr layout', () => {
+    it('reads the printed layout version, and treats a sheet without one as the first layout', () => {
+        const raw = (extra: object) => JSON.stringify({ testId: 't1', sheetType: 'answer', ...extra });
+        expect(parseAnswerSheetQr(raw({ layout: 2 }))?.layout).toBe(2);
+        expect(parseAnswerSheetQr(raw({}))?.layout).toBe(1);
+        expect(parseAnswerSheetQr(raw({ layout: 'x' }))?.layout).toBe(1);
+    });
+});
+
 describe('parseAnswerSheetQr', () => {
     it('accepts an answer-sheet payload with an optional page count', () => {
         expect(
             parseAnswerSheetQr(JSON.stringify({ testId: 't1', studentId: 's1', sheetType: 'answer', pages: 2 }))
-        ).toEqual({ testId: 't1', studentId: 's1', pages: 2 });
+        ).toEqual({ testId: 't1', studentId: 's1', pages: 2, layout: 1 });
     });
 
     it('ignores the retired marker flag on sheets exported before the layout was unified', () => {
@@ -38,7 +47,7 @@ describe('parseAnswerSheetQr', () => {
             parseAnswerSheetQr(
                 JSON.stringify({ testId: 't1', studentId: 's1', sheetType: 'answer', pages: 2, markers: true })
             )
-        ).toEqual({ testId: 't1', studentId: 's1', pages: 2 });
+        ).toEqual({ testId: 't1', studentId: 's1', pages: 2, layout: 1 });
     });
 
     it('ignores non-answer payloads and malformed JSON', () => {
@@ -52,14 +61,14 @@ describe('parseAnswerSheetQr', () => {
 describe('decodeAnswerSheetQr', () => {
     it('reads the QR from the printed bottom-right position', async () => {
         jsQR.mockReturnValueOnce({ data: JSON.stringify({ testId: 't1', studentId: 's1', sheetType: 'answer' }) });
-        await expect(decodeAnswerSheetQr(page())).resolves.toEqual({ testId: 't1', studentId: 's1' });
+        await expect(decodeAnswerSheetQr(page())).resolves.toEqual({ testId: 't1', studentId: 's1', layout: 1 });
     });
 
     it('falls back to the whole page when the fixed position does not decode', async () => {
         jsQR.mockReturnValueOnce(null).mockReturnValueOnce({
             data: JSON.stringify({ testId: 't1', sheetType: 'answer' }),
         });
-        await expect(decodeAnswerSheetQr(page())).resolves.toEqual({ testId: 't1' });
+        await expect(decodeAnswerSheetQr(page())).resolves.toEqual({ testId: 't1', layout: 1 });
     });
 
     it('returns null when no QR is found', async () => {

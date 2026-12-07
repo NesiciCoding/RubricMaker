@@ -2,6 +2,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import ExamScanBatchModal from '../ExamScanBatchModal';
 import type { Student, Test } from '../../../types';
+import { ANSWER_SHEET_LAYOUT } from '../../../utils/testExamContent';
+import { versionedTest } from '../../../utils/testVersions';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -183,14 +185,294 @@ describe('ExamScanBatchModal', () => {
         );
         const ada = saved.find((st) => st.studentId === 's1');
         const grace = saved.find((st) => st.studentId === 's2');
+        // Each student's page read one question; the other was on no scanned page, so it is queued, not scored 0.
         expect(ada?.answers).toEqual([
             { questionId: 'q1', response: 'o1' },
-            { questionId: 'q2', response: '' },
+            { questionId: 'q2', response: '', notTranscribed: true },
         ]);
         expect(grace?.answers).toEqual([
-            { questionId: 'q1', response: '' },
+            { questionId: 'q1', response: '', notTranscribed: true },
             { questionId: 'q2', response: 'false' },
         ]);
+    });
+
+    it('warns when a page was printed with an older answer-sheet layout', async () => {
+        decodeAnswerSheetQr
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1, layout: 1 })
+            .mockReturnValueOnce({ testId: 't1', studentId: 's2', pages: 1, layout: ANSWER_SHEET_LAYOUT });
+        renderModal();
+        pickTwoPages();
+        expect(await screen.findByText('tests.scan.batch_old_layout_warning')).toBeInTheDocument();
+    });
+
+    it('says nothing about the layout when every page has the current one', async () => {
+        decodeAnswerSheetQr
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1, layout: ANSWER_SHEET_LAYOUT })
+            .mockReturnValueOnce({ testId: 't1', studentId: 's2', pages: 1, layout: ANSWER_SHEET_LAYOUT });
+        renderModal();
+        pickTwoPages();
+        const second = await screen.findByLabelText('tests.scan.batch_page_student:2');
+        await waitFor(() => expect((second as HTMLSelectElement).value).toBe('s2'));
+        expect(screen.queryByText('tests.scan.batch_old_layout_warning')).not.toBeInTheDocument();
+    });
+
+    it('shows a scanned bubble grid as one lettered choice per row, flags unclear rows, and saves the edit', async () => {
+        const matchingTest: Test = {
+            ...test,
+            questions: [
+                {
+                    id: 'm1',
+                    type: 'matching',
+                    points: 2,
+                    prompt: 'Match the animals',
+                    partialCredit: true,
+                    matchingPairs: [
+                        { id: 'p1', left: 'Dog', right: 'Woof' },
+                        { id: 'p2', left: 'Cat', right: 'Meow' },
+                    ],
+                },
+            ],
+        };
+        decodeAnswerSheetQr
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1 })
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1 });
+        detectScannedAnswers.mockImplementation(async () => [
+            {
+                questionId: 'm1',
+                number: 1,
+                response: JSON.stringify({ p1: 'p1' }),
+                source: 'bubble',
+                ambiguousParts: [2],
+            },
+        ]);
+        const onSave = renderModal(vi.fn(), matchingTest);
+        pickTwoPages();
+        fireEvent.click(await screen.findByText('tests.scan.batch_detect_button'));
+        await screen.findByText('tests.scan.batch_save_all');
+
+        expect(screen.getByText('tests.scan.grid_ambiguous_note')).toBeInTheDocument();
+        const dog = screen.getByLabelText(/Dog/) as HTMLSelectElement;
+        const cat = screen.getByLabelText(/Cat/) as HTMLSelectElement;
+        expect(dog.value).toBe('p1');
+        expect(cat.value).toBe('');
+        expect(cat).toHaveAttribute('aria-invalid', 'true');
+        expect(dog).not.toHaveAttribute('aria-invalid');
+        expect([...cat.options].map((o) => o.textContent)).toEqual(
+            expect.arrayContaining([expect.stringMatching(/^[AB] — Meow$/)])
+        );
+
+        fireEvent.change(cat, { target: { value: 'p2' } });
+        fireEvent.click(screen.getByText('tests.scan.batch_save_all'));
+        const saved = onSave.mock.calls[0][0] as { answers: { questionId: string; response: string }[] };
+        expect(JSON.parse(saved.answers[0].response)).toEqual({ p1: 'p1', p2: 'p2' });
+    });
+
+    it('reads grids only on a sheet whose QR proves the current layout, and queues unresolved or blank grids', async () => {
+        const gridTest: Test = {
+            ...test,
+            questions: [
+                {
+                    id: 'm1',
+                    type: 'matching',
+                    points: 2,
+                    prompt: 'Match the animals',
+                    partialCredit: true,
+                    matchingPairs: [
+                        { id: 'p1', left: 'Dog', right: 'Woof' },
+                        { id: 'p2', left: 'Cat', right: 'Meow' },
+                    ],
+                },
+            ],
+        };
+        decodeAnswerSheetQr
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1, layout: ANSWER_SHEET_LAYOUT })
+            .mockReturnValueOnce({ testId: 't1', studentId: 's2', pages: 1 });
+        let call = 0;
+        detectScannedAnswers.mockImplementation(async () => {
+            call += 1;
+            return [
+                call === 1
+                    ? {
+                          questionId: 'm1',
+                          number: 1,
+                          response: JSON.stringify({ p1: 'p1' }),
+                          source: 'bubble',
+                          ambiguousParts: [2],
+                      }
+                    : { questionId: 'm1', number: 1, response: '', source: 'bubble' },
+            ];
+        });
+        const onSave = renderModal(vi.fn(), gridTest);
+        pickTwoPages();
+        fireEvent.click(await screen.findByText('tests.scan.batch_detect_button'));
+        await screen.findByText('tests.scan.batch_save_all');
+        const options = detectScannedAnswers.mock.calls.map((c) => (c as unknown[])[4]);
+        expect(options).toEqual([{ readGrids: true }, { readGrids: false }]);
+
+        fireEvent.click(screen.getByText('tests.scan.batch_save_all'));
+        const byStudent = new Map(
+            onSave.mock.calls.map((c) => [(c[0] as { studentId: string }).studentId, c[0].answers])
+        );
+        expect(byStudent.get('s1')).toEqual([
+            { questionId: 'm1', response: JSON.stringify({ p1: 'p1' }), scanUnreadParts: [2] },
+        ]);
+        expect(byStudent.get('s2')).toEqual([{ questionId: 'm1', response: '', notTranscribed: true }]);
+    });
+
+    it("decides grid reading per page when one student's sheet mixes layouts", async () => {
+        decodeAnswerSheetQr
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 2, layout: ANSWER_SHEET_LAYOUT })
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 2 });
+        detectScannedAnswers.mockResolvedValue([]);
+        renderModal();
+        pickTwoPages();
+        fireEvent.click(await screen.findByText('tests.scan.batch_detect_button'));
+        await screen.findByText('tests.scan.batch_save_all');
+        const options = detectScannedAnswers.mock.calls.map((c) => (c as unknown[])[4]);
+        expect(options).toEqual([{ readGrids: true }, { readGrids: false }]);
+    });
+
+    it('lets the teacher type unscanned written parts next to the scanned block, and queues what is left empty', async () => {
+        const writtenTest: Test = {
+            ...test,
+            questions: [
+                {
+                    id: 'c1',
+                    type: 'cloze',
+                    points: 2,
+                    prompt: 'I {{have}} lived here {{since}} 2010.',
+                    partialCredit: true,
+                },
+                {
+                    id: 'e1',
+                    type: 'error-correction',
+                    points: 2,
+                    prompt: 'Fix it',
+                    partialCredit: true,
+                    errorPassage: 'She [[go|goes]] home.',
+                },
+                { id: 'a1', type: 'audio-response', points: 2, prompt: 'Say it', partialCredit: true },
+            ],
+        };
+        decodeAnswerSheetQr
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1 })
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1 });
+        detectScannedAnswers.mockImplementation(async () => [
+            {
+                questionId: 'c1',
+                number: 1,
+                response: '',
+                source: 'unscanned',
+                imageDataUrl: 'data:image/png;base64,c1',
+            },
+            {
+                questionId: 'e1',
+                number: 2,
+                response: '',
+                source: 'unscanned',
+                imageDataUrl: 'data:image/png;base64,e1',
+            },
+            { questionId: 'a1', number: 3, response: '', source: 'unscanned' },
+        ]);
+        const onSave = renderModal(vi.fn(), writtenTest);
+        pickTwoPages();
+        fireEvent.click(await screen.findByText('tests.scan.batch_detect_button'));
+        await screen.findByText('tests.scan.batch_save_all');
+
+        expect(screen.getAllByAltText(/^tests.scan.answer_crop_alt/).map((img) => img.getAttribute('src'))).toEqual([
+            'data:image/png;base64,c1',
+            'data:image/png;base64,e1',
+        ]);
+        expect(screen.getByText('tests.scan.audio_graded_later')).toBeInTheDocument();
+        expect(screen.getAllByText('tests.scan.not_transcribed_hint')).toHaveLength(2);
+
+        const [gap1, gap2] = screen.getAllByRole('textbox');
+        fireEvent.change(gap1, { target: { value: 'have' } });
+        fireEvent.change(gap2, { target: { value: 'since' } });
+        fireEvent.click(screen.getByText('tests.scan.batch_save_all'));
+
+        const saved = onSave.mock.calls[0][0] as {
+            answers: { questionId: string; response: string; notTranscribed?: true }[];
+        };
+        expect(saved.answers).toEqual([
+            { questionId: 'c1', response: expect.any(String) },
+            { questionId: 'e1', response: '', notTranscribed: true },
+            { questionId: 'a1', response: '', notTranscribed: true },
+        ]);
+        expect(Object.values(JSON.parse(saved.answers[0].response))).toEqual(['have', 'since']);
+    });
+
+    it('labels every choice with the letter printed on the student’s version of the sheet', async () => {
+        const choiceTest: Test = {
+            ...test,
+            versionCount: 2,
+            questions: [
+                {
+                    id: 'q1',
+                    type: 'multiple-choice',
+                    points: 1,
+                    prompt: 'Pick one',
+                    partialCredit: true,
+                    options: ['red', 'green', 'blue', 'white', 'black'].map((text, i) => ({
+                        id: `o${i}`,
+                        text,
+                        isCorrect: i === 0,
+                    })),
+                },
+                {
+                    id: 'q2',
+                    type: 'multiple-response',
+                    points: 1,
+                    prompt: 'Pick some',
+                    partialCredit: true,
+                    options: [
+                        { id: 'm1', text: 'cat', isCorrect: true },
+                        { id: 'm2', text: 'dog', isCorrect: true },
+                    ],
+                },
+                {
+                    id: 'q3',
+                    type: 'true-false',
+                    points: 1,
+                    prompt: 'True?',
+                    partialCredit: true,
+                    expectedAnswer: 'true',
+                },
+            ],
+        };
+        decodeAnswerSheetQr
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1 })
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1 });
+        detectScannedAnswers.mockImplementation(async () => [
+            { questionId: 'q1', number: 1, response: 'o0', source: 'bubble', imageDataUrl: 'data:image/png;base64,q1' },
+            { questionId: 'q2', number: 2, response: '[]', source: 'bubble' },
+            { questionId: 'q3', number: 3, response: 'true', source: 'bubble' },
+        ]);
+        renderModal(vi.fn(), choiceTest);
+        pickTwoPages();
+        await screen.findByLabelText('tests.scan.batch_page_student:1');
+        fireEvent.change(screen.getByLabelText(/tests.versioning_scan_label/), { target: { value: 'B' } });
+        fireEvent.click(await screen.findByText('tests.scan.batch_detect_button'));
+        await screen.findByText('tests.scan.batch_save_all');
+
+        const printed = versionedTest(choiceTest, 'B').questions[0].options!.map((o) => o.text);
+        expect(printed).not.toEqual(['red', 'green', 'blue', 'white', 'black']);
+        const [mc, tf] = screen
+            .getAllByRole('combobox')
+            .filter((el) => el.getAttribute('aria-label')?.startsWith('tests.scan.answer_for_label'));
+        expect([...(mc as HTMLSelectElement).options].slice(1).map((o) => o.textContent)).toEqual(
+            printed.map((text, i) => `${'ABCDE'[i]} — ${text}`)
+        );
+        expect((mc as HTMLSelectElement).selectedOptions[0].textContent).toBe(
+            `${'ABCDE'[printed.indexOf('red')]} — red`
+        );
+        expect([...(tf as HTMLSelectElement).options].slice(1).map((o) => o.textContent)).toEqual([
+            'A — tests.true_false_true',
+            'B — tests.true_false_false',
+        ]);
+        expect(screen.getByLabelText(/— cat$/)).toBeInTheDocument();
+        expect(screen.getByLabelText(/— dog$/)).toBeInTheDocument();
+        expect(screen.getByAltText(/^tests.scan.answer_crop_alt/)).toHaveAttribute('src', 'data:image/png;base64,q1');
     });
 
     it('records the printed version picked in the intake on every saved attempt', async () => {

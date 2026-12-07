@@ -205,6 +205,33 @@ describe('StudentTestPage — answering and offline submission', () => {
         expect(decoded!.events!.some((e) => e.type === 'seb_status')).toBe(true);
     });
 
+    it('asks how sure on closed questions of a cbm test and hands the rating in with the answer', async () => {
+        renderPage(makeAssignment({}, makeTest({ mode: 'practice', confidenceMode: 'cbm' })));
+        expect(screen.getByTestId('cbm-rules')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('radio', { name: '4' }));
+        fireEvent.click(screen.getByRole('radio', { name: /tests\.taking\.confidence_3/ }));
+        fireEvent.click(screen.getByText('tests.taking.next'));
+        // The open question is not rated.
+        expect(screen.queryByTestId('confidence-picker')).not.toBeInTheDocument();
+        fireEvent.change(screen.getByPlaceholderText('tests.taking.open_answer_placeholder'), {
+            target: { value: 'Spring.' },
+        });
+        await act(async () => {
+            fireEvent.click(screen.getByText('tests.taking.submit_btn'));
+        });
+        const decoded = decodeTestSubmission((screen.getByDisplayValue(/.+/) as HTMLTextAreaElement).value);
+        expect(decoded!.answers).toEqual([
+            { questionId: 'q1', response: 'b', confidence: 3 },
+            { questionId: 'q2', response: 'Spring.' },
+        ]);
+    });
+
+    it('never asks how sure on a placement test', () => {
+        renderPage(makeAssignment({}, makeTest({ mode: 'placement', confidenceMode: 'cbm' })));
+        expect(screen.queryByTestId('cbm-rules')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('confidence-picker')).not.toBeInTheDocument();
+    });
+
     it('shows per-question explanations after submitting a practice-mode test', async () => {
         const test = makeTest({
             mode: 'practice',

@@ -147,4 +147,16 @@ describe('test grading queue session restore', () => {
             delete settings.characterKeyShortcuts;
         }
     });
+
+    it('queues a paper answer that was not entered during scan review, with its reason', async () => {
+        const answers = attempt.answers;
+        attempt.answers = [{ questionId: 'q1', response: '', notTranscribed: true }];
+        try {
+            await renderQueue();
+            expect(await screen.findByText('tests.queue.reason_not_transcribed')).toBeInTheDocument();
+            expect(pointsInput()).toBeInTheDocument();
+        } finally {
+            attempt.answers = answers;
+        }
+    });
 });

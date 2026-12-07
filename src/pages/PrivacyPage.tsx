@@ -130,6 +130,11 @@ export default function PrivacyPage({ studentPortalPath }: { studentPortalPath?:
                                 ],
                                 ['Self-assessments', 'Student self-ratings, reflection text', 'Personal data'],
                                 [
+                                    'Questionnaires',
+                                    'Ratings and comments on rating-scale questions (attitudes, course evaluations, wellbeing), stored with the test attempt; anonymous questionnaires are shown to teachers only as class totals of at least five students',
+                                    'Personal data',
+                                ],
+                                [
                                     'Speaking sessions',
                                     'Criterion grades, pronunciation marks, criterion audio recordings',
                                     'Special (audio/biometric)',

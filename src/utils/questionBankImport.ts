@@ -6,7 +6,7 @@
  */
 
 import { CEFR_LEVELS, CEFR_SKILLS, QUESTION_BANK_SKILLS } from '../data/cefrDescriptors';
-import { parseGrammarIdList } from './grammarLinks';
+import { importGrammarTagList, parseGrammarIdList } from './grammarLinks';
 import type {
     CefrLevel,
     CefrSkill,
@@ -18,6 +18,15 @@ import type {
     TestQuestionType,
 } from '../types';
 import { nanoid } from './nanoid';
+import { importParadigmTable } from './paradigmTable';
+import { importMarkingMax, importMarkingPoints } from './markingPointsImport';
+import { importRatingScale } from './ratingScale';
+import { importCanDoDescriptors } from './canDoRating';
+import { importTwoPart } from './twoPart';
+import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
+import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
+import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
+import { importGapWordLimit } from './gapWordLimit';
 
 export type ParsedQuestionBankItem = Omit<QuestionBankItem, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -50,11 +59,39 @@ interface RawQuestion {
     keyWord?: string;
     gappedSentence?: string;
     answerWordLimit?: { min?: number; max?: number };
+    combineSources?: unknown;
+    translationSource?: string;
+    translationSourceLanguage?: string;
+    translationChunkGrammarIds?: unknown;
+    chunksOrdered?: boolean;
+    markingPoints?: unknown;
+    markingMax?: unknown;
+    canDoDescriptors?: unknown;
+    ratingScale?: unknown;
+    twoPart?: unknown;
+    vocabChecklistItems?: unknown;
+    readAloudPassage?: unknown;
+    readAloudTimeLimit?: unknown;
+    dictoglossNotesSeconds?: unknown;
+    imageLabelZones?: unknown;
+    imageLabelDistractors?: unknown;
+    imageLabelMode?: unknown;
+    numberLine?: unknown;
+    numberLineTargets?: unknown;
+    numberLineBands?: unknown;
+    gapWordLimit?: unknown;
+    clozeLayout?: unknown;
+    vocabFalseAlarmLimit?: unknown;
     wordFormation?: boolean;
     errorPassage?: string;
     penaliseFalsePicks?: boolean;
     sentenceTargets?: string[];
     builderScoring?: string;
+    builderUnit?: string;
+    /** Paradigm tables: columns `{ id?, label }`, rows `{ cells: { [column id or index]: { given? , accept? } } }` */
+    paradigmColumns?: unknown[];
+    paradigmRows?: unknown[];
+    paradigmScoring?: string;
     prepSeconds?: number;
     cueBullets?: string[];
     expectedAnswer?: string;
@@ -65,7 +102,9 @@ interface RawQuestion {
     correctBoolean?: boolean;
     matrixColumns?: Array<{ text?: string }>;
     /** `correctColumn` references a column by its 0-based index (as a string) or by text. */
-    matrixRows?: Array<{ text?: string; correctColumn?: string }>;
+    matrixRows?: Array<{ text?: string; correctColumn?: string; correctColumns?: string[] }>;
+    matrixMultiSelect?: boolean;
+    matrixScoring?: string;
     bankDistractors?: string[];
     bankUniqueUse?: boolean;
     matchingPairs?: Array<{ left?: string; right?: string }>;
@@ -121,8 +160,11 @@ const VALID_TYPES: TestQuestionType[] = [
     'cloze-dropdown',
     'cloze-bank',
     'matrix',
+    'paradigm-table',
     'dictation',
     'key-word-transformation',
+    'translation',
+    'marking-points',
     'error-correction',
     'sentence-builder',
     'matching',
@@ -131,6 +173,14 @@ const VALID_TYPES: TestQuestionType[] = [
     'hot-text',
     'numeric',
     'audio-response',
+    'can-do-rating',
+    'rating-scale',
+    'two-part',
+    'vocab-checklist',
+    'read-aloud',
+    'dictogloss',
+    'image-label',
+    'number-line',
 ];
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -211,11 +261,23 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
             byRef.set(String(ci), columnIds[ci]);
             if (c.text) byRef.set(c.text, columnIds[ci]);
         });
-        question.matrixRows = (raw.matrixRows ?? []).map((r) => ({
-            id: nanoid(),
-            text: r.text ?? '',
-            correctColumnId: (r.correctColumn && byRef.get(r.correctColumn)) ?? '',
-        }));
+        const multi = raw.matrixMultiSelect === true;
+        question.matrixRows = (raw.matrixRows ?? []).map((r) => {
+            const correctColumnId = (r.correctColumn && byRef.get(r.correctColumn)) ?? '';
+            if (!multi) return { id: nanoid(), text: r.text ?? '', correctColumnId };
+            const refs = Array.isArray(r.correctColumns) ? r.correctColumns : r.correctColumn ? [r.correctColumn] : [];
+            const ids = refs.map((ref) => byRef.get(String(ref))).filter((id): id is string => !!id);
+            return {
+                id: nanoid(),
+                text: r.text ?? '',
+                correctColumnId: correctColumnId || ids[0] || columnIds[0],
+                correctColumnIds: ids,
+            };
+        });
+        if (multi) {
+            question.matrixMultiSelect = true;
+            if (raw.matrixScoring === 'per-row') question.matrixScoring = 'per-row';
+        }
         if (question.matrixRows.some((r) => !r.correctColumnId)) {
             warnings.push({ key: 'questionBank.import_warn_unknown_column', params: { item: label } });
         }
@@ -297,6 +359,55 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (typeof raw.dictationText === 'string') question.dictationText = raw.dictationText;
     if (typeof raw.keyWord === 'string' && raw.keyWord) question.keyWord = raw.keyWord;
     if (typeof raw.gappedSentence === 'string' && raw.gappedSentence) question.gappedSentence = raw.gappedSentence;
+    if (raw.type === 'key-word-transformation' && Array.isArray(raw.combineSources))
+        question.combineSources = raw.combineSources.filter((source): source is string => typeof source === 'string');
+    if (typeof raw.translationSource === 'string' && raw.translationSource)
+        question.translationSource = raw.translationSource;
+    if (typeof raw.translationSourceLanguage === 'string' && raw.translationSourceLanguage)
+        question.translationSourceLanguage = raw.translationSourceLanguage;
+    const chunkTags = importGrammarTagList(raw.translationChunkGrammarIds);
+    if (chunkTags) question.translationChunkGrammarIds = chunkTags;
+    if (raw.chunksOrdered === false) question.chunksOrdered = false;
+    const markingPoints = importMarkingPoints(raw.markingPoints);
+    if (markingPoints) question.markingPoints = markingPoints;
+    const markingMax = importMarkingMax(raw.markingMax);
+    if (markingMax !== undefined) question.markingMax = markingMax;
+    const canDoDescriptors = importCanDoDescriptors(raw.canDoDescriptors);
+    if (canDoDescriptors) question.canDoDescriptors = canDoDescriptors;
+    const twoPart = importTwoPart(raw.twoPart);
+    if (twoPart) question.twoPart = twoPart;
+    const vocabItems = importVocabChecklistItems(raw.vocabChecklistItems);
+    if (vocabItems) question.vocabChecklistItems = vocabItems;
+    const vocabLimit = importVocabFalseAlarmLimit(raw.vocabFalseAlarmLimit);
+    if (vocabLimit !== undefined) question.vocabFalseAlarmLimit = vocabLimit;
+    if (typeof raw.readAloudPassage === 'string' && raw.readAloudPassage.trim())
+        question.readAloudPassage = raw.readAloudPassage;
+    if (typeof raw.readAloudTimeLimit === 'number' && raw.readAloudTimeLimit > 0)
+        question.readAloudTimeLimit = raw.readAloudTimeLimit;
+    if (typeof raw.dictoglossNotesSeconds === 'number' && raw.dictoglossNotesSeconds > 0)
+        question.dictoglossNotesSeconds = Math.round(raw.dictoglossNotesSeconds);
+    const imageLabelZones = importImageLabelZones(raw.imageLabelZones);
+    if (imageLabelZones) question.imageLabelZones = imageLabelZones;
+    if (Array.isArray(raw.imageLabelDistractors)) {
+        const distractors = raw.imageLabelDistractors.filter((d): d is string => typeof d === 'string' && !!d.trim());
+        if (distractors.length > 0) question.imageLabelDistractors = distractors;
+    }
+    const imageLabelMode = importImageLabelMode(raw.imageLabelMode);
+    if (imageLabelMode) question.imageLabelMode = imageLabelMode;
+    const numberLine = importNumberLine(raw.numberLine);
+    if (numberLine) question.numberLine = numberLine;
+    const numberLineTargets = importNumberLineTargets(raw.numberLineTargets);
+    if (numberLineTargets) question.numberLineTargets = numberLineTargets;
+    const lineBands = importNumberLineBands(raw.numberLineBands);
+    if (lineBands) question.numberLineBands = lineBands;
+    const gapWordLimit = importGapWordLimit(raw.gapWordLimit);
+    if (gapWordLimit) question.gapWordLimit = gapWordLimit;
+    if (raw.clozeLayout === 'notes' || raw.clozeLayout === 'table') question.clozeLayout = raw.clozeLayout;
+    if (question.type === 'rating-scale') {
+        const ratingScale = importRatingScale(raw.ratingScale);
+        if (ratingScale) question.ratingScale = ratingScale;
+    }
+    if (question.type === 'can-do-rating' || question.type === 'rating-scale') question.points = 0;
     if (
         typeof raw.answerWordLimit?.min === 'number' &&
         typeof raw.answerWordLimit.max === 'number' &&
@@ -315,6 +426,13 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (raw.builderScoring === 'longest-run' || raw.builderScoring === 'all-or-nothing') {
         question.builderScoring = raw.builderScoring;
     }
+    if (raw.builderUnit === 'letter' || raw.builderUnit === 'syllable') question.builderUnit = raw.builderUnit;
+    const paradigm = importParadigmTable(raw.paradigmColumns, raw.paradigmRows);
+    if (paradigm) {
+        question.paradigmColumns = paradigm.columns;
+        question.paradigmRows = paradigm.rows;
+    }
+    if (raw.paradigmScoring === 'per-row') question.paradigmScoring = 'per-row';
     if (typeof raw.prepSeconds === 'number' && raw.prepSeconds > 0) question.prepSeconds = raw.prepSeconds;
     if (Array.isArray(raw.cueBullets))
         question.cueBullets = raw.cueBullets.filter((b): b is string => typeof b === 'string');

@@ -1,13 +1,25 @@
 /** CITO-style exam document rendering (HTML -> browser print-to-PDF), mirroring pdfExport.ts's pattern. */
 import i18n from 'i18next';
+import { numberLineTicks } from './numberLineScale';
+import { isScoredType, isSentenceCombining } from '../../supabase/functions/_shared/testScoring';
+import { CONFIDENCE_LABEL_KEYS, CONFIDENCE_LEVELS, canDoText } from './canDoRating';
+import { TWO_PART_KEYS, twoPartSubQuestion } from './twoPart';
 import DOMPurify from 'dompurify';
 import QRCode from 'qrcode';
 import type { Student, Test, TestQuestion } from '../types';
 import { PRINT_MARGIN_MM, printHtml, withoutBrowserPrintChrome } from './pdfExport';
 import { safeImgSrc } from './safeMediaSrc';
 import { inlineScriptHtml } from './inlineScript';
-import { escapeHtml, hasRichContent, promptToHtml, sanitizeFilename } from './exportDataPrep';
-import { isRichClozePrompt, plainQuestionPromptText } from './clozeParse';
+import {
+    escapeHtml,
+    hasRichContent,
+    promptToHtml,
+    sanitizeFilename,
+    stripHtmlKeepLineBreaks,
+    stripHtmlTags,
+} from './exportDataPrep';
+import { isRichClozePrompt, plainQuestionPromptText, renderClozeSegments, type ClozeSegment } from './clozeParse';
+import { clozeLines, clozeTableRows, effectiveClozeLayout } from './clozeLayout';
 import { richClozeHtmlWithBlanks } from './clozeHtml';
 import { calcTestMaxPoints } from './testCalc';
 import { examPapers } from './variantDelivery';
@@ -15,6 +27,7 @@ import {
     ANSWER_BLOCK_PADDING_MM,
     ANSWER_LINE_SPACING_MM,
     ANSWER_NUMBER_LINE_MM,
+    ANSWER_SHEET_CONTINUATION_MM,
     ANSWER_SHEET_FIRST_BLOCK_MM,
     ANSWER_SHEET_FOOTER_MM,
     CHOICE_CELL_GAP_MM,
@@ -26,6 +39,8 @@ import {
     answerSheetPages,
     answerSheetQrPayload,
     categorizeBookletData,
+    imageLabelBookletData,
+    numberLineBookletMarkers,
     bankBookletTiles,
     builderBookletTiles,
     errorBookletParts,
@@ -35,16 +50,30 @@ import {
     EXAM_PAGE_MM,
     fiducialMarkers,
     groupQuestionsBySection,
-    hotTextFallbackText,
     hotTextMirrorParts,
     matchingBookletData,
     matrixBookletData,
+    vocabBookletWords,
+    ratingScaleBookletData,
+    paradigmBookletData,
     optionLetter,
     orderingBookletItems,
     partialCreditLadder,
     SCAN_QR_INSET_MM,
     SCAN_QR_SIZE_MM,
     SUBITEM_LINE_MM,
+    subItemCount,
+    GRID_CELL_MM,
+    GRID_ROW_LABEL_MM,
+    GRID_ROW_MM,
+    gridRowLetters,
+    NUMERIC_LINE_MM,
+    NUMBER_LINE_BLOCK_MM,
+    WRITING_LINE_MM,
+    isListening,
+    listeningNote,
+    paperInstructions,
+    type PaperInstruction,
     EXAM_BASE_FONT_PT,
     EXAM_BASE_LINE_SPACING,
     type AnswerBlockGeometry,
@@ -56,17 +85,39 @@ const tx = (key: string, opts?: Record<string, unknown>) =>
     opts ? i18n.t(`tests.export.exam.${key}`, opts) : i18n.t(`tests.export.exam.${key}`);
 
 const BLANK_STYLE = 'display:inline-block;border-bottom:1px solid #000;min-width:50px;text-align:center;padding:0 4px';
+/** A gap a student writes a word into on the sheet itself, rather than on a separate answer sheet. */
+const WRITE_IN_BLANK_STYLE = `${BLANK_STYLE};min-width:32mm;text-align:left`;
+/** Line pitch for handwriting on the A4 Printed test. */
+const WRITE_IN_LINE_MM = 8;
 
-function clozeBookletHtml(question: TestQuestion): string {
+function clozeBookletHtml(question: TestQuestion, writeIn = false): string {
+    const style = writeIn && question.type === 'cloze' ? WRITE_IN_BLANK_STYLE : BLANK_STYLE;
     if (isRichClozePrompt(question.prompt)) {
         // Formatted text keeps its formatting; each gap becomes the numbered blank.
-        return richClozeHtmlWithBlanks(
-            question.prompt,
-            (index) => `<span style="${BLANK_STYLE}">(${index + 1})</span>`
-        );
+        return richClozeHtmlWithBlanks(question.prompt, (index) => `<span style="${style}">(${index + 1})</span>`);
+    }
+    const segmentHtml = (segment: ClozeSegment) =>
+        segment.type === 'gap' ? `<span style="${style}">(${segment.gap.index + 1})</span>` : escapeHtml(segment.text);
+    const layout = question.type === 'cloze' ? effectiveClozeLayout(question.clozeLayout) : 'prose';
+    if (layout === 'table') {
+        const [head, ...rows] = clozeTableRows(renderClozeSegments(stripHtmlKeepLineBreaks(question.prompt)));
+        const cell = (tag: 'th' | 'td', segments: ClozeSegment[]) =>
+            `<${tag} style="border:1px solid #000;padding:3px 8px;text-align:left;vertical-align:top${tag === 'th' ? ';background:#f1f5f9' : ''}">${segments.map(segmentHtml).join('')}</${tag}>`;
+        const headHtml = head && rows.length > 0 ? `<tr>${head.map((c) => cell('th', c)).join('')}</tr>` : '';
+        const bodyRows = rows.length > 0 ? rows : head ? [head] : [];
+        return `<table style="border-collapse:collapse;white-space:normal">${headHtml}${bodyRows
+            .map((row) => `<tr>${row.map((c) => cell('td', c)).join('')}</tr>`)
+            .join('')}</table>`;
+    }
+    if (layout === 'notes') {
+        return `<div style="border-left:0.6mm solid #000;padding-left:4mm;white-space:normal">${clozeLines(
+            renderClozeSegments(stripHtmlKeepLineBreaks(question.prompt))
+        )
+            .map((line) => `<div>${line.map(segmentHtml).join('')}</div>`)
+            .join('')}</div>`;
     }
     return clozeBookletParts(question)
-        .map((p) => (p.blankNumber ? `<span style="${BLANK_STYLE}">(${p.blankNumber})</span>` : escapeHtml(p.text)))
+        .map((p) => (p.blankNumber ? `<span style="${style}">(${p.blankNumber})</span>` : escapeHtml(p.text)))
         .join('');
 }
 
@@ -107,14 +158,171 @@ function orderingBookletHtml(question: TestQuestion): string {
         .join('')}</div>`;
 }
 
-function categorizeBookletHtml(question: TestQuestion): string {
-    const data = categorizeBookletData(question);
-    const items = data.items
-        .map((t, i) => `<div style="margin:2px 0">${i + 1}. ${itemImageHtml(data.itemImages[i])}${scriptHtml(t)}</div>`)
+/** A selectable passage fragment on paper: its number in superscript, the fragment underlined. */
+function numberedFragmentHtml(number: number, text: string): string {
+    return `<sup style="font-weight:700">${number}</sup><span style="text-decoration:underline">${escapeHtml(text)}</span>`;
+}
+
+/** The markers a student places, numbered as they write them beside their strokes on the answer sheet's line. */
+function combineSourcesHtml(question: TestQuestion): string {
+    const sources = (question.combineSources ?? []).filter((source) => source.trim());
+    if (sources.length === 0) return '';
+    return `<ol style="margin:6px 0 0;padding-left:24px">${sources
+        .map((source) => `<li>${escapeHtml(source)}</li>`)
+        .join('')}</ol>`;
+}
+
+function numberLineBookletHtml(question: TestQuestion): string {
+    const markers = numberLineBookletMarkers(question);
+    if (markers.length === 0) return '';
+    return `<ol style="margin:6px 0 0;padding-left:20px">${markers
+        .map((marker) => `<li>${escapeHtml(marker.label || tx('number_line_marker', { number: marker.number }))}</li>`)
+        .join('')}</ol>`;
+}
+
+/**
+ * A line to mark by hand: its ends and labels as ticks, with room above to draw a stroke and write a
+ * marker's number. Positions are in percent so the ticks stay true at any print width.
+ */
+function numberLineAnswerHtml(space: AnswerSpaceSpec): string {
+    const ticks = space.numberLine ? numberLineTicks(space.numberLine) : [];
+    const tickHtml = ticks
+        .map(
+            (tick) =>
+                `<div style="position:absolute;left:${tick.percent}%;top:12mm;transform:translateX(-50%);text-align:center"><div style="width:0;height:5mm;margin:0 auto;border-left:0.4mm solid #000"></div><div style="font-size:9pt;white-space:nowrap;line-height:1.2">${escapeHtml(tick.text)}</div></div>`
+        )
         .join('');
-    const categories = data.categories.map((c) => escapeHtml(c)).join(' / ');
-    return `<div style="margin-top:6px">${items}</div>
-  <div style="margin-top:4px;font-size:11px;color:#6b7280">${tx('categories_label')}: ${categories}</div>`;
+    return `<div style="position:relative;height:${NUMBER_LINE_BLOCK_MM - 8}mm;margin:0 8mm"><div style="position:absolute;left:0;right:0;top:14.3mm;border-top:0.4mm solid #000"></div>${tickHtml}</div>`;
+}
+
+function hotTextBookletHtml(question: TestQuestion): string {
+    const marked = hotTextMirrorParts(question)
+        .map((p) => (p.number === undefined ? escapeHtml(p.text) : numberedFragmentHtml(p.number, p.text)))
+        .join('');
+    return `<div style="margin-top:6px;padding:8px 12px;background:#f8fafc;border-left:3px solid #94a3b8;line-height:1.7">${marked}</div>`;
+}
+
+/** Instructions are read before answering, so they print at body size and near-black, not as small grey help text. */
+function instructionHtml(text: string): string {
+    return `<div style="margin-top:4px;font-size:0.95em;font-style:italic;color:#1e293b">${escapeHtml(text)}</div>`;
+}
+
+function paperInstructionsHtml(question: TestQuestion): string {
+    return paperInstructions(question)
+        .map((line) => instructionHtml(tx(line.key, line.params)))
+        .join('');
+}
+
+/**
+ * Items as rows, lettered answer columns as headers. On a sheet that is written on, the cells are
+ * blank tick boxes; in a booklet whose answers go on the answer sheet they are shaded, so they read
+ * as a table rather than a place to answer. Past a few columns the 18 mm cells would run off the
+ * page, so the table then spans the text width and shares it out, wrapping the column headings.
+ */
+const GRID_TABLE_FIXED_COLUMNS = 6;
+
+function gridTableHtml(
+    rows: { text: string; imageUrl?: string }[],
+    columns: { letter: string; text: string }[],
+    writeIn: boolean
+): string {
+    const fixed = columns.length <= GRID_TABLE_FIXED_COLUMNS;
+    const cell = 'border:1px solid #000;padding:3px 6px';
+    const tick = `${cell};${fixed ? 'width:18mm;' : ''}${writeIn ? '' : 'background:#f1f5f9;-webkit-print-color-adjust:exact;print-color-adjust:exact'}`;
+    const columnWidth = fixed ? 'min-width:18mm' : 'overflow-wrap:anywhere';
+    const header = `<tr><th style="${cell}${fixed ? '' : ';width:30%'}"></th>${columns
+        .map(
+            (c) =>
+                `<th style="${cell};text-align:center;font-weight:400;${columnWidth}"><strong>${c.letter}</strong><br>${scriptHtml(c.text)}</th>`
+        )
+        .join('')}</tr>`;
+    const body = rows
+        .map(
+            (r, i) =>
+                `<tr><td style="${cell}">${i + 1}.&nbsp;${itemImageHtml(r.imageUrl)}${scriptHtml(r.text)}</td>${columns
+                    .map(() => `<td style="${tick}"></td>`)
+                    .join('')}</tr>`
+        )
+        .join('');
+    const layout = fixed ? '' : ';width:100%;table-layout:fixed';
+    return `<table style="margin-top:6px;border-collapse:collapse;page-break-inside:avoid${layout}">${header}${body}</table>`;
+}
+
+/**
+ * The picture with a numbered marker on each zone, placed in percent so they stay on their zones at
+ * any print size, then the lettered labels to write from (labels mode). Markers are black on white so
+ * they read on any picture and in black-and-white print.
+ */
+function imageLabelBookletHtml(question: TestQuestion): string {
+    const data = imageLabelBookletData(question);
+    const src = safeImgSrc(question.imageUrl);
+    const markers = data.zones
+        .map(
+            (zone) =>
+                `<div style="position:absolute;left:${zone.rect.x}%;top:${zone.rect.y}%;width:${zone.rect.w}%;height:${zone.rect.h}%;border:0.4mm dashed #000;box-sizing:border-box"><span style="position:absolute;left:0;top:0;min-width:5mm;height:5mm;line-height:5mm;padding:0 1mm;background:#fff;border:0.3mm solid #000;border-radius:2.5mm;font-weight:700;font-size:10pt;text-align:center">${zone.number}</span></div>`
+        )
+        .join('');
+    const picture = src
+        ? `<div style="margin:8px 0;position:relative;display:inline-block;line-height:0;page-break-inside:avoid"><img src="${escapeHtml(src)}" alt="${escapeHtml(tx('question_image_alt'))}" style="display:block;max-width:100%;max-height:260px" />${markers}</div>`
+        : '';
+    const labels = data.labels.length
+        ? `<div style="margin-top:6px;padding:6px 10px;border:1px dashed #94a3b8">${data.labels
+              .map(
+                  (label) =>
+                      `<span style="display:inline-block;margin:2px 14px 2px 0"><strong>${label.letter}</strong>&nbsp;&nbsp;${escapeHtml(label.text)}</span>`
+              )
+              .join('')}</div>`
+        : '';
+    return `${picture}${labels}`;
+}
+
+function categorizeBookletHtml(question: TestQuestion, writeIn: boolean): string {
+    const data = categorizeBookletData(question);
+    return `${gridTableHtml(
+        data.items.map((text, i) => ({ text, imageUrl: data.itemImages[i] })),
+        data.categories,
+        writeIn
+    )}`;
+}
+
+function matrixBookletHtml(question: TestQuestion, writeIn: boolean): string {
+    const data = matrixBookletData(question);
+    return `${gridTableHtml(
+        data.rows.map((text) => ({ text })),
+        data.columns,
+        writeIn
+    )}`;
+}
+
+function vocabChecklistBookletHtml(question: TestQuestion, writeIn: boolean): string {
+    return gridTableHtml(
+        vocabBookletWords(question).map((text) => ({ text })),
+        [
+            { letter: 'A', text: tx('vocab_yes') },
+            { letter: 'B', text: tx('vocab_no') },
+        ],
+        writeIn
+    );
+}
+
+/** The table with given cells printed and each gap a numbered blank: answered on the sheet, or in the cell when written in. */
+function paradigmBookletHtml(question: TestQuestion, writeIn: boolean): string {
+    const data = paradigmBookletData(question);
+    const cell = 'border:1px solid #000;padding:3px 6px;vertical-align:top';
+    const header = `<tr>${data.columns.map((label) => `<th style="${cell};text-align:left">${scriptHtml(label)}</th>`).join('')}</tr>`;
+    const body = data.rows
+        .map(
+            (row) =>
+                `<tr>${row
+                    .map((c) =>
+                        'text' in c
+                            ? `<td style="${cell}">${scriptHtml(c.text)}</td>`
+                            : `<td style="${cell};${writeIn ? `min-width:32mm;height:${WRITE_IN_LINE_MM}mm` : 'background:#f1f5f9;-webkit-print-color-adjust:exact;print-color-adjust:exact'}"><span style="font-size:10px;font-weight:700">(${c.number})</span></td>`
+                    )
+                    .join('')}</tr>`
+        )
+        .join('');
+    return `<table style="margin-top:6px;border-collapse:collapse;page-break-inside:avoid">${header}${body}</table>`;
 }
 
 const RICH_CONTENT_CSS =
@@ -127,6 +335,69 @@ function richPromptHtml(question: TestQuestion): string {
 interface QuestionBodyFlags {
     answerKey?: boolean;
     hidePoints?: boolean;
+    /** The sheet is written on (A4 Printed test), so each question gets its own answer space. */
+    writeIn?: boolean;
+}
+
+function writeInLinesHtml(count: number): string {
+    return `<div style="margin-top:6px">${ruledLinesHtml(count, WRITE_IN_LINE_MM)}</div>`;
+}
+
+/** Labelled boxes to write one letter or number in; `joiner` goes between boxes (an arrow for an order). */
+function writeInBoxesHtml(labels: string[], joiner = ''): string {
+    const box = (label: string) =>
+        `<span style="display:inline-flex;align-items:center;gap:4px"><span style="font-size:11px;font-weight:700">${escapeHtml(label)}</span><span style="display:inline-block;box-sizing:border-box;width:9mm;height:9mm;border:1px solid #000"></span></span>`;
+    return `<div style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px">${labels
+        .map(box)
+        .join(joiner ? `<span aria-hidden="true">${joiner}</span>` : '')}</div>`;
+}
+
+function numberedWriteInLinesHtml(count: number): string {
+    return `<div style="margin-top:6px">${Array.from(
+        { length: count },
+        (_, i) =>
+            `<div style="display:flex;gap:8px;align-items:flex-end;height:${WRITE_IN_LINE_MM}mm"><span style="width:16px;font-size:11px;font-weight:700;line-height:1">${i + 1}</span><span style="flex:1;border-bottom:0.25mm solid #000"></span></div>`
+    ).join('')}</div>`;
+}
+
+const numbers = (count: number) => Array.from({ length: count }, (_, i) => String(i + 1));
+
+/** Where a student writes the answer when the question sheet is also the answer sheet. */
+function writeInHtml(question: TestQuestion): string {
+    switch (question.type) {
+        case 'short-answer':
+        case 'sentence-builder':
+            return writeInLinesHtml(2);
+        case 'key-word-transformation':
+            return writeInLinesHtml(1);
+        case 'dictation':
+            return writeInLinesHtml(3);
+        case 'open':
+            return writeInLinesHtml(10);
+        case 'marking-points':
+            return writeInLinesHtml(6);
+        case 'numeric':
+            return `<div style="margin-top:8px;display:flex;align-items:flex-end;gap:6px"><span style="display:inline-block;width:45mm;height:${WRITE_IN_LINE_MM}mm;border-bottom:0.25mm solid #000"></span>${
+                question.numericUnit?.trim() ? `<span>${escapeHtml(question.numericUnit.trim())}</span>` : ''
+            }</div>`;
+        case 'matching':
+        case 'cloze-bank':
+        case 'cloze-dropdown':
+            return writeInBoxesHtml(numbers(subItemCount(question) ?? 0));
+        case 'ordering':
+            return writeInBoxesHtml(numbers(subItemCount(question) ?? 0), '→');
+        case 'hot-text':
+            return writeInBoxesHtml(numbers(subItemCount(question) ?? 0).map(() => ''));
+        case 'image-label':
+            // Hotspot numbers are circled on the picture itself; labels get a box per zone number.
+            return question.imageLabelMode === 'hotspot' ? '' : writeInBoxesHtml(numbers(subItemCount(question) ?? 0));
+        case 'error-correction':
+            return numberedWriteInLinesHtml(subItemCount(question) ?? 0);
+        default:
+            // Choice questions are answered by circling a printed letter; cloze and paradigm tables are written in their gaps;
+            // categorize and matrix get tick cells in their tables; audio is recorded.
+            return '';
+    }
 }
 
 function questionBodyHtml(
@@ -139,14 +410,15 @@ function questionBodyHtml(
     const prompt = isCloze
         ? `${question.clozeIntro ? `${RICH_CONTENT_CSS}<div class="exam-rich" style="margin-bottom:6px">${DOMPurify.sanitize(promptToHtml(question.clozeIntro))}</div>` : ''}${
               isRichClozePrompt(question.prompt)
-                  ? `${RICH_CONTENT_CSS}<div class="exam-rich" style="line-height:1.8">${clozeBookletHtml(question)}</div>`
-                  : `<div style="line-height:1.8;white-space:pre-line">${clozeBookletHtml(question)}</div>`
+                  ? `${RICH_CONTENT_CSS}<div class="exam-rich" style="line-height:1.8">${clozeBookletHtml(question, flags.writeIn)}</div>`
+                  : `<div style="line-height:1.8;white-space:pre-line">${clozeBookletHtml(question, flags.writeIn)}</div>`
           }`
         : richPromptHtml(question);
     let extra = '';
 
-    if (question.audioUrl) extra += audioNoteHtml();
-    if (question.imageUrl) {
+    if (isListening(question)) extra += audioNoteHtml(listeningNote(question.maxPlays));
+    extra += paperInstructionsHtml(question);
+    if (question.imageUrl && question.type !== 'image-label') {
         extra += `<div style="margin:8px 0"><img src="${escapeHtml(question.imageUrl)}" alt="${escapeHtml(tx('question_image_alt'))}" style="max-width:100%;max-height:220px" /></div>`;
     }
 
@@ -171,14 +443,8 @@ function questionBodyHtml(
             extra += `<div style="margin-top:6px;padding:8px;background:#f8fafc;border-left:3px solid #94a3b8;line-height:1.8;white-space:pre-line">${errorBookletParts(
                 question
             )
-                .map((p) =>
-                    p.number
-                        ? `<span style="text-decoration:underline">[${p.number}] ${escapeHtml(p.text)}</span>`
-                        : escapeHtml(p.text)
-                )
-                .join(
-                    ''
-                )}</div><div style="margin-top:4px;font-size:11px;color:#6b7280">${tx('error_correction_instruction')}</div>`;
+                .map((p) => (p.number ? numberedFragmentHtml(p.number, p.text) : escapeHtml(p.text)))
+                .join('')}</div>`;
             break;
         case 'sentence-builder':
             extra += `<div style="margin-top:6px;padding:6px 10px;border:1px dashed #94a3b8">${builderBookletTiles(
@@ -188,8 +454,18 @@ function questionBodyHtml(
                 .join('')}</div>`;
             break;
         case 'key-word-transformation':
+            if (isSentenceCombining(question)) extra += combineSourcesHtml(question);
             extra += `<div style="margin-top:6px"><span style="display:inline-block;padding:2px 12px;border:2px solid #000;font-weight:700;text-transform:uppercase">${escapeHtml(question.keyWord ?? '')}</span><div style="margin-top:6px">${escapeHtml(question.gappedSentence ?? '')}</div></div>`;
             break;
+        case 'translation': {
+            const lang = question.translationSourceLanguage
+                ? ` lang="${escapeHtml(question.translationSourceLanguage)}"`
+                : '';
+            extra += `<div${lang} style="margin-top:6px;padding:6px 10px;border-left:3px solid #000">${escapeHtml(
+                stripHtmlTags(question.translationSource ?? '')
+            )}</div>`;
+            break;
+        }
         case 'cloze-bank':
             extra += `<div style="margin-top:6px;padding:6px 10px;border:1px dashed #94a3b8">${bankBookletTiles(
                 question
@@ -215,15 +491,18 @@ function questionBodyHtml(
                 )
                 .join('')}</div>`;
             break;
-        case 'matrix': {
-            const data = matrixBookletData(question);
-            extra += `<div style="margin-top:6px"><div style="font-size:11px;color:#6b7280">${data.columns
-                .map((c) => `<strong>${c.letter}</strong>&nbsp;${escapeHtml(c.text)}`)
-                .join(' &nbsp;·&nbsp; ')}</div>${data.rows
-                .map((r, i) => `<div style="margin:2px 0">${i + 1}. ${escapeHtml(r)}</div>`)
-                .join('')}</div>`;
+        case 'matrix':
+            extra += matrixBookletHtml(question, !!flags.writeIn);
             break;
-        }
+        case 'vocab-checklist':
+            extra += vocabChecklistBookletHtml(question, !!flags.writeIn);
+            break;
+        case 'read-aloud':
+            extra += `<p style="margin-top:6px;padding:8px;border:1px solid #94a3b8;font-size:15px;line-height:1.8;white-space:pre-wrap">${escapeHtml(question.readAloudPassage ?? '')}</p>`;
+            break;
+        case 'paradigm-table':
+            extra += paradigmBookletHtml(question, !!flags.writeIn);
+            break;
         case 'matching':
             extra += matchingBookletHtml(question);
             break;
@@ -231,30 +510,74 @@ function questionBodyHtml(
             extra += orderingBookletHtml(question);
             break;
         case 'categorize':
-            extra += categorizeBookletHtml(question);
+            extra += categorizeBookletHtml(question, !!flags.writeIn);
             break;
         case 'hot-text':
-            if (options.hotTextMirror) {
-                const marked = hotTextMirrorParts(question)
-                    .map((p) =>
-                        p.number
-                            ? `<span style="text-decoration:underline">[${p.number}] ${escapeHtml(p.text)}</span>`
-                            : escapeHtml(p.text)
-                    )
-                    .join('');
-                extra += `<div style="margin-top:6px;padding:8px;background:#f8fafc;border-left:3px solid #94a3b8">${marked}</div>`;
-                extra += `<div style="margin-top:4px;font-size:11px;color:#6b7280">${tx('hot_text_instruction')}</div>`;
-            } else {
-                extra += `<blockquote style="margin:6px 0;padding:8px 12px;background:#f8fafc;border-left:3px solid #94a3b8;font-style:italic">${escapeHtml(hotTextFallbackText(question))}</blockquote>`;
-            }
+            extra += hotTextBookletHtml(question);
+            break;
+        case 'image-label':
+            extra += imageLabelBookletHtml(question);
+            break;
+        case 'number-line':
+            extra += numberLineBookletHtml(question);
             break;
         case 'audio-response':
             extra += `<div style="margin-top:4px;font-size:11px;color:#6b7280;font-style:italic">${tx('recorded_answer_note')}</div>`;
             break;
+        case 'two-part':
+            extra += TWO_PART_KEYS.map((part) => {
+                const sub = twoPartSubQuestion(question, part);
+                const body =
+                    sub.type === 'hot-text'
+                        ? hotTextBookletHtml(sub)
+                        : `<div style="margin-top:4px">${(sub.options ?? [])
+                              .map(
+                                  (o, i) =>
+                                      `<div style="margin:3px 0"><strong>${optionLetter(i)}</strong>&nbsp;&nbsp;${scriptHtml(o.text)}</div>`
+                              )
+                              .join('')}</div>`;
+                return `<div style="margin-top:8px"><div><strong>${escapeHtml(tx(`two_part_${part}`))}</strong>${
+                    sub.prompt ? `&nbsp;&nbsp;${escapeHtml(sub.prompt)}` : ''
+                }</div>${body}</div>`;
+            }).join('');
+            break;
+        case 'rating-scale': {
+            const { statements, points } = ratingScaleBookletData(question);
+            const scale = points
+                .map(
+                    (p) =>
+                        `<span style="display:inline-block;min-width:44px;margin-right:10px;text-align:center;vertical-align:top"><span style="display:inline-block;width:20px;height:20px;line-height:20px;border:1px solid #000;border-radius:50%">${p.value}</span>${
+                            p.anchor ? `<br><span style="font-size:11px">${escapeHtml(p.anchor)}</span>` : ''
+                        }</span>`
+                )
+                .join('');
+            extra += statements
+                .map(
+                    (text, i) =>
+                        `<div style="margin-top:8px"><div>${i + 1}. ${escapeHtml(text)}</div><div style="margin-top:4px">${scale}</div></div>`
+                )
+                .join('');
+            break;
+        }
+        case 'can-do-rating': {
+            const boxes = CONFIDENCE_LEVELS.map(
+                (level) =>
+                    `<span style="margin-right:14px;white-space:nowrap">&#9744; ${escapeHtml(i18n.t(CONFIDENCE_LABEL_KEYS[level]))}</span>`
+            ).join('');
+            extra += (question.canDoDescriptors ?? [])
+                .map(
+                    (d) =>
+                        `<div style="margin-top:8px"><div>${escapeHtml(canDoText(d, i18n.language))}</div><div style="margin-top:2px;font-size:12px">${boxes}</div></div>`
+                )
+                .join('');
+            break;
+        }
         default:
             // short-answer / open / numeric: the prompt is self-sufficient — writing space lives on the answer sheet, not the booklet.
             break;
     }
+
+    if (flags.writeIn) extra += writeInHtml(question);
 
     const key = flags.answerKey ? answerKeyText(question) : '';
     if (key) {
@@ -263,7 +586,7 @@ function questionBodyHtml(
 
     return `<div style="margin-bottom:10px;padding:10px 12px;border:1px solid #d1d5db;border-radius:6px;page-break-inside:avoid">
     <div style="display:flex;gap:8px">
-      <div style="width:40px;flex-shrink:0;font-size:10px;color:#6b7280;padding-top:2px">${flags.hidePoints ? '' : tx('point_label', { count: question.points })}</div>
+      <div style="width:40px;flex-shrink:0;font-size:10px;color:#6b7280;padding-top:2px">${flags.hidePoints || !isScoredType(question) ? '' : tx('point_label', { count: question.points })}</div>
       <div style="width:20px;flex-shrink:0;font-weight:700;font-size:12px">${number}</div>
       <div style="flex:1">${prompt}${extra}</div>
     </div>
@@ -316,8 +639,8 @@ function coverPageHtml(
   </div>`;
 }
 
-function audioNoteHtml(): string {
-    return `<div style="margin-top:4px;font-size:11px;color:#6b7280;font-style:italic">${tx('audio_note')}</div>`;
+function audioNoteHtml(note: PaperInstruction): string {
+    return instructionHtml(tx(note.key, note.params));
 }
 
 function passageHtml(content: string, extraStyle: string): string {
@@ -403,6 +726,7 @@ export function buildTestPreviewSections(
     for (const group of previewGroups(test, preview, focus)) {
         if (group.section) {
             questions += sectionDividerHtml(group.section.title);
+            if (isListening(group.section)) questions += audioNoteHtml(listeningNote(group.section.maxPlays));
             if (group.section.content) questions += passageHtml(group.section.content, 'margin-bottom:10px');
         }
         questions += group.questions
@@ -410,6 +734,7 @@ export function buildTestPreviewSections(
                 questionBodyHtml(question, number, PREVIEW_EXAM_OPTIONS, {
                     answerKey: preview.answerKey,
                     hidePoints: !preview.showPoints,
+                    writeIn: true,
                 })
             )
             .join('');
@@ -456,7 +781,9 @@ export function buildExamBookletHtml(test: Test, options: TestExamExportOptions)
     for (const group of groups) {
         if (group.section) {
             html += sectionDividerHtml(group.section.title);
-            if (group.section.audioUrl) html += `<div style="margin-bottom:8px">${audioNoteHtml()}</div>`;
+            if (isListening(group.section)) {
+                html += `<div style="margin-bottom:8px">${audioNoteHtml(listeningNote(group.section.maxPlays))}</div>`;
+            }
             if (options.attachmentMode === 'inline' && group.section.content) {
                 html += passageHtml(group.section.content, 'margin-bottom:10px');
             }
@@ -499,6 +826,17 @@ async function scanMarkerHtml(
 }
 
 /** Renders one question's answer space per its AnswerSpaceSpec — empty bubbles, ruled lines, a half-page box, or numbered sub-lines. */
+/**
+ * Writing lines as real borders. A thin gradient stop (the old approach) rounds away at print
+ * resolution, so most lines never reached the paper.
+ */
+function ruledLinesHtml(count: number, spacingMm = ANSWER_LINE_SPACING_MM): string {
+    return Array.from(
+        { length: count },
+        () => `<div style="box-sizing:border-box;height:${spacingMm}mm;border-bottom:0.25mm solid #6b7280"></div>`
+    ).join('');
+}
+
 function answerSpaceHtml(space: AnswerSpaceSpec): string {
     switch (space.kind) {
         case 'choice': {
@@ -513,27 +851,51 @@ function answerSpaceHtml(space: AnswerSpaceSpec): string {
                 )
                 .join('')}</div>`;
         }
+        case 'grid': {
+            // Row label width, bubble size, gap and row pitch share their constants with the
+            // block height in testExamContent.ts and the scanner's cell crops.
+            const row = (n: number) =>
+                `<div style="display:flex;align-items:flex-start;height:${GRID_ROW_MM}mm"><span style="width:${GRID_ROW_LABEL_MM}mm;font-size:11px;font-weight:700;line-height:${GRID_CELL_MM}mm">${n}</span><span style="display:flex;gap:${CHOICE_CELL_GAP_MM}mm">${gridRowLetters(
+                    space,
+                    n - 1
+                )
+                    .map(
+                        (l) =>
+                            `<span style="box-sizing:border-box;width:${GRID_CELL_MM}mm;height:${GRID_CELL_MM}mm;border:1.2px solid #000;border-radius:${space.multiSelect ? '2px' : '50%'};display:flex;align-items:center;justify-content:center;font-size:9px">${l}</span>`
+                    )
+                    .join('')}</span></div>`;
+            return `<div>${Array.from({ length: space.gridRows ?? 0 }, (_, i) => row(i + 1)).join('')}</div>`;
+        }
         case 'short':
             return `<div>
         <div style="border-bottom:1px solid #000;height:18px"></div>
         <div style="border-bottom:1px solid #000;height:18px;margin-top:4px"></div>
       </div>`;
         case 'long':
-            return `<div style="border:1px solid #000;height:${LONG_ANSWER_HEIGHT_MM}mm;width:100%;background-image:repeating-linear-gradient(to bottom, transparent, transparent ${ANSWER_LINE_SPACING_MM}mm, #9ca3af ${ANSWER_LINE_SPACING_MM}mm, #9ca3af calc(${ANSWER_LINE_SPACING_MM}mm + 0.4px))"></div>`;
+            return `<div style="box-sizing:border-box;border:1px solid #000;height:${LONG_ANSWER_HEIGHT_MM}mm;margin:0 0.5mm;padding:0 3mm;overflow:hidden">${ruledLinesHtml(
+                Math.floor(LONG_ANSWER_HEIGHT_MM / ANSWER_LINE_SPACING_MM)
+            )}</div>`;
+        case 'lines':
+            return ruledLinesHtml(space.lineCount ?? 1, WRITING_LINE_MM);
         case 'numeric':
-            return `<div style="border-bottom:1px solid #000;width:70px;height:20px"></div>`;
+            return `<div style="display:flex;align-items:flex-end;gap:6px"><span style="display:inline-block;border-bottom:1px solid #000;width:${NUMERIC_LINE_MM}mm;height:20px"></span>${
+                space.unit ? `<span style="font-size:12px">${escapeHtml(space.unit)}</span>` : ''
+            }</div>`;
         case 'subitems': {
             const n = space.subItemCount ?? 1;
-            return `<div>${Array.from({ length: n }, (_, i) => i + 1)
+            const start = space.subItemStart ?? 0;
+            return `<div>${Array.from({ length: n }, (_, i) => start + i + 1)
                 .map(
                     (i) =>
                         `<div style="display:flex;gap:8px;align-items:flex-end;height:${SUBITEM_LINE_MM}mm;box-sizing:border-box">
-            <span style="width:16px;font-size:11px;line-height:1;color:#6b7280">${i}</span>
-            <span style="flex:1;border-bottom:1px solid #000;height:4mm"></span>
+            <span style="width:16px;font-size:11px;line-height:1;font-weight:700">${i}</span>
+            <span style="flex:1;border-bottom:1px solid #000;height:${SUBITEM_LINE_MM - 1}mm"></span>
           </div>`
                 )
                 .join('')}</div>`;
         }
+        case 'number-line':
+            return numberLineAnswerHtml(space);
         case 'none':
         default:
             return `<div style="font-size:11px;color:#6b7280;font-style:italic">${tx('recorded_answer_note')}</div>`;
@@ -552,6 +914,12 @@ function answerBlockHtml(block: AnswerBlockGeometry): string {
   </div>`;
 }
 
+/** "Candidate name: … Class: …", filled in for a named student and left as write-in lines otherwise. */
+function candidateFieldsHtml(student: Student | undefined, classNames: Record<string, string> | undefined): string {
+    const className = student ? classNames?.[student.classId] : undefined;
+    return `<span><strong>${tx('candidate_name')}:</strong> ${student ? escapeHtml(student.name) : '______________________'}</span><span><strong>${tx('cover_class_label')}:</strong> ${className ? escapeHtml(className) : '__________'}</span>`;
+}
+
 /** Renders one student's answer sheet as explicit, fixed-height printed pages that match answerSheetPages(). */
 async function answerSheetPagesHtml(test: Test, options: TestExamExportOptions, student?: Student): Promise<string> {
     const layout = answerSheetPages(test);
@@ -566,11 +934,12 @@ async function answerSheetPagesHtml(test: Test, options: TestExamExportOptions, 
     ${richBlockHtml(test.printHeader)}
     <div style="text-align:right;font-weight:700;font-size:16px">${tx('answer_sheet_title')}${options.versionLabel ? ` · ${escapeHtml(options.versionLabel)}` : ''}</div>
     ${blackBannerHtml(test.name)}
-    <div style="margin-top:16px;font-size:13px">
-      <strong>${tx('candidate_name')}:</strong> ${student ? escapeHtml(student.name) : '______________________'}
-    </div>
+    <div style="margin-top:16px;font-size:13px;display:flex;gap:10mm">${candidateFieldsHtml(student, options.classNames)}</div>
   </div>`
-                    : '';
+                    : `<div style="height:${ANSWER_SHEET_CONTINUATION_MM}mm;box-sizing:border-box;overflow:hidden;display:flex;gap:10mm;align-items:center;font-size:11px;border-bottom:1px solid #e5e7eb">${candidateFieldsHtml(
+                          student,
+                          options.classNames
+                      )}<span style="margin-left:auto">${tx('answer_sheet_page_of', { page: page.pageNumber, count: layout.length })}</span></div>`;
             const breakStyle = page.pageNumber < layout.length ? 'page-break-after:always;' : '';
             const footer =
                 page.pageNumber === layout.length

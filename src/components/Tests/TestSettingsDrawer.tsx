@@ -4,7 +4,7 @@ import { AlertCircle, X } from 'lucide-react';
 import Modal from '../ui/Modal';
 import NormConfig from './ScoreSheet/NormConfig';
 import TiptapEditor from '../Editor/TiptapEditor';
-import type { Test, CefrLevel, CefrSkill, GradeScale } from '../../types';
+import type { Test, CefrLevel, CefrSkill, ConfidenceMode, GradeScale } from '../../types';
 import { CEFR_LEVELS, CEFR_SKILLS, CEFR_SKILL_LABELS } from '../../data/cefrDescriptors';
 
 export type TestSettingsTab = 'basics' | 'delivery' | 'scoring' | 'placement' | 'print';
@@ -27,6 +27,7 @@ export interface TestSettingsValues {
     dueDate: string;
     shuffleQuestions: boolean;
     autoConfirmScores: boolean;
+    confidenceMode: ConfidenceMode;
     requireSEB: boolean;
     allowMultipleAttempts: boolean;
     gradeScaleId?: string;
@@ -382,6 +383,45 @@ export default function TestSettingsDrawer({
                                             {t('tests.auto_confirm_hint')}
                                         </p>
                                     </div>
+                                    {value.mode !== 'placement' && (
+                                        <div className="form-group" style={{ marginBottom: 0 }}>
+                                            <label htmlFor="test-confidence-mode">
+                                                {t('tests.confidence_mode_label')}
+                                            </label>
+                                            <select
+                                                id="test-confidence-mode"
+                                                value={value.confidenceMode}
+                                                onChange={(e) =>
+                                                    onChange({ confidenceMode: e.target.value as ConfidenceMode })
+                                                }
+                                            >
+                                                <option value="off">{t('tests.confidence_mode_off')}</option>
+                                                <option value="report">{t('tests.confidence_mode_report')}</option>
+                                                <option value="cbm">{t('tests.confidence_mode_cbm')}</option>
+                                            </select>
+                                            <p className={labelClass} style={{ marginTop: 4, marginBottom: 0 }}>
+                                                {t('tests.confidence_mode_hint')}
+                                            </p>
+                                            {value.confidenceMode === 'cbm' && value.mode !== 'practice' && (
+                                                <p
+                                                    role="note"
+                                                    data-testid="cbm-warning"
+                                                    style={{
+                                                        display: 'flex',
+                                                        gap: 6,
+                                                        alignItems: 'flex-start',
+                                                        marginTop: 6,
+                                                        marginBottom: 0,
+                                                        fontSize: '0.8rem',
+                                                        color: 'var(--yellow-text)',
+                                                    }}
+                                                >
+                                                    <AlertCircle size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+                                                    {t('tests.confidence_mode_cbm_warning')}
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
                                     <div>
                                         <label
                                             style={{

@@ -324,6 +324,9 @@ function GradeStudentEditor() {
     const [tourRun, setTourRun] = useState(false);
     const gradingTourSteps = useMemo(() => getGradingTourSteps(t), [t]);
     const criterionCardsRef = useRef<(HTMLDivElement | null)[]>([]);
+    // Only a keyboard move scrolls: a clicked card is already in view, and the smooth scroll a click
+    // would start closes a context menu opened on the same press (menus close on scroll).
+    const scrollToFocusedRef = useRef(false);
     const touchStartRef = useRef<{ id: number; x: number; y: number } | null>(null);
     const { confirm: confirmSwipe, dialogProps: swipeConfirmProps } = useConfirm();
 
@@ -692,9 +695,9 @@ function GradeStudentEditor() {
         saveGrade(cleared);
     }, [sr, saveGrade, cannedNhiComment, readOnly, showToast, t]);
 
-    // Scroll focused criterion into view
     React.useEffect(() => {
-        if (focusedCriterionIdx !== null) {
+        if (focusedCriterionIdx !== null && scrollToFocusedRef.current) {
+            scrollToFocusedRef.current = false;
             criterionCardsRef.current[focusedCriterionIdx]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
     }, [focusedCriterionIdx]);
@@ -761,6 +764,7 @@ function GradeStudentEditor() {
             if (focusedCriterionIdx !== null && arrowsNavigate && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
                 e.preventDefault();
                 const step = e.key === 'ArrowDown' ? 1 : -1;
+                scrollToFocusedRef.current = true;
                 setFocusedCriterionIdx((focusedCriterionIdx + step + criteriaCount) % criteriaCount);
                 return;
             }
@@ -771,6 +775,7 @@ function GradeStudentEditor() {
             if (!e.ctrlKey && !e.metaKey && !e.altKey && /^[a-z]$/i.test(e.key)) {
                 const idx = e.key.toLowerCase().charCodeAt(0) - 97;
                 if (idx >= 0 && idx < criteriaCount) {
+                    scrollToFocusedRef.current = true;
                     setFocusedCriterionIdx(idx);
                     return;
                 }
@@ -1597,7 +1602,10 @@ function GradeStudentEditor() {
                                     ref={(el) => {
                                         criterionCardsRef.current[criterionIndex] = el;
                                     }}
-                                    onFocus={() => setFocusedCriterionIdx(criterionIndex)}
+                                    onFocus={() => {
+                                        scrollToFocusedRef.current = false;
+                                        setFocusedCriterionIdx(criterionIndex);
+                                    }}
                                 >
                                     {/* Criterion header */}
                                     <div

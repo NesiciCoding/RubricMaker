@@ -2,8 +2,33 @@
 
 import type { PeriodReportEntry } from '../utils/periodReportExport';
 import type { LearningGoalAggregate } from '../utils/learningGoalsAggregator';
-import type { AnswerTolerance } from '../../supabase/functions/_shared/testScoring.ts';
+import type {
+    AnswerTolerance,
+    CertaintyLevel,
+    ConfidenceMode,
+    GapWordLimit,
+    ImageLabelMode,
+    ImageLabelZoneSpec as ImageLabelZone,
+    NumberLineBand,
+    NumberLineScale,
+    NumberLineTargetSpec as NumberLineTarget,
+    ReadingMark,
+} from '../../supabase/functions/_shared/testScoring.ts';
+export type { MiscueCode, ReadingMark } from '../../supabase/functions/_shared/testScoring.ts';
+export type {
+    GapWordLimit,
+    ImageLabelMode,
+    ImageLabelRect,
+    ImageLabelZoneSpec as ImageLabelZone,
+    NumberLineBand,
+    NumberLineScale,
+    NumberLineTargetSpec as NumberLineTarget,
+} from '../../supabase/functions/_shared/testScoring.ts';
 import type { StandardSetGroup, CefrStudentOverview } from '../utils/cefrStudentAggregator';
+
+export type { CertaintyLevel, ConfidenceMode };
+
+export type ClozeLayout = 'prose' | 'notes' | 'table';
 
 // ─── CEFR / ERK Types ─────────────────────────────────────────────────────────
 
@@ -1505,8 +1530,11 @@ export type TestQuestionType =
     | 'cloze-dropdown'
     | 'cloze-bank'
     | 'matrix'
+    | 'paradigm-table'
     | 'dictation'
     | 'key-word-transformation'
+    | 'translation'
+    | 'marking-points'
     | 'error-correction'
     | 'sentence-builder'
     | 'matching'
@@ -1514,7 +1542,64 @@ export type TestQuestionType =
     | 'categorize'
     | 'hot-text'
     | 'numeric'
-    | 'audio-response';
+    | 'audio-response'
+    | 'can-do-rating'
+    | 'rating-scale'
+    | 'two-part'
+    | 'vocab-checklist'
+    | 'read-aloud'
+    | 'dictogloss'
+    | 'image-label'
+    | 'number-line';
+
+/** One statement of a rating-scale questionnaire; a reverse-keyed one is flipped in summaries (5 on a 5-point scale reads as 1). */
+export interface RatingScaleStatement {
+    id: string;
+    text: string;
+    reverse?: boolean;
+}
+
+export type RatingScalePoints = 3 | 4 | 5 | 7;
+
+/** A Likert-style questionnaire: every statement rated on one scale, never scored. */
+export interface RatingScaleSpec {
+    statements: RatingScaleStatement[];
+    points: RatingScalePoints;
+    /** Words at the ends of the scale, and optionally at its middle (odd scales only). */
+    anchors: { low: string; high: string; mid?: string };
+    /** A comment box under each statement. */
+    allowComment?: boolean;
+    /** Results only as class totals of at least five respondents; cannot be switched off once a student has answered. */
+    anonymous?: boolean;
+}
+
+/** One word of a yes/no vocabulary checklist. `pseudo` and `band` never reach the student. */
+export interface VocabChecklistItem {
+    id: string;
+    word: string;
+    /** The CEFR band of a real word, for the per-band estimate. */
+    band?: CefrLevel;
+    /** A made-up word that follows the language's spelling: "yes" on it is a false alarm. */
+    pseudo?: boolean;
+}
+
+/** Part A is a choice; part B a choice of reason (two-tier) or a pick of evidence in a passage (EBSR). */
+export interface TwoPartQuestion {
+    a: { prompt: string; options: TestOption[]; multi?: boolean };
+    b: {
+        prompt: string;
+        mode: 'reason' | 'evidence';
+        options?: TestOption[];
+        multi?: boolean;
+        /** Evidence mode: the passage, with each pickable sentence wrapped in [[…]]. */
+        hotTextPassage?: string;
+        hotTextCorrectIndices?: number[];
+    };
+    /** 'dependent' (default): B earns credit only when A is right. */
+    scoring?: 'dependent' | 'independent' | 'all-or-nothing';
+    /** Share of the points for part A; default 0.5. */
+    partAWeight?: number;
+}
 
 export interface TestOption {
     id: string;
@@ -1550,6 +1635,29 @@ export interface MatrixRow {
     id: string;
     text: string;
     correctColumnId: string;
+    /** Multi-select grids: every column that applies (may be empty: "none of these"). */
+    correctColumnIds?: string[];
+}
+
+/** A form column of a paradigm table (e.g. infinitive, past simple, past participle, meaning) */
+export interface ParadigmColumn {
+    id: string;
+    label: string;
+    /** Grammar item this column tests (one of the question's grammar links); its gaps count as evidence for it. */
+    grammarItemId?: string;
+}
+
+/** One cell of a paradigm table: shown to the student when `given` is set, otherwise a gap scored against `accept` */
+export interface ParadigmCell {
+    given?: string;
+    /** Accepted answers for a gap; matched like a typed cloze gap (answerTolerance applies) */
+    accept?: string[];
+}
+
+/** One lexeme of a paradigm table, with a cell per column id (a missing cell is an unscored gap with no answer) */
+export interface ParadigmRow {
+    id: string;
+    cells: Record<string, ParadigmCell>;
 }
 
 /** An item for ordering questions; array order in TestQuestion.orderItems defines the correct order */
@@ -1573,6 +1681,16 @@ export interface CategorizeItem {
     text: string;
     categoryId: string;
     imageUrl?: string;
+}
+
+/** One idea a marking-points answer must contain; `accept` holds the phrasings that count as it. */
+export interface MarkingPointSpec {
+    id: string;
+    accept: string[];
+    /** Short teacher-facing name shown in the queue and item analysis; the first phrasing when absent. */
+    label?: string;
+    /** Grammar item this point tests (one of the question's grammar links). */
+    grammarItemId?: string;
 }
 
 export interface TestSection {
@@ -1638,6 +1756,18 @@ export interface TestQuestion {
     matrixRows?: MatrixRow[];
     /** Shared answer columns for matrix questions */
     matrixColumns?: MatrixColumn[];
+    /** Matrix: students tick every column that applies per row; the response is Record<rowId, columnId[]> */
+    matrixMultiSelect?: boolean;
+    /** Multi-select matrix: 'per-cell' (default) credits each cell like a multiple-response option, 'per-row' only exactly right rows */
+    matrixScoring?: 'per-cell' | 'per-row';
+    /** For 'paradigm-table': the form columns, left to right */
+    paradigmColumns?: ParadigmColumn[];
+    /** For 'paradigm-table': one row per lexeme; given cells are shown, every other cell is a gap */
+    paradigmRows?: ParadigmRow[];
+    /** For 'translation': per chunk (by position, as in the first accepted answer), the grammar item it tests; '' for none */
+    translationChunkGrammarIds?: string[];
+    /** For 'paradigm-table': 'per-cell' (default) credits each right gap, 'per-row' credits a row only when every gap in it is right */
+    paradigmScoring?: 'per-cell' | 'per-row';
     /** Cloze types: rich-text (HTML) instructions or context shown above the gap text */
     clozeIntro?: string;
     /** Cloze: relative worth of each gap in order (default 1 each). Ignored when its length no longer matches the gap count. */
@@ -1713,12 +1843,67 @@ export interface TestQuestion {
     sentenceTiles?: string[];
     /** For 'sentence-builder': 'longest-run' (default) gives credit for the longest correctly ordered run of tiles, 'all-or-nothing' only for the full sentence */
     builderScoring?: 'longest-run' | 'all-or-nothing';
+    /** For 'sentence-builder': what the tiles are — words (default), the letters of one word, or its syllables (marked with hyphens: "pho-to-graph"). Letters and syllables are scored letter by letter. */
+    builderUnit?: 'word' | 'letter' | 'syllable';
     /** For 'key-word-transformation': the word the student must use unchanged */
     keyWord?: string;
+    /** For 'key-word-transformation': sentence combining — the two or three sentences the student joins into one with the key word (a linker), shown in place of the first sentence. Present (even empty) means the mode is on; there is then no word limit unless `answerWordLimit` is set. */
+    combineSources?: string[];
     /** For 'key-word-transformation': the second sentence, with a run of 3+ underscores where the answer goes */
     gappedSentence?: string;
-    /** For 'key-word-transformation': allowed answer length in words, key word included (default 2–5); anything outside scores 0 */
+    /** For 'key-word-transformation': allowed answer length in words, key word included (default 2–5, none for sentence combining); anything outside scores 0 */
     answerWordLimit?: { min: number; max: number };
+    /** For 'cloze' (open): the exam rule "no more than N words (and/or a number)" for every gap; an answer over it scores 0 for that gap. */
+    gapWordLimit?: GapWordLimit;
+    /** For 'cloze': how the passage is shown — running text (default), notes (one line per point) or a table (lines split into cells at `|`). Display only. */
+    clozeLayout?: ClozeLayout;
+    /** For 'translation': the sentence to translate, shown to the student (rich text allowed). The accepted translations are `expectedAnswers`, chunked with `//`, with `[[a|b]]` alternatives inside a chunk. */
+    translationSource?: string;
+    /** For 'translation': BCP-47 language of the source sentence, for its `lang` and read-aloud voice; the answer is in the question's content language. Same language for a rewrite. */
+    translationSourceLanguage?: string;
+    /** For 'translation': false lets the chunks appear in any order (meaning-focused L2→L1 items); default true. */
+    chunksOrdered?: boolean;
+    /** For 'marking-points': the ideas a written answer earns marks for, each in any of its accepted phrasings, found in any order. */
+    markingPoints?: MarkingPointSpec[];
+    /** For 'marking-points': "any N of these" — the most points that count; unset means every point. */
+    markingMax?: number;
+    /** For 'can-do-rating': the Can-Do statements the student rates on the four-point confidence scale; the response is a JSON Record<descriptorId, ConfidenceLevel>. Never scored. */
+    canDoDescriptors?: LinkedCefrDescriptor[];
+    /** For 'rating-scale': the statements and the scale; the response is JSON { ratings: Record<statementId, 1..points>, comments?: Record<statementId, string> }. Never scored. */
+    ratingScale?: RatingScaleSpec;
+    /** For 'two-part': part A's choice and part B's reason or evidence; the response is JSON { a, b } (see TwoPartResponse). */
+    twoPart?: TwoPartQuestion;
+    /** For 'vocab-checklist': the words, real and made-up, in the order shown; the response is a JSON Record<itemId, boolean> ("I know this word"). */
+    vocabChecklistItems?: VocabChecklistItem[];
+    /** For 'read-aloud': the passage the student reads aloud, plain text; the teacher marks miscues on its words. */
+    readAloudPassage?: string;
+    /** For 'read-aloud': seconds of reading the rate is measured over and the recording is capped at; 60 is the CBM standard. */
+    readAloudTimeLimit?: number;
+    /**
+     * For 'dictogloss': seconds for the listening-and-notes phase, after which the notes are hidden and the
+     * student writes the text; unset lets the student move on when ready. The text is the question's audio
+     * (audioUrl, or spokenText read by the browser), and its content ideas are `markingPoints`.
+     */
+    dictoglossNotesSeconds?: number;
+    /**
+     * For 'image-label': the zones on the question image (`imageUrl`), in the order they are numbered. The
+     * response is a JSON Record<zoneId, label> in labels mode, a JSON array of zone ids in hotspot mode.
+     */
+    imageLabelZones?: ImageLabelZone[];
+    /** For 'image-label' in labels mode: labels offered that belong on no zone. */
+    imageLabelDistractors?: string[];
+    /** For 'image-label': 'labels' (default) or 'hotspot'. */
+    imageLabelMode?: ImageLabelMode;
+    /** For 'image-label', student copy only: the labels to choose from, sent in place of each zone's key. */
+    imageLabelLabels?: string[];
+    /** For 'number-line': the scale's ends, marker step and labels (a timeline is a scale with labels). */
+    numberLine?: NumberLineScale;
+    /** For 'number-line': the markers to place; the response is a JSON Record<targetId, number>. */
+    numberLineTargets?: NumberLineTarget[];
+    /** For 'number-line': credit per percent-absolute-error band; unset gives full credit within 5%. */
+    numberLineBands?: NumberLineBand[];
+    /** For 'vocab-checklist': the highest share of "yes" on pseudowords whose corrected score is trusted; default 0.25. */
+    vocabFalseAlarmLimit?: number;
     /** For cloze questions: gaps are followed by a stem word, e.g. {{happiness}}(HAPPY) — enables the derived-form authoring aid (FCE/CAE Part 3) */
     wordFormation?: boolean;
     /** For 'dictation' questions: the sentence the student must write down; spoken by the browser voice when there's no audioUrl */
@@ -1791,6 +1976,12 @@ export interface Test {
      * results stay comparable across versions.
      */
     versionCount?: number;
+    /**
+     * Certainty rating on closed questions: 'report' only records how sure each student was;
+     * 'cbm' also applies certainty-based marking (a sure wrong answer costs points). Unset is off,
+     * and placement tests never ask.
+     */
+    confidenceMode?: ConfidenceMode;
 }
 
 /** One row of a points → grade norm table: the grade per tier column for scores of at least `minPoints`. */
@@ -1873,6 +2064,8 @@ export type ProctorEventType =
     | 'heartbeat'
     | 'seb_status'
     | 'audio_play'
+    // A dictogloss student closed the notes phase and started writing (value: the question id).
+    | 'dictogloss_write'
     // A teacher's nudge, logged on both ends so student and teacher share one history.
     | 'nudge';
 
@@ -1889,11 +2082,21 @@ export interface TestAnswer {
     response: string;
     /** Manually awarded points; overrides auto-scoring when present */
     pointsEarned?: number;
+    /** Answered on a paper sheet but not entered during scan review: queued for a teacher instead of scoring an empty answer 0. Only meaningful while `response` is empty. */
+    notTranscribed?: true;
+    /** 1-based parts of a scanned bubble grid the scanner could not read (two marks, or every bubble dark) that nobody resolved in scan review: queued for a teacher instead of auto-confirmed. */
+    scanUnreadParts?: number[];
     feedback?: string;
     /** Per-criterion scores when the question is graded with a rubric (TestQuestion.rubricId); pointsEarned is derived from them */
     rubricEntries?: ScoreEntry[];
     /** The rubric as it was when scored, so later edits to the rubric don't move a graded answer */
     rubricSnapshot?: Rubric;
+    /** How sure the student said they were (1 unsure, 2 fairly sure, 3 sure), on a test with a confidenceMode. */
+    confidence?: CertaintyLevel;
+    /** 'read-aloud': the teacher's miscue marks on the passage's words. */
+    readingMarks?: ReadingMark[];
+    /** 'read-aloud': the index of the last word the student read in the time; unset means the whole passage. */
+    lastWordIndex?: number;
 }
 
 /** One question asked during a staircase (roadmap 25.3) or generator (roadmap 27.1) placement run, in order taken. */

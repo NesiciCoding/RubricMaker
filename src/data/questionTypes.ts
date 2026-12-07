@@ -6,13 +6,16 @@ export const QUESTION_TYPES: TestQuestionType[] = [
     'multiple-response',
     'true-false',
     'short-answer',
+    'marking-points',
     'open',
     'cloze',
     'cloze-dropdown',
     'cloze-bank',
     'matrix',
+    'paradigm-table',
     'dictation',
     'key-word-transformation',
+    'translation',
     'error-correction',
     'sentence-builder',
     'matching',
@@ -21,9 +24,17 @@ export const QUESTION_TYPES: TestQuestionType[] = [
     'hot-text',
     'numeric',
     'audio-response',
+    'can-do-rating',
+    'rating-scale',
+    'two-part',
+    'vocab-checklist',
+    'read-aloud',
+    'dictogloss',
+    'image-label',
+    'number-line',
 ];
 
-export type QuestionTypeGroupId = 'pick' | 'type' | 'gaps' | 'efl' | 'speak';
+export type QuestionTypeGroupId = 'pick' | 'type' | 'gaps' | 'efl' | 'speak' | 'reflect';
 
 interface QuestionTypeGroup {
     id: QuestionTypeGroupId;
@@ -46,13 +57,27 @@ export const QUESTION_TYPE_GROUPS: QuestionTypeGroup[] = [
             'ordering',
             'categorize',
             'hot-text',
+            'image-label',
+            'number-line',
             'matrix',
+            'two-part',
         ],
     },
-    { id: 'type', types: ['short-answer', 'numeric', 'open', 'dictation'] },
-    { id: 'gaps', types: ['cloze', 'cloze-dropdown', 'cloze-bank'] },
-    { id: 'efl', types: ['key-word-transformation', 'error-correction', 'sentence-builder'] },
-    { id: 'speak', types: ['audio-response'] },
+    { id: 'type', types: ['short-answer', 'marking-points', 'numeric', 'open', 'dictation'] },
+    { id: 'gaps', types: ['cloze', 'cloze-dropdown', 'cloze-bank', 'paradigm-table'] },
+    {
+        id: 'efl',
+        types: [
+            'key-word-transformation',
+            'translation',
+            'error-correction',
+            'sentence-builder',
+            'vocab-checklist',
+            'dictogloss',
+        ],
+    },
+    { id: 'speak', types: ['audio-response', 'read-aloud'] },
+    { id: 'reflect', types: ['can-do-rating', 'rating-scale'] },
 ];
 
 export const groupForType = (type: TestQuestionType): QuestionTypeGroupId =>

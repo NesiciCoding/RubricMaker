@@ -17,6 +17,19 @@ describe('submit-test sanitizeAnswers', () => {
         ]);
     });
 
+    it('keeps a certainty rating of 1 to 3 and drops anything else', () => {
+        const input = [
+            { questionId: 'q1', response: 'a', confidence: 3 },
+            { questionId: 'q2', response: 'b', confidence: 9 },
+            { questionId: 'q3', response: 'c', confidence: '2' },
+        ];
+        expect(sanitizeAnswers(input as never)).toEqual([
+            { questionId: 'q1', response: 'a', confidence: 3 },
+            { questionId: 'q2', response: 'b' },
+            { questionId: 'q3', response: 'c' },
+        ]);
+    });
+
     it('preserves questionId/response and order', () => {
         const input = [
             { questionId: 'b', response: '2' },

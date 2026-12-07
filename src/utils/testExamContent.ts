@@ -4,11 +4,22 @@
  * a future scan-ingestion step can consume `answerSheetGeometry`/`fiducialMarkers` directly
  * instead of reverse-engineering positions from a rendered PDF.
  */
-import type { Test, TestQuestion, TestSection } from '../types';
-import { parseErrorPassage, sentenceBuilderTiles } from '../../supabase/functions/_shared/testScoring';
+import type { NumberLineScale, Test, TestQuestion, TestSection } from '../types';
+import {
+    imageLabelChoices,
+    matrixRowKey,
+    paradigmGaps,
+    parseErrorPassage,
+    sentenceBuilderTiles,
+    activeGapWordLimit,
+    KEY_WORD_DEFAULT_LIMIT,
+    isSentenceCombining,
+    keyWordLimit,
+} from '../../supabase/functions/_shared/testScoring';
 import { gapCorrectAnswers, renderClozeSegments, parseHotTextFragments } from './clozeParse';
 import { stripHtmlKeepLineBreaks, stripHtmlTags } from './exportDataPrep';
 import { seededShuffle } from './seededShuffle';
+import { ratingAnchor } from './ratingScale';
 import { formatCorrectAnswer } from './testAnswerText';
 import type { DocxStyleTemplateOverrides } from './docxExport';
 
@@ -64,6 +75,12 @@ export function subItemCount(question: TestQuestion): number | null {
             return renderClozeSegments(question.prompt).filter((s) => s.type === 'gap').length || null;
         case 'hot-text':
             return question.hotTextCorrectIndices?.length || null;
+        case 'paradigm-table':
+            return paradigmGaps(question).length || null;
+        case 'image-label':
+            return question.imageLabelZones?.length || null;
+        case 'number-line':
+            return question.numberLineTargets?.length || null;
         default:
             return null;
     }
@@ -94,20 +111,13 @@ export function partialCreditLadder(question: TestQuestion): PartialCreditRow[] 
     return ladder;
 }
 
-/** Plain, unmarked reading of a hot-text passage (fragment brackets stripped) — used as the booklet fallback quote. */
-export function hotTextFallbackText(question: TestQuestion): string {
-    return parseHotTextFragments(stripHtmlTags(question.hotTextPassage ?? ''))
-        .map((s) => s.text)
-        .join('');
-}
-
 export interface HotTextMirrorPart {
     text: string;
     /** Present for a selectable fragment; its 1-based display number (matches hotTextCorrectIndices + 1). */
     number?: number;
 }
 
-/** Passage broken into text/fragment parts with each fragment's display number, for the "mirror the selectable text" booklet mode. */
+/** Passage broken into text/fragment parts with each fragment's display number — students answer with these numbers on paper. */
 export function hotTextMirrorParts(question: TestQuestion): HotTextMirrorPart[] {
     return parseHotTextFragments(stripHtmlTags(question.hotTextPassage ?? '')).map((s) =>
         s.type === 'fragment' ? { text: s.text, number: s.index + 1 } : { text: s.text }
@@ -132,10 +142,104 @@ export function builderBookletTiles(question: TestQuestion): { letter: string; t
     return sentenceBuilderTiles(question).map((text, i) => ({ letter: optionLetter(i), text }));
 }
 
+/** Correct fragments by number, each followed by its text: "3 (was built), 7 (still serves)". */
+function hotTextKey(question: TestQuestion): string {
+    const correct = new Set(question.hotTextCorrectIndices ?? []);
+    return hotTextMirrorParts(question)
+        .flatMap((p) => (p.number !== undefined && correct.has(p.number - 1) ? [`${p.number} (${p.text})`] : []))
+        .join(', ');
+}
+
+export interface ImageLabelBookletData {
+    /** The zones in numbered order, placed in percent of the image. */
+    zones: { number: number; rect: { x: number; y: number; w: number; h: number }; altText?: string }[];
+    /** Labels mode: the lettered labels to choose from; empty in hotspot mode. */
+    labels: { letter: string; text: string }[];
+}
+
+/** An image-labelling item on paper: numbered markers on the image and, for labels, a lettered list to write from. */
+export function imageLabelBookletData(question: TestQuestion): ImageLabelBookletData {
+    const hotspot = question.imageLabelMode === 'hotspot';
+    return {
+        zones: (question.imageLabelZones ?? []).map((zone, i) => ({
+            number: i + 1,
+            rect: zone.rect,
+            ...(zone.altText?.trim() ? { altText: zone.altText.trim() } : {}),
+        })),
+        labels: hotspot ? [] : imageLabelChoices(question).map((text, i) => ({ letter: optionLetter(i), text })),
+    };
+}
+
+/** The markers to place, numbered as the student writes them on the line. */
+export function numberLineBookletMarkers(question: TestQuestion): { number: number; label: string }[] {
+    return (question.numberLineTargets ?? []).map((target, index) => ({
+        number: index + 1,
+        label: target.label?.trim() ?? '',
+    }));
+}
+
+function imageLabelKey(question: TestQuestion): string {
+    const zones = question.imageLabelZones ?? [];
+    if (question.imageLabelMode === 'hotspot') {
+        return zones.flatMap((zone, i) => (zone.isTarget ? [String(i + 1)] : [])).join(', ');
+    }
+    const norm = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase();
+    const letterByLabel = new Map(
+        imageLabelBookletData(question).labels.map((label) => [norm(label.text), label.letter])
+    );
+    return partsKey(
+        zones.map((zone) => {
+            const text = zone.correctLabel?.trim() ?? '';
+            const letter = letterByLabel.get(norm(text));
+            return letter ? letterWithText(letter, text) : '?';
+        })
+    );
+}
+
+/** A multi-part key the way the answer sheet numbers its parts: "1 → C (since) · 2 → does / did". */
+function partsKey(answers: string[]): string {
+    return answers.map((answer, i) => `${i + 1} → ${answer}`).join(' · ');
+}
+
+/** "C (since)": a letter answer with the word it stands for, so the key reads without the booklet. */
+const letterWithText = (letter: string, text: string) => `${letter} (${text})`;
+
 function errorCorrectionKey(question: TestQuestion): string {
-    return parseErrorPassage(question.errorPassage ?? '')
-        .flatMap((s) => (s.type === 'fragment' ? [`${s.index + 1}→${s.corrections.join(' / ') || '✓'}`] : []))
-        .join('; ');
+    return partsKey(
+        parseErrorPassage(question.errorPassage ?? '').flatMap((s) =>
+            s.type === 'fragment' ? [s.corrections.join(' / ') || '✓'] : []
+        )
+    );
+}
+
+function clozeKey(question: TestQuestion): string {
+    return partsKey(
+        renderClozeSegments(stripHtmlKeepLineBreaks(question.prompt)).flatMap((s) =>
+            s.type === 'gap' ? [gapCorrectAnswers(s.gap, false).join(' / ')] : []
+        )
+    );
+}
+
+/** One cell of a printed paradigm table: given text, or the numbered blank the student fills in. */
+export type ParadigmBookletCell = { text: string } | { number: number };
+
+/** A paradigm table as printed: column headings and, per row, each cell given or numbered in reading order. */
+export function paradigmBookletData(question: TestQuestion): { columns: string[]; rows: ParadigmBookletCell[][] } {
+    const columns = question.paradigmColumns ?? [];
+    let number = 0;
+    return {
+        columns: columns.map((column) => column.label),
+        rows: (question.paradigmRows ?? []).map((row) =>
+            columns.map((column) => {
+                const given = row.cells?.[column.id]?.given;
+                return given !== undefined ? { text: given } : { number: ++number };
+            })
+        ),
+    };
+}
+
+function paradigmKey(question: TestQuestion): string {
+    return partsKey(paradigmGaps(question).map((gap) => gap.accept.join(' / ') || '?'));
 }
 
 export interface ClozeBlankPart {
@@ -184,6 +288,15 @@ export function matchingBookletData(question: TestQuestion): MatchingBookletData
     };
 }
 
+/** The booklet's lettered right-hand choices with the id a response stores for each (a pair id, or a distractor's). */
+export function matchingRightChoices(question: TestQuestion): { id: string; letter: string; text: string }[] {
+    return shuffledMatchingRight(question).map((choice, i) => ({
+        id: choice.id,
+        letter: optionLetter(i),
+        text: choice.right,
+    }));
+}
+
 /** Every right-hand choice (pairs plus distractors) in the booklet's shuffled order. */
 function shuffledMatchingRight(question: TestQuestion): { id: string; right: string }[] {
     const choices = [
@@ -198,6 +311,24 @@ export interface MatrixBookletData {
     rows: string[];
     /** Shared answer columns, lettered — a fixed set, so no shuffling is needed. */
     columns: { letter: string; text: string }[];
+}
+
+/** The words as printed, in the list's order; which are pseudowords is not shown. */
+/** A questionnaire on paper: each statement, then its scale points with the anchor words under the ends. */
+export function ratingScaleBookletData(question: TestQuestion): {
+    statements: string[];
+    points: { value: number; anchor: string }[];
+} {
+    const spec = question.ratingScale;
+    if (!spec) return { statements: [], points: [] };
+    return {
+        statements: spec.statements.map((s) => s.text).filter((text) => text.trim()),
+        points: Array.from({ length: spec.points }, (_, i) => ({ value: i + 1, anchor: ratingAnchor(spec, i + 1) })),
+    };
+}
+
+export function vocabBookletWords(question: TestQuestion): string[] {
+    return (question.vocabChecklistItems ?? []).map((item) => item.word.trim()).filter(Boolean);
 }
 
 export function matrixBookletData(question: TestQuestion): MatrixBookletData {
@@ -216,9 +347,34 @@ export function bankBookletTiles(question: TestQuestion): { letter: string; text
     return tiles.map((text, i) => ({ letter: optionLetter(i), text }));
 }
 
+/** One "n → B (name)" entry per grid row, so the key reads the way the answer sheet is filled in. */
+function gridLetterKey(columns: { id: string; text: string }[], rowAnswers: string[]): string {
+    const byId = new Map(columns.map((c, i) => [c.id, letterWithText(optionLetter(i), c.text)]));
+    return partsKey(rowAnswers.map((columnId) => byId.get(columnId) ?? '?'));
+}
+
 function matrixCorrectLetterKey(question: TestQuestion): string {
-    const letters = new Map((question.matrixColumns ?? []).map((c, i) => [c.id, optionLetter(i)]));
-    return (question.matrixRows ?? []).map((r, i) => `${i + 1}→${letters.get(r.correctColumnId) ?? '?'}`).join('; ');
+    if (question.matrixMultiSelect) {
+        const columns = question.matrixColumns ?? [];
+        const byId = new Map(columns.map((c, i) => [c.id, letterWithText(optionLetter(i), c.text)]));
+        return partsKey(
+            (question.matrixRows ?? []).map((row) => {
+                const key = matrixRowKey(row).map((id) => byId.get(id) ?? '?');
+                return key.length > 0 ? key.join(', ') : '—';
+            })
+        );
+    }
+    return gridLetterKey(
+        question.matrixColumns ?? [],
+        (question.matrixRows ?? []).map((r) => r.correctColumnId)
+    );
+}
+
+function categorizeCorrectLetterKey(question: TestQuestion): string {
+    return gridLetterKey(
+        (question.categories ?? []).map((c) => ({ id: c.id, text: c.label })),
+        (question.categorizeItems ?? []).map((item) => item.categoryId)
+    );
 }
 
 /**
@@ -257,58 +413,68 @@ export function clozeDropdownBookletData(question: TestQuestion): ClozeDropdownG
         }));
 }
 
-/** The grading key in the letters the booklet prints for each dropdown gap — e.g. "1→A/B; 2→C". */
+/** The grading key in the letters the booklet prints for each dropdown gap — e.g. "1 → A (since) / B (for) · 2 → C (did)". */
 function clozeDropdownCorrectLetterKey(question: TestQuestion): string {
-    return clozeDropdownBookletData(question)
-        .map((gap) => {
-            const letters = gap.correct.flatMap((answer) => {
+    return partsKey(
+        clozeDropdownBookletData(question).map((gap) => {
+            const matches = gap.correct.flatMap((answer) => {
                 const match = gap.options.find(
                     (option) => option.text.trim().toLowerCase() === answer.trim().toLowerCase()
                 );
-                return match ? [match.letter] : [];
+                return match ? [match] : [];
             });
-            return `${gap.number}→${[...new Set(letters)].join('/') || '?'}`;
+            const unique = [...new Map(matches.map((m) => [m.letter, m])).values()];
+            return unique.map((m) => letterWithText(m.letter, m.text)).join(' / ') || '?';
         })
-        .join('; ');
+    );
 }
 
 function bankCorrectLetterKey(question: TestQuestion): string {
     const unused = bankBookletTiles(question);
-    return (
+    return partsKey(
         renderClozeSegments(stripHtmlKeepLineBreaks(question.prompt))
             // Only accepted answers belong in the key; a `~` option can still be a word-box tile.
             .flatMap((s) => (s.type === 'gap' ? [gapCorrectAnswers(s.gap, false)] : []))
-            .map((alternatives, i) => {
-                const letters = alternatives.map((answer) => {
+            .map((alternatives) => {
+                const tiles = alternatives.map((answer) => {
                     const at = unused.findIndex((t) => t.text === answer);
-                    return at >= 0 ? unused.splice(at, 1)[0].letter : '?';
+                    return at >= 0 ? letterWithText(unused.splice(at, 1)[0].letter, answer) : '?';
                 });
                 // Any of a gap's alternatives earns the mark, so the key lists every tile that would.
-                return `${i + 1}→${[...new Set(letters)].join('/')}`;
+                return [...new Set(tiles)].join(' / ');
             })
-            .join('; ')
     );
 }
 
 /** Ordering items shuffled for booklet display — the stored array order IS the correct order, so printing it as-is would leak the answer. */
-export function orderingBookletItems(question: TestQuestion): { letter: string; text: string; imageUrl?: string }[] {
+export function orderingBookletItems(
+    question: TestQuestion
+): { id: string; letter: string; text: string; imageUrl?: string }[] {
     const items = nonIdentityShuffle(question.orderItems ?? [], question.id);
-    return items.map((item, i) => ({ letter: optionLetter(i), text: item.text, imageUrl: item.imageUrl }));
+    return items.map((item, i) => ({ id: item.id, letter: optionLetter(i), text: item.text, imageUrl: item.imageUrl }));
 }
 
-/** For each left-hand item (by row), the letter of its correct match in the booklet's shuffled right-hand word bank — e.g. "1→C; 2→A" — matching what a student actually writes, for the grading key. */
+/** For each left-hand item (by row), its correct match in the booklet's shuffled, lettered right-hand column — e.g. "1 → C (Woof) · 2 → A (Meow)". */
 function matchingCorrectLetterKey(question: TestQuestion): string {
     const pairs = question.matchingPairs ?? [];
     const letterByPairId = new Map(shuffledMatchingRight(question).map((p, i) => [p.id, optionLetter(i)]));
-    return pairs.map((p, i) => `${i + 1}→${letterByPairId.get(p.id) ?? '?'}`).join('; ');
+    return partsKey(
+        pairs.map((p) => {
+            const letter = letterByPairId.get(p.id);
+            return letter ? letterWithText(letter, p.right) : '?';
+        })
+    );
 }
 
-/** The correct sequence expressed in the booklet's shuffled letters — e.g. "C → A → B" — matching what a student actually writes, for the grading key. */
+/** Per position, the booklet letter of the item that belongs there — e.g. "1 → C (Wake up) · 2 → A (Shower)", as the answer sheet's rows are filled in. */
 function orderingCorrectLetterSequence(question: TestQuestion): string {
-    const original = question.orderItems ?? [];
-    const shuffled = nonIdentityShuffle(original, question.id);
-    const letterById = new Map(shuffled.map((item, i) => [item.id, optionLetter(i)]));
-    return original.map((item) => letterById.get(item.id) ?? '?').join(' → ');
+    const letterById = new Map(orderingBookletItems(question).map((item) => [item.id, item.letter]));
+    return partsKey(
+        (question.orderItems ?? []).map((item) => {
+            const letter = letterById.get(item.id);
+            return letter ? letterWithText(letter, item.text) : '?';
+        })
+    );
 }
 
 /**
@@ -333,8 +499,16 @@ export function answerKeyText(question: TestQuestion): string {
             return (question.correctBoolean ?? true) ? 'A' : 'B';
         case 'matrix':
             return matrixCorrectLetterKey(question);
+        case 'categorize':
+            return categorizeCorrectLetterKey(question);
         case 'error-correction':
             return errorCorrectionKey(question);
+        case 'hot-text':
+            return hotTextKey(question);
+        case 'cloze':
+            return clozeKey(question);
+        case 'paradigm-table':
+            return paradigmKey(question);
         case 'cloze-bank':
             return bankCorrectLetterKey(question);
         case 'cloze-dropdown':
@@ -343,6 +517,8 @@ export function answerKeyText(question: TestQuestion): string {
             return matchingCorrectLetterKey(question);
         case 'ordering':
             return orderingCorrectLetterSequence(question);
+        case 'image-label':
+            return imageLabelKey(question);
         default:
             return formatCorrectAnswer(question);
     }
@@ -352,36 +528,255 @@ export interface CategorizeBookletData {
     items: string[];
     /** Picture of each item (same order); undefined where it has none. */
     itemImages: (string | undefined)[];
-    categories: string[];
+    /** The categories as lettered columns: students answer with the letter. */
+    categories: { letter: string; text: string }[];
 }
 
-/** Categorize items + the category labels to sort them into — item order carries no answer information (each item's correct bucket is independent), so no shuffling is needed. */
+/** Categorize items + the lettered categories to sort them into — item order carries no answer information (each item's correct bucket is independent), so no shuffling is needed. */
 export function categorizeBookletData(question: TestQuestion): CategorizeBookletData {
     return {
         items: (question.categorizeItems ?? []).map((i) => i.text),
         itemImages: (question.categorizeItems ?? []).map((i) => i.imageUrl),
-        categories: (question.categories ?? []).map((c) => c.label),
+        categories: (question.categories ?? []).map((c, i) => ({ letter: optionLetter(i), text: c.label })),
     };
 }
 
+/** "A–C": the letter range a grid question is answered with, for its instruction line. */
+export function letterRange(letters: { letter: string }[]): string {
+    if (letters.length === 0) return '';
+    return letters.length === 1 ? letters[0].letter : `${letters[0].letter}–${letters[letters.length - 1].letter}`;
+}
+
+/** One line of paper instruction: a key under tests.export.exam and its interpolation values. */
+export interface PaperInstruction {
+    key: string;
+    params?: Record<string, string | number>;
+}
+
+/**
+ * What a student needs to be told on paper that the screen shows by its controls: what to write
+ * (a letter, a word, a sentence), how many, and any limits. Worded to read right both on a booklet
+ * with a separate answer sheet and on a sheet that is written on.
+ */
+export function paperInstructions(question: TestQuestion): PaperInstruction[] {
+    switch (question.type) {
+        case 'multiple-response':
+            return [{ key: 'paper_multi_select' }];
+        case 'matching': {
+            const data = matchingBookletData(question);
+            const extra = data.rightOptions.length - data.left.length;
+            return [
+                { key: 'paper_matching' },
+                ...(extra > 0 ? [{ key: 'paper_extra_options', params: { count: extra } }] : []),
+            ];
+        }
+        case 'cloze': {
+            const limit = activeGapWordLimit(question);
+            return [
+                { key: 'paper_cloze' },
+                ...(limit
+                    ? [
+                          {
+                              key: limit.allowNumber ? 'paper_gap_word_limit_number' : 'paper_gap_word_limit',
+                              params: { count: limit.maxWords },
+                          },
+                      ]
+                    : []),
+            ];
+        }
+        case 'paradigm-table':
+            return [{ key: 'paper_paradigm_table' }];
+        case 'cloze-dropdown':
+            return [{ key: 'paper_cloze_dropdown' }];
+        case 'cloze-bank': {
+            const gaps = subItemCount(question) ?? 0;
+            const tiles = bankBookletTiles(question).length;
+            return [
+                { key: 'paper_cloze_bank' },
+                ...(question.bankUniqueUse !== false ? [{ key: 'paper_bank_unique' }] : []),
+                ...(tiles > gaps ? [{ key: 'paper_bank_extra' }] : []),
+            ];
+        }
+        case 'ordering':
+            return [{ key: 'paper_ordering' }];
+        case 'key-word-transformation': {
+            if (isSentenceCombining(question)) {
+                const limit = keyWordLimit(question);
+                return [
+                    { key: 'paper_combine' },
+                    ...(limit ? [{ key: 'paper_combine_limit', params: { min: limit.min, max: limit.max } }] : []),
+                ];
+            }
+            const limit = keyWordLimit(question) ?? KEY_WORD_DEFAULT_LIMIT;
+            return [{ key: 'paper_kwt', params: { min: limit.min, max: limit.max } }];
+        }
+        case 'sentence-builder':
+            return [
+                {
+                    key:
+                        question.builderUnit === 'letter'
+                            ? 'paper_word_builder_letters'
+                            : question.builderUnit === 'syllable'
+                              ? 'paper_word_builder_syllables'
+                              : 'paper_sentence_builder',
+                },
+            ];
+        case 'numeric':
+            return question.numericUnit?.trim()
+                ? [{ key: 'paper_numeric_unit', params: { unit: question.numericUnit.trim() } }]
+                : [];
+        case 'translation':
+            return [{ key: 'paper_translation' }];
+        case 'dictation':
+            return [{ key: 'paper_dictation' }];
+        case 'error-correction':
+            return [{ key: 'error_correction_instruction' }];
+        case 'hot-text':
+            return [{ key: 'paper_hot_text', params: { count: question.hotTextCorrectIndices?.length ?? 0 } }];
+        case 'categorize':
+            return [
+                {
+                    key: 'categorize_paper_instruction',
+                    params: { letters: letterRange(categorizeBookletData(question).categories) },
+                },
+            ];
+        case 'vocab-checklist':
+            return [{ key: 'paper_vocab_checklist' }];
+        case 'number-line':
+            return [{ key: 'paper_number_line' }];
+        case 'image-label':
+            return question.imageLabelMode === 'hotspot'
+                ? [{ key: 'paper_image_hotspot' }]
+                : [
+                      {
+                          key: 'paper_image_label',
+                          params: { letters: letterRange(imageLabelBookletData(question).labels) },
+                      },
+                  ];
+        case 'matrix':
+            return [
+                {
+                    key: question.matrixMultiSelect ? 'paper_matrix_multi_select' : 'matrix_paper_instruction',
+                    params: { letters: letterRange(matrixBookletData(question).columns) },
+                },
+            ];
+        case 'rating-scale':
+            return [{ key: 'paper_rating_scale' }];
+        default:
+            return [];
+    }
+}
+
+/** Whether a question or section is heard: an uploaded clip, or text the browser reads aloud. */
+export function isListening(item: { audioUrl?: string; spokenText?: string; type?: string }): boolean {
+    return !!item.audioUrl || !!item.spokenText?.trim() || item.type === 'dictation';
+}
+
+/** The listening note's key and values: how often the recording plays, when that is limited. */
+export function listeningNote(maxPlays: number | undefined): PaperInstruction {
+    return maxPlays && maxPlays > 0 ? { key: 'audio_note_plays', params: { count: maxPlays } } : { key: 'audio_note' };
+}
+
+/** Advice for a teacher about to print, per question: wording that only makes sense on screen, or a giveaway. */
+export type PaperWordingHint = 'screen_wording' | 'error_count_visible';
+
+// Words that also have an everyday meaning ("tap water", "sleep", "a clique") only count in an instruction phrase.
+const SCREEN_WORDING =
+    /\b(click|drag|klik|klikken|cliquez|cliquer|glissez|glisser|klicke|klicken|ziehe|tippe|haz clic|arrastra)\b|\b(type|tap) (in|on|the|your|a|an)\b|\bsleep (de|het|een)\b/i;
+
+export function paperWordingHints(question: TestQuestion): PaperWordingHint[] {
+    const hints: PaperWordingHint[] = [];
+    if (SCREEN_WORDING.test(stripHtmlTags(question.prompt ?? ''))) hints.push('screen_wording');
+    if (question.type === 'error-correction') {
+        const fragments = parseErrorPassage(question.errorPassage ?? '').filter((s) => s.type === 'fragment');
+        if (fragments.length > 0 && fragments.every((f) => f.type === 'fragment' && f.corrections.length > 0)) {
+            hints.push('error_count_visible');
+        }
+    }
+    return hints;
+}
+
 /** How a question's answer space should be laid out on the answer sheet. */
-export type AnswerSpaceKind = 'choice' | 'short' | 'long' | 'numeric' | 'subitems' | 'none';
+export type AnswerSpaceKind =
+    'choice' | 'grid' | 'short' | 'lines' | 'long' | 'numeric' | 'subitems' | 'number-line' | 'none';
 
 export interface AnswerSpaceSpec {
     kind: AnswerSpaceKind;
-    /** For 'choice': one entry per selectable option (A, B, C, ...). */
+    /** For 'choice': one entry per selectable option (A, B, C, ...). For 'grid': one per column, repeated on every row. */
     optionLetters?: string[];
-    /** For 'choice': true when more than one option may be correct (multiple-response) — rendered as squares instead of circles. */
+    /** For 'grid': how many rows of bubbles (one per item or statement). */
+    gridRows?: number;
+    /** For 'choice' and 'grid': true when more than one option may be ticked (multiple response, a multi-select matrix) — rendered as squares instead of circles. */
     multiSelect?: boolean;
     /** For 'subitems': how many independently-answered sub-lines to draw (matches subItemCount()). */
     subItemCount?: number;
+    /** For 'subitems' continued from the previous page: how many of its lines were printed before, so numbering carries on. */
+    subItemStart?: number;
+    /** For 'grid': the letters of each row, when rows differ (a dropdown gap's own options); otherwise every row uses optionLetters. */
+    rowLetters?: string[][];
+    /** For 'lines': how many ruled writing lines. */
+    lineCount?: number;
+    /** For 'numeric': the unit printed after the answer line. */
+    unit?: string;
+    /** For 'number-line': the printed line, with its ends and labels as ticks; the student marks it by hand. */
+    numberLine?: NumberLineScale;
+}
+
+/** Most bubble columns a grid row holds within the page width; a wider grid falls back to written lines. */
+export const GRID_MAX_COLUMNS = 16;
+/** Most bubbles a single choice row holds: the scanner reads one unwrapped row. */
+export const CHOICE_MAX_OPTIONS = 12;
+/** Writing lines for a dictation: one sentence, written out by hand. */
+export const DICTATION_LINES = 3;
+/** Writing lines for a translation: one sentence, with room for a longer rendering. */
+export const TRANSLATION_LINES = 2;
+export const COMBINE_LINES = 2;
+
+/**
+ * A row of lettered bubbles per part, when every part is answered with a letter. Students fill a
+ * bubble instead of writing a letter, which is unambiguous to read and lets the scanner detect it.
+ * Parts with nothing configured, more letters than fit across the page, or more rows than fit down
+ * one page (a grid never breaks across pages) keep the numbered lines.
+ */
+function gridSpace(question: TestQuestion, rows: string[][]): AnswerSpaceSpec {
+    const widest = rows.reduce<string[]>((a, b) => (b.length > a.length ? b : a), []);
+    if (
+        rows.length === 0 ||
+        rows.some((r) => r.length === 0) ||
+        widest.length > GRID_MAX_COLUMNS ||
+        rows.length > gridMaxRows()
+    ) {
+        return { kind: 'subitems', subItemCount: subItemCount(question) ?? 1 };
+    }
+    const uniform = rows.every((r) => r.join() === widest.join());
+    return {
+        kind: 'grid',
+        gridRows: rows.length,
+        optionLetters: widest,
+        ...(uniform ? {} : { rowLetters: rows }),
+    };
+}
+
+const letters = (count: number) => Array.from({ length: count }, (_, i) => optionLetter(i));
+
+/** A two-part item's bubble rows (part A's letters, part B's), or null when a part takes several picks. */
+export function twoPartGridRows(question: TestQuestion): string[][] | null {
+    const spec = question.twoPart;
+    if (!spec || spec.a.multi || spec.b.multi || spec.b.mode === 'evidence') return null;
+    return [letters(spec.a.options.length), letters(spec.b.options?.length ?? 0)];
+}
+
+/** The bubble letters of one grid row. */
+export function gridRowLetters(space: AnswerSpaceSpec, row: number): string[] {
+    return space.rowLetters?.[row] ?? space.optionLetters ?? [];
 }
 
 /**
  * Maps a question type to how much/what kind of writing space it needs on the answer sheet:
  * empty bubbles for choice questions, two lines for a short answer, a half-page box for a long
  * open answer, a single short line for a number, and one numbered sub-line per gradable part for
- * multi-part types (cloze, matching, ordering, categorize, hot-text) — mirroring how CITO
+ * multi-part types (cloze, matching, ordering, hot-text), and a row of bubbles per item for the
+ * table types (categorize, matrix) — mirroring how CITO
  * sub-numbers answer rows for exactly these question shapes.
  */
 export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
@@ -396,26 +791,121 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
             };
         case 'true-false':
             return { kind: 'choice', optionLetters: ['A', 'B'] };
-        case 'short-answer':
         case 'key-word-transformation':
+            // A whole combined sentence needs room to write; a gap in a printed frame does not.
+            return isSentenceCombining(question) && !question.gappedSentence?.trim()
+                ? { kind: 'lines', lineCount: COMBINE_LINES }
+                : { kind: 'short' };
+        case 'short-answer':
         case 'sentence-builder':
             return { kind: 'short' };
         case 'open':
-        case 'dictation':
+        case 'marking-points':
+        case 'dictogloss':
             return { kind: 'long' };
+        case 'dictation':
+            return { kind: 'lines', lineCount: DICTATION_LINES };
+        case 'translation':
+            return { kind: 'lines', lineCount: TRANSLATION_LINES };
         case 'numeric':
-            return { kind: 'numeric' };
-        case 'cloze':
-        case 'cloze-dropdown':
-        case 'cloze-bank':
-        case 'matrix':
-        case 'error-correction':
-        case 'matching':
-        case 'ordering':
+            return question.numericUnit?.trim()
+                ? { kind: 'numeric', unit: question.numericUnit.trim() }
+                : { kind: 'numeric' };
+        case 'matrix': {
+            const space = gridSpace(
+                question,
+                (question.matrixRows ?? []).map(() => letters(question.matrixColumns?.length ?? 0))
+            );
+            // Square boxes, as for multiple response: tick every one that applies.
+            return question.matrixMultiSelect && space.kind === 'grid' ? { ...space, multiSelect: true } : space;
+        }
         case 'categorize':
-        case 'hot-text':
+            return gridSpace(
+                question,
+                (question.categorizeItems ?? []).map(() => letters(question.categories?.length ?? 0))
+            );
+        case 'matching': {
+            const right = matchingBookletData(question).rightOptions.length;
+            return gridSpace(
+                question,
+                (question.matchingPairs ?? []).map(() => letters(right))
+            );
+        }
+        case 'cloze-bank': {
+            const tiles = bankBookletTiles(question).length;
+            return gridSpace(
+                question,
+                Array.from({ length: subItemCount(question) ?? 0 }, () => letters(tiles))
+            );
+        }
+        case 'cloze-dropdown':
+            return gridSpace(
+                question,
+                clozeDropdownBookletData(question).map((gap) => gap.options.map((o) => o.letter))
+            );
+        case 'ordering': {
+            const items = question.orderItems?.length ?? 0;
+            return gridSpace(
+                question,
+                Array.from({ length: items }, () => letters(items))
+            );
+        }
+        case 'hot-text': {
+            // One numbered bubble per fragment; the student fills the correct ones, as in multiple response.
+            const numbers = hotTextMirrorParts(question).flatMap((p) =>
+                p.number === undefined ? [] : [String(p.number)]
+            );
+            if (numbers.length === 0 || numbers.length > CHOICE_MAX_OPTIONS) {
+                return { kind: 'subitems', subItemCount: subItemCount(question) ?? 1 };
+            }
+            return { kind: 'choice', optionLetters: numbers, multiSelect: true };
+        }
+        case 'image-label': {
+            const zones = question.imageLabelZones?.length ?? 0;
+            if (question.imageLabelMode === 'hotspot') {
+                // A bubble per zone number; the student fills those that answer the prompt, as in hot-text.
+                if (zones === 0 || zones > CHOICE_MAX_OPTIONS)
+                    return { kind: 'subitems', subItemCount: Math.max(1, zones) };
+                return {
+                    kind: 'choice',
+                    optionLetters: Array.from({ length: zones }, (_, i) => String(i + 1)),
+                    multiSelect: true,
+                };
+            }
+            const labels = imageLabelBookletData(question).labels.length;
+            return gridSpace(
+                question,
+                Array.from({ length: zones }, () => letters(labels))
+            );
+        }
+        case 'number-line': {
+            const scale = question.numberLine;
+            return scale && scale.max > scale.min
+                ? { kind: 'number-line', numberLine: scale }
+                : { kind: 'subitems', subItemCount: subItemCount(question) ?? 1 };
+        }
+        case 'cloze':
+        case 'error-correction':
+        case 'paradigm-table':
             return { kind: 'subitems', subItemCount: subItemCount(question) ?? 1 };
+        case 'two-part': {
+            // Both parts one letter each: two bubble rows the scanner reads. Otherwise two numbered lines.
+            const rows = twoPartGridRows(question);
+            return rows ? gridSpace(question, rows) : { kind: 'subitems', subItemCount: 2 };
+        }
+        case 'vocab-checklist': {
+            // A and B per word; a list too long for one grid becomes numbered lines to write A or B on.
+            const words = vocabBookletWords(question);
+            const space = gridSpace(
+                question,
+                words.map(() => ['A', 'B'])
+            );
+            return space.kind === 'grid' ? space : { kind: 'subitems', subItemCount: Math.max(1, words.length) };
+        }
         case 'audio-response':
+        case 'read-aloud':
+        case 'can-do-rating':
+        case 'rating-scale':
             return { kind: 'none' };
         default:
             // Unknown future type: fail generous, not silent. A half-page box wastes a little paper;
@@ -439,10 +929,10 @@ export interface TestExamExportOptions {
     styleTemplate?: DocxStyleTemplateOverrides;
     /** Whether the attachment (reading passages) is its own document or appended inline in the booklet. */
     attachmentMode: 'inline' | 'separate';
-    /** Hot-text questions: mirror the full selectable passage with numbered fragments, vs. a plain quoted excerpt. */
-    hotTextMirror: boolean;
     /** Fiducial markers + a per-page QR header on answer sheets, for a future scan-ingestion pipeline. Off by default. */
     scanMarkers: boolean;
+    /** Class name per class id, to print a named student's class on their answer sheet. */
+    classNames?: Record<string, string>;
     /** Localized "Version B" label when exporting one parallel version; printed in the document header. */
     versionLabel?: string;
 }
@@ -452,7 +942,6 @@ export const EXAM_BASE_LINE_SPACING = 1.15;
 
 export const DEFAULT_EXAM_EXPORT_OPTIONS: TestExamExportOptions = {
     attachmentMode: 'separate',
-    hotTextMirror: false,
     scanMarkers: false,
 };
 
@@ -529,6 +1018,9 @@ export interface AnswerBlockGeometry {
 /** Content below the first page's title/name header, in mm from the physical page top. */
 export const ANSWER_SHEET_FIRST_BLOCK_MM = 56;
 
+/** Height of the name/class/page line at the top of every answer-sheet page after the first, so a loose page can still be matched to its student. */
+export const ANSWER_SHEET_CONTINUATION_MM = 8;
+
 /**
  * Space reserved at the bottom of every printed page for the teacher's print footer (rendered on the
  * sheet's last page only). Reserving it on every page keeps block positions independent of where
@@ -566,21 +1058,47 @@ export const CHOICE_CELL_WIDTH_MM = 11;
 /** Gap between adjacent MC/choice bubble cells, in mm — shared by the HTML/DOCX renderers and the scan-region pixel mapping (examScanRegions.ts) so a scanned sheet's bubble positions match what was actually printed. */
 export const CHOICE_CELL_GAP_MM = 4;
 
+/** A printed number line's block: room above the line to write marker numbers, the line, and its tick labels. */
+export const NUMBER_LINE_BLOCK_MM = 32;
+
 /** Fixed printed height per answer-space kind, including the block's padding and question number. Kept in sync with answerBlockHtml/answerSpaceHtml in testExamExportHtml.ts. */
 const ANSWER_SPACE_HEIGHT_MM: Record<AnswerSpaceKind, number> = {
     choice: 20,
+    grid: 10,
+    lines: 10,
     short: 20,
     long: LONG_ANSWER_HEIGHT_MM + 10,
     numeric: 14,
     subitems: 10,
+    'number-line': NUMBER_LINE_BLOCK_MM,
     none: 12,
 };
 
-/** Fixed height of one numbered sub-item line, in mm — shared with the renderer so the block height and the printed lines can't drift. */
-export const SUBITEM_LINE_MM = 5;
+/** Fixed height of one numbered sub-item line, in mm — room for a handwritten word; shared with the renderer so the block height and the printed lines can't drift. */
+export const SUBITEM_LINE_MM = 8;
+/** Pitch of the ruled lines in a 'lines' answer space, in mm. */
+export const WRITING_LINE_MM = 8;
+/** Width of a numeric answer's line, in mm: room for a long number written by hand. */
+export const NUMERIC_LINE_MM = 45;
+
+/** Bubble size in a 'grid' answer space: smaller than a choice bubble, so a table of them stays compact. */
+export const GRID_CELL_MM = 7;
+/** Height of one 'grid' row: a bubble plus the gap below it. */
+export const GRID_ROW_MM = 9;
+/** Width of a 'grid' row's number label, left of its first bubble. */
+export const GRID_ROW_LABEL_MM = 8;
+
+/** The most grid rows whose block still fits between the first page's header and its footer, the tightest page. */
+export function gridMaxRows(): number {
+    const margins = answerSheetPageMargins();
+    const bottomLimit = EXAM_PAGE_MM.height - margins.bottom - ANSWER_SHEET_FOOTER_MM;
+    return Math.floor((bottomLimit - ANSWER_SHEET_FIRST_BLOCK_MM - ANSWER_SPACE_HEIGHT_MM.grid) / GRID_ROW_MM);
+}
 
 function blockHeightMm(space: AnswerSpaceSpec): number {
     if (space.kind === 'subitems') return ANSWER_SPACE_HEIGHT_MM.subitems + (space.subItemCount ?? 1) * SUBITEM_LINE_MM;
+    if (space.kind === 'grid') return ANSWER_SPACE_HEIGHT_MM.grid + (space.gridRows ?? 0) * GRID_ROW_MM;
+    if (space.kind === 'lines') return ANSWER_SPACE_HEIGHT_MM.lines + (space.lineCount ?? 1) * WRITING_LINE_MM;
     return ANSWER_SPACE_HEIGHT_MM[space.kind];
 }
 
@@ -612,7 +1130,8 @@ export interface AnswerSheetPage {
 
 /**
  * The authoritative page-break-aware answer-sheet layout. Blocks are packed in question order and
- * never split across pages; each page's block `y` is its absolute position from that page's top.
+ * never split across pages, except numbered sub-item lines taller than a page, which continue on the
+ * next page with their numbering carried on; each page's block `y` is its absolute position from that page's top.
  * Both the renderer and the scanner use this function, so a scanned page N maps onto exactly the
  * blocks that were printed on page N. The layout does not depend on scan markers being printed.
  */
@@ -623,12 +1142,41 @@ export function answerSheetPages(test: Test): AnswerSheetPage[] {
     let blocks: AnswerBlockGeometry[] = [];
     let y = ANSWER_SHEET_FIRST_BLOCK_MM;
 
+    const continuationTop = margins.top + ANSWER_SHEET_CONTINUATION_MM;
+    const newPage = () => {
+        pages.push({ pageNumber: pages.length + 1, blocks });
+        blocks = [];
+        y = continuationTop;
+    };
+
     for (const block of answerSheetGeometry(test)) {
-        if (blocks.length > 0 && y + block.height > bottomLimit) {
-            pages.push({ pageNumber: pages.length + 1, blocks });
-            blocks = [];
-            y = margins.top;
+        if (y + block.height <= bottomLimit) {
+            blocks.push({ ...block, y });
+            y += block.height;
+            continue;
         }
+        // Numbered lines taller than the space a fresh page offers continue onto the next page,
+        // so no block runs past the footer; anything else moves whole to a new page.
+        if (block.space.kind === 'subitems' && block.height > bottomLimit - (blocks.length > 0 ? continuationTop : y)) {
+            const total = block.space.subItemCount ?? 1;
+            let start = 0;
+            while (start < total) {
+                const fit = Math.floor((bottomLimit - y - ANSWER_SPACE_HEIGHT_MM.subitems) / SUBITEM_LINE_MM);
+                if (fit < 1) {
+                    newPage();
+                    continue;
+                }
+                const count = Math.min(fit, total - start);
+                const space: AnswerSpaceSpec = { ...block.space, subItemCount: count, subItemStart: start };
+                const height = blockHeightMm(space);
+                blocks.push({ ...block, space, y, height });
+                y += height;
+                start += count;
+                if (start < total) newPage();
+            }
+            continue;
+        }
+        if (blocks.length > 0) newPage();
         blocks.push({ ...block, y });
         y += block.height;
     }
@@ -640,8 +1188,19 @@ export function answerSheetPageCount(test: Test): number {
     return answerSheetPages(test).length;
 }
 
+/**
+ * Version of the answer-sheet block layout, written into the QR. Bump it whenever a change to
+ * answerSpaceFor or the block heights moves where answers are printed: a scan of a sheet printed
+ * with another layout would read answers from the wrong places, and the scanner warns about it.
+ * 1 (no field) = before bubble grids; 2 = bubble grids, hot-text bubbles, dictation lines, 8 mm sub-item lines,
+ * a name/class line atop every later page.
+ */
+export const ANSWER_SHEET_LAYOUT = 2;
+
 export interface AnswerSheetQrPayload {
     testId: string;
+    /** ANSWER_SHEET_LAYOUT at print time. */
+    layout?: number;
     studentId?: string;
     sheetType: 'answer';
     /** Total printed pages of this student's answer sheet, when known. */
@@ -663,7 +1222,7 @@ export interface AnswerSheetQrOptions {
  * scanned `studentId` as a prefilled suggestion for the teacher, never as proof of submission.
  */
 export function answerSheetQrPayload(testId: string, studentId?: string, opts: AnswerSheetQrOptions = {}): string {
-    const payload: AnswerSheetQrPayload = { testId, studentId, sheetType: 'answer' };
+    const payload: AnswerSheetQrPayload = { testId, studentId, sheetType: 'answer', layout: ANSWER_SHEET_LAYOUT };
     if (opts.pages !== undefined) payload.pages = opts.pages;
     if (opts.variants?.length) payload.variants = opts.variants;
     return JSON.stringify(payload);

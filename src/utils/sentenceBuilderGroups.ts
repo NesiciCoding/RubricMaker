@@ -1,4 +1,8 @@
-import { sentenceBuilderChunks } from '../../supabase/functions/_shared/testScoring';
+import {
+    builderTargetTiles,
+    sentenceBuilderChunks,
+    type BuilderUnit,
+} from '../../supabase/functions/_shared/testScoring';
 
 const normalise = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
 
@@ -77,4 +81,21 @@ export function hasUnbalancedBrackets(sentence: string): boolean {
         }
     }
     return open;
+}
+
+/**
+ * Letter or syllable tiles: true when every tile `spelling` needs is among `tiles`, ignoring case.
+ * A variant spelling may leave tiles over ("color" from the tiles of "colour"), but cannot use one
+ * that isn't there.
+ */
+export function canSpellFromTiles(spelling: string, tiles: string[], unit: Exclude<BuilderUnit, 'word'>): boolean {
+    const left = new Map<string, number>();
+    for (const tile of tiles) left.set(normalise(tile), (left.get(normalise(tile)) ?? 0) + 1);
+    return builderTargetTiles({ builderUnit: unit }, spelling).every((tile) => {
+        const key = normalise(tile);
+        const count = left.get(key) ?? 0;
+        if (count === 0) return false;
+        left.set(key, count - 1);
+        return true;
+    });
 }

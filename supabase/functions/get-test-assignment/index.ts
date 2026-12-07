@@ -16,7 +16,17 @@
 //     teacher's test content.
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
-import { sentenceBuilderTiles, stripErrorKey, type ScorableQuestion } from '../_shared/testScoring.ts';
+import {
+    sentenceBuilderTiles,
+    stripErrorKey,
+    stripMatrixKey,
+    stripParadigmKey,
+    stripTwoPartKey,
+    stripImageLabelKey,
+    stripNumberLineKey,
+    stripVocabChecklistKey,
+    type ScorableQuestion,
+} from '../_shared/testScoring.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const CORS = {
@@ -58,6 +68,10 @@ interface RawQuestion {
     categorizeItems?: RawCategorizeItem[];
     expectedAnswer?: unknown;
     expectedAnswers?: unknown;
+    partialAnswers?: unknown;
+    markingPoints?: unknown;
+    twoPart?: unknown;
+    vocabChecklistItems?: unknown;
     expectedNumericValue?: unknown;
     numericTolerance?: unknown;
     numericTolerancePercent?: unknown;
@@ -68,8 +82,9 @@ interface RawQuestion {
 }
 
 // Removes fields that only exist to score an answer or calibrate item difficulty, not to render
-// the question — options[].isCorrect, expectedAnswer(s), expectedNumericValue, numericTolerance(Percent),
-// correctBoolean, hotTextCorrectIndices, categorizeItems[].categoryId, matrixRows[].correctColumnId, and eloRating (roadmap
+// the question — options[].isCorrect, expectedAnswer(s), partialAnswers, markingPoints, expectedNumericValue, numericTolerance(Percent),
+// correctBoolean, hotTextCorrectIndices, categorizeItems[].categoryId, matrixRows[].correctColumnId(s), each image-label zone's
+// correctLabel/isTarget (its labels go as one alphabetical list), and eloRating (roadmap
 // Phase 25.4/25.5 staircase self-calibration, teacher-only) are read server/teacher-side only, so
 // a student reading this response (e.g. via devtools) must never see them.
 //
@@ -81,6 +96,7 @@ interface RawQuestion {
 // student-facing category *options* come from the separate `categories` field (CategorizeAnswer
 // in StudentTestPage renders `question.categories`, not categorizeItems[].categoryId), so
 // categoryId is a pure answer key with no rendering dependency and is safe to strip.
+// paradigm-table keeps its given cells and loses every gap's accepted answers;
 // error-correction keeps its fragments but loses the corrections; sentence-builder swaps the accepted
 // sentences for the shuffled tiles so the answer order isn't shipped.
 function studentSafeBuilderFields(q: RawQuestion, errorPassage: unknown, sentenceTargets: unknown) {
@@ -109,6 +125,8 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
             const {
                 expectedAnswer: _ea,
                 expectedAnswers: _eas,
+                partialAnswers: _pas,
+                markingPoints: _mp,
                 expectedNumericValue: _env,
                 numericTolerance: _nt,
                 numericTolerancePercent: _ntp,
@@ -118,6 +136,14 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                 options,
                 categorizeItems,
                 matrixRows,
+                paradigmRows,
+                twoPart,
+                vocabChecklistItems,
+                imageLabelZones,
+                imageLabelDistractors,
+                imageLabelLabels: _ill,
+                numberLineTargets,
+                numberLineBands: _nlb,
                 dictationText,
                 transcript,
                 explanation,
@@ -142,7 +168,16 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                 // A TTS dictation needs its text on the client to be spoken; with an uploaded clip it's a pure answer key.
                 ...studentSafeBuilderFields(q, errorPassage, sentenceTargets),
                 ...(dictationText !== undefined && !rest.audioUrl ? { dictationText } : {}),
-                ...(matrixRows ? { matrixRows: matrixRows.map(({ correctColumnId: _ccid, ...row }) => row) } : {}),
+                ...(matrixRows ? { matrixRows: stripMatrixKey(matrixRows) } : {}),
+                ...(paradigmRows !== undefined ? { paradigmRows: stripParadigmKey(paradigmRows) } : {}),
+                ...(twoPart !== undefined ? { twoPart: stripTwoPartKey(twoPart, practice) } : {}),
+                ...(vocabChecklistItems !== undefined
+                    ? { vocabChecklistItems: stripVocabChecklistKey(vocabChecklistItems) }
+                    : {}),
+                ...(imageLabelZones !== undefined ? stripImageLabelKey(imageLabelZones, imageLabelDistractors) : {}),
+                ...(numberLineTargets !== undefined
+                    ? { numberLineTargets: stripNumberLineKey(numberLineTargets) }
+                    : {}),
             };
         }),
     };

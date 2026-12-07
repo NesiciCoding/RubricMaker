@@ -63,6 +63,7 @@ import { getEffectiveSchoolYear } from '../data/schoolYears';
 import RecordingPlayer from '../components/Recordings/RecordingPlayer';
 import type { GradeScale, Rubric, SessionRecording, StudentRubric } from '../types';
 import { textOnTheme } from '../utils/contrastCheck';
+import PartSourcesNote from '../components/Grammar/PartSourcesNote';
 import { EmptyState } from '../components/ui/EmptyState';
 /** Safety valve: calibrating scans every student's evidence, so cap a huge school to a stable slice. */
 const CALIBRATION_COHORT_LIMIT = 200;
@@ -1588,6 +1589,7 @@ export default function StudentProfilePage() {
                                                               pct: row.test.accuracyPct.toFixed(0),
                                                           })
                                                         : t('masteryProfile.no_data')}
+                                                    <PartSourcesNote sources={row.test?.partSources} />
                                                 </td>
                                                 <td style={{ padding: '6px 8px' }}>
                                                     {row.flashcards

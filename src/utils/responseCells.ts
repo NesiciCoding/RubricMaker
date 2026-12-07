@@ -1,10 +1,26 @@
 import { scoreShortAnswerExact, scoreNumeric, autoScoreResponse } from './testCalc';
 import { parseErrorPicks, parsePlacedWords } from './answerResponseParsers';
 import type { Test, TestAnswer, TestQuestion } from '../types';
+import {
+    isScoredType,
+    parseMatrixPicks,
+    parseTwoPartResponse,
+    parseVocabPicks,
+    dictoglossText,
+    parseImageLabelResponse,
+    parseNumberLineResponse,
+} from '../../supabase/functions/_shared/testScoring.ts';
 
 export type CellState = 'correct' | 'incorrect' | 'ungraded' | 'empty';
 
 export function cellState(question: TestQuestion, answer: TestAnswer | undefined): CellState {
+    // Shown, never coloured right or wrong: there is nothing to get right.
+    if (!isScoredType(question)) return !answer || answer.response.trim() === '' ? 'empty' : 'ungraded';
+    if (answer?.notTranscribed && answer.response.trim() === '') {
+        if (answer.pointsEarned === undefined) return 'ungraded';
+        return answer.pointsEarned >= question.points ? 'correct' : 'incorrect';
+    }
+    if (answer?.scanUnreadParts?.length && answer.pointsEarned === undefined) return 'ungraded';
     if (!answer || answer.response.trim() === '') return 'empty';
     if (answer.pointsEarned !== undefined) {
         return answer.pointsEarned >= question.points ? 'correct' : 'incorrect';
@@ -26,7 +42,12 @@ export function cellState(question: TestQuestion, answer: TestAnswer | undefined
     if (question.type === 'true-false') {
         return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
     }
-    if (question.type === 'key-word-transformation' || question.type === 'dictation') {
+    if (
+        question.type === 'key-word-transformation' ||
+        question.type === 'translation' ||
+        question.type === 'marking-points' ||
+        question.type === 'dictation'
+    ) {
         if (!answer.response.trim()) return 'empty';
         return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
     }
@@ -48,6 +69,20 @@ export function cellState(question: TestQuestion, answer: TestAnswer | undefined
             /* ignore malformed response */
         }
         if (!Object.values(answers).some((v) => v.trim() !== '')) return 'empty';
+        return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
+    }
+    if (question.type === 'paradigm-table') {
+        let answers: Record<string, unknown> = {};
+        try {
+            answers = JSON.parse(answer.response) as Record<string, unknown>;
+        } catch {
+            /* ignore malformed response */
+        }
+        if (!answers || !Object.values(answers).some((v) => typeof v === 'string' && v.trim() !== '')) return 'empty';
+        return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
+    }
+    if (question.type === 'matrix' && question.matrixMultiSelect) {
+        if (!Object.values(parseMatrixPicks(answer.response)).some((ids) => ids.length > 0)) return 'empty';
         return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
     }
     if (question.type === 'matching' || question.type === 'categorize' || question.type === 'matrix') {
@@ -76,6 +111,29 @@ export function cellState(question: TestQuestion, answer: TestAnswer | undefined
             /* ignore malformed response */
         }
         if (order.length === 0) return 'empty';
+        return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
+    }
+    if (question.type === 'number-line') {
+        if (Object.keys(parseNumberLineResponse(answer.response)).length === 0) return 'empty';
+        return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
+    }
+    if (question.type === 'image-label') {
+        const { labels, picks } = parseImageLabelResponse(answer.response);
+        if (picks.length === 0 && !Object.values(labels).some((label) => label.trim() !== '')) return 'empty';
+        return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
+    }
+    if (question.type === 'dictogloss') {
+        // Notes alone are not an answer: only the written text is.
+        if (!dictoglossText(answer.response).trim()) return 'empty';
+        return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
+    }
+    if (question.type === 'vocab-checklist') {
+        // An estimate, not a right or wrong answer.
+        return parseVocabPicks(answer.response).size === 0 ? 'empty' : 'ungraded';
+    }
+    if (question.type === 'two-part') {
+        const parts = parseTwoPartResponse(question, answer.response);
+        if (parts.a.length === 0 && parts.b.length === 0) return 'empty';
         return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
     }
     if (question.type === 'hot-text') {

@@ -145,6 +145,28 @@ describe('matrix ids and duplicateQuestion', () => {
     });
 });
 
+describe('paradigm table ids', () => {
+    it('re-ids columns and rows and moves every cell to its renamed column', () => {
+        const table: TestQuestion = {
+            id: 'pt',
+            prompt: 'Verbs',
+            type: 'paradigm-table',
+            points: 2,
+            paradigmColumns: [
+                { id: 'inf', label: 'Infinitive' },
+                { id: 'past', label: 'Past' },
+            ],
+            paradigmRows: [{ id: 'go', cells: { inf: { given: 'go' }, past: { accept: ['went'] } } }],
+        };
+        const clone = cloneQuestionWithFreshIds(table);
+        const [inf, past] = clone.paradigmColumns!;
+        expect(inf.id).not.toBe('inf');
+        expect(clone.paradigmRows![0].id).not.toBe('go');
+        expect(clone.paradigmRows![0].cells).toEqual({ [inf.id]: { given: 'go' }, [past.id]: { accept: ['went'] } });
+        expect(table.paradigmRows![0].cells.inf).toEqual({ given: 'go' });
+    });
+});
+
 describe('cloneBankItemIntoTest', () => {
     const questionItem: QuestionBankItem = {
         id: 'bank1',

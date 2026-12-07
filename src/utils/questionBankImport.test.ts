@@ -57,6 +57,111 @@ describe('parseQuestionBankJson', () => {
         expect(result.items[0].question!.eloRating).toBeUndefined();
     });
 
+    it('keeps a two-part item', () => {
+        const result = parseQuestionBankJson(
+            JSON.stringify({
+                items: [
+                    {
+                        question: {
+                            prompt: 'Claim',
+                            type: 'two-part',
+                            points: 2,
+                            twoPart: {
+                                a: { prompt: 'True?', options: [{ text: 'Yes', isCorrect: true }] },
+                                b: { prompt: 'Why?', multi: true, options: [{ text: 'R', isCorrect: true }] },
+                            },
+                        },
+                    },
+                ],
+            })
+        );
+        const question = result.items[0]?.question;
+        expect(question?.type).toBe('two-part');
+        expect(question?.twoPart?.b).toMatchObject({ mode: 'reason', multi: true, options: [{ text: 'R' }] });
+    });
+
+    it('keeps a vocabulary checklist item', () => {
+        const result = parseQuestionBankJson(
+            JSON.stringify({
+                items: [
+                    {
+                        question: {
+                            prompt: 'Words',
+                            type: 'vocab-checklist',
+                            points: 2,
+                            vocabChecklistItems: [
+                                { word: 'kitchen', band: 'A1' },
+                                { word: 'blorth', pseudo: true },
+                            ],
+                        },
+                    },
+                ],
+            })
+        );
+        const question = result.items[0]?.question;
+        expect(question?.type).toBe('vocab-checklist');
+        expect(question?.vocabChecklistItems).toHaveLength(2);
+    });
+
+    it('keeps a dictogloss notes time', () => {
+        const result = parseQuestionBankJson(
+            JSON.stringify({
+                items: [{ question: { prompt: 'Listen', type: 'dictogloss', points: 2, dictoglossNotesSeconds: 60 } }],
+            })
+        );
+        expect(result.items[0]?.question).toMatchObject({ type: 'dictogloss', dictoglossNotesSeconds: 60 });
+    });
+
+    it('keeps a read-aloud passage and reading time', () => {
+        const result = parseQuestionBankJson(
+            JSON.stringify({
+                items: [
+                    {
+                        question: {
+                            prompt: 'Read',
+                            type: 'read-aloud',
+                            points: 2,
+                            readAloudPassage: 'Sam walks.',
+                            readAloudTimeLimit: 45,
+                        },
+                    },
+                ],
+            })
+        );
+        expect(result.items[0]?.question).toMatchObject({
+            type: 'read-aloud',
+            readAloudPassage: 'Sam walks.',
+            readAloudTimeLimit: 45,
+        });
+    });
+
+    it('keeps a multi-select grid, columns referenced by index or text', () => {
+        const result = parseQuestionBankJson(
+            JSON.stringify({
+                items: [
+                    {
+                        question: {
+                            prompt: 'Tick every verb.',
+                            type: 'matrix',
+                            points: 2,
+                            matrixMultiSelect: true,
+                            matrixColumns: [{ text: 'make' }, { text: 'take' }],
+                            matrixRows: [
+                                { text: 'a decision', correctColumns: ['0', 'take'] },
+                                { text: 'a sneeze', correctColumns: [] },
+                            ],
+                        },
+                    },
+                ],
+            })
+        );
+        const question = result.items[0]?.question;
+        const ids = question?.matrixColumns?.map((c) => c.id);
+        expect(question?.matrixMultiSelect).toBe(true);
+        expect(question?.matrixRows?.map((r) => r.correctColumnIds)).toEqual([ids, []]);
+        expect(result.warnings).toEqual([]);
+    });
+
     it('rejects invalid JSON', () => {
         const result = parseQuestionBankJson('not json');
         expect(result.items).toEqual([]);

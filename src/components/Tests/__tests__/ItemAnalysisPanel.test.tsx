@@ -119,4 +119,33 @@ describe('ItemAnalysisPanel', () => {
         expect(screen.getByText('+1.00')).toBeInTheDocument();
         expect(screen.getAllByText('—')).toHaveLength(2);
     });
+
+    it('lays out the part A × part B counts for a two-part question', () => {
+        const twoPartTest: RmTest = {
+            ...test,
+            questions: [
+                {
+                    id: 'q1',
+                    prompt: 'Claim',
+                    type: 'two-part',
+                    points: 2,
+                    twoPart: {
+                        a: { prompt: 'A', options: [{ id: 'y', text: 'Yes', isCorrect: true }] },
+                        b: { prompt: 'B', mode: 'reason', options: [{ id: 'r', text: 'R', isCorrect: true }] },
+                    },
+                },
+            ],
+        };
+        render(
+            <ItemAnalysisPanel
+                test={twoPartTest}
+                studentTests={[submission('s1', '{"a":"y","b":"r"}'), submission('s2', '{"a":"y"}')]}
+            />
+        );
+        const table = document.querySelector('[data-two-part-table]')!;
+        expect(table).toHaveTextContent('tests.results.item_analysis_two_part');
+        expect(table.querySelector('[data-two-part-cell="both"]')).toHaveTextContent('1');
+        expect(table.querySelector('[data-two-part-cell="aOnly"]')).toHaveTextContent('1');
+        expect(table.querySelector('[data-two-part-cell="neither"]')).toHaveTextContent('0');
+    });
 });

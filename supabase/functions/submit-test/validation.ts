@@ -9,10 +9,12 @@
 export interface MinimalAnswer {
     questionId: string;
     response: string;
+    /** The student's certainty rating (1-3) on a test with a confidence mode. */
+    confidence?: 1 | 2 | 3;
 }
 
 /**
- * Rebuild answer objects as { questionId, response } only.
+ * Rebuild answer objects as { questionId, response } only, plus a certainty rating when it is 1, 2 or 3.
  *
  * Client input can carry arbitrary extra fields — most importantly
  * pointsEarned, which scoreAnswer() on the teacher-facing side
@@ -22,7 +24,12 @@ export interface MinimalAnswer {
  * storage in the first place.
  */
 export function sanitizeAnswers(answers: MinimalAnswer[]): MinimalAnswer[] {
-    return answers.map((a) => ({ questionId: a.questionId, response: a.response }));
+    return answers.map((a) => {
+        const confidence = (a as { confidence?: unknown }).confidence;
+        return confidence === 1 || confidence === 2 || confidence === 3
+            ? { questionId: a.questionId, response: a.response, confidence }
+            : { questionId: a.questionId, response: a.response };
+    });
 }
 
 /** Deadline guard — expired assignments (or rows with no deadline) reject/allow accordingly. */

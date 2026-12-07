@@ -1,5 +1,11 @@
 /** Student responses are stored as strings, so valid JSON of the wrong shape must read as "no answer", not throw. */
 
+import {
+    parseTwoPartResponse,
+    type TwoPartResponse,
+    type TwoPartSpec,
+} from '../../supabase/functions/_shared/testScoring.ts';
+
 function parse(response: string): unknown {
     try {
         return JSON.parse(response);
@@ -32,4 +38,17 @@ export function parseErrorPicks(response: string): Record<string, string> {
 export function parsePlacedWords(response: string): string[] {
     const value = parse(response);
     return Array.isArray(value) ? value.filter((w): w is string => typeof w === 'string') : [];
+}
+
+export type { TwoPartResponse } from '../../supabase/functions/_shared/testScoring.ts';
+
+/**
+ * A composite answer as its named parts: one JSON object with fixed keys, never nested. Missing keys
+ * and bad JSON read as nothing picked. Only `two-part` is composite today; other types return null.
+ */
+export function parseCompositeAnswer(
+    question: { type: string; twoPart?: TwoPartSpec },
+    response: string
+): TwoPartResponse | null {
+    return question.type === 'two-part' ? parseTwoPartResponse(question, response) : null;
 }

@@ -13,12 +13,16 @@ import { criterionMaxPoints, criterionPercentage } from './gradeCalc';
 import { autoScoreResponse } from './testCalc';
 import { getLinkedGrammarIds, getQuestionGrammarIds } from './grammarLinks';
 import { isMastered } from './flashcardScheduler';
+import { addPartSource, evidenceCount, questionGrammarEvidence, type PartSource } from './partEvidence';
 import { State } from 'ts-fsrs';
 
 export interface MasteryTestEvidence {
+    /** Tagged parts count as a share of a question, so this can be fractional; rounded to one decimal. */
     attempts: number;
     correctAttempts: number;
     accuracyPct: number;
+    /** The tagged parts (a paradigm column, a translation chunk, a marking point) behind this evidence. */
+    partSources?: PartSource[];
 }
 
 export interface MasteryFlashcardEvidence {
@@ -59,17 +63,12 @@ export interface MasteryProfileDeps {
     flashcardReviews: FlashcardReview[];
 }
 
-/** Zero-point questions can't demonstrate a fully-correct answer either way — exclude them, mirroring cefrStudentAggregator's guard. */
-function isFullyCorrect(earned: number, question: { points: number }): boolean {
-    return question.points > 0 && earned >= question.points;
-}
-
 function testEvidenceByItem(
     studentId: string,
     tests: Test[],
     studentTests: StudentTest[]
 ): Map<string, MasteryTestEvidence> {
-    const result = new Map<string, { attempts: number; correct: number }>();
+    const result = new Map<string, { attempts: number; correct: number; partSources: PartSource[] }>();
     const testsById = new Map(tests.map((t) => [t.id, t]));
 
     for (const st of studentTests) {
@@ -78,27 +77,28 @@ function testEvidenceByItem(
         const test = testsById.get(st.testId);
         if (!test) continue;
         for (const question of test.questions) {
-            const grammarIds = getQuestionGrammarIds(question);
-            if (grammarIds.length === 0) continue;
+            if (getQuestionGrammarIds(question).length === 0) continue;
             const answer = st.answers.find((a) => a.questionId === question.id);
             if (!answer) continue;
             const earned = answer.pointsEarned ?? autoScoreResponse(question, answer.response);
-            for (const grammarId of grammarIds) {
-                const entry = result.get(grammarId) ?? { attempts: 0, correct: 0 };
-                entry.attempts += 1;
-                if (isFullyCorrect(earned, question)) entry.correct += 1;
-                result.set(grammarId, entry);
+            for (const contribution of questionGrammarEvidence(question, answer, earned, { resolveIds: false })) {
+                const entry = result.get(contribution.itemId) ?? { attempts: 0, correct: 0, partSources: [] };
+                entry.attempts += contribution.attempts;
+                entry.correct += contribution.correct;
+                addPartSource(entry.partSources, contribution.source);
+                result.set(contribution.itemId, entry);
             }
         }
     }
 
     const out = new Map<string, MasteryTestEvidence>();
-    for (const [itemId, { attempts, correct }] of result) {
+    for (const [itemId, { attempts, correct, partSources }] of result) {
         out.set(itemId, {
-            attempts,
-            correctAttempts: correct,
-            /* v8 ignore next -- attempts is always >= 1: entries are only created when incremented */
+            attempts: evidenceCount(attempts),
+            correctAttempts: evidenceCount(correct),
+            /* v8 ignore next -- attempts is always > 0: entries are only created when incremented */
             accuracyPct: attempts > 0 ? (correct / attempts) * 100 : 0,
+            ...(partSources.length > 0 ? { partSources } : {}),
         });
     }
     return out;

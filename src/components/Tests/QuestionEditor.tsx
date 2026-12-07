@@ -24,7 +24,7 @@ import {
     Languages,
 } from 'lucide-react';
 import type { DraggableProvidedDragHandleProps } from '@hello-pangea/dnd';
-import { useAuthoring } from '../../context/AppContext';
+import { useAssessment, useAuthoring } from '../../context/AppContext';
 import { useToast } from '../../hooks/useToast';
 import { nanoid } from '../../utils/nanoid';
 import EssayEditor from '../Editor/EssayEditor';
@@ -57,12 +57,26 @@ import { promptToHtml } from '../../utils/exportDataPrep';
 import ErrorCorrectionFields from './ErrorCorrectionFields';
 import SentenceBuilderFields from './SentenceBuilderFields';
 import KeyWordTransformationFields from './KeyWordTransformationFields';
+import TranslationFields from './TranslationFields';
+import MarkingPointsFields from './MarkingPointsFields';
+import VocabChecklistFields from './VocabChecklistFields';
+import ReadAloudFields from './ReadAloudFields';
+import DictoglossFields from './DictoglossFields';
+import ImageLabelFields from './ImageLabelFields';
+import NumberLineFields from './NumberLineFields';
+import RatingScaleFields from './RatingScaleFields';
+import CanDoFields from './CanDoFields';
+import TwoPartFields from './TwoPartFields';
+import { UNSCORED_TYPES } from '../../../supabase/functions/_shared/testScoring';
 import ListeningControlsFields from './ListeningControlsFields';
 import ClozeBankFields from './ClozeBankFields';
 import MatrixEditor from './MatrixEditor';
+import ParadigmTableEditor from './ParadigmTableEditor';
 import { DEFAULT_MAX_RECORDING_SECONDS } from '../../utils/questionTypeDefaults';
+import { isAnonymousQuestion, questionHasResponses } from '../../utils/ratingScale';
 import { convertQuestionType } from '../../utils/questionTypeConvert';
 import AnswerToleranceFields from './AnswerToleranceFields';
+import ClozeLimitFields from './ClozeLimitFields';
 import DistractorSuggestions from './DistractorSuggestions';
 import { optionLetter } from '../../utils/testExamContent';
 import { generateCloze, type ClozeStrategy } from '../../utils/clozeGenerators';
@@ -149,6 +163,9 @@ export default function QuestionEditor({
 }: Props) {
     const { t } = useTranslation();
     const { addQuestionBankItem, rubrics = [] } = useAuthoring();
+    const { studentTests } = useAssessment();
+    // Another type would show the stored answers one by one, so an anonymous questionnaire keeps its type once answered.
+    const typeLocked = isAnonymousQuestion(question) && questionHasResponses(question.id, studentTests ?? []);
 
     const { showToast } = useToast();
     const [pickingStandard, setPickingStandard] = React.useState(false);
@@ -225,6 +242,7 @@ export default function QuestionEditor({
         question.type === 'cloze' || question.type === 'cloze-dropdown' || question.type === 'cloze-bank';
 
     function changeType(type: TestQuestionType) {
+        if (typeLocked) return;
         // Chips written through the framework picker are persisted here, then the shared conversion
         // keeps the ones the new type can use and drops the payloads that belonged to the old type.
         // The editor commits in place, so anything authored that the target cannot hold is confirmed
@@ -654,11 +672,18 @@ export default function QuestionEditor({
                         className="qtype-trigger"
                         aria-haspopup="dialog"
                         aria-labelledby={`question-type-label-${question.id} question-type-value-${question.id}`}
+                        aria-describedby={typeLocked ? `question-type-locked-${question.id}` : undefined}
+                        disabled={typeLocked}
                         onClick={() => setTypePickerOpen(true)}
                     >
                         <span id={`question-type-value-${question.id}`}>{t(questionTypeLabelKey(question.type))}</span>
                         <ChevronDown size={15} />
                     </button>
+                    {typeLocked && (
+                        <span id={`question-type-locked-${question.id}`} className="text-muted text-xs">
+                            {t('tests.rating_type_locked')}
+                        </span>
+                    )}
                 </div>
                 <div className="form-group" style={{ marginBottom: 0, flex: '0 0 120px' }}>
                     <label htmlFor={`question-points-${question.id}`}>{t('tests.question_points_label')}</label>
@@ -666,9 +691,18 @@ export default function QuestionEditor({
                         id={`question-points-${question.id}`}
                         type="number"
                         min={0}
-                        value={question.points}
+                        value={UNSCORED_TYPES.has(question.type) ? 0 : question.points}
+                        disabled={UNSCORED_TYPES.has(question.type)}
+                        aria-describedby={
+                            UNSCORED_TYPES.has(question.type) ? `question-points-note-${question.id}` : undefined
+                        }
                         onChange={(e) => update({ points: Number(e.target.value) || 0 })}
                     />
+                    {UNSCORED_TYPES.has(question.type) && (
+                        <span id={`question-points-note-${question.id}`} className="text-muted text-xs">
+                            {t('tests.unscored_points_note')}
+                        </span>
+                    )}
                 </div>
                 {sections.length > 0 && (
                     <div className="form-group" style={{ marginBottom: 0, flex: '1 1 180px' }}>
@@ -1282,6 +1316,7 @@ export default function QuestionEditor({
                                 </p>
                             )
                         )}
+                    {question.type === 'cloze' && <ClozeLimitFields question={question} update={update} />}
                     {question.type === 'cloze' && (
                         <AnswerToleranceFields
                             value={question.answerTolerance}
@@ -1334,6 +1369,36 @@ export default function QuestionEditor({
 
             {question.type === 'key-word-transformation' && (
                 <KeyWordTransformationFields
+                    question={question}
+                    update={update}
+                    partialCreditToggle={renderPartialCreditToggle()}
+                />
+            )}
+
+            {question.type === 'can-do-rating' && <CanDoFields question={question} update={update} />}
+
+            {question.type === 'rating-scale' && <RatingScaleFields question={question} update={update} />}
+
+            {question.type === 'two-part' && <TwoPartFields question={question} update={update} />}
+
+            {question.type === 'vocab-checklist' && <VocabChecklistFields question={question} update={update} />}
+
+            {question.type === 'read-aloud' && <ReadAloudFields question={question} update={update} />}
+
+            {question.type === 'dictogloss' && <DictoglossFields question={question} update={update} />}
+            {question.type === 'image-label' && <ImageLabelFields question={question} update={update} />}
+            {question.type === 'number-line' && <NumberLineFields question={question} update={update} />}
+
+            {(question.type === 'marking-points' || question.type === 'dictogloss') && (
+                <MarkingPointsFields
+                    question={question}
+                    update={update}
+                    partialCreditToggle={renderPartialCreditToggle()}
+                />
+            )}
+
+            {question.type === 'translation' && (
+                <TranslationFields
                     question={question}
                     update={update}
                     partialCreditToggle={renderPartialCreditToggle()}
@@ -1417,6 +1482,14 @@ export default function QuestionEditor({
 
             {question.type === 'matrix' && (
                 <MatrixEditor question={question} update={update} partialCreditToggle={renderPartialCreditToggle()} />
+            )}
+
+            {question.type === 'paradigm-table' && (
+                <ParadigmTableEditor
+                    question={question}
+                    update={update}
+                    partialCreditToggle={renderPartialCreditToggle()}
+                />
             )}
 
             {question.type === 'matching' && (

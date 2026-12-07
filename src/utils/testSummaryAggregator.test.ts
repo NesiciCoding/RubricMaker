@@ -694,3 +694,138 @@ describe('calcTestItemAnalysis per-part accuracy', () => {
         expect(rows[2].partAccuracy).toBeNull();
     });
 });
+
+describe('calcTestItemAnalysis marking points', () => {
+    it('reports how often each marking point was made', () => {
+        const reasons: TestQuestion = {
+            id: 'qr',
+            prompt: 'Why?',
+            type: 'marking-points',
+            points: 2,
+            markingPoints: [
+                { id: 'a', accept: ['soldiers'], label: 'Army' },
+                { id: 'b', accept: ['trade', 'goods'] },
+            ],
+        };
+        const test = makeTest({ id: 't3', questions: [reasons] });
+        const sub = (studentId: string, response: string) =>
+            makeStudentTest({ testId: 't3', studentId, answers: [{ questionId: 'qr', response }] });
+        const rows = calcTestItemAnalysis(
+            [sub('s1', 'Soldiers marched. Goods moved.'), sub('s2', 'Soldiers marched.')],
+            test
+        );
+        expect(rows[0].partAccuracy).toEqual([
+            { label: '#1 Army', accuracy: 1 },
+            { label: '#2 trade / goods', accuracy: 0.5 },
+        ]);
+    });
+});
+
+describe('calcTestItemAnalysis certainty ratings', () => {
+    const tf: TestQuestion = { id: 'qt', prompt: 'True?', type: 'true-false', points: 1, correctBoolean: true };
+    const sub = (studentId: string, response: string, confidence?: 1 | 2 | 3) =>
+        makeStudentTest({
+            testId: 't4',
+            studentId,
+            answers: [{ questionId: 'qt', response, ...(confidence ? { confidence } : {}) }],
+        });
+    const subs = [sub('s1', 'false', 3), sub('s2', 'false', 1), sub('s3', 'true', 3)];
+
+    it('reports the sure-but-wrong share on a test that asks how sure', () => {
+        const test = makeTest({ id: 't4', questions: [tf], confidenceMode: 'report' });
+        expect(calcTestItemAnalysis(subs, test)[0].sureWrong).toEqual({ sureWrong: 1, rated: 3 });
+    });
+
+    it('leaves it out when the test asks no certainty', () => {
+        const test = makeTest({ id: 't4', questions: [tf] });
+        expect(calcTestItemAnalysis(subs, test)[0].sureWrong).toBeUndefined();
+    });
+});
+
+describe('calcTestItemAnalysis two-part questions', () => {
+    it('counts each combination of right and wrong parts, guesses apart', () => {
+        const q: TestQuestion = {
+            id: 'q2p',
+            prompt: 'Claim',
+            type: 'two-part',
+            points: 2,
+            twoPart: {
+                a: {
+                    prompt: 'True?',
+                    options: [
+                        { id: 'y', text: 'Yes', isCorrect: true },
+                        { id: 'n', text: 'No', isCorrect: false },
+                    ],
+                },
+                b: {
+                    prompt: 'Why?',
+                    mode: 'reason',
+                    options: [
+                        { id: 'r', text: 'Reason', isCorrect: true },
+                        { id: 'x', text: 'Other', isCorrect: false },
+                    ],
+                },
+            },
+        };
+        const test = makeTest({ id: 't5', questions: [q] });
+        const sub = (studentId: string, response: string) =>
+            makeStudentTest({ testId: 't5', studentId, answers: [{ questionId: 'q2p', response }] });
+        const rows = calcTestItemAnalysis(
+            [
+                sub('s1', '{"a":"y","b":"r"}'),
+                sub('s2', '{"a":"y","b":"x"}'),
+                sub('s3', '{"a":"y","b":"x"}'),
+                sub('s4', '{"a":"n","b":"r"}'),
+                sub('s5', '{"a":"n"}'),
+            ],
+            test
+        );
+        expect(rows[0].twoPartTable).toEqual({ both: 1, aOnly: 2, bOnly: 1, neither: 1 });
+    });
+});
+
+describe('calcTestItemAnalysis paradigm tables', () => {
+    const table: TestQuestion = {
+        id: 'qp',
+        prompt: 'Verbs',
+        type: 'paradigm-table',
+        points: 2,
+        paradigmColumns: [
+            { id: 'inf', label: 'Infinitive' },
+            { id: 'past', label: 'Past' },
+            { id: 'pp', label: 'Participle' },
+        ],
+        paradigmRows: [
+            { id: 'go', cells: { inf: { given: 'go' }, past: { accept: ['went'] }, pp: { accept: ['gone'] } } },
+            { id: 'lie', cells: { inf: { given: 'lie' }, past: { accept: ['lay'] }, pp: { accept: ['lain'] } } },
+        ],
+    };
+    const test = makeTest({ id: 't2', questions: [table] });
+    const sub = (studentId: string, response: Record<string, string>) =>
+        makeStudentTest({
+            testId: 't2',
+            studentId,
+            answers: [{ questionId: 'qp', response: JSON.stringify(response) }],
+        });
+
+    it('shows how often each form and each word was right', () => {
+        const [row] = calcTestItemAnalysis(
+            [
+                sub('s1', { 'go:past': 'went', 'go:pp': 'gone', 'lie:past': 'lay', 'lie:pp': 'laid' }),
+                sub('s2', { 'go:past': 'went', 'go:pp': 'went', 'lie:past': 'lied' }),
+            ],
+            test
+        );
+        expect(row.partAccuracy).toBeNull();
+        expect(row.paradigmAccuracy).toEqual({
+            columns: [
+                { label: 'Past', accuracy: 0.75 },
+                { label: 'Participle', accuracy: 0.25 },
+            ],
+            rows: [
+                { label: 'go', accuracy: 0.75 },
+                { label: 'lie', accuracy: 0.25 },
+            ],
+        });
+    });
+});

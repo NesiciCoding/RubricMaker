@@ -17,7 +17,11 @@ import { useTranslation } from 'react-i18next';
 import { cellState, cellPoints, isAnswered, type CellState } from '../../utils/responseCells';
 import { parseClozeGaps, parseHotTextFragments, plainQuestionPromptText } from '../../utils/clozeParse';
 import { parseErrorPicks, parsePlacedWords } from '../../utils/answerResponseParsers';
-import { parseErrorPassage } from '../../../supabase/functions/_shared/testScoring';
+import { builderJoin, parseErrorPassage, vocabChecklistResult } from '../../../supabase/functions/_shared/testScoring';
+import { vocabProfileText } from '../../utils/vocabChecklist';
+import { readAloudSummary } from '../../utils/readAloud';
+import { paradigmResponseText } from '../../utils/paradigmTable';
+import { formatGivenAnswer } from '../../utils/testAnswerText';
 import { parseAudioResponse } from '../../utils/audioResponseCode';
 import { buildColumnMeta, orderColumns, type ColumnSortRule } from '../../utils/responseGridOrder';
 import Modal from '../ui/Modal';
@@ -117,6 +121,7 @@ function answerDisplayText(
     t: TFunction<'translation', undefined>
 ): string {
     if (!answer || answer.response.trim() === '') return '';
+    if (question.type === 'rating-scale') return formatGivenAnswer(question, answer);
     if (question.type === 'multiple-choice') {
         return question.options?.find((o) => o.id === answer.response)?.text ?? answer.response;
     }
@@ -167,10 +172,30 @@ function answerDisplayText(
             )
             .join('; ');
     }
-    if (question.type === 'sentence-builder') return parsePlacedWords(answer.response).join(' ');
-    if (question.type === 'audio-response') {
+    if (question.type === 'sentence-builder') return builderJoin(question, parsePlacedWords(answer.response));
+    if (question.type === 'paradigm-table') return paradigmResponseText(question, answer.response);
+    if (question.type === 'two-part' || question.type === 'matrix') return formatGivenAnswer(question, answer);
+    if (question.type === 'vocab-checklist') {
+        return vocabProfileText(
+            vocabChecklistResult(question, answer.response),
+            t('tests.results.vocab_false_alarms'),
+            t('tests.results.vocab_no_band')
+        );
+    }
+    if (question.type === 'dictogloss' || question.type === 'image-label' || question.type === 'number-line')
+        return formatGivenAnswer(question, answer);
+    if (question.type === 'audio-response' || question.type === 'read-aloud') {
         const audio = parseAudioResponse(answer.response);
-        return audio ? t('tests.monitor.grid.audio_recorded', { seconds: audio.durationSec }) : '';
+        if (!audio) return '';
+        const recorded = t('tests.monitor.grid.audio_recorded', { seconds: audio.durationSec });
+        const summary =
+            question.type === 'read-aloud'
+                ? readAloudSummary(question, answer, {
+                      accuracy: t('tests.read_aloud.accuracy'),
+                      wcpm: t('tests.read_aloud.wcpm'),
+                  })
+                : null;
+        return summary ? `${recorded} · ${summary}` : recorded;
     }
     return answer.response;
 }

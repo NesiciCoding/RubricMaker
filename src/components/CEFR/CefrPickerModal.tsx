@@ -30,21 +30,26 @@ interface Props {
     linkedDescriptors: LinkedCefrDescriptor[];
     onAdd: (descriptor: LinkedCefrDescriptor) => void;
     onRemove: (descriptorId: string) => void;
-    linkedFrameworkDescriptors: LinkedFrameworkDescriptor[];
-    onAddFramework: (descriptor: LinkedFrameworkDescriptor) => void;
-    onRemoveFramework: (descriptorId: string) => void;
+    /** Without the framework props the picker offers CEFR descriptors only, without the framework tabs. */
+    linkedFrameworkDescriptors?: LinkedFrameworkDescriptor[];
+    onAddFramework?: (descriptor: LinkedFrameworkDescriptor) => void;
+    onRemoveFramework?: (descriptorId: string) => void;
     onClose: () => void;
 }
+
+const NO_FRAMEWORK_DESCRIPTORS: LinkedFrameworkDescriptor[] = [];
+const noop = () => {};
 
 export default function CefrPickerModal({
     linkedDescriptors,
     onAdd,
     onRemove,
-    linkedFrameworkDescriptors,
+    linkedFrameworkDescriptors = NO_FRAMEWORK_DESCRIPTORS,
     onAddFramework,
-    onRemoveFramework,
+    onRemoveFramework = noop,
     onClose,
 }: Props) {
+    const cefrOnly = !onAddFramework;
     const { t, i18n } = useTranslation();
     const lang = i18n.language.startsWith('nl') ? 'nl' : 'en';
 
@@ -116,7 +121,7 @@ export default function CefrPickerModal({
         if (linkedFrameworkIds.has(descriptor.descriptorId)) {
             onRemoveFramework(descriptor.descriptorId);
         } else {
-            onAddFramework(descriptor);
+            onAddFramework?.(descriptor);
         }
     }
 
@@ -160,7 +165,7 @@ export default function CefrPickerModal({
             {/* Framework tabs */}
             <div
                 style={{
-                    display: 'flex',
+                    display: cefrOnly ? 'none' : 'flex',
                     gap: 0,
                     borderBottom: '1px solid var(--border)',
                     padding: '0 20px',

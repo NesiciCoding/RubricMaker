@@ -1,14 +1,23 @@
 import { describe, it, expect } from 'vitest';
 import '../i18n';
 import type { Student, Test } from '../types';
-import { buildAnswerSheetHtml, buildExamAttachmentHtml, buildExamBookletHtml } from './testExamExportHtml';
+import {
+    buildAnswerSheetHtml,
+    buildExamAttachmentHtml,
+    buildExamBookletHtml,
+    buildGradingSheetHtml,
+} from './testExamExportHtml';
 import {
     ANSWER_BLOCK_PADDING_MM,
+    ANSWER_LINE_SPACING_MM,
     ANSWER_NUMBER_LINE_MM,
+    ANSWER_SHEET_CONTINUATION_MM,
+    answerSheetPages,
     answerSheetPageMargins,
     CHOICE_CELL_WIDTH_MM,
     CHOICE_CELL_GAP_MM,
     DEFAULT_EXAM_EXPORT_OPTIONS,
+    LONG_ANSWER_HEIGHT_MM,
     scanMarkerMarginsMm,
 } from './testExamContent';
 import { PRINT_MARGIN_MM } from './pdfExport';
@@ -80,6 +89,33 @@ describe('buildExamBookletHtml rich prompt', () => {
     });
 });
 
+describe('booklet grid tables', () => {
+    const matrixWith = (columns: number): Test => {
+        const test = makeTest();
+        test.questions = [
+            {
+                id: 'mx',
+                type: 'matrix',
+                points: 1,
+                prompt: 'Tick',
+                matrixColumns: Array.from({ length: columns }, (_, i) => ({ id: `c${i}`, text: `Column ${i}` })),
+                matrixRows: [{ id: 'r', text: 'Statement', correctColumnId: 'c0' }],
+            },
+        ];
+        return test;
+    };
+
+    it('keeps 18 mm answer columns while they fit, and spreads a wide grid across the text width', () => {
+        const narrow = buildExamBookletHtml(matrixWith(4), DEFAULT_EXAM_EXPORT_OPTIONS);
+        expect(narrow).toContain('min-width:18mm');
+        expect(narrow).not.toContain('table-layout:fixed');
+        const wide = buildExamBookletHtml(matrixWith(12), DEFAULT_EXAM_EXPORT_OPTIONS);
+        expect(wide).toContain('width:100%;table-layout:fixed');
+        expect(wide).not.toContain('min-width:18mm');
+        expect(wide).not.toContain('width:18mm');
+    });
+});
+
 describe('reading passage font sizes', () => {
     it('keeps the editor inline font sizes (inline and attachment)', () => {
         const test = makeTest();
@@ -142,6 +178,49 @@ describe('booklet images and cloze layout', () => {
     });
 });
 
+describe('hot-text on paper', () => {
+    function hotTextTest(): Test {
+        const test = makeTest();
+        test.questions[0] = {
+            id: 'h',
+            type: 'hot-text',
+            points: 2,
+            prompt: 'Which verbs are passive?',
+            hotTextPassage: 'The bridge [[was built]] in 1890 and [[carries]] trains; it [[is still used]] today.',
+            hotTextCorrectIndices: [0, 2],
+        } as Test['questions'][0];
+        return test;
+    }
+
+    it('numbers every selectable fragment in the booklet, so the numbers on the answer sheet refer to something', () => {
+        const html = buildExamBookletHtml(hotTextTest(), DEFAULT_EXAM_EXPORT_OPTIONS);
+        expect(html).toContain(
+            '<sup style="font-weight:700">1</sup><span style="text-decoration:underline">was built</span>'
+        );
+        expect(html).toContain(
+            '<sup style="font-weight:700">2</sup><span style="text-decoration:underline">carries</span>'
+        );
+        expect(html).toContain('<sup style="font-weight:700">3</sup>');
+        expect(html).not.toContain('[[');
+    });
+
+    it('keys the grading sheet by fragment number', () => {
+        expect(buildGradingSheetHtml(hotTextTest())).toContain('1 (was built), 3 (is still used)');
+    });
+});
+
+describe('open-answer box', () => {
+    it('draws its writing lines as real borders and keeps its own border inside the block', async () => {
+        const test = makeTest();
+        test.questions[0] = { id: 'o', type: 'open', points: 4, prompt: 'Describe your town.' } as Test['questions'][0];
+        const html = await buildAnswerSheetHtml(test, DEFAULT_EXAM_EXPORT_OPTIONS);
+        expect(html).not.toContain('repeating-linear-gradient');
+        const lines = html.match(/border-bottom:0\.25mm solid #6b7280/g) ?? [];
+        expect(lines.length).toBe(Math.floor(LONG_ANSWER_HEIGHT_MM / ANSWER_LINE_SPACING_MM));
+        expect(html).toMatch(/box-sizing:border-box;border:1px solid #000;height:130mm;margin:0 0\.5mm/);
+    });
+});
+
 describe('answer sheet scan markers', () => {
     const students = [
         { id: 's1', name: 'Ann', classId: 'c' },
@@ -193,6 +272,40 @@ describe('answer sheet scan markers', () => {
         expect(html).toContain(`height:${band.top}mm`);
         expect(html).toContain(`height:${band.bottom}mm`);
         expect(html).not.toContain('position:absolute');
+    });
+});
+
+describe('answer sheet name and class fields', () => {
+    const many = (): Test => ({
+        ...makeTest(),
+        questions: Array.from({ length: 30 }, (_, i) => ({ ...makeTest().questions[0], id: `q${i}` })),
+    });
+
+    it('prints the student’s class next to their name, from the class names passed in', async () => {
+        const html = await buildAnswerSheetHtml(
+            makeTest(),
+            { ...DEFAULT_EXAM_EXPORT_OPTIONS, classNames: { c1: '3B' } },
+            [{ id: 's1', name: 'Ann', classId: 'c1' } as Student]
+        );
+        expect(html).toMatch(/Candidate name:<\/strong> Ann<\/span><span><strong>Class:<\/strong> 3B/);
+    });
+
+    it('leaves write-in lines on a blank sheet', async () => {
+        const html = await buildAnswerSheetHtml(makeTest(), DEFAULT_EXAM_EXPORT_OPTIONS);
+        expect(html).toContain('<strong>Class:</strong> __________');
+    });
+
+    it('repeats name, class and page number on every later page, at the height the layout reserves', async () => {
+        const html = await buildAnswerSheetHtml(many(), { ...DEFAULT_EXAM_EXPORT_OPTIONS, classNames: { c1: '3B' } }, [
+            { id: 's1', name: 'Ann', classId: 'c1' } as Student,
+        ]);
+        const pageCount = answerSheetPages(many()).length;
+        expect(pageCount).toBeGreaterThan(1);
+        expect(html.match(/Ann/g)).toHaveLength(pageCount);
+        expect(html.match(/3B/g)).toHaveLength(pageCount);
+        expect(html).toContain(`Page 2 of ${pageCount}`);
+        expect(html).not.toContain(`Page 1 of ${pageCount}`);
+        expect(html).toContain(`height:${ANSWER_SHEET_CONTINUATION_MM}mm`);
     });
 });
 

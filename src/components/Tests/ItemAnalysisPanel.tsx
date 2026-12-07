@@ -102,6 +102,29 @@ export default function ItemAnalysisPanel({ test, studentTests }: Props) {
                                             : '—'}
                                     </td>
                                 </tr>
+                                {row.paradigmAccuracy &&
+                                    (
+                                        [
+                                            ['columns', 'tests.results.item_analysis_paradigm_columns'],
+                                            ['rows', 'tests.results.item_analysis_paradigm_rows'],
+                                        ] as const
+                                    ).map(([kind, labelKey]) => (
+                                        <tr key={kind} style={{ borderBottom: '1px solid var(--border)' }}>
+                                            <td colSpan={4} style={{ padding: '2px 8px 8px 24px', fontSize: '0.8rem' }}>
+                                                <span className="text-muted">{t(labelKey)}: </span>
+                                                {row.paradigmAccuracy![kind].map((part, i) => (
+                                                    <span key={i} style={{ marginRight: 12, whiteSpace: 'nowrap' }}>
+                                                        {part.label}{' '}
+                                                        <strong
+                                                            style={{ color: asTextColor(pValueColor(part.accuracy)) }}
+                                                        >
+                                                            {Math.round(part.accuracy * 100)}%
+                                                        </strong>
+                                                    </span>
+                                                ))}
+                                            </td>
+                                        </tr>
+                                    ))}
                                 {row.partAccuracy && (
                                     <tr style={{ borderBottom: '1px solid var(--border)' }}>
                                         <td colSpan={4} style={{ padding: '2px 8px 8px 24px', fontSize: '0.8rem' }}>
@@ -116,6 +139,57 @@ export default function ItemAnalysisPanel({ test, studentTests }: Props) {
                                                     </strong>
                                                 </span>
                                             ))}
+                                        </td>
+                                    </tr>
+                                )}
+                                {row.twoPartTable && (
+                                    <tr data-two-part-table style={{ borderBottom: '1px solid var(--border)' }}>
+                                        <td colSpan={4} style={{ padding: '2px 8px 8px 24px', fontSize: '0.8rem' }}>
+                                            <span className="text-muted">
+                                                {t('tests.results.item_analysis_two_part')}:{' '}
+                                            </span>
+                                            {(['both', 'aOnly', 'bOnly', 'neither'] as const).map((cell) => (
+                                                <span
+                                                    key={cell}
+                                                    data-two-part-cell={cell}
+                                                    style={{ marginRight: 12, whiteSpace: 'nowrap' }}
+                                                >
+                                                    {t(`tests.results.item_analysis_two_part_${cell}`)}{' '}
+                                                    <strong
+                                                        style={{
+                                                            color:
+                                                                cell === 'aOnly' && row.twoPartTable!.aOnly > 0
+                                                                    ? 'var(--red-text)'
+                                                                    : 'var(--text)',
+                                                        }}
+                                                    >
+                                                        {row.twoPartTable![cell]}
+                                                    </strong>
+                                                </span>
+                                            ))}
+                                        </td>
+                                    </tr>
+                                )}
+                                {row.sureWrong && (
+                                    <tr data-sure-wrong style={{ borderBottom: '1px solid var(--border)' }}>
+                                        <td colSpan={4} style={{ padding: '2px 8px 8px 24px', fontSize: '0.8rem' }}>
+                                            <span className="text-muted">
+                                                {t('tests.results.item_analysis_sure_wrong')}:{' '}
+                                            </span>
+                                            <strong
+                                                style={{
+                                                    color:
+                                                        row.sureWrong.sureWrong > 0 ? 'var(--red-text)' : 'var(--text)',
+                                                }}
+                                            >
+                                                {t('tests.results.item_analysis_sure_wrong_value', {
+                                                    percent: Math.round(
+                                                        (row.sureWrong.sureWrong / row.sureWrong.rated) * 100
+                                                    ),
+                                                    sure: row.sureWrong.sureWrong,
+                                                    rated: row.sureWrong.rated,
+                                                })}
+                                            </strong>
                                         </td>
                                     </tr>
                                 )}

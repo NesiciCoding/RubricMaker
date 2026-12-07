@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { KEY_WORD_DEFAULT_LIMIT, keyWordChunks } from '../../../supabase/functions/_shared/testScoring';
+import { isSentenceCombining, keyWordChunks, keyWordLimit } from '../../../supabase/functions/_shared/testScoring';
 import type { TestQuestion } from '../../types';
 import AnswerToleranceFields from './AnswerToleranceFields';
 import ChipListEditor from './ChipListEditor';
@@ -17,15 +17,41 @@ interface Props {
 
 export default function KeyWordTransformationFields({ question, update, partialCreditToggle }: Props) {
     const { t } = useTranslation();
-    const limit = question.answerWordLimit ?? KEY_WORD_DEFAULT_LIMIT;
+    const combining = isSentenceCombining(question);
+    const activeLimit = keyWordLimit(question);
+    const limit = activeLimit ?? COMBINE_LIMIT;
     const answers = question.expectedAnswers ?? [];
     const badChunkCount = answers.some((a) => keyWordChunks(a).length > 2);
     const id = question.id;
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input
+                    type="checkbox"
+                    checked={combining}
+                    onChange={(e) =>
+                        update(
+                            e.target.checked
+                                ? { combineSources: ['', ''], answerWordLimit: undefined }
+                                : { combineSources: undefined, answerWordLimit: undefined }
+                        )
+                    }
+                />
+                {t('tests.kwt_combine_toggle')}{' '}
+                <HelpPopover title={t('tests.help.sentence_combining_title')}>
+                    {t('tests.help.sentence_combining_body')}
+                </HelpPopover>
+            </label>
+            {combining && (
+                <CombineSourcesEditor
+                    id={id}
+                    sources={question.combineSources ?? []}
+                    onChange={(combineSources) => update({ combineSources })}
+                />
+            )}
             <div>
                 <label htmlFor={`kwt-key-${id}`}>
-                    {t('tests.kwt_key_word_label')}{' '}
+                    {t(combining ? 'tests.kwt_combine_linker_label' : 'tests.kwt_key_word_label')}{' '}
                     <HelpPopover title={t('tests.help.key_word_transformation_teacher_title')}>
                         {t('tests.help.key_word_transformation_teacher_body')}
                     </HelpPopover>
@@ -39,7 +65,9 @@ export default function KeyWordTransformationFields({ question, update, partialC
                 />
             </div>
             <div>
-                <label htmlFor={`kwt-gapped-${id}`}>{t('tests.kwt_gapped_label')}</label>
+                <label htmlFor={`kwt-gapped-${id}`}>
+                    {t(combining ? 'tests.kwt_combine_frame_label' : 'tests.kwt_gapped_label')}
+                </label>
                 <textarea
                     id={`kwt-gapped-${id}`}
                     rows={2}
@@ -77,43 +105,109 @@ export default function KeyWordTransformationFields({ question, update, partialC
                     {badChunkCount ? t('tests.kwt_answers_too_many_chunks') : t('tests.kwt_answers_help')}
                 </p>
             </div>
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                <label htmlFor={`kwt-min-${id}`}>{t('tests.kwt_word_limit_label')}</label>
-                <input
-                    id={`kwt-min-${id}`}
-                    type="number"
-                    min={1}
-                    value={limit.min}
-                    aria-label={t('tests.kwt_word_limit_min')}
-                    onChange={(e) => {
-                        const min = Math.max(1, Math.floor(Number(e.target.value)) || 1);
-                        update({ answerWordLimit: { min, max: Math.max(min, limit.max) } });
-                    }}
-                    style={{ width: 70 }}
-                />
-                <span>–</span>
-                <input
-                    type="number"
-                    min={limit.min}
-                    value={limit.max}
-                    aria-label={t('tests.kwt_word_limit_max')}
-                    onChange={(e) =>
-                        update({
-                            answerWordLimit: {
-                                ...limit,
-                                max: Math.max(limit.min, Math.floor(Number(e.target.value)) || limit.min),
-                            },
-                        })
-                    }
-                    style={{ width: 70 }}
-                />
-            </div>
+            {combining && (
+                <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <input
+                        type="checkbox"
+                        checked={activeLimit !== undefined}
+                        onChange={(e) => update({ answerWordLimit: e.target.checked ? COMBINE_LIMIT : undefined })}
+                    />
+                    {t('tests.kwt_combine_limit_toggle')}
+                </label>
+            )}
+            {activeLimit !== undefined && (
+                <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                    <label htmlFor={`kwt-min-${id}`}>{t('tests.kwt_word_limit_label')}</label>
+                    <input
+                        id={`kwt-min-${id}`}
+                        type="number"
+                        min={1}
+                        value={limit.min}
+                        aria-label={t('tests.kwt_word_limit_min')}
+                        onChange={(e) => {
+                            const min = Math.max(1, Math.floor(Number(e.target.value)) || 1);
+                            update({ answerWordLimit: { min, max: Math.max(min, limit.max) } });
+                        }}
+                        style={{ width: 70 }}
+                    />
+                    <span>–</span>
+                    <input
+                        type="number"
+                        min={limit.min}
+                        value={limit.max}
+                        aria-label={t('tests.kwt_word_limit_max')}
+                        onChange={(e) =>
+                            update({
+                                answerWordLimit: {
+                                    ...limit,
+                                    max: Math.max(limit.min, Math.floor(Number(e.target.value)) || limit.min),
+                                },
+                            })
+                        }
+                        style={{ width: 70 }}
+                    />
+                </div>
+            )}
             <AnswerToleranceFields
                 value={question.answerTolerance}
                 onChange={(answerTolerance) => update({ answerTolerance })}
             />
             {partialCreditToggle}
         </div>
+    );
+}
+
+/** The limit a teacher starts from when switching one on for a combined sentence. */
+const COMBINE_LIMIT = { min: 5, max: 30 };
+
+const MAX_COMBINE_SOURCES = 4;
+
+function CombineSourcesEditor({
+    id,
+    sources,
+    onChange,
+}: {
+    id: string;
+    sources: string[];
+    onChange: (sources: string[]) => void;
+}) {
+    const { t } = useTranslation();
+    return (
+        <fieldset style={{ border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <legend style={{ padding: 0, marginBottom: 4 }}>{t('tests.kwt_combine_sources_label')}</legend>
+            {sources.map((source, i) => (
+                <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <input
+                        id={i === 0 ? `kwt-combine-${id}` : undefined}
+                        type="text"
+                        value={source}
+                        aria-label={t('tests.kwt_combine_source', { number: i + 1 })}
+                        onChange={(e) => onChange(sources.map((s, j) => (j === i ? e.target.value : s)))}
+                        style={{ flex: 1 }}
+                    />
+                    {sources.length > 2 && (
+                        <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            aria-label={t('tests.kwt_combine_remove', { number: i + 1 })}
+                            onClick={() => onChange(sources.filter((_, j) => j !== i))}
+                        >
+                            <Trash2 size={14} />
+                        </button>
+                    )}
+                </div>
+            ))}
+            {sources.length < MAX_COMBINE_SOURCES && (
+                <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ alignSelf: 'flex-start' }}
+                    onClick={() => onChange([...sources, ''])}
+                >
+                    <Plus size={14} /> {t('tests.kwt_combine_add')}
+                </button>
+            )}
+        </fieldset>
     );
 }
 

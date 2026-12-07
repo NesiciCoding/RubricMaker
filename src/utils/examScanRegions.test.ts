@@ -4,6 +4,9 @@ import {
     ANSWER_SPACE_TOP_MM,
     CHOICE_CELL_WIDTH_MM,
     CHOICE_CELL_GAP_MM,
+    GRID_CELL_MM,
+    GRID_ROW_LABEL_MM,
+    GRID_ROW_MM,
     type AnswerBlockGeometry,
 } from './testExamContent';
 import {
@@ -13,6 +16,9 @@ import {
     cropAnswerBlock,
     inkCoverage,
     detectChoiceAnswer,
+    detectGridAnswer,
+    detectGridMarks,
+    gridCellRects,
 } from './examScanRegions';
 
 function solidImage(width: number, height: number, value: number): RgbaImage {
@@ -153,5 +159,84 @@ describe('detectChoiceAnswer', () => {
     it('returns [] for a block with no option letters', () => {
         const page = solidImage(PAGE_WIDTH, PAGE_HEIGHT, 255);
         expect(detectChoiceAnswer(page, choiceBlock({ space: { kind: 'short' } }))).toEqual([]);
+    });
+});
+
+describe('grid detection', () => {
+    function gridBlock(rows = 3, letters = ['A', 'B', 'C']): AnswerBlockGeometry {
+        return {
+            questionId: 'g',
+            number: 1,
+            space: { kind: 'grid', gridRows: rows, optionLetters: letters },
+            x: 10,
+            y: 40,
+            width: 190,
+            height: 10 + rows * GRID_ROW_MM,
+        };
+    }
+    const fill = (img: RgbaImage, rect: { x: number; y: number; width: number; height: number }) =>
+        paintBlack(img, Math.round(rect.x), Math.round(rect.y), Math.round(rect.width), Math.round(rect.height));
+
+    it('places each row one GRID_ROW_MM below the last, after the row number', () => {
+        const cells = gridCellRects(gridBlock());
+        expect(cells).toHaveLength(3);
+        expect(cells[0][0].rect).toEqual({
+            x: 10 + GRID_ROW_LABEL_MM,
+            y: 40 + ANSWER_SPACE_TOP_MM,
+            width: GRID_CELL_MM,
+            height: GRID_CELL_MM,
+        });
+        expect(cells[2][1].rect.y - cells[0][1].rect.y).toBe(2 * GRID_ROW_MM);
+        expect(cells[0][1].rect.x - cells[0][0].rect.x).toBe(GRID_CELL_MM + CHOICE_CELL_GAP_MM);
+    });
+
+    it('uses a row’s own letters when rows differ', () => {
+        const block = gridBlock(2, ['A', 'B', 'C']);
+        block.space.rowLetters = [
+            ['A', 'B', 'C'],
+            ['A', 'B'],
+        ];
+        expect(gridCellRects(block)[1].map((c) => c.letter)).toEqual(['A', 'B']);
+    });
+
+    it('reads one filled bubble per row, leaves blank rows empty and flags a row with two', () => {
+        // 1 px per mm on an A4-sized page, so mm rects map straight onto pixels.
+        const page = solidImage(210, 297, 255);
+        const block = gridBlock();
+        const cells = gridCellRects(block);
+        fill(page, cells[0][2].rect);
+        fill(page, cells[2][0].rect);
+        fill(page, cells[2][1].rect);
+        expect(detectGridAnswer(page, block)).toEqual({ letters: ['C', null, null], ambiguousRows: [2] });
+    });
+
+    it('reads every filled box of a multi-select row, but not a row that is dark all over', () => {
+        const page = solidImage(210, 297, 255);
+        const block = gridBlock();
+        const cells = gridCellRects(block);
+        fill(page, cells[0][0].rect);
+        fill(page, cells[0][2].rect);
+        for (const cell of cells[2]) fill(page, cell.rect);
+        expect(detectGridMarks(page, block)).toEqual({ marks: [['A', 'C'], [], []], ambiguousRows: [2] });
+    });
+
+    it('does not read a row where every bubble is dark', () => {
+        const page = solidImage(210, 297, 255);
+        const block = gridBlock(1);
+        for (const cell of gridCellRects(block)[0]) fill(page, cell.rect);
+        expect(detectGridAnswer(page, block)).toEqual({ letters: [null], ambiguousRows: [0] });
+    });
+
+    it('does not guess when every bubble is dark but one stands out', () => {
+        const page = solidImage(210, 297, 255);
+        const block = gridBlock(1);
+        const [a, b, c] = gridCellRects(block)[0];
+        fill(page, a.rect);
+        // The other two bubbles are inked about a third: dark enough to count, too light to stand out.
+        for (const cell of [b, c]) {
+            const half = { ...cell.rect, height: cell.rect.height * 0.35 };
+            fill(page, half);
+        }
+        expect(detectGridAnswer(page, block)).toEqual({ letters: [null], ambiguousRows: [0] });
     });
 });

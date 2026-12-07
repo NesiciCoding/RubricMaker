@@ -6,7 +6,7 @@
  */
 
 import { CEFR_LEVELS, CEFR_SKILLS } from '../data/cefrDescriptors';
-import { parseGrammarIdList } from './grammarLinks';
+import { importGrammarTagList, parseGrammarIdList } from './grammarLinks';
 import type {
     CefrLevel,
     CefrSkill,
@@ -15,6 +15,7 @@ import type {
     TestCategory,
     TestGradingNorm,
     MatrixColumn,
+    MatrixRow,
     TestNormTableRow,
     TestNormTier,
     TestOption,
@@ -24,6 +25,15 @@ import type {
 } from '../types';
 import type { ImportWarning } from './questionBankImport';
 import { nanoid } from './nanoid';
+import { importParadigmTable } from './paradigmTable';
+import { importMarkingMax, importMarkingPoints } from './markingPointsImport';
+import { importRatingScale } from './ratingScale';
+import { importCanDoDescriptors } from './canDoRating';
+import { importTwoPart } from './twoPart';
+import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
+import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
+import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
+import { importGapWordLimit } from './gapWordLimit';
 import { isDocumentImportFile } from './import/extractBlocks';
 import { importTestDocument, type DocumentReview } from './import/draftImport';
 
@@ -54,8 +64,11 @@ const VALID_TYPES: TestQuestionType[] = [
     'cloze-dropdown',
     'cloze-bank',
     'matrix',
+    'paradigm-table',
     'dictation',
     'key-word-transformation',
+    'translation',
+    'marking-points',
     'error-correction',
     'sentence-builder',
     'matching',
@@ -64,6 +77,14 @@ const VALID_TYPES: TestQuestionType[] = [
     'hot-text',
     'numeric',
     'audio-response',
+    'can-do-rating',
+    'rating-scale',
+    'two-part',
+    'vocab-checklist',
+    'read-aloud',
+    'dictogloss',
+    'image-label',
+    'number-line',
 ];
 
 const CLOZE_TYPES: TestQuestionType[] = ['cloze', 'cloze-dropdown', 'cloze-bank'];
@@ -83,6 +104,8 @@ interface RawQuestion {
     numericTolerancePercent?: unknown;
     correctBoolean?: unknown;
     matrixColumns?: RawMatrixColumn[];
+    matrixMultiSelect?: unknown;
+    matrixScoring?: unknown;
     matrixRows?: RawMatrixRow[];
     bankDistractors?: unknown;
     bankUniqueUse?: unknown;
@@ -111,9 +134,36 @@ interface RawQuestion {
     penaliseFalsePicks?: unknown;
     sentenceTargets?: unknown;
     builderScoring?: unknown;
+    builderUnit?: unknown;
+    paradigmColumns?: unknown;
+    paradigmRows?: unknown;
+    paradigmScoring?: unknown;
     keyWord?: unknown;
     gappedSentence?: unknown;
     answerWordLimit?: unknown;
+    combineSources?: unknown;
+    translationSource?: unknown;
+    translationSourceLanguage?: unknown;
+    translationChunkGrammarIds?: unknown;
+    chunksOrdered?: unknown;
+    markingPoints?: unknown;
+    markingMax?: unknown;
+    canDoDescriptors?: unknown;
+    ratingScale?: unknown;
+    twoPart?: unknown;
+    vocabChecklistItems?: unknown;
+    readAloudPassage?: unknown;
+    readAloudTimeLimit?: unknown;
+    dictoglossNotesSeconds?: unknown;
+    imageLabelZones?: unknown;
+    imageLabelDistractors?: unknown;
+    imageLabelMode?: unknown;
+    numberLine?: unknown;
+    numberLineTargets?: unknown;
+    numberLineBands?: unknown;
+    gapWordLimit?: unknown;
+    clozeLayout?: unknown;
+    vocabFalseAlarmLimit?: unknown;
     wordFormation?: unknown;
     dictationText?: unknown;
     eloRating?: unknown;
@@ -140,6 +190,7 @@ interface RawMatrixRow {
     id?: unknown;
     text?: unknown;
     correctColumnId?: unknown;
+    correctColumnIds?: unknown;
 }
 
 interface RawPair {
@@ -512,14 +563,24 @@ function normaliseQuestion(
             if (typeof c.id === 'string') byRef.set(c.id, columnIds[ci]);
             return { id: columnIds[ci], text: typeof c.text === 'string' ? c.text : '' };
         });
-        question.matrixRows = asRecords<RawMatrixRow>(q.matrixRows).map((r: RawMatrixRow) => {
+        const multi = q.matrixMultiSelect === true;
+        question.matrixRows = asRecords<RawMatrixRow>(q.matrixRows).map((r: RawMatrixRow): MatrixRow => {
             const ref = asOptionalString(r.correctColumnId) ?? '';
-            return {
+            const row: MatrixRow = {
                 id: nanoid(),
                 text: typeof r.text === 'string' ? r.text : '',
                 correctColumnId: byRef.get(ref) ?? '',
             };
+            if (!multi) return row;
+            const ids = (asStringArray(r.correctColumnIds) ?? (ref ? [ref] : []))
+                .map((id) => byRef.get(id))
+                .filter((id): id is string => !!id);
+            return { ...row, correctColumnId: row.correctColumnId || ids[0] || columnIds[0], correctColumnIds: ids };
         });
+        if (multi) {
+            question.matrixMultiSelect = true;
+            if (q.matrixScoring === 'per-row') question.matrixScoring = 'per-row';
+        }
         if (question.matrixRows.some((r) => !r.correctColumnId)) {
             warnings.push({ key: 'importTest.warn_unknown_column', params: { item: label } });
         }
@@ -611,8 +672,18 @@ function normaliseQuestion(
     if (q.builderScoring === 'longest-run' || q.builderScoring === 'all-or-nothing') {
         question.builderScoring = q.builderScoring;
     }
+    if (q.builderUnit === 'letter' || q.builderUnit === 'syllable') question.builderUnit = q.builderUnit;
+    const paradigm = importParadigmTable(q.paradigmColumns, q.paradigmRows);
+    if (paradigm) {
+        question.paradigmColumns = paradigm.columns;
+        question.paradigmRows = paradigm.rows;
+        if (paradigm.unknownColumn) warnings.push({ key: 'importTest.warn_unknown_column', params: { item: label } });
+    }
+    if (q.paradigmScoring === 'per-row') question.paradigmScoring = 'per-row';
     if (typeof q.keyWord === 'string' && q.keyWord) question.keyWord = q.keyWord;
     if (typeof q.gappedSentence === 'string' && q.gappedSentence) question.gappedSentence = q.gappedSentence;
+    if (q.type === 'key-word-transformation' && Array.isArray(q.combineSources))
+        question.combineSources = q.combineSources.filter((source): source is string => typeof source === 'string');
     if (isRecord(q.answerWordLimit)) {
         const min = asFiniteNumber(q.answerWordLimit.min);
         const max = asFiniteNumber(q.answerWordLimit.max);
@@ -621,6 +692,51 @@ function normaliseQuestion(
         }
     }
     if (q.wordFormation === true) question.wordFormation = true;
+    if (typeof q.translationSource === 'string' && q.translationSource)
+        question.translationSource = q.translationSource;
+    if (typeof q.translationSourceLanguage === 'string' && q.translationSourceLanguage)
+        question.translationSourceLanguage = q.translationSourceLanguage;
+    const chunkTags = importGrammarTagList(q.translationChunkGrammarIds);
+    if (chunkTags) question.translationChunkGrammarIds = chunkTags;
+    if (q.chunksOrdered === false) question.chunksOrdered = false;
+    const markingPoints = importMarkingPoints(q.markingPoints);
+    if (markingPoints) question.markingPoints = markingPoints;
+    const markingMax = importMarkingMax(q.markingMax);
+    if (markingMax !== undefined) question.markingMax = markingMax;
+    const canDoDescriptors = importCanDoDescriptors(q.canDoDescriptors);
+    if (canDoDescriptors) question.canDoDescriptors = canDoDescriptors;
+    if (question.type === 'rating-scale') {
+        const ratingScale = importRatingScale(q.ratingScale);
+        if (ratingScale) question.ratingScale = ratingScale;
+    }
+    if (question.type === 'can-do-rating' || question.type === 'rating-scale') question.points = 0;
+    const twoPart = importTwoPart(q.twoPart);
+    if (twoPart) question.twoPart = twoPart;
+    const vocabItems = importVocabChecklistItems(q.vocabChecklistItems);
+    if (vocabItems) question.vocabChecklistItems = vocabItems;
+    const vocabLimit = importVocabFalseAlarmLimit(q.vocabFalseAlarmLimit);
+    if (vocabLimit !== undefined) question.vocabFalseAlarmLimit = vocabLimit;
+    if (typeof q.readAloudPassage === 'string' && q.readAloudPassage.trim())
+        question.readAloudPassage = q.readAloudPassage;
+    const readAloudTimeLimit = asFiniteNumber(q.readAloudTimeLimit);
+    if (readAloudTimeLimit !== undefined && readAloudTimeLimit > 0) question.readAloudTimeLimit = readAloudTimeLimit;
+    const notesSeconds = asFiniteNumber(q.dictoglossNotesSeconds);
+    if (notesSeconds !== undefined && notesSeconds > 0) question.dictoglossNotesSeconds = Math.round(notesSeconds);
+    const imageLabelZones = importImageLabelZones(q.imageLabelZones);
+    if (imageLabelZones) question.imageLabelZones = imageLabelZones;
+    const imageLabelDistractors = asStringArray(q.imageLabelDistractors);
+    if (imageLabelDistractors) question.imageLabelDistractors = imageLabelDistractors;
+    const imageLabelMode = importImageLabelMode(q.imageLabelMode);
+    if (imageLabelMode) question.imageLabelMode = imageLabelMode;
+    const numberLine = importNumberLine(q.numberLine);
+    if (numberLine) question.numberLine = numberLine;
+    const numberLineTargets = importNumberLineTargets(q.numberLineTargets);
+    if (numberLineTargets) question.numberLineTargets = numberLineTargets;
+    const lineBands = importNumberLineBands(q.numberLineBands);
+    if (lineBands) question.numberLineBands = lineBands;
+    const gapWordLimit = importGapWordLimit(q.gapWordLimit);
+    if (gapWordLimit) question.gapWordLimit = gapWordLimit;
+    if (q.clozeLayout === 'notes' || q.clozeLayout === 'table') question.clozeLayout = q.clozeLayout;
     if (typeof q.dictationText === 'string') question.dictationText = q.dictationText;
     const eloRating = asFiniteNumber(q.eloRating);
     if (eloRating !== undefined) question.eloRating = eloRating;

@@ -6,14 +6,23 @@ import TrueFalseAnswer from './TrueFalseAnswer';
 import { DictationAnswer, NumericInput, OpenAnswer, ShortAnswerInput } from './TextAnswer';
 import ClozeAnswer from './ClozeAnswer';
 import MatrixAnswer from './MatrixAnswer';
+import ParadigmTableAnswer from './ParadigmTableAnswer';
 import MatchingAnswer from './MatchingAnswer';
 import OrderingAnswer from './OrderingAnswer';
 import CategorizeAnswer from './CategorizeAnswer';
 import HotTextAnswer from './HotTextAnswer';
 import KeyWordAnswer from './KeyWordAnswer';
+import TranslationAnswer from './TranslationAnswer';
 import ErrorCorrectionAnswer from './ErrorCorrectionAnswer';
 import SentenceBuilderAnswer from './SentenceBuilderAnswer';
 import AudioResponseAnswer from './AudioResponseAnswer';
+import CanDoRatingAnswer from './CanDoRatingAnswer';
+import RatingScaleAnswer from './RatingScaleAnswer';
+import TwoPartAnswer from './TwoPartAnswer';
+import VocabChecklistAnswer from './VocabChecklistAnswer';
+import DictoglossAnswer from './DictoglossAnswer';
+import ImageLabelAnswer from './ImageLabelAnswer';
+import NumberLineAnswer from './NumberLineAnswer';
 import type { TestQuestion, TestQuestionType } from '../../types';
 
 /** Width the student surface is designed at; everything is scaled down from here. */
@@ -48,9 +57,17 @@ const RENDERERS: Record<TestQuestionType, Renderer> = {
     ),
     'hot-text': (question, value) => <HotTextAnswer question={question} value={value} onChange={noop} />,
     matrix: (question, value) => <MatrixAnswer question={question} value={value} onChange={noop} />,
+    'paradigm-table': (question, value) => <ParadigmTableAnswer question={question} value={value} onChange={noop} />,
     'short-answer': (_question, value) => <ShortAnswerInput value={value} onChange={noop} />,
     numeric: (_question, value) => <NumericInput value={value} onChange={noop} />,
     open: (_question, value) => <OpenAnswer value={value} onChange={noop} />,
+    'marking-points': (_question, value) => <OpenAnswer value={value} onChange={noop} />,
+    'can-do-rating': (question, value) => <CanDoRatingAnswer question={question} value={value} onChange={noop} />,
+    'rating-scale': (question, value) => <RatingScaleAnswer question={question} value={value} onChange={noop} />,
+    'two-part': (question, value) => <TwoPartAnswer question={question} value={value} onChange={noop} code="preview" />,
+    'vocab-checklist': (question, value) => (
+        <VocabChecklistAnswer question={question} value={value} onChange={noop} code="preview" />
+    ),
     dictation: (_question, value) => <DictationAnswer value={value} onChange={noop} />,
     cloze: (question, value) => <ClozeAnswer question={question} value={value} onChange={noop} code="preview" />,
     'cloze-dropdown': (question, value) => (
@@ -58,6 +75,7 @@ const RENDERERS: Record<TestQuestionType, Renderer> = {
     ),
     'cloze-bank': (question, value) => <ClozeAnswer question={question} value={value} onChange={noop} code="preview" />,
     'key-word-transformation': (question, value) => <KeyWordAnswer question={question} value={value} onChange={noop} />,
+    translation: (question, value) => <TranslationAnswer question={question} value={value} onChange={noop} />,
     'error-correction': (question, value) => (
         <ErrorCorrectionAnswer question={question} value={value} onChange={noop} />
     ),
@@ -71,6 +89,17 @@ const RENDERERS: Record<TestQuestionType, Renderer> = {
             maxRecordingSeconds={question.maxRecordingSeconds ?? 60}
             cueBullets={question.cueBullets}
         />
+    ),
+    'image-label': (question, value) => <ImageLabelAnswer question={question} value={value} onChange={noop} />,
+    'number-line': (question, value) => <NumberLineAnswer question={question} value={value} onChange={noop} />,
+    dictogloss: (question, value) => (
+        <DictoglossAnswer question={question} value={value} onChange={noop} code="preview" />
+    ),
+    'read-aloud': (question) => (
+        <div style={{ display: 'grid', gap: 8 }}>
+            <p style={{ margin: 0, lineHeight: 1.7 }}>{question.readAloudPassage}</p>
+            <AudioResponseAnswer value="" onChange={noop} maxRecordingSeconds={question.readAloudTimeLimit ?? 60} />
+        </div>
     ),
 };
 

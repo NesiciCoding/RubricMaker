@@ -1,15 +1,22 @@
 import type { LinkedFrameworkDescriptor, TestQuestion, TestQuestionType } from '../types';
 import { grammarItemToFrameworkDescriptor } from '../data/grammarStandards';
 import { getQuestionGrammarIds, withGrammarIds } from './grammarLinks';
+import { READ_ALOUD_DEFAULT_SECONDS } from '../../supabase/functions/_shared/testScoring';
+import { defaultRatingScale } from './ratingScale';
 import {
     DEFAULT_MAX_RECORDING_SECONDS,
     defaultCategorizeItems,
     defaultCategories,
+    defaultMarkingPoints,
+    defaultNumberLine,
     defaultMatchingPairs,
     defaultMatrixColumns,
     defaultMatrixRows,
     defaultOptions,
+    defaultTwoPart,
     defaultOrderItems,
+    defaultParadigmColumns,
+    defaultParadigmRow,
 } from './questionTypeDefaults';
 
 type OptionalKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? K : never }[keyof T];
@@ -28,16 +35,28 @@ const PAYLOAD = {
     boolean: ['correctBoolean', 'trueLabel', 'falseLabel'],
     typedAnswer: ['expectedAnswer', 'expectedAnswers', 'answerTolerance'],
     numeric: ['expectedNumericValue', 'numericTolerance', 'numericTolerancePercent', 'numericUnit'],
-    matrix: ['matrixColumns', 'matrixRows'],
+    matrix: ['matrixColumns', 'matrixRows', 'matrixMultiSelect', 'matrixScoring'],
+    paradigm: ['paradigmColumns', 'paradigmRows', 'paradigmScoring', 'answerTolerance'],
     cloze: ['clozeIntro', 'gapWeights', 'wordFormation'],
+    clozeOpen: ['gapWordLimit', 'clozeLayout'],
     clozeBank: ['bankDistractors', 'bankUniqueUse'],
     matching: ['matchingPairs', 'matchingDistractors'],
     ordering: ['orderItems'],
     categorize: ['categories', 'categorizeItems'],
     hotText: ['hotTextPassage', 'hotTextCorrectIndices'],
     errorCorrection: ['errorPassage', 'penaliseFalsePicks'],
-    sentenceBuilder: ['sentenceTargets', 'sentenceTiles', 'builderScoring'],
-    keyWord: ['keyWord', 'gappedSentence', 'answerWordLimit'],
+    sentenceBuilder: ['sentenceTargets', 'sentenceTiles', 'builderScoring', 'builderUnit'],
+    keyWord: ['keyWord', 'gappedSentence', 'answerWordLimit', 'combineSources'],
+    translation: ['translationSource', 'translationSourceLanguage', 'chunksOrdered', 'translationChunkGrammarIds'],
+    markingPoints: ['markingPoints', 'markingMax', 'answerTolerance'],
+    canDo: ['canDoDescriptors'],
+    ratingScale: ['ratingScale'],
+    twoPart: ['twoPart'],
+    vocabChecklist: ['vocabChecklistItems', 'vocabFalseAlarmLimit'],
+    readAloud: ['readAloudPassage', 'readAloudTimeLimit', 'prepSeconds'],
+    dictogloss: ['markingPoints', 'markingMax', 'answerTolerance', 'dictoglossNotesSeconds'],
+    imageLabel: ['imageLabelZones', 'imageLabelDistractors', 'imageLabelMode', 'imageLabelLabels'],
+    numberLine: ['numberLine', 'numberLineTargets', 'numberLineBands'],
     dictation: ['dictationText'],
     audioResponse: ['maxRecordingSeconds', 'prepSeconds', 'cueBullets'],
 } satisfies Record<string, QuestionPayloadField[]>;
@@ -48,12 +67,23 @@ const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
     'true-false': PAYLOAD.boolean,
     'short-answer': PAYLOAD.typedAnswer,
     open: [],
-    cloze: [...PAYLOAD.typedAnswer, ...PAYLOAD.cloze],
+    cloze: [...PAYLOAD.typedAnswer, ...PAYLOAD.cloze, ...PAYLOAD.clozeOpen],
     'cloze-dropdown': [...PAYLOAD.typedAnswer, ...PAYLOAD.cloze],
     'cloze-bank': [...PAYLOAD.typedAnswer, ...PAYLOAD.cloze, ...PAYLOAD.clozeBank],
     matrix: PAYLOAD.matrix,
+    'paradigm-table': PAYLOAD.paradigm,
     dictation: [...PAYLOAD.typedAnswer, ...PAYLOAD.dictation],
     'key-word-transformation': [...PAYLOAD.typedAnswer, ...PAYLOAD.keyWord],
+    translation: [...PAYLOAD.typedAnswer, ...PAYLOAD.translation],
+    'marking-points': PAYLOAD.markingPoints,
+    'can-do-rating': PAYLOAD.canDo,
+    'rating-scale': PAYLOAD.ratingScale,
+    'two-part': PAYLOAD.twoPart,
+    'vocab-checklist': PAYLOAD.vocabChecklist,
+    'read-aloud': PAYLOAD.readAloud,
+    dictogloss: PAYLOAD.dictogloss,
+    'image-label': PAYLOAD.imageLabel,
+    'number-line': PAYLOAD.numberLine,
     'error-correction': PAYLOAD.errorCorrection,
     'sentence-builder': PAYLOAD.sentenceBuilder,
     matching: PAYLOAD.matching,
@@ -73,6 +103,9 @@ const GRAMMAR_LINK_TYPES: TestQuestionType[] = [
     'cloze-dropdown',
     'cloze-bank',
     'matrix',
+    'paradigm-table',
+    'translation',
+    'key-word-transformation',
     'hot-text',
     'matching',
 ];
@@ -149,6 +182,18 @@ function hydrate(question: TestQuestion, type: TestQuestionType): TestQuestion {
                 matrixRows: question.matrixRows?.length ? question.matrixRows : defaultMatrixRows(matrixColumns),
             };
         }
+        case 'paradigm-table': {
+            const paradigmColumns = question.paradigmColumns?.length
+                ? question.paradigmColumns
+                : defaultParadigmColumns();
+            return {
+                ...question,
+                paradigmColumns,
+                paradigmRows: question.paradigmRows?.length
+                    ? question.paradigmRows
+                    : [defaultParadigmRow(paradigmColumns), defaultParadigmRow(paradigmColumns)],
+            };
+        }
         case 'matching':
             return {
                 ...question,
@@ -171,6 +216,37 @@ function hydrate(question: TestQuestion, type: TestQuestionType): TestQuestion {
                 ...question,
                 hotTextPassage: question.hotTextPassage ?? '',
                 hotTextCorrectIndices: question.hotTextCorrectIndices ?? [],
+            };
+        case 'can-do-rating':
+            // A self-rating never carries points.
+            return { ...question, points: 0, canDoDescriptors: question.canDoDescriptors ?? [] };
+        case 'rating-scale':
+            return { ...question, points: 0, ratingScale: question.ratingScale ?? defaultRatingScale() };
+        case 'two-part':
+            return { ...question, twoPart: question.twoPart ?? defaultTwoPart() };
+        case 'vocab-checklist':
+            return { ...question, vocabChecklistItems: question.vocabChecklistItems ?? [] };
+        case 'read-aloud':
+            return {
+                ...question,
+                readAloudPassage: question.readAloudPassage ?? '',
+                readAloudTimeLimit: question.readAloudTimeLimit ?? READ_ALOUD_DEFAULT_SECONDS,
+            };
+        case 'marking-points':
+        case 'dictogloss':
+            return {
+                ...question,
+                markingPoints: question.markingPoints?.length ? question.markingPoints : defaultMarkingPoints(),
+            };
+        case 'number-line':
+            return question.numberLine && question.numberLineTargets?.length
+                ? question
+                : { ...question, ...defaultNumberLine() };
+        case 'image-label':
+            return {
+                ...question,
+                imageLabelZones: question.imageLabelZones ?? [],
+                imageLabelMode: question.imageLabelMode ?? 'labels',
             };
         case 'audio-response':
             return { ...question, maxRecordingSeconds: question.maxRecordingSeconds ?? DEFAULT_MAX_RECORDING_SECONDS };

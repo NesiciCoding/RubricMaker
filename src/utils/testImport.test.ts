@@ -154,6 +154,119 @@ describe('parseTestJson — per-question validation', () => {
         expect(warningKeys(result)).toContain('importTest.warn_missing_prompt');
     });
 
+    it('keeps a two-part spec, dropping what does not fit and giving the options new ids', () => {
+        const result = parseOne({
+            prompt: 'Read the passage.',
+            type: 'two-part',
+            points: 2,
+            twoPart: {
+                a: { prompt: 'How does Tom feel?', options: [{ id: 'x', text: 'Sad', isCorrect: true }, null] },
+                b: {
+                    prompt: 'Which line shows it?',
+                    mode: 'evidence',
+                    hotTextPassage: '[[One.]] [[Two.]]',
+                    hotTextCorrectIndices: [1, 'two', -1],
+                    options: [{ text: 'ignored', isCorrect: true }],
+                },
+                scoring: 'independent',
+                partAWeight: 7,
+            },
+        });
+        const spec = result.tests[0].questions[0].twoPart!;
+        expect(spec.a.options).toHaveLength(1);
+        expect(spec.a.options[0].id).not.toBe('x');
+        expect(spec.b).toEqual({
+            prompt: 'Which line shows it?',
+            mode: 'evidence',
+            hotTextPassage: '[[One.]] [[Two.]]',
+            hotTextCorrectIndices: [1],
+        });
+        expect(spec.scoring).toBe('independent');
+        expect(spec.partAWeight).toBeUndefined();
+    });
+
+    it('keeps the fields of a translation question', () => {
+        const result = parseOne({
+            prompt: 'P',
+            type: 'translation',
+            points: 2,
+            translationSource: 'Ik lees.',
+            translationSourceLanguage: 'nl',
+            chunksOrdered: false,
+            expectedAnswers: ['I // read'],
+            translationChunkGrammarIds: [7, ' gr-present-simple-affirmative '],
+        });
+        expect(result.tests[0].questions[0].translationChunkGrammarIds).toEqual(['', 'gr-present-simple-affirmative']);
+        expect(result.tests[0].questions[0]).toMatchObject({
+            type: 'translation',
+            translationSource: 'Ik lees.',
+            translationSourceLanguage: 'nl',
+            chunksOrdered: false,
+            expectedAnswers: ['I // read'],
+        });
+    });
+
+    it('keeps the words of a vocabulary checklist', () => {
+        const result = parseOne({
+            prompt: 'P',
+            type: 'vocab-checklist',
+            points: 2,
+            vocabChecklistItems: [
+                { word: 'kitchen', band: 'A1' },
+                { word: 'blorth', pseudo: true },
+            ],
+            vocabFalseAlarmLimit: 0.2,
+        });
+        const question = result.tests[0].questions[0];
+        expect(question.type).toBe('vocab-checklist');
+        expect(question.vocabChecklistItems).toMatchObject([
+            { word: 'kitchen', band: 'A1' },
+            { word: 'blorth', pseudo: true },
+        ]);
+        expect(question.vocabFalseAlarmLimit).toBe(0.2);
+    });
+
+    it('keeps the notes time and points of a dictogloss', () => {
+        const result = parseOne({
+            prompt: 'Listen',
+            type: 'dictogloss',
+            points: 2,
+            spokenText: 'It rained.',
+            dictoglossNotesSeconds: 90.4,
+            markingPoints: [{ accept: ['rained'] }],
+        });
+        expect(result.tests[0].questions[0]).toMatchObject({
+            type: 'dictogloss',
+            spokenText: 'It rained.',
+            dictoglossNotesSeconds: 90,
+        });
+        expect(result.tests[0].questions[0].markingPoints).toHaveLength(1);
+    });
+
+    it('keeps the passage and reading time of a read-aloud', () => {
+        const result = parseOne({
+            prompt: 'Read',
+            type: 'read-aloud',
+            points: 2,
+            readAloudPassage: 'Sam walks.',
+            readAloudTimeLimit: 45,
+        });
+        expect(result.tests[0].questions[0]).toMatchObject({
+            type: 'read-aloud',
+            readAloudPassage: 'Sam walks.',
+            readAloudTimeLimit: 45,
+        });
+        const bad = parseOne({
+            prompt: 'Read',
+            type: 'read-aloud',
+            points: 2,
+            readAloudPassage: ' ',
+            readAloudTimeLimit: -1,
+        });
+        expect(bad.tests[0].questions[0].readAloudPassage).toBeUndefined();
+        expect(bad.tests[0].questions[0].readAloudTimeLimit).toBeUndefined();
+    });
+
     it('defaults invalid points to 1 and reports it', () => {
         const result = parseOne({ prompt: 'P', type: 'open', points: 0 });
         expect(result.tests[0].questions[0].points).toBe(1);
@@ -188,6 +301,30 @@ describe('parseTestJson — per-question validation', () => {
     it('warns about a cloze prompt without a gap', () => {
         const result = parseOne({ prompt: 'No gap here', type: 'cloze', points: 1 });
         expect(warningKeys(result)).toContain('importTest.warn_cloze_without_gap');
+    });
+
+    it('keeps a multi-select grid with every row’s columns re-pointed, an empty row included', () => {
+        const result = parseOne({
+            prompt: 'P',
+            type: 'matrix',
+            points: 2,
+            matrixMultiSelect: true,
+            matrixScoring: 'per-row',
+            matrixColumns: [
+                { id: 'c1', text: 'make' },
+                { id: 'c2', text: 'take' },
+            ],
+            matrixRows: [
+                { text: 'a decision', correctColumnIds: ['c1', 'c2', 'gone'] },
+                { text: 'a sneeze', correctColumnIds: [] },
+            ],
+        });
+        const question = result.tests[0].questions[0];
+        const [make, take] = question.matrixColumns!.map((c) => c.id);
+        expect(question).toMatchObject({ matrixMultiSelect: true, matrixScoring: 'per-row' });
+        expect(question.matrixRows!.map((r) => r.correctColumnIds)).toEqual([[make, take], []]);
+        expect(question.matrixRows!.every((r) => r.correctColumnId)).toBe(true);
+        expect(warningKeys(result)).not.toContain('importTest.warn_unknown_column');
     });
 
     it('re-points matrix rows and categorize items at the regenerated columns and categories', () => {

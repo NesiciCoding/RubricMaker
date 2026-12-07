@@ -17,7 +17,12 @@ export interface ScorableQuestion {
     points: number;
     prompt: string;
     options?: ScorableOption[];
-    matrixRows?: { id: string; correctColumnId: string }[];
+    matrixRows?: { id: string; correctColumnId: string; correctColumnIds?: string[] }[];
+    matrixColumns?: { id: string }[];
+    /** Students tick every column that applies in a row; the key is each row's `correctColumnIds`. */
+    matrixMultiSelect?: boolean;
+    /** Multi-select only: credit per cell (default) or per row that is exactly right. */
+    matrixScoring?: 'per-cell' | 'per-row';
     matchingPairs?: { id: string }[];
     orderItems?: { id: string }[];
     categorizeItems?: { id: string; categoryId: string }[];
@@ -36,12 +41,111 @@ export interface ScorableQuestion {
     answerTolerance?: AnswerTolerance;
     dictationText?: string;
     answerWordLimit?: { min: number; max: number };
+    gapWordLimit?: GapWordLimit;
     keyWord?: string;
+    /** Key word transformation as sentence combining: the sentences the student joins with the key word. */
+    combineSources?: string[];
     errorPassage?: string;
     penaliseFalsePicks?: boolean;
     sentenceTargets?: string[];
     sentenceTiles?: string[];
     builderScoring?: 'longest-run' | 'all-or-nothing';
+    builderUnit?: BuilderUnit;
+    paradigmColumns?: { id: string }[];
+    paradigmRows?: { id: string; cells: Record<string, ParadigmCellKey> }[];
+    paradigmScoring?: 'per-cell' | 'per-row';
+    chunksOrdered?: boolean;
+    markingPoints?: { id: string; accept: string[]; label?: string }[];
+    markingMax?: number;
+    /** BCP-47 language of the question's content; picks the negator list for marking points. */
+    contentLanguage?: string;
+    twoPart?: TwoPartSpec;
+    vocabChecklistItems?: VocabChecklistItemSpec[];
+    /** Highest false-alarm rate (yes on pseudowords) still trusted; default VOCAB_FALSE_ALARM_LIMIT. */
+    vocabFalseAlarmLimit?: number;
+    imageLabelZones?: ImageLabelZoneSpec[];
+    imageLabelDistractors?: string[];
+    imageLabelMode?: ImageLabelMode;
+    /** The student copy's label list, sent in place of each zone's `correctLabel`. */
+    imageLabelLabels?: string[];
+    numberLine?: NumberLineScale;
+    numberLineTargets?: NumberLineTargetSpec[];
+    numberLineBands?: NumberLineBand[];
+}
+
+/** A number line or timeline: its ends, the step a marker moves by, and labels at points along it. */
+export interface NumberLineScale {
+    min: number;
+    max: number;
+    step?: number;
+    labels?: { at: number; text: string }[];
+}
+
+/** One marker the student places; `value` is the key and never reaches the student. */
+export interface NumberLineTargetSpec {
+    id: string;
+    label?: string;
+    value?: number;
+}
+
+/** Credit for a marker within `withinPct` percent of the scale's length from its target (percent absolute error). */
+export interface NumberLineBand {
+    withinPct: number;
+    credit: number;
+}
+
+/** 'labels': a label is chosen for every zone. 'hotspot': the student picks the zones that answer the prompt. */
+export type ImageLabelMode = 'labels' | 'hotspot';
+
+/** A rectangle on the question image, in percent of the image's width and height. */
+export interface ImageLabelRect {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+}
+
+/** One zone of an image-labelling item. `correctLabel` and `isTarget` are the key and never reach the student. */
+export interface ImageLabelZoneSpec {
+    id: string;
+    rect: ImageLabelRect;
+    /** Labels mode: the label that belongs on this zone. */
+    correctLabel?: string;
+    /** Hotspot mode: picking this zone is right. */
+    isTarget?: boolean;
+    /** What the zone shows, for students who cannot see the image; the dropdown fallback names zones by it. */
+    altText?: string;
+}
+
+/** One word of a yes/no vocabulary checklist: a real word, optionally of a CEFR band, or a pseudoword. */
+export interface VocabChecklistItemSpec {
+    id: string;
+    word: string;
+    band?: string;
+    pseudo?: boolean;
+}
+
+/** A two-part item: part A is a choice, part B a choice of reason or a pick of evidence in a passage. */
+export interface TwoPartSpec {
+    a: { prompt: string; options: ScorableOption[]; multi?: boolean };
+    b: {
+        prompt: string;
+        mode: 'reason' | 'evidence';
+        options?: ScorableOption[];
+        multi?: boolean;
+        hotTextPassage?: string;
+        hotTextCorrectIndices?: number[];
+    };
+    /** 'dependent' (default, as PARCC): B counts only when A is right. */
+    scoring?: 'dependent' | 'independent' | 'all-or-nothing';
+    /** Share of the points for part A in 'dependent' and 'independent' scoring; default 0.5. */
+    partAWeight?: number;
+}
+
+/** A paradigm-table cell as the scorer reads it: shown when `given` is set, otherwise a gap. */
+export interface ParadigmCellKey {
+    given?: string;
+    accept?: string[];
 }
 
 /** Opt-in leniencies for typed answers (short-answer, open cloze). Absent/false = exact match after trim + lowercase. */
@@ -138,6 +242,17 @@ function decodeEntities(text: string): string {
     return text.replace(/&(?:amp|lt|gt|quot|nbsp|#39|#x27);/g, (entity) => HTML_ENTITIES[entity]);
 }
 
+/** A gap's text inside rich HTML without its markup; a raw `<` left over is not text either. */
+function stripGapTags(html: string): string {
+    let text = html;
+    let previous: string;
+    do {
+        previous = text;
+        text = text.replace(/<[^>]*>/g, '');
+    } while (text !== previous);
+    return text.replace(/</g, '');
+}
+
 function gapFromSyntax(index: number, inner: string): ClozeGap {
     const { alternatives, roles } = splitClozeOptions(inner);
     return { index, alternatives, ...(roles.some(Boolean) ? { roles } : {}) };
@@ -157,7 +272,7 @@ export function matchClozeGaps(prompt: string): ClozeGapMatch[] {
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(prompt)) !== null) {
         matches.push({
-            gap: gapFromSyntax(matches.length, rich ? decodeEntities(match[1]) : match[1]),
+            gap: gapFromSyntax(matches.length, rich ? decodeEntities(stripGapTags(match[1])) : match[1]),
             start: match.index,
             end: match.index + match[0].length,
         });
@@ -492,8 +607,10 @@ export function recordedGapPartial(
 export function clozeGapCredits(question: ScorableQuestion, response: string): number[] {
     const answers = parseJsonRecord(response);
     const correct = clozeGapCorrectness(question, response);
+    const over = clozeGapsOverLimit(question, response);
     return parseClozeGaps(question.prompt).map((gap, i) => {
         if (correct[i]) return 1;
+        if (over[i]) return 0;
         const raw = answers[gap.index];
         const hit = recordedGapPartial(question, gap.index, typeof raw === 'string' ? raw : '');
         return hit ? Math.min(Math.max(hit.credit, 0), 1) : 0;
@@ -518,20 +635,123 @@ export function effectiveGapWeights(question: Pick<ScorableQuestion, 'gapWeights
 export function clozeGapCorrectness(question: ScorableQuestion, response: string): boolean[] {
     const answers = parseJsonRecord(response);
     const legacyFirstOnly = question.type === 'cloze-dropdown';
-    return parseClozeGaps(question.prompt).map((gap) => {
+    const over = clozeGapsOverLimit(question, response);
+    return parseClozeGaps(question.prompt).map((gap, i) => {
+        if (over[i]) return false;
         const raw = answers[gap.index];
         return gapAccepts(gap, typeof raw === 'string' ? raw : '', legacyFirstOnly, question.answerTolerance);
     });
 }
 
-/** Auto-score a matrix question: each row is correct when the student picked its correctColumnId. Supports partial credit. */
-export function scoreMatrix(question: ScorableQuestion, response: string): number {
-    const correct = matrixRowCorrectness(question, response);
-    return correct.length === 0 ? 0 : partialOrAll(question, correct.filter(Boolean).length, correct.length);
+// ── Gap word limit ("NO MORE THAN TWO WORDS AND/OR A NUMBER") ───────────────
+
+/** An exam-style limit on every gap of an open cloze: at most `maxWords` words, plus one number when `allowNumber`. */
+export interface GapWordLimit {
+    maxWords: number;
+    allowNumber?: boolean;
 }
 
-/** Per-row correctness of a matrix response, in row order. */
+/** The limit when it is usable: a whole number of words of at least one, on an open (typed) cloze. */
+export function activeGapWordLimit(question: Pick<ScorableQuestion, 'type' | 'gapWordLimit'>): GapWordLimit | null {
+    const limit = question.gapWordLimit;
+    if (question.type !== 'cloze' || !limit || !Number.isInteger(limit.maxWords) || limit.maxWords < 1) return null;
+    return limit;
+}
+
+/**
+ * Words and numbers in a gap answer, counted the way answerWordCount counts words: a hyphenated or
+ * apostrophised word is one word, punctuation alone is nothing. A token of digits only (1969, 10:30,
+ * £20, 3.5) is a number; a word with digits in it (20th, 4pm) is a word.
+ */
+export function gapAnswerCounts(text: string): { words: number; numbers: number } {
+    const tokens = answerTokens(text, { punctuation: true });
+    const numbers = tokens.filter((token) => /^\p{N}+$/u.test(token)).length;
+    return { words: tokens.length - numbers, numbers };
+}
+
+/** Whether a gap answer breaks the limit: too many words, or more than the one number the rule allows. */
+export function gapAnswerOverLimit(limit: GapWordLimit, text: string): boolean {
+    const { words, numbers } = gapAnswerCounts(text);
+    if (!limit.allowNumber) return words + numbers > limit.maxWords;
+    // "Two words and/or a number": the number is extra, but a second one has to fit the word allowance.
+    return words + Math.max(0, numbers - 1) > limit.maxWords;
+}
+
+/** Per gap, in gap order: true when the answer breaks the word limit and so scores 0 whatever it says. */
+export function clozeGapsOverLimit(question: ScorableQuestion, response: string): boolean[] {
+    const gaps = parseClozeGaps(question.prompt);
+    const limit = activeGapWordLimit(question);
+    if (!limit) return gaps.map(() => false);
+    const answers = parseJsonRecord(response);
+    return gaps.map((gap) => {
+        const raw = answers[gap.index];
+        return typeof raw === 'string' && gapAnswerOverLimit(limit, raw);
+    });
+}
+
+/**
+ * Auto-score a matrix question. Single-select: each row is correct when the student picked its
+ * correctColumnId. Multi-select: each cell is scored like a multiple-response option (ticked when it
+ * should be, blank when it should not), per cell or per row; a row with no correct column is valid.
+ * Supports partial credit.
+ */
+export function scoreMatrix(question: ScorableQuestion, response: string): number {
+    const correct = matrixRowCorrectness(question, response);
+    if (correct.length === 0) return 0;
+    if (!question.matrixMultiSelect || question.partialCredit === false || question.matrixScoring === 'per-row') {
+        return partialOrAll(question, correct.filter(Boolean).length, correct.length);
+    }
+    const cells = matrixCellCorrectness(question, response);
+    const total = cells.reduce((sum, row) => sum + row.length, 0);
+    if (total === 0) return 0;
+    const right = cells.reduce((sum, row) => sum + row.filter(Boolean).length, 0);
+    return question.points * (right / total);
+}
+
+/** The columns a multi-select row keys as right; a single-select key carried over when the list is unset. */
+export function matrixRowKey(row: { correctColumnId: string; correctColumnIds?: string[] }): string[] {
+    if (Array.isArray(row.correctColumnIds)) return row.correctColumnIds;
+    return row.correctColumnId ? [row.correctColumnId] : [];
+}
+
+/**
+ * The ticked columns per row of a multi-select response. A string value (an answer given before the
+ * grid became multi-select) counts as one tick; anything else is ignored.
+ */
+export function parseMatrixPicks(response: string): Record<string, string[]> {
+    const picks: Record<string, string[]> = {};
+    for (const [rowId, value] of Object.entries(parseJsonRecord(response))) {
+        if (typeof value === 'string') picks[rowId] = value ? [value] : [];
+        else if (Array.isArray(value)) picks[rowId] = value.filter((id): id is string => typeof id === 'string');
+    }
+    return picks;
+}
+
+/** Multi-select: per row, per column, whether the cell was ticked exactly when it should be. All false without a tick. */
+export function matrixCellCorrectness(question: ScorableQuestion, response: string): boolean[][] {
+    const rows = question.matrixRows ?? [];
+    const columns = question.matrixColumns ?? [];
+    const picks = parseMatrixPicks(response);
+    const anyTick = rows.some((row) => (picks[row.id] ?? []).length > 0);
+    return rows.map((row) => {
+        const key = new Set(matrixRowKey(row));
+        const ticked = new Set(picks[row.id] ?? []);
+        return columns.map((col) => anyTick && ticked.has(col.id) === key.has(col.id));
+    });
+}
+
+/** Per-row correctness of a matrix response, in row order; a multi-select row is right only when exactly its key is ticked. */
 export function matrixRowCorrectness(question: ScorableQuestion, response: string): boolean[] {
+    if (question.matrixMultiSelect) {
+        const picks = parseMatrixPicks(response);
+        const anyTick = (question.matrixRows ?? []).some((row) => (picks[row.id] ?? []).length > 0);
+        return (question.matrixRows ?? []).map((row) => {
+            if (!anyTick) return false;
+            const key = new Set(matrixRowKey(row));
+            const ticked = new Set(picks[row.id] ?? []);
+            return ticked.size === key.size && [...ticked].every((id) => key.has(id));
+        });
+    }
     const answers = parseJsonRecord(response);
     return (question.matrixRows ?? []).map((row) => answers[row.id] === row.correctColumnId);
 }
@@ -595,6 +815,28 @@ export function answerWordCount(text: string): number {
     return answerTokens(text, { punctuation: true }).length;
 }
 
+/** A key word transformation in sentence-combining mode: the key word is a linker joining `combineSources`. */
+export function isSentenceCombining(question: Pick<ScorableQuestion, 'type' | 'combineSources'>): boolean {
+    return question.type === 'key-word-transformation' && Array.isArray(question.combineSources);
+}
+
+/** The answer length a key word transformation allows; sentence combining has none unless the teacher sets one. */
+export function keyWordLimit(
+    question: Pick<ScorableQuestion, 'type' | 'combineSources' | 'answerWordLimit'>
+): { min: number; max: number } | undefined {
+    return question.answerWordLimit ?? (isSentenceCombining(question) ? undefined : KEY_WORD_DEFAULT_LIMIT);
+}
+
+/** Whether the response uses the key word unchanged, read with the question's tolerance and punctuation ignored. */
+export function keyWordPresent(
+    question: Pick<ScorableQuestion, 'keyWord' | 'answerTolerance'>,
+    response: string
+): boolean {
+    const tol: AnswerTolerance = { ...question.answerTolerance, punctuation: true };
+    const keyTokens = answerTokens(question.keyWord ?? '', tol);
+    return keyTokens.length === 0 || indexOfTokens(answerTokens(response, tol), keyTokens, 0, tol) >= 0;
+}
+
 /** Splits an accepted key-word-transformation answer into its marked chunks: "has been // for years" → 2 chunks. */
 export function keyWordChunks(answer: string): string[] {
     return answer
@@ -608,6 +850,223 @@ function indexOfTokens(haystack: string[], needle: string[], from: number, tol: 
         if (needle.every((word, k) => tokensMatch(word, haystack[i + k], tol))) return i;
     }
     return -1;
+}
+
+// ── Marking points ──────────────────────────────────────────────────────────
+
+/** One thing an answer must contain to earn a mark, in any of its accepted phrasings. */
+export interface MarkingPoint {
+    id: string;
+    accept: string[];
+}
+
+export interface MarkingOptions {
+    /** Point n must be found after point n-1 (key word transformation); otherwise anywhere, each word used once. */
+    ordered: boolean;
+    /** "Any 2 of 4": the most marks the points can earn together. */
+    max?: number;
+    /** A word that must appear unchanged, or nothing is earned. */
+    keyWord?: string;
+    /** Allowed answer length in words; outside it nothing is earned. */
+    wordLimit?: { min: number; max: number };
+    /** Mark a match preceded (within three words) by a negator of the answer's language. */
+    negationGuard?: boolean;
+    /** BCP-47 base code choosing the negator list; English when absent or unknown. */
+    language?: string;
+    tolerance?: AnswerTolerance;
+}
+
+export interface PointMatch {
+    pointId: string;
+    found: boolean;
+    /** Token index of the match in the response. */
+    at?: number;
+    /** How many response tokens the match covers. */
+    length?: number;
+    /** Found only thanks to the slips or spelling tolerance, so a teacher may want to look. */
+    viaTolerance: boolean;
+    /** A negator comes just before the match ("does not agree" for the point "agree"). */
+    negated: boolean;
+}
+
+const NEGATORS: Record<string, string[]> = {
+    en: ['not', 'no', 'never', 'nobody', 'nothing', 'none', 'neither', 'nor'],
+    nl: ['niet', 'geen', 'nooit', 'niets', 'niemand', 'nergens'],
+    fr: ['ne', 'pas', 'jamais', 'rien', 'personne', 'aucun', 'aucune'],
+    de: ['nicht', 'kein', 'keine', 'keinen', 'keinem', 'keiner', 'keines', 'nie', 'niemals', 'nichts', 'niemand'],
+    es: ['no', 'nunca', 'jamás', 'nadie', 'nada', 'ni', 'tampoco'],
+};
+
+/** Language code for "the answer's language is not known": every listed language's negators apply. */
+export const ANY_NEGATOR_LANGUAGE = 'mul';
+
+function negatorsFor(language: string | undefined): Set<string> {
+    const base = (language ?? 'en').toLowerCase().split('-')[0];
+    if (base === ANY_NEGATOR_LANGUAGE) return new Set(Object.values(NEGATORS).flat());
+    return new Set(NEGATORS[base] ?? NEGATORS.en);
+}
+
+/**
+ * Spells out elided negators so they survive tokenising, on the response and the accepted phrases
+ * alike: English "doesn't" becomes "does not" and French "n'aime" becomes "ne aime".
+ */
+function expandNegators(text: string, language: string | undefined): string {
+    const base = (language ?? 'en').toLowerCase().split('-')[0];
+    if (base === ANY_NEGATOR_LANGUAGE) return expandNegators(expandNegators(text, 'en'), 'fr');
+    if (base === 'fr') return text.replace(/(^|[^\p{L}])n['\u2019](?=\p{L})/giu, '$1ne ');
+    if (base === 'en') return text.replace(/n['\u2019]t(?![\p{L}])/giu, ' not');
+    return text;
+}
+
+function matchAt(
+    haystack: string[],
+    needle: string[],
+    from: number,
+    tol: AnswerTolerance,
+    claimed: boolean[] | null
+): number {
+    for (let i = from; i + needle.length <= haystack.length; i++) {
+        if (claimed && needle.some((_, k) => claimed[i + k])) continue;
+        if (needle.every((word, k) => tokensMatch(word, haystack[i + k], tol))) return i;
+    }
+    return -1;
+}
+
+/** How marking points read text: elided negators spelled out when guarded, punctuation always ignored. */
+function markingReading(opts: MarkingOptions): { prepare: (text: string) => string; tol: AnswerTolerance } {
+    return {
+        prepare: (text) => (opts.negationGuard ? expandNegators(text, opts.language) : text),
+        tol: { ...opts.tolerance, punctuation: true },
+    };
+}
+
+/**
+ * The character range in `response` of each token markingPointMarks reads, so a match's `at`/`length`
+ * can be shown in the student's own text. A token from a word that splits in two ("doesn't", "a,b")
+ * covers the whole word. Null when the words do not add up to the same tokens as the whole answer.
+ */
+export function markingTokenRanges(response: string, opts: MarkingOptions): [number, number][] | null {
+    const { prepare, tol } = markingReading(opts);
+    const ranges: [number, number][] = [];
+    for (const word of response.matchAll(/\S+/g)) {
+        const start = word.index ?? 0;
+        const count = answerTokens(prepare(word[0]), tol).length;
+        for (let k = 0; k < count; k++) ranges.push([start, start + word[0].length]);
+    }
+    return ranges.length === answerTokens(prepare(response), tol).length ? ranges : null;
+}
+
+/**
+ * Finds marking points in a typed answer and counts the marks they earn. In order (`ordered`), each
+ * point is searched from where the previous one ended; otherwise anywhere, longest phrases first,
+ * and a word can count for one point only. Each point's accepted phrasings are alternatives.
+ */
+export function markingPointMarks(
+    points: MarkingPoint[],
+    response: string,
+    opts: MarkingOptions
+): { earned: number; total: number; matches: PointMatch[] } {
+    const total = opts.max !== undefined ? Math.max(0, Math.min(opts.max, points.length)) : points.length;
+    const none = (): PointMatch[] =>
+        points.map((p) => ({ pointId: p.id, found: false, viaTolerance: false, negated: false }));
+    if (total === 0 || response.trim() === '') return { earned: 0, total, matches: none() };
+    if (opts.wordLimit) {
+        const count = answerWordCount(response);
+        if (count < opts.wordLimit.min || count > opts.wordLimit.max) return { earned: 0, total, matches: none() };
+    }
+
+    const { prepare, tol } = markingReading(opts);
+    // The same answer read without the slips/spelling leniency: a match that only exists in the lenient
+    // reading is marked viaTolerance. Spelling maps word to word, so both readings line up token for token.
+    const strict: AnswerTolerance = { ...tol, slips: false, spelling: false };
+    const givenTol = answerTokens(prepare(response), tol);
+    const givenStrict = answerTokens(prepare(response), strict);
+
+    if (opts.keyWord !== undefined) {
+        const keyTokens = answerTokens(opts.keyWord, tol);
+        if (keyTokens.length > 0 && matchAt(givenTol, keyTokens, 0, tol, null) < 0) {
+            return { earned: 0, total, matches: none() };
+        }
+    }
+
+    const negators = opts.negationGuard ? negatorsFor(opts.language) : null;
+    const isNegated = (at: number) =>
+        !!negators && givenTol.slice(Math.max(0, at - 3), at).some((token) => negators.has(token));
+
+    const phrases = (point: MarkingPoint) =>
+        point.accept
+            .map((text) => ({
+                tol: answerTokens(prepare(text), tol),
+                strict: answerTokens(prepare(text), strict),
+            }))
+            .filter((phrase) => phrase.tol.length > 0);
+
+    /** The match of any phrasing that ends first; an exact match beats a lenient one ending at the same word. */
+    const find = (point: MarkingPoint, from: number, claimed: boolean[] | null) => {
+        let best: { at: number; length: number; viaTolerance: boolean } | null = null;
+        for (const phrase of phrases(point)) {
+            for (const viaTolerance of [false, true]) {
+                const at = viaTolerance
+                    ? matchAt(givenTol, phrase.tol, from, tol, claimed)
+                    : matchAt(givenStrict, phrase.strict, from, strict, claimed);
+                if (at < 0) continue;
+                const length = phrase.tol.length;
+                const end = at + length;
+                const bestEnd = best ? best.at + best.length : Infinity;
+                const better =
+                    end < bestEnd ||
+                    (end === bestEnd &&
+                        best !== null &&
+                        ((best.viaTolerance && !viaTolerance) ||
+                            (best.viaTolerance === viaTolerance && length > best.length)));
+                if (better) best = { at, length, viaTolerance };
+            }
+        }
+        return best;
+    };
+
+    const matches = new Map<string, PointMatch>();
+    if (opts.ordered) {
+        let from = 0;
+        for (const point of points) {
+            const hit = find(point, from, null);
+            if (!hit) continue;
+            matches.set(point.id, {
+                pointId: point.id,
+                found: true,
+                at: hit.at,
+                length: hit.length,
+                viaTolerance: hit.viaTolerance,
+                negated: isNegated(hit.at),
+            });
+            from = hit.at + hit.length;
+        }
+    } else {
+        const claimed = givenTol.map(() => false);
+        const longestFirst = [...points].sort(
+            (a, b) =>
+                Math.max(0, ...phrases(b).map((p) => p.tol.length)) -
+                Math.max(0, ...phrases(a).map((p) => p.tol.length))
+        );
+        for (const point of longestFirst) {
+            const hit = find(point, 0, claimed);
+            if (!hit) continue;
+            for (let k = 0; k < hit.length; k++) claimed[hit.at + k] = true;
+            matches.set(point.id, {
+                pointId: point.id,
+                found: true,
+                at: hit.at,
+                length: hit.length,
+                viaTolerance: hit.viaTolerance,
+                negated: isNegated(hit.at),
+            });
+        }
+    }
+
+    const all = points.map(
+        (p) => matches.get(p.id) ?? { pointId: p.id, found: false, viaTolerance: false, negated: false }
+    );
+    return { earned: Math.min(total, all.filter((m) => m.found).length), total, matches: all };
 }
 
 /**
@@ -624,27 +1083,20 @@ export function keyWordMarks(question: ScorableQuestion, response: string): { ea
           : [];
     const chunkSets = answers.map(keyWordChunks).filter((c) => c.length > 0);
     const total = Math.max(0, ...chunkSets.map((c) => c.length));
-    const limit = question.answerWordLimit ?? KEY_WORD_DEFAULT_LIMIT;
-    const wordCount = answerWordCount(response);
-    if (total === 0 || wordCount < limit.min || wordCount > limit.max) return { earned: 0, total };
-
-    const tol: AnswerTolerance = { ...question.answerTolerance, punctuation: true };
-    const given = answerTokens(response, tol);
-    // The key word must appear in the answer, unchanged, or nothing is awarded.
-    const keyTokens = answerTokens(question.keyWord ?? '', tol);
-    if (keyTokens.length > 0 && indexOfTokens(given, keyTokens, 0, tol) < 0) return { earned: 0, total };
+    if (total === 0) return { earned: 0, total };
     let best = 0;
     for (const chunks of chunkSets) {
-        let from = 0;
-        let earned = 0;
-        for (const chunk of chunks) {
-            const at = indexOfTokens(given, answerTokens(chunk, tol), from, tol);
-            if (at >= 0) {
-                earned++;
-                from = at + answerTokens(chunk, tol).length;
+        const marks = markingPointMarks(
+            chunks.map((chunk, i) => ({ id: String(i), accept: [chunk] })),
+            response,
+            {
+                ordered: true,
+                keyWord: question.keyWord ?? '',
+                wordLimit: keyWordLimit(question),
+                tolerance: question.answerTolerance,
             }
-        }
-        best = Math.max(best, earned / chunks.length);
+        );
+        best = Math.max(best, marks.earned / chunks.length);
     }
     return { earned: best * total, total };
 }
@@ -654,6 +1106,296 @@ export function scoreKeyWordTransformation(question: ScorableQuestion, response:
     const { earned, total } = keyWordMarks(question, response);
     if (total === 0) return 0;
     return partialOrAll(question, earned, total);
+}
+
+// ── Translation ─────────────────────────────────────────────────────────────
+
+const CHUNK_ALTERNATIVE_PATTERN = /\[\[(.*?)\]\]/;
+/** A chunk with more alternatives than this is cut off, so a run of [[a|b]] can never blow up. */
+const MAX_CHUNK_WORDINGS = 64;
+
+/**
+ * Every wording one chunk accepts: each `[[a|b]]` inside it is a choice, so
+ * "das Buch [[gelesen|durchgelesen]]" accepts "das Buch gelesen" and "das Buch durchgelesen".
+ */
+export function chunkWordings(chunk: string): string[] {
+    let wordings = [''];
+    let rest = chunk;
+    for (;;) {
+        const match = CHUNK_ALTERNATIVE_PATTERN.exec(rest);
+        const head = match ? rest.slice(0, match.index) : rest;
+        const parsed = match ? splitClozeAlternatives(match[1]) : [];
+        const options = parsed.length ? parsed : [''];
+        wordings = wordings
+            .flatMap((wording) => options.map((option) => wording + head + option))
+            .slice(0, MAX_CHUNK_WORDINGS);
+        if (!match) break;
+        rest = rest.slice(match.index + match[0].length);
+    }
+    const normalised = wordings.map((wording) => wording.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    return [...new Set(normalised)];
+}
+
+/** Per accepted answer, its `//`-separated chunks, each with the wordings it accepts. */
+export function translationChunkSets(
+    question: Pick<ScorableQuestion, 'expectedAnswers' | 'expectedAnswer'>
+): string[][][] {
+    return translationAnswerSets(question).map((set) => set.chunks);
+}
+
+/** The usable accepted answers with their index among the question's accepted answers. */
+function translationAnswerSets(
+    question: Pick<ScorableQuestion, 'expectedAnswers' | 'expectedAnswer'>
+): { answerIndex: number; chunks: string[][] }[] {
+    return acceptedAnswers(question)
+        .map((answer, answerIndex) => ({ answerIndex, chunks: keyWordChunks(answer).map(chunkWordings) }))
+        .filter(({ chunks }) => chunks.length > 0 && chunks.every((wordings) => wordings.length > 0));
+}
+
+export interface TranslationMarks {
+    earned: number;
+    total: number;
+    /** Index into translationChunkSets of the accepted answer the response came closest to; -1 when none. */
+    setIndex: number;
+    /** Per chunk of that answer, whether and where it was found. */
+    matches: PointMatch[];
+}
+
+/**
+ * Marks for a translation against its best accepted answer: one per chunk found, in order unless
+ * `chunksOrdered` is false (then anywhere, each word used once). `total` is the most chunks any
+ * accepted answer has, so a shorter answer cannot earn more than its share.
+ */
+export function translationMarks(question: ScorableQuestion, response: string): TranslationMarks {
+    const sets = translationChunkSets(question);
+    const total = Math.max(0, ...sets.map((chunks) => chunks.length));
+    let best: TranslationMarks = { earned: 0, total, setIndex: -1, matches: [] };
+    let bestRatio = -1;
+    sets.forEach((chunks, setIndex) => {
+        const marks = markingPointMarks(
+            chunks.map((accept, i) => ({ id: String(i), accept })),
+            response,
+            { ordered: question.chunksOrdered !== false, tolerance: question.answerTolerance }
+        );
+        const ratio = marks.earned / chunks.length;
+        if (ratio > bestRatio) {
+            bestRatio = ratio;
+            best = { earned: ratio * total, total, setIndex, matches: marks.matches };
+        }
+    });
+    return best;
+}
+
+export interface TranslationChunkSpan {
+    /** Index of the accepted answer among the question's accepted answers. */
+    answerIndex: number;
+    chunkIndex: number;
+    found: boolean;
+    viaTolerance: boolean;
+    /** The chunk's wordings in the key. */
+    wordings: string[];
+    /**
+     * The response's words for this chunk, normalised: the match when found; when missing from an
+     * ordered answer, the words between its found neighbours, or '' when another missing chunk
+     * shares them and they cannot be told apart.
+     */
+    given: string;
+}
+
+/** Per chunk of the accepted answer the response came closest to: found or not, and the words standing for it. */
+export function translationChunkSpans(question: ScorableQuestion, response: string): TranslationChunkSpan[] {
+    const marks = translationMarks(question, response);
+    const set = translationAnswerSets(question)[marks.setIndex];
+    if (!set) return [];
+    const tokens = answerTokens(response, {
+        ...question.answerTolerance,
+        punctuation: true,
+        slips: false,
+        spelling: false,
+    });
+    const matches = set.chunks.map((_, i) => marks.matches.find((m) => m.pointId === String(i)));
+    const ordered = question.chunksOrdered !== false;
+    const words = (from: number, to: number) => tokens.slice(from, to).join(' ');
+    return set.chunks.map((wordings, i) => {
+        const match = matches[i];
+        const base = { answerIndex: set.answerIndex, chunkIndex: i, wordings };
+        if (match?.found && match.at !== undefined) {
+            return {
+                ...base,
+                found: true,
+                viaTolerance: match.viaTolerance,
+                given: words(match.at, match.at + (match.length ?? 0)),
+            };
+        }
+        if (!ordered) return { ...base, found: false, viaTolerance: false, given: '' };
+        let prev = i - 1;
+        while (prev >= 0 && !matches[prev]?.found) prev--;
+        let next = i + 1;
+        while (next < matches.length && !matches[next]?.found) next++;
+        const shared = prev !== i - 1 || next !== i + 1;
+        const prevMatch = prev >= 0 ? matches[prev] : undefined;
+        const from = prevMatch ? (prevMatch.at ?? 0) + (prevMatch.length ?? 0) : 0;
+        const to = next < matches.length ? (matches[next]?.at ?? tokens.length) : tokens.length;
+        return { ...base, found: false, viaTolerance: false, given: shared ? '' : words(from, to) };
+    });
+}
+
+/** Auto-score a translation: share of chunks found, all-or-nothing when partialCredit is false. */
+export function scoreTranslation(question: ScorableQuestion, response: string): number {
+    const { earned, total } = translationMarks(question, response);
+    if (total === 0) return 0;
+    return partialOrAll(question, earned, total);
+}
+
+// ── Marking points ──────────────────────────────────────────────────────────
+
+/** The marking points that can be found: each with at least one non-blank phrasing. */
+export function usableMarkingPoints(question: Pick<ScorableQuestion, 'markingPoints'>): MarkingPoint[] {
+    return (question.markingPoints ?? [])
+        .map((point) => ({ id: point.id, accept: point.accept.map((a) => a.trim()).filter(Boolean) }))
+        .filter((point) => point.accept.length > 0);
+}
+
+/** "Any N of these": the cap on marks, between 1 and the number of points; all points when unset. */
+export function markingPointsCap(question: Pick<ScorableQuestion, 'markingPoints' | 'markingMax'>): number {
+    const count = usableMarkingPoints(question).length;
+    if (count === 0) return 0;
+    const max = question.markingMax;
+    return typeof max === 'number' && Number.isFinite(max) ? Math.min(Math.max(1, Math.floor(max)), count) : count;
+}
+
+function markingPointsOptions(question: ScorableQuestion, tolerance = question.answerTolerance): MarkingOptions {
+    return {
+        ordered: false,
+        max: markingPointsCap(question),
+        negationGuard: true,
+        language: question.contentLanguage || ANY_NEGATOR_LANGUAGE,
+        tolerance,
+    };
+}
+
+/** Marking points found in a written answer, unordered, each word counting for one point, capped at the max. */
+export function markingPointsMarks(
+    question: ScorableQuestion,
+    response: string
+): { earned: number; total: number; matches: PointMatch[] } {
+    return markingPointMarks(usableMarkingPoints(question), response, markingPointsOptions(question));
+}
+
+/** Auto-score marking points: min(found, max) / max of the points, all-or-nothing when partialCredit is false. */
+export function scoreMarkingPoints(question: ScorableQuestion, response: string): number {
+    const { earned, total } = markingPointsMarks(question, response);
+    if (total === 0) return 0;
+    return partialOrAll(question, earned, total);
+}
+
+export interface MarkingPointSpan {
+    pointId: string;
+    /** Character range of the matched phrase in the response. */
+    start: number;
+    end: number;
+    negated: boolean;
+    viaTolerance: boolean;
+}
+
+/** Where each found marking point sits in the student's text, in reading order. */
+export function markingPointSpans(question: ScorableQuestion, response: string): MarkingPointSpan[] {
+    const ranges = markingTokenRanges(response, markingPointsOptions(question));
+    if (!ranges) return [];
+    return markingPointsMarks(question, response)
+        .matches.flatMap((match): MarkingPointSpan[] => {
+            if (!match.found || match.at === undefined) return [];
+            const first = ranges[match.at];
+            const last = ranges[match.at + (match.length ?? 1) - 1];
+            if (!first || !last) return [];
+            let start = first[0];
+            let end = last[1];
+            // Highlight the words, not the comma or full stop glued to them.
+            while (start < end && !/[\p{L}\p{N}]/u.test(response[start])) start++;
+            while (end > start && !/[\p{L}\p{N}]/u.test(response[end - 1])) end--;
+            return [
+                {
+                    pointId: match.pointId,
+                    start,
+                    end,
+                    negated: match.negated,
+                    viaTolerance: match.viaTolerance,
+                },
+            ];
+        })
+        .sort((a, b) => a.start - b.start);
+}
+
+/** Sentences in an answer: runs of text between ., !, ?, ; or a line break. */
+export function answerSentenceCount(response: string): number {
+    return response.split(/[.!?;\n]+/).filter((part) => /[\p{L}\p{N}]/u.test(part)).length;
+}
+
+/** Below this many words per idea found, a retold text reads as a list of keywords (the notes copied out). */
+const DICTOGLOSS_WORDS_PER_IDEA = 2;
+
+/**
+ * Why a marking-points answer needs a teacher, or null when its score settles itself: a match after a
+ * negator, a match that leans on a spelling leniency, a list of keywords rather than prose, fewer points
+ * than the cap while something was written, or nothing found but something close. A short explanation
+ * is a keyword list when it finds more points than it has sentences; a retold text (`retold`, the
+ * dictogloss) packs several ideas into a sentence, so there it is too few words per idea instead.
+ */
+export function markingPointsDoubt(
+    question: ScorableQuestion,
+    response: string,
+    retold = false
+): AutoGradeReason | null {
+    if (response.trim() === '') return null;
+    const { earned, total, matches } = markingPointsMarks(question, response);
+    const found = matches.filter((m) => m.found);
+    if (found.some((m) => m.negated)) return 'negation';
+    if (found.some((m) => m.viaTolerance)) return 'near-miss';
+    const keywordList = retold
+        ? answerWordCount(response) < found.length * DICTOGLOSS_WORDS_PER_IDEA
+        : found.length > answerSentenceCount(response);
+    if (found.length > 1 && keywordList) return 'unreliable';
+    if (earned > 0 && earned < total) return 'near-miss';
+    if (earned === 0) {
+        const lenient = markingPointMarks(
+            usableMarkingPoints(question),
+            response,
+            markingPointsOptions(question, { ...question.answerTolerance, slips: true, spelling: true })
+        );
+        if (lenient.earned > 0) return 'near-miss';
+    }
+    return null;
+}
+
+// ── Dictogloss ──────────────────────────────────────────────────────────────
+
+/** A dictogloss answer: the notes taken while listening (kept, never scored) and the reconstructed text. */
+export interface DictoglossResponse {
+    notes: string;
+    text: string;
+    /** The student has moved on to writing; the notes phase cannot be reopened. */
+    writing: boolean;
+}
+
+/** Reads a stored dictogloss answer; plain text (a transcribed paper answer) is the reconstruction. */
+export function parseDictoglossResponse(response: string): DictoglossResponse {
+    try {
+        const parsed: unknown = JSON.parse(response);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            const record = parsed as Record<string, unknown>;
+            const notes = typeof record.notes === 'string' ? record.notes : '';
+            const text = typeof record.text === 'string' ? record.text : '';
+            return { notes, text, writing: record.writing === true || text.trim() !== '' };
+        }
+    } catch {
+        /* not JSON: a plain reconstruction */
+    }
+    return { notes: '', text: response, writing: response.trim() !== '' };
+}
+
+/** The reconstructed text of a dictogloss answer, which is all that is scored. */
+export function dictoglossText(response: string): string {
+    return parseDictoglossResponse(response).text;
 }
 
 // ── Error correction ────────────────────────────────────────────────────────
@@ -732,18 +1474,93 @@ export function sentenceBuilderText(sentence: string): string {
     return sentenceBuilderChunks(sentence).join(' ');
 }
 
-/** True when the placed tiles reproduce one accepted target word for word, in order. */
+/** What a sentence builder's tiles are: words (the default), the letters of one word, or its syllables. */
+export type BuilderUnit = 'word' | 'letter' | 'syllable';
+
+export function builderUnitOf(question: Pick<ScorableQuestion, 'builderUnit'>): BuilderUnit {
+    return question.builderUnit ?? 'word';
+}
+
+/** User-perceived characters, so é, ß or ĳ stay one tile even when written with combining marks. */
+export function graphemes(text: string): string[] {
+    if (typeof Intl.Segmenter === 'function') {
+        return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map((s) => s.segment);
+    }
+    return Array.from(text);
+}
+
+/** The tiles one target is split into: words (with bracketed groups), letters, or the syllables the author marked with hyphens ("pho-to-graph"). */
+export function builderTargetTiles(question: Pick<ScorableQuestion, 'builderUnit'>, target: string): string[] {
+    switch (builderUnitOf(question)) {
+        case 'letter':
+            return graphemes(target.replace(/-/g, '')).filter((g) => g.trim() !== '');
+        case 'syllable':
+            return target.split(/[\s-]+/).filter(Boolean);
+        default:
+            return sentenceBuilderChunks(target);
+    }
+}
+
+/** Placed tiles as text: words are spaced, letters and syllables run together into one word. */
+export function builderJoin(question: Pick<ScorableQuestion, 'builderUnit'>, tiles: string[]): string {
+    return builderUnitOf(question) === 'word' ? tiles.join(' ') : tiles.join('');
+}
+
+/** An accepted target as the student reads it once built. */
+export function builderTargetText(question: Pick<ScorableQuestion, 'builderUnit'>, target: string): string {
+    return builderJoin(question, builderTargetTiles(question, target));
+}
+
+function sentenceWordsOf(texts: string[]): string[] {
+    return texts
+        .flatMap((text) => text.trim().split(/\s+/))
+        .map(normaliseWord)
+        .filter(Boolean);
+}
+
+/**
+ * The words a sentence-builder answer placed, in order. Online the response is the JSON array of
+ * tiles; on paper (scan, scan review, typed in) it is the sentence as written, which scores the same way.
+ */
+export function placedSentenceWords(response: string): string[] {
+    let value: unknown = null;
+    try {
+        value = JSON.parse(response);
+    } catch {
+        // Not JSON: a sentence written on paper.
+    }
+    const texts = Array.isArray(value) ? value.filter((w): w is string => typeof w === 'string') : [response];
+    return sentenceWordsOf(texts);
+}
+
+/**
+ * The units an answer is scored in. Words for a sentence; for letter and syllable tiles the letters
+ * of the word, so a word written on paper scores exactly like the same word built from tiles.
+ */
+function builderUnits(question: ScorableQuestion, texts: string[]): string[] {
+    if (builderUnitOf(question) === 'word') return sentenceWordsOf(texts);
+    return graphemes(texts.join('')).map(normaliseWord).filter(Boolean);
+}
+
+function placedBuilderUnits(question: ScorableQuestion, response: string): string[] {
+    if (builderUnitOf(question) === 'word') return placedSentenceWords(response);
+    let value: unknown = null;
+    try {
+        value = JSON.parse(response);
+    } catch {
+        // Not JSON: the word as written on paper.
+    }
+    const texts = Array.isArray(value) ? value.filter((w): w is string => typeof w === 'string') : [response];
+    return builderUnits(question, texts);
+}
+
+/** True when the placed tiles reproduce one accepted target unit for unit, in order. */
 export function isExactSentenceOrder(question: ScorableQuestion, response: string): boolean {
-    const words = (texts: string[]) =>
-        texts
-            .flatMap((text) => text.trim().split(/\s+/))
-            .map(normaliseWord)
-            .filter(Boolean);
-    const placed = words(parseJsonArray(response).filter((w): w is string => typeof w === 'string'));
+    const placed = placedBuilderUnits(question, response);
     if (placed.length === 0) return false;
     return (question.sentenceTargets ?? []).some((target) => {
-        const accepted = words(sentenceBuilderChunks(target));
-        return accepted.length === placed.length && accepted.every((word, i) => word === placed[i]);
+        const accepted = builderUnits(question, builderTargetTiles(question, target));
+        return accepted.length === placed.length && accepted.every((unit, i) => unit === placed[i]);
     });
 }
 
@@ -754,7 +1571,7 @@ function sentenceWords(sentence: string): string[] {
 /** The shuffled tiles for a sentence-builder question, never in the target order (for 2+ different tiles). */
 export function sentenceBuilderTiles(question: ScorableQuestion): string[] {
     if (question.sentenceTiles?.length) return question.sentenceTiles;
-    const words = sentenceBuilderChunks(question.sentenceTargets?.[0] ?? '');
+    const words = builderTargetTiles(question, question.sentenceTargets?.[0] ?? '');
     const shuffled = seededShuffle(words, question.prompt + words.join(' '));
     return shuffled.length > 1 && shuffled.every((w, i) => w === words[i])
         ? [...shuffled.slice(1), shuffled[0]]
@@ -762,7 +1579,11 @@ export function sentenceBuilderTiles(question: ScorableQuestion): string[] {
 }
 
 function normaliseWord(word: string): string {
-    return word.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
+    // NFC first, so a letter typed with a combining accent matches the precomposed one.
+    return word
+        .normalize('NFC')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}']/gu, '');
 }
 
 function longestCommonRun(a: string[], b: string[]): number {
@@ -781,17 +1602,18 @@ function longestCommonRun(a: string[], b: string[]): number {
     return best;
 }
 
-/** Auto-score a sentence builder: the response is the JSON array of tile texts in the order placed. */
+/** Auto-score a sentence builder: the response is the JSON array of tile texts in the order placed, or the sentence as written on paper. */
 export function scoreSentenceBuilder(question: ScorableQuestion, response: string): number {
     const targets = (question.sentenceTargets ?? [])
-        .map((t) => sentenceWords(t).map(normaliseWord))
+        .map((t) =>
+            builderUnitOf(question) === 'word'
+                ? sentenceWords(t).map(normaliseWord).filter(Boolean)
+                : builderUnits(question, builderTargetTiles(question, t))
+        )
         .filter((t) => t.length > 0);
     if (targets.length === 0) return 0;
     // Scored per word, so a group tile counts for each of its words and alternatives may re-order freely.
-    const placed = parseJsonArray(response)
-        .filter((w): w is string => typeof w === 'string')
-        .flatMap((tile) => tile.trim().split(/\s+/))
-        .map(normaliseWord);
+    const placed = placedBuilderUnits(question, response);
     if (placed.length === 0) return 0;
     const fraction = Math.max(
         ...targets.map((target) => {
@@ -851,6 +1673,608 @@ export function scoreHotText(question: ScorableQuestion, response: string): numb
     return question.points * (matches / fragments.length);
 }
 
+// ── Image labelling / hotspot ────────────────────────────────────────────────
+
+function labelKey(label: string): string {
+    return label.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/**
+ * The labels a student chooses from: every zone's label and the distractors, once each, in alphabetical
+ * order so the list says nothing about which zone a label belongs to. The student copy carries the list
+ * itself (`imageLabelLabels`) because its zones have no labels.
+ */
+export function imageLabelChoices(question: ScorableQuestion): string[] {
+    const authored = [
+        ...(question.imageLabelZones ?? []).map((zone) => zone.correctLabel ?? ''),
+        ...(question.imageLabelDistractors ?? []),
+    ];
+    const source = authored.some((label) => label.trim()) ? authored : (question.imageLabelLabels ?? []);
+    const seen = new Set<string>();
+    const labels: string[] = [];
+    for (const raw of source) {
+        const label = raw.trim();
+        const key = labelKey(label);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        labels.push(label);
+    }
+    return labels.sort((a, b) => a.localeCompare(b));
+}
+
+/** Labels mode: the label chosen per zone id. Hotspot mode: the picked zone ids. */
+export function parseImageLabelResponse(response: string): { labels: Record<string, string>; picks: string[] } {
+    const record = parseJsonRecord(response);
+    const labels: Record<string, string> = {};
+    for (const [zoneId, label] of Object.entries(record)) if (typeof label === 'string') labels[zoneId] = label;
+    const picks = parseJsonArray(response).filter((id): id is string => typeof id === 'string');
+    return { labels, picks };
+}
+
+/** Whether one zone of the response is right: the matching label, or picked exactly when it is a target. */
+export function imageLabelZoneCorrect(question: ScorableQuestion, zone: ImageLabelZoneSpec, response: string): boolean {
+    const { labels, picks } = parseImageLabelResponse(response);
+    if (question.imageLabelMode === 'hotspot') return picks.includes(zone.id) === !!zone.isTarget;
+    const chosen = labels[zone.id];
+    return chosen !== undefined && labelKey(chosen) !== '' && labelKey(chosen) === labelKey(zone.correctLabel ?? '');
+}
+
+/**
+ * Auto-score an image-labelling item. Labels mode credits each zone whose label is right, as matching does;
+ * hotspot mode credits each zone whose picked state is right, as hot-text does, and an empty answer earns
+ * nothing. Supports partial credit.
+ */
+export function scoreImageLabel(question: ScorableQuestion, response: string): number {
+    const zones = question.imageLabelZones ?? [];
+    if (zones.length === 0) return 0;
+    if (question.imageLabelMode === 'hotspot' && parseImageLabelResponse(response).picks.length === 0) return 0;
+    const correctCount = zones.filter((zone) => imageLabelZoneCorrect(question, zone, response)).length;
+    return partialOrAll(question, correctCount, zones.length);
+}
+
+// ── Number line / timeline ──────────────────────────────────────────────────
+
+/** Full credit within 5% of the scale's length: Siegler & Booth's (2004) threshold for an accurate estimate. */
+export const NUMBER_LINE_DEFAULT_BANDS: NumberLineBand[] = [{ withinPct: 5, credit: 1 }];
+
+/** A marker this close outside a band (in percent of the scale) is a teacher's call, not a clear miss. */
+export const NUMBER_LINE_NEAR_MISS_PCT = 1;
+
+function numberLineLength(question: ScorableQuestion): number {
+    const scale = question.numberLine;
+    return scale && Number.isFinite(scale.min) && Number.isFinite(scale.max) ? scale.max - scale.min : 0;
+}
+
+/** The credit bands from widest credit to least, each a share between 0 and 1; the default when none are set. */
+export function numberLineBands(question: ScorableQuestion): NumberLineBand[] {
+    const bands = (question.numberLineBands ?? []).filter(
+        (band) =>
+            Number.isFinite(band.withinPct) && band.withinPct >= 0 && Number.isFinite(band.credit) && band.credit > 0
+    );
+    return (bands.length > 0 ? bands : NUMBER_LINE_DEFAULT_BANDS)
+        .map((band) => ({ withinPct: band.withinPct, credit: Math.min(1, band.credit) }))
+        .sort((a, b) => a.withinPct - b.withinPct);
+}
+
+/** The placed value per target id; anything that is not a finite number is no placement. */
+export function parseNumberLineResponse(response: string): Record<string, number> {
+    const placed: Record<string, number> = {};
+    for (const [id, value] of Object.entries(parseJsonRecord(response))) {
+        if (typeof value === 'number' && Number.isFinite(value)) placed[id] = value;
+    }
+    return placed;
+}
+
+/** Targets that can be scored: an id and a value. */
+export function scorableNumberLineTargets(question: ScorableQuestion): (NumberLineTargetSpec & { value: number })[] {
+    return (question.numberLineTargets ?? []).filter(
+        (target): target is NumberLineTargetSpec & { value: number } =>
+            typeof target.value === 'number' && Number.isFinite(target.value)
+    );
+}
+
+export interface NumberLineMark {
+    targetId: string;
+    placed: number | null;
+    /** Percent absolute error: distance from the target in percent of the scale's length; null when not placed. */
+    errorPct: number | null;
+    credit: number;
+    /** Just outside a band that would give more credit, by no more than the near-miss margin. */
+    nearMiss: boolean;
+}
+
+/** How each marker is judged: its percent absolute error, the band credit it earns, and whether it sits on a band's edge. */
+export function numberLineMarks(question: ScorableQuestion, response: string): NumberLineMark[] {
+    const length = numberLineLength(question);
+    const placed = parseNumberLineResponse(response);
+    const bands = numberLineBands(question);
+    return scorableNumberLineTargets(question).map((target) => {
+        const at = placed[target.id];
+        if (at === undefined || length <= 0) {
+            return { targetId: target.id, placed: at ?? null, errorPct: null, credit: 0, nearMiss: false };
+        }
+        // Rounded so a marker on a band's edge is not lost to floating-point noise.
+        const errorPct = Math.round((Math.abs(at - target.value) / length) * 100 * 1e6) / 1e6;
+        const credit = bands.reduce(
+            (best, band) => (errorPct <= band.withinPct ? Math.max(best, band.credit) : best),
+            0
+        );
+        const nearMiss = bands.some(
+            (band) =>
+                band.credit > credit &&
+                errorPct > band.withinPct &&
+                errorPct <= band.withinPct + NUMBER_LINE_NEAR_MISS_PCT
+        );
+        return { targetId: target.id, placed: at, errorPct, credit, nearMiss };
+    });
+}
+
+/**
+ * Auto-score a number line: each marker earns the credit of the tightest band its percent absolute error
+ * falls in, and the points are shared over the markers. Without partial credit every marker must earn full credit.
+ */
+export function scoreNumberLine(question: ScorableQuestion, response: string): number {
+    const marks = numberLineMarks(question, response);
+    if (marks.length === 0) return 0;
+    if (question.partialCredit === false) return marks.every((mark) => mark.credit >= 1) ? question.points : 0;
+    return question.points * (marks.reduce((sum, mark) => sum + mark.credit, 0) / marks.length);
+}
+
+/** A number line as a student receives it: the targets' labels without their values, and no bands. */
+export function stripNumberLineKey(targets: unknown): { id: string; label?: string }[] {
+    if (!Array.isArray(targets)) return [];
+    return targets.flatMap((target) => {
+        if (!target || typeof target !== 'object') return [];
+        const { id, label } = target as { id?: unknown; label?: unknown };
+        if (typeof id !== 'string') return [];
+        return [{ id, ...(typeof label === 'string' ? { label } : {}) }];
+    });
+}
+
+// ── Two-part (evidence-based selected response, two-tier) ────────────────────
+
+/** The keys of a composite answer, in order: one JSON object with these fixed keys, never nested. */
+export const TWO_PART_KEYS = ['a', 'b'] as const;
+export type TwoPartKey = (typeof TWO_PART_KEYS)[number];
+
+export interface TwoPartResponse {
+    /** Option ids picked in part A. */
+    a: string[];
+    /** Option ids picked in part B (reason mode) or fragment indices (evidence mode). */
+    b: (string | number)[];
+}
+
+function picks(value: unknown, kind: 'string' | 'number'): (string | number)[] {
+    const list = Array.isArray(value) ? value : value === undefined || value === null || value === '' ? [] : [value];
+    return list.filter((v) => typeof v === kind);
+}
+
+/** Bad JSON, a wrong shape or a missing part all read as nothing picked; never a throw. */
+export function parseTwoPartResponse(question: Pick<ScorableQuestion, 'twoPart'>, response: string): TwoPartResponse {
+    const record = parseJsonRecord(response);
+    const evidence = question.twoPart?.b.mode === 'evidence';
+    return {
+        a: picks(record.a, 'string') as string[],
+        b: picks(record.b, evidence ? 'number' : 'string'),
+    };
+}
+
+function exactPick(picked: (string | number)[], correct: (string | number)[]): number {
+    const chosen = new Set(picked);
+    const key = new Set(correct);
+    return chosen.size > 0 && chosen.size === key.size && [...chosen].every((v) => key.has(v)) ? 1 : 0;
+}
+
+function correctOptionIds(options: ScorableOption[] | undefined): string[] {
+    return (options ?? []).filter((o) => o.isCorrect).map((o) => o.id);
+}
+
+/**
+ * Credit per named part of a composite answer, 0..1: a part is right only when exactly the keyed
+ * picks were made, as Evidence-Based Selected Response parts are marked.
+ */
+export function compositePartCorrectness(question: ScorableQuestion, response: string): Record<TwoPartKey, number> {
+    const spec = question.twoPart;
+    if (!spec) return { a: 0, b: 0 };
+    const answer = parseTwoPartResponse(question, response);
+    const bKey = spec.b.mode === 'evidence' ? (spec.b.hotTextCorrectIndices ?? []) : correctOptionIds(spec.b.options);
+    return { a: exactPick(answer.a, correctOptionIds(spec.a.options)), b: exactPick(answer.b, bKey) };
+}
+
+export function twoPartWeight(spec: Pick<TwoPartSpec, 'partAWeight'>): number {
+    const w = spec.partAWeight;
+    return typeof w === 'number' && Number.isFinite(w) ? Math.min(1, Math.max(0, w)) : 0.5;
+}
+
+export function scoreTwoPart(question: ScorableQuestion, response: string): number {
+    const spec = question.twoPart;
+    if (!spec) return 0;
+    const { a, b } = compositePartCorrectness(question, response);
+    const w = twoPartWeight(spec);
+    const share =
+        spec.scoring === 'all-or-nothing'
+            ? a * b
+            : spec.scoring === 'independent'
+              ? w * a + (1 - w) * b
+              : a === 1
+                ? w + (1 - w) * b
+                : 0;
+    return question.points * share;
+}
+
+function twoPartHasKey(spec: TwoPartSpec | undefined): boolean {
+    if (!spec || correctOptionIds(spec.a.options).length === 0) return false;
+    if (spec.b.mode === 'evidence') {
+        const fragments = parseHotTextFragments(spec.b.hotTextPassage ?? '').filter((f) => f.type === 'fragment');
+        return fragments.length > 0 && (spec.b.hotTextCorrectIndices ?? []).length > 0;
+    }
+    return correctOptionIds(spec.b.options).length > 0;
+}
+
+// ── Paradigm table ──────────────────────────────────────────────────────────
+
+export interface ParadigmGap {
+    rowId: string;
+    columnId: string;
+    /** The cell's key in the response record */
+    key: string;
+    accept: string[];
+}
+
+export function paradigmCellKey(rowId: string, columnId: string): string {
+    return `${rowId}:${columnId}`;
+}
+
+/** Every cell the student fills in, row by row and left to right: each cell without a `given` value. */
+export function paradigmGaps(question: Pick<ScorableQuestion, 'paradigmColumns' | 'paradigmRows'>): ParadigmGap[] {
+    const columns = question.paradigmColumns ?? [];
+    return (question.paradigmRows ?? []).flatMap((row) =>
+        columns.flatMap((column) => {
+            const cell = row.cells?.[column.id];
+            if (cell?.given !== undefined) return [];
+            const accept = (cell?.accept ?? []).map((a) => a.trim()).filter(Boolean);
+            return [{ rowId: row.id, columnId: column.id, key: paradigmCellKey(row.id, column.id), accept }];
+        })
+    );
+}
+
+/**
+ * A two-part item as a student receives it: no option says whether it is right and part B carries no
+ * evidence key. Option feedback stays only when `keepFeedback` (practice mode, shown after hand-in).
+ */
+export function stripTwoPartKey(spec: unknown, keepFeedback = false): unknown {
+    if (!spec || typeof spec !== 'object') return undefined;
+    const safeOptions = (options: unknown) =>
+        Array.isArray(options)
+            ? options.map((option) => {
+                  if (!option || typeof option !== 'object') return option;
+                  const { isCorrect: _ic, feedback, ...rest } = option as Record<string, unknown>;
+                  return keepFeedback && feedback !== undefined ? { ...rest, feedback } : rest;
+              })
+            : options;
+    const { a, b, ...rest } = spec as { a?: Record<string, unknown>; b?: Record<string, unknown> };
+    const { hotTextCorrectIndices: _hci, ...bRest } = b ?? {};
+    return {
+        ...rest,
+        ...(a ? { a: { ...a, options: safeOptions(a.options) } } : {}),
+        ...(b
+            ? { b: { ...bRest, ...(bRest.options !== undefined ? { options: safeOptions(bRest.options) } : {}) } }
+            : {}),
+    };
+}
+
+/** A matrix's rows as a student may see them: id and text only, without either answer key. */
+export function stripMatrixKey(rows: unknown): { id: string; text: string }[] {
+    if (!Array.isArray(rows)) return [];
+    return rows.flatMap((row) => {
+        if (!row || typeof row !== 'object') return [];
+        const { id, text } = row as { id?: unknown; text?: unknown };
+        if (typeof id !== 'string') return [];
+        return [{ id, text: typeof text === 'string' ? text : '' }];
+    });
+}
+/**
+ * The rows a student receives: given cells keep their text, every gap is an empty cell, so the
+ * accepted answers never leave the server. Anything that is not a well-formed row is dropped.
+ */
+export function stripParadigmKey(rows: unknown): { id: string; cells: Record<string, { given?: string }> }[] {
+    if (!Array.isArray(rows)) return [];
+    return rows.flatMap((row) => {
+        if (!row || typeof row !== 'object' || typeof (row as { id?: unknown }).id !== 'string') return [];
+        const cells = (row as { cells?: unknown }).cells;
+        const safe: Record<string, { given?: string }> = {};
+        if (cells && typeof cells === 'object') {
+            for (const [columnId, cell] of Object.entries(cells as Record<string, unknown>)) {
+                const given = cell && typeof cell === 'object' ? (cell as { given?: unknown }).given : undefined;
+                safe[columnId] = typeof given === 'string' ? { given } : {};
+            }
+        }
+        return [{ id: (row as { id: string }).id, cells: safe }];
+    });
+}
+
+function paradigmAnswer(answers: Record<string, unknown>, gap: ParadigmGap): string {
+    const raw = answers[gap.key];
+    return typeof raw === 'string' ? raw.trim() : '';
+}
+
+/** Per-gap correctness of a paradigm-table response, in `paradigmGaps` order. */
+export function paradigmCellCorrectness(question: ScorableQuestion, response: string): boolean[] {
+    const answers = parseJsonRecord(response);
+    return paradigmGaps(question).map((gap) => {
+        const given = paradigmAnswer(answers, gap);
+        return !!given && gap.accept.some((a) => answersMatch(a, given, question.answerTolerance));
+    });
+}
+
+/**
+ * Auto-score a paradigm table. Per cell (default) each right gap earns its share; per row a row earns
+ * its share only when every gap in it is right ("a verb only counts if all its forms are right").
+ */
+export function scoreParadigmTable(question: ScorableQuestion, response: string): number {
+    const gaps = paradigmGaps(question);
+    if (gaps.length === 0) return 0;
+    const correct = paradigmCellCorrectness(question, response);
+    if (question.paradigmScoring !== 'per-row') {
+        return partialOrAll(question, correct.filter(Boolean).length, gaps.length);
+    }
+    const rows = new Map<string, boolean>();
+    gaps.forEach((gap, i) => rows.set(gap.rowId, (rows.get(gap.rowId) ?? true) && correct[i]));
+    const rowsRight = [...rows.values()].filter(Boolean).length;
+    return partialOrAll(question, rowsRight, rows.size);
+}
+
+/** How each gap of a paradigm table was answered, in `paradigmGaps` order; a near miss is what sends it to the queue. */
+export type ParadigmGapState = 'right' | 'wrong' | 'near-miss' | 'empty';
+
+export function paradigmGapStates(question: ScorableQuestion, response: string): ParadigmGapState[] {
+    const answers = parseJsonRecord(response);
+    const correct = paradigmCellCorrectness(question, response);
+    return paradigmGaps(question).map((gap, i) => {
+        const given = paradigmAnswer(answers, gap);
+        if (!given) return 'empty';
+        if (correct[i]) return 'right';
+        return isNearMiss(gap.accept, given) ? 'near-miss' : 'wrong';
+    });
+}
+
+// ── Yes/No vocabulary checklist ─────────────────────────────────────────────
+
+/** Above this share of "yes" on pseudowords the corrected score is not trusted (Meara's guidance). */
+export const VOCAB_FALSE_ALARM_LIMIT = 0.25;
+
+const BAND_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+/** The student's yes/no per word id; accepts booleans and "yes"/"no". Anything else is unanswered. */
+export function parseVocabPicks(response: string): Map<string, boolean> {
+    const out = new Map<string, boolean>();
+    for (const [id, raw] of Object.entries(parseJsonRecord(response))) {
+        if (raw === true || raw === 'yes') out.set(id, true);
+        else if (raw === false || raw === 'no') out.set(id, false);
+    }
+    return out;
+}
+
+export interface VocabBandResult {
+    /** The CEFR band, or '' for real words without one. */
+    band: string;
+    realWords: number;
+    hits: number;
+    /** H: share of the band's real words answered "yes". */
+    hitRate: number;
+    /** max(0, H − F): the hit rate corrected for guessing. */
+    score: number;
+}
+
+export type VocabDoubt = 'false-alarms' | 'all-yes' | 'all-no';
+
+export interface VocabChecklistResult {
+    bands: VocabBandResult[];
+    pseudowords: number;
+    falseAlarms: number;
+    /** F: share of pseudowords answered "yes"; 0 when the list has none. */
+    falseAlarmRate: number;
+    answered: number;
+    /** Mean of the band scores, 0–1. */
+    score: number;
+    /** Why the corrected score should not be trusted, if it should not. */
+    doubt?: VocabDoubt;
+}
+
+/**
+ * The Yes/No test (Meara & Buxton 1987): per band, the hit rate on real words minus the false-alarm
+ * rate on pseudowords, floored at zero; the question scores the mean over bands. Unanswered words
+ * count as "no".
+ */
+export function vocabChecklistResult(
+    question: Pick<ScorableQuestion, 'vocabChecklistItems' | 'vocabFalseAlarmLimit'>,
+    response: string
+): VocabChecklistResult {
+    const items = (question.vocabChecklistItems ?? []).filter((item) => item.word.trim() !== '');
+    const picks = parseVocabPicks(response);
+    const pseudo = items.filter((item) => item.pseudo);
+    const falseAlarms = pseudo.filter((item) => picks.get(item.id) === true).length;
+    const falseAlarmRate = pseudo.length > 0 ? falseAlarms / pseudo.length : 0;
+    const byBand = new Map<string, { realWords: number; hits: number }>();
+    for (const item of items) {
+        if (item.pseudo) continue;
+        const band = item.band ?? '';
+        const entry = byBand.get(band) ?? { realWords: 0, hits: 0 };
+        entry.realWords += 1;
+        if (picks.get(item.id) === true) entry.hits += 1;
+        byBand.set(band, entry);
+    }
+    const rank = (band: string) => (band === '' ? BAND_ORDER.length : BAND_ORDER.indexOf(band));
+    const bands = [...byBand.entries()]
+        .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+        .map(([band, { realWords, hits }]) => {
+            const hitRate = hits / realWords;
+            return { band, realWords, hits, hitRate, score: Math.max(0, hitRate - falseAlarmRate) };
+        });
+    const score = bands.length > 0 ? bands.reduce((sum, b) => sum + b.score, 0) / bands.length : 0;
+    const answeredPicks = items.flatMap((item) => (picks.has(item.id) ? [picks.get(item.id)] : []));
+    const limit = question.vocabFalseAlarmLimit ?? VOCAB_FALSE_ALARM_LIMIT;
+    let doubt: VocabDoubt | undefined;
+    if (pseudo.length > 0 && falseAlarmRate > limit) doubt = 'false-alarms';
+    else if (answeredPicks.length >= 2 && answeredPicks.every((p) => p === true)) doubt = 'all-yes';
+    else if (answeredPicks.length >= 2 && answeredPicks.every((p) => p === false)) doubt = 'all-no';
+    return {
+        bands,
+        pseudowords: pseudo.length,
+        falseAlarms,
+        falseAlarmRate,
+        answered: answeredPicks.length,
+        score,
+        ...(doubt ? { doubt } : {}),
+    };
+}
+
+export function scoreVocabChecklist(question: ScorableQuestion, response: string): number {
+    return question.points * vocabChecklistResult(question, response).score;
+}
+
+/** The words a student receives, in order: which ones are pseudowords, and their bands, stay on the server. */
+export function stripVocabChecklistKey(items: unknown): { id: string; word: string }[] {
+    if (!Array.isArray(items)) return [];
+    return items.flatMap((item) => {
+        if (!item || typeof item !== 'object') return [];
+        const { id, word } = item as { id?: unknown; word?: unknown };
+        if (typeof id !== 'string' || typeof word !== 'string') return [];
+        return [{ id, word }];
+    });
+}
+
+/**
+ * An image-labelling item as a student receives it: each zone's place and description, without the label
+ * that belongs on it or whether it is a target, and the labels to choose from as one alphabetical list.
+ */
+export function stripImageLabelKey(
+    zones: unknown,
+    distractors: unknown
+): { imageLabelZones: Omit<ImageLabelZoneSpec, 'correctLabel' | 'isTarget'>[]; imageLabelLabels: string[] } {
+    const valid = (Array.isArray(zones) ? zones : []).flatMap((zone): ImageLabelZoneSpec[] => {
+        if (!zone || typeof zone !== 'object') return [];
+        const { id, rect, correctLabel, altText } = zone as Partial<Record<keyof ImageLabelZoneSpec, unknown>>;
+        if (typeof id !== 'string' || !rect || typeof rect !== 'object') return [];
+        const { x, y, w, h } = rect as Partial<Record<keyof ImageLabelRect, unknown>>;
+        if (![x, y, w, h].every((n) => typeof n === 'number' && Number.isFinite(n))) return [];
+        return [
+            {
+                id,
+                rect: { x: x as number, y: y as number, w: w as number, h: h as number },
+                ...(typeof correctLabel === 'string' ? { correctLabel } : {}),
+                ...(typeof altText === 'string' ? { altText } : {}),
+            },
+        ];
+    });
+    const extra = Array.isArray(distractors) ? distractors.filter((d): d is string => typeof d === 'string') : [];
+    return {
+        imageLabelZones: valid.map(({ id, rect, altText }) => ({
+            id,
+            rect,
+            ...(altText !== undefined ? { altText } : {}),
+        })),
+        imageLabelLabels: imageLabelChoices({
+            type: 'image-label',
+            points: 0,
+            prompt: '',
+            imageLabelZones: valid,
+            imageLabelDistractors: extra,
+        }),
+    };
+}
+
+// ── Read-aloud (oral reading fluency) ───────────────────────────────────────
+
+export type MiscueCode = 'sub' | 'omit' | 'insert' | 'self-correct';
+
+/** A teacher's mark on a read-aloud passage: on a word, or (insert) in the gap after it; -1 is before the first word. */
+export interface ReadingMark {
+    wordIndex: number;
+    code: MiscueCode;
+}
+
+/** The CBM standard: one minute of reading. */
+export const READ_ALOUD_DEFAULT_SECONDS = 60;
+
+/** The passage's words as the student reads them and the teacher marks them, split on white space. */
+export function readAloudWords(passage: string): string[] {
+    return passage.split(/\s+/).filter(Boolean);
+}
+
+export type ReadingLevel = 'independent' | 'instructional' | 'frustration';
+
+export interface ReadAloudMeasures {
+    /** Words up to and including where the student stopped. */
+    attempted: number;
+    /** Substitutions, omissions and insertions within the attempted words; self-corrections are not errors. */
+    errors: number;
+    selfCorrections: number;
+    correct: number;
+    /** (attempted − errors) / attempted, 0–1. */
+    accuracy: number;
+    /** Words correct per minute; null without a reading time. */
+    wcpm: number | null;
+    /** The reading time the rate is over: the recording, capped at the time limit. */
+    seconds: number;
+    level: ReadingLevel;
+}
+
+/** Running-record bands (Clay): 95 % and up independent, 90–94 % instructional, below 90 % frustration. */
+export function readingLevel(accuracy: number): ReadingLevel {
+    if (accuracy >= 0.95) return 'independent';
+    if (accuracy >= 0.9) return 'instructional';
+    return 'frustration';
+}
+
+/**
+ * Accuracy and words correct per minute from the teacher's miscue marks (CBM oral reading fluency).
+ * `lastWordIndex` is where the student stopped (a timed reading); without it the whole passage counts.
+ */
+export function readAloudMeasures(
+    passage: string,
+    marks: readonly ReadingMark[],
+    options: { lastWordIndex?: number; durationSec?: number; timeLimitSec?: number } = {}
+): ReadAloudMeasures {
+    const total = readAloudWords(passage).length;
+    const last = Math.min(total - 1, options.lastWordIndex ?? total - 1);
+    const attempted = Math.max(0, last + 1);
+    const onWord = new Map<number, MiscueCode>();
+    const inserts = new Set<number>();
+    for (const mark of marks) {
+        if (mark.code === 'insert') {
+            if (mark.wordIndex >= -1 && mark.wordIndex < last) inserts.add(mark.wordIndex);
+        } else if (mark.wordIndex >= 0 && mark.wordIndex <= last) {
+            onWord.set(mark.wordIndex, mark.code);
+        }
+    }
+    const codes = [...onWord.values()];
+    const errors = codes.filter((code) => code === 'sub' || code === 'omit').length + inserts.size;
+    const selfCorrections = codes.filter((code) => code === 'self-correct').length;
+    const correct = Math.max(0, attempted - errors);
+    const accuracy = attempted > 0 ? correct / attempted : 0;
+    const limit = options.timeLimitSec ?? READ_ALOUD_DEFAULT_SECONDS;
+    const duration = options.durationSec ?? 0;
+    const seconds = duration > 0 ? Math.min(duration, limit > 0 ? limit : duration) : 0;
+    return {
+        attempted,
+        errors,
+        selfCorrections,
+        correct,
+        accuracy,
+        wcpm: seconds > 0 ? (correct * 60) / seconds : null,
+        seconds,
+        level: readingLevel(accuracy),
+    };
+}
+
+/** The accuracy share of the points: all for independent reading, half for instructional, none below. */
+export function readAloudPoints(points: number, measures: ReadAloudMeasures): number {
+    if (measures.attempted === 0) return 0;
+    const share = { independent: 1, instructional: 0.5, frustration: 0 }[measures.level];
+    return points * share;
+}
+
 // ── Auto-confirm verdict ────────────────────────────────────────────────────
 
 export type AutoGradeReason =
@@ -861,7 +2285,11 @@ export type AutoGradeReason =
     /** Typed answer failed the exact match but is close to an accepted one — a human should look */
     | 'near-miss'
     /** Numeric response that is not a plain number (e.g. "3,5") */
-    | 'unparseable';
+    | 'unparseable'
+    /** A required idea was matched right after a negating word ("not", "kein", "ne … pas"), so it may say the opposite */
+    | 'negation'
+    /** The answer was checked by a method too rough to settle it alone (e.g. a recording's automatic transcript) */
+    | 'unreliable';
 
 export interface AutoGradeVerdict {
     score: number;
@@ -902,6 +2330,8 @@ function isNearMiss(accepted: string[], response: string): boolean {
 }
 
 const OPTION_TYPES = new Set([
+    'vocab-checklist',
+    'two-part',
     'multiple-choice',
     'multiple-response',
     'true-false',
@@ -910,11 +2340,12 @@ const OPTION_TYPES = new Set([
     'ordering',
     'categorize',
     'hot-text',
+    'image-label',
     'cloze-dropdown',
     'cloze-bank',
 ]);
 
-function acceptedAnswers(question: ScorableQuestion): string[] {
+function acceptedAnswers(question: Pick<ScorableQuestion, 'expectedAnswers' | 'expectedAnswer'>): string[] {
     if (question.expectedAnswers?.length) return question.expectedAnswers;
     return question.expectedAnswer ? [question.expectedAnswer] : [];
 }
@@ -936,6 +2367,15 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
             return !!question.categorizeItems?.length;
         case 'hot-text':
             return question.hotTextCorrectIndices !== undefined && !!question.hotTextPassage;
+        case 'number-line':
+            return numberLineLength(question) > 0 && scorableNumberLineTargets(question).length > 0;
+        case 'image-label': {
+            const zones = question.imageLabelZones ?? [];
+            if (zones.length === 0) return false;
+            return question.imageLabelMode === 'hotspot'
+                ? zones.some((zone) => zone.isTarget)
+                : zones.every((zone) => !!zone.correctLabel?.trim());
+        }
         case 'cloze-dropdown':
         case 'cloze-bank':
             return parseClozeGaps(question.prompt).length > 0;
@@ -949,8 +2389,21 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
         }
         case 'key-word-transformation':
             return acceptedAnswers(question).some((a) => keyWordChunks(a).length > 0);
+        case 'translation':
+            return translationChunkSets(question).length > 0;
+        case 'marking-points':
+        case 'dictogloss':
+            return usableMarkingPoints(question).length > 0;
+        case 'two-part':
+            return twoPartHasKey(question.twoPart);
+        case 'vocab-checklist':
+            return !!question.vocabChecklistItems?.some((item) => !item.pseudo && item.word.trim() !== '');
         case 'sentence-builder':
             return !!question.sentenceTargets?.length;
+        case 'paradigm-table': {
+            const gaps = paradigmGaps(question);
+            return gaps.length > 0 && gaps.every((g) => g.accept.length > 0);
+        }
         default:
             return false;
     }
@@ -963,15 +2416,28 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
  * human judgement, a typed answer is a near miss, or a sentence is only partly ordered.
  */
 export function autoGradeVerdict(question: ScorableQuestion, response: string): AutoGradeVerdict {
+    if (!isScoredType(question)) return { score: 0, confident: true };
     const score = autoScoreResponse(question, response);
     const isOption = OPTION_TYPES.has(question.type);
-    const typed = ['short-answer', 'numeric', 'cloze', 'key-word-transformation'].includes(question.type);
+    const typed = [
+        'short-answer',
+        'numeric',
+        'cloze',
+        'key-word-transformation',
+        'translation',
+        'paradigm-table',
+        'marking-points',
+        'dictogloss',
+        'number-line',
+    ].includes(question.type);
     // Tile order is a deterministic check like an option pick, but a partial order is still a wrong sentence.
     const isTileOrder = question.type === 'sentence-builder';
     if (!isOption && !typed && !isTileOrder) {
         return { score, confident: false, reason: 'manual-type' };
     }
-    const recorded = ['short-answer', 'key-word-transformation'].includes(question.type)
+    const recorded = ['short-answer', 'key-word-transformation', 'translation', 'marking-points'].includes(
+        question.type
+    )
         ? partialAnswerPoints(question, response)
         : null;
     if (recorded !== null && score < question.points) return { score, confident: true };
@@ -983,23 +2449,47 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
     if (question.type === 'cloze') {
         const answers = parseJsonRecord(response);
         const correct = clozeGapCorrectness(question, response);
+        // Over the limit is wrong by the rule, however close the words are: no teacher call needed.
+        const over = clozeGapsOverLimit(question, response);
         const unsure = parseClozeGaps(question.prompt).some((gap) => {
             const raw = answers[gap.index];
             const given = typeof raw === 'string' ? raw.trim() : '';
             return (
                 !!given &&
                 !correct[gap.index] &&
+                !over[gap.index] &&
                 !recordedGapPartial(question, gap.index, given) &&
                 isNearMiss(gap.alternatives, given)
             );
         });
         if (unsure) return { score, confident: false, reason: 'near-miss' };
     }
+    if (question.type === 'paradigm-table' && paradigmGapStates(question, response).includes('near-miss')) {
+        return { score, confident: false, reason: 'near-miss' };
+    }
     if (question.type === 'key-word-transformation' && score < question.points) {
+        // Joining the sentences without the required linker is wrong by the rule, however close the rest is.
+        if (isSentenceCombining(question) && !keyWordPresent(question, response)) return { score, confident: true };
         // Chunk-based partial credit is exactly the case a teacher wants to eyeball.
         const partial = score > 0;
         const accepted = acceptedAnswers(question).map((a) => keyWordChunks(a).join(' '));
         if (partial || isNearMiss(accepted, response)) return { score, confident: false, reason: 'near-miss' };
+    }
+    if (question.type === 'translation' && score < question.points) {
+        // Some chunks found is a translation worded in a way the key may lack: a teacher decides.
+        const accepted = translationChunkSets(question).map((chunks) => chunks.map((w) => w[0]).join(' '));
+        if (score > 0 || isNearMiss(accepted, response)) return { score, confident: false, reason: 'near-miss' };
+    }
+    if (question.type === 'marking-points' || question.type === 'dictogloss') {
+        const retold = question.type === 'dictogloss';
+        const reason = markingPointsDoubt(question, retold ? dictoglossText(response) : response, retold);
+        if (reason) return { score, confident: false, reason };
+    }
+    if (question.type === 'number-line' && numberLineMarks(question, response).some((mark) => mark.nearMiss)) {
+        return { score, confident: false, reason: 'near-miss' };
+    }
+    if (question.type === 'vocab-checklist' && vocabChecklistResult(question, response).doubt) {
+        return { score, confident: false, reason: 'unreliable' };
     }
     if (question.type === 'numeric' && response.trim() !== '' && Number.isNaN(Number(response.trim()))) {
         return { score, confident: false, reason: 'unparseable' };
@@ -1012,13 +2502,66 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
     return { score, confident: true };
 }
 
-/** Open questions need manual points, so routing/staircase/generator logic must skip them. */
-export function isAutoScorable<Q extends { type: string }>(question: Q): boolean {
-    return question.type !== 'open';
+/** Types that never carry points (a self-rating, a questionnaire item): always 0, never queued, never in statistics. */
+export const UNSCORED_TYPES: ReadonlySet<string> = new Set(['can-do-rating', 'rating-scale']);
+
+/** Types a teacher may leave at 0 points to ask something without marking it, like a reflection question. */
+export const UNSCORED_CAPABLE_TYPES: ReadonlySet<string> = new Set(['open', 'audio-response']);
+
+/**
+ * Whether a question counts towards a score: false for an unscored type, and for an unscored-capable
+ * type left at 0 points. Totals, item statistics, placement engines and the grading queue skip the rest.
+ */
+export function isScoredType(question: { type: string; points?: number }): boolean {
+    if (UNSCORED_TYPES.has(question.type)) return false;
+    return !(UNSCORED_CAPABLE_TYPES.has(question.type) && question.points === 0);
+}
+
+/** Open and unscored questions need no or manual points, so routing/staircase/generator logic must skip them. */
+export function isAutoScorable<Q extends { type: string; points?: number }>(question: Q): boolean {
+    return question.type !== 'open' && isScoredType(question);
+}
+
+/** How sure a student said they were of an answer: 1 unsure, 2 fairly sure, 3 sure. */
+export type CertaintyLevel = 1 | 2 | 3;
+
+export type ConfidenceMode = 'off' | 'report' | 'cbm';
+
+/** Gardner-Medwin's certainty-based marks per level, on a scale where a sure correct answer is 3. */
+export const CBM_MARKS: Readonly<Record<CertaintyLevel, { correct: number; wrong: number }>> = {
+    1: { correct: 1, wrong: 0 },
+    2: { correct: 2, wrong: -2 },
+    3: { correct: 3, wrong: -6 },
+};
+
+/** Closed types with one deterministic verdict, the only ones a student rates their certainty on. */
+export function supportsConfidence(question: { type: string; points?: number }): boolean {
+    return (
+        (OPTION_TYPES.has(question.type) || ['numeric', 'short-answer'].includes(question.type)) &&
+        isScoredType(question)
+    );
+}
+
+export function isCertaintyLevel(value: unknown): value is CertaintyLevel {
+    return value === 1 || value === 2 || value === 3;
+}
+
+/**
+ * The certainty-based mark for one final score: credit c = score / points moves linearly from the
+ * level's wrong mark to its correct mark, and the result is put back on the question's own points
+ * (a sure correct answer keeps full points). A blank answer stays 0, and an answer without a rating
+ * counts as level 1, so leaving the picker alone never beats an honest rating.
+ */
+export function cbmScore(points: number, score: number, response: string, confidence?: number): number {
+    if (points <= 0 || response.trim() === '') return 0;
+    const marks = CBM_MARKS[isCertaintyLevel(confidence) ? confidence : 1];
+    const credit = Math.min(1, Math.max(0, score / points));
+    return (points * (marks.wrong + credit * (marks.correct - marks.wrong))) / 3;
 }
 
 /** Auto-score a raw response string against the question's correct-answer data, ignoring manual overrides. */
 export function autoScoreResponse(question: ScorableQuestion, response: string): number {
+    if (UNSCORED_TYPES.has(question.type)) return 0;
     switch (question.type) {
         case 'multiple-choice': {
             const selected = question.options?.find((o) => o.id === response);
@@ -1038,6 +2581,12 @@ export function autoScoreResponse(question: ScorableQuestion, response: string):
             return scoreCloze(question, response);
         case 'matrix':
             return scoreMatrix(question, response);
+        case 'two-part':
+            return scoreTwoPart(question, response);
+        case 'vocab-checklist':
+            return scoreVocabChecklist(question, response);
+        case 'paradigm-table':
+            return scoreParadigmTable(question, response);
         case 'error-correction':
             return scoreErrorCorrection(question, response);
         case 'sentence-builder':
@@ -1046,6 +2595,16 @@ export function autoScoreResponse(question: ScorableQuestion, response: string):
             const chunked = scoreKeyWordTransformation(question, response);
             return chunked >= question.points ? chunked : (partialAnswerPoints(question, response) ?? chunked);
         }
+        case 'translation': {
+            const chunked = scoreTranslation(question, response);
+            return chunked >= question.points ? chunked : (partialAnswerPoints(question, response) ?? chunked);
+        }
+        case 'marking-points': {
+            const marked = scoreMarkingPoints(question, response);
+            return marked >= question.points ? marked : (partialAnswerPoints(question, response) ?? marked);
+        }
+        case 'dictogloss':
+            return scoreMarkingPoints(question, dictoglossText(response));
         case 'dictation':
             return scoreDictation(question, response);
         case 'matching':
@@ -1056,6 +2615,10 @@ export function autoScoreResponse(question: ScorableQuestion, response: string):
             return scoreCategorize(question, response);
         case 'hot-text':
             return scoreHotText(question, response);
+        case 'image-label':
+            return scoreImageLabel(question, response);
+        case 'number-line':
+            return scoreNumberLine(question, response);
         default:
             return 0;
     }

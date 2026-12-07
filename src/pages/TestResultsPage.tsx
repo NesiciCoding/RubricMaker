@@ -4,6 +4,7 @@ import { usePageTourState } from '../hooks/usePageTourState';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, XCircle, Award, Languages, ShieldAlert, Clock, BookOpen, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { TWO_PART_KEYS, twoPartSubQuestion, twoPartSubValue } from '../utils/twoPart';
 import Topbar from '../components/Layout/Topbar';
 import HelpPopover from '../components/ui/HelpPopover';
 import { useStoreActions, useStoreSelector } from '../context/useStore';
@@ -13,7 +14,15 @@ import { useDbStatus } from '../hooks/useDbStatus';
 import { useCanGradeStudentWork } from '../hooks/useRosterScope';
 import LastEditedNote from '../components/Grading/LastEditedNote';
 import { SkeletonRow } from '../components/ui/Skeleton';
-import { calcTestMaxPoints, calcStudentTestRawPoints, calcTestPercentage, autoScoreResponse } from '../utils/testCalc';
+import {
+    asksConfidence,
+    calcTestMaxPoints,
+    calcStudentTestRawPoints,
+    calcTestPercentage,
+    autoScoreResponse,
+    confidenceModeOf,
+    scoreTestAnswerInTest,
+} from '../utils/testCalc';
 import { scoreSectionPct } from '../utils/placementRouting';
 import { clamp } from '../utils/clamp';
 import { scoreStudentTest } from '../utils/studentTestScore';
@@ -21,18 +30,35 @@ import { estimatePlacement } from '../utils/placementResult';
 import { isNumericNorm, normTierLabel, resolveTestGrade, resolveTestScale, testNorm } from '../utils/testGradingNorm';
 import { stripHtmlTags } from '../utils/exportDataPrep';
 import { renderClozeSegments, parseHotTextFragments } from '../utils/clozeParse';
-import { matchingRightById } from '../utils/testAnswerText';
+import { formatGivenAnswer, matchingRightById } from '../utils/testAnswerText';
+import { isAnonymousQuestion } from '../utils/ratingScale';
 import {
     alignDictation,
     answersMatch,
+    builderJoin,
+    builderTargetText,
+    clozeGapsOverLimit,
     gapAccepts,
     parseErrorPassage,
-    sentenceBuilderText,
+    translationChunkSets,
+    usableMarkingPoints,
+    matrixRowKey,
+    parseMatrixPicks,
 } from '../../supabase/functions/_shared/testScoring';
 import { calcTestTimeOnTask } from '../utils/proctorAggregator';
 import { parseAudioResponse } from '../utils/audioResponseCode';
 import { parseErrorPicks, parsePlacedWords } from '../utils/answerResponseParsers';
 import RubricTaskScorer from '../components/Tests/RubricTaskScorer';
+import ParadigmResponseTable from '../components/Tests/ParadigmResponseTable';
+import TranslationChunkList from '../components/Tests/TranslationChunkList';
+import VocabProfileTable from '../components/Tests/VocabProfileTable';
+import ReadAloudMarker from '../components/Tests/ReadAloudMarker';
+import DictoglossResult from '../components/Tests/DictoglossResult';
+import ImageLabelResult from '../components/Tests/ImageLabelResult';
+import NumberLineResult from '../components/Tests/NumberLineResult';
+import MarkingPointsAnswer from '../components/Tests/MarkingPointsAnswer';
+import CanDoCalibrationTable from '../components/Tests/CanDoCalibrationTable';
+import ConfidenceResultsCard from '../components/Tests/ConfidenceResultsCard';
 import OpenAnswerInsightsPanel from '../components/Tests/OpenAnswerInsightsPanel';
 import { blankRubricEntries, rubricAnswerPoints } from '../utils/rubricTaskScoring';
 import { questionTypeLabelKey } from '../utils/questionTypeKey';
@@ -85,6 +111,7 @@ function isAutoScored(question: TestQuestion, answer: TestAnswer | undefined): b
         question.type === 'cloze-dropdown' ||
         question.type === 'cloze-bank' ||
         question.type === 'matrix' ||
+        question.type === 'paradigm-table' ||
         question.type === 'dictation' ||
         question.type === 'error-correction' ||
         question.type === 'sentence-builder' ||
@@ -92,11 +119,24 @@ function isAutoScored(question: TestQuestion, answer: TestAnswer | undefined): b
         question.type === 'ordering' ||
         question.type === 'categorize' ||
         question.type === 'hot-text' ||
+        question.type === 'image-label' ||
+        question.type === 'number-line' ||
+        question.type === 'two-part' ||
+        question.type === 'vocab-checklist' ||
         (question.type === 'short-answer' && !!question.expectedAnswer) ||
         (question.type === 'key-word-transformation' &&
             (!!question.expectedAnswers?.length || !!question.expectedAnswer)) ||
+        (question.type === 'translation' && translationChunkSets(question).length > 0) ||
+        ((question.type === 'marking-points' || question.type === 'dictogloss') &&
+            usableMarkingPoints(question).length > 0) ||
         (question.type === 'numeric' && question.expectedNumericValue !== undefined)
     );
+}
+
+/** Certainty-based marks to two decimals with a sign, e.g. +2.67 or −6. */
+function formatMarks(marks: number): string {
+    const rounded = Math.round(marks * 100) / 100;
+    return rounded > 0 ? `+${rounded}` : rounded < 0 ? `−${-rounded}` : '0';
 }
 
 function autoScore(question: TestQuestion, answer: TestAnswer | undefined): number {
@@ -119,6 +159,20 @@ function formatStudentResponse(
 ): React.ReactNode {
     const response = answer?.response;
     if (!response) return t('tests.results.no_response');
+    if (isAnonymousQuestion(question)) return t('tests.results.anonymous_answer');
+    if (question.type === 'rating-scale') return formatGivenAnswer(question, answer);
+    if (question.type === 'vocab-checklist')
+        return <VocabProfileTable question={question} response={response} showWords />;
+    if (question.type === 'read-aloud') {
+        return (
+            <ReadAloudMarker
+                question={question}
+                response={response}
+                marks={answer?.readingMarks ?? []}
+                lastWordIndex={answer?.lastWordIndex}
+            />
+        );
+    }
     if (question.type === 'multiple-choice') {
         return question.options?.find((o) => o.id === response)?.text ?? t('tests.results.no_response');
     }
@@ -148,13 +202,15 @@ function formatStudentResponse(
         const isDropdown = question.type === 'cloze-dropdown';
         const segments = renderClozeSegments(stripHtmlTags(question.prompt));
         if (!segments.some((s) => s.type === 'gap')) return t('tests.results.no_response');
+        const overLimit = clozeGapsOverLimit(question, response);
         return (
             <>
                 {segments.map((segment, i) => {
                     if (segment.type === 'text') return <span key={i}>{segment.text}</span>;
                     const gap = segment.gap;
                     const studentAnswer = (answers[gap.index] ?? '').trim();
-                    const correct = gapAccepts(gap, studentAnswer, isDropdown, question.answerTolerance);
+                    const over = overLimit[gap.index] === true;
+                    const correct = !over && gapAccepts(gap, studentAnswer, isDropdown, question.answerTolerance);
                     return (
                         <span
                             key={i}
@@ -169,12 +225,23 @@ function formatStudentResponse(
                             }}
                         >
                             {studentAnswer || '___'}
+                            {over && (
+                                <span style={{ fontWeight: 400, fontSize: '0.8em', marginLeft: 4 }}>
+                                    ({t('tests.queue.gap_over_limit')})
+                                </span>
+                            )}
                         </span>
                     );
                 })}
             </>
         );
     }
+    if (question.type === 'paradigm-table') return <ParadigmResponseTable question={question} response={response} />;
+    if (question.type === 'translation') return <TranslationChunkList question={question} response={response} />;
+    if (question.type === 'marking-points') return <MarkingPointsAnswer question={question} response={response} />;
+    if (question.type === 'dictogloss') return <DictoglossResult question={question} response={response} />;
+    if (question.type === 'image-label') return <ImageLabelResult question={question} response={response} />;
+    if (question.type === 'number-line') return <NumberLineResult question={question} response={response} />;
     if (question.type === 'matrix') {
         const rows = question.matrixRows ?? [];
         if (rows.length === 0) return t('tests.results.no_response');
@@ -185,6 +252,39 @@ function formatStudentResponse(
             answers = {};
         }
         const columnsById = new Map((question.matrixColumns ?? []).map((c) => [c.id, c]));
+        if (question.matrixMultiSelect) {
+            const picks = parseMatrixPicks(response);
+            return (
+                <>
+                    {rows.map((row, i) => {
+                        const key = new Set(matrixRowKey(row));
+                        const ticked = (picks[row.id] ?? []).filter((id) => columnsById.has(id));
+                        return (
+                            <div key={row.id} data-matrix-row={row.id} style={{ marginTop: i === 0 ? 0 : 4 }}>
+                                <span>{row.text}</span> →{' '}
+                                {ticked.length === 0 ? (
+                                    <span style={{ fontWeight: 600, color: 'var(--text-muted)' }}>___</span>
+                                ) : (
+                                    ticked.map((id, j) => (
+                                        <React.Fragment key={id}>
+                                            {j > 0 && ', '}
+                                            <span
+                                                style={{
+                                                    fontWeight: 600,
+                                                    color: key.has(id) ? 'var(--green-text)' : 'var(--red-text)',
+                                                }}
+                                            >
+                                                {columnsById.get(id)?.text}
+                                            </span>
+                                        </React.Fragment>
+                                    ))
+                                )}
+                            </div>
+                        );
+                    })}
+                </>
+            );
+        }
         return (
             <>
                 {rows.map((row, i) => {
@@ -342,9 +442,9 @@ function formatStudentResponse(
         const placed = parsePlacedWords(response);
         return (
             <>
-                <div>{placed.join(' ')}</div>
+                <div>{builderJoin(question, placed)}</div>
                 <div className="text-muted" style={{ marginTop: 4 }}>
-                    {(question.sentenceTargets ?? []).map(sentenceBuilderText).join(' / ')}
+                    {(question.sentenceTargets ?? []).map((target) => builderTargetText(question, target)).join(' / ')}
                 </div>
             </>
         );
@@ -416,6 +516,24 @@ function formatStudentResponse(
             </>
         );
     }
+    if (question.type === 'two-part') {
+        return (
+            <div style={{ display: 'grid', gap: 6 }}>
+                {TWO_PART_KEYS.map((part) => {
+                    const sub = twoPartSubQuestion(question, part);
+                    const value = twoPartSubValue(question, response, part);
+                    return (
+                        <div key={part} data-two-part-result={part}>
+                            <span className="text-muted text-xs" style={{ fontWeight: 600, marginRight: 6 }}>
+                                {t(`tests.taking.two_part_${part}`)}
+                            </span>
+                            {formatStudentResponse(sub, value ? { questionId: sub.id, response: value } : undefined, t)}
+                        </div>
+                    );
+                })}
+            </div>
+        );
+    }
     if (question.type === 'audio-response') {
         const audio = parseAudioResponse(response);
         if (!audio) return t('tests.results.no_response');
@@ -434,6 +552,7 @@ const PROCTOR_EVENT_TYPES: ProctorEventType[] = [
     'heartbeat',
     'seb_status',
     'audio_play',
+    'dictogloss_write',
 ];
 
 export default function TestResultsPage() {
@@ -498,6 +617,10 @@ export default function TestResultsPage() {
     const pathQuestionIds = new Set(pathQuestions.map((q) => q.id));
 
     const answersById = new Map((studentTest?.answers ?? []).map((a) => [a.questionId, a]));
+    const vocabAnswers = allQuestions.flatMap((question) => {
+        const response = answersById.get(question.id)?.response;
+        return question.type === 'vocab-checklist' && response ? [{ question, response }] : [];
+    });
     const effectiveAnswers = pathQuestions.map((question) => ({
         question,
         answer: answersById.get(question.id),
@@ -788,7 +911,19 @@ export default function TestResultsPage() {
                             </span>
                         )}
                     </p>
-                    <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                    {maxPoints <= 0 && (
+                        <p className="text-muted" style={{ margin: 0 }} data-testid="no-score">
+                            {t('tests.results.no_score')}
+                        </p>
+                    )}
+                    <div
+                        style={{
+                            display: maxPoints <= 0 ? 'none' : 'flex',
+                            gap: 20,
+                            flexWrap: 'wrap',
+                            alignItems: 'flex-end',
+                        }}
+                    >
                         <div>
                             <div className="text-muted text-xs">{t('tests.results.total_points')}</div>
                             <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>
@@ -817,6 +952,9 @@ export default function TestResultsPage() {
                     </div>
                 </div>
 
+                {scoredTest && <CanDoCalibrationTable test={scoredTest} studentTest={studentTest} />}
+                {scoredTest && <ConfidenceResultsCard test={scoredTest} studentTest={studentTest} />}
+
                 {staged && sectionPath && (
                     <div className="card">
                         <h3 style={{ margin: '0 0 12px' }}>{t('tests.results.placement_path_title')}</h3>
@@ -843,6 +981,20 @@ export default function TestResultsPage() {
                                     </div>
                                 );
                             })}
+                        </div>
+                    </div>
+                )}
+
+                {vocabAnswers.length > 0 && (
+                    <div className="card" data-vocab-placement>
+                        <h3 style={{ margin: '0 0 4px' }}>{t('tests.results.vocab_placement_title')}</h3>
+                        <p className="text-muted text-xs" style={{ margin: '0 0 10px' }}>
+                            {t('tests.results.vocab_placement_note')}
+                        </p>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
+                            {vocabAnswers.map(({ question, response }) => (
+                                <VocabProfileTable key={question.id} question={question} response={response} />
+                            ))}
                         </div>
                     </div>
                 )}
@@ -943,6 +1095,8 @@ export default function TestResultsPage() {
                             question.type === 'open' ||
                             question.type === 'short-answer' ||
                             question.type === 'key-word-transformation' ||
+                            question.type === 'translation' ||
+                            question.type === 'marking-points' ||
                             question.type === 'numeric' ||
                             question.type === 'multiple-choice' ||
                             question.type === 'multiple-response' ||
@@ -951,6 +1105,7 @@ export default function TestResultsPage() {
                             question.type === 'cloze-dropdown' ||
                             question.type === 'cloze-bank' ||
                             question.type === 'matrix' ||
+                            question.type === 'paradigm-table' ||
                             question.type === 'dictation' ||
                             question.type === 'error-correction' ||
                             question.type === 'sentence-builder' ||
@@ -958,6 +1113,12 @@ export default function TestResultsPage() {
                             question.type === 'ordering' ||
                             question.type === 'categorize' ||
                             question.type === 'hot-text' ||
+                            question.type === 'image-label' ||
+                            question.type === 'number-line' ||
+                            question.type === 'two-part' ||
+                            question.type === 'vocab-checklist' ||
+                            question.type === 'read-aloud' ||
+                            question.type === 'dictogloss' ||
                             question.type === 'audio-response';
 
                         return (
@@ -1018,6 +1179,22 @@ export default function TestResultsPage() {
                                 {autoScored && (
                                     <div className="text-sm" style={{ marginBottom: 8 }}>
                                         {t('tests.results.auto_scored', { earned, points: question.points })}
+                                    </div>
+                                )}
+
+                                {answer?.response.trim() && asksConfidence(test, question) && (
+                                    <div
+                                        className="text-sm"
+                                        data-testid="answer-confidence"
+                                        style={{ marginBottom: 8 }}
+                                    >
+                                        {t('tests.results.answer_confidence', {
+                                            level: t(`tests.taking.confidence_${answer.confidence ?? 1}`),
+                                        })}
+                                        {confidenceModeOf(test) === 'cbm' &&
+                                            ` · ${t('tests.results.answer_cbm_marks', {
+                                                marks: formatMarks(scoreTestAnswerInTest(test, question, answer)),
+                                            })}`}
                                     </div>
                                 )}
 

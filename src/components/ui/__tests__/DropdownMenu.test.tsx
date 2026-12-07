@@ -1,7 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import DropdownMenu from '../DropdownMenu';
+
+const nextFrame = () => act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
 
 function Harness() {
     const [open, setOpen] = useState(false);
@@ -79,9 +81,10 @@ describe('DropdownMenu', () => {
         expect(document.activeElement).toBe(screen.getByText('Toggle'));
     });
 
-    it('closes on window resize and repositions on scroll', () => {
+    it('closes on window resize and repositions on scroll', async () => {
         render(<Harness />);
         fireEvent.click(screen.getByText('Toggle'));
+        await nextFrame();
         fireEvent.scroll(window);
         expect(screen.getByRole('menu')).toBeInTheDocument();
         fireEvent(window, new Event('resize'));
@@ -129,19 +132,33 @@ describe('DropdownMenu', () => {
         expect(document.activeElement).toBe(screen.getByText('Toggle'));
     });
 
-    it("regression: scrolling a point-opened menu's own content does not close it", () => {
+    it("regression: scrolling a point-opened menu's own content does not close it", async () => {
         // The close-on-scroll listener is capture-phase, so it also sees scroll events from the
         // menu's own `overflowY: auto` content — it must ignore those or a long menu closes the
         // moment a keyboard/mouse user tries to scroll down to a lower item.
         render(<PointHarness />);
         fireEvent.click(screen.getByText('Toggle'));
+        await nextFrame();
         fireEvent.scroll(screen.getByRole('menu'));
         expect(screen.getByRole('menu')).toBeInTheDocument();
     });
 
-    it('closes a point-opened menu when the page scrolls outside it', () => {
+    it('closes a point-opened menu when the page scrolls outside it', async () => {
         render(<PointHarness />);
         fireEvent.click(screen.getByText('Toggle'));
+        await nextFrame();
+        fireEvent.scroll(window);
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    it('regression: a scroll reported in the frame the point-opened menu appeared does not close it', async () => {
+        // The browser scrolls a right-clicked element into view and reports that scroll a frame later,
+        // after the menu is open — closing on it made the criterion-card menu vanish at random.
+        render(<PointHarness />);
+        fireEvent.click(screen.getByText('Toggle'));
+        fireEvent.scroll(window);
+        expect(screen.getByRole('menu')).toBeInTheDocument();
+        await nextFrame();
         fireEvent.scroll(window);
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     });

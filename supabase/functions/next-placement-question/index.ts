@@ -23,6 +23,12 @@ import {
     isAutoScorable,
     sentenceBuilderTiles,
     stripErrorKey,
+    stripMatrixKey,
+    stripParadigmKey,
+    stripTwoPartKey,
+    stripImageLabelKey,
+    stripNumberLineKey,
+    stripVocabChecklistKey,
     type ScorableQuestion,
 } from '../_shared/testScoring.ts';
 import {
@@ -74,6 +80,8 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
     const {
         expectedAnswer: _ea,
         expectedAnswers: _eas,
+        partialAnswers: _pas,
+        markingPoints: _mp,
         expectedNumericValue: _env,
         numericTolerance: _nt,
         numericTolerancePercent: _ntp,
@@ -83,6 +91,14 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
         options,
         categorizeItems,
         matrixRows,
+        paradigmRows,
+        twoPart,
+        vocabChecklistItems,
+        imageLabelZones,
+        imageLabelDistractors,
+        imageLabelLabels: _ill,
+        numberLineTargets,
+        numberLineBands: _nlb,
         dictationText,
         // Placement runs are never practice mode, so neither is revealed to the student.
         transcript: _tr,
@@ -101,7 +117,14 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
             ? { sentenceTiles: sentenceBuilderTiles({ ...question, sentenceTargets }) }
             : {}),
         ...(dictationText !== undefined && !rest.audioUrl ? { dictationText } : {}),
-        ...(matrixRows ? { matrixRows: matrixRows.map(({ correctColumnId: _ccid, ...row }) => row) } : {}),
+        ...(matrixRows ? { matrixRows: stripMatrixKey(matrixRows) } : {}),
+        ...(paradigmRows !== undefined ? { paradigmRows: stripParadigmKey(paradigmRows) } : {}),
+        ...(twoPart !== undefined ? { twoPart: stripTwoPartKey(twoPart) } : {}),
+        ...(vocabChecklistItems !== undefined
+            ? { vocabChecklistItems: stripVocabChecklistKey(vocabChecklistItems) }
+            : {}),
+        ...(imageLabelZones !== undefined ? stripImageLabelKey(imageLabelZones, imageLabelDistractors) : {}),
+        ...(numberLineTargets !== undefined ? { numberLineTargets: stripNumberLineKey(numberLineTargets) } : {}),
     } as MinimalQuestion;
 }
 

@@ -1,5 +1,6 @@
 import ClozeAnswer from './ClozeAnswer';
 import MatrixAnswer from './MatrixAnswer';
+import ParadigmTableAnswer from './ParadigmTableAnswer';
 import MatchingAnswer from './MatchingAnswer';
 import OrderingAnswer from './OrderingAnswer';
 import CategorizeAnswer from './CategorizeAnswer';
@@ -11,6 +12,15 @@ import AudioResponseAnswer, { DEFAULT_MAX_RECORDING_SECONDS } from './AudioRespo
 import ErrorCorrectionAnswer from './ErrorCorrectionAnswer';
 import SentenceBuilderAnswer from './SentenceBuilderAnswer';
 import KeyWordAnswer from './KeyWordAnswer';
+import TranslationAnswer from './TranslationAnswer';
+import CanDoRatingAnswer from './CanDoRatingAnswer';
+import RatingScaleAnswer from './RatingScaleAnswer';
+import TwoPartAnswer from './TwoPartAnswer';
+import VocabChecklistAnswer from './VocabChecklistAnswer';
+import DictoglossAnswer from './DictoglossAnswer';
+import ImageLabelAnswer from './ImageLabelAnswer';
+import NumberLineAnswer from './NumberLineAnswer';
+import { READ_ALOUD_DEFAULT_SECONDS } from '../../../supabase/functions/_shared/testScoring';
 import type { TestQuestion } from '../../types';
 
 interface Props {
@@ -22,13 +32,26 @@ interface Props {
     code?: string;
     lang?: string;
     onRecordingChange?: (recording: boolean) => void;
+    /** Read-aloud is allowed: surfaces with their own text in another language offer it too. */
+    readAloud?: boolean;
+    /** A dictogloss student moved from notes to writing. */
+    onStartWriting?: () => void;
 }
 
 /**
  * The answer surface a student gets for a question type. Shared by the student runner and the
  * builder's student-view inspector, so a teacher previews exactly what the class will see.
  */
-export default function StudentAnswerSurface({ question, value, onChange, code, lang, onRecordingChange }: Props) {
+export default function StudentAnswerSurface({
+    question,
+    value,
+    onChange,
+    code,
+    lang,
+    onRecordingChange,
+    readAloud,
+    onStartWriting,
+}: Props) {
     const isCloze = question.type === 'cloze' || question.type === 'cloze-dropdown' || question.type === 'cloze-bank';
     const answer = { question, value, onChange, code: code ?? '', lang };
 
@@ -46,19 +69,30 @@ export default function StudentAnswerSurface({ question, value, onChange, code, 
             )}
             {isCloze && <ClozeAnswer {...answer} />}
             {question.type === 'matrix' && <MatrixAnswer {...answer} />}
+            {question.type === 'paradigm-table' && <ParadigmTableAnswer {...answer} />}
             {question.type === 'matching' && <MatchingAnswer {...answer} />}
             {question.type === 'categorize' && <CategorizeAnswer {...answer} />}
             {question.type === 'hot-text' && <HotTextAnswer {...answer} />}
+            {question.type === 'image-label' && <ImageLabelAnswer {...answer} />}
+            {question.type === 'number-line' && <NumberLineAnswer {...answer} />}
             {question.type === 'dictation' && <DictationAnswer value={value} onChange={onChange} lang={lang} />}
             {question.type === 'error-correction' && <ErrorCorrectionAnswer {...answer} />}
             {question.type === 'sentence-builder' && <SentenceBuilderAnswer {...answer} />}
             {question.type === 'key-word-transformation' && <KeyWordAnswer {...answer} />}
+            {question.type === 'translation' && <TranslationAnswer {...answer} readAloud={readAloud} />}
             {question.type === 'short-answer' && <ShortAnswerInput value={value} onChange={onChange} lang={lang} />}
             {question.type === 'numeric' && (
                 <NumericInput value={value} onChange={onChange} lang={lang} unit={question.numericUnit} />
             )}
-            {question.type === 'open' && <OpenAnswer value={value} onChange={onChange} lang={lang} />}
+            {(question.type === 'open' || question.type === 'marking-points') && (
+                <OpenAnswer value={value} onChange={onChange} lang={lang} />
+            )}
             {question.type === 'ordering' && <OrderingAnswer {...answer} />}
+            {question.type === 'can-do-rating' && <CanDoRatingAnswer {...answer} />}
+            {question.type === 'rating-scale' && <RatingScaleAnswer {...answer} />}
+            {question.type === 'two-part' && <TwoPartAnswer {...answer} />}
+            {question.type === 'vocab-checklist' && <VocabChecklistAnswer {...answer} />}
+            {question.type === 'dictogloss' && <DictoglossAnswer {...answer} onStartWriting={onStartWriting} />}
             {question.type === 'audio-response' && (
                 <AudioResponseAnswer
                     value={value}
@@ -69,6 +103,34 @@ export default function StudentAnswerSurface({ question, value, onChange, code, 
                     cueBullets={question.cueBullets}
                     onRecordingChange={onRecordingChange}
                 />
+            )}
+            {question.type === 'read-aloud' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <p
+                        lang={lang ?? 'en'}
+                        data-read-aloud-passage
+                        style={{
+                            margin: 0,
+                            padding: '12px 14px',
+                            border: '1px solid var(--border)',
+                            borderRadius: 8,
+                            fontSize: '1.15rem',
+                            lineHeight: 1.8,
+                            whiteSpace: 'pre-wrap',
+                            color: 'var(--text)',
+                        }}
+                    >
+                        {question.readAloudPassage}
+                    </p>
+                    <AudioResponseAnswer
+                        value={value}
+                        lang={lang}
+                        onChange={onChange}
+                        maxRecordingSeconds={question.readAloudTimeLimit ?? READ_ALOUD_DEFAULT_SECONDS}
+                        prepSeconds={question.prepSeconds}
+                        onRecordingChange={onRecordingChange}
+                    />
+                </div>
             )}
         </div>
     );

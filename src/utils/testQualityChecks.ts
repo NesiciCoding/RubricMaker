@@ -1,5 +1,6 @@
 import type { CefrLevel, StudentTest, TestQuestion, TestSection } from '../types';
 import { stripHtmlTags } from './exportDataPrep';
+import { UNSCORED_TYPES } from '../../supabase/functions/_shared/testScoring.ts';
 
 export type TestQualityCheckId =
     | 'time_over'
@@ -133,7 +134,7 @@ export function testQualityChecks({
 
     questions.forEach((q, index) => {
         const number = index + 1;
-        if (!(q.points > 0)) {
+        if (!(q.points > 0) && !UNSCORED_TYPES.has(q.type)) {
             findings.push({ id: 'no_points', questionIds: [q.id], numbers: [number], values: { number } });
         }
         if (q.type === 'multiple-choice' || q.type === 'multiple-response') {

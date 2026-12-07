@@ -1,11 +1,27 @@
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TestQuestion } from '../../types';
-import { gapCorrectAnswers, parseClozeGaps, renderClozeSegments } from '../../utils/clozeParse';
+import type { ReadingMark, TestQuestion } from '../../types';
+import { gapCorrectAnswers, renderClozeSegments } from '../../utils/clozeParse';
 import { stripHtmlTags } from '../../utils/exportDataPrep';
 import { parseClozeAnswers, parsePlacedWords } from '../../utils/answerResponseParsers';
-import { clozeGapCredits, sentenceBuilderChunks } from '../../../supabase/functions/_shared/testScoring';
+import {
+    builderTargetTiles,
+    clozeGapsOverLimit,
+    compositePartCorrectness,
+} from '../../../supabase/functions/_shared/testScoring';
+import { TWO_PART_KEYS, twoPartSubQuestion, twoPartSubValue } from '../../utils/twoPart';
+import { adoptionUnitFor, type PartCreditChoices } from '../../utils/answerKeyParts';
 import { formatCorrectAnswer, formatGivenAnswer } from '../../utils/testAnswerText';
+import ParadigmResponseTable from './ParadigmResponseTable';
+import PartCreditButton from './PartCreditButton';
+import TranslationChunkList from './TranslationChunkList';
+import MarkingPointsAnswer from './MarkingPointsAnswer';
+import DictoglossResult from './DictoglossResult';
+import ImageLabelResult from './ImageLabelResult';
+import NumberLineResult from './NumberLineResult';
+import VocabProfileTable from './VocabProfileTable';
+import ReadAloudMarker from './ReadAloudMarker';
+import { PART_TONES, partVerdict } from './partVerdict';
 
 const PILL: CSSProperties = {
     display: 'inline-block',
@@ -26,46 +42,35 @@ const BLANK_PILL: CSSProperties = {
     fontWeight: 400,
 };
 
-const GAP_TONES = {
-    correct: 'var(--green)',
-    partial: 'var(--yellow)',
-    wrong: 'var(--red)',
-} as const;
-
-type GapVerdict = keyof typeof GAP_TONES;
-
-function gapVerdict(credit: number): GapVerdict {
-    return credit >= 1 ? 'correct' : credit > 0 ? 'partial' : 'wrong';
-}
-
 const CLOZE_TYPES: ReadonlySet<TestQuestion['type']> = new Set(['cloze', 'cloze-dropdown', 'cloze-bank']);
 
 interface Props {
     question: TestQuestion;
     /** The stored student response; omit it to render the model answer instead. */
     response?: string;
-    /** Credit (0–1) the teacher chose per gap index, shown instead of the auto-score for that gap. */
-    gapCredits?: Record<number, number>;
-    /** Makes wrong gaps clickable so the teacher can cycle the credit they deserve. */
-    onGapClick?: (gapIndex: number, currentCredit: number) => void;
+    /** Credit (0–1) the teacher chose per part (a gap's index, a cell's key), shown instead of the auto-score. */
+    partCredits?: PartCreditChoices;
+    /** Makes answered parts the auto-score did not accept clickable, so the teacher can set their credit. */
+    onPartClick?: (partId: string, currentCredit: number) => void;
+    /** Read-aloud miscue marks to show; with onReadingChange the teacher can edit them. */
+    reading?: { marks: ReadingMark[]; lastWordIndex?: number };
+    onReadingChange?: (marks: ReadingMark[], lastWordIndex: number | undefined) => void;
 }
 
 /**
  * Grading-queue rendering of one answer. Cloze gaps and sentence-builder tiles become inline pills so a
  * stored JSON response never reaches the teacher as raw `{"0":"went"}` / `["The","cat"]` text.
  */
-export default function QueueAnswer({ question, response, gapCredits, onGapClick }: Props) {
+export default function QueueAnswer({ question, response, partCredits, onPartClick, reading, onReadingChange }: Props) {
     const { t } = useTranslation();
     if (CLOZE_TYPES.has(question.type)) {
         const segments = renderClozeSegments(stripHtmlTags(question.prompt));
         const answers = response === undefined ? {} : parseClozeAnswers(response);
-        const gaps = parseClozeGaps(question.prompt);
         // Colouring needs an answer model for every gap, otherwise "wrong" would just mean "not keyed yet".
-        const gapScores =
-            response !== undefined && gaps.length > 0 && gaps.every((g) => g.alternatives.length > 0)
-                ? clozeGapCredits(question, response)
-                : undefined;
-        const credits = gapScores && new Map(gaps.map((gap, i) => [gap.index, gapScores[i]]));
+        const parts = response === undefined ? null : adoptionUnitFor(question)?.partsOf(question, response);
+        const credits = parts && new Map(parts.map((part) => [part.id, part.autoCredit]));
+        // Over the word limit is wrong by the rule, so adopting such an answer could never earn credit.
+        const overLimit = response === undefined ? [] : clozeGapsOverLimit(question, response);
         return (
             <p style={{ margin: 0, lineHeight: 2.4 }}>
                 {segments.map((segment, i) => {
@@ -75,36 +80,55 @@ export default function QueueAnswer({ question, response, gapCredits, onGapClick
                         response === undefined
                             ? gapCorrectAnswers(segment.gap, question.type === 'cloze-dropdown').join(' / ') || '___'
                             : given || '___';
-                    const autoCredit = credits?.get(segment.gap.index);
-                    const credit = gapCredits?.[segment.gap.index] ?? autoCredit;
-                    const verdict = credit === undefined ? undefined : gapVerdict(credit);
+                    const partId = String(segment.gap.index);
+                    const autoCredit = credits?.get(partId);
+                    const credit = partCredits?.[partId] ?? autoCredit;
+                    const verdict = credit === undefined ? undefined : partVerdict(credit);
                     const base = response === undefined || given ? PILL : BLANK_PILL;
                     const style: CSSProperties = verdict
                         ? {
                               ...base,
-                              border: `1px ${given ? 'solid' : 'dashed'} ${GAP_TONES[verdict]}`,
-                              background: `color-mix(in srgb, ${GAP_TONES[verdict]} 22%, transparent)`,
+                              border: `1px ${given ? 'solid' : 'dashed'} ${PART_TONES[verdict]}`,
+                              background: `color-mix(in srgb, ${PART_TONES[verdict]} 22%, transparent)`,
                               color: 'var(--text)',
                           }
                         : base;
-                    const title = verdict ? t(`tests.queue.gap_${verdict}`) : undefined;
-                    if (onGapClick && given && autoCredit !== undefined && autoCredit < 1 && credit !== undefined) {
+                    const over = overLimit[segment.gap.index] === true;
+                    const title = over
+                        ? t('tests.queue.gap_over_limit')
+                        : verdict
+                          ? t(`tests.queue.gap_${verdict}`)
+                          : undefined;
+                    if (
+                        onPartClick &&
+                        given &&
+                        !over &&
+                        autoCredit !== undefined &&
+                        autoCredit < 1 &&
+                        credit !== undefined
+                    ) {
                         return (
-                            <button
+                            <PartCreditButton
                                 key={i}
-                                type="button"
-                                style={{ ...style, font: 'inherit', fontWeight: 600, cursor: 'pointer' }}
-                                data-gap-verdict={verdict}
-                                title={`${title} — ${t('tests.queue.gap_click_hint')}`}
-                                onClick={() => onGapClick(segment.gap.index, credit)}
+                                credit={credit}
+                                hint={t('tests.queue.gap_click_hint')}
+                                style={style}
+                                onClick={() => onPartClick(partId, credit)}
                             >
                                 {text}
-                            </button>
+                            </PartCreditButton>
                         );
                     }
                     return (
-                        <span key={i} style={style} data-gap-verdict={verdict} title={title}>
+                        <span
+                            key={i}
+                            style={style}
+                            data-gap-verdict={verdict}
+                            data-gap-over-limit={over || undefined}
+                            title={title}
+                        >
                             {text}
+                            {over && <span className="sr-only"> ({t('tests.queue.gap_over_limit')})</span>}
                         </span>
                     );
                 })}
@@ -112,10 +136,113 @@ export default function QueueAnswer({ question, response, gapCredits, onGapClick
         );
     }
 
+    if (question.type === 'paradigm-table') {
+        return (
+            <ParadigmResponseTable
+                question={question}
+                response={response}
+                partCredits={partCredits}
+                onPartClick={onPartClick}
+            />
+        );
+    }
+
+    if (question.type === 'translation' && response !== undefined) {
+        return (
+            <TranslationChunkList
+                question={question}
+                response={response}
+                partCredits={partCredits}
+                onPartClick={onPartClick}
+            />
+        );
+    }
+
+    if (question.type === 'number-line' && response !== undefined) {
+        return <NumberLineResult question={question} response={response} />;
+    }
+
+    if (question.type === 'image-label' && response !== undefined) {
+        return <ImageLabelResult question={question} response={response} />;
+    }
+
+    if (question.type === 'dictogloss' && response !== undefined) {
+        return (
+            <DictoglossResult
+                question={question}
+                response={response}
+                partCredits={partCredits}
+                onPartClick={onPartClick}
+            />
+        );
+    }
+
+    if (question.type === 'marking-points' && response !== undefined) {
+        return (
+            <MarkingPointsAnswer
+                question={question}
+                response={response}
+                partCredits={partCredits}
+                onPartClick={onPartClick}
+            />
+        );
+    }
+
+    if (question.type === 'read-aloud') {
+        return (
+            <ReadAloudMarker
+                question={question}
+                response={response}
+                marks={reading?.marks ?? []}
+                lastWordIndex={reading?.lastWordIndex}
+                onChange={onReadingChange}
+            />
+        );
+    }
+
+    if (question.type === 'vocab-checklist') {
+        return <VocabProfileTable question={question} response={response ?? ''} showWords />;
+    }
+
+    if (question.type === 'two-part') {
+        const correctness = response === undefined ? null : compositePartCorrectness(question, response);
+        return (
+            <div style={{ display: 'grid', gap: 6 }}>
+                {TWO_PART_KEYS.map((part) => {
+                    const sub = twoPartSubQuestion(question, part);
+                    const value = response === undefined ? undefined : twoPartSubValue(question, response, part);
+                    const verdict = correctness ? partVerdict(correctness[part]) : undefined;
+                    return (
+                        <div
+                            key={part}
+                            data-two-part-verdict={verdict}
+                            style={{
+                                display: 'flex',
+                                gap: 8,
+                                alignItems: 'baseline',
+                                paddingLeft: 8,
+                                borderLeft: `3px solid ${verdict ? PART_TONES[verdict] : 'var(--border)'}`,
+                            }}
+                        >
+                            <span className="text-muted text-xs" style={{ fontWeight: 600 }}>
+                                {t(`tests.taking.two_part_${part}`)}
+                            </span>
+                            {value === '' ? (
+                                <span style={BLANK_PILL}>___</span>
+                            ) : (
+                                <QueueAnswer question={sub} response={value} />
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+        );
+    }
+
     if (question.type === 'sentence-builder') {
         const rows =
             response === undefined
-                ? (question.sentenceTargets ?? []).map(sentenceBuilderChunks)
+                ? (question.sentenceTargets ?? []).map((target) => builderTargetTiles(question, target))
                 : [parsePlacedWords(response)];
         return (
             <>

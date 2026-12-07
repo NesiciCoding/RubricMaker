@@ -1,4 +1,7 @@
 /** CITO-style exam document rendering (DOCX), mirroring docxExport.ts's pattern. */
+import { isScoredType, isSentenceCombining } from '../../supabase/functions/_shared/testScoring';
+import { CONFIDENCE_LABEL_KEYS, CONFIDENCE_LEVELS, canDoText } from './canDoRating';
+import { TWO_PART_KEYS, twoPartSubQuestion } from './twoPart';
 import {
     Document,
     Packer,
@@ -14,33 +17,56 @@ import {
     BorderStyle,
     HeightRule,
     type ITableCellBorders,
+    TabStopType,
+    AlignmentType,
 } from 'docx';
 import { saveAs } from 'file-saver';
 import i18n from 'i18next';
 import type { Student, Test, TestQuestion } from '../types';
 import { buildDocxStyles } from './docxExport';
-import { hasRichContent, promptToHtml, sanitizeFilename } from './exportDataPrep';
+import {
+    hasRichContent,
+    promptToHtml,
+    sanitizeFilename,
+    stripHtmlKeepLineBreaks,
+    stripHtmlTags,
+} from './exportDataPrep';
 import { htmlToDocxChildren, htmlToDocxLead, type DocxImageMap } from './essayExport';
-import { isRichClozePrompt, plainQuestionPromptText } from './clozeParse';
+import { isRichClozePrompt, plainQuestionPromptText, renderClozeSegments, type ClozeSegment } from './clozeParse';
+import { clozeTableRows, effectiveClozeLayout } from './clozeLayout';
 import { richClozeHtmlWithBlanks } from './clozeHtml';
 import { parseInlineScript } from './inlineScript';
 import { calcTestMaxPoints } from './testCalc';
 import { examPapers } from './variantDelivery';
+import { numberLineTicks } from './numberLineScale';
 import {
     ANSWER_LINE_SPACING_MM,
     CHOICE_CELL_GAP_MM,
     CHOICE_CELL_WIDTH_MM,
+    GRID_CELL_MM,
+    GRID_ROW_LABEL_MM,
+    GRID_ROW_MM,
+    gridRowLetters,
+    NUMERIC_LINE_MM,
     LONG_ANSWER_HEIGHT_MM,
+    isListening,
+    listeningNote,
+    paperInstructions,
+    type PaperInstruction,
     answerKeyText,
     answerSheetGeometry,
     categorizeBookletData,
+    imageLabelBookletData,
+    numberLineBookletMarkers,
     clozeBookletParts,
     clozeDropdownBookletData,
     groupQuestionsBySection,
-    hotTextFallbackText,
     hotTextMirrorParts,
     matchingBookletData,
     matrixBookletData,
+    vocabBookletWords,
+    ratingScaleBookletData,
+    paradigmBookletData,
     bankBookletTiles,
     builderBookletTiles,
     errorBookletParts,
@@ -196,11 +222,8 @@ function coverParagraphs(test: Test, docLabel: string, includeNameBox = false): 
     ];
 }
 
-function audioNoteParagraph(): Paragraph {
-    return new Paragraph({
-        children: [new TextRun({ text: tx('audio_note'), italics: true, size: 18, color: '6b7280' })],
-        spacing: { after: 80 },
-    });
+function audioNoteParagraph(note: PaperInstruction): Paragraph {
+    return instructionParagraph(tx(note.key, note.params));
 }
 
 function sectionDivider(title: string): Paragraph {
@@ -213,6 +236,38 @@ function clozeRuns(question: TestQuestion): TextRun[] {
             ? [new TextRun({ text: `(${p.blankNumber})`, bold: true, underline: {} })]
             : p.text.split('\n').map((line, i) => new TextRun({ text: line, break: i > 0 ? 1 : undefined }))
     );
+}
+
+/** A plain cloze in the table layout: each line a row, cells split at `|`, the first line a shaded header. */
+function clozeTable(question: TestQuestion): Table | null {
+    if (question.type !== 'cloze' || isRichClozePrompt(question.prompt)) return null;
+    if (effectiveClozeLayout(question.clozeLayout) !== 'table') return null;
+    const rows = clozeTableRows(renderClozeSegments(stripHtmlKeepLineBreaks(question.prompt)));
+    if (rows.length === 0) return null;
+    const runs = (segments: ClozeSegment[], bold: boolean) =>
+        segments.map((segment) =>
+            segment.type === 'gap'
+                ? new TextRun({ text: `(${segment.gap.index + 1})`, bold: true, underline: {} })
+                : new TextRun({ text: segment.text, bold })
+        );
+    const header = rows.length > 1;
+    return new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: rows.map(
+            (row, r) =>
+                new TableRow({
+                    tableHeader: header && r === 0,
+                    children: row.map(
+                        (cell) =>
+                            new TableCell({
+                                borders: CELL_BORDER,
+                                shading: header && r === 0 ? { fill: 'f1f5f9' } : undefined,
+                                children: [new Paragraph({ children: runs(cell, header && r === 0) })],
+                            })
+                    ),
+                })
+        ),
+    });
 }
 
 /** Option / item text as runs, with `_{sub}` and `^{sup}` as real sub- and superscript. */
@@ -285,29 +340,148 @@ async function orderingParagraphs(question: TestQuestion): Promise<Paragraph[]> 
     );
 }
 
-async function categorizeParagraphs(question: TestQuestion): Promise<Paragraph[]> {
-    const data = categorizeBookletData(question);
-    const items = await Promise.all(
-        data.items.map(
-            async (t, i) =>
-                new Paragraph({
+/** Mirrors numberedFragmentHtml: superscript number, underlined fragment; plain text when unnumbered. */
+function numberedFragmentRuns(number: number | undefined, text: string): TextRun[] {
+    return number === undefined
+        ? [new TextRun({ text })]
+        : [new TextRun({ text: `${number}`, bold: true, superScript: true }), new TextRun({ text, underline: {} })];
+}
+
+/** Mirrors instructionHtml: body size, near-black, italic. */
+function instructionParagraph(text: string): Paragraph {
+    return new Paragraph({
+        children: [new TextRun({ text, italics: true, color: '1e293b' })],
+        spacing: { before: 60, after: 60 },
+    });
+}
+
+/** Mirrors gridTableHtml: items as rows, lettered answer columns as headers, shaded cells (answers go on the answer sheet). */
+async function gridTable(
+    rows: { text: string; imageUrl?: string }[],
+    columns: { letter: string; text: string }[]
+): Promise<Table> {
+    const header = new TableRow({
+        tableHeader: true,
+        children: [
+            new TableCell({ borders: CELL_BORDER, children: [new Paragraph('')] }),
+            ...columns.map(
+                (c) =>
+                    new TableCell({
+                        borders: CELL_BORDER,
+                        children: [
+                            new Paragraph({
+                                alignment: 'center',
+                                children: [new TextRun({ text: c.letter, bold: true })],
+                            }),
+                            new Paragraph({ alignment: 'center', children: scriptRuns(c.text) }),
+                        ],
+                    })
+            ),
+        ],
+    });
+    const body = await Promise.all(
+        rows.map(
+            async (r, i) =>
+                new TableRow({
+                    cantSplit: true,
                     children: [
-                        new TextRun(`${i + 1}.  `),
-                        ...(await itemImageRuns(data.itemImages[i])),
-                        ...scriptRuns(t),
+                        new TableCell({
+                            borders: CELL_BORDER,
+                            children: [
+                                new Paragraph({
+                                    children: [
+                                        new TextRun(`${i + 1}.  `),
+                                        ...(await itemImageRuns(r.imageUrl)),
+                                        ...scriptRuns(r.text),
+                                    ],
+                                }),
+                            ],
+                        }),
+                        ...columns.map(
+                            () =>
+                                new TableCell({
+                                    borders: CELL_BORDER,
+                                    shading: { fill: 'f1f5f9' },
+                                    width: { size: Math.round(18 * MM_TO_TWIPS), type: WidthType.DXA },
+                                    children: [new Paragraph('')],
+                                })
+                        ),
                     ],
-                    indent: { left: 360 },
                 })
         )
     );
-    const categoryLine = new Paragraph({
-        children: [
-            new TextRun({ text: `${tx('categories_label')}: `, bold: true }),
-            new TextRun(data.categories.join(' / ')),
-        ],
-        spacing: { before: 80 },
+    return new Table({ rows: [header, ...body] });
+}
+
+async function categorizeBlocks(question: TestQuestion): Promise<(Paragraph | Table)[]> {
+    const data = categorizeBookletData(question);
+    return [
+        await gridTable(
+            data.items.map((text, i) => ({ text, imageUrl: data.itemImages[i] })),
+            data.categories
+        ),
+    ];
+}
+
+async function matrixBlocks(question: TestQuestion): Promise<(Paragraph | Table)[]> {
+    const data = matrixBookletData(question);
+    return [
+        await gridTable(
+            data.rows.map((text) => ({ text })),
+            data.columns
+        ),
+    ];
+}
+
+async function vocabChecklistBlocks(question: TestQuestion): Promise<(Paragraph | Table)[]> {
+    return [
+        await gridTable(
+            vocabBookletWords(question).map((text) => ({ text })),
+            [
+                { letter: 'A', text: tx('vocab_yes') },
+                { letter: 'B', text: tx('vocab_no') },
+            ]
+        ),
+    ];
+}
+
+/** Mirrors paradigmBookletHtml: given cells as text, each gap a shaded cell with its part number. */
+function paradigmBlocks(question: TestQuestion): (Paragraph | Table)[] {
+    const data = paradigmBookletData(question);
+    const header = new TableRow({
+        tableHeader: true,
+        children: data.columns.map(
+            (label) =>
+                new TableCell({
+                    borders: CELL_BORDER,
+                    children: [new Paragraph({ children: scriptRuns(label) })],
+                })
+        ),
     });
-    return [...items, categoryLine];
+    const body = data.rows.map(
+        (row) =>
+            new TableRow({
+                cantSplit: true,
+                children: row.map((c) =>
+                    'text' in c
+                        ? new TableCell({
+                              borders: CELL_BORDER,
+                              children: [new Paragraph({ children: scriptRuns(c.text) })],
+                          })
+                        : new TableCell({
+                              borders: CELL_BORDER,
+                              shading: { fill: 'f1f5f9' },
+                              width: { size: Math.round(25 * MM_TO_TWIPS), type: WidthType.DXA },
+                              children: [
+                                  new Paragraph({
+                                      children: [new TextRun({ text: `(${c.number})`, bold: true, size: 18 })],
+                                  }),
+                              ],
+                          })
+                ),
+            })
+    );
+    return [new Table({ rows: [header, ...body] })];
 }
 
 /** Image MIME types docx can embed directly; WebP is converted to PNG, anything else (e.g. svg) is skipped rather than crash the export. */
@@ -336,19 +510,30 @@ interface FetchedDocxImage {
     height: number;
 }
 
-/** docx cannot embed WebP, but the browser can decode it: redraw the bitmap on a canvas and take PNG bytes. */
-async function bitmapToPng(bitmap: ImageBitmap): Promise<ArrayBuffer | null> {
+/** Something drawn over a picture before it is embedded, in the picture's own pixels. */
+type ImageOverlay = (context: CanvasRenderingContext2D, width: number, height: number) => void;
+
+/**
+ * docx cannot embed WebP, but the browser can decode it: redraw the bitmap on a canvas and take PNG bytes.
+ * The same path draws an overlay (an image-labelling item's numbered zones) into the picture.
+ */
+async function bitmapToPng(bitmap: ImageBitmap, overlay?: ImageOverlay): Promise<ArrayBuffer | null> {
     const canvas = document.createElement('canvas');
     canvas.width = bitmap.width;
     canvas.height = bitmap.height;
     const context = canvas.getContext('2d');
     if (!context) return null;
     context.drawImage(bitmap, 0, 0);
+    overlay?.(context, bitmap.width, bitmap.height);
     const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
     return png ? png.arrayBuffer() : null;
 }
 
-async function fetchDocxImage(imageUrl: string, maxWidthPx: number): Promise<FetchedDocxImage | null> {
+async function fetchDocxImage(
+    imageUrl: string,
+    maxWidthPx: number,
+    overlay?: ImageOverlay
+): Promise<FetchedDocxImage | null> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), IMAGE_FETCH_TIMEOUT_MS);
     try {
@@ -356,11 +541,12 @@ async function fetchDocxImage(imageUrl: string, maxWidthPx: number): Promise<Fet
         const direct = DOCX_IMAGE_TYPE[blob.type];
         if (!direct && blob.type !== 'image/webp') return null;
         const bitmap = await createImageBitmap(blob);
-        const converted = direct ? null : await bitmapToPng(bitmap);
-        if (!direct && !converted) return null;
+        const redraw = !direct || !!overlay;
+        const converted = redraw ? await bitmapToPng(bitmap, overlay) : null;
+        if (redraw && !converted) return null;
         const scale = Math.min(1, maxWidthPx / bitmap.width);
         return {
-            type: direct ?? 'png',
+            type: redraw ? 'png' : (direct ?? 'png'),
             data: converted ?? (await blob.arrayBuffer()),
             width: Math.round(bitmap.width * scale),
             height: Math.round(bitmap.height * scale),
@@ -383,9 +569,42 @@ const docxImageRun = ({ type, data, width, height }: FetchedDocxImage, altText?:
         ...(altText !== undefined ? { altText: { name: altText, description: altText } } : {}),
     });
 
-async function questionImageRun(imageUrl: string, maxWidthPx = 380, altText?: string): Promise<ImageRun | null> {
-    const image = await fetchDocxImage(imageUrl, maxWidthPx);
+async function questionImageRun(
+    imageUrl: string,
+    maxWidthPx = 380,
+    altText?: string,
+    overlay?: ImageOverlay
+): Promise<ImageRun | null> {
+    const image = await fetchDocxImage(imageUrl, maxWidthPx, overlay);
     return image ? docxImageRun(image, altText) : null;
+}
+
+/** Numbered zone markers, black on white so they read on any picture and in black-and-white print. */
+function imageLabelOverlay(question: TestQuestion): ImageOverlay {
+    const { zones } = imageLabelBookletData(question);
+    return (context, width, height) => {
+        const unit = Math.max(2, Math.round(width / 160));
+        const badge = unit * 7;
+        context.font = `bold ${Math.round(badge * 0.7)}px sans-serif`;
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        for (const zone of zones) {
+            const x = (zone.rect.x / 100) * width;
+            const y = (zone.rect.y / 100) * height;
+            context.setLineDash([unit * 3, unit * 2]);
+            context.lineWidth = unit;
+            context.strokeStyle = '#000';
+            context.strokeRect(x, y, (zone.rect.w / 100) * width, (zone.rect.h / 100) * height);
+            context.setLineDash([]);
+            context.fillStyle = '#fff';
+            context.beginPath();
+            context.arc(x + badge / 2, y + badge / 2, badge / 2, 0, Math.PI * 2);
+            context.fill();
+            context.stroke();
+            context.fillStyle = '#000';
+            context.fillText(String(zone.number), x + badge / 2, y + badge / 2);
+        }
+    };
 }
 
 /** Fetches every <img> in a rich-text fragment up front (the converters are synchronous); an image that can't be loaded is simply absent from the map. */
@@ -418,11 +637,7 @@ export async function richPromptToDocx(html: string): Promise<ReturnType<typeof 
     return htmlToDocxLead(normalized, await loadDocxImages(normalized));
 }
 
-async function questionParagraphs(
-    question: TestQuestion,
-    number: number,
-    options: TestExamExportOptions
-): Promise<(Paragraph | Table)[]> {
+async function questionParagraphs(question: TestQuestion, number: number): Promise<(Paragraph | Table)[]> {
     const isCloze = question.type === 'cloze' || question.type === 'cloze-dropdown' || question.type === 'cloze-bank';
     const intro = isCloze && question.clozeIntro ? await richPromptToDocx(question.clozeIntro) : null;
     const richCloze =
@@ -432,19 +647,29 @@ async function questionParagraphs(
               )
             : null;
     const rich = isCloze ? (intro ?? richCloze) : await richPromptToDocx(plainQuestionPromptText(question));
-    const promptRuns = rich ? rich.leadRuns : clozeRuns(question);
+    const table = clozeTable(question);
+    const promptRuns = rich ? rich.leadRuns : table ? [] : clozeRuns(question);
 
     const blocks: (Paragraph | Table)[] = [
         new Paragraph({
             bidirectional: rich?.leadRtl || undefined,
             children: [
-                new TextRun({ text: `${tx('point_label', { count: question.points })}  `, color: '6b7280', size: 18 }),
+                ...(isScoredType(question)
+                    ? [
+                          new TextRun({
+                              text: `${tx('point_label', { count: question.points })}  `,
+                              color: '6b7280',
+                              size: 18,
+                          }),
+                      ]
+                    : []),
                 new TextRun({ text: `${number}  `, bold: true, size: rich?.leadSize }),
                 ...promptRuns,
             ],
             spacing: { ...rich?.leadSpacing, after: 60 },
         }),
         ...(rich?.rest ?? []),
+        ...(table && !intro ? [table] : []),
         ...(intro
             ? richCloze
                 ? [
@@ -455,13 +680,17 @@ async function questionParagraphs(
                       }),
                       ...richCloze.rest,
                   ]
-                : [new Paragraph({ children: clozeRuns(question), spacing: { after: 60 } })]
+                : table
+                  ? [table]
+                  : [new Paragraph({ children: clozeRuns(question), spacing: { after: 60 } })]
             : []),
-        ...(question.audioUrl ? [audioNoteParagraph()] : []),
+        ...(isListening(question) ? [audioNoteParagraph(listeningNote(question.maxPlays))] : []),
+        ...paperInstructions(question).map((line) => instructionParagraph(tx(line.key, line.params))),
     ];
 
     if (question.imageUrl) {
-        const imageRun = await questionImageRun(question.imageUrl, 380, tx('question_image_alt'));
+        const overlay = question.type === 'image-label' ? imageLabelOverlay(question) : undefined;
+        const imageRun = await questionImageRun(question.imageUrl, 380, tx('question_image_alt'), overlay);
         if (imageRun) blocks.push(new Paragraph({ children: [imageRun], spacing: { after: 80 } }));
     }
 
@@ -502,17 +731,8 @@ async function questionParagraphs(
         case 'error-correction':
             blocks.push(
                 new Paragraph({
-                    children: errorBookletParts(question).map(
-                        (p) =>
-                            new TextRun({
-                                text: p.number ? `[${p.number}] ${p.text}` : p.text,
-                                underline: p.number ? {} : undefined,
-                            })
-                    ),
+                    children: errorBookletParts(question).flatMap((p) => numberedFragmentRuns(p.number, p.text)),
                     spacing: { after: 60 },
-                }),
-                new Paragraph({
-                    children: [new TextRun({ text: tx('error_correction_instruction'), size: 18, color: '6b7280' })],
                 })
             );
             break;
@@ -525,6 +745,18 @@ async function questionParagraphs(
             );
             break;
         case 'key-word-transformation':
+            if (isSentenceCombining(question)) {
+                (question.combineSources ?? [])
+                    .filter((source) => source.trim())
+                    .forEach((source, i) =>
+                        blocks.push(
+                            new Paragraph({
+                                children: [new TextRun(`${i + 1}. ${source}`)],
+                                indent: { left: 360 },
+                            })
+                        )
+                    );
+            }
             blocks.push(
                 new Paragraph({
                     children: [new TextRun({ text: (question.keyWord ?? '').toUpperCase(), bold: true })],
@@ -537,6 +769,16 @@ async function questionParagraphs(
                     },
                 }),
                 new Paragraph({ text: question.gappedSentence ?? '', indent: { left: 360 }, spacing: { before: 80 } })
+            );
+            break;
+        case 'translation':
+            blocks.push(
+                new Paragraph({
+                    text: stripHtmlTags(question.translationSource ?? ''),
+                    indent: { left: 360 },
+                    spacing: { before: 80 },
+                    border: { left: { style: BorderStyle.SINGLE, size: 12, color: '000000', space: 6 } },
+                })
             );
             break;
         case 'cloze-bank':
@@ -567,20 +809,23 @@ async function questionParagraphs(
                 );
             }
             break;
-        case 'matrix': {
-            const data = matrixBookletData(question);
+        case 'matrix':
+            blocks.push(...(await matrixBlocks(question)));
+            break;
+        case 'vocab-checklist':
+            blocks.push(...(await vocabChecklistBlocks(question)));
+            break;
+        case 'read-aloud':
             blocks.push(
                 new Paragraph({
-                    children: data.columns.flatMap((c) => [
-                        new TextRun({ text: `${c.letter} `, bold: true }),
-                        new TextRun(`${c.text}    `),
-                    ]),
-                    indent: { left: 360 },
-                }),
-                ...data.rows.map((r, i) => new Paragraph({ text: `${i + 1}.  ${r}`, indent: { left: 360 } }))
+                    children: [new TextRun({ text: question.readAloudPassage ?? '', size: 28 })],
+                    spacing: { before: 120, line: 360 },
+                })
             );
             break;
-        }
+        case 'paradigm-table':
+            blocks.push(...paradigmBlocks(question));
+            break;
         case 'matching':
             blocks.push(await matchingTable(question));
             break;
@@ -588,32 +833,70 @@ async function questionParagraphs(
             blocks.push(...(await orderingParagraphs(question)));
             break;
         case 'categorize':
-            blocks.push(...(await categorizeParagraphs(question)));
+            blocks.push(...(await categorizeBlocks(question)));
             break;
-        case 'hot-text':
-            if (options.hotTextMirror) {
-                const runs = hotTextMirrorParts(question).map(
-                    (p) =>
-                        new TextRun({
-                            text: p.number ? `[${p.number}] ${p.text}` : p.text,
-                            underline: p.number ? {} : undefined,
-                        })
-                );
-                blocks.push(new Paragraph({ children: runs, spacing: { after: 60 } }));
+        case 'image-label': {
+            const { labels } = imageLabelBookletData(question);
+            if (labels.length > 0) {
                 blocks.push(
                     new Paragraph({
-                        children: [new TextRun({ text: tx('hot_text_instruction'), size: 18, color: '6b7280' })],
-                    })
-                );
-            } else {
-                blocks.push(
-                    new Paragraph({
-                        children: [new TextRun({ text: hotTextFallbackText(question), italics: true })],
+                        children: labels.flatMap((label) => [
+                            new TextRun({ text: `${label.letter}  `, bold: true }),
+                            new TextRun({ text: `${label.text}      ` }),
+                        ]),
                         spacing: { after: 60 },
                     })
                 );
             }
             break;
+        }
+        case 'number-line':
+            blocks.push(
+                ...numberLineBookletMarkers(question).map(
+                    (marker) =>
+                        new Paragraph({
+                            children: [
+                                new TextRun({ text: `${marker.number}.  `, bold: true }),
+                                new TextRun({
+                                    text: marker.label || tx('number_line_marker', { number: marker.number }),
+                                }),
+                            ],
+                            spacing: { after: 40 },
+                        })
+                )
+            );
+            break;
+        case 'hot-text':
+            blocks.push(
+                new Paragraph({
+                    children: hotTextMirrorParts(question).flatMap((p) => numberedFragmentRuns(p.number, p.text)),
+                    spacing: { after: 60 },
+                })
+            );
+            break;
+        case 'rating-scale': {
+            const { statements, points } = ratingScaleBookletData(question);
+            const scale = points.map((p) => `\u25EF ${p.value}${p.anchor ? ` (${p.anchor})` : ''}`).join('    ');
+            statements.forEach((text, i) =>
+                blocks.push(
+                    new Paragraph({ children: [new TextRun({ text: `${i + 1}. ${text}` })] }),
+                    new Paragraph({ children: [new TextRun({ text: scale, size: 20 })], spacing: { after: 80 } })
+                )
+            );
+            break;
+        }
+        case 'can-do-rating': {
+            const boxes = CONFIDENCE_LEVELS.map((level) => `\u2610 ${i18n.t(CONFIDENCE_LABEL_KEYS[level])}`).join(
+                '    '
+            );
+            for (const descriptor of question.canDoDescriptors ?? []) {
+                blocks.push(
+                    new Paragraph({ children: [new TextRun({ text: canDoText(descriptor, i18n.language) })] }),
+                    new Paragraph({ children: [new TextRun({ text: boxes, size: 20 })], spacing: { after: 80 } })
+                );
+            }
+            break;
+        }
         case 'audio-response':
             blocks.push(
                 new Paragraph({
@@ -622,6 +905,40 @@ async function questionParagraphs(
                     ],
                 })
             );
+            break;
+        case 'two-part':
+            for (const part of TWO_PART_KEYS) {
+                const sub = twoPartSubQuestion(question, part);
+                blocks.push(
+                    new Paragraph({
+                        children: [
+                            new TextRun({ text: tx(`two_part_${part}`), bold: true }),
+                            ...(sub.prompt ? [new TextRun(`  ${sub.prompt}`)] : []),
+                        ],
+                        spacing: { before: 120, after: 40 },
+                    })
+                );
+                if (sub.type === 'hot-text') {
+                    blocks.push(
+                        new Paragraph({
+                            children: hotTextMirrorParts(sub).flatMap((p) => numberedFragmentRuns(p.number, p.text)),
+                            spacing: { after: 60 },
+                        })
+                    );
+                } else {
+                    for (const [i, o] of (sub.options ?? []).entries()) {
+                        blocks.push(
+                            new Paragraph({
+                                children: [
+                                    new TextRun({ text: `${optionLetter(i)}  `, bold: true }),
+                                    ...scriptRuns(o.text),
+                                ],
+                                indent: { left: 360 },
+                            })
+                        );
+                    }
+                }
+            }
             break;
         default:
             // short-answer / open / numeric: no extra booklet content — writing space lives on the answer sheet.
@@ -672,13 +989,13 @@ async function buildBookletChildren(test: Test, options: TestExamExportOptions):
     for (const group of groupQuestionsBySection(test)) {
         if (group.section) {
             children.push(sectionDivider(group.section.title));
-            if (group.section.audioUrl) children.push(audioNoteParagraph());
+            if (isListening(group.section)) children.push(audioNoteParagraph(listeningNote(group.section.maxPlays)));
             if (options.attachmentMode === 'inline' && group.section.content) {
                 children.push(...(await richPassageToDocx(group.section.content, 120)));
             }
         }
         for (const { question, number } of group.questions) {
-            children.push(questionCard(await questionParagraphs(question, number, options)));
+            children.push(questionCard(await questionParagraphs(question, number)));
             children.push(new Paragraph({ text: '', spacing: { after: 80 } }));
         }
     }
@@ -737,6 +1054,57 @@ function choiceAnswerTable(letters: string[]): Table {
     });
 }
 
+/** A row of lettered bubbles per item, numbered, with GRID_ROW_MM between row starts — mirrors the HTML grid. */
+function gridAnswerTable(space: AnswerSpaceSpec): Table {
+    const columns = (space.optionLetters ?? []).length;
+    const rowCount = space.gridRows ?? 0;
+    const cellTwips = Math.round(GRID_CELL_MM * MM_TO_TWIPS);
+    const gapTwips = Math.round(CHOICE_CELL_GAP_MM * MM_TO_TWIPS);
+    const labelTwips = Math.round(GRID_ROW_LABEL_MM * MM_TO_TWIPS);
+    const blank = (width: number) =>
+        new TableCell({ borders: NO_BORDER, width: { size: width, type: WidthType.DXA }, children: [] });
+    const bubble = (letter: string) =>
+        new TableCell({
+            borders: CELL_BORDER,
+            width: { size: cellTwips, type: WidthType.DXA },
+            children: [new Paragraph({ alignment: 'center', children: [new TextRun({ text: letter, size: 16 })] })],
+        });
+    // Every row gets the full column count so Word lines the cells up; a dropdown gap with fewer
+    // options leaves its last columns blank.
+    const cells = (letterAt: (column: number) => TableCell) =>
+        Array.from({ length: columns }, (_, i) => [...(i === 0 ? [] : [blank(gapTwips)]), letterAt(i)]).flat();
+    const bubbleRow = (row: number) => {
+        const rowLetters = gridRowLetters(space, row);
+        return new TableRow({
+            height: { value: cellTwips, rule: HeightRule.EXACT },
+            cantSplit: true,
+            children: [
+                new TableCell({
+                    borders: NO_BORDER,
+                    width: { size: labelTwips, type: WidthType.DXA },
+                    children: [
+                        new Paragraph({ children: [new TextRun({ text: String(row + 1), bold: true, size: 20 })] }),
+                    ],
+                }),
+                ...cells((i) => (rowLetters[i] === undefined ? blank(cellTwips) : bubble(rowLetters[i]))),
+            ],
+        });
+    };
+    const gapRow = () =>
+        new TableRow({
+            height: { value: Math.round((GRID_ROW_MM - GRID_CELL_MM) * MM_TO_TWIPS), rule: HeightRule.EXACT },
+            children: [blank(labelTwips), ...cells(() => blank(cellTwips))],
+        });
+    const rows = Array.from({ length: rowCount }, (_, i) => [bubbleRow(i), gapRow()]).flat();
+    return new Table({
+        rows: rows.length > 0 ? rows : [gapRow()],
+        width: {
+            size: labelTwips + cellTwips * columns + gapTwips * Math.max(0, columns - 1),
+            type: WidthType.DXA,
+        },
+    });
+}
+
 /**
  * Ruled writing box for a 'long' open-answer question: a bordered table with one thin row per
  * ANSWER_LINE_SPACING_MM, each carrying a bottom rule, so handwriting stays on straight lines
@@ -755,7 +1123,7 @@ function longAnswerTable(): Table {
                 new TableCell({
                     borders: {
                         top: isFirst ? CELL_BORDER.top : { style: BorderStyle.NONE },
-                        bottom: isLast ? CELL_BORDER.bottom : { style: BorderStyle.SINGLE, size: 2, color: 'd1d5db' },
+                        bottom: isLast ? CELL_BORDER.bottom : { style: BorderStyle.SINGLE, size: 4, color: '6b7280' },
                         left: CELL_BORDER.left,
                         right: CELL_BORDER.right,
                     },
@@ -767,20 +1135,87 @@ function longAnswerTable(): Table {
     return new Table({ rows, width: { size: 100, type: WidthType.PERCENTAGE } });
 }
 
-function numericAnswerTable(): Table {
+const LINE_BORDER = { style: BorderStyle.SINGLE, size: 8, color: '000000' } as const;
+
+/**
+ * A line to mark by hand, drawn with table borders so it needs no picture: an empty row to write
+ * marker numbers in, a row whose bottom border is the line and whose cell edges are its ticks, and the
+ * tick labels under them. Cell widths follow the ticks' percent positions, as in the HTML sheet.
+ */
+function numberLineAnswerTable(space: AnswerSpaceSpec): Table {
+    const ticks = space.numberLine ? numberLineTicks(space.numberLine) : [];
+    // Ticks closer than half a percent share a cell edge; a zero-width cell would not render.
+    const kept = ticks.filter(
+        (tick, i) => i === 0 || i === ticks.length - 1 || tick.percent - ticks[i - 1].percent >= 0.5
+    );
+    const segments = kept
+        .slice(0, -1)
+        .map((tick, i) => ({ start: tick, width: Math.round((kept[i + 1].percent - tick.percent) * 100) / 100 }));
+    const last = kept[kept.length - 1];
+    const cell = (width: number, borders: ITableCellBorders, children: Paragraph[]) =>
+        new TableCell({ borders, width: { size: width, type: WidthType.PERCENTAGE }, children });
+    const height = (mm: number) => ({ value: Math.round(mm * MM_TO_TWIPS), rule: HeightRule.EXACT });
+    const tickLabel = (text: string, alignment?: (typeof AlignmentType)[keyof typeof AlignmentType]) =>
+        new Paragraph({ alignment, children: [new TextRun({ text, size: 18 })] });
+    return new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [
+            new TableRow({
+                height: height(8),
+                children: segments.map((segment) => cell(segment.width, NO_BORDER, [new Paragraph({ text: '' })])),
+            }),
+            new TableRow({
+                height: height(5),
+                children: segments.map((segment, i) =>
+                    cell(
+                        segment.width,
+                        {
+                            ...NO_BORDER,
+                            left: LINE_BORDER,
+                            bottom: LINE_BORDER,
+                            ...(i === segments.length - 1 ? { right: LINE_BORDER } : {}),
+                        },
+                        [new Paragraph({ text: '' })]
+                    )
+                ),
+            }),
+            new TableRow({
+                children: segments.map((segment, i) =>
+                    cell(segment.width, NO_BORDER, [
+                        tickLabel(segment.start.text),
+                        ...(i === segments.length - 1 && last ? [tickLabel(last.text, AlignmentType.RIGHT)] : []),
+                    ])
+                ),
+            }),
+        ],
+    });
+}
+
+function numericAnswerTable(unit?: string): Table {
+    const lineTwips = Math.round(NUMERIC_LINE_MM * MM_TO_TWIPS);
+    const unitTwips = Math.round(25 * MM_TO_TWIPS);
     return new Table({
         rows: [
             new TableRow({
                 children: [
                     new TableCell({
                         borders: CELL_BORDER,
-                        width: { size: 30, type: WidthType.PERCENTAGE },
+                        width: { size: lineTwips, type: WidthType.DXA },
                         children: [new Paragraph({ text: '' })],
                     }),
+                    ...(unit
+                        ? [
+                              new TableCell({
+                                  borders: NO_BORDER,
+                                  width: { size: unitTwips, type: WidthType.DXA },
+                                  children: [new Paragraph({ text: ` ${unit}` })],
+                              }),
+                          ]
+                        : []),
                 ],
             }),
         ],
-        width: { size: 30, type: WidthType.PERCENTAGE },
+        width: { size: lineTwips + (unit ? unitTwips : 0), type: WidthType.DXA },
     });
 }
 
@@ -816,12 +1251,18 @@ function answerSpaceChildren(space: AnswerSpaceSpec): (Paragraph | Table)[] {
             return [choiceAnswerTable(space.optionLetters ?? [])];
         case 'short':
             return [ruledLinesTable(2, false)];
+        case 'grid':
+            return [gridAnswerTable(space)];
+        case 'lines':
+            return [ruledLinesTable(space.lineCount ?? 1, false)];
         case 'long':
             return [longAnswerTable()];
         case 'numeric':
-            return [numericAnswerTable()];
+            return [numericAnswerTable(space.unit)];
         case 'subitems':
             return [ruledLinesTable(space.subItemCount ?? 1, true)];
+        case 'number-line':
+            return space.numberLine ? [numberLineAnswerTable(space)] : [ruledLinesTable(1, false)];
         case 'none':
         default:
             return [
@@ -837,8 +1278,10 @@ function answerSpaceChildren(space: AnswerSpaceSpec): (Paragraph | Table)[] {
 async function answerSheetChildren(
     test: Test,
     student?: Student,
-    versionLabel?: string
+    versionLabel?: string,
+    classNames?: Record<string, string>
 ): Promise<(Paragraph | Table)[]> {
+    const className = student ? classNames?.[student.classId] : undefined;
     const blocks = answerSheetGeometry(test).flatMap((block) => [
         new Paragraph({
             children: [new TextRun({ text: String(block.number), bold: true })],
@@ -864,8 +1307,11 @@ async function answerSheetChildren(
         new Paragraph({
             children: [
                 new TextRun({ text: `${tx('candidate_name')}: `, bold: true }),
-                new TextRun(student?.name ?? ''),
+                new TextRun(student?.name ?? '______________________'),
+                new TextRun({ text: `\t${tx('cover_class_label')}: `, bold: true }),
+                new TextRun(className ?? '__________'),
             ],
+            tabStops: [{ type: TabStopType.LEFT, position: 5400 }],
             spacing: { before: 200, after: 200 },
         }),
         ...blocks,
@@ -1061,11 +1507,11 @@ async function examPaperFiles(
                   await Promise.all(
                       students.map(async (s, i) => [
                           ...(i > 0 ? [new Paragraph({ children: [new PageBreak()] })] : []),
-                          ...(await answerSheetChildren(test, s, options.versionLabel)),
+                          ...(await answerSheetChildren(test, s, options.versionLabel, options.classNames)),
                       ])
                   )
               ).flat()
-            : await answerSheetChildren(test, undefined, options.versionLabel);
+            : await answerSheetChildren(test, undefined, options.versionLabel, options.classNames);
     files.push({ name: `${prefix}-answer-sheet.docx`, blob: await buildDocxBlob(answerChildren, options) });
     return files;
 }

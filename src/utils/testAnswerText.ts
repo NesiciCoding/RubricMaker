@@ -4,12 +4,44 @@ import type { CefrLevel, Student, StudentTest, Test, TestAnswer, TestQuestion } 
 import { stripHtmlTags } from './exportDataPrep';
 import { gapCorrectAnswers, renderClozeSegments, parseHotTextFragments, plainQuestionPromptText } from './clozeParse';
 import { parseErrorPicks, parsePlacedWords } from './answerResponseParsers';
-import { keyWordChunks, parseErrorPassage, sentenceBuilderText } from '../../supabase/functions/_shared/testScoring';
+import {
+    builderJoin,
+    builderTargetText,
+    keyWordChunks,
+    translationChunkSets,
+    parseErrorPassage,
+    markingPointsCap,
+    usableMarkingPoints,
+    matrixRowKey,
+    parseMatrixPicks,
+    parseVocabPicks,
+    parseDictoglossResponse,
+    parseImageLabelResponse,
+    parseNumberLineResponse,
+} from '../../supabase/functions/_shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
+import { CONFIDENCE_LABEL_KEYS, canDoText, parseCanDoRatings } from './canDoRating';
+import { isAnonymousQuestion, parseRatingScaleResponse, ratingAnchor } from './ratingScale';
+import { paradigmKeyText, paradigmResponseText } from './paradigmTable';
+import { TWO_PART_KEYS, twoPartSubQuestion, twoPartSubValue } from './twoPart';
 import { autoScoreResponse, calcStudentTestRawPoints, calcTestMaxPoints, calcTestPercentage } from './testCalc';
 import { estimatePlacement, type PlacementPathStep } from './placementResult';
 import { clamp } from './clamp';
+import { readAloudSummary } from './readAloud';
 import { summarizeProctorFlags } from './proctorAggregator';
+
+/** An image-label zone in plain text: its number, and its description when it has one. */
+function zoneText(question: TestQuestion, zoneId: string): string {
+    const index = (question.imageLabelZones ?? []).findIndex((zone) => zone.id === zoneId);
+    if (index < 0) return '?';
+    const alt = question.imageLabelZones?.[index].altText?.trim();
+    return alt ? `${index + 1} (${alt})` : String(index + 1);
+}
+
+/** A number-line marker in plain text: its label, or its number. */
+function markerText(question: TestQuestion, index: number): string {
+    return question.numberLineTargets?.[index]?.label?.trim() || `#${index + 1}`;
+}
 
 /** Shorthand for the test-summary-export string namespace. */
 const tx = (key: string, opts?: Record<string, unknown>) =>
@@ -45,6 +77,8 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
     const NO_RESPONSE = tx('no_response');
     const response = answer?.response;
     if (!response) return NO_RESPONSE;
+    // Every per-student view, print-out and CSV reads answers through here: an anonymous questionnaire never leaves it.
+    if (isAnonymousQuestion(question)) return tx('anonymous_answer');
 
     switch (question.type) {
         case 'multiple-choice':
@@ -79,13 +113,24 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
         }
         case 'sentence-builder': {
             const words = parsePlacedWords(response);
-            return words.length > 0 ? words.join(' ') : NO_RESPONSE;
+            return words.length > 0 ? builderJoin(question, words) : NO_RESPONSE;
         }
+        case 'paradigm-table':
+            return (question.paradigmRows ?? []).length > 0 ? paradigmResponseText(question, response) : NO_RESPONSE;
         case 'matrix': {
             const rows = question.matrixRows ?? [];
             if (rows.length === 0) return NO_RESPONSE;
-            const answers = parseJson<Record<string, string>>(response, {});
             const columns = new Map((question.matrixColumns ?? []).map((c) => [c.id, c.text]));
+            if (question.matrixMultiSelect) {
+                const picks = parseMatrixPicks(response);
+                return rows
+                    .map((r) => {
+                        const ticked = (picks[r.id] ?? []).map((id) => columns.get(id)).filter(Boolean);
+                        return `${r.text} → ${ticked.length > 0 ? ticked.join(', ') : '___'}`;
+                    })
+                    .join('; ');
+            }
+            const answers = parseJson<Record<string, string>>(response, {});
             return rows.map((r) => `${r.text} → ${columns.get(answers[r.id]) ?? '___'}`).join('; ');
         }
         case 'matching': {
@@ -122,8 +167,79 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
                 .map((s) => (s.type === 'fragment' ? s.text : ''));
             return picked.length > 0 ? picked.join(', ') : NO_RESPONSE;
         }
+        case 'number-line': {
+            const placed = parseNumberLineResponse(response);
+            const targets = question.numberLineTargets ?? [];
+            if (!targets.some((target) => placed[target.id] !== undefined)) return NO_RESPONSE;
+            return targets.map((target, i) => `${markerText(question, i)}: ${placed[target.id] ?? '___'}`).join('; ');
+        }
+        case 'image-label': {
+            const zones = question.imageLabelZones ?? [];
+            if (zones.length === 0) return NO_RESPONSE;
+            const { labels, picks } = parseImageLabelResponse(response);
+            if (question.imageLabelMode === 'hotspot') {
+                const picked = zones.filter((zone) => picks.includes(zone.id));
+                return picked.length > 0 ? picked.map((zone) => zoneText(question, zone.id)).join(', ') : NO_RESPONSE;
+            }
+            return zones.map((zone) => `${zoneText(question, zone.id)} → ${labels[zone.id] || '___'}`).join('; ');
+        }
         case 'audio-response':
             return parseAudioResponse(response) ? tx('audio_response') : NO_RESPONSE;
+        case 'dictogloss': {
+            const text = parseDictoglossResponse(response).text.trim();
+            return text || NO_RESPONSE;
+        }
+        case 'read-aloud': {
+            if (!parseAudioResponse(response)) return NO_RESPONSE;
+            const summary = readAloudSummary(question, answer, {
+                accuracy: tx('reading_accuracy'),
+                wcpm: tx('reading_wcpm'),
+            });
+            return summary ? `${tx('audio_response')} · ${summary}` : tx('audio_response');
+        }
+        case 'two-part': {
+            const parts = TWO_PART_KEYS.map((part) => {
+                const sub = twoPartSubQuestion(question, part);
+                const value = twoPartSubValue(question, response, part);
+                return `${part.toUpperCase()}: ${value ? formatGivenAnswer(sub, { questionId: sub.id, response: value }) : '—'}`;
+            });
+            return parts.join(' · ');
+        }
+        case 'vocab-checklist': {
+            const picks = parseVocabPicks(response);
+            const items = question.vocabChecklistItems ?? [];
+            const words = (known: boolean) =>
+                items.filter((item) => picks.get(item.id) === known).map((item) => item.word);
+            const yes = words(true);
+            const no = words(false);
+            if (yes.length === 0 && no.length === 0) return NO_RESPONSE;
+            return [
+                `${tx('vocab_known')}: ${yes.join(', ') || '—'}`,
+                `${tx('vocab_unknown')}: ${no.join(', ') || '—'}`,
+            ].join(' · ');
+        }
+        case 'rating-scale': {
+            const { ratings, comments } = parseRatingScaleResponse(response);
+            const spec = question.ratingScale;
+            const rated = (spec?.statements ?? []).flatMap((statement) => {
+                const rating = ratings[statement.id];
+                const comment = comments[statement.id]?.trim();
+                if (rating === undefined && !comment) return [];
+                const anchor = rating !== undefined && spec ? ratingAnchor(spec, rating) : '';
+                const value =
+                    rating === undefined ? '—' : `${rating}/${spec?.points ?? ''}${anchor ? ` (${anchor})` : ''}`;
+                return [`${statement.text}: ${value}${comment ? ` — "${comment}"` : ''}`];
+            });
+            return rated.length > 0 ? rated.join('; ') : NO_RESPONSE;
+        }
+        case 'can-do-rating': {
+            const ratings = parseCanDoRatings(response);
+            const rated = (question.canDoDescriptors ?? []).flatMap((d) => {
+                const level = ratings[d.descriptorId];
+                return level ? [`${canDoText(d, i18n.language)}: ${i18n.t(CONFIDENCE_LABEL_KEYS[level])}`] : [];
+            });
+            return rated.length > 0 ? rated.join('; ') : NO_RESPONSE;
+        }
         default:
             return stripHtmlTags(response).trim() || NO_RESPONSE;
     }
@@ -179,11 +295,33 @@ export function formatCorrectAnswer(question: TestQuestion): string {
                 )
                 .join('; ');
         case 'sentence-builder':
-            return (question.sentenceTargets ?? []).map(sentenceBuilderText).join(' / ');
+            return (question.sentenceTargets ?? []).map((t) => builderTargetText(question, t)).join(' / ');
         case 'key-word-transformation':
             return (question.expectedAnswers ?? []).map((a) => keyWordChunks(a).join(' + ')).join(' / ');
+        case 'translation':
+            return translationChunkSets(question)
+                .map((set) => set.map((wordings) => wordings.join('/')).join(' + '))
+                .join(' / ');
+        case 'marking-points':
+        case 'dictogloss': {
+            const points = usableMarkingPoints(question);
+            if (points.length === 0) return '';
+            const list = points.map((point) => point.accept.join('/')).join(' + ');
+            const cap = markingPointsCap(question);
+            return cap < points.length ? tx('marking_points_any', { points: list, max: cap }) : list;
+        }
+        case 'paradigm-table':
+            return paradigmKeyText(question);
         case 'matrix': {
             const columns = new Map((question.matrixColumns ?? []).map((c) => [c.id, c.text]));
+            if (question.matrixMultiSelect) {
+                return (question.matrixRows ?? [])
+                    .map((r) => {
+                        const key = matrixRowKey(r).map((id) => columns.get(id) ?? '?');
+                        return `${r.text} → ${key.length > 0 ? key.join(', ') : '—'}`;
+                    })
+                    .join('; ');
+            }
             return (question.matrixRows ?? [])
                 .map((r) => `${r.text} → ${columns.get(r.correctColumnId) ?? '?'}`)
                 .join('; ');
@@ -194,6 +332,20 @@ export function formatCorrectAnswer(question: TestQuestion): string {
                 .join('; ');
         case 'ordering':
             return (question.orderItems ?? []).map((i) => plainInlineScript(i.text)).join(' → ');
+        case 'number-line':
+            return (question.numberLineTargets ?? [])
+                .map((target, i) => `${markerText(question, i)}: ${target.value ?? '?'}`)
+                .join('; ');
+        case 'image-label': {
+            const zones = question.imageLabelZones ?? [];
+            if (question.imageLabelMode === 'hotspot') {
+                return zones
+                    .filter((zone) => zone.isTarget)
+                    .map((zone) => zoneText(question, zone.id))
+                    .join(', ');
+            }
+            return zones.map((zone) => `${zoneText(question, zone.id)} → ${zone.correctLabel ?? '?'}`).join('; ');
+        }
         case 'categorize': {
             const cats = new Map((question.categories ?? []).map((c) => [c.id, c.label]));
             return (question.categorizeItems ?? [])
@@ -208,6 +360,14 @@ export function formatCorrectAnswer(question: TestQuestion): string {
                 .map((s) => (s.type === 'fragment' ? s.text : ''))
                 .join(', ');
         }
+        case 'vocab-checklist': {
+            const pseudo = (question.vocabChecklistItems ?? []).filter((item) => item.pseudo).map((item) => item.word);
+            return pseudo.length > 0 ? `${tx('vocab_pseudowords')}: ${pseudo.join(', ')}` : '';
+        }
+        case 'two-part':
+            return TWO_PART_KEYS.map(
+                (part) => `${part.toUpperCase()}: ${formatCorrectAnswer(twoPartSubQuestion(question, part)) || '—'}`
+            ).join(' · ');
         default:
             return '';
     }

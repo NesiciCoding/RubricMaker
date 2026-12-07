@@ -21,7 +21,8 @@ function chooseType(type: string) {
     fireEvent.click(document.querySelector(`[data-question-type="${type}"]`) as HTMLElement);
 }
 
-const { mockSettings, mockAddQuestionBankItem, mockShowToast } = vi.hoisted(() => ({
+const { mockSettings, mockAddQuestionBankItem, mockShowToast, mockAssessment } = vi.hoisted(() => ({
+    mockAssessment: {} as { studentTests?: { answers: { questionId: string; response: string }[] }[] },
     mockSettings: {} as Record<string, unknown>,
     mockAddQuestionBankItem: vi.fn(),
     mockShowToast: vi.fn(),
@@ -44,7 +45,7 @@ vi.mock('../../../context/AppContext', () => ({
     useClasses: () => ({}),
     useGrading: () => ({}),
     useAuthoring: () => ({ addQuestionBankItem: mockAddQuestionBankItem }),
-    useAssessment: () => ({}),
+    useAssessment: () => mockAssessment,
     useEssays: () => ({}),
     useFlashcards: () => ({}),
     useSettings: () => ({ settings: mockSettings }),
@@ -234,6 +235,32 @@ function renderEditor(
     );
     return onChange;
 }
+
+describe('QuestionEditor anonymous questionnaire', () => {
+    const questionnaire = (anonymous: boolean) =>
+        makeQuestion({
+            id: 'rs',
+            type: 'rating-scale',
+            points: 0,
+            ratingScale: {
+                points: 5,
+                anchors: { low: 'No', high: 'Yes' },
+                statements: [{ id: 's', text: 'I enjoy it.' }],
+                anonymous,
+            },
+        });
+
+    it('keeps its type once a student has answered, and only then', () => {
+        mockAssessment.studentTests = [{ answers: [{ questionId: 'rs', response: '{"ratings":{"s":4}}' }] }];
+        renderEditor(questionnaire(true));
+        expect(screen.getByLabelText('tests.question_type_label')).toBeDisabled();
+        expect(screen.getByText('tests.rating_type_locked')).toBeInTheDocument();
+        cleanup();
+        renderEditor(questionnaire(false));
+        expect(screen.getByLabelText('tests.question_type_label')).not.toBeDisabled();
+        mockAssessment.studentTests = undefined;
+    });
+});
 
 describe('QuestionEditor coverage', () => {
     beforeEach(() => {

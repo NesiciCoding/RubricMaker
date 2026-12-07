@@ -104,6 +104,47 @@ describe('typed cloze and key-word transformation', () => {
     });
 });
 
+describe('paradigm-table auto-confirmation', () => {
+    const table: TestQuestion = {
+        id: 'pt',
+        type: 'paradigm-table',
+        prompt: 'Irregular verbs',
+        points: 2,
+        paradigmColumns: [
+            { id: 'inf', label: 'Infinitive' },
+            { id: 'past', label: 'Past simple' },
+            { id: 'pp', label: 'Past participle' },
+        ],
+        paradigmRows: [
+            {
+                id: 'bring',
+                cells: { inf: { given: 'bring' }, past: { accept: ['brought'] }, pp: { accept: ['brought'] } },
+            },
+        ],
+    };
+
+    it('confirms cells that are exact matches or clean misses', () => {
+        expect(autoGradeVerdict(table, '{"bring:past":"brought","bring:pp":"brought"}')).toEqual({
+            score: 2,
+            confident: true,
+        });
+        expect(autoGradeVerdict(table, '{"bring:past":"took","bring:pp":""}').confident).toBe(true);
+    });
+
+    it('queues a near-miss cell', () => {
+        expect(autoGradeVerdict(table, '{"bring:past":"brung","bring:pp":"brought"}').confident).toBe(true);
+        expect(autoGradeVerdict(table, '{"bring:past":"brougt","bring:pp":"brought"}')).toMatchObject({
+            confident: false,
+            reason: 'near-miss',
+        });
+    });
+
+    it('needs manual grading when a gap has no accepted answer', () => {
+        const blank = { ...table, paradigmRows: [{ id: 'bring', cells: { inf: { given: 'bring' }, past: {} } }] };
+        expect(autoGradeVerdict(blank, '{}').reason).toBe('no-answer-model');
+    });
+});
+
 describe('answerReviewState / attemptNeedsReview', () => {
     const test = { questions: [mc, sa, { ...sa, id: 'essay', type: 'open' as const }] } as Test;
     const attempt = (answers: StudentTest['answers']) => ({ answers }) as StudentTest;
@@ -125,6 +166,26 @@ describe('answerReviewState / attemptNeedsReview', () => {
         expect(attemptNeedsReview(test, attempt([{ questionId: 'essay', response: 'text', pointsEarned: 1 }]))).toBe(
             false
         );
+    });
+    it('queues a paper answer nobody entered instead of scoring it as blank', () => {
+        const unentered = { questionId: 'mc', response: '', notTranscribed: true as const };
+        expect(answerReviewState(test, mc, unentered)).toEqual({
+            state: 'needs-review',
+            reason: 'not-transcribed',
+            score: 0,
+        });
+        expect(attemptNeedsReview(test, attempt([unentered]))).toBe(true);
+        expect(attemptNeedsReview(test, attempt([{ questionId: 'mc', response: '' }]))).toBe(false);
+        expect(answerReviewState(test, mc, { ...unentered, pointsEarned: 0 }).state).toBe('decided');
+        // Once an answer is entered the flag no longer means anything.
+        expect(answerReviewState(test, mc, { ...unentered, response: 'a' }).state).toBe('auto-confirmed');
+    });
+
+    it('queues a scanned answer with a grid row nobody resolved, until a teacher decides it', () => {
+        const unclear = { questionId: 'mc', response: 'a', scanUnreadParts: [2] };
+        expect(answerReviewState(test, mc, unclear)).toMatchObject({ state: 'needs-review', reason: 'scan-unclear' });
+        expect(attemptNeedsReview(test, attempt([unclear]))).toBe(true);
+        expect(answerReviewState(test, mc, { ...unclear, pointsEarned: 1 }).state).toBe('decided');
     });
 });
 
@@ -161,6 +222,38 @@ describe('sentence-builder auto-confirmation', () => {
         expect(autoGradeVerdict(strict, JSON.stringify(['waiting.', 'She', 'has been']))).toEqual({
             score: 0,
             confident: true,
+        });
+    });
+
+    it('scores a sentence written on paper like the same tiles placed online', () => {
+        expect(autoGradeVerdict(builder, 'She has been waiting.')).toEqual({ score: 4, confident: true });
+        expect(autoGradeVerdict(builder, 'waiting she has been')).toEqual({
+            score: 3,
+            confident: false,
+            reason: 'near-miss',
+        });
+    });
+
+    it('gives full marks for a standalone punctuation tile in both scoring modes', () => {
+        const bonjour: TestQuestion = { ...builder, points: 2, sentenceTargets: ['Bonjour !'] };
+        const placed = JSON.stringify(['Bonjour', '!']);
+        expect(autoGradeVerdict(bonjour, placed)).toEqual({ score: 2, confident: true });
+        expect(autoGradeVerdict({ ...bonjour, builderScoring: 'all-or-nothing' }, placed)).toEqual({
+            score: 2,
+            confident: true,
+        });
+        expect(autoGradeVerdict({ ...bonjour, sentenceTargets: ['Bonjour!'] }, placed)).toEqual({
+            score: 2,
+            confident: true,
+        });
+    });
+
+    it('confirms an exactly spelled word from letter tiles and queues a partly spelled one', () => {
+        const spelling: TestQuestion = { ...builder, builderUnit: 'letter', sentenceTargets: ['letter'] };
+        expect(autoGradeVerdict(spelling, JSON.stringify([...'letter']))).toEqual({ score: 4, confident: true });
+        expect(autoGradeVerdict(spelling, JSON.stringify([...'leettr']))).toMatchObject({
+            confident: false,
+            reason: 'near-miss',
         });
     });
 

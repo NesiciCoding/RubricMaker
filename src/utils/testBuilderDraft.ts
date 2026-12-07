@@ -1,4 +1,12 @@
-import type { CefrLevel, CefrSkill, QuestionBankSkill, Test, TestQuestion, TestSection } from '../types';
+import type {
+    CefrLevel,
+    CefrSkill,
+    ConfidenceMode,
+    QuestionBankSkill,
+    Test,
+    TestQuestion,
+    TestSection,
+} from '../types';
 
 /**
  * Everything the test builder's form owns, as one value. Undo snapshots it and autosave stores it in
@@ -15,6 +23,8 @@ export interface TestBuilderForm {
     shuffleQuestions: boolean;
     requireSEB: boolean;
     autoConfirmScores: boolean;
+    /** Optional so a draft saved before the setting existed still restores. */
+    confidenceMode?: ConfidenceMode;
     gradeScaleId: Test['gradeScaleId'];
     normSettings: Pick<Test, 'gradingNorm' | 'gradeDecimals' | 'passGrade'>;
     mode: NonNullable<Test['mode']>;

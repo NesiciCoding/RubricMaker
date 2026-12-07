@@ -70,6 +70,57 @@ describe('formatGivenAnswer / formatCorrectAnswer', () => {
         expect(formatCorrectAnswer({ id: 'q', prompt: '', type: 'open', points: 5 })).toBe('');
     });
 
+    it('two-part lists each part, with the evidence fragments for an evidence part', () => {
+        const twoPart: TestQuestion = {
+            id: 'q3',
+            prompt: 'Read.',
+            type: 'two-part',
+            points: 2,
+            twoPart: {
+                a: {
+                    prompt: 'How does Tom feel?',
+                    options: [
+                        { id: 'sad', text: 'Sad', isCorrect: true },
+                        { id: 'glad', text: 'Glad', isCorrect: false },
+                    ],
+                },
+                b: {
+                    prompt: 'Which line shows it?',
+                    mode: 'evidence',
+                    hotTextPassage: '[[Tom sat alone.]] [[He smiled.]]',
+                    hotTextCorrectIndices: [0],
+                },
+            },
+        };
+        expect(formatGivenAnswer(twoPart, { questionId: 'q3', response: '{"a":"glad","b":[1]}' })).toBe(
+            'A: Glad · B: He smiled.'
+        );
+        expect(formatGivenAnswer(twoPart, { questionId: 'q3', response: '{"a":"sad"}' })).toBe('A: Sad · B: —');
+        expect(formatCorrectAnswer(twoPart)).toBe('A: Sad · B: Tom sat alone.');
+    });
+
+    it('multi-select grid lists every ticked column per row', () => {
+        const grid: TestQuestion = {
+            id: 'mg',
+            type: 'matrix',
+            points: 2,
+            prompt: 'p',
+            matrixMultiSelect: true,
+            matrixColumns: [
+                { id: 'make', text: 'make' },
+                { id: 'take', text: 'take' },
+            ],
+            matrixRows: [
+                { id: 'd', text: 'a decision', correctColumnId: 'make', correctColumnIds: ['make', 'take'] },
+                { id: 'n', text: 'a sneeze', correctColumnId: 'make', correctColumnIds: [] },
+            ],
+        };
+        expect(formatGivenAnswer(grid, { questionId: 'mg', response: '{"d":["take"]}' })).toBe(
+            'a decision → take; a sneeze → ___'
+        );
+        expect(formatCorrectAnswer(grid)).toBe('a decision → make, take; a sneeze → —');
+    });
+
     it('true-false with an unset correctBoolean matches the scorer (true is correct)', () => {
         expect(formatCorrectAnswer({ id: 'q', prompt: '', type: 'true-false', points: 1 })).toBe('True');
         expect(formatCorrectAnswer({ id: 'q', prompt: '', type: 'true-false', points: 1, correctBoolean: false })).toBe(
@@ -370,6 +421,38 @@ describe('key word transformation answer text', () => {
     });
 });
 
+describe('translation answer text', () => {
+    it("shows each accepted translation chunk by chunk, with a chunk's alternatives", () => {
+        const q: TestQuestion = {
+            id: 'qt',
+            prompt: '',
+            type: 'translation',
+            points: 3,
+            expectedAnswers: ['I // [[read|finished]] the book // yesterday'],
+        };
+        expect(formatCorrectAnswer(q)).toBe('I + read the book/finished the book + yesterday');
+    });
+});
+
+describe('marking-points answer text', () => {
+    it('lists each point with its phrasings, and says how many count', () => {
+        const q: TestQuestion = {
+            id: 'qm',
+            prompt: '',
+            type: 'marking-points',
+            points: 2,
+            markingPoints: [
+                { id: 'a', accept: ['light', 'sunlight'] },
+                { id: 'b', accept: ['water'] },
+                { id: 'c', accept: [] },
+            ],
+        };
+        expect(formatCorrectAnswer(q)).toBe('light/sunlight + water');
+        expect(formatCorrectAnswer({ ...q, markingMax: 1 })).toContain('light/sunlight + water');
+        expect(formatCorrectAnswer({ ...q, markingMax: 1 })).not.toBe('light/sunlight + water');
+    });
+});
+
 describe('error-correction and sentence-builder answer text', () => {
     const errors: TestQuestion = {
         id: 'qe',
@@ -414,5 +497,82 @@ describe('error-correction alternatives and bad responses', () => {
         expect(formatGivenAnswer(q, { questionId: 'qe', response: '[1,2]' })).toBe(
             formatGivenAnswer(q, { questionId: 'qe', response: '' })
         );
+    });
+});
+
+describe('dictogloss answer text', () => {
+    beforeAll(async () => {
+        await initTestI18n();
+    });
+    const dg: TestQuestion = {
+        id: 'd',
+        type: 'dictogloss',
+        prompt: 'Write',
+        points: 2,
+        markingPoints: [
+            { id: 'r', accept: ['rained', 'rain'] },
+            { id: 'w', accept: ['weekend'] },
+        ],
+    };
+    it('gives the written text, not the notes, and the ideas as the key', () => {
+        expect(
+            formatGivenAnswer(dg, { questionId: 'd', response: '{"notes":"rain","text":"It rained.","writing":true}' })
+        ).toBe('It rained.');
+        expect(formatGivenAnswer(dg, { questionId: 'd', response: '{"notes":"rain","text":"","writing":false}' })).toBe(
+            '(no response)'
+        );
+        expect(formatCorrectAnswer(dg)).toBe('rained/rain + weekend');
+    });
+});
+
+describe('read-aloud answer text', () => {
+    beforeAll(async () => {
+        await initTestI18n();
+    });
+    const reading: TestQuestion = {
+        id: 'r',
+        type: 'read-aloud',
+        prompt: 'Read',
+        points: 2,
+        readAloudPassage: 'Sam walks his dog to the park before school starts.',
+    };
+    const response = JSON.stringify({ dataUri: 'data:audio/webm;base64,AA', mimeType: 'audio/webm', durationSec: 30 });
+
+    it('adds accuracy and rate once the recording is marked', () => {
+        expect(formatGivenAnswer(reading, { questionId: 'r', response })).toBe('(audio response)');
+        expect(
+            formatGivenAnswer(reading, {
+                questionId: 'r',
+                response,
+                readingMarks: [{ wordIndex: 0, code: 'sub' }],
+            })
+        ).toBe('(audio response) · accuracy 90% · 18 WCPM');
+        expect(formatGivenAnswer(reading, { questionId: 'r', response: 'not audio' })).toBe('(no response)');
+        expect(formatCorrectAnswer(reading)).toBe('');
+    });
+});
+
+describe('vocab-checklist answer text', () => {
+    beforeAll(async () => {
+        await initTestI18n();
+    });
+    const vocab: TestQuestion = {
+        id: 'v',
+        type: 'vocab-checklist',
+        prompt: 'Words',
+        points: 2,
+        vocabChecklistItems: [
+            { id: 'k', word: 'kitchen', band: 'A1' },
+            { id: 'j', word: 'journey', band: 'A2' },
+            { id: 'p', word: 'blorth', pseudo: true },
+        ],
+    };
+
+    it('lists the words the student knows and does not know, and the pseudowords as the key', () => {
+        expect(formatGivenAnswer(vocab, { questionId: 'v', response: '{"k":true,"p":false}' })).toBe(
+            'Knows: kitchen · Does not know: blorth'
+        );
+        expect(formatGivenAnswer(vocab, { questionId: 'v', response: '{}' })).not.toContain('kitchen');
+        expect(formatCorrectAnswer(vocab)).toBe('Made-up words: blorth');
     });
 });

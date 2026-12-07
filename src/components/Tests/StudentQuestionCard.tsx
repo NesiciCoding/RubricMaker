@@ -9,6 +9,7 @@ import { clozeInstructionKey, questionTypeHelpKey } from '../../utils/questionTy
 import { htmlToPlainText } from '../../hooks/useTTS';
 import { plainInlineScript } from '../../utils/inlineScript';
 import type { TestQuestion } from '../../types';
+import { parseDictoglossResponse } from '../../../supabase/functions/_shared/testScoring';
 
 export interface StudentQuestionCardProps {
     question: TestQuestion;
@@ -26,6 +27,8 @@ export interface StudentQuestionCardProps {
     lang?: string;
     audioPlays?: number;
     onAudioPlay?: (count: number) => void;
+    /** A dictogloss student moved from notes to writing; the runner logs it. */
+    onDictoglossWrite?: () => void;
 }
 
 /** Plain read-aloud text for a question's prompt + options — cloze gaps become `blankWord` rather
@@ -59,9 +62,11 @@ export default function StudentQuestionCard({
     lang,
     audioPlays = 0,
     onAudioPlay,
+    onDictoglossWrite,
 }: StudentQuestionCardProps) {
     const { t } = useTranslation();
     const isCloze = question.type === 'cloze' || question.type === 'cloze-dropdown' || question.type === 'cloze-bank';
+    const multiSelectGrid = question.type === 'matrix' && !!question.matrixMultiSelect;
     return (
         <div
             style={{
@@ -114,9 +119,30 @@ export default function StudentQuestionCard({
                     question.type === 'categorize' ||
                     question.type === 'hot-text' ||
                     question.type === 'matrix' ||
+                    question.type === 'paradigm-table' ||
+                    question.type === 'translation' ||
+                    question.type === 'marking-points' ||
+                    question.type === 'can-do-rating' ||
+                    question.type === 'rating-scale' ||
+                    question.type === 'two-part' ||
+                    question.type === 'vocab-checklist' ||
+                    question.type === 'read-aloud' ||
+                    question.type === 'dictogloss' ||
+                    question.type === 'image-label' ||
+                    question.type === 'number-line' ||
                     isCloze) && (
-                    <HelpPopover title={t(questionTypeHelpKey(question.type, 'student', 'title'))}>
-                        {t(questionTypeHelpKey(question.type, 'student', 'body'))}
+                    <HelpPopover
+                        title={t(
+                            multiSelectGrid
+                                ? 'tests.help.matrix_multi_student_title'
+                                : questionTypeHelpKey(question.type, 'student', 'title')
+                        )}
+                    >
+                        {t(
+                            multiSelectGrid
+                                ? 'tests.help.matrix_multi_student_body'
+                                : questionTypeHelpKey(question.type, 'student', 'body')
+                        )}
                     </HelpPopover>
                 )}
             </div>
@@ -127,7 +153,13 @@ export default function StudentQuestionCard({
                 </div>
             )}
 
-            <QuestionStimulus question={question} lang={lang} plays={audioPlays} onPlay={onAudioPlay} />
+            <QuestionStimulus
+                question={question}
+                lang={lang}
+                plays={audioPlays}
+                onPlay={onAudioPlay}
+                hideAudio={question.type === 'dictogloss' && parseDictoglossResponse(value).writing}
+            />
 
             <StudentAnswerSurface
                 question={question}
@@ -136,6 +168,8 @@ export default function StudentQuestionCard({
                 code={code}
                 lang={lang}
                 onRecordingChange={onRecordingChange}
+                readAloud={readAloudAllowed}
+                onStartWriting={onDictoglossWrite}
             />
         </div>
     );

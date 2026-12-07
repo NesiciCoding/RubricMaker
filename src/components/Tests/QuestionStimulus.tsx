@@ -12,18 +12,21 @@ interface Props {
     /** Plays already recorded for this question, when the caller keeps them across questions. */
     plays?: number;
     onPlay?: (count: number) => void;
+    /** Leave the audio out: a dictogloss in its writing phase may not listen again. */
+    hideAudio?: boolean;
 }
 
 /**
  * The media and hint a student meets before answering — image, audio stimulus (or the dictation
  * recording) and the hint toggle — shared by the student runner and the builder's student view.
  */
-export default function QuestionStimulus({ question, lang, plays = 0, onPlay }: Props) {
+export default function QuestionStimulus({ question, lang, plays = 0, onPlay, hideAudio }: Props) {
     const { t } = useTranslation();
     const [hintQuestionId, setHintQuestionId] = useState<string | null>(null);
     const hintVisible = hintQuestionId === question.id;
-    const image = safeImgSrc(question.imageUrl);
-    const audio = safeAudioSrc(question.audioUrl);
+    // An image-labelling item draws its picture itself, with the zones on it.
+    const image = question.type === 'image-label' ? undefined : safeImgSrc(question.imageUrl);
+    const audio = hideAudio ? undefined : safeAudioSrc(question.audioUrl);
     const isDictation = question.type === 'dictation';
 
     return (
@@ -57,6 +60,7 @@ export default function QuestionStimulus({ question, lang, plays = 0, onPlay }: 
                     />
                 </div>
             ) : (
+                !hideAudio &&
                 (audio || question.spokenText) && (
                     <div style={{ marginBottom: 16 }}>
                         <LimitedAudio

@@ -65,6 +65,7 @@ import type {
     CefrSkill,
     QuestionBankSkill,
     QuestionBankItem,
+    ConfidenceMode,
 } from '../types';
 import { CEFR_LEVELS, QUESTION_BANK_SKILLS, QUESTION_BANK_SKILL_LABELS } from '../data/cefrDescriptors';
 import { sectionQuestions, isAutoScorable, hasRoutingCycle } from '../utils/placementRouting';
@@ -227,6 +228,7 @@ function TestBuilderEditor({
     const [shuffleQuestions, setShuffleQuestions] = useState(existing?.shuffleQuestions ?? false);
     const [requireSEB, setRequireSEB] = useState(existing?.requireSEB ?? false);
     const [autoConfirmScores, setAutoConfirmScores] = useState(existing?.autoConfirmScores !== false);
+    const [confidenceMode, setConfidenceMode] = useState<ConfidenceMode>(existing?.confidenceMode ?? 'off');
     const [normSettings, setNormSettings] = useState<Pick<Test, 'gradingNorm' | 'gradeDecimals' | 'passGrade'>>({
         gradingNorm: existing?.gradingNorm,
         gradeDecimals: existing?.gradeDecimals,
@@ -420,6 +422,7 @@ function TestBuilderEditor({
         shuffleQuestions,
         requireSEB,
         autoConfirmScores,
+        confidenceMode,
         gradeScaleId,
         normSettings,
         mode,
@@ -452,6 +455,7 @@ function TestBuilderEditor({
             shuffleQuestions,
             requireSEB,
             autoConfirmScores,
+            confidenceMode,
             gradeScaleId,
             normSettings,
             mode,
@@ -480,6 +484,7 @@ function TestBuilderEditor({
             shuffleQuestions,
             requireSEB,
             autoConfirmScores,
+            confidenceMode,
             gradeScaleId,
             normSettings,
             mode,
@@ -520,6 +525,7 @@ function TestBuilderEditor({
             setShuffleQuestions(next.shuffleQuestions);
             setRequireSEB(next.requireSEB);
             setAutoConfirmScores(next.autoConfirmScores);
+            setConfidenceMode(next.confidenceMode ?? 'off');
             setGradeScaleId(next.gradeScaleId);
             setNormSettings(next.normSettings);
             setMode(next.mode);
@@ -1140,6 +1146,7 @@ function TestBuilderEditor({
             shuffleQuestions,
             requireSEB,
             autoConfirmScores: autoConfirmScores ? undefined : false,
+            confidenceMode: mode !== 'placement' && confidenceMode !== 'off' ? confidenceMode : undefined,
             gradeScaleId,
             ...(mode === 'placement' ? { gradingNorm: undefined } : normSettings),
             mode,
@@ -1414,9 +1421,19 @@ function TestBuilderEditor({
                 apply: (value) => patch({ keyWord: value }),
             });
         }
+        if (issues.includes('no_translation_source')) {
+            fixes.push({
+                control: 'text',
+                labelKey: 'tests.fix_translation_source',
+                value: question.translationSource ?? '',
+                apply: (value) => patch({ translationSource: value }),
+            });
+        }
         if (
             issues.includes('no_model_answer') &&
-            (question.type === 'short-answer' || question.type === 'key-word-transformation')
+            (question.type === 'short-answer' ||
+                question.type === 'key-word-transformation' ||
+                question.type === 'translation')
         ) {
             fixes.push({
                 control: 'text',
@@ -1549,6 +1566,7 @@ function TestBuilderEditor({
         dueDate,
         shuffleQuestions,
         autoConfirmScores,
+        confidenceMode,
         requireSEB,
         allowMultipleAttempts,
         gradeScaleId,
@@ -1572,6 +1590,7 @@ function TestBuilderEditor({
         if (patch.dueDate !== undefined) setDueDate(patch.dueDate);
         if (patch.shuffleQuestions !== undefined) setShuffleQuestions(patch.shuffleQuestions);
         if (patch.autoConfirmScores !== undefined) setAutoConfirmScores(patch.autoConfirmScores);
+        if (patch.confidenceMode !== undefined) setConfidenceMode(patch.confidenceMode);
         if (patch.requireSEB !== undefined) setRequireSEB(patch.requireSEB);
         if (patch.allowMultipleAttempts !== undefined) setAllowMultipleAttempts(patch.allowMultipleAttempts);
         if ('gradeScaleId' in patch) setGradeScaleId(patch.gradeScaleId);

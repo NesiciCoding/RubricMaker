@@ -9,14 +9,23 @@ import type {
     TestStrongWeakSummary,
 } from '../types';
 import { autoScoreResponse, calcStudentTestRawPoints, calcTestMaxPoints } from './testCalc';
+import { sureWrongShare } from './confidenceInsight';
 import { undeliveredQuestionIds } from './variantDelivery';
 import {
     clozeGapCorrectness,
+    compositePartCorrectness,
     gapCorrectAnswers,
+    isScoredType,
+    markingPointsMarks,
+    dictoglossText,
+    imageLabelZoneCorrect,
+    numberLineMarks,
     matrixRowCorrectness,
+    usableMarkingPoints,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseClozeGaps } from './clozeParse';
 import { clamp } from './clamp';
+import { paradigmRates } from './paradigmTable';
 
 /** Same thresholds as gradeColor() in periodReportExport.ts — keep these in sync. */
 export function bucketForAccuracy(accuracyPct: number): TestStrengthBucket {
@@ -269,8 +278,34 @@ export interface QuestionItemAnalysis {
     discrimination: number | null;
     /** The most commonly chosen wrong option, for multiple-choice/multiple-response questions with options. */
     topDistractor: QuestionDistractor | null;
-    /** Share of answering students who got each row (matrix) or gap (cloze types) right; null for other question types. */
+    /** Share of answering students who got each row (matrix) or gap (cloze types) right, or made each marking point; null for other question types. */
     partAccuracy: QuestionPartAccuracy[] | null;
+    /** Paradigm tables: share of gap answers right per column (form) and per row (word), so a weak form or word stands out. */
+    paradigmAccuracy?: { columns: QuestionPartAccuracy[]; rows: QuestionPartAccuracy[] };
+    /** On a test with certainty ratings: answers given as sure but scored wrong, the re-teaching priority. */
+    sureWrong?: { sureWrong: number; rated: number };
+    /** Two-part questions: how many answers got each combination of part A and part B right. */
+    twoPartTable?: TwoPartTable;
+}
+
+/** A×B contingency counts. `aOnly` (claim right, reason wrong) is the guessing signal. */
+export interface TwoPartTable {
+    both: number;
+    aOnly: number;
+    bOnly: number;
+    neither: number;
+}
+
+export function twoPartTableOf(question: Test['questions'][number], responses: string[]): TwoPartTable {
+    const table: TwoPartTable = { both: 0, aOnly: 0, bOnly: 0, neither: 0 };
+    for (const response of responses) {
+        const { a, b } = compositePartCorrectness(question, response);
+        if (a && b) table.both++;
+        else if (a) table.aOnly++;
+        else if (b) table.bOnly++;
+        else table.neither++;
+    }
+    return table;
 }
 
 export interface QuestionPartAccuracy {
@@ -283,14 +318,57 @@ function partCorrectness(question: Test['questions'][number], response: string):
     if (question.type === 'cloze' || question.type === 'cloze-dropdown' || question.type === 'cloze-bank') {
         return clozeGapCorrectness(question, response);
     }
+    if (question.type === 'marking-points' || question.type === 'dictogloss') {
+        // How often each idea comes up across a class: the point nobody makes stands out.
+        if (usableMarkingPoints(question).length === 0) return null;
+        const text = question.type === 'dictogloss' ? dictoglossText(response) : response;
+        return markingPointsMarks(question, text).matches.map((match) => match.found);
+    }
+    if (question.type === 'number-line') {
+        // A marker counts as right when it earns full credit; the one the class misplaces stands out.
+        const marks = numberLineMarks(question, response);
+        return marks.length > 0 ? marks.map((mark) => mark.credit >= 1) : null;
+    }
+    if (question.type === 'image-label') {
+        // The zone the class gets wrong most is the one to teach again.
+        const zones = question.imageLabelZones ?? [];
+        return zones.length > 0 ? zones.map((zone) => imageLabelZoneCorrect(question, zone, response)) : null;
+    }
     return null;
 }
 
 function partLabels(question: Test['questions'][number]): string[] {
     if (question.type === 'matrix') return (question.matrixRows ?? []).map((r) => r.text);
+    if (question.type === 'number-line') {
+        return (question.numberLineTargets ?? [])
+            .filter((target) => typeof target.value === 'number' && Number.isFinite(target.value))
+            .map((target, i) => `#${i + 1} ${target.label?.trim() || target.value}`);
+    }
+    if (question.type === 'image-label') {
+        return (question.imageLabelZones ?? []).map((zone, i) => {
+            const name = question.imageLabelMode === 'hotspot' ? zone.altText?.trim() : zone.correctLabel?.trim();
+            return `#${i + 1} ${name || zone.altText?.trim() || ''}`.trim();
+        });
+    }
+    if (question.type === 'marking-points' || question.type === 'dictogloss') {
+        return usableMarkingPoints(question).map((point, i) => {
+            const label = question.markingPoints?.find((p) => p.id === point.id)?.label?.trim();
+            return `#${i + 1} ${label || point.accept.join(' / ')}`;
+        });
+    }
     return parseClozeGaps(question.prompt).map(
         (g) => `#${g.index + 1} ${gapCorrectAnswers(g, question.type === 'cloze-dropdown').join(' / ')}`
     );
+}
+
+function paradigmAccuracyOf(
+    question: Test['questions'][number],
+    responses: string[]
+): { columns: QuestionPartAccuracy[]; rows: QuestionPartAccuracy[] } {
+    const rates = paradigmRates(question, responses);
+    const toAccuracy = (list: typeof rates.columns) =>
+        list.map((rate) => ({ label: rate.label, accuracy: rate.correct / rate.total }));
+    return { columns: toAccuracy(rates.columns), rows: toAccuracy(rates.rows) };
 }
 
 // ponytail: classic upper/lower-27% split, needs at least this many submissions per
@@ -325,6 +403,17 @@ export function calcTestItemAnalysis(studentTests: StudentTest[], test: Test): Q
     }));
 
     return test.questions.map((question) => {
+        // Kept as an empty row so rows still number like the questions.
+        if (!isScoredType(question)) {
+            return {
+                questionId: question.id,
+                sampleSize: 0,
+                pValue: null,
+                discrimination: null,
+                topDistractor: null,
+                partAccuracy: null,
+            };
+        }
         let sampleSize = 0;
         let fractionSum = 0;
         let upperSum = 0;
@@ -333,6 +422,8 @@ export function calcTestItemAnalysis(studentTests: StudentTest[], test: Test): Q
         let lowerCount = 0;
         const optionCounts = new Map<string, number>();
         const partHits: number[] = [];
+        const responses: string[] = [];
+        const given: TestAnswer[] = [];
 
         for (const { studentId, byQuestion } of answersByStudent) {
             const answer = byQuestion.get(question.id);
@@ -348,6 +439,8 @@ export function calcTestItemAnalysis(studentTests: StudentTest[], test: Test): Q
                 lowerSum += fraction;
                 lowerCount++;
             }
+            responses.push(answer.response);
+            given.push(answer);
             const parts = partCorrectness(question, answer.response);
             parts?.forEach((ok, i) => {
                 partHits[i] = (partHits[i] ?? 0) + (ok ? 1 : 0);
@@ -384,6 +477,24 @@ export function calcTestItemAnalysis(studentTests: StudentTest[], test: Test): Q
                 ? null
                 : partLabels(question).map((label, i) => ({ label, accuracy: (partHits[i] ?? 0) / sampleSize }));
 
-        return { questionId: question.id, sampleSize, pValue, discrimination, topDistractor, partAccuracy };
+        const sureWrong = sureWrongShare(test, question, given);
+
+        const paradigmAccuracy =
+            question.type === 'paradigm-table' && sampleSize > 0 ? paradigmAccuracyOf(question, responses) : undefined;
+
+        const twoPartTable =
+            question.type === 'two-part' && sampleSize > 0 ? twoPartTableOf(question, responses) : undefined;
+
+        return {
+            questionId: question.id,
+            sampleSize,
+            pValue,
+            discrimination,
+            topDistractor,
+            partAccuracy,
+            ...(paradigmAccuracy ? { paradigmAccuracy } : {}),
+            ...(twoPartTable ? { twoPartTable } : {}),
+            ...(sureWrong ? { sureWrong } : {}),
+        };
     });
 }

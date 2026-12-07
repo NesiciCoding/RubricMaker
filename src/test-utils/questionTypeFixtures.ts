@@ -101,6 +101,18 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
         },
     },
     {
+        type: 'paradigm-table',
+        question: {
+            ...base('paradigm-table', '<p>Fill in the missing forms.</p>'),
+            paradigmColumns: [
+                { id: 'inf', label: 'Infinitive' },
+                { id: 'past', label: 'Past simple' },
+            ],
+            paradigmRows: [{ id: 'go', cells: { inf: { given: 'go' }, past: { accept: ['went'] } } }],
+        },
+        expectText: ['Infinitive', 'Past simple', 'go'],
+    },
+    {
         type: 'dictation',
         question: {
             ...base('dictation', '<p>Listen and write the sentence.</p>'),
@@ -119,6 +131,93 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
             gappedSentence: 'He ___ to finish on time.',
         },
         expectText: ['tests.taking.kwt_answer_label'],
+    },
+    {
+        type: 'can-do-rating',
+        question: {
+            ...base('can-do-rating', '<p>How sure are you now?</p>'),
+            points: 0,
+            canDoDescriptors: [
+                {
+                    descriptorId: 'fixture-read',
+                    level: 'B1',
+                    skill: 'reading',
+                    descriptionEn: 'I can find the main point of a short article.',
+                    descriptionNl: 'Ik kan de hoofdgedachte van een kort artikel vinden.',
+                },
+            ],
+        },
+        expectText: ['I can find the main point of a short article.', 'selfAssess.level_usually'],
+    },
+    {
+        type: 'rating-scale',
+        question: {
+            ...base('rating-scale', '<p>How do you feel about speaking English in class?</p>'),
+            points: 0,
+            ratingScale: {
+                points: 5,
+                anchors: { low: 'Strongly disagree', high: 'Strongly agree' },
+                statements: [{ id: 'enjoy', text: 'I enjoy speaking English in class.' }],
+                allowComment: true,
+            },
+        },
+        expectText: ['I enjoy speaking English in class.', 'Strongly disagree', 'tests.taking.rating_scale_comment'],
+    },
+    {
+        type: 'vocab-checklist',
+        question: {
+            ...base('vocab-checklist', '<p>Do you know these words?</p>'),
+            vocabChecklistItems: [
+                { id: 'w1', word: 'kitchen', band: 'A1' },
+                { id: 'w2', word: 'blorth', pseudo: true },
+            ],
+        },
+        expectText: ['kitchen', 'blorth', 'tests.taking.vocab_yes'],
+    },
+    {
+        type: 'two-part',
+        question: {
+            ...base('two-part', '<p>Tom sat alone at the back of the bus.</p>'),
+            twoPart: {
+                a: {
+                    prompt: 'How does Tom feel?',
+                    options: [
+                        { id: 'sad', text: 'Lonely', isCorrect: true },
+                        { id: 'glad', text: 'Cheerful', isCorrect: false },
+                    ],
+                },
+                b: {
+                    prompt: 'Which detail shows it?',
+                    mode: 'reason',
+                    options: [
+                        { id: 'alone', text: 'He sat alone.', isCorrect: true },
+                        { id: 'bus', text: 'He took the bus.', isCorrect: false },
+                    ],
+                },
+            },
+        },
+        expectText: ['tests.taking.two_part_a', 'How does Tom feel?', 'He sat alone.'],
+    },
+    {
+        type: 'marking-points',
+        question: {
+            ...base('marking-points', '<p>Give two reasons why plants need light.</p>'),
+            markingMax: 2,
+            markingPoints: [
+                { id: 'energy', accept: ['energy'] },
+                { id: 'sugar', accept: ['sugar', 'glucose'] },
+            ],
+        },
+    },
+    {
+        type: 'translation',
+        question: {
+            ...base('translation', '<p>Translate the sentence.</p>'),
+            translationSource: 'Ik heb het boek gelezen.',
+            translationSourceLanguage: 'nl',
+            expectedAnswers: ['I // have read // the book'],
+        },
+        expectText: ['Ik heb het boek gelezen.', 'tests.taking.translation_answer_label'],
     },
     {
         type: 'error-correction',
@@ -198,5 +297,48 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
             cueBullets: ['Say where you went', 'Say who you were with'],
         },
         expectText: ['tests.taking.start_recording', 'tests.taking.max_recording_note'],
+    },
+    {
+        type: 'number-line',
+        question: {
+            ...base('number-line', '<p>Place the events on the timeline.</p>'),
+            numberLine: { min: 1900, max: 2000, step: 1, labels: [{ at: 1950, text: '1950' }] },
+            numberLineTargets: [
+                { id: 'ww1', label: 'First World War begins', value: 1914 },
+                { id: 'moon', label: 'Moon landing', value: 1969 },
+            ],
+        },
+        expectText: ['First World War begins', 'tests.taking.number_line_not_placed'],
+    },
+    {
+        type: 'image-label',
+        question: {
+            ...base('image-label', '<p>Label the house.</p>'),
+            imageUrl: 'https://example.com/house.png',
+            imageLabelZones: [
+                { id: 'z1', rect: { x: 10, y: 5, w: 80, h: 30 }, correctLabel: 'roof', altText: 'the top' },
+                { id: 'z2', rect: { x: 40, y: 60, w: 20, h: 35 }, correctLabel: 'door', altText: 'the middle' },
+            ],
+            imageLabelDistractors: ['garden'],
+        },
+        expectText: ['tests.taking.image_label_zone_named'],
+    },
+    {
+        type: 'dictogloss',
+        question: {
+            ...base('dictogloss', '<p>Listen, take notes, then write the text.</p>'),
+            spokenText: 'It rained all weekend.',
+            markingPoints: [{ id: 'rain', accept: ['rained'] }],
+        },
+        expectText: ['tests.taking.dictogloss_notes_label', 'tests.taking.dictogloss_start_writing'],
+    },
+    {
+        type: 'read-aloud',
+        question: {
+            ...base('read-aloud', '<p>Read the text aloud.</p>'),
+            readAloudPassage: 'Every morning Sam walks his dog to the park.',
+            readAloudTimeLimit: 60,
+        },
+        expectText: ['Every morning Sam walks his dog to the park.', 'tests.taking.start_recording'],
     },
 ];

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { sentenceBuilderTiles } from '../../../supabase/functions/_shared/testScoring';
+import { builderUnitOf, sentenceBuilderTiles } from '../../../supabase/functions/_shared/testScoring';
 import type { TestQuestion } from '../../types';
 
 interface Props {
@@ -20,10 +20,25 @@ const tileStyle = {
     font: 'inherit',
 } as const;
 
-/** Click tiles to build the sentence in order; click a placed tile to take it back. */
+/** Click tiles to build the sentence (or, with letter or syllable tiles, the word) in order; click a placed tile to take it back. */
 export default function SentenceBuilderAnswer({ question, value, onChange, lang }: Props) {
     const { t } = useTranslation();
     const tiles = useMemo(() => sentenceBuilderTiles(question), [question]);
+    const unit = builderUnitOf(question);
+    const spelling = unit !== 'word';
+    // A lone letter is read out ambiguously ("a", "I"), so letter and syllable tiles say what they are.
+    const tileLabel = (tile: string) =>
+        unit === 'letter'
+            ? t('tests.taking.letter_tile', { letter: tile })
+            : unit === 'syllable'
+              ? t('tests.taking.syllable_tile', { syllable: tile })
+              : undefined;
+    const removeLabel = (tile: string) =>
+        unit === 'letter'
+            ? t('tests.taking.letter_tile_remove', { letter: tile })
+            : unit === 'syllable'
+              ? t('tests.taking.syllable_tile_remove', { syllable: tile })
+              : t('tests.taking.sentence_builder_remove', { word: tile });
     const placed: string[] = useMemo(() => {
         try {
             const parsed: unknown = value ? JSON.parse(value) : [];
@@ -48,11 +63,11 @@ export default function SentenceBuilderAnswer({ question, value, onChange, lang 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div
                 role="group"
-                aria-label={t('tests.taking.sentence_builder_answer')}
+                aria-label={t(spelling ? 'tests.taking.word_builder_answer' : 'tests.taking.sentence_builder_answer')}
                 style={{
                     display: 'flex',
                     flexWrap: 'wrap',
-                    gap: 8,
+                    gap: spelling ? 4 : 8,
                     minHeight: 44,
                     padding: 10,
                     border: '1px solid var(--border)',
@@ -66,7 +81,7 @@ export default function SentenceBuilderAnswer({ question, value, onChange, lang 
                         type="button"
                         style={tileStyle}
                         lang={lang ?? 'en'}
-                        aria-label={t('tests.taking.sentence_builder_remove', { word })}
+                        aria-label={removeLabel(word)}
                         onClick={() => set(placed.filter((_, k) => k !== i))}
                     >
                         {word}
@@ -75,7 +90,7 @@ export default function SentenceBuilderAnswer({ question, value, onChange, lang 
             </div>
             <div
                 role="group"
-                aria-label={t('tests.taking.sentence_builder_tiles')}
+                aria-label={t(spelling ? 'tests.taking.word_builder_tiles' : 'tests.taking.sentence_builder_tiles')}
                 style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}
             >
                 {tiles.map((word, i) => (
@@ -84,6 +99,7 @@ export default function SentenceBuilderAnswer({ question, value, onChange, lang 
                         type="button"
                         disabled={tileUsed[i]}
                         lang={lang ?? 'en'}
+                        aria-label={tileLabel(word)}
                         style={{ ...tileStyle, opacity: tileUsed[i] ? 0.35 : 1 }}
                         onClick={() => set([...placed, word])}
                     >
