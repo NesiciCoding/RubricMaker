@@ -12,6 +12,7 @@ import AudioResponseAnswer, { DEFAULT_MAX_RECORDING_SECONDS } from './AudioRespo
 import ErrorCorrectionAnswer from './ErrorCorrectionAnswer';
 import SentenceBuilderAnswer from './SentenceBuilderAnswer';
 import KeyWordAnswer from './KeyWordAnswer';
+import TranslationAnswer from './TranslationAnswer';
 import type { TestQuestion } from '../../types';
 
 interface Props {
@@ -23,13 +24,23 @@ interface Props {
     code?: string;
     lang?: string;
     onRecordingChange?: (recording: boolean) => void;
+    /** Read-aloud is allowed: surfaces with their own text in another language offer it too. */
+    readAloud?: boolean;
 }
 
 /**
  * The answer surface a student gets for a question type. Shared by the student runner and the
  * builder's student-view inspector, so a teacher previews exactly what the class will see.
  */
-export default function StudentAnswerSurface({ question, value, onChange, code, lang, onRecordingChange }: Props) {
+export default function StudentAnswerSurface({
+    question,
+    value,
+    onChange,
+    code,
+    lang,
+    onRecordingChange,
+    readAloud,
+}: Props) {
     const isCloze = question.type === 'cloze' || question.type === 'cloze-dropdown' || question.type === 'cloze-bank';
     const answer = { question, value, onChange, code: code ?? '', lang };
 
@@ -55,6 +66,7 @@ export default function StudentAnswerSurface({ question, value, onChange, code, 
             {question.type === 'error-correction' && <ErrorCorrectionAnswer {...answer} />}
             {question.type === 'sentence-builder' && <SentenceBuilderAnswer {...answer} />}
             {question.type === 'key-word-transformation' && <KeyWordAnswer {...answer} />}
+            {question.type === 'translation' && <TranslationAnswer {...answer} readAloud={readAloud} />}
             {question.type === 'short-answer' && <ShortAnswerInput value={value} onChange={onChange} lang={lang} />}
             {question.type === 'numeric' && (
                 <NumericInput value={value} onChange={onChange} lang={lang} unit={question.numericUnit} />

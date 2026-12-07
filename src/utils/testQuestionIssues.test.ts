@@ -92,6 +92,13 @@ describe('testQuestionIssues (#702)', () => {
         ]);
         expect(testQuestionIssues(q({ type: 'key-word-transformation' }))).toEqual(['no_key_word', 'no_model_answer']);
         expect(testQuestionIssues(q({ type: 'dictation', prompt: '' }))).toEqual(['no_model_answer']);
+        expect(testQuestionIssues(q({ type: 'translation', translationSource: '<p> </p>' }))).toEqual([
+            'no_translation_source',
+            'no_model_answer',
+        ]);
+        expect(
+            testQuestionIssues(q({ type: 'translation', translationSource: 'Hoi', expectedAnswers: ['Hi // there'] }))
+        ).toEqual([]);
         expect(testQuestionIssues(q({ type: 'matching', matchingPairs: [{ id: 'p', left: 'a', right: '' }] }))).toEqual(
             ['too_few_pairs', 'empty_pair']
         );

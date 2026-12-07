@@ -133,6 +133,16 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
         expectText: ['tests.taking.kwt_answer_label'],
     },
     {
+        type: 'translation',
+        question: {
+            ...base('translation', '<p>Translate the sentence.</p>'),
+            translationSource: 'Ik heb het boek gelezen.',
+            translationSourceLanguage: 'nl',
+            expectedAnswers: ['I // have read // the book'],
+        },
+        expectText: ['Ik heb het boek gelezen.', 'tests.taking.translation_answer_label'],
+    },
+    {
         type: 'error-correction',
         question: {
             ...base('error-correction', '<p>Find and correct the mistake.</p>'),

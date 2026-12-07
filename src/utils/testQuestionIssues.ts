@@ -6,6 +6,7 @@ import {
     parseErrorPassage,
     builderTargetTiles,
     paradigmGaps,
+    translationChunkSets,
 } from '../../supabase/functions/_shared/testScoring.ts';
 import { stripHtmlTags } from './exportDataPrep';
 
@@ -27,6 +28,7 @@ export type TestQuestionIssue =
     | 'no_correct_fragment'
     | 'no_target_sentence'
     | 'no_key_word'
+    | 'no_translation_source'
     | 'no_model_answer'
     | 'too_few_pairs'
     | 'empty_pair'
@@ -115,6 +117,10 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
             if (isBlank(q.keyWord)) issues.push('no_key_word');
             if (!(q.expectedAnswers ?? []).some((a) => !isBlank(a)) && isBlank(q.expectedAnswer))
                 issues.push('no_model_answer');
+            break;
+        case 'translation':
+            if (isBlank(stripHtmlTags(q.translationSource ?? ''))) issues.push('no_translation_source');
+            if (translationChunkSets(q).length === 0) issues.push('no_model_answer');
             break;
         case 'dictation':
             if (isBlank(q.dictationText)) issues.push('no_model_answer');

@@ -171,6 +171,15 @@ export const QUESTION_TYPE_SAMPLES: Record<TestQuestionType, QuestionTypeSample>
         },
         value: 'such a boring',
     },
+    translation: {
+        question: {
+            ...base('translation', 'Translate into English.'),
+            translationSource: 'Ik heb gisteren het boek gelezen.',
+            translationSourceLanguage: 'nl',
+            expectedAnswers: ['I // [[read|finished]] the book // yesterday'],
+        },
+        value: 'I read the book yesterday',
+    },
     'error-correction': {
         question: {
             ...base('error-correction', 'Find the mistakes and type the correction.'),

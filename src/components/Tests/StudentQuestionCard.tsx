@@ -115,6 +115,7 @@ export default function StudentQuestionCard({
                     question.type === 'hot-text' ||
                     question.type === 'matrix' ||
                     question.type === 'paradigm-table' ||
+                    question.type === 'translation' ||
                     isCloze) && (
                     <HelpPopover title={t(questionTypeHelpKey(question.type, 'student', 'title'))}>
                         {t(questionTypeHelpKey(question.type, 'student', 'body'))}
@@ -137,6 +138,7 @@ export default function StudentQuestionCard({
                 code={code}
                 lang={lang}
                 onRecordingChange={onRecordingChange}
+                readAloud={readAloudAllowed}
             />
         </div>
     );

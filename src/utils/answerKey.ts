@@ -23,6 +23,7 @@ const ADOPTABLE_TYPES: ReadonlySet<TestQuestion['type']> = new Set([
     'open',
     'short-answer',
     'key-word-transformation',
+    'translation',
     'cloze',
     'cloze-bank',
     'cloze-dropdown',

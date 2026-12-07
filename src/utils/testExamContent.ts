@@ -517,6 +517,8 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
             return question.numericUnit?.trim()
                 ? [{ key: 'paper_numeric_unit', params: { unit: question.numericUnit.trim() } }]
                 : [];
+        case 'translation':
+            return [{ key: 'paper_translation' }];
         case 'dictation':
             return [{ key: 'paper_dictation' }];
         case 'error-correction':
@@ -598,6 +600,8 @@ export const GRID_MAX_COLUMNS = 16;
 export const CHOICE_MAX_OPTIONS = 12;
 /** Writing lines for a dictation: one sentence, written out by hand. */
 export const DICTATION_LINES = 3;
+/** Writing lines for a translation: one sentence, with room for a longer rendering. */
+export const TRANSLATION_LINES = 2;
 
 /**
  * A row of lettered bubbles per part, when every part is answered with a letter. Students fill a
@@ -659,6 +663,8 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
             return { kind: 'long' };
         case 'dictation':
             return { kind: 'lines', lineCount: DICTATION_LINES };
+        case 'translation':
+            return { kind: 'lines', lineCount: TRANSLATION_LINES };
         case 'numeric':
             return question.numericUnit?.trim()
                 ? { kind: 'numeric', unit: question.numericUnit.trim() }

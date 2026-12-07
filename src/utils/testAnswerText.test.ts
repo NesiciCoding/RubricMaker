@@ -370,6 +370,19 @@ describe('key word transformation answer text', () => {
     });
 });
 
+describe('translation answer text', () => {
+    it("shows each accepted translation chunk by chunk, with a chunk's alternatives", () => {
+        const q: TestQuestion = {
+            id: 'qt',
+            prompt: '',
+            type: 'translation',
+            points: 3,
+            expectedAnswers: ['I // [[read|finished]] the book // yesterday'],
+        };
+        expect(formatCorrectAnswer(q)).toBe('I + read the book/finished the book + yesterday');
+    });
+});
+
 describe('error-correction and sentence-builder answer text', () => {
     const errors: TestQuestion = {
         id: 'qe',

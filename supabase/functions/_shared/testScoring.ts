@@ -46,6 +46,7 @@ export interface ScorableQuestion {
     paradigmColumns?: { id: string }[];
     paradigmRows?: { id: string; cells: Record<string, ParadigmCellKey> }[];
     paradigmScoring?: 'per-cell' | 'per-row';
+    chunksOrdered?: boolean;
 }
 
 /** A paradigm-table cell as the scorer reads it: shown when `given` is set, otherwise a gap. */
@@ -844,6 +845,84 @@ export function scoreKeyWordTransformation(question: ScorableQuestion, response:
     return partialOrAll(question, earned, total);
 }
 
+// ── Translation ─────────────────────────────────────────────────────────────
+
+const CHUNK_ALTERNATIVE_PATTERN = /\[\[(.*?)\]\]/;
+/** A chunk with more alternatives than this is cut off, so a run of [[a|b]] can never blow up. */
+const MAX_CHUNK_WORDINGS = 64;
+
+/**
+ * Every wording one chunk accepts: each `[[a|b]]` inside it is a choice, so
+ * "das Buch [[gelesen|durchgelesen]]" accepts "das Buch gelesen" and "das Buch durchgelesen".
+ */
+export function chunkWordings(chunk: string): string[] {
+    let wordings = [''];
+    let rest = chunk;
+    for (;;) {
+        const match = CHUNK_ALTERNATIVE_PATTERN.exec(rest);
+        const head = match ? rest.slice(0, match.index) : rest;
+        const parsed = match ? splitClozeAlternatives(match[1]) : [];
+        const options = parsed.length ? parsed : [''];
+        wordings = wordings
+            .flatMap((wording) => options.map((option) => wording + head + option))
+            .slice(0, MAX_CHUNK_WORDINGS);
+        if (!match) break;
+        rest = rest.slice(match.index + match[0].length);
+    }
+    const normalised = wordings.map((wording) => wording.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    return [...new Set(normalised)];
+}
+
+/** Per accepted answer, its `//`-separated chunks, each with the wordings it accepts. */
+export function translationChunkSets(
+    question: Pick<ScorableQuestion, 'expectedAnswers' | 'expectedAnswer'>
+): string[][][] {
+    return acceptedAnswers(question)
+        .map((answer) => keyWordChunks(answer).map(chunkWordings))
+        .filter((chunks) => chunks.length > 0 && chunks.every((wordings) => wordings.length > 0));
+}
+
+export interface TranslationMarks {
+    earned: number;
+    total: number;
+    /** Index into translationChunkSets of the accepted answer the response came closest to; -1 when none. */
+    setIndex: number;
+    /** Per chunk of that answer, whether and where it was found. */
+    matches: PointMatch[];
+}
+
+/**
+ * Marks for a translation against its best accepted answer: one per chunk found, in order unless
+ * `chunksOrdered` is false (then anywhere, each word used once). `total` is the most chunks any
+ * accepted answer has, so a shorter answer cannot earn more than its share.
+ */
+export function translationMarks(question: ScorableQuestion, response: string): TranslationMarks {
+    const sets = translationChunkSets(question);
+    const total = Math.max(0, ...sets.map((chunks) => chunks.length));
+    let best: TranslationMarks = { earned: 0, total, setIndex: -1, matches: [] };
+    let bestRatio = -1;
+    sets.forEach((chunks, setIndex) => {
+        const marks = markingPointMarks(
+            chunks.map((accept, i) => ({ id: String(i), accept })),
+            response,
+            { ordered: question.chunksOrdered !== false, tolerance: question.answerTolerance }
+        );
+        const ratio = marks.earned / chunks.length;
+        if (ratio > bestRatio) {
+            bestRatio = ratio;
+            best = { earned: ratio * total, total, setIndex, matches: marks.matches };
+        }
+    });
+    return best;
+}
+
+/** Auto-score a translation: share of chunks found, all-or-nothing when partialCredit is false. */
+export function scoreTranslation(question: ScorableQuestion, response: string): number {
+    const { earned, total } = translationMarks(question, response);
+    if (total === 0) return 0;
+    return partialOrAll(question, earned, total);
+}
+
 // ── Error correction ────────────────────────────────────────────────────────
 
 export interface ErrorFragment {
@@ -1278,7 +1357,7 @@ const OPTION_TYPES = new Set([
     'cloze-bank',
 ]);
 
-function acceptedAnswers(question: ScorableQuestion): string[] {
+function acceptedAnswers(question: Pick<ScorableQuestion, 'expectedAnswers' | 'expectedAnswer'>): string[] {
     if (question.expectedAnswers?.length) return question.expectedAnswers;
     return question.expectedAnswer ? [question.expectedAnswer] : [];
 }
@@ -1313,6 +1392,8 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
         }
         case 'key-word-transformation':
             return acceptedAnswers(question).some((a) => keyWordChunks(a).length > 0);
+        case 'translation':
+            return translationChunkSets(question).length > 0;
         case 'sentence-builder':
             return !!question.sentenceTargets?.length;
         case 'paradigm-table': {
@@ -1333,15 +1414,20 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
 export function autoGradeVerdict(question: ScorableQuestion, response: string): AutoGradeVerdict {
     const score = autoScoreResponse(question, response);
     const isOption = OPTION_TYPES.has(question.type);
-    const typed = ['short-answer', 'numeric', 'cloze', 'key-word-transformation', 'paradigm-table'].includes(
-        question.type
-    );
+    const typed = [
+        'short-answer',
+        'numeric',
+        'cloze',
+        'key-word-transformation',
+        'translation',
+        'paradigm-table',
+    ].includes(question.type);
     // Tile order is a deterministic check like an option pick, but a partial order is still a wrong sentence.
     const isTileOrder = question.type === 'sentence-builder';
     if (!isOption && !typed && !isTileOrder) {
         return { score, confident: false, reason: 'manual-type' };
     }
-    const recorded = ['short-answer', 'key-word-transformation'].includes(question.type)
+    const recorded = ['short-answer', 'key-word-transformation', 'translation'].includes(question.type)
         ? partialAnswerPoints(question, response)
         : null;
     if (recorded !== null && score < question.points) return { score, confident: true };
@@ -1373,6 +1459,11 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
         const partial = score > 0;
         const accepted = acceptedAnswers(question).map((a) => keyWordChunks(a).join(' '));
         if (partial || isNearMiss(accepted, response)) return { score, confident: false, reason: 'near-miss' };
+    }
+    if (question.type === 'translation' && score < question.points) {
+        // Some chunks found is a translation worded in a way the key may lack: a teacher decides.
+        const accepted = translationChunkSets(question).map((chunks) => chunks.map((w) => w[0]).join(' '));
+        if (score > 0 || isNearMiss(accepted, response)) return { score, confident: false, reason: 'near-miss' };
     }
     if (question.type === 'numeric' && response.trim() !== '' && Number.isNaN(Number(response.trim()))) {
         return { score, confident: false, reason: 'unparseable' };
@@ -1419,6 +1510,10 @@ export function autoScoreResponse(question: ScorableQuestion, response: string):
             return scoreSentenceBuilder(question, response);
         case 'key-word-transformation': {
             const chunked = scoreKeyWordTransformation(question, response);
+            return chunked >= question.points ? chunked : (partialAnswerPoints(question, response) ?? chunked);
+        }
+        case 'translation': {
+            const chunked = scoreTranslation(question, response);
             return chunked >= question.points ? chunked : (partialAnswerPoints(question, response) ?? chunked);
         }
         case 'dictation':

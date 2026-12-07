@@ -58,6 +58,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'paradigm-table',
     'dictation',
     'key-word-transformation',
+    'translation',
     'error-correction',
     'sentence-builder',
     'matching',
@@ -120,6 +121,9 @@ interface RawQuestion {
     keyWord?: unknown;
     gappedSentence?: unknown;
     answerWordLimit?: unknown;
+    translationSource?: unknown;
+    translationSourceLanguage?: unknown;
+    chunksOrdered?: unknown;
     wordFormation?: unknown;
     dictationText?: unknown;
     eloRating?: unknown;
@@ -635,6 +639,11 @@ function normaliseQuestion(
         }
     }
     if (q.wordFormation === true) question.wordFormation = true;
+    if (typeof q.translationSource === 'string' && q.translationSource)
+        question.translationSource = q.translationSource;
+    if (typeof q.translationSourceLanguage === 'string' && q.translationSourceLanguage)
+        question.translationSourceLanguage = q.translationSourceLanguage;
+    if (q.chunksOrdered === false) question.chunksOrdered = false;
     if (typeof q.dictationText === 'string') question.dictationText = q.dictationText;
     const eloRating = asFiniteNumber(q.eloRating);
     if (eloRating !== undefined) question.eloRating = eloRating;

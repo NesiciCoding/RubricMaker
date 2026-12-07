@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+    autoGradeVerdict,
     autoScoreResponse,
+    chunkWordings,
     isAutoScorable,
     markingPointMarks,
     type MarkingPoint,
@@ -234,6 +236,13 @@ const kwt: ScorableQuestion = {
     points: 2,
     prompt: '',
     expectedAnswers: ['have worked // for ten years', 'have been working // for years'],
+};
+
+const translation: ScorableQuestion = {
+    type: 'translation',
+    points: 3,
+    prompt: '',
+    expectedAnswers: ['I // [[read|finished]] the book // yesterday', 'Yesterday // I [[read|finished]] the book'],
 };
 
 const errors: ScorableQuestion = {
@@ -493,6 +502,61 @@ const fixtures: Fixture[] = [
         name: 'kwt with no key',
         question: { type: 'key-word-transformation', points: 2, prompt: '' },
         response: 'a b',
+        expected: 0,
+    },
+
+    { name: 'translation all chunks', question: translation, response: 'I read the book yesterday.', expected: 3 },
+    {
+        name: 'translation chunk alternative',
+        question: translation,
+        response: 'I finished the book yesterday',
+        expected: 3,
+    },
+    {
+        name: 'translation second accepted answer',
+        question: translation,
+        response: 'Yesterday I read the book.',
+        expected: 3,
+    },
+    { name: 'translation one chunk missing', question: translation, response: 'I read a book yesterday', expected: 2 },
+    {
+        name: 'translation chunks out of order',
+        question: translation,
+        response: 'Yesterday the book I read',
+        expected: 1.5,
+    },
+    {
+        name: 'translation unordered chunks',
+        question: { ...translation, chunksOrdered: false, expectedAnswers: ['I // read the book // yesterday'] },
+        response: 'yesterday I read the book',
+        expected: 3,
+    },
+    {
+        name: 'translation slip only with tolerance',
+        question: { ...translation, expectedAnswers: ['I // understood the question'] },
+        response: 'I understod the question',
+        expected: 1.5,
+    },
+    {
+        name: 'translation slip accepted with tolerance',
+        question: {
+            ...translation,
+            expectedAnswers: ['I // understood the question'],
+            answerTolerance: { slips: true },
+        },
+        response: 'I understod the question',
+        expected: 3,
+    },
+    {
+        name: 'translation all-or-nothing',
+        question: { ...translation, partialCredit: false },
+        response: 'I read a book yesterday',
+        expected: 0,
+    },
+    {
+        name: 'translation with no key',
+        question: { type: 'translation', points: 2, prompt: '' },
+        response: 'anything',
         expected: 0,
     },
 
@@ -777,6 +841,34 @@ describe('markingPointMarks', () => {
         );
         expect(markingPointMarks(points, 'have worked', { ordered: true, keyWord: 'since' }).earned).toBe(0);
         expect(markingPointMarks(points, 'have worked since', { ordered: true, keyWord: 'since' }).earned).toBe(1);
+    });
+});
+
+describe('translation', () => {
+    it('expands chunk alternatives and keeps plain chunks whole', () => {
+        expect(chunkWordings('I [[read|finished]] the [[book|novel]]')).toEqual([
+            'I read the book',
+            'I read the novel',
+            'I finished the book',
+            'I finished the novel',
+        ]);
+        expect(chunkWordings('the book')).toEqual(['the book']);
+    });
+
+    it('is confident at full marks and at zero, and queues a partial match or a near miss', () => {
+        expect(autoGradeVerdict(translation, 'I read the book yesterday')).toMatchObject({
+            score: 3,
+            confident: true,
+        });
+        expect(autoGradeVerdict(translation, 'something else entirely')).toMatchObject({
+            score: 0,
+            confident: true,
+        });
+        expect(autoGradeVerdict(translation, 'I read a book yesterday')).toMatchObject({
+            score: 2,
+            confident: false,
+            reason: 'near-miss',
+        });
     });
 });
 

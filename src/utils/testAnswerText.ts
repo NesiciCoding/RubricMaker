@@ -8,6 +8,7 @@ import {
     builderJoin,
     builderTargetText,
     keyWordChunks,
+    translationChunkSets,
     parseErrorPassage,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
@@ -190,6 +191,10 @@ export function formatCorrectAnswer(question: TestQuestion): string {
             return (question.sentenceTargets ?? []).map((t) => builderTargetText(question, t)).join(' / ');
         case 'key-word-transformation':
             return (question.expectedAnswers ?? []).map((a) => keyWordChunks(a).join(' + ')).join(' / ');
+        case 'translation':
+            return translationChunkSets(question)
+                .map((set) => set.map((wordings) => wordings.join('/')).join(' + '))
+                .join(' / ');
         case 'paradigm-table':
             return paradigmKeyText(question);
         case 'matrix': {

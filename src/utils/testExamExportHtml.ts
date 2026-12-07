@@ -6,7 +6,7 @@ import type { Student, Test, TestQuestion } from '../types';
 import { PRINT_MARGIN_MM, printHtml, withoutBrowserPrintChrome } from './pdfExport';
 import { safeImgSrc } from './safeMediaSrc';
 import { inlineScriptHtml } from './inlineScript';
-import { escapeHtml, hasRichContent, promptToHtml, sanitizeFilename } from './exportDataPrep';
+import { escapeHtml, hasRichContent, promptToHtml, sanitizeFilename, stripHtmlTags } from './exportDataPrep';
 import { isRichClozePrompt, plainQuestionPromptText } from './clozeParse';
 import { richClozeHtmlWithBlanks } from './clozeHtml';
 import { calcTestMaxPoints } from './testCalc';
@@ -343,6 +343,15 @@ function questionBodyHtml(
         case 'key-word-transformation':
             extra += `<div style="margin-top:6px"><span style="display:inline-block;padding:2px 12px;border:2px solid #000;font-weight:700;text-transform:uppercase">${escapeHtml(question.keyWord ?? '')}</span><div style="margin-top:6px">${escapeHtml(question.gappedSentence ?? '')}</div></div>`;
             break;
+        case 'translation': {
+            const lang = question.translationSourceLanguage
+                ? ` lang="${escapeHtml(question.translationSourceLanguage)}"`
+                : '';
+            extra += `<div${lang} style="margin-top:6px;padding:6px 10px;border-left:3px solid #000">${escapeHtml(
+                stripHtmlTags(question.translationSource ?? '')
+            )}</div>`;
+            break;
+        }
         case 'cloze-bank':
             extra += `<div style="margin-top:6px;padding:6px 10px;border:1px dashed #94a3b8">${bankBookletTiles(
                 question

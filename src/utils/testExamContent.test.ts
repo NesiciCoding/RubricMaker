@@ -302,6 +302,7 @@ describe('answerSpaceFor', () => {
         'true-false': 'choice',
         'short-answer': 'short',
         'key-word-transformation': 'short',
+        translation: 'lines',
         'sentence-builder': 'short',
         open: 'long',
         dictation: 'lines',
@@ -341,6 +342,14 @@ describe('answerSpaceFor', () => {
                 points: 1,
                 prompt: '',
                 sentenceTargets: ['I go to school'],
+            }),
+            translation: q({
+                id: 't-tr',
+                type: 'translation',
+                points: 2,
+                prompt: 'p',
+                translationSource: 'Ik lees.',
+                expectedAnswers: ['I // read'],
             }),
             open: q({ id: 't-op', type: 'open', points: 1, prompt: 'p' }),
             dictation: q({ id: 't-di', type: 'dictation', points: 1, prompt: '', dictationText: 'Hello.' }),
@@ -769,6 +778,7 @@ describe('paper instructions', () => {
         expect(
             keys(q({ id: 'd', type: 'cloze-bank', points: 1, prompt: 'A {{b}} c.', bankDistractors: ['z'] }))
         ).toEqual(['paper_cloze_bank', 'paper_bank_unique', 'paper_bank_extra']);
+        expect(keys(q({ id: 't', type: 'translation', points: 2, prompt: 'p' }))).toEqual(['paper_translation']);
         expect(keys(q({ id: 'e', type: 'cloze-bank', points: 1, prompt: 'A {{b}} c.', bankUniqueUse: false }))).toEqual(
             ['paper_cloze_bank']
         );

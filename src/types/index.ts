@@ -1500,6 +1500,7 @@ export type TestQuestionType =
     | 'paradigm-table'
     | 'dictation'
     | 'key-word-transformation'
+    | 'translation'
     | 'error-correction'
     | 'sentence-builder'
     | 'matching'
@@ -1739,6 +1740,12 @@ export interface TestQuestion {
     gappedSentence?: string;
     /** For 'key-word-transformation': allowed answer length in words, key word included (default 2–5); anything outside scores 0 */
     answerWordLimit?: { min: number; max: number };
+    /** For 'translation': the sentence to translate, shown to the student (rich text allowed). The accepted translations are `expectedAnswers`, chunked with `//`, with `[[a|b]]` alternatives inside a chunk. */
+    translationSource?: string;
+    /** For 'translation': BCP-47 language of the source sentence, for its `lang` and read-aloud voice; the answer is in the question's content language. Same language for a rewrite. */
+    translationSourceLanguage?: string;
+    /** For 'translation': false lets the chunks appear in any order (meaning-focused L2→L1 items); default true. */
+    chunksOrdered?: boolean;
     /** For cloze questions: gaps are followed by a stem word, e.g. {{happiness}}(HAPPY) — enables the derived-form authoring aid (FCE/CAE Part 3) */
     wordFormation?: boolean;
     /** For 'dictation' questions: the sentence the student must write down; spoken by the browser voice when there's no audioUrl */

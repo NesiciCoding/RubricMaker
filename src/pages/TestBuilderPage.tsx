@@ -1414,9 +1414,19 @@ function TestBuilderEditor({
                 apply: (value) => patch({ keyWord: value }),
             });
         }
+        if (issues.includes('no_translation_source')) {
+            fixes.push({
+                control: 'text',
+                labelKey: 'tests.fix_translation_source',
+                value: question.translationSource ?? '',
+                apply: (value) => patch({ translationSource: value }),
+            });
+        }
         if (
             issues.includes('no_model_answer') &&
-            (question.type === 'short-answer' || question.type === 'key-word-transformation')
+            (question.type === 'short-answer' ||
+                question.type === 'key-word-transformation' ||
+                question.type === 'translation')
         ) {
             fixes.push({
                 control: 'text',

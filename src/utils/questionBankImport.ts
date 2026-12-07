@@ -51,6 +51,9 @@ interface RawQuestion {
     keyWord?: string;
     gappedSentence?: string;
     answerWordLimit?: { min?: number; max?: number };
+    translationSource?: string;
+    translationSourceLanguage?: string;
+    chunksOrdered?: boolean;
     wordFormation?: boolean;
     errorPassage?: string;
     penaliseFalsePicks?: boolean;
@@ -130,6 +133,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'paradigm-table',
     'dictation',
     'key-word-transformation',
+    'translation',
     'error-correction',
     'sentence-builder',
     'matching',
@@ -304,6 +308,11 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (typeof raw.dictationText === 'string') question.dictationText = raw.dictationText;
     if (typeof raw.keyWord === 'string' && raw.keyWord) question.keyWord = raw.keyWord;
     if (typeof raw.gappedSentence === 'string' && raw.gappedSentence) question.gappedSentence = raw.gappedSentence;
+    if (typeof raw.translationSource === 'string' && raw.translationSource)
+        question.translationSource = raw.translationSource;
+    if (typeof raw.translationSourceLanguage === 'string' && raw.translationSourceLanguage)
+        question.translationSourceLanguage = raw.translationSourceLanguage;
+    if (raw.chunksOrdered === false) question.chunksOrdered = false;
     if (
         typeof raw.answerWordLimit?.min === 'number' &&
         typeof raw.answerWordLimit.max === 'number' &&

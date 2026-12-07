@@ -63,6 +63,7 @@ interface RawQuestion {
     categorizeItems?: RawCategorizeItem[];
     expectedAnswer?: unknown;
     expectedAnswers?: unknown;
+    partialAnswers?: unknown;
     expectedNumericValue?: unknown;
     numericTolerance?: unknown;
     numericTolerancePercent?: unknown;
@@ -73,7 +74,7 @@ interface RawQuestion {
 }
 
 // Removes fields that only exist to score an answer or calibrate item difficulty, not to render
-// the question — options[].isCorrect, expectedAnswer(s), expectedNumericValue, numericTolerance(Percent),
+// the question — options[].isCorrect, expectedAnswer(s), partialAnswers, expectedNumericValue, numericTolerance(Percent),
 // correctBoolean, hotTextCorrectIndices, categorizeItems[].categoryId, matrixRows[].correctColumnId, and eloRating (roadmap
 // Phase 25.4/25.5 staircase self-calibration, teacher-only) are read server/teacher-side only, so
 // a student reading this response (e.g. via devtools) must never see them.
@@ -115,6 +116,7 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
             const {
                 expectedAnswer: _ea,
                 expectedAnswers: _eas,
+                partialAnswers: _pas,
                 expectedNumericValue: _env,
                 numericTolerance: _nt,
                 numericTolerancePercent: _ntp,

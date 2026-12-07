@@ -154,6 +154,25 @@ describe('parseTestJson — per-question validation', () => {
         expect(warningKeys(result)).toContain('importTest.warn_missing_prompt');
     });
 
+    it('keeps the fields of a translation question', () => {
+        const result = parseOne({
+            prompt: 'P',
+            type: 'translation',
+            points: 2,
+            translationSource: 'Ik lees.',
+            translationSourceLanguage: 'nl',
+            chunksOrdered: false,
+            expectedAnswers: ['I // read'],
+        });
+        expect(result.tests[0].questions[0]).toMatchObject({
+            type: 'translation',
+            translationSource: 'Ik lees.',
+            translationSourceLanguage: 'nl',
+            chunksOrdered: false,
+            expectedAnswers: ['I // read'],
+        });
+    });
+
     it('defaults invalid points to 1 and reports it', () => {
         const result = parseOne({ prompt: 'P', type: 'open', points: 0 });
         expect(result.tests[0].questions[0].points).toBe(1);

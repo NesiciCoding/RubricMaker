@@ -20,7 +20,7 @@ import { saveAs } from 'file-saver';
 import i18n from 'i18next';
 import type { Student, Test, TestQuestion } from '../types';
 import { buildDocxStyles } from './docxExport';
-import { hasRichContent, promptToHtml, sanitizeFilename } from './exportDataPrep';
+import { hasRichContent, promptToHtml, sanitizeFilename, stripHtmlTags } from './exportDataPrep';
 import { htmlToDocxChildren, htmlToDocxLead, type DocxImageMap } from './essayExport';
 import { isRichClozePrompt, plainQuestionPromptText } from './clozeParse';
 import { richClozeHtmlWithBlanks } from './clozeHtml';
@@ -639,6 +639,16 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
                     },
                 }),
                 new Paragraph({ text: question.gappedSentence ?? '', indent: { left: 360 }, spacing: { before: 80 } })
+            );
+            break;
+        case 'translation':
+            blocks.push(
+                new Paragraph({
+                    text: stripHtmlTags(question.translationSource ?? ''),
+                    indent: { left: 360 },
+                    spacing: { before: 80 },
+                    border: { left: { style: BorderStyle.SINGLE, size: 12, color: '000000', space: 6 } },
+                })
             );
             break;
         case 'cloze-bank':

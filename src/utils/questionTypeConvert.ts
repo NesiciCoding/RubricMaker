@@ -41,6 +41,7 @@ const PAYLOAD = {
     errorCorrection: ['errorPassage', 'penaliseFalsePicks'],
     sentenceBuilder: ['sentenceTargets', 'sentenceTiles', 'builderScoring', 'builderUnit'],
     keyWord: ['keyWord', 'gappedSentence', 'answerWordLimit'],
+    translation: ['translationSource', 'translationSourceLanguage', 'chunksOrdered'],
     dictation: ['dictationText'],
     audioResponse: ['maxRecordingSeconds', 'prepSeconds', 'cueBullets'],
 } satisfies Record<string, QuestionPayloadField[]>;
@@ -58,6 +59,7 @@ const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
     'paradigm-table': PAYLOAD.paradigm,
     dictation: [...PAYLOAD.typedAnswer, ...PAYLOAD.dictation],
     'key-word-transformation': [...PAYLOAD.typedAnswer, ...PAYLOAD.keyWord],
+    translation: [...PAYLOAD.typedAnswer, ...PAYLOAD.translation],
     'error-correction': PAYLOAD.errorCorrection,
     'sentence-builder': PAYLOAD.sentenceBuilder,
     matching: PAYLOAD.matching,
@@ -78,6 +80,7 @@ const GRAMMAR_LINK_TYPES: TestQuestionType[] = [
     'cloze-bank',
     'matrix',
     'paradigm-table',
+    'translation',
     'hot-text',
     'matching',
 ];

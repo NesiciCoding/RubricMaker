@@ -9,6 +9,7 @@ import { adoptionUnitFor, type PartCreditChoices } from '../../utils/answerKeyPa
 import { formatCorrectAnswer, formatGivenAnswer } from '../../utils/testAnswerText';
 import ParadigmResponseTable from './ParadigmResponseTable';
 import PartCreditButton from './PartCreditButton';
+import TranslationChunkList from './TranslationChunkList';
 import { PART_TONES, partVerdict } from './partVerdict';
 
 const PILL: CSSProperties = {
@@ -109,6 +110,10 @@ export default function QueueAnswer({ question, response, partCredits, onPartCli
                 onPartClick={onPartClick}
             />
         );
+    }
+
+    if (question.type === 'translation' && response !== undefined) {
+        return <TranslationChunkList question={question} response={response} />;
     }
 
     if (question.type === 'sentence-builder') {

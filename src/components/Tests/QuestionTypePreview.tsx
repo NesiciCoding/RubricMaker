@@ -12,6 +12,7 @@ import OrderingAnswer from './OrderingAnswer';
 import CategorizeAnswer from './CategorizeAnswer';
 import HotTextAnswer from './HotTextAnswer';
 import KeyWordAnswer from './KeyWordAnswer';
+import TranslationAnswer from './TranslationAnswer';
 import ErrorCorrectionAnswer from './ErrorCorrectionAnswer';
 import SentenceBuilderAnswer from './SentenceBuilderAnswer';
 import AudioResponseAnswer from './AudioResponseAnswer';
@@ -60,6 +61,7 @@ const RENDERERS: Record<TestQuestionType, Renderer> = {
     ),
     'cloze-bank': (question, value) => <ClozeAnswer question={question} value={value} onChange={noop} code="preview" />,
     'key-word-transformation': (question, value) => <KeyWordAnswer question={question} value={value} onChange={noop} />,
+    translation: (question, value) => <TranslationAnswer question={question} value={value} onChange={noop} />,
     'error-correction': (question, value) => (
         <ErrorCorrectionAnswer question={question} value={value} onChange={noop} />
     ),

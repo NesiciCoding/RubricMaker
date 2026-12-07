@@ -57,6 +57,7 @@ import { promptToHtml } from '../../utils/exportDataPrep';
 import ErrorCorrectionFields from './ErrorCorrectionFields';
 import SentenceBuilderFields from './SentenceBuilderFields';
 import KeyWordTransformationFields from './KeyWordTransformationFields';
+import TranslationFields from './TranslationFields';
 import ListeningControlsFields from './ListeningControlsFields';
 import ClozeBankFields from './ClozeBankFields';
 import MatrixEditor from './MatrixEditor';
@@ -1362,6 +1363,14 @@ export default function QuestionEditor({
 
             {question.type === 'key-word-transformation' && (
                 <KeyWordTransformationFields
+                    question={question}
+                    update={update}
+                    partialCreditToggle={renderPartialCreditToggle()}
+                />
+            )}
+
+            {question.type === 'translation' && (
+                <TranslationFields
                     question={question}
                     update={update}
                     partialCreditToggle={renderPartialCreditToggle()}
