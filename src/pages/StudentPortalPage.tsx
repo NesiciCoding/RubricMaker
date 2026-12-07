@@ -351,8 +351,8 @@ export default function StudentPortalPage() {
     // those are asked for again a few times until they show up in one of the lists.
     const openingRetryRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     // Keys that opened but have not shown up in any list yet, each with the retries it has left.
-    // Only the latest refresh retries; an older one still in flight just applies what it fetched,
-    // so it cannot drop keys a newer refresh is waiting for.
+    // Only the latest refresh applies its answer and retries; an older one still in flight may hold
+    // lists from before a newer opening, so it is dropped rather than allowed to clear that key.
     const pendingOpenedRef = useRef<Map<string, number>>(new Map());
     const refreshGenerationRef = useRef(0);
     const unmountedRef = useRef(false);
@@ -374,13 +374,12 @@ export default function StudentPortalPage() {
                     fetchMyTestAssignments().catch(() => null),
                     fetchMyUpcomingAssignments().catch(() => null),
                 ]).then(([essays, tests, upcoming]) => {
-                    if (unmountedRef.current) return;
+                    if (unmountedRef.current || generation !== refreshGenerationRef.current) return;
                     if (essays) setEssayRows(essays);
                     if (tests) setTestRows(tests);
                     if (upcoming) setUpcomingRows(upcoming);
                     for (const row of [...(essays ?? []), ...(tests ?? []), ...(upcoming ?? [])])
                         pending.delete(row.teacherKey);
-                    if (generation !== refreshGenerationRef.current) return;
                     for (const [key, left] of pending) {
                         if (left <= 0) pending.delete(key);
                         else pending.set(key, left - 1);

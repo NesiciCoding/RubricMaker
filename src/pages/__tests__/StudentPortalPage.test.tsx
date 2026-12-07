@@ -865,6 +865,44 @@ describe('StudentPortalPage', () => {
             }
         });
 
+        it("ignores an older refresh's stale answer that still lists a newer opening as upcoming", async () => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+            try {
+                vi.setSystemTime(new Date('2026-03-02T08:00:00.000Z'));
+                const a = upcoming('ess-a', 'Essay A', '2026-03-02T08:00:01.000Z');
+                const b = upcoming('ess-b', 'Essay B', '2026-03-02T08:00:15.000Z');
+                const later = <T,>(ms: number, value: T) =>
+                    new Promise<T>((resolve) => setTimeout(() => resolve(value), ms));
+                // Calls: 1 mount, 2 A's refresh (3 s), 3 A's retry (13 s, its Upcoming list answers
+                // at 19 s and still holds B), 4 B's refresh (17 s, answers at 21 s without B), 5 B's retry.
+                let essayCall = 0;
+                mockFetchMyEssayAssignments.mockImplementation(() => {
+                    essayCall += 1;
+                    if (essayCall <= 3) return Promise.resolve([]);
+                    if (essayCall === 4) return later(4_000, [essay('ess-a', 'Essay A')]);
+                    return Promise.resolve([essay('ess-a', 'Essay A'), essay('ess-b', 'Essay B')]);
+                });
+                let upcomingCall = 0;
+                mockFetchMyUpcomingAssignments.mockImplementation(() => {
+                    upcomingCall += 1;
+                    if (upcomingCall === 1) return Promise.resolve([a, b]);
+                    if (upcomingCall === 2) return Promise.resolve([b]);
+                    if (upcomingCall === 3) return later(6_000, [b]);
+                    return Promise.resolve([]);
+                });
+                renderAt('s1');
+                switchTab('assignments');
+                await tick(0);
+                for (let elapsed = 0; elapsed < 40_000; elapsed += 1_000) await tick(1_000);
+                expect(screen.queryByTestId('portal-upcoming')).not.toBeInTheDocument();
+                expect(screen.getAllByText('Essay B').length).toBeGreaterThan(0);
+            } finally {
+                vi.useRealTimers();
+                mockFetchMyEssayAssignments.mockReset();
+                mockFetchMyUpcomingAssignments.mockReset();
+            }
+        });
+
         it('applies the refresh under StrictMode, whose effects run twice', async () => {
             vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
             try {
