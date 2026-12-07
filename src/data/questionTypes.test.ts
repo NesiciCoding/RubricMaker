@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 describe('QUESTION_TYPE_GROUPS', () => {
     it('filters list every type', () => {
-        expect(QUESTION_TYPES).toHaveLength(23);
-        expect(new Set(QUESTION_TYPES).size).toBe(23);
+        expect(QUESTION_TYPES).toHaveLength(24);
+        expect(new Set(QUESTION_TYPES).size).toBe(24);
     });
 
     it('places every type in exactly one group', () => {

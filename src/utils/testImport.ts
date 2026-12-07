@@ -27,6 +27,7 @@ import { nanoid } from './nanoid';
 import { importParadigmTable } from './paradigmTable';
 import { importMarkingMax, importMarkingPoints } from './markingPointsImport';
 import { importCanDoDescriptors } from './canDoRating';
+import { importTwoPart } from './twoPart';
 import { isDocumentImportFile } from './import/extractBlocks';
 import { importTestDocument, type DocumentReview } from './import/draftImport';
 
@@ -71,6 +72,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'numeric',
     'audio-response',
     'can-do-rating',
+    'two-part',
 ];
 
 const CLOZE_TYPES: TestQuestionType[] = ['cloze', 'cloze-dropdown', 'cloze-bank'];
@@ -131,6 +133,7 @@ interface RawQuestion {
     markingPoints?: unknown;
     markingMax?: unknown;
     canDoDescriptors?: unknown;
+    twoPart?: unknown;
     wordFormation?: unknown;
     dictationText?: unknown;
     eloRating?: unknown;
@@ -658,6 +661,8 @@ function normaliseQuestion(
     const canDoDescriptors = importCanDoDescriptors(q.canDoDescriptors);
     if (canDoDescriptors) question.canDoDescriptors = canDoDescriptors;
     if (question.type === 'can-do-rating') question.points = 0;
+    const twoPart = importTwoPart(q.twoPart);
+    if (twoPart) question.twoPart = twoPart;
     if (typeof q.dictationText === 'string') question.dictationText = q.dictationText;
     const eloRating = asFiniteNumber(q.eloRating);
     if (eloRating !== undefined) question.eloRating = eloRating;

@@ -150,6 +150,30 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
         expectText: ['I can find the main point of a short article.', 'selfAssess.level_usually'],
     },
     {
+        type: 'two-part',
+        question: {
+            ...base('two-part', '<p>Tom sat alone at the back of the bus.</p>'),
+            twoPart: {
+                a: {
+                    prompt: 'How does Tom feel?',
+                    options: [
+                        { id: 'sad', text: 'Lonely', isCorrect: true },
+                        { id: 'glad', text: 'Cheerful', isCorrect: false },
+                    ],
+                },
+                b: {
+                    prompt: 'Which detail shows it?',
+                    mode: 'reason',
+                    options: [
+                        { id: 'alone', text: 'He sat alone.', isCorrect: true },
+                        { id: 'bus', text: 'He took the bus.', isCorrect: false },
+                    ],
+                },
+            },
+        },
+        expectText: ['tests.taking.two_part_a', 'How does Tom feel?', 'He sat alone.'],
+    },
+    {
         type: 'marking-points',
         question: {
             ...base('marking-points', '<p>Give two reasons why plants need light.</p>'),

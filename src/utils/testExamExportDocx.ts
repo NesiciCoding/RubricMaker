@@ -1,6 +1,7 @@
 /** CITO-style exam document rendering (DOCX), mirroring docxExport.ts's pattern. */
 import { isScoredType } from '../../supabase/functions/_shared/testScoring';
 import { CONFIDENCE_LABEL_KEYS, CONFIDENCE_LEVELS, canDoText } from './canDoRating';
+import { TWO_PART_KEYS, twoPartSubQuestion } from './twoPart';
 import {
     Document,
     Packer,
@@ -732,6 +733,40 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
                     ],
                 })
             );
+            break;
+        case 'two-part':
+            for (const part of TWO_PART_KEYS) {
+                const sub = twoPartSubQuestion(question, part);
+                blocks.push(
+                    new Paragraph({
+                        children: [
+                            new TextRun({ text: tx(`two_part_${part}`), bold: true }),
+                            ...(sub.prompt ? [new TextRun(`  ${sub.prompt}`)] : []),
+                        ],
+                        spacing: { before: 120, after: 40 },
+                    })
+                );
+                if (sub.type === 'hot-text') {
+                    blocks.push(
+                        new Paragraph({
+                            children: hotTextMirrorParts(sub).flatMap((p) => numberedFragmentRuns(p.number, p.text)),
+                            spacing: { after: 60 },
+                        })
+                    );
+                } else {
+                    for (const [i, o] of (sub.options ?? []).entries()) {
+                        blocks.push(
+                            new Paragraph({
+                                children: [
+                                    new TextRun({ text: `${optionLetter(i)}  `, bold: true }),
+                                    ...scriptRuns(o.text),
+                                ],
+                                indent: { left: 360 },
+                            })
+                        );
+                    }
+                }
+            }
             break;
         default:
             // short-answer / open / numeric: no extra booklet content — writing space lives on the answer sheet.

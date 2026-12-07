@@ -5,6 +5,8 @@ import {
     cbmScore,
     supportsConfidence,
     chunkWordings,
+    compositePartCorrectness,
+    stripTwoPartKey,
     isAutoScorable,
     markingPointMarks,
     markingPointSpans,
@@ -294,6 +296,53 @@ const syllables: ScorableQuestion = {
     sentenceTargets: ['pho-to-graph'],
 };
 
+const twoPartReason = (scoring?: 'dependent' | 'independent' | 'all-or-nothing'): ScorableQuestion => ({
+    type: 'two-part',
+    points: 4,
+    prompt: '',
+    twoPart: {
+        a: {
+            prompt: 'Which falls faster in a vacuum?',
+            options: [
+                { id: 'same', isCorrect: true },
+                { id: 'heavy', isCorrect: false },
+            ],
+        },
+        b: {
+            prompt: 'Why?',
+            mode: 'reason',
+            options: [
+                { id: 'gravity', isCorrect: true },
+                { id: 'mass', isCorrect: false },
+            ],
+        },
+        ...(scoring ? { scoring } : {}),
+    },
+});
+
+const twoPartEvidence = (scoring?: 'dependent' | 'independent' | 'all-or-nothing'): ScorableQuestion => ({
+    type: 'two-part',
+    points: 2,
+    prompt: '',
+    twoPart: {
+        a: {
+            prompt: 'How does Tom feel?',
+            options: [
+                { id: 'sad', isCorrect: true },
+                { id: 'glad', isCorrect: false },
+            ],
+        },
+        b: {
+            prompt: 'Which sentences show it?',
+            mode: 'evidence',
+            hotTextPassage: '[[Tom sat alone.]] [[He smiled at the dog.]] [[Tears ran down his face.]]',
+            hotTextCorrectIndices: [0, 2],
+        },
+        partAWeight: 0.25,
+        ...(scoring ? { scoring } : {}),
+    },
+});
+
 const fixtures: Fixture[] = [
     { name: 'multiple-choice correct', question: mc, response: 'a', expected: 2 },
     { name: 'multiple-choice wrong', question: mc, response: 'b', expected: 0 },
@@ -577,6 +626,80 @@ const fixtures: Fixture[] = [
         question: { type: 'translation', points: 2, prompt: '' },
         response: 'anything',
         expected: 0,
+    },
+    {
+        name: 'two-part reason, dependent: both right',
+        question: twoPartReason(),
+        response: '{"a":"same","b":"gravity"}',
+        expected: 4,
+    },
+    {
+        name: 'two-part reason, dependent: A right, B wrong',
+        question: twoPartReason(),
+        response: '{"a":"same","b":"mass"}',
+        expected: 2,
+    },
+    {
+        name: 'two-part reason, dependent: A wrong, B right earns nothing',
+        question: twoPartReason(),
+        response: '{"a":"heavy","b":"gravity"}',
+        expected: 0,
+    },
+    {
+        name: 'two-part reason, independent: A wrong, B right',
+        question: twoPartReason('independent'),
+        response: '{"a":"heavy","b":"gravity"}',
+        expected: 2,
+    },
+    {
+        name: 'two-part reason, all-or-nothing: A right, B wrong',
+        question: twoPartReason('all-or-nothing'),
+        response: '{"a":"same","b":"mass"}',
+        expected: 0,
+    },
+    {
+        name: 'two-part reason, all-or-nothing: both right',
+        question: twoPartReason('all-or-nothing'),
+        response: '{"a":["same"],"b":["gravity"]}',
+        expected: 4,
+    },
+    { name: 'two-part reason, B missing', question: twoPartReason(), response: '{"a":"same"}', expected: 2 },
+    { name: 'two-part reason, bad JSON', question: twoPartReason(), response: '{"a":', expected: 0 },
+    {
+        name: 'two-part evidence, dependent with A weighted 1/4: both right',
+        question: twoPartEvidence(),
+        response: '{"a":"sad","b":[2,0]}',
+        expected: 2,
+    },
+    {
+        name: 'two-part evidence, dependent: only one of two sentences',
+        question: twoPartEvidence(),
+        response: '{"a":"sad","b":[0]}',
+        expected: 0.5,
+    },
+    {
+        name: 'two-part evidence, dependent: an extra sentence is wrong',
+        question: twoPartEvidence(),
+        response: '{"a":"sad","b":[0,1,2]}',
+        expected: 0.5,
+    },
+    {
+        name: 'two-part evidence, independent: A wrong, evidence right',
+        question: twoPartEvidence('independent'),
+        response: '{"a":"glad","b":[0,2]}',
+        expected: 1.5,
+    },
+    {
+        name: 'two-part evidence, all-or-nothing: A wrong',
+        question: twoPartEvidence('all-or-nothing'),
+        response: '{"a":"glad","b":[0,2]}',
+        expected: 0,
+    },
+    {
+        name: 'two-part evidence, indices given as strings do not count',
+        question: twoPartEvidence(),
+        response: '{"a":"sad","b":["0","2"]}',
+        expected: 0.5,
     },
     {
         name: 'can-do-rating is never scored',
@@ -1082,5 +1205,37 @@ describe('certainty-based marking', () => {
         expect(supportsConfidence({ type: 'open', points: 1 })).toBe(false);
         expect(supportsConfidence({ type: 'translation', points: 1 })).toBe(false);
         expect(supportsConfidence({ type: 'can-do-rating', points: 0 })).toBe(false);
+    });
+});
+
+describe('two-part parts', () => {
+    it('marks each part right only on the exact keyed picks', () => {
+        expect(compositePartCorrectness(twoPartReason(), '{"a":"same","b":"mass"}')).toEqual({ a: 1, b: 0 });
+        expect(compositePartCorrectness(twoPartEvidence(), '{"a":"glad","b":[0,2]}')).toEqual({ a: 0, b: 1 });
+        expect(compositePartCorrectness(twoPartEvidence(), '{}')).toEqual({ a: 0, b: 0 });
+    });
+
+    it('is always confident and has no answer model without a key in both parts', () => {
+        expect(autoGradeVerdict(twoPartReason(), '{"a":"same","b":"mass"}')).toEqual({ score: 2, confident: true });
+        const unkeyed = twoPartReason();
+        unkeyed.twoPart!.b.options = [{ id: 'gravity', isCorrect: false }];
+        expect(autoGradeVerdict(unkeyed, '{"a":"same"}')).toMatchObject({
+            confident: false,
+            reason: 'no-answer-model',
+        });
+    });
+});
+
+describe('stripTwoPartKey', () => {
+    it('sends no correct flag, evidence key or (outside practice) feedback to the student', () => {
+        const spec = {
+            ...twoPartEvidence().twoPart!,
+            a: { prompt: 'A?', options: [{ id: 'x', isCorrect: true, feedback: 'Yes!' }] },
+        };
+        const safe = stripTwoPartKey(spec) as typeof spec;
+        expect(JSON.stringify(safe)).not.toMatch(/isCorrect|hotTextCorrectIndices|feedback/);
+        expect(safe.b.hotTextPassage).toBe(spec.b.hotTextPassage);
+        expect((stripTwoPartKey(spec, true) as typeof spec).a.options[0]).toEqual({ id: 'x', feedback: 'Yes!' });
+        expect(stripTwoPartKey('nope')).toBeUndefined();
     });
 });

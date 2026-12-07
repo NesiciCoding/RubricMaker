@@ -25,6 +25,7 @@ export const QUESTION_TYPES: TestQuestionType[] = [
     'numeric',
     'audio-response',
     'can-do-rating',
+    'two-part',
 ];
 
 export type QuestionTypeGroupId = 'pick' | 'type' | 'gaps' | 'efl' | 'speak' | 'reflect';
@@ -51,6 +52,7 @@ export const QUESTION_TYPE_GROUPS: QuestionTypeGroup[] = [
             'categorize',
             'hot-text',
             'matrix',
+            'two-part',
         ],
     },
     { id: 'type', types: ['short-answer', 'marking-points', 'numeric', 'open', 'dictation'] },

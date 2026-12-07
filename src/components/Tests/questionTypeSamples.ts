@@ -171,6 +171,29 @@ export const QUESTION_TYPE_SAMPLES: Record<TestQuestionType, QuestionTypeSample>
         },
         value: 'such a boring',
     },
+    'two-part': {
+        question: {
+            ...base('two-part', 'A heavy ball and a light ball are dropped in a vacuum.'),
+            twoPart: {
+                a: {
+                    prompt: 'Which lands first?',
+                    options: [
+                        { id: 'same', text: 'They land together', isCorrect: true },
+                        { id: 'heavy', text: 'The heavy ball', isCorrect: false },
+                    ],
+                },
+                b: {
+                    prompt: 'Why?',
+                    mode: 'reason',
+                    options: [
+                        { id: 'g', text: 'Gravity speeds every mass up equally', isCorrect: true },
+                        { id: 'm', text: 'More mass means more pull, so it falls faster', isCorrect: false },
+                    ],
+                },
+            },
+        },
+        value: '{"a":"same"}',
+    },
     'can-do-rating': {
         question: {
             ...base('can-do-rating', 'How sure are you now?'),

@@ -10,6 +10,7 @@ import type {
     ParadigmRow,
     TestCategory,
     TestOption,
+    TwoPartQuestion,
     TestQuestion,
     TestQuestionType,
 } from '../types';
@@ -26,6 +27,12 @@ export const defaultMatchingPairs = (): MatchingPair[] => [
     { id: nanoid(), left: '', right: '' },
     { id: nanoid(), left: '', right: '' },
 ];
+
+/** A reason-mode two-part item with two options per part, the first marked right. */
+export const defaultTwoPart = (): TwoPartQuestion => ({
+    a: { prompt: '', options: defaultOptions().slice(0, 2) },
+    b: { prompt: '', mode: 'reason', options: defaultOptions().slice(0, 2) },
+});
 
 export const defaultMarkingPoints = (): MarkingPointSpec[] => [
     { id: nanoid(), accept: [] },
@@ -109,6 +116,8 @@ export function questionDefaultsFor(type: TestQuestionType): Partial<TestQuestio
             return { markingPoints: defaultMarkingPoints() };
         case 'can-do-rating':
             return { canDoDescriptors: [], points: 0 };
+        case 'two-part':
+            return { twoPart: defaultTwoPart() };
         case 'audio-response':
             return { maxRecordingSeconds: DEFAULT_MAX_RECORDING_SECONDS };
         default:

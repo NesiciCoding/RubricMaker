@@ -154,6 +154,37 @@ describe('parseTestJson — per-question validation', () => {
         expect(warningKeys(result)).toContain('importTest.warn_missing_prompt');
     });
 
+    it('keeps a two-part spec, dropping what does not fit and giving the options new ids', () => {
+        const result = parseOne({
+            prompt: 'Read the passage.',
+            type: 'two-part',
+            points: 2,
+            twoPart: {
+                a: { prompt: 'How does Tom feel?', options: [{ id: 'x', text: 'Sad', isCorrect: true }, null] },
+                b: {
+                    prompt: 'Which line shows it?',
+                    mode: 'evidence',
+                    hotTextPassage: '[[One.]] [[Two.]]',
+                    hotTextCorrectIndices: [1, 'two', -1],
+                    options: [{ text: 'ignored', isCorrect: true }],
+                },
+                scoring: 'independent',
+                partAWeight: 7,
+            },
+        });
+        const spec = result.tests[0].questions[0].twoPart!;
+        expect(spec.a.options).toHaveLength(1);
+        expect(spec.a.options[0].id).not.toBe('x');
+        expect(spec.b).toEqual({
+            prompt: 'Which line shows it?',
+            mode: 'evidence',
+            hotTextPassage: '[[One.]] [[Two.]]',
+            hotTextCorrectIndices: [1],
+        });
+        expect(spec.scoring).toBe('independent');
+        expect(spec.partAWeight).toBeUndefined();
+    });
+
     it('keeps the fields of a translation question', () => {
         const result = parseOne({
             prompt: 'P',

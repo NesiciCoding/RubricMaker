@@ -4,6 +4,7 @@ import { usePageTourState } from '../hooks/usePageTourState';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, XCircle, Award, Languages, ShieldAlert, Clock, BookOpen, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { TWO_PART_KEYS, twoPartSubQuestion, twoPartSubValue } from '../utils/twoPart';
 import Topbar from '../components/Layout/Topbar';
 import HelpPopover from '../components/ui/HelpPopover';
 import { useStoreActions, useStoreSelector } from '../context/useStore';
@@ -109,6 +110,7 @@ function isAutoScored(question: TestQuestion, answer: TestAnswer | undefined): b
         question.type === 'ordering' ||
         question.type === 'categorize' ||
         question.type === 'hot-text' ||
+        question.type === 'two-part' ||
         (question.type === 'short-answer' && !!question.expectedAnswer) ||
         (question.type === 'key-word-transformation' &&
             (!!question.expectedAnswers?.length || !!question.expectedAnswer)) ||
@@ -442,6 +444,24 @@ function formatStudentResponse(
                     );
                 })}
             </>
+        );
+    }
+    if (question.type === 'two-part') {
+        return (
+            <div style={{ display: 'grid', gap: 6 }}>
+                {TWO_PART_KEYS.map((part) => {
+                    const sub = twoPartSubQuestion(question, part);
+                    const value = twoPartSubValue(question, response, part);
+                    return (
+                        <div key={part} data-two-part-result={part}>
+                            <span className="text-muted text-xs" style={{ fontWeight: 600, marginRight: 6 }}>
+                                {t(`tests.taking.two_part_${part}`)}
+                            </span>
+                            {formatStudentResponse(sub, value ? { questionId: sub.id, response: value } : undefined, t)}
+                        </div>
+                    );
+                })}
+            </div>
         );
     }
     if (question.type === 'audio-response') {
@@ -1004,6 +1024,7 @@ export default function TestResultsPage() {
                             question.type === 'ordering' ||
                             question.type === 'categorize' ||
                             question.type === 'hot-text' ||
+                            question.type === 'two-part' ||
                             question.type === 'audio-response';
 
                         return (

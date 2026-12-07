@@ -51,6 +51,24 @@ export interface ScorableQuestion {
     markingMax?: number;
     /** BCP-47 language of the question's content; picks the negator list for marking points. */
     contentLanguage?: string;
+    twoPart?: TwoPartSpec;
+}
+
+/** A two-part item: part A is a choice, part B a choice of reason or a pick of evidence in a passage. */
+export interface TwoPartSpec {
+    a: { prompt: string; options: ScorableOption[]; multi?: boolean };
+    b: {
+        prompt: string;
+        mode: 'reason' | 'evidence';
+        options?: ScorableOption[];
+        multi?: boolean;
+        hotTextPassage?: string;
+        hotTextCorrectIndices?: number[];
+    };
+    /** 'dependent' (default, as PARCC): B counts only when A is right. */
+    scoring?: 'dependent' | 'independent' | 'all-or-nothing';
+    /** Share of the points for part A in 'dependent' and 'independent' scoring; default 0.5. */
+    partAWeight?: number;
 }
 
 /** A paradigm-table cell as the scorer reads it: shown when `given` is set, otherwise a gap. */
@@ -1414,6 +1432,86 @@ export function scoreHotText(question: ScorableQuestion, response: string): numb
     return question.points * (matches / fragments.length);
 }
 
+// ── Two-part (evidence-based selected response, two-tier) ────────────────────
+
+/** The keys of a composite answer, in order: one JSON object with these fixed keys, never nested. */
+export const TWO_PART_KEYS = ['a', 'b'] as const;
+export type TwoPartKey = (typeof TWO_PART_KEYS)[number];
+
+export interface TwoPartResponse {
+    /** Option ids picked in part A. */
+    a: string[];
+    /** Option ids picked in part B (reason mode) or fragment indices (evidence mode). */
+    b: (string | number)[];
+}
+
+function picks(value: unknown, kind: 'string' | 'number'): (string | number)[] {
+    const list = Array.isArray(value) ? value : value === undefined || value === null || value === '' ? [] : [value];
+    return list.filter((v) => typeof v === kind);
+}
+
+/** Bad JSON, a wrong shape or a missing part all read as nothing picked; never a throw. */
+export function parseTwoPartResponse(question: Pick<ScorableQuestion, 'twoPart'>, response: string): TwoPartResponse {
+    const record = parseJsonRecord(response);
+    const evidence = question.twoPart?.b.mode === 'evidence';
+    return {
+        a: picks(record.a, 'string') as string[],
+        b: picks(record.b, evidence ? 'number' : 'string'),
+    };
+}
+
+function exactPick(picked: (string | number)[], correct: (string | number)[]): number {
+    const chosen = new Set(picked);
+    const key = new Set(correct);
+    return chosen.size > 0 && chosen.size === key.size && [...chosen].every((v) => key.has(v)) ? 1 : 0;
+}
+
+function correctOptionIds(options: ScorableOption[] | undefined): string[] {
+    return (options ?? []).filter((o) => o.isCorrect).map((o) => o.id);
+}
+
+/**
+ * Credit per named part of a composite answer, 0..1: a part is right only when exactly the keyed
+ * picks were made, as Evidence-Based Selected Response parts are marked.
+ */
+export function compositePartCorrectness(question: ScorableQuestion, response: string): Record<TwoPartKey, number> {
+    const spec = question.twoPart;
+    if (!spec) return { a: 0, b: 0 };
+    const answer = parseTwoPartResponse(question, response);
+    const bKey = spec.b.mode === 'evidence' ? (spec.b.hotTextCorrectIndices ?? []) : correctOptionIds(spec.b.options);
+    return { a: exactPick(answer.a, correctOptionIds(spec.a.options)), b: exactPick(answer.b, bKey) };
+}
+
+export function twoPartWeight(spec: Pick<TwoPartSpec, 'partAWeight'>): number {
+    const w = spec.partAWeight;
+    return typeof w === 'number' && Number.isFinite(w) ? Math.min(1, Math.max(0, w)) : 0.5;
+}
+
+export function scoreTwoPart(question: ScorableQuestion, response: string): number {
+    const spec = question.twoPart;
+    if (!spec) return 0;
+    const { a, b } = compositePartCorrectness(question, response);
+    const w = twoPartWeight(spec);
+    const share =
+        spec.scoring === 'all-or-nothing'
+            ? a * b
+            : spec.scoring === 'independent'
+              ? w * a + (1 - w) * b
+              : a === 1
+                ? w + (1 - w) * b
+                : 0;
+    return question.points * share;
+}
+
+function twoPartHasKey(spec: TwoPartSpec | undefined): boolean {
+    if (!spec || correctOptionIds(spec.a.options).length === 0) return false;
+    if (spec.b.mode === 'evidence') {
+        const fragments = parseHotTextFragments(spec.b.hotTextPassage ?? '').filter((f) => f.type === 'fragment');
+        return fragments.length > 0 && (spec.b.hotTextCorrectIndices ?? []).length > 0;
+    }
+    return correctOptionIds(spec.b.options).length > 0;
+}
+
 // ── Paradigm table ──────────────────────────────────────────────────────────
 
 export interface ParadigmGap {
@@ -1439,6 +1537,31 @@ export function paradigmGaps(question: Pick<ScorableQuestion, 'paradigmColumns' 
             return [{ rowId: row.id, columnId: column.id, key: paradigmCellKey(row.id, column.id), accept }];
         })
     );
+}
+
+/**
+ * A two-part item as a student receives it: no option says whether it is right and part B carries no
+ * evidence key. Option feedback stays only when `keepFeedback` (practice mode, shown after hand-in).
+ */
+export function stripTwoPartKey(spec: unknown, keepFeedback = false): unknown {
+    if (!spec || typeof spec !== 'object') return undefined;
+    const safeOptions = (options: unknown) =>
+        Array.isArray(options)
+            ? options.map((option) => {
+                  if (!option || typeof option !== 'object') return option;
+                  const { isCorrect: _ic, feedback, ...rest } = option as Record<string, unknown>;
+                  return keepFeedback && feedback !== undefined ? { ...rest, feedback } : rest;
+              })
+            : options;
+    const { a, b, ...rest } = spec as { a?: Record<string, unknown>; b?: Record<string, unknown> };
+    const { hotTextCorrectIndices: _hci, ...bRest } = b ?? {};
+    return {
+        ...rest,
+        ...(a ? { a: { ...a, options: safeOptions(a.options) } } : {}),
+        ...(b
+            ? { b: { ...bRest, ...(bRest.options !== undefined ? { options: safeOptions(bRest.options) } : {}) } }
+            : {}),
+    };
 }
 
 /**
@@ -1561,6 +1684,7 @@ function isNearMiss(accepted: string[], response: string): boolean {
 }
 
 const OPTION_TYPES = new Set([
+    'two-part',
     'multiple-choice',
     'multiple-response',
     'true-false',
@@ -1612,6 +1736,8 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
             return translationChunkSets(question).length > 0;
         case 'marking-points':
             return usableMarkingPoints(question).length > 0;
+        case 'two-part':
+            return twoPartHasKey(question.twoPart);
         case 'sentence-builder':
             return !!question.sentenceTargets?.length;
         case 'paradigm-table': {
@@ -1781,6 +1907,8 @@ export function autoScoreResponse(question: ScorableQuestion, response: string):
             return scoreCloze(question, response);
         case 'matrix':
             return scoreMatrix(question, response);
+        case 'two-part':
+            return scoreTwoPart(question, response);
         case 'paradigm-table':
             return scoreParadigmTable(question, response);
         case 'error-correction':

@@ -135,6 +135,37 @@ describe('testQuestionIssues (#702)', () => {
         expect(testQuestionIssues(q({ type: 'numeric', expectedNumericValue: 0 }))).toEqual([]);
     });
 
+    it('checks each part of a two-part question as the question it looks like', () => {
+        const twoPart = (b: NonNullable<TestQuestion['twoPart']>['b']) =>
+            q({
+                type: 'two-part',
+                twoPart: {
+                    a: {
+                        prompt: 'True?',
+                        options: [
+                            { id: 'y', text: 'Yes', isCorrect: true },
+                            { id: 'n', text: 'No', isCorrect: false },
+                        ],
+                    },
+                    b,
+                },
+            });
+        expect(
+            testQuestionIssues(twoPart({ prompt: 'Which line?', mode: 'evidence', hotTextPassage: '[[One.]]' }))
+        ).toEqual(['two_part_b_incomplete']);
+        expect(
+            testQuestionIssues(
+                twoPart({
+                    prompt: 'Which line?',
+                    mode: 'evidence',
+                    hotTextPassage: '[[One.]]',
+                    hotTextCorrectIndices: [0],
+                })
+            )
+        ).toEqual([]);
+        expect(testQuestionIssues(q({ type: 'two-part' }))).toEqual(['two_part_a_incomplete', 'two_part_b_incomplete']);
+    });
+
     it('only needs a prompt for teacher-scored types', () => {
         expect(testQuestionIssues(q({ type: 'open' }))).toEqual([]);
         expect(testQuestionIssues(q({ type: 'short-answer', prompt: ' ' }))).toEqual(['empty_prompt']);

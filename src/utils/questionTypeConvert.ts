@@ -10,6 +10,7 @@ import {
     defaultMatrixColumns,
     defaultMatrixRows,
     defaultOptions,
+    defaultTwoPart,
     defaultOrderItems,
     defaultParadigmColumns,
     defaultParadigmRow,
@@ -45,6 +46,7 @@ const PAYLOAD = {
     translation: ['translationSource', 'translationSourceLanguage', 'chunksOrdered'],
     markingPoints: ['markingPoints', 'markingMax', 'answerTolerance'],
     canDo: ['canDoDescriptors'],
+    twoPart: ['twoPart'],
     dictation: ['dictationText'],
     audioResponse: ['maxRecordingSeconds', 'prepSeconds', 'cueBullets'],
 } satisfies Record<string, QuestionPayloadField[]>;
@@ -65,6 +67,7 @@ const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
     translation: [...PAYLOAD.typedAnswer, ...PAYLOAD.translation],
     'marking-points': PAYLOAD.markingPoints,
     'can-do-rating': PAYLOAD.canDo,
+    'two-part': PAYLOAD.twoPart,
     'error-correction': PAYLOAD.errorCorrection,
     'sentence-builder': PAYLOAD.sentenceBuilder,
     matching: PAYLOAD.matching,
@@ -200,6 +203,8 @@ function hydrate(question: TestQuestion, type: TestQuestionType): TestQuestion {
         case 'can-do-rating':
             // A self-rating never carries points.
             return { ...question, points: 0, canDoDescriptors: question.canDoDescriptors ?? [] };
+        case 'two-part':
+            return { ...question, twoPart: question.twoPart ?? defaultTwoPart() };
         case 'marking-points':
             return {
                 ...question,

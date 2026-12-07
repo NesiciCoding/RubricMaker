@@ -19,6 +19,7 @@ import { parseClozeGaps, parseHotTextFragments, plainQuestionPromptText } from '
 import { parseErrorPicks, parsePlacedWords } from '../../utils/answerResponseParsers';
 import { builderJoin, parseErrorPassage } from '../../../supabase/functions/_shared/testScoring';
 import { paradigmResponseText } from '../../utils/paradigmTable';
+import { formatGivenAnswer } from '../../utils/testAnswerText';
 import { parseAudioResponse } from '../../utils/audioResponseCode';
 import { buildColumnMeta, orderColumns, type ColumnSortRule } from '../../utils/responseGridOrder';
 import Modal from '../ui/Modal';
@@ -170,6 +171,7 @@ function answerDisplayText(
     }
     if (question.type === 'sentence-builder') return builderJoin(question, parsePlacedWords(answer.response));
     if (question.type === 'paradigm-table') return paradigmResponseText(question, answer.response);
+    if (question.type === 'two-part') return formatGivenAnswer(question, answer);
     if (question.type === 'audio-response') {
         const audio = parseAudioResponse(answer.response);
         return audio ? t('tests.monitor.grid.audio_recorded', { seconds: audio.durationSec }) : '';

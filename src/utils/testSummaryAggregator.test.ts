@@ -742,6 +742,48 @@ describe('calcTestItemAnalysis certainty ratings', () => {
     });
 });
 
+describe('calcTestItemAnalysis two-part questions', () => {
+    it('counts each combination of right and wrong parts, guesses apart', () => {
+        const q: TestQuestion = {
+            id: 'q2p',
+            prompt: 'Claim',
+            type: 'two-part',
+            points: 2,
+            twoPart: {
+                a: {
+                    prompt: 'True?',
+                    options: [
+                        { id: 'y', text: 'Yes', isCorrect: true },
+                        { id: 'n', text: 'No', isCorrect: false },
+                    ],
+                },
+                b: {
+                    prompt: 'Why?',
+                    mode: 'reason',
+                    options: [
+                        { id: 'r', text: 'Reason', isCorrect: true },
+                        { id: 'x', text: 'Other', isCorrect: false },
+                    ],
+                },
+            },
+        };
+        const test = makeTest({ id: 't5', questions: [q] });
+        const sub = (studentId: string, response: string) =>
+            makeStudentTest({ testId: 't5', studentId, answers: [{ questionId: 'q2p', response }] });
+        const rows = calcTestItemAnalysis(
+            [
+                sub('s1', '{"a":"y","b":"r"}'),
+                sub('s2', '{"a":"y","b":"x"}'),
+                sub('s3', '{"a":"y","b":"x"}'),
+                sub('s4', '{"a":"n","b":"r"}'),
+                sub('s5', '{"a":"n"}'),
+            ],
+            test
+        );
+        expect(rows[0].twoPartTable).toEqual({ both: 1, aOnly: 2, bOnly: 1, neither: 1 });
+    });
+});
+
 describe('calcTestItemAnalysis paradigm tables', () => {
     const table: TestQuestion = {
         id: 'qp',

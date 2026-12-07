@@ -4,7 +4,8 @@ import type { TestQuestion } from '../../types';
 import { gapCorrectAnswers, renderClozeSegments } from '../../utils/clozeParse';
 import { stripHtmlTags } from '../../utils/exportDataPrep';
 import { parseClozeAnswers, parsePlacedWords } from '../../utils/answerResponseParsers';
-import { builderTargetTiles } from '../../../supabase/functions/_shared/testScoring';
+import { builderTargetTiles, compositePartCorrectness } from '../../../supabase/functions/_shared/testScoring';
+import { TWO_PART_KEYS, twoPartSubQuestion, twoPartSubValue } from '../../utils/twoPart';
 import { adoptionUnitFor, type PartCreditChoices } from '../../utils/answerKeyParts';
 import { formatCorrectAnswer, formatGivenAnswer } from '../../utils/testAnswerText';
 import ParadigmResponseTable from './ParadigmResponseTable';
@@ -132,6 +133,41 @@ export default function QueueAnswer({ question, response, partCredits, onPartCli
                 partCredits={partCredits}
                 onPartClick={onPartClick}
             />
+        );
+    }
+
+    if (question.type === 'two-part') {
+        const correctness = response === undefined ? null : compositePartCorrectness(question, response);
+        return (
+            <div style={{ display: 'grid', gap: 6 }}>
+                {TWO_PART_KEYS.map((part) => {
+                    const sub = twoPartSubQuestion(question, part);
+                    const value = response === undefined ? undefined : twoPartSubValue(question, response, part);
+                    const verdict = correctness ? partVerdict(correctness[part]) : undefined;
+                    return (
+                        <div
+                            key={part}
+                            data-two-part-verdict={verdict}
+                            style={{
+                                display: 'flex',
+                                gap: 8,
+                                alignItems: 'baseline',
+                                paddingLeft: 8,
+                                borderLeft: `3px solid ${verdict ? PART_TONES[verdict] : 'var(--border)'}`,
+                            }}
+                        >
+                            <span className="text-muted text-xs" style={{ fontWeight: 600 }}>
+                                {t(`tests.taking.two_part_${part}`)}
+                            </span>
+                            {value === '' ? (
+                                <span style={BLANK_PILL}>___</span>
+                            ) : (
+                                <QueueAnswer question={sub} response={value} />
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
         );
     }
 

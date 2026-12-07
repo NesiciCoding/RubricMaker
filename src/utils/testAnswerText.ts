@@ -16,6 +16,7 @@ import {
 import { parseAudioResponse } from './audioResponseCode';
 import { CONFIDENCE_LABEL_KEYS, canDoText, parseCanDoRatings } from './canDoRating';
 import { paradigmKeyText, paradigmResponseText } from './paradigmTable';
+import { TWO_PART_KEYS, twoPartSubQuestion, twoPartSubValue } from './twoPart';
 import { autoScoreResponse, calcStudentTestRawPoints, calcTestMaxPoints, calcTestPercentage } from './testCalc';
 import { estimatePlacement, type PlacementPathStep } from './placementResult';
 import { clamp } from './clamp';
@@ -136,6 +137,14 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
         }
         case 'audio-response':
             return parseAudioResponse(response) ? tx('audio_response') : NO_RESPONSE;
+        case 'two-part': {
+            const parts = TWO_PART_KEYS.map((part) => {
+                const sub = twoPartSubQuestion(question, part);
+                const value = twoPartSubValue(question, response, part);
+                return `${part.toUpperCase()}: ${value ? formatGivenAnswer(sub, { questionId: sub.id, response: value }) : '—'}`;
+            });
+            return parts.join(' · ');
+        }
         case 'can-do-rating': {
             const ratings = parseCanDoRatings(response);
             const rated = (question.canDoDescriptors ?? []).flatMap((d) => {
@@ -241,6 +250,10 @@ export function formatCorrectAnswer(question: TestQuestion): string {
                 .map((s) => (s.type === 'fragment' ? s.text : ''))
                 .join(', ');
         }
+        case 'two-part':
+            return TWO_PART_KEYS.map(
+                (part) => `${part.toUpperCase()}: ${formatCorrectAnswer(twoPartSubQuestion(question, part)) || '—'}`
+            ).join(' · ');
         default:
             return '';
     }

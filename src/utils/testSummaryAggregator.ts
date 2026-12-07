@@ -13,6 +13,7 @@ import { sureWrongShare } from './confidenceInsight';
 import { undeliveredQuestionIds } from './variantDelivery';
 import {
     clozeGapCorrectness,
+    compositePartCorrectness,
     gapCorrectAnswers,
     isScoredType,
     markingPointsMarks,
@@ -280,6 +281,28 @@ export interface QuestionItemAnalysis {
     paradigmAccuracy?: { columns: QuestionPartAccuracy[]; rows: QuestionPartAccuracy[] };
     /** On a test with certainty ratings: answers given as sure but scored wrong, the re-teaching priority. */
     sureWrong?: { sureWrong: number; rated: number };
+    /** Two-part questions: how many answers got each combination of part A and part B right. */
+    twoPartTable?: TwoPartTable;
+}
+
+/** A×B contingency counts. `aOnly` (claim right, reason wrong) is the guessing signal. */
+export interface TwoPartTable {
+    both: number;
+    aOnly: number;
+    bOnly: number;
+    neither: number;
+}
+
+export function twoPartTableOf(question: Test['questions'][number], responses: string[]): TwoPartTable {
+    const table: TwoPartTable = { both: 0, aOnly: 0, bOnly: 0, neither: 0 };
+    for (const response of responses) {
+        const { a, b } = compositePartCorrectness(question, response);
+        if (a && b) table.both++;
+        else if (a) table.aOnly++;
+        else if (b) table.bOnly++;
+        else table.neither++;
+    }
+    return table;
 }
 
 export interface QuestionPartAccuracy {
@@ -434,6 +457,9 @@ export function calcTestItemAnalysis(studentTests: StudentTest[], test: Test): Q
         const paradigmAccuracy =
             question.type === 'paradigm-table' && sampleSize > 0 ? paradigmAccuracyOf(question, responses) : undefined;
 
+        const twoPartTable =
+            question.type === 'two-part' && sampleSize > 0 ? twoPartTableOf(question, responses) : undefined;
+
         return {
             questionId: question.id,
             sampleSize,
@@ -442,6 +468,7 @@ export function calcTestItemAnalysis(studentTests: StudentTest[], test: Test): Q
             topDistractor,
             partAccuracy,
             ...(paradigmAccuracy ? { paradigmAccuracy } : {}),
+            ...(twoPartTable ? { twoPartTable } : {}),
             ...(sureWrong ? { sureWrong } : {}),
         };
     });

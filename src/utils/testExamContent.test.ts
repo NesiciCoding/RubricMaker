@@ -356,6 +356,7 @@ describe('answerSpaceFor', () => {
         open: 'long',
         'marking-points': 'long',
         'can-do-rating': 'none',
+        'two-part': 'grid',
         dictation: 'lines',
         numeric: 'numeric',
         cloze: 'subitems',
@@ -370,6 +371,47 @@ describe('answerSpaceFor', () => {
         'hot-text': 'choice',
         'audio-response': 'none',
     };
+
+    it('gives a two-part item two bubble rows, or two lines when a part takes several picks', () => {
+        const reason = q({
+            id: 't-2p',
+            type: 'two-part',
+            points: 2,
+            prompt: 'p',
+            twoPart: {
+                a: {
+                    prompt: 'A?',
+                    options: [
+                        { id: 'x', text: 'x', isCorrect: true },
+                        { id: 'z', text: 'z', isCorrect: false },
+                    ],
+                },
+                b: {
+                    prompt: 'Why?',
+                    mode: 'reason',
+                    options: [
+                        { id: 'y', text: 'y', isCorrect: true },
+                        { id: 'w', text: 'w', isCorrect: false },
+                        { id: 'v', text: 'v', isCorrect: false },
+                    ],
+                },
+            },
+        });
+        expect(answerSpaceFor(reason)).toEqual({
+            kind: 'grid',
+            gridRows: 2,
+            optionLetters: ['A', 'B', 'C'],
+            rowLetters: [
+                ['A', 'B'],
+                ['A', 'B', 'C'],
+            ],
+        });
+        const evidence = {
+            ...reason,
+            twoPart: { ...reason.twoPart!, b: { prompt: 'Where?', mode: 'evidence' as const } },
+        };
+        expect(answerSpaceFor(evidence)).toEqual({ kind: 'subitems', subItemCount: 2 });
+    });
 
     it('maps every question type explicitly (no silent default)', () => {
         const twoPairs = [
@@ -405,6 +447,16 @@ describe('answerSpaceFor', () => {
             open: q({ id: 't-op', type: 'open', points: 1, prompt: 'p' }),
             'marking-points': q({ id: 't-mp', type: 'marking-points', points: 2, prompt: 'p' }),
             'can-do-rating': q({ id: 't-cd', type: 'can-do-rating', points: 0, prompt: 'p' }),
+            'two-part': q({
+                id: 't-2p',
+                type: 'two-part',
+                points: 2,
+                prompt: 'p',
+                twoPart: {
+                    a: { prompt: 'A?', options: [{ id: 'x', text: 'x', isCorrect: true }] },
+                    b: { prompt: 'Why?', mode: 'reason', options: [{ id: 'y', text: 'y', isCorrect: true }] },
+                },
+            }),
             dictation: q({ id: 't-di', type: 'dictation', points: 1, prompt: '', dictationText: 'Hello.' }),
             numeric: q({ id: 't-nu', type: 'numeric', points: 1, prompt: 'p', expectedNumericValue: 4 }),
             cloze: q({ id: 't-cz', type: 'cloze', points: 2, prompt: 'The {{cat}} and the {{dog}}.' }),

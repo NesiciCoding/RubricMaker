@@ -70,6 +70,35 @@ describe('formatGivenAnswer / formatCorrectAnswer', () => {
         expect(formatCorrectAnswer({ id: 'q', prompt: '', type: 'open', points: 5 })).toBe('');
     });
 
+    it('two-part lists each part, with the evidence fragments for an evidence part', () => {
+        const twoPart: TestQuestion = {
+            id: 'q3',
+            prompt: 'Read.',
+            type: 'two-part',
+            points: 2,
+            twoPart: {
+                a: {
+                    prompt: 'How does Tom feel?',
+                    options: [
+                        { id: 'sad', text: 'Sad', isCorrect: true },
+                        { id: 'glad', text: 'Glad', isCorrect: false },
+                    ],
+                },
+                b: {
+                    prompt: 'Which line shows it?',
+                    mode: 'evidence',
+                    hotTextPassage: '[[Tom sat alone.]] [[He smiled.]]',
+                    hotTextCorrectIndices: [0],
+                },
+            },
+        };
+        expect(formatGivenAnswer(twoPart, { questionId: 'q3', response: '{"a":"glad","b":[1]}' })).toBe(
+            'A: Glad · B: He smiled.'
+        );
+        expect(formatGivenAnswer(twoPart, { questionId: 'q3', response: '{"a":"sad"}' })).toBe('A: Sad · B: —');
+        expect(formatCorrectAnswer(twoPart)).toBe('A: Sad · B: Tom sat alone.');
+    });
+
     it('true-false with an unset correctBoolean matches the scorer (true is correct)', () => {
         expect(formatCorrectAnswer({ id: 'q', prompt: '', type: 'true-false', points: 1 })).toBe('True');
         expect(formatCorrectAnswer({ id: 'q', prompt: '', type: 'true-false', points: 1, correctBoolean: false })).toBe(

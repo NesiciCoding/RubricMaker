@@ -60,6 +60,7 @@ import KeyWordTransformationFields from './KeyWordTransformationFields';
 import TranslationFields from './TranslationFields';
 import MarkingPointsFields from './MarkingPointsFields';
 import CanDoFields from './CanDoFields';
+import TwoPartFields from './TwoPartFields';
 import { UNSCORED_TYPES } from '../../../supabase/functions/_shared/testScoring';
 import ListeningControlsFields from './ListeningControlsFields';
 import ClozeBankFields from './ClozeBankFields';
@@ -1382,6 +1383,8 @@ export default function QuestionEditor({
             )}
 
             {question.type === 'can-do-rating' && <CanDoFields question={question} update={update} />}
+
+            {question.type === 'two-part' && <TwoPartFields question={question} update={update} />}
 
             {question.type === 'marking-points' && (
                 <MarkingPointsFields

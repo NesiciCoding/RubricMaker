@@ -6,7 +6,7 @@
  * test saves (the scorer reads that response unchanged).
  */
 
-import type { TestQuestion } from '../types';
+import type { TestOption, TestQuestion } from '../types';
 import { parseClozeGaps } from '../../supabase/functions/_shared/testScoring';
 import {
     bankBookletTiles,
@@ -14,6 +14,7 @@ import {
     matchingRightChoices,
     optionLetter,
     orderingBookletItems,
+    twoPartGridRows,
 } from './testExamContent';
 
 export interface GridChoice {
@@ -153,6 +154,19 @@ export function gridAnswerModel(question: TestQuestion): GridAnswerModel | null 
                     });
                 },
             };
+        }
+        case 'two-part': {
+            const spec = question.twoPart;
+            if (!spec || !twoPartGridRows(question)) return null;
+            const part = (options: TestOption[] | undefined) =>
+                lettered((options ?? []).map((o) => ({ text: o.text, value: o.id })));
+            return recordModel(
+                [
+                    { label: 'A', choices: part(spec.a.options) },
+                    { label: 'B', choices: part(spec.b.options) },
+                ],
+                ['a', 'b']
+            );
         }
         default:
             return null;

@@ -26,6 +26,7 @@ import { ANSWER_SHEET_LAYOUT, EXAM_PAGE_MM, hotTextMirrorParts, optionLetter } f
 import { versionLabels, versionedTest } from '../../utils/testVersions';
 import { gridAnswerModel, type GridAnswerModel } from '../../utils/examGridAnswers';
 import { writtenPartsModel, type WrittenPartsModel } from '../../utils/examWrittenAnswers';
+import { TWO_PART_KEYS, twoPartSubQuestion, twoPartSubValue, withTwoPartSubValue } from '../../utils/twoPart';
 import { deliveredQuestions, deliveredTest, deliveredVariantIds } from '../../utils/variantDelivery';
 import {
     detectScannedAnswers,
@@ -317,6 +318,24 @@ function AnswerEditor({
                               </label>,
                           ]
                 )}
+            </div>
+        );
+    }
+
+    if (question.type === 'two-part') {
+        // A part with several picks prints as a line: review enters each part with its own editor.
+        return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {TWO_PART_KEYS.map((part) => (
+                    <div key={part} data-two-part={part}>
+                        <div className="text-xs text-muted">{t(`tests.taking.two_part_${part}`)}</div>
+                        <AnswerEditor
+                            question={twoPartSubQuestion(question, part)}
+                            response={twoPartSubValue(question, response, part)}
+                            onChange={(next) => onChange(withTwoPartSubValue(question, response, part, next))}
+                        />
+                    </div>
+                ))}
             </div>
         );
     }

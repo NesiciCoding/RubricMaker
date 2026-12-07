@@ -10,6 +10,7 @@ import {
     usableMarkingPoints,
 } from '../../supabase/functions/_shared/testScoring.ts';
 import { stripHtmlTags } from './exportDataPrep';
+import { TWO_PART_KEYS, twoPartSubQuestion } from './twoPart';
 
 export type TestQuestionIssue =
     | 'empty_prompt'
@@ -39,7 +40,9 @@ export type TestQuestionIssue =
     | 'too_few_items'
     | 'empty_item'
     | 'no_categories'
-    | 'no_numeric_answer';
+    | 'no_numeric_answer'
+    | 'two_part_a_incomplete'
+    | 'two_part_b_incomplete';
 
 export interface TestIssueEntry {
     /** 1-based position in the order students see */
@@ -60,6 +63,7 @@ const PROMPT_OPTIONAL = new Set<TestQuestion['type']>([
     'hot-text',
     'dictation',
     'can-do-rating',
+    'two-part',
 ]);
 
 /** What makes a question unanswerable or impossible to score, as issue codes (empty when it is complete). */
@@ -159,6 +163,12 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
                 issues.push('empty_item');
             break;
         }
+        case 'two-part':
+            for (const part of TWO_PART_KEYS) {
+                if (testQuestionIssues(twoPartSubQuestion(q, part)).length > 0)
+                    issues.push(`two_part_${part}_incomplete`);
+            }
+            break;
         case 'numeric':
             if (typeof q.expectedNumericValue !== 'number' || !Number.isFinite(q.expectedNumericValue))
                 issues.push('no_numeric_answer');

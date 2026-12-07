@@ -632,6 +632,13 @@ function gridSpace(question: TestQuestion, rows: string[][]): AnswerSpaceSpec {
 
 const letters = (count: number) => Array.from({ length: count }, (_, i) => optionLetter(i));
 
+/** A two-part item's bubble rows (part A's letters, part B's), or null when a part takes several picks. */
+export function twoPartGridRows(question: TestQuestion): string[][] | null {
+    const spec = question.twoPart;
+    if (!spec || spec.a.multi || spec.b.multi || spec.b.mode === 'evidence') return null;
+    return [letters(spec.a.options.length), letters(spec.b.options?.length ?? 0)];
+}
+
 /** The bubble letters of one grid row. */
 export function gridRowLetters(space: AnswerSpaceSpec, row: number): string[] {
     return space.rowLetters?.[row] ?? space.optionLetters ?? [];
@@ -722,6 +729,11 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
         case 'error-correction':
         case 'paradigm-table':
             return { kind: 'subitems', subItemCount: subItemCount(question) ?? 1 };
+        case 'two-part': {
+            // Both parts one letter each: two bubble rows the scanner reads. Otherwise two numbered lines.
+            const rows = twoPartGridRows(question);
+            return rows ? gridSpace(question, rows) : { kind: 'subitems', subItemCount: 2 };
+        }
         case 'audio-response':
         case 'can-do-rating':
             return { kind: 'none' };

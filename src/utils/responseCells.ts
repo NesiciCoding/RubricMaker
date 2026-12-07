@@ -1,7 +1,7 @@
 import { scoreShortAnswerExact, scoreNumeric, autoScoreResponse } from './testCalc';
 import { parseErrorPicks, parsePlacedWords } from './answerResponseParsers';
 import type { Test, TestAnswer, TestQuestion } from '../types';
-import { isScoredType } from '../../supabase/functions/_shared/testScoring.ts';
+import { isScoredType, parseTwoPartResponse } from '../../supabase/functions/_shared/testScoring.ts';
 
 export type CellState = 'correct' | 'incorrect' | 'ungraded' | 'empty';
 
@@ -99,6 +99,11 @@ export function cellState(question: TestQuestion, answer: TestAnswer | undefined
             /* ignore malformed response */
         }
         if (order.length === 0) return 'empty';
+        return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
+    }
+    if (question.type === 'two-part') {
+        const parts = parseTwoPartResponse(question, answer.response);
+        if (parts.a.length === 0 && parts.b.length === 0) return 'empty';
         return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
     }
     if (question.type === 'hot-text') {

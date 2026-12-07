@@ -57,6 +57,29 @@ describe('parseQuestionBankJson', () => {
         expect(result.items[0].question!.eloRating).toBeUndefined();
     });
 
+    it('keeps a two-part item', () => {
+        const result = parseQuestionBankJson(
+            JSON.stringify({
+                items: [
+                    {
+                        question: {
+                            prompt: 'Claim',
+                            type: 'two-part',
+                            points: 2,
+                            twoPart: {
+                                a: { prompt: 'True?', options: [{ text: 'Yes', isCorrect: true }] },
+                                b: { prompt: 'Why?', multi: true, options: [{ text: 'R', isCorrect: true }] },
+                            },
+                        },
+                    },
+                ],
+            })
+        );
+        const question = result.items[0]?.question;
+        expect(question?.type).toBe('two-part');
+        expect(question?.twoPart?.b).toMatchObject({ mode: 'reason', multi: true, options: [{ text: 'R' }] });
+    });
+
     it('rejects invalid JSON', () => {
         const result = parseQuestionBankJson('not json');
         expect(result.items).toEqual([]);

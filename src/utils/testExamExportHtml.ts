@@ -2,6 +2,7 @@
 import i18n from 'i18next';
 import { isScoredType } from '../../supabase/functions/_shared/testScoring';
 import { CONFIDENCE_LABEL_KEYS, CONFIDENCE_LEVELS, canDoText } from './canDoRating';
+import { TWO_PART_KEYS, twoPartSubQuestion } from './twoPart';
 import DOMPurify from 'dompurify';
 import QRCode from 'qrcode';
 import type { Student, Test, TestQuestion } from '../types';
@@ -401,6 +402,23 @@ function questionBodyHtml(
             break;
         case 'audio-response':
             extra += `<div style="margin-top:4px;font-size:11px;color:#6b7280;font-style:italic">${tx('recorded_answer_note')}</div>`;
+            break;
+        case 'two-part':
+            extra += TWO_PART_KEYS.map((part) => {
+                const sub = twoPartSubQuestion(question, part);
+                const body =
+                    sub.type === 'hot-text'
+                        ? hotTextBookletHtml(sub)
+                        : `<div style="margin-top:4px">${(sub.options ?? [])
+                              .map(
+                                  (o, i) =>
+                                      `<div style="margin:3px 0"><strong>${optionLetter(i)}</strong>&nbsp;&nbsp;${scriptHtml(o.text)}</div>`
+                              )
+                              .join('')}</div>`;
+                return `<div style="margin-top:8px"><div><strong>${escapeHtml(tx(`two_part_${part}`))}</strong>${
+                    sub.prompt ? `&nbsp;&nbsp;${escapeHtml(sub.prompt)}` : ''
+                }</div>${body}</div>`;
+            }).join('');
             break;
         case 'can-do-rating': {
             const boxes = CONFIDENCE_LEVELS.map(

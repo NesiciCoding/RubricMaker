@@ -1512,7 +1512,26 @@ export type TestQuestionType =
     | 'hot-text'
     | 'numeric'
     | 'audio-response'
-    | 'can-do-rating';
+    | 'can-do-rating'
+    | 'two-part';
+
+/** Part A is a choice; part B a choice of reason (two-tier) or a pick of evidence in a passage (EBSR). */
+export interface TwoPartQuestion {
+    a: { prompt: string; options: TestOption[]; multi?: boolean };
+    b: {
+        prompt: string;
+        mode: 'reason' | 'evidence';
+        options?: TestOption[];
+        multi?: boolean;
+        /** Evidence mode: the passage, with each pickable sentence wrapped in [[…]]. */
+        hotTextPassage?: string;
+        hotTextCorrectIndices?: number[];
+    };
+    /** 'dependent' (default): B earns credit only when A is right. */
+    scoring?: 'dependent' | 'independent' | 'all-or-nothing';
+    /** Share of the points for part A; default 0.5. */
+    partAWeight?: number;
+}
 
 export interface TestOption {
     id: string;
@@ -1764,6 +1783,8 @@ export interface TestQuestion {
     markingMax?: number;
     /** For 'can-do-rating': the Can-Do statements the student rates on the four-point confidence scale; the response is a JSON Record<descriptorId, ConfidenceLevel>. Never scored. */
     canDoDescriptors?: LinkedCefrDescriptor[];
+    /** For 'two-part': part A's choice and part B's reason or evidence; the response is JSON { a, b } (see TwoPartResponse). */
+    twoPart?: TwoPartQuestion;
     /** For cloze questions: gaps are followed by a stem word, e.g. {{happiness}}(HAPPY) — enables the derived-form authoring aid (FCE/CAE Part 3) */
     wordFormation?: boolean;
     /** For 'dictation' questions: the sentence the student must write down; spoken by the browser voice when there's no audioUrl */

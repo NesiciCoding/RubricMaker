@@ -142,6 +142,34 @@ export default function ItemAnalysisPanel({ test, studentTests }: Props) {
                                         </td>
                                     </tr>
                                 )}
+                                {row.twoPartTable && (
+                                    <tr data-two-part-table style={{ borderBottom: '1px solid var(--border)' }}>
+                                        <td colSpan={4} style={{ padding: '2px 8px 8px 24px', fontSize: '0.8rem' }}>
+                                            <span className="text-muted">
+                                                {t('tests.results.item_analysis_two_part')}:{' '}
+                                            </span>
+                                            {(['both', 'aOnly', 'bOnly', 'neither'] as const).map((cell) => (
+                                                <span
+                                                    key={cell}
+                                                    data-two-part-cell={cell}
+                                                    style={{ marginRight: 12, whiteSpace: 'nowrap' }}
+                                                >
+                                                    {t(`tests.results.item_analysis_two_part_${cell}`)}{' '}
+                                                    <strong
+                                                        style={{
+                                                            color:
+                                                                cell === 'aOnly' && row.twoPartTable!.aOnly > 0
+                                                                    ? 'var(--red-text)'
+                                                                    : 'var(--text)',
+                                                        }}
+                                                    >
+                                                        {row.twoPartTable![cell]}
+                                                    </strong>
+                                                </span>
+                                            ))}
+                                        </td>
+                                    </tr>
+                                )}
                                 {row.sureWrong && (
                                     <tr data-sure-wrong style={{ borderBottom: '1px solid var(--border)' }}>
                                         <td colSpan={4} style={{ padding: '2px 8px 8px 24px', fontSize: '0.8rem' }}>

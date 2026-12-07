@@ -118,6 +118,7 @@ export default function StudentQuestionCard({
                     question.type === 'translation' ||
                     question.type === 'marking-points' ||
                     question.type === 'can-do-rating' ||
+                    question.type === 'two-part' ||
                     isCloze) && (
                     <HelpPopover title={t(questionTypeHelpKey(question.type, 'student', 'title'))}>
                         {t(questionTypeHelpKey(question.type, 'student', 'body'))}

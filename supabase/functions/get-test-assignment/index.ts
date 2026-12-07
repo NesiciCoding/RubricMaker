@@ -20,6 +20,7 @@ import {
     sentenceBuilderTiles,
     stripErrorKey,
     stripParadigmKey,
+    stripTwoPartKey,
     type ScorableQuestion,
 } from '../_shared/testScoring.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -65,6 +66,7 @@ interface RawQuestion {
     expectedAnswers?: unknown;
     partialAnswers?: unknown;
     markingPoints?: unknown;
+    twoPart?: unknown;
     expectedNumericValue?: unknown;
     numericTolerance?: unknown;
     numericTolerancePercent?: unknown;
@@ -129,6 +131,7 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                 categorizeItems,
                 matrixRows,
                 paradigmRows,
+                twoPart,
                 dictationText,
                 transcript,
                 explanation,
@@ -155,6 +158,7 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                 ...(dictationText !== undefined && !rest.audioUrl ? { dictationText } : {}),
                 ...(matrixRows ? { matrixRows: matrixRows.map(({ correctColumnId: _ccid, ...row }) => row) } : {}),
                 ...(paradigmRows !== undefined ? { paradigmRows: stripParadigmKey(paradigmRows) } : {}),
+                ...(twoPart !== undefined ? { twoPart: stripTwoPartKey(twoPart, practice) } : {}),
             };
         }),
     };

@@ -21,6 +21,7 @@ import { nanoid } from './nanoid';
 import { importParadigmTable } from './paradigmTable';
 import { importMarkingMax, importMarkingPoints } from './markingPointsImport';
 import { importCanDoDescriptors } from './canDoRating';
+import { importTwoPart } from './twoPart';
 
 export type ParsedQuestionBankItem = Omit<QuestionBankItem, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -59,6 +60,7 @@ interface RawQuestion {
     markingPoints?: unknown;
     markingMax?: unknown;
     canDoDescriptors?: unknown;
+    twoPart?: unknown;
     wordFormation?: boolean;
     errorPassage?: string;
     penaliseFalsePicks?: boolean;
@@ -149,6 +151,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'numeric',
     'audio-response',
     'can-do-rating',
+    'two-part',
 ];
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -326,6 +329,8 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (markingMax !== undefined) question.markingMax = markingMax;
     const canDoDescriptors = importCanDoDescriptors(raw.canDoDescriptors);
     if (canDoDescriptors) question.canDoDescriptors = canDoDescriptors;
+    const twoPart = importTwoPart(raw.twoPart);
+    if (twoPart) question.twoPart = twoPart;
     if (question.type === 'can-do-rating') question.points = 0;
     if (
         typeof raw.answerWordLimit?.min === 'number' &&
