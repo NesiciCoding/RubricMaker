@@ -24,6 +24,12 @@ import { paradigmResponseText } from '../../utils/paradigmTable';
 import { formatGivenAnswer } from '../../utils/testAnswerText';
 import { parseAudioResponse } from '../../utils/audioResponseCode';
 import { buildColumnMeta, orderColumns, type ColumnSortRule } from '../../utils/responseGridOrder';
+import {
+    groupQuestionColumns,
+    questionMatchesFilter,
+    type ColumnFilter,
+    type QuestionFacetKind,
+} from '../../utils/questionFacets';
 import Modal from '../ui/Modal';
 import CompletionBar from './CompletionBar';
 import PresenceBadge from './PresenceBadge';
@@ -85,6 +91,10 @@ export interface ResponsesGridProps {
     showClassProgress?: boolean;
     /** Marks the halfway question and the final question (in the test's authored order) on the header. */
     showMilestones?: boolean;
+    /** Bands the question columns by section, grammar point, standard, descriptor or CEFR level. */
+    groupBy?: QuestionFacetKind | null;
+    /** Shows only the questions carrying this value; the score totals then cover just those questions. */
+    columnFilter?: ColumnFilter | null;
 }
 
 const TAB_SWITCH_WARNING_THRESHOLD = 3;
@@ -218,8 +228,11 @@ export default function ResponsesGrid({
     showProgress = false,
     showClassProgress = false,
     showMilestones = false,
+    groupBy = null,
+    columnFilter = null,
 }: ResponsesGridProps) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const lang = i18n?.language?.startsWith('nl') ? 'nl' : 'en';
     const [galleryQuestion, setGalleryQuestion] = useState<TestQuestion | null>(null);
     const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
     const [openDetail, setOpenDetail] = useState<Set<string>>(new Set());
@@ -258,7 +271,27 @@ export default function ResponsesGrid({
         [test, avgByQuestion, sortRules]
     );
 
-    const columnCount = 1 + (showProctor ? 1 : 0) + 1 + (showProgress ? 1 : 0) + orderedColumns.length;
+    const columnGroups = useMemo(() => {
+        const visible = orderedColumns.filter((col) =>
+            questionMatchesFilter(test, questionsById.get(col.id)!, columnFilter)
+        );
+        return groupQuestionColumns(
+            test,
+            visible,
+            (col) => questionsById.get(col.id)!,
+            groupBy,
+            lang,
+            columnFilter?.kind === groupBy ? columnFilter?.key : undefined
+        );
+    }, [orderedColumns, questionsById, test, columnFilter, groupBy, lang]);
+    const displayColumns = useMemo(() => columnGroups.flatMap((g) => g.columns), [columnGroups]);
+    const groupStarts = useMemo(() => new Set(columnGroups.slice(1).map((g) => g.columns[0].id)), [columnGroups]);
+    const scoredQuestions = useMemo(
+        () => (columnFilter ? displayColumns.map((col) => questionsById.get(col.id)!) : test.questions),
+        [columnFilter, displayColumns, questionsById, test.questions]
+    );
+
+    const columnCount = 1 + (showProctor ? 1 : 0) + 1 + (showProgress ? 1 : 0) + displayColumns.length;
 
     function toggleDetail(studentId: string) {
         setOpenDetail((prev) => {
@@ -275,17 +308,20 @@ export default function ResponsesGrid({
         return { halfwayIndex: Math.ceil(count / 2) - 1, lastIndex: count - 1 };
     }, [showMilestones, test.questions.length]);
 
-    // The halfway divider only reads as "half the test" while columns are in authored order.
-    const inAuthoredOrder = orderedColumns.every((col, i) => col.originalIndex === i);
-    const dividerAfter = (originalIndex: number): React.CSSProperties =>
-        milestones && inAuthoredOrder && originalIndex === milestones.halfwayIndex
+    // The halfway divider only reads as "half the test" while every column shows in authored order.
+    const inAuthoredOrder =
+        displayColumns.length === test.questions.length && displayColumns.every((col, i) => col.originalIndex === i);
+    const columnDivider = (col: { id: string; originalIndex: number }): React.CSSProperties => ({
+        ...(groupStarts.has(col.id) ? { borderLeft: '2px solid var(--accent)' } : {}),
+        ...(milestones && inAuthoredOrder && col.originalIndex === milestones.halfwayIndex
             ? { borderRight: '2px dashed var(--accent)' }
-            : {};
+            : {}),
+    });
 
     const studentTotal = (row: ResponsesGridStudentRow): number | undefined => {
         let earned = 0;
         let max = 0;
-        for (const q of test.questions) {
+        for (const q of scoredQuestions) {
             if (!isPresented(row, q)) continue;
             const cp = cellPoints(
                 q,
@@ -360,7 +396,7 @@ export default function ResponsesGrid({
         const vals = rows.map(studentTotal).filter((v): v is number => v !== undefined);
         return vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : undefined;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [rows, test.questions]);
+    }, [rows, scoredQuestions]);
 
     function groupAverages(groupRows: ResponsesGridStudentRow[]) {
         const perQuestion = new Map<string, number | undefined>();
@@ -601,6 +637,38 @@ export default function ResponsesGrid({
             <div style={{ overflowX: 'auto', flexShrink: 0 }}>
                 <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.85rem' }}>
                     <thead>
+                        {groupBy && (
+                            <tr data-testid="column-group-row">
+                                <th style={{ ...th, ...stickyHeader, borderBottom: 'none' }} aria-hidden="true" />
+                                <th
+                                    style={{ ...th, borderBottom: 'none' }}
+                                    colSpan={1 + (showProctor ? 1 : 0) + (showProgress ? 1 : 0)}
+                                    aria-hidden="true"
+                                />
+                                {columnGroups.map((group, gi) => (
+                                    <th
+                                        key={group.key ?? '__none'}
+                                        scope="colgroup"
+                                        colSpan={group.columns.length}
+                                        title={group.label ?? t('tests.matrix_columns.ungrouped')}
+                                        style={{
+                                            ...th,
+                                            textAlign: 'left',
+                                            fontSize: '0.75rem',
+                                            fontWeight: 700,
+                                            color: 'var(--text-muted)',
+                                            background: 'var(--bg-elevated)',
+                                            maxWidth: Math.max(group.columns.length * 70, 120),
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            ...(gi > 0 ? { borderLeft: '2px solid var(--accent)' } : {}),
+                                        }}
+                                    >
+                                        {group.label ?? t('tests.matrix_columns.ungrouped')}
+                                    </th>
+                                ))}
+                            </tr>
+                        )}
                         <tr>
                             <th style={{ ...th, ...stickyHeader, textAlign: 'left', color: 'var(--text-muted)' }}>
                                 {t('tests.monitor.grid.student')}
@@ -610,15 +678,20 @@ export default function ResponsesGrid({
                                     {t('tests.monitor.grid.signals')}
                                 </th>
                             )}
-                            <th style={{ ...th, textAlign: 'center', color: 'var(--text-muted)' }}>
-                                {t('tests.monitor.grid.totals')}
+                            <th
+                                style={{ ...th, textAlign: 'center', color: 'var(--text-muted)' }}
+                                title={columnFilter ? t('tests.matrix_columns.totals_filtered_title') : undefined}
+                            >
+                                {columnFilter
+                                    ? t('tests.matrix_columns.totals_filtered')
+                                    : t('tests.monitor.grid.totals')}
                             </th>
                             {showProgress && (
                                 <th style={{ ...th, textAlign: 'center', color: 'var(--text-muted)' }}>
                                     {t('tests.monitor.grid.progress')}
                                 </th>
                             )}
-                            {orderedColumns.map((col) => {
+                            {displayColumns.map((col) => {
                                 const q = questionsById.get(col.id)!;
                                 const shortLabel = t('tests.monitor.grid.question_short', {
                                     index: col.originalIndex + 1,
@@ -640,7 +713,7 @@ export default function ResponsesGrid({
                                             ...th,
                                             textAlign: 'center',
                                             color: 'var(--accent-text)',
-                                            ...dividerAfter(col.originalIndex),
+                                            ...columnDivider(col),
                                         }}
                                     >
                                         <button
@@ -689,12 +762,8 @@ export default function ResponsesGrid({
                             {showProctor && <td style={{ padding: '4px 8px' }} />}
                             {renderAvgCell(overallAvg, 'avg-total')}
                             {showProgress && <td />}
-                            {orderedColumns.map((col) =>
-                                renderAvgCell(
-                                    avgByQuestion.get(col.id),
-                                    `avg-${col.id}`,
-                                    dividerAfter(col.originalIndex)
-                                )
+                            {displayColumns.map((col) =>
+                                renderAvgCell(avgByQuestion.get(col.id), `avg-${col.id}`, columnDivider(col))
                             )}
                         </tr>
                         {classProgress && (
@@ -725,15 +794,12 @@ export default function ResponsesGrid({
                                     />
                                 </td>
                                 {showProgress && <td />}
-                                {orderedColumns.map((col) => {
+                                {displayColumns.map((col) => {
                                     const cp = classProgress.perQuestion.get(col.id) ?? { answered: 0, presented: 0 };
                                     const percent =
                                         cp.presented > 0 ? Math.round((cp.answered / cp.presented) * 100) : 0;
                                     return (
-                                        <td
-                                            key={`cp-${col.id}`}
-                                            style={{ padding: '4px 8px', ...dividerAfter(col.originalIndex) }}
-                                        >
+                                        <td key={`cp-${col.id}`} style={{ padding: '4px 8px', ...columnDivider(col) }}>
                                             <CompletionBar
                                                 value={cp.answered}
                                                 max={cp.presented}
@@ -794,11 +860,11 @@ export default function ResponsesGrid({
                                             {showProctor && <td style={{ padding: '4px 8px' }} />}
                                             {renderAvgCell(ga!.total, `g-total-${group.key}`)}
                                             {showProgress && <td />}
-                                            {orderedColumns.map((col) =>
+                                            {displayColumns.map((col) =>
                                                 renderAvgCell(
                                                     ga!.perQuestion.get(col.id),
                                                     `g-${group.key}-${col.id}`,
-                                                    dividerAfter(col.originalIndex)
+                                                    columnDivider(col)
                                                 )
                                             )}
                                         </tr>
@@ -980,11 +1046,11 @@ export default function ResponsesGrid({
                                                                     </td>
                                                                 );
                                                             })()}
-                                                        {orderedColumns.map((col) =>
+                                                        {displayColumns.map((col) =>
                                                             renderCell(
                                                                 row,
                                                                 questionsById.get(col.id)!,
-                                                                dividerAfter(col.originalIndex)
+                                                                columnDivider(col)
                                                             )
                                                         )}
                                                     </tr>

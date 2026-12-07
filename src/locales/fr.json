@@ -820,6 +820,24 @@
         "variant_name_label": "La variante s'appellera :"
     },
     "tests": {
+        "matrix_columns": {
+            "group_label": "Regrouper les questions par",
+            "group_none": "Aucun regroupement",
+            "filter_label": "Afficher",
+            "filter_all": "Toutes les questions",
+            "option": "{{label}} ({{n}})",
+            "clear_filter": "Afficher toutes les questions",
+            "ungrouped": "Non étiqueté",
+            "totals_filtered": "% affiché",
+            "totals_filtered_title": "Score calculé uniquement sur les questions affichées par le filtre",
+            "kind": {
+                "section": "Section",
+                "grammar": "Point de grammaire",
+                "standard": "Norme",
+                "descriptor": "Descripteur (CECRL, Bloom, IB, SLO)",
+                "cefr": "Niveau CECRL"
+            }
+        },
         "not_found": "Test introuvable.",
         "list_title": "Tests",
         "new_test": "Nouveau test",
@@ -6006,6 +6024,7 @@
         "gr_test_results_item_completeness": "Avant de pouvoir attribuer un test, chaque question doit contenir ce dont les élèves ont besoin pour répondre et ce dont l’application a besoin pour noter (options remplies dont une correcte, trous avec réponses, réponse modèle, etc.). Après l’enregistrement, l’éditeur de test indique ce qui manque, et l’attribution reste bloquée jusqu’à correction. Une durée limite invalide est signalée avant l’enregistrement.",
         "gr_test_results_item_autoscore": "Les questions à choix multiple et à réponse courte exacte sont notées automatiquement et marquées correct/incorrect. Les questions à réponse courte peuvent accepter plusieurs formulations correctes en les séparant par | dans le champ de réponse attendue.",
         "gr_test_results_item_autoconfirm": "Confirmation automatique (activée par défaut, désactivable par test dans le créateur de test) : les questions à choix, numériques, à réponse courte, cloze et à mot-clé avec un modèle de réponse sont notées et définitives sans vérification manuelle. La file de correction ne contient donc que les questions ouvertes, celles sans modèle de réponse et les réponses saisies jugées incertaines (proches d'une réponse acceptée, ou pas un nombre simple). Les réponses confirmées automatiquement apparaissent en vert dans la matrice et peuvent toujours être affichées ou modifiées.",
+        "gr_test_results_item_queue_matrix_columns": "Regroupement et filtre de la matrice (file de correction des tests) : dans la vue matrice, regroupez les colonnes de questions par section, point de grammaire, norme liée, descripteur ou niveau CECRL, chaque groupe sous un bandeau nommé, ou n'affichez que les questions portant une étiquette — par exemple une section ou un point de grammaire. Le nombre de réponses décidées et le passage d'une réponse à la suivante suivent alors les colonnes affichées ; les brouillons des questions masquées sont conservés et comptent toujours comme non enregistrés.",
         "gr_test_results_item_open": "Les questions ouvertes (et les questions à réponse courte sans réponse modèle) reçoivent une saisie de points manuelle — limitée au maximum de la question — plus un champ de feedback.",
         "gr_test_results_item_grade": "Le total des points, le pourcentage et une note en lettres/échelle (issue du barème du test) sont affichés en haut de la page.",
         "gr_test_results_item_comment_bank": "Lors de la rédaction d'un commentaire par question, insérez un commentaire enregistré depuis votre banque de commentaires, ou enregistrez le commentaire que vous venez de saisir dans la banque pour le réutiliser.",
@@ -6410,6 +6429,7 @@
         "gr_scan_title": "Numériser un travail manuscrit",
         "gr_scan_body": "Dans le panneau de retour d'un critère, choisissez « Numériser l'écriture » pour photographier une copie papier avec la caméra de votre appareil ou importer une photo ou un PDF numérisé. Le texte est reconnu sur votre appareil (rien n'est téléversé) ; vous le vérifiez et le corrigez — les mots les moins sûrs sont surlignés — puis il est inséré dans votre retour. Cet outil est réservé aux enseignants ; les élèves ne téléversent jamais de numérisations. L'image sert uniquement à la reconnaissance et n'est pas conservée. Le moteur de reconnaissance et les données de langue sont téléchargés une seule fois depuis cdn.jsdelivr.net lors de la première numérisation : la première numérisation (et la première après un vidage du cache du navigateur) nécessite donc une connexion Internet ; si le réseau de l'établissement bloque ce site, demandez au service informatique de l'autoriser.",
         "rb_live_monitor_item_sort": "Trier et regrouper les colonnes — réordonnez les colonnes de questions par section, niveau CECR, type de question, grammaire/référentiel lié ou score cumulé de la classe, en combinant plusieurs règles.",
+        "rb_live_monitor_item_column_groups": "Regrouper et filtrer les colonnes de questions — regroupez les colonnes par section, point de grammaire, norme liée, descripteur (CECRL « Je peux », Bloom, IB, SLO) ou niveau CECRL, avec un bandeau nommé et un séparateur au-dessus de chaque groupe, ou n'affichez que les questions portant l'une de ces étiquettes. Tant qu'un filtre est actif, la colonne du total devient « % affiché » : le score de chaque élève sur ces seules questions.",
         "rb_live_monitor_item_placement": "Vue de placement adaptatif — les tests staircase et générateur donnent des questions différentes à chaque élève ; la grille s’aligne donc sur le niveau CECR : une barre de précision par niveau et par élève, avec leur niveau estimé dans une colonne dédiée avant les colonnes de niveau.",
         "rb_live_monitor_item_progress": "Boutons de progression (tests) — « Progression élève » ajoute pour chaque élève une barre répondu/total, indépendante de la note ; « Progression classe » ajoute au-dessus de la grille une ligne indiquant quelle part de la classe a répondu à chaque question (ou, pour les tests de placement adaptatifs, atteint chaque niveau CECR) et combien d’élèves ont terminé. Les deux sont désactivés par défaut et mémorisés dans vos paramètres.",
         "rb_live_monitor_item_signals": "Signaux de rythme, d'état et de blocage (tests) — « Rythme vs classe » indique si chaque élève est en avance, dans le rythme ou en retard par rapport à la médiane des questions répondues par la classe à cet instant (à partir de trois élèves) ; « Résumé d'état » ajoute une ligne sous chaque nom, par exemple « 65 % fait · 80 % correct · Dans le rythme » ; « Signaler les élèves bloqués » affiche un badge quand les réponses d'un élève connecté n'ont pas changé pendant le nombre de minutes choisi (4 par défaut) ; « Jalons » marque la question du milieu et la dernière dans l'en-tête de la grille. Tout est désactivé par défaut et mémorisé dans vos paramètres.",

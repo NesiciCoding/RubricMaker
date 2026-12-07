@@ -267,4 +267,53 @@ describe('ResponsesGrid', () => {
         // secB was never presented → one "absent" cell.
         expect(screen.getByTitle('tests.monitor.grid.state.absent')).toBeInTheDocument();
     });
+    describe('question grouping and filtering', () => {
+        const sectioned: Test = {
+            ...mockTest,
+            sections: [
+                { id: 'secA', title: 'Part A' },
+                { id: 'secB', title: 'Part B' },
+            ],
+            questions: [
+                { ...mockTest.questions[0], sectionId: 'secB' },
+                { ...mockTest.questions[1], sectionId: 'secA' },
+                { ...mockTest.questions[2] },
+            ],
+        };
+        const rows = [
+            {
+                studentId: 's1',
+                displayName: 'Alice',
+                answers: [
+                    { questionId: 'q1', response: 'a' },
+                    { questionId: 'q2', response: '5' },
+                ],
+            },
+        ];
+        const headerLabels = () =>
+            screen.getAllByRole('button', { name: /tests\.monitor\.grid\.question_short/ }).map((b) => b.textContent);
+
+        it('bands columns by section in section order, untagged last', () => {
+            render(<ResponsesGrid test={sectioned} rows={rows} groupBy="section" />);
+            const band = screen.getByTestId('column-group-row');
+            expect(band).toHaveTextContent('Part A');
+            expect(band).toHaveTextContent('Part B');
+            expect(band).toHaveTextContent('tests.matrix_columns.ungrouped');
+            expect(headerLabels()).toEqual([
+                'tests.monitor.grid.question_short 2',
+                'tests.monitor.grid.question_short 1',
+                'tests.monitor.grid.question_short 3',
+            ]);
+        });
+
+        it('shows only the filtered questions and scores the total over them', () => {
+            render(<ResponsesGrid test={sectioned} rows={rows} columnFilter={{ kind: 'section', key: 'secB' }} />);
+            expect(headerLabels()).toEqual(['tests.monitor.grid.question_short 1']);
+            expect(screen.queryByTestId('column-group-row')).not.toBeInTheDocument();
+            expect(screen.getByText('tests.matrix_columns.totals_filtered')).toBeInTheDocument();
+            // Only Q1 (correct) counts; unfiltered, the wrong Q2 would pull it to 50%.
+            const studentTotalCell = screen.getByText('Alice').closest('tr')!.querySelectorAll('td')[1];
+            expect(studentTotalCell).toHaveTextContent('100%');
+        });
+    });
 });

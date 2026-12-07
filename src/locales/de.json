@@ -820,6 +820,24 @@
         "variant_name_label": "Die Variante heißt:"
     },
     "tests": {
+        "matrix_columns": {
+            "group_label": "Fragen gruppieren nach",
+            "group_none": "Keine Gruppierung",
+            "filter_label": "Anzeigen",
+            "filter_all": "Alle Fragen",
+            "option": "{{label}} ({{n}})",
+            "clear_filter": "Alle Fragen anzeigen",
+            "ungrouped": "Nicht verknüpft",
+            "totals_filtered": "Angezeigt %",
+            "totals_filtered_title": "Punktzahl nur über die vom Filter angezeigten Fragen",
+            "kind": {
+                "section": "Abschnitt",
+                "grammar": "Grammatikpunkt",
+                "standard": "Standard",
+                "descriptor": "Deskriptor (GER, Bloom, IB, SLO)",
+                "cefr": "GER-Niveau"
+            }
+        },
         "not_found": "Test nicht gefunden.",
         "list_title": "Tests",
         "new_test": "Neuer Test",
@@ -6006,6 +6024,7 @@
         "gr_test_results_item_completeness": "Bevor ein Test zugewiesen werden kann, braucht jede Frage, was Schüler zum Antworten und die App zum Bewerten benötigt (ausgefüllte Optionen mit einer richtigen, Lücken mit Antworten, eine Musterantwort usw.). Nach dem Speichern listet der Test-Editor auf, was fehlt, und Zuweisen bleibt gesperrt, bis es behoben ist. Ein ungültiges Zeitlimit wird vor dem Speichern gemeldet.",
         "gr_test_results_item_autoscore": "Multiple-Choice- und exakt übereinstimmende Kurzantwortfragen werden automatisch bewertet und als richtig/falsch markiert. Kurzantwortfragen können mehrere richtige Formulierungen akzeptieren, wenn sie im Feld für die erwartete Antwort mit | getrennt werden.",
         "gr_test_results_item_autoconfirm": "Automatische Bestätigung (standardmäßig an, pro Test im Test-Builder abschaltbar): Auswahl-, numerische, Kurzantwort-, Lückentext- und Schlüsselwortfragen mit Antwortmodell werden ohne manuelle Prüfung bewertet und gelten als final. Die Korrekturwarteschlange enthält daher nur offene Fragen, Fragen ohne Antwortmodell und Texteingaben, bei denen die automatische Bewertung unsicher ist (nahe an einer akzeptierten Antwort oder keine einfache Zahl). Automatisch bestätigte Antworten erscheinen grün in der Matrix und lassen sich jederzeit anzeigen oder überschreiben.",
+        "gr_test_results_item_queue_matrix_columns": "Gruppieren und Filtern der Matrix (Korrekturwarteschlange für Tests): Gruppieren Sie in der Matrixansicht die Fragenspalten nach Abschnitt, Grammatikpunkt, verknüpftem Standard, Deskriptor oder GER-Niveau, jede Gruppe unter einem beschrifteten Band, oder zeigen Sie nur die Fragen mit einem Merkmal — zum Beispiel einen Abschnitt oder einen Grammatikpunkt. Die Zahl der entschiedenen Antworten und der Weg von Antwort zu Antwort folgen dann den angezeigten Spalten; Entwürfe zu ausgeblendeten Fragen bleiben erhalten und zählen weiter als nicht gespeichert.",
         "gr_test_results_item_open": "Offene Fragen (und Kurzantwortfragen ohne Musterantwort) erhalten eine manuelle Punkteeingabe — begrenzt auf das Maximum der Frage — plus ein Feedbackfeld.",
         "gr_test_results_item_grade": "Gesamtpunkte, Prozentsatz und eine Buchstaben-/Skalennote (aus der Notenskala des Tests) werden oben auf der Seite angezeigt.",
         "gr_test_results_item_comment_bank": "Fügen Sie beim Schreiben von Feedback pro Frage einen gespeicherten Kommentar aus Ihrer Kommentarbank ein oder speichern Sie das gerade eingegebene Feedback zur Wiederverwendung in der Bank.",
@@ -6410,6 +6429,7 @@
         "gr_scan_title": "Handschriftliche Arbeit scannen",
         "gr_scan_body": "Wähle im Feedback-Bereich eines Kriteriums „Handschrift scannen“, um eine Papierantwort mit der Gerätekamera zu fotografieren oder ein Foto bzw. ein gescanntes PDF zu importieren. Der Text wird auf deinem Gerät erkannt (nichts wird hochgeladen); du prüfst und korrigierst ihn — die unsichersten Wörter sind markiert — und er wird in dein Feedback eingefügt. Dies ist ein Werkzeug nur für Lehrkräfte; Schülerinnen und Schüler laden nie Scans hoch. Das Bild wird nur zur Erkennung verwendet und nicht gespeichert. Die Erkennungs-Engine und die Sprachdaten werden beim ersten Scan einmalig von cdn.jsdelivr.net heruntergeladen, daher braucht der erste Scan (und der erste Scan nach dem Leeren des Browser-Caches) eine Internetverbindung; blockiert das Schulnetz diese Seite, bitte die IT, sie freizugeben.",
         "rb_live_monitor_item_sort": "Spalten sortieren und gruppieren — ordnen Sie die Fragespalten nach Abschnitt, GER-Niveau, Fragetyp, verknüpfter Grammatik/Standard oder kumulativer Klassenpunktzahl, auch mehrere Regeln kombiniert.",
+        "rb_live_monitor_item_column_groups": "Fragenspalten gruppieren und filtern — gruppieren Sie die Spalten nach Abschnitt, Grammatikpunkt, verknüpftem Standard, Deskriptor (GER-Kann-Beschreibung, Bloom, IB, SLO) oder GER-Niveau, mit einem beschrifteten Band und einer Trennlinie über jeder Gruppe, oder zeigen Sie nur die Fragen mit einem dieser Merkmale. Solange ein Filter aktiv ist, wird die Summenspalte zu „Angezeigt %“: die Punktzahl jedes Schülers nur auf diesen Fragen.",
         "rb_live_monitor_item_placement": "Adaptive Einstufungsansicht — Staircase- und Generator-Tests geben jedem Schüler andere Fragen; das Raster richtet sich daher am GER-Niveau aus: ein Genauigkeitsbalken je Niveau und Schüler, mit dem geschätzten Niveau in einer eigenen Spalte vor den Niveau-Spalten.",
         "rb_live_monitor_item_progress": "Fortschrittsschalter (Tests) — „Fortschritt Schüler“ fügt pro Schüler einen Balken beantwortet/gesamt hinzu, unabhängig von der Punktzahl; „Fortschritt Klasse“ fügt über dem Raster eine Zeile hinzu, die zeigt, welcher Anteil der Klasse jede Frage beantwortet (bzw. bei adaptiven Einstufungstests jedes GER-Niveau erreicht) hat und wie viele Schüler fertig sind. Beide sind standardmäßig aus und werden in deinen Einstellungen gespeichert.",
         "rb_live_monitor_item_signals": "Tempo-, Status- und Stillstandssignale (Tests) — „Tempo vs. Klasse“ zeigt, ob ein Schüler im Vergleich zum Median der aktuell beantworteten Fragen der Klasse vorn, im Tempo oder zurück liegt (ab drei Schülern); „Statuszeile“ ergänzt unter jedem Namen eine Zeile wie „65 % erledigt · 80 % richtig · Im Tempo“; „Festgefahrene Schüler markieren“ zeigt ein Abzeichen, wenn sich die Antworten eines verbundenen Schülers die gewählte Anzahl Minuten nicht ändern (Standard 4); „Meilensteine“ markiert die mittlere und die letzte Frage im Rasterkopf. Alles ist standardmäßig aus und wird in deinen Einstellungen gespeichert.",

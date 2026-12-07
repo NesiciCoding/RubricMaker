@@ -820,6 +820,24 @@
         "variant_name_label": "Variant will be named:"
     },
     "tests": {
+        "matrix_columns": {
+            "group_label": "Group questions by",
+            "group_none": "No grouping",
+            "filter_label": "Show",
+            "filter_all": "All questions",
+            "option": "{{label}} ({{n}})",
+            "clear_filter": "Show all questions",
+            "ungrouped": "Not tagged",
+            "totals_filtered": "Shown %",
+            "totals_filtered_title": "Score over the questions shown by the filter only",
+            "kind": {
+                "section": "Section",
+                "grammar": "Grammar point",
+                "standard": "Standard",
+                "descriptor": "Descriptor (CEFR, Bloom, IB, SLO)",
+                "cefr": "CEFR level"
+            }
+        },
         "not_found": "Test not found.",
         "list_title": "Tests",
         "new_test": "New test",
@@ -6004,6 +6022,7 @@
         "gr_test_results_item_completeness": "Before a test can be assigned, every question needs what students need to answer it and what the app needs to score it (filled-in options with a correct one, gaps with answers, a model answer, and so on). After you save, the test builder lists anything missing, and Assign stays blocked until it is fixed. An invalid time limit is flagged before saving.",
         "gr_test_results_item_autoscore": "Multiple-choice and exact-match short-answer questions are auto-scored and marked correct/incorrect. Short-answer questions can accept several correct wordings by separating them with | in the expected answer field.",
         "gr_test_results_item_autoconfirm": "Auto-confirm (on by default, switch it off per test in the test builder): choice, numeric, short-answer, cloze and key-word-transformation questions that have an answer model are scored and final without a manual check, so the grading queue only holds open questions, questions without an answer model, and typed answers the auto-grader is unsure about (close to an accepted answer, or a non-plain number). Auto-confirmed answers show as green cells in the matrix and can be listed or overridden at any time.",
+        "gr_test_results_item_queue_matrix_columns": "Matrix grouping and filter (test grading queue): in the matrix view, group the question columns by section, grammar point, linked standard, descriptor or CEFR level, each group under a labelled band, or show only the questions with one tag — for example one section or one grammar point. The decided count and the walk from one answer to the next then follow the columns on screen; drafts on hidden questions are kept and still count as unsaved.",
         "gr_test_results_item_open": "Open questions (and short-answer questions without a model answer) get a manual points input — clamped to the question's max — plus a feedback field.",
         "gr_test_results_item_grade": "Total points, percentage, and a letter/scale grade (from the test's grade scale) are shown at the top of the page.",
         "gr_test_results_item_comment_bank": "When writing per-question feedback, insert a saved comment from your comment bank, or save the feedback you just typed back to the bank for reuse.",
@@ -6408,6 +6427,7 @@
         "gr_scan_title": "Scan handwritten work",
         "gr_scan_body": "In the feedback panel for a criterion, choose \"Scan handwriting\" to photograph a paper answer with your device camera or import a photo or scanned PDF. The text is recognised on your device (nothing is uploaded); you review and correct it — the least-confident words are highlighted — and it is inserted into your feedback. This is a teacher-only tool; students never upload scans. The image is used only for recognition and is not stored. The recognition engine and language data are downloaded once from cdn.jsdelivr.net the first time you scan, so the first scan (and the first scan after the browser cache is cleared) needs an internet connection; if your school network blocks that site, ask IT to allow it.",
         "rb_live_monitor_item_sort": "Sort & group columns — reorder the question columns by section, CEFR level, question type, linked grammar/standard, or cumulative class score, combining several rules at once.",
+        "rb_live_monitor_item_column_groups": "Group & filter question columns — group the columns by section, grammar point, linked standard, descriptor (CEFR Can-Do, Bloom, IB, SLO) or CEFR level, with a labelled band and divider over each group, or show only the questions with one of those tags. While a filter is on, the total column becomes “Shown %”: each student's score on just those questions.",
         "rb_live_monitor_item_placement": "Adaptive placement view — staircase and generator placement runs give every student different questions, so the grid aligns on CEFR level instead: a per-level accuracy bar per student, with their estimated level in a separate column before the level columns.",
         "rb_live_monitor_item_progress": "Progress toggles (tests) — \"Student progress\" adds an answered/total bar per student, separate from their score; \"Class progress\" adds a row above the grid showing how much of the class has answered each question (or, on adaptive placement tests, reached each CEFR level) and how many students have finished. Both are off by default and remembered in your settings.",
         "rb_live_monitor_item_signals": "Pace, status and stall signals (tests) — \"Pace vs. class\" marks each student as ahead, on pace or behind compared with the class median of questions answered right now (shown from three students up); \"Status summary\" adds one line under each name such as \"65% done · 80% correct · On pace\"; \"Flag stalled students\" shows a badge when a connected student's answers have not changed for the number of minutes you choose (4 by default); \"Milestones\" marks the halfway and last question on the grid header. All are off by default and remembered in your settings.",
