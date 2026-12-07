@@ -1,10 +1,13 @@
 import { scoreShortAnswerExact, scoreNumeric, autoScoreResponse } from './testCalc';
 import { parseErrorPicks, parsePlacedWords } from './answerResponseParsers';
 import type { Test, TestAnswer, TestQuestion } from '../types';
+import { isScoredType } from '../../supabase/functions/_shared/testScoring.ts';
 
 export type CellState = 'correct' | 'incorrect' | 'ungraded' | 'empty';
 
 export function cellState(question: TestQuestion, answer: TestAnswer | undefined): CellState {
+    // Shown, never coloured right or wrong: there is nothing to get right.
+    if (!isScoredType(question)) return !answer || answer.response.trim() === '' ? 'empty' : 'ungraded';
     if (answer?.notTranscribed && answer.response.trim() === '') {
         if (answer.pointsEarned === undefined) return 'ungraded';
         return answer.pointsEarned >= question.points ? 'correct' : 'incorrect';

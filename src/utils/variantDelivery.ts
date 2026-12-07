@@ -1,4 +1,5 @@
 import type { Test } from '../types';
+import { isScoredType } from '../../supabase/functions/_shared/testScoring.ts';
 import {
     chosenMemberId,
     deliveredQuestions,
@@ -44,7 +45,7 @@ export function deliveredMaxPoints(
     studentId: string | null | undefined,
     recorded?: string[]
 ): number {
-    return deliveredQuestions(test, studentId, recorded).reduce((sum, q) => sum + q.points, 0);
+    return deliveredQuestions(test, studentId, recorded).reduce((sum, q) => sum + (isScoredType(q) ? q.points : 0), 0);
 }
 
 /**

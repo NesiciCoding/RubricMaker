@@ -1,5 +1,5 @@
 import type { Test, TestQuestion, TestAnswer, StudentTest } from '../types';
-import { autoScoreResponse } from '../../supabase/functions/_shared/testScoring.ts';
+import { autoScoreResponse, isScoredType } from '../../supabase/functions/_shared/testScoring.ts';
 import { clamp } from './clamp';
 
 export {
@@ -21,6 +21,7 @@ export function calcTestMaxPoints(test: Test, studentId?: string | null, recorde
 }
 
 export function scoreTestAnswer(question: TestQuestion, answer: TestAnswer): number {
+    if (!isScoredType(question)) return 0;
     if (answer.pointsEarned !== undefined) return clamp(answer.pointsEarned, 0, question.points);
     return autoScoreResponse(question, answer.response);
 }

@@ -1,4 +1,5 @@
 /** CITO-style exam document rendering (DOCX), mirroring docxExport.ts's pattern. */
+import { isScoredType } from '../../supabase/functions/_shared/testScoring';
 import {
     Document,
     Packer,
@@ -548,7 +549,15 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
         new Paragraph({
             bidirectional: rich?.leadRtl || undefined,
             children: [
-                new TextRun({ text: `${tx('point_label', { count: question.points })}  `, color: '6b7280', size: 18 }),
+                ...(isScoredType(question)
+                    ? [
+                          new TextRun({
+                              text: `${tx('point_label', { count: question.points })}  `,
+                              color: '6b7280',
+                              size: 18,
+                          }),
+                      ]
+                    : []),
                 new TextRun({ text: `${number}  `, bold: true, size: rich?.leadSize }),
                 ...promptRuns,
             ],

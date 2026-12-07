@@ -13,6 +13,7 @@ import { undeliveredQuestionIds } from './variantDelivery';
 import {
     clozeGapCorrectness,
     gapCorrectAnswers,
+    isScoredType,
     markingPointsMarks,
     matrixRowCorrectness,
     usableMarkingPoints,
@@ -351,6 +352,17 @@ export function calcTestItemAnalysis(studentTests: StudentTest[], test: Test): Q
     }));
 
     return test.questions.map((question) => {
+        // Kept as an empty row so rows still number like the questions.
+        if (!isScoredType(question)) {
+            return {
+                questionId: question.id,
+                sampleSize: 0,
+                pValue: null,
+                discrimination: null,
+                topDistractor: null,
+                partAccuracy: null,
+            };
+        }
         let sampleSize = 0;
         let fractionSum = 0;
         let upperSum = 0;

@@ -1630,6 +1630,7 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
  * human judgement, a typed answer is a near miss, or a sentence is only partly ordered.
  */
 export function autoGradeVerdict(question: ScorableQuestion, response: string): AutoGradeVerdict {
+    if (!isScoredType(question)) return { score: 0, confident: true };
     const score = autoScoreResponse(question, response);
     const isOption = OPTION_TYPES.has(question.type);
     const typed = [
@@ -1701,13 +1702,29 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
     return { score, confident: true };
 }
 
-/** Open questions need manual points, so routing/staircase/generator logic must skip them. */
-export function isAutoScorable<Q extends { type: string }>(question: Q): boolean {
-    return question.type !== 'open';
+/** Types that never carry points (a self-rating, a questionnaire item): always 0, never queued, never in statistics. */
+export const UNSCORED_TYPES: ReadonlySet<string> = new Set(['can-do-rating']);
+
+/** Types a teacher may leave at 0 points to ask something without marking it, like a reflection question. */
+export const UNSCORED_CAPABLE_TYPES: ReadonlySet<string> = new Set(['open', 'audio-response']);
+
+/**
+ * Whether a question counts towards a score: false for an unscored type, and for an unscored-capable
+ * type left at 0 points. Totals, item statistics, placement engines and the grading queue skip the rest.
+ */
+export function isScoredType(question: { type: string; points?: number }): boolean {
+    if (UNSCORED_TYPES.has(question.type)) return false;
+    return !(UNSCORED_CAPABLE_TYPES.has(question.type) && question.points === 0);
+}
+
+/** Open and unscored questions need no or manual points, so routing/staircase/generator logic must skip them. */
+export function isAutoScorable<Q extends { type: string; points?: number }>(question: Q): boolean {
+    return question.type !== 'open' && isScoredType(question);
 }
 
 /** Auto-score a raw response string against the question's correct-answer data, ignoring manual overrides. */
 export function autoScoreResponse(question: ScorableQuestion, response: string): number {
+    if (UNSCORED_TYPES.has(question.type)) return 0;
     switch (question.type) {
         case 'multiple-choice': {
             const selected = question.options?.find((o) => o.id === response);

@@ -1,5 +1,6 @@
 /** CITO-style exam document rendering (HTML -> browser print-to-PDF), mirroring pdfExport.ts's pattern. */
 import i18n from 'i18next';
+import { isScoredType } from '../../supabase/functions/_shared/testScoring';
 import DOMPurify from 'dompurify';
 import QRCode from 'qrcode';
 import type { Student, Test, TestQuestion } from '../types';
@@ -414,7 +415,7 @@ function questionBodyHtml(
 
     return `<div style="margin-bottom:10px;padding:10px 12px;border:1px solid #d1d5db;border-radius:6px;page-break-inside:avoid">
     <div style="display:flex;gap:8px">
-      <div style="width:40px;flex-shrink:0;font-size:10px;color:#6b7280;padding-top:2px">${flags.hidePoints ? '' : tx('point_label', { count: question.points })}</div>
+      <div style="width:40px;flex-shrink:0;font-size:10px;color:#6b7280;padding-top:2px">${flags.hidePoints || !isScoredType(question) ? '' : tx('point_label', { count: question.points })}</div>
       <div style="width:20px;flex-shrink:0;font-weight:700;font-size:12px">${number}</div>
       <div style="flex:1">${prompt}${extra}</div>
     </div>

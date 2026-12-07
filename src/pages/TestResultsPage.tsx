@@ -800,7 +800,19 @@ export default function TestResultsPage() {
                             </span>
                         )}
                     </p>
-                    <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                    {maxPoints <= 0 && (
+                        <p className="text-muted" style={{ margin: 0 }} data-testid="no-score">
+                            {t('tests.results.no_score')}
+                        </p>
+                    )}
+                    <div
+                        style={{
+                            display: maxPoints <= 0 ? 'none' : 'flex',
+                            gap: 20,
+                            flexWrap: 'wrap',
+                            alignItems: 'flex-end',
+                        }}
+                    >
                         <div>
                             <div className="text-muted text-xs">{t('tests.results.total_points')}</div>
                             <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>

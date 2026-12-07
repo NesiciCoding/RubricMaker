@@ -1,6 +1,7 @@
 import type { Class, Student, StudentTest, Test } from '../types';
 import { calcTestQuality, MIN_STUDENTS_FOR_CORRELATION, scoredSubmissions } from './testQualityMetrics';
 import { variantFamilies } from './variantDelivery';
+import { isScoredType } from '../../supabase/functions/_shared/testScoring.ts';
 
 /** Difficulty below this reads as an item almost nobody could do. */
 export const INSIGHT_TOO_HARD = 0.3;
@@ -72,7 +73,9 @@ export function builderItemInsights({ test, studentTests, students, classes }: I
     }
     const gradedTest: Test = {
         ...test,
-        questions: test.questions.filter((q) => (answeredBy.get(q.id) ?? 0) >= MIN_STUDENTS_FOR_CORRELATION),
+        questions: test.questions.filter(
+            (q) => isScoredType(q) && (answeredBy.get(q.id) ?? 0) >= MIN_STUDENTS_FOR_CORRELATION
+        ),
     };
     const report = calcTestQuality(gradedTest, studentTests);
     const classNames = classNamesOf(test, studentTests, students, classes);

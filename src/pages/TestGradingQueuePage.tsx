@@ -57,6 +57,7 @@ import {
     type GradeQueueSessionState,
 } from '../utils/gradeQueueSession';
 import { scoreTestAnswer } from '../utils/testCalc';
+import { isScoredType } from '../../supabase/functions/_shared/testScoring';
 import { scoreStudentTest } from '../utils/studentTestScore';
 import {
     answerReviewState,
@@ -183,6 +184,7 @@ export default function TestGradingQueuePage() {
         const nameOf = (id: string) => students.find((s) => s.id === id)?.name ?? id;
         if (view === 'question') {
             test.questions.forEach((q, qi) => {
+                if (!isScoredType(q)) return;
                 for (const st of attempts) {
                     const answer = st.answers.find((a) => a.questionId === q.id);
                     if (!answer || (answer.response.trim() === '' && !isNotTranscribed(answer))) continue;
@@ -205,6 +207,7 @@ export default function TestGradingQueuePage() {
         } else {
             for (const st of attempts) {
                 for (const [qi, q] of test.questions.entries()) {
+                    if (!isScoredType(q)) continue;
                     const answer = st.answers.find((a) => a.questionId === q.id);
                     if (!answer || (answer.response.trim() === '' && !isNotTranscribed(answer))) continue;
                     out.push({

@@ -166,6 +166,14 @@ describe('TestResultsPage', () => {
         expect(screen.getByText('tests.versioning_badge:{"version":"B"}')).toBeInTheDocument();
     });
 
+    it('shows "no score" instead of 0 % for a test made only of unscored items', async () => {
+        mockUseApp.tests = [{ ...mockTest, questions: [{ ...mockTest.questions[1], points: 0 }] }];
+        mockUseApp.studentTests = [{ ...mockStudentTest, answers: [{ questionId: 'q-open', response: 'Fine' }] }];
+        await renderResults();
+        expect(screen.getByTestId('no-score')).toHaveTextContent('tests.results.no_score');
+        expect(screen.getByText('tests.results.percentage')).not.toBeVisible();
+    });
+
     it('shows no version badge for an attempt that never recorded one, even when the test has versions', async () => {
         mockUseApp.tests = [{ ...mockTest, versionCount: 2 }];
         await renderResults();

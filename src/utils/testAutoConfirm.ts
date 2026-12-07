@@ -1,5 +1,5 @@
 import type { StudentTest, Test, TestAnswer, TestQuestion } from '../types';
-import { autoGradeVerdict, type AutoGradeReason } from '../../supabase/functions/_shared/testScoring.ts';
+import { autoGradeVerdict, isScoredType, type AutoGradeReason } from '../../supabase/functions/_shared/testScoring.ts';
 
 export type AnswerReviewState =
     | { state: 'decided' }
@@ -25,7 +25,8 @@ export function answerReviewState(
     question: TestQuestion,
     answer: TestAnswer
 ): AnswerReviewState {
-    if (answer.pointsEarned !== undefined) return { state: 'decided' };
+    // Nothing to mark, so nothing for a teacher to decide.
+    if (answer.pointsEarned !== undefined || !isScoredType(question)) return { state: 'decided' };
     if (isNotTranscribed(answer)) return { state: 'needs-review', reason: 'not-transcribed', score: 0 };
     const verdict = autoGradeVerdict(question, answer.response);
     if (answer.scanUnreadParts?.length) return { state: 'needs-review', reason: 'scan-unclear', score: verdict.score };
