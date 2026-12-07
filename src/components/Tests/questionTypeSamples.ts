@@ -171,6 +171,18 @@ export const QUESTION_TYPE_SAMPLES: Record<TestQuestionType, QuestionTypeSample>
         },
         value: 'such a boring',
     },
+    'marking-points': {
+        question: {
+            ...base('marking-points', 'Give two reasons why the Romans built roads.'),
+            markingMax: 2,
+            markingPoints: [
+                { id: 'army', accept: ['move the army', 'soldiers'] },
+                { id: 'trade', accept: ['trade', 'goods'] },
+                { id: 'control', accept: ['control', 'govern'] },
+            ],
+        },
+        value: 'So soldiers could march quickly. They also helped trade.',
+    },
     translation: {
         question: {
             ...base('translation', 'Translate into English.'),

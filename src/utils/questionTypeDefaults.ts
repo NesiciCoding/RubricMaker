@@ -1,6 +1,7 @@
 import { nanoid } from './nanoid';
 import type {
     CategorizeItem,
+    MarkingPointSpec,
     MatchingPair,
     MatrixColumn,
     MatrixRow,
@@ -24,6 +25,11 @@ export const defaultOptions = (): TestOption[] => [
 export const defaultMatchingPairs = (): MatchingPair[] => [
     { id: nanoid(), left: '', right: '' },
     { id: nanoid(), left: '', right: '' },
+];
+
+export const defaultMarkingPoints = (): MarkingPointSpec[] => [
+    { id: nanoid(), accept: [] },
+    { id: nanoid(), accept: [] },
 ];
 
 export const defaultOrderItems = (): OrderItem[] => [
@@ -99,6 +105,8 @@ export function questionDefaultsFor(type: TestQuestionType): Partial<TestQuestio
         }
         case 'hot-text':
             return { hotTextPassage: '', hotTextCorrectIndices: [] };
+        case 'marking-points':
+            return { markingPoints: defaultMarkingPoints() };
         case 'audio-response':
             return { maxRecordingSeconds: DEFAULT_MAX_RECORDING_SECONDS };
         default:

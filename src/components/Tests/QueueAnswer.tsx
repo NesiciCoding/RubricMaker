@@ -10,6 +10,7 @@ import { formatCorrectAnswer, formatGivenAnswer } from '../../utils/testAnswerTe
 import ParadigmResponseTable from './ParadigmResponseTable';
 import PartCreditButton from './PartCreditButton';
 import TranslationChunkList from './TranslationChunkList';
+import MarkingPointsAnswer from './MarkingPointsAnswer';
 import { PART_TONES, partVerdict } from './partVerdict';
 
 const PILL: CSSProperties = {
@@ -115,6 +116,17 @@ export default function QueueAnswer({ question, response, partCredits, onPartCli
     if (question.type === 'translation' && response !== undefined) {
         return (
             <TranslationChunkList
+                question={question}
+                response={response}
+                partCredits={partCredits}
+                onPartClick={onPartClick}
+            />
+        );
+    }
+
+    if (question.type === 'marking-points' && response !== undefined) {
+        return (
+            <MarkingPointsAnswer
                 question={question}
                 response={response}
                 partCredits={partCredits}

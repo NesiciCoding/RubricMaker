@@ -13,7 +13,9 @@ import { undeliveredQuestionIds } from './variantDelivery';
 import {
     clozeGapCorrectness,
     gapCorrectAnswers,
+    markingPointsMarks,
     matrixRowCorrectness,
+    usableMarkingPoints,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseClozeGaps } from './clozeParse';
 import { clamp } from './clamp';
@@ -270,7 +272,7 @@ export interface QuestionItemAnalysis {
     discrimination: number | null;
     /** The most commonly chosen wrong option, for multiple-choice/multiple-response questions with options. */
     topDistractor: QuestionDistractor | null;
-    /** Share of answering students who got each row (matrix) or gap (cloze types) right; null for other question types. */
+    /** Share of answering students who got each row (matrix) or gap (cloze types) right, or made each marking point; null for other question types. */
     partAccuracy: QuestionPartAccuracy[] | null;
     /** Paradigm tables: share of gap answers right per column (form) and per row (word), so a weak form or word stands out. */
     paradigmAccuracy?: { columns: QuestionPartAccuracy[]; rows: QuestionPartAccuracy[] };
@@ -286,11 +288,22 @@ function partCorrectness(question: Test['questions'][number], response: string):
     if (question.type === 'cloze' || question.type === 'cloze-dropdown' || question.type === 'cloze-bank') {
         return clozeGapCorrectness(question, response);
     }
+    if (question.type === 'marking-points') {
+        // How often each idea comes up across a class: the point nobody makes stands out.
+        if (usableMarkingPoints(question).length === 0) return null;
+        return markingPointsMarks(question, response).matches.map((match) => match.found);
+    }
     return null;
 }
 
 function partLabels(question: Test['questions'][number]): string[] {
     if (question.type === 'matrix') return (question.matrixRows ?? []).map((r) => r.text);
+    if (question.type === 'marking-points') {
+        return usableMarkingPoints(question).map((point, i) => {
+            const label = question.markingPoints?.find((p) => p.id === point.id)?.label?.trim();
+            return `#${i + 1} ${label || point.accept.join(' / ')}`;
+        });
+    }
     return parseClozeGaps(question.prompt).map(
         (g) => `#${g.index + 1} ${gapCorrectAnswers(g, question.type === 'cloze-dropdown').join(' / ')}`
     );

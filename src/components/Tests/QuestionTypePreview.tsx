@@ -54,6 +54,7 @@ const RENDERERS: Record<TestQuestionType, Renderer> = {
     'short-answer': (_question, value) => <ShortAnswerInput value={value} onChange={noop} />,
     numeric: (_question, value) => <NumericInput value={value} onChange={noop} />,
     open: (_question, value) => <OpenAnswer value={value} onChange={noop} />,
+    'marking-points': (_question, value) => <OpenAnswer value={value} onChange={noop} />,
     dictation: (_question, value) => <DictationAnswer value={value} onChange={noop} />,
     cloze: (question, value) => <ClozeAnswer question={question} value={value} onChange={noop} code="preview" />,
     'cloze-dropdown': (question, value) => (

@@ -695,6 +695,32 @@ describe('calcTestItemAnalysis per-part accuracy', () => {
     });
 });
 
+describe('calcTestItemAnalysis marking points', () => {
+    it('reports how often each marking point was made', () => {
+        const reasons: TestQuestion = {
+            id: 'qr',
+            prompt: 'Why?',
+            type: 'marking-points',
+            points: 2,
+            markingPoints: [
+                { id: 'a', accept: ['soldiers'], label: 'Army' },
+                { id: 'b', accept: ['trade', 'goods'] },
+            ],
+        };
+        const test = makeTest({ id: 't3', questions: [reasons] });
+        const sub = (studentId: string, response: string) =>
+            makeStudentTest({ testId: 't3', studentId, answers: [{ questionId: 'qr', response }] });
+        const rows = calcTestItemAnalysis(
+            [sub('s1', 'Soldiers marched. Goods moved.'), sub('s2', 'Soldiers marched.')],
+            test
+        );
+        expect(rows[0].partAccuracy).toEqual([
+            { label: '#1 Army', accuracy: 1 },
+            { label: '#2 trade / goods', accuracy: 0.5 },
+        ]);
+    });
+});
+
 describe('calcTestItemAnalysis paradigm tables', () => {
     const table: TestQuestion = {
         id: 'qp',

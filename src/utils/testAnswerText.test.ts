@@ -383,6 +383,25 @@ describe('translation answer text', () => {
     });
 });
 
+describe('marking-points answer text', () => {
+    it('lists each point with its phrasings, and says how many count', () => {
+        const q: TestQuestion = {
+            id: 'qm',
+            prompt: '',
+            type: 'marking-points',
+            points: 2,
+            markingPoints: [
+                { id: 'a', accept: ['light', 'sunlight'] },
+                { id: 'b', accept: ['water'] },
+                { id: 'c', accept: [] },
+            ],
+        };
+        expect(formatCorrectAnswer(q)).toBe('light/sunlight + water');
+        expect(formatCorrectAnswer({ ...q, markingMax: 1 })).toContain('light/sunlight + water');
+        expect(formatCorrectAnswer({ ...q, markingMax: 1 })).not.toBe('light/sunlight + water');
+    });
+});
+
 describe('error-correction and sentence-builder answer text', () => {
     const errors: TestQuestion = {
         id: 'qe',

@@ -7,6 +7,7 @@ import {
     builderTargetTiles,
     paradigmGaps,
     translationChunkSets,
+    usableMarkingPoints,
 } from '../../supabase/functions/_shared/testScoring.ts';
 import { stripHtmlTags } from './exportDataPrep';
 
@@ -29,6 +30,8 @@ export type TestQuestionIssue =
     | 'no_target_sentence'
     | 'no_key_word'
     | 'no_translation_source'
+    | 'no_marking_points'
+    | 'empty_marking_point'
     | 'no_model_answer'
     | 'too_few_pairs'
     | 'empty_pair'
@@ -121,6 +124,11 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
         case 'translation':
             if (isBlank(stripHtmlTags(q.translationSource ?? ''))) issues.push('no_translation_source');
             if (translationChunkSets(q).length === 0) issues.push('no_model_answer');
+            break;
+        case 'marking-points':
+            if (usableMarkingPoints(q).length === 0) issues.push('no_marking_points');
+            else if ((q.markingPoints ?? []).some((point) => point.accept.every(isBlank)))
+                issues.push('empty_marking_point');
             break;
         case 'dictation':
             if (isBlank(q.dictationText)) issues.push('no_model_answer');

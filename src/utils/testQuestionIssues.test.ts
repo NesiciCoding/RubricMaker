@@ -99,6 +99,20 @@ describe('testQuestionIssues (#702)', () => {
         expect(
             testQuestionIssues(q({ type: 'translation', translationSource: 'Hoi', expectedAnswers: ['Hi // there'] }))
         ).toEqual([]);
+        expect(testQuestionIssues(q({ type: 'marking-points', markingPoints: [{ id: 'a', accept: [] }] }))).toEqual([
+            'no_marking_points',
+        ]);
+        expect(
+            testQuestionIssues(
+                q({
+                    type: 'marking-points',
+                    markingPoints: [
+                        { id: 'a', accept: ['light'] },
+                        { id: 'b', accept: [' '] },
+                    ],
+                })
+            )
+        ).toEqual(['empty_marking_point']);
         expect(testQuestionIssues(q({ type: 'matching', matchingPairs: [{ id: 'p', left: 'a', right: '' }] }))).toEqual(
             ['too_few_pairs', 'empty_pair']
         );

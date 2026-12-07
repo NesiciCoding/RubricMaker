@@ -10,6 +10,8 @@ import {
     keyWordChunks,
     translationChunkSets,
     parseErrorPassage,
+    markingPointsCap,
+    usableMarkingPoints,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
 import { paradigmKeyText, paradigmResponseText } from './paradigmTable';
@@ -195,6 +197,13 @@ export function formatCorrectAnswer(question: TestQuestion): string {
             return translationChunkSets(question)
                 .map((set) => set.map((wordings) => wordings.join('/')).join(' + '))
                 .join(' / ');
+        case 'marking-points': {
+            const points = usableMarkingPoints(question);
+            if (points.length === 0) return '';
+            const list = points.map((point) => point.accept.join('/')).join(' + ');
+            const cap = markingPointsCap(question);
+            return cap < points.length ? tx('marking_points_any', { points: list, max: cap }) : list;
+        }
         case 'paradigm-table':
             return paradigmKeyText(question);
         case 'matrix': {

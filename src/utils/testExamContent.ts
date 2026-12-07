@@ -662,6 +662,7 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
         case 'sentence-builder':
             return { kind: 'short' };
         case 'open':
+        case 'marking-points':
             return { kind: 'long' };
         case 'dictation':
             return { kind: 'lines', lineCount: DICTATION_LINES };

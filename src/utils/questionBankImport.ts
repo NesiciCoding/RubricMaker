@@ -19,6 +19,7 @@ import type {
 } from '../types';
 import { nanoid } from './nanoid';
 import { importParadigmTable } from './paradigmTable';
+import { importMarkingMax, importMarkingPoints } from './markingPointsImport';
 
 export type ParsedQuestionBankItem = Omit<QuestionBankItem, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -54,6 +55,8 @@ interface RawQuestion {
     translationSource?: string;
     translationSourceLanguage?: string;
     chunksOrdered?: boolean;
+    markingPoints?: unknown;
+    markingMax?: unknown;
     wordFormation?: boolean;
     errorPassage?: string;
     penaliseFalsePicks?: boolean;
@@ -134,6 +137,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'dictation',
     'key-word-transformation',
     'translation',
+    'marking-points',
     'error-correction',
     'sentence-builder',
     'matching',
@@ -313,6 +317,10 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (typeof raw.translationSourceLanguage === 'string' && raw.translationSourceLanguage)
         question.translationSourceLanguage = raw.translationSourceLanguage;
     if (raw.chunksOrdered === false) question.chunksOrdered = false;
+    const markingPoints = importMarkingPoints(raw.markingPoints);
+    if (markingPoints) question.markingPoints = markingPoints;
+    const markingMax = importMarkingMax(raw.markingMax);
+    if (markingMax !== undefined) question.markingMax = markingMax;
     if (
         typeof raw.answerWordLimit?.min === 'number' &&
         typeof raw.answerWordLimit.max === 'number' &&

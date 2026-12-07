@@ -133,6 +133,17 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
         expectText: ['tests.taking.kwt_answer_label'],
     },
     {
+        type: 'marking-points',
+        question: {
+            ...base('marking-points', '<p>Give two reasons why plants need light.</p>'),
+            markingMax: 2,
+            markingPoints: [
+                { id: 'energy', accept: ['energy'] },
+                { id: 'sugar', accept: ['sugar', 'glucose'] },
+            ],
+        },
+    },
+    {
         type: 'translation',
         question: {
             ...base('translation', '<p>Translate the sentence.</p>'),

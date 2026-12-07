@@ -1501,6 +1501,7 @@ export type TestQuestionType =
     | 'dictation'
     | 'key-word-transformation'
     | 'translation'
+    | 'marking-points'
     | 'error-correction'
     | 'sentence-builder'
     | 'matching'
@@ -1586,6 +1587,14 @@ export interface CategorizeItem {
     text: string;
     categoryId: string;
     imageUrl?: string;
+}
+
+/** One idea a marking-points answer must contain; `accept` holds the phrasings that count as it. */
+export interface MarkingPointSpec {
+    id: string;
+    accept: string[];
+    /** Short teacher-facing name shown in the queue and item analysis; the first phrasing when absent. */
+    label?: string;
 }
 
 export interface TestSection {
@@ -1746,6 +1755,10 @@ export interface TestQuestion {
     translationSourceLanguage?: string;
     /** For 'translation': false lets the chunks appear in any order (meaning-focused L2→L1 items); default true. */
     chunksOrdered?: boolean;
+    /** For 'marking-points': the ideas a written answer earns marks for, each in any of its accepted phrasings, found in any order. */
+    markingPoints?: MarkingPointSpec[];
+    /** For 'marking-points': "any N of these" — the most points that count; unset means every point. */
+    markingMax?: number;
     /** For cloze questions: gaps are followed by a stem word, e.g. {{happiness}}(HAPPY) — enables the derived-form authoring aid (FCE/CAE Part 3) */
     wordFormation?: boolean;
     /** For 'dictation' questions: the sentence the student must write down; spoken by the browser voice when there's no audioUrl */

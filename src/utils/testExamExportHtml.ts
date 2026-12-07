@@ -266,6 +266,8 @@ function writeInHtml(question: TestQuestion): string {
             return writeInLinesHtml(3);
         case 'open':
             return writeInLinesHtml(10);
+        case 'marking-points':
+            return writeInLinesHtml(6);
         case 'numeric':
             return `<div style="margin-top:8px;display:flex;align-items:flex-end;gap:6px"><span style="display:inline-block;width:45mm;height:${WRITE_IN_LINE_MM}mm;border-bottom:0.25mm solid #000"></span>${
                 question.numericUnit?.trim() ? `<span>${escapeHtml(question.numericUnit.trim())}</span>` : ''

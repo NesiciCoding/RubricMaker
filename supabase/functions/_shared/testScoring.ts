@@ -47,6 +47,10 @@ export interface ScorableQuestion {
     paradigmRows?: { id: string; cells: Record<string, ParadigmCellKey> }[];
     paradigmScoring?: 'per-cell' | 'per-row';
     chunksOrdered?: boolean;
+    markingPoints?: { id: string; accept: string[]; label?: string }[];
+    markingMax?: number;
+    /** BCP-47 language of the question's content; picks the negator list for marking points. */
+    contentLanguage?: string;
 }
 
 /** A paradigm-table cell as the scorer reads it: shown when `given` is set, otherwise a gap. */
@@ -677,8 +681,12 @@ const NEGATORS: Record<string, string[]> = {
     es: ['no', 'nunca', 'jamás', 'nadie', 'nada', 'ni', 'tampoco'],
 };
 
+/** Language code for "the answer's language is not known": every listed language's negators apply. */
+export const ANY_NEGATOR_LANGUAGE = 'mul';
+
 function negatorsFor(language: string | undefined): Set<string> {
     const base = (language ?? 'en').toLowerCase().split('-')[0];
+    if (base === ANY_NEGATOR_LANGUAGE) return new Set(Object.values(NEGATORS).flat());
     return new Set(NEGATORS[base] ?? NEGATORS.en);
 }
 
@@ -688,6 +696,7 @@ function negatorsFor(language: string | undefined): Set<string> {
  */
 function expandNegators(text: string, language: string | undefined): string {
     const base = (language ?? 'en').toLowerCase().split('-')[0];
+    if (base === ANY_NEGATOR_LANGUAGE) return expandNegators(expandNegators(text, 'en'), 'fr');
     if (base === 'fr') return text.replace(/(^|[^\p{L}])n['\u2019](?=\p{L})/giu, '$1ne ');
     if (base === 'en') return text.replace(/n['\u2019]t(?![\p{L}])/giu, ' not');
     return text;
@@ -705,6 +714,30 @@ function matchAt(
         if (needle.every((word, k) => tokensMatch(word, haystack[i + k], tol))) return i;
     }
     return -1;
+}
+
+/** How marking points read text: elided negators spelled out when guarded, punctuation always ignored. */
+function markingReading(opts: MarkingOptions): { prepare: (text: string) => string; tol: AnswerTolerance } {
+    return {
+        prepare: (text) => (opts.negationGuard ? expandNegators(text, opts.language) : text),
+        tol: { ...opts.tolerance, punctuation: true },
+    };
+}
+
+/**
+ * The character range in `response` of each token markingPointMarks reads, so a match's `at`/`length`
+ * can be shown in the student's own text. A token from a word that splits in two ("doesn't", "a,b")
+ * covers the whole word. Null when the words do not add up to the same tokens as the whole answer.
+ */
+export function markingTokenRanges(response: string, opts: MarkingOptions): [number, number][] | null {
+    const { prepare, tol } = markingReading(opts);
+    const ranges: [number, number][] = [];
+    for (const word of response.matchAll(/\S+/g)) {
+        const start = word.index ?? 0;
+        const count = answerTokens(prepare(word[0]), tol).length;
+        for (let k = 0; k < count; k++) ranges.push([start, start + word[0].length]);
+    }
+    return ranges.length === answerTokens(prepare(response), tol).length ? ranges : null;
 }
 
 /**
@@ -726,8 +759,7 @@ export function markingPointMarks(
         if (count < opts.wordLimit.min || count > opts.wordLimit.max) return { earned: 0, total, matches: none() };
     }
 
-    const prepare = (text: string) => (opts.negationGuard ? expandNegators(text, opts.language) : text);
-    const tol: AnswerTolerance = { ...opts.tolerance, punctuation: true };
+    const { prepare, tol } = markingReading(opts);
     // The same answer read without the slips/spelling leniency: a match that only exists in the lenient
     // reading is marked viaTolerance. Spelling maps word to word, so both readings line up token for token.
     const strict: AnswerTolerance = { ...tol, slips: false, spelling: false };
@@ -997,6 +1029,114 @@ export function scoreTranslation(question: ScorableQuestion, response: string): 
     const { earned, total } = translationMarks(question, response);
     if (total === 0) return 0;
     return partialOrAll(question, earned, total);
+}
+
+// ── Marking points ──────────────────────────────────────────────────────────
+
+/** The marking points that can be found: each with at least one non-blank phrasing. */
+export function usableMarkingPoints(question: Pick<ScorableQuestion, 'markingPoints'>): MarkingPoint[] {
+    return (question.markingPoints ?? [])
+        .map((point) => ({ id: point.id, accept: point.accept.map((a) => a.trim()).filter(Boolean) }))
+        .filter((point) => point.accept.length > 0);
+}
+
+/** "Any N of these": the cap on marks, between 1 and the number of points; all points when unset. */
+export function markingPointsCap(question: Pick<ScorableQuestion, 'markingPoints' | 'markingMax'>): number {
+    const count = usableMarkingPoints(question).length;
+    if (count === 0) return 0;
+    const max = question.markingMax;
+    return typeof max === 'number' && Number.isFinite(max) ? Math.min(Math.max(1, Math.floor(max)), count) : count;
+}
+
+function markingPointsOptions(question: ScorableQuestion, tolerance = question.answerTolerance): MarkingOptions {
+    return {
+        ordered: false,
+        max: markingPointsCap(question),
+        negationGuard: true,
+        language: question.contentLanguage || ANY_NEGATOR_LANGUAGE,
+        tolerance,
+    };
+}
+
+/** Marking points found in a written answer, unordered, each word counting for one point, capped at the max. */
+export function markingPointsMarks(
+    question: ScorableQuestion,
+    response: string
+): { earned: number; total: number; matches: PointMatch[] } {
+    return markingPointMarks(usableMarkingPoints(question), response, markingPointsOptions(question));
+}
+
+/** Auto-score marking points: min(found, max) / max of the points, all-or-nothing when partialCredit is false. */
+export function scoreMarkingPoints(question: ScorableQuestion, response: string): number {
+    const { earned, total } = markingPointsMarks(question, response);
+    if (total === 0) return 0;
+    return partialOrAll(question, earned, total);
+}
+
+export interface MarkingPointSpan {
+    pointId: string;
+    /** Character range of the matched phrase in the response. */
+    start: number;
+    end: number;
+    negated: boolean;
+    viaTolerance: boolean;
+}
+
+/** Where each found marking point sits in the student's text, in reading order. */
+export function markingPointSpans(question: ScorableQuestion, response: string): MarkingPointSpan[] {
+    const ranges = markingTokenRanges(response, markingPointsOptions(question));
+    if (!ranges) return [];
+    return markingPointsMarks(question, response)
+        .matches.flatMap((match): MarkingPointSpan[] => {
+            if (!match.found || match.at === undefined) return [];
+            const first = ranges[match.at];
+            const last = ranges[match.at + (match.length ?? 1) - 1];
+            if (!first || !last) return [];
+            let start = first[0];
+            let end = last[1];
+            // Highlight the words, not the comma or full stop glued to them.
+            while (start < end && !/[\p{L}\p{N}]/u.test(response[start])) start++;
+            while (end > start && !/[\p{L}\p{N}]/u.test(response[end - 1])) end--;
+            return [
+                {
+                    pointId: match.pointId,
+                    start,
+                    end,
+                    negated: match.negated,
+                    viaTolerance: match.viaTolerance,
+                },
+            ];
+        })
+        .sort((a, b) => a.start - b.start);
+}
+
+/** Sentences in an answer: runs of text between ., !, ?, ; or a line break. */
+export function answerSentenceCount(response: string): number {
+    return response.split(/[.!?;\n]+/).filter((part) => /[\p{L}\p{N}]/u.test(part)).length;
+}
+
+/**
+ * Why a marking-points answer needs a teacher, or null when its score settles itself: a match after a
+ * negator, a match that leans on a spelling leniency, more points than sentences (a list of keywords),
+ * fewer points than the cap while something was written, or nothing found but something close.
+ */
+export function markingPointsDoubt(question: ScorableQuestion, response: string): AutoGradeReason | null {
+    if (response.trim() === '') return null;
+    const { earned, total, matches } = markingPointsMarks(question, response);
+    const found = matches.filter((m) => m.found);
+    if (found.some((m) => m.negated)) return 'negation';
+    if (found.some((m) => m.viaTolerance)) return 'near-miss';
+    if (found.length > 1 && found.length > answerSentenceCount(response)) return 'unreliable';
+    if (earned > 0 && earned < total) return 'near-miss';
+    if (earned === 0) {
+        const lenient = markingPointMarks(
+            usableMarkingPoints(question),
+            response,
+            markingPointsOptions(question, { ...question.answerTolerance, slips: true, spelling: true })
+        );
+        if (lenient.earned > 0) return 'near-miss';
+    }
+    return null;
 }
 
 // ── Error correction ────────────────────────────────────────────────────────
@@ -1470,6 +1610,8 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
             return acceptedAnswers(question).some((a) => keyWordChunks(a).length > 0);
         case 'translation':
             return translationChunkSets(question).length > 0;
+        case 'marking-points':
+            return usableMarkingPoints(question).length > 0;
         case 'sentence-builder':
             return !!question.sentenceTargets?.length;
         case 'paradigm-table': {
@@ -1497,13 +1639,16 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
         'key-word-transformation',
         'translation',
         'paradigm-table',
+        'marking-points',
     ].includes(question.type);
     // Tile order is a deterministic check like an option pick, but a partial order is still a wrong sentence.
     const isTileOrder = question.type === 'sentence-builder';
     if (!isOption && !typed && !isTileOrder) {
         return { score, confident: false, reason: 'manual-type' };
     }
-    const recorded = ['short-answer', 'key-word-transformation', 'translation'].includes(question.type)
+    const recorded = ['short-answer', 'key-word-transformation', 'translation', 'marking-points'].includes(
+        question.type
+    )
         ? partialAnswerPoints(question, response)
         : null;
     if (recorded !== null && score < question.points) return { score, confident: true };
@@ -1540,6 +1685,10 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
         // Some chunks found is a translation worded in a way the key may lack: a teacher decides.
         const accepted = translationChunkSets(question).map((chunks) => chunks.map((w) => w[0]).join(' '));
         if (score > 0 || isNearMiss(accepted, response)) return { score, confident: false, reason: 'near-miss' };
+    }
+    if (question.type === 'marking-points') {
+        const reason = markingPointsDoubt(question, response);
+        if (reason) return { score, confident: false, reason };
     }
     if (question.type === 'numeric' && response.trim() !== '' && Number.isNaN(Number(response.trim()))) {
         return { score, confident: false, reason: 'unparseable' };
@@ -1591,6 +1740,10 @@ export function autoScoreResponse(question: ScorableQuestion, response: string):
         case 'translation': {
             const chunked = scoreTranslation(question, response);
             return chunked >= question.points ? chunked : (partialAnswerPoints(question, response) ?? chunked);
+        }
+        case 'marking-points': {
+            const marked = scoreMarkingPoints(question, response);
+            return marked >= question.points ? marked : (partialAnswerPoints(question, response) ?? marked);
         }
         case 'dictation':
             return scoreDictation(question, response);

@@ -5,6 +5,8 @@ import {
     canDecideParts,
     decidableParts,
     markPartAnswers,
+    markingPhrasePartId,
+    markingPointChoice,
     nextPartCredit,
     pointsWithPartCredits,
     withPartCredits,
@@ -200,6 +202,77 @@ describe('translation adoption unit', () => {
         expect(result.matched).toBe(1);
         expect(result.attempts[0].id).toBe('same');
         expect(result.attempts[0].answers[0].pointsEarned).toBe(3);
+    });
+});
+
+describe('marking-points adoption unit', () => {
+    const reasons: TestQuestion = {
+        id: 'mp',
+        type: 'marking-points',
+        prompt: 'Give two reasons why the Romans built roads.',
+        points: 2,
+        markingMax: 2,
+        contentLanguage: 'en',
+        markingPoints: [
+            { id: 'army', accept: ['soldiers', 'army'] },
+            { id: 'trade', accept: ['trade'] },
+        ],
+    };
+    const response = 'The soldiers could march fast. Merchants could sell their goods.';
+    const sell = markingPhrasePartId('trade', 'sell their goods');
+
+    it('gives a found point the phrase that matched, and a missed one nothing until a phrase is selected', () => {
+        expect(adoptionUnitFor(reasons)?.partsOf(reasons, response)).toEqual([
+            { id: 'army', given: 'soldiers', autoCredit: 1, doubtful: false },
+            { id: 'trade', given: '', autoCredit: 0, doubtful: false },
+        ]);
+        expect(adoptionUnitFor(reasons)?.partsOf(reasons, response, [sell])?.[1]).toEqual({
+            id: sell,
+            given: 'sell their goods',
+            autoCredit: 0,
+            doubtful: false,
+        });
+        expect(
+            adoptionUnitFor(reasons)?.partsOf(reasons, response, [markingPhrasePartId('trade', 'ships')])?.[1].id
+        ).toBe('trade');
+        expect(canDecideParts(reasons)).toBe(true);
+        expect(nextPartCredit(reasons, 0)).toBe(0.5);
+        expect(nextPartCredit({ ...reasons, partialCredit: false }, 0)).toBe(1);
+    });
+
+    it('scores ticks, unticks and half marks per point, within the cap', () => {
+        expect(pointsWithPartCredits(reasons, response, {})).toBe(1);
+        expect(pointsWithPartCredits(reasons, response, { trade: 1 })).toBe(2);
+        expect(pointsWithPartCredits(reasons, response, { [sell]: 0.5 })).toBe(1.5);
+        expect(pointsWithPartCredits(reasons, response, { army: 0 })).toBe(0);
+        expect(pointsWithPartCredits({ ...reasons, markingMax: 1 }, response, { trade: 1 })).toBe(2);
+        expect(markingPointChoice({ trade: 1, [sell]: 0.5 }, 'trade')).toBe(0.5);
+        expect(markingPointChoice({}, 'trade')).toBeUndefined();
+    });
+
+    it('learns a selected phrase as one more phrasing of its point, at full credit only', () => {
+        const next = withPartCredits(testOf(reasons), 'mp', response, { [sell]: 1 });
+        expect(next.questions[0].markingPoints?.[1].accept).toEqual(['trade', 'sell their goods']);
+        expect(withPartCredits(testOf(reasons), 'mp', response, { [sell]: 0.5 })).toEqual(testOf(reasons));
+        expect(withPartCredits(testOf(reasons), 'mp', response, { trade: 1 })).toEqual(testOf(reasons));
+    });
+
+    it('gives other undecided answers that contain the phrase the new score', () => {
+        const next = withPartCredits(testOf(reasons), 'mp', response, { [sell]: 1 });
+        const result = markPartAnswers(
+            next,
+            next.questions[0],
+            response,
+            [
+                attempt('same', 'mp', 'An army moved on them. Traders could Sell their goods.'),
+                attempt('other', 'mp', 'An army moved on them.'),
+            ],
+            undefined,
+            [sell]
+        );
+        expect(result.matched).toBe(1);
+        expect(result.attempts[0].id).toBe('same');
+        expect(result.attempts[0].answers[0].pointsEarned).toBe(2);
     });
 });
 

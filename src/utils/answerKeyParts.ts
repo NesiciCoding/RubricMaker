@@ -14,7 +14,11 @@ import {
     keyWordChunks,
     paradigmGapStates,
     paradigmGaps,
+    markingPointMarks,
+    markingPointSpans,
+    markingPointsCap,
     translationChunkSpans,
+    usableMarkingPoints,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseClozeGaps } from './clozeParse';
 import { parseClozeAnswers } from './answerResponseParsers';
@@ -45,8 +49,11 @@ export type PartCreditChoices = Record<string, number>;
 export interface AdoptionUnit {
     /** Whether a part can be remembered as worth part of its marks, or only as right. */
     partialCredit(question: TestQuestion): boolean;
-    /** The parts of an answer, or null when the key is not complete enough to judge them. */
-    partsOf(question: TestQuestion, response: string): AnswerPart[] | null;
+    /**
+     * The parts of an answer, or null when the key is not complete enough to judge them. `choiceIds` are
+     * the ids of the teacher's choices, for a type whose part id carries what the teacher selected.
+     */
+    partsOf(question: TestQuestion, response: string, choiceIds?: string[]): AnswerPart[] | null;
     /** What the whole question is worth once the chosen credits replace what the auto-score gave those parts. */
     pointsWith(question: TestQuestion, response: string, choices: PartCreditChoices): number;
     /** The test with one part's answer learnt at `credit`; the input test unchanged when nothing changes. */
@@ -230,11 +237,121 @@ const translationUnit: AdoptionUnit = {
     },
 };
 
+/**
+ * Separates a marking point's id from the phrase a teacher selected in the answer for it, in a part id:
+ * the selection travels with the choice, since it is not something the auto-score can find by itself.
+ */
+export const MARKING_PHRASE_SEPARATOR = '\u001f';
+
+export const markingPhrasePartId = (pointId: string, phrase: string) =>
+    `${pointId}${MARKING_PHRASE_SEPARATOR}${phrase}`;
+
+function splitMarkingPartId(partId: string): { pointId: string; phrase: string } {
+    const at = partId.indexOf(MARKING_PHRASE_SEPARATOR);
+    return at < 0 ? { pointId: partId, phrase: '' } : { pointId: partId.slice(0, at), phrase: partId.slice(at + 1) };
+}
+
+/** The teacher's credit for one marking point, from whichever of its part ids was chosen last. */
+export function markingPointChoice(choices: PartCreditChoices | undefined, pointId: string): number | undefined {
+    let credit: number | undefined;
+    for (const [id, value] of Object.entries(choices ?? {})) {
+        if (splitMarkingPartId(id).pointId === pointId) credit = value;
+    }
+    return credit;
+}
+
+/** Whether a response contains a phrase, read the way marking points are read. */
+function containsPhrase(question: TestQuestion, response: string, phrase: string): boolean {
+    return (
+        markingPointMarks([{ id: 'phrase', accept: [phrase] }], response, {
+            ordered: false,
+            tolerance: question.answerTolerance,
+        }).earned > 0
+    );
+}
+
+/**
+ * A marking point is found or not. A found point's part is the phrase that matched; a missed one is
+ * empty until the teacher selects the student's words for it, which then join the point's phrasings.
+ */
+const markingPointsUnit: AdoptionUnit = {
+    partialCredit: (question) => question.partialCredit !== false,
+    partsOf(question, response, choiceIds = []) {
+        const points = usableMarkingPoints(question);
+        if (points.length === 0) return null;
+        const spans = markingPointSpans(question, response);
+        const selected = new Map<string, string>();
+        for (const id of choiceIds) {
+            const { pointId, phrase } = splitMarkingPartId(id);
+            if (phrase && containsPhrase(question, response, phrase)) selected.set(pointId, phrase);
+        }
+        return points.map((point) => {
+            const span = spans.find((s) => s.pointId === point.id);
+            const phrase = selected.get(point.id);
+            // Kept once the key has learnt the phrase, so the source answer still names the part it decided.
+            if (phrase !== undefined) {
+                return {
+                    id: markingPhrasePartId(point.id, phrase),
+                    given: phrase,
+                    autoCredit: span ? 1 : 0,
+                    doubtful: false,
+                };
+            }
+            return {
+                id: point.id,
+                given: span ? response.slice(span.start, span.end) : '',
+                autoCredit: span ? 1 : 0,
+                doubtful: !!span && (span.negated || span.viaTolerance),
+            };
+        });
+    },
+    pointsWith(question, response, choices) {
+        const parts = markingPointsUnit.partsOf(question, response, Object.keys(choices)) ?? [];
+        const cap = markingPointsCap(question);
+        if (cap === 0) return 0;
+        const earned = parts.reduce((sum, part) => {
+            const chosen = markingPointChoice(choices, splitMarkingPartId(part.id).pointId);
+            return sum + Math.min(Math.max(chosen ?? part.autoCredit, 0), 1);
+        }, 0);
+        const found = Math.min(earned, cap);
+        const points =
+            question.partialCredit === false ? (found >= cap ? question.points : 0) : (question.points * found) / cap;
+        return Math.round(points * 100) / 100;
+    },
+    withAdoptedPart(test, questionId, part, credit) {
+        const { pointId, phrase } = splitMarkingPartId(part.id);
+        if (!phrase || credit < 1) return test;
+        const question = test.questions.find((q) => q.id === questionId);
+        const point = question?.markingPoints?.find((p) => p.id === pointId);
+        if (!question || !point) return test;
+        if (point.accept.some((a) => normaliseAnswer(a) === normaliseAnswer(phrase))) return test;
+        return {
+            ...test,
+            questions: test.questions.map((q) =>
+                q.id === questionId
+                    ? {
+                          ...q,
+                          markingPoints: (q.markingPoints ?? []).map((p) =>
+                              p.id === pointId ? { ...p, accept: [...p.accept, phrase.trim()] } : p
+                          ),
+                      }
+                    : q
+            ),
+            updatedAt: new Date().toISOString(),
+        };
+    },
+    matchesAdopted(question, response, part) {
+        const { phrase } = splitMarkingPartId(part.id);
+        return !!phrase && containsPhrase(question, response, phrase);
+    },
+};
+
 /** The per-part adoption of a question's type, or null when its answers are judged as a whole. */
 export function adoptionUnitFor(question: TestQuestion): AdoptionUnit | null {
     if (isClozeAnswerKeyType(question)) return clozeUnit;
     if (question.type === 'paradigm-table') return paradigmUnit;
     if (question.type === 'translation' && question.chunksOrdered !== false) return translationUnit;
+    if (question.type === 'marking-points') return markingPointsUnit;
     return null;
 }
 
@@ -266,7 +383,7 @@ export function withPartCredits(test: Test, questionId: string, response: string
     const question = test.questions.find((q) => q.id === questionId);
     const unit = question && adoptionUnitFor(question);
     if (!question || !unit) return test;
-    const parts = unit.partsOf(question, response) ?? [];
+    const parts = unit.partsOf(question, response, Object.keys(choices)) ?? [];
     let next = test;
     for (const part of parts) {
         const credit = choices[part.id];
@@ -290,7 +407,7 @@ export function markPartAnswers(
     partIds: string[]
 ): AdoptedAnswersResult {
     const unit = adoptionUnitFor(question);
-    const parts = (unit?.partsOf(question, response) ?? []).filter(
+    const parts = (unit?.partsOf(question, response, partIds) ?? []).filter(
         (part) => partIds.includes(part.id) && part.given !== ''
     );
     if (!unit || parts.length === 0) return { attempts: [], matched: 0 };

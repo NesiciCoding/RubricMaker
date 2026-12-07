@@ -58,6 +58,7 @@ import ErrorCorrectionFields from './ErrorCorrectionFields';
 import SentenceBuilderFields from './SentenceBuilderFields';
 import KeyWordTransformationFields from './KeyWordTransformationFields';
 import TranslationFields from './TranslationFields';
+import MarkingPointsFields from './MarkingPointsFields';
 import ListeningControlsFields from './ListeningControlsFields';
 import ClozeBankFields from './ClozeBankFields';
 import MatrixEditor from './MatrixEditor';
@@ -1363,6 +1364,14 @@ export default function QuestionEditor({
 
             {question.type === 'key-word-transformation' && (
                 <KeyWordTransformationFields
+                    question={question}
+                    update={update}
+                    partialCreditToggle={renderPartialCreditToggle()}
+                />
+            )}
+
+            {question.type === 'marking-points' && (
+                <MarkingPointsFields
                     question={question}
                     update={update}
                     partialCreditToggle={renderPartialCreditToggle()}

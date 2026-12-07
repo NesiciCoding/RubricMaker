@@ -5,7 +5,10 @@ import {
     chunkWordings,
     isAutoScorable,
     markingPointMarks,
+    markingPointSpans,
+    markingPointsMarks,
     parseClozeGaps,
+    answerSentenceCount,
     type MarkingPoint,
     type ScorableQuestion,
 } from '../../supabase/functions/_shared/testScoring.ts';
@@ -244,6 +247,19 @@ const translation: ScorableQuestion = {
     points: 3,
     prompt: '',
     expectedAnswers: ['I // [[read|finished]] the book // yesterday', 'Yesterday // I [[read|finished]] the book'],
+};
+
+const photosynthesis: ScorableQuestion = {
+    type: 'marking-points',
+    points: 2,
+    prompt: 'Name two things a plant needs for photosynthesis.',
+    contentLanguage: 'en',
+    markingMax: 2,
+    markingPoints: [
+        { id: 'light', accept: ['sunlight', 'light'] },
+        { id: 'water', accept: ['water'] },
+        { id: 'co2', accept: ['carbon dioxide', 'CO2'] },
+    ],
 };
 
 const errors: ScorableQuestion = {
@@ -560,6 +576,56 @@ const fixtures: Fixture[] = [
         response: 'anything',
         expected: 0,
     },
+    {
+        name: 'marking-points any two of three',
+        question: photosynthesis,
+        response: 'It needs water. It also needs carbon dioxide.',
+        expected: 2,
+    },
+    {
+        name: 'marking-points capped at the max',
+        question: photosynthesis,
+        response: 'Sunlight. Water. Carbon dioxide.',
+        expected: 2,
+    },
+    { name: 'marking-points one found', question: photosynthesis, response: 'Plants need light.', expected: 1 },
+    { name: 'marking-points blank', question: photosynthesis, response: '  ', expected: 0 },
+    {
+        name: 'marking-points all-or-nothing',
+        question: { ...photosynthesis, partialCredit: false },
+        response: 'Plants need light.',
+        expected: 0,
+    },
+    {
+        name: 'marking-points max defaults to every point',
+        question: { ...photosynthesis, points: 3, markingMax: undefined },
+        response: 'Light, then water; and CO2 too.',
+        expected: 3,
+    },
+    {
+        name: 'marking-points a word counts once',
+        question: {
+            ...photosynthesis,
+            markingPoints: [
+                { id: 'a', accept: ['light'] },
+                { id: 'b', accept: ['sunlight', 'light'] },
+            ],
+        },
+        response: 'Light.',
+        expected: 1,
+    },
+    {
+        name: 'marking-points recorded answer',
+        question: { ...photosynthesis, partialAnswers: [{ answer: 'chlorophyll', points: 1 }] },
+        response: 'chlorophyll',
+        expected: 1,
+    },
+    {
+        name: 'marking-points with no usable point',
+        question: { ...photosynthesis, markingPoints: [{ id: 'x', accept: [' '] }] },
+        response: 'water',
+        expected: 0,
+    },
 
     {
         name: 'error-correction all found and fixed',
@@ -869,6 +935,96 @@ describe('translation', () => {
             score: 2,
             confident: false,
             reason: 'near-miss',
+        });
+    });
+});
+
+describe('marking points', () => {
+    it('counts sentences between end marks and line breaks', () => {
+        expect(answerSentenceCount('One. Two! Three?\nFour; five')).toBe(5);
+        expect(answerSentenceCount('...')).toBe(0);
+    });
+
+    it('is confident at full marks with clean matches and on a blank answer', () => {
+        expect(autoGradeVerdict(photosynthesis, 'It needs water. And light.')).toEqual({ score: 2, confident: true });
+        expect(autoGradeVerdict(photosynthesis, '')).toEqual({ score: 0, confident: true });
+    });
+
+    it('is confident at zero when nothing comes close, and queues a misspelt point', () => {
+        expect(autoGradeVerdict(photosynthesis, 'Soil and wind.')).toEqual({ score: 0, confident: true });
+        expect(autoGradeVerdict(photosynthesis, 'It needs watr.')).toMatchObject({
+            score: 0,
+            confident: false,
+            reason: 'near-miss',
+        });
+    });
+
+    it('queues a point found only through the slips leniency', () => {
+        const lenient = { ...photosynthesis, answerTolerance: { slips: true } };
+        expect(autoGradeVerdict(lenient, 'It needs watr. And light.')).toMatchObject({
+            score: 2,
+            confident: false,
+            reason: 'near-miss',
+        });
+    });
+
+    it('queues a partial answer and a keyword list', () => {
+        expect(autoGradeVerdict(photosynthesis, 'Plants need light.')).toMatchObject({
+            score: 1,
+            confident: false,
+            reason: 'near-miss',
+        });
+        expect(autoGradeVerdict(photosynthesis, 'light water co2')).toMatchObject({
+            score: 2,
+            confident: false,
+            reason: 'unreliable',
+        });
+    });
+
+    it.each([
+        ['en', 'It does not need water. It needs light.'],
+        ['en', "It doesn't need water. It needs light."],
+        ['nl', 'Hij heeft geen water nodig. Wel licht.'],
+        ['fr', "Elle n'utilise pas le sucre. Il faut de la lumière."],
+        ['de', 'Sie braucht kein Wasser. Sie braucht Licht.'],
+        ['es', 'No necesita agua. Necesita luz.'],
+    ])('queues a negated point (%s)', (language, response) => {
+        const words: Record<string, [string, string]> = {
+            en: ['water', 'light'],
+            nl: ['water', 'licht'],
+            fr: ['sucre', 'lumière'],
+            de: ['Wasser', 'Licht'],
+            es: ['agua', 'luz'],
+        };
+        const [water, light] = words[language];
+        const question: ScorableQuestion = {
+            ...photosynthesis,
+            contentLanguage: language,
+            markingPoints: [
+                { id: 'water', accept: [water] },
+                { id: 'light', accept: [light] },
+            ],
+        };
+        expect(autoGradeVerdict(question, response)).toMatchObject({ confident: false, reason: 'negation' });
+        expect(markingPointsMarks(question, response).matches.find((m) => m.pointId === 'water')?.negated).toBe(true);
+    });
+
+    it('guards every listed language when the content language is not set', () => {
+        const unknown = { ...photosynthesis, contentLanguage: undefined };
+        expect(autoGradeVerdict(unknown, 'Sie braucht kein water. Und light.')).toMatchObject({ reason: 'negation' });
+    });
+
+    it('locates each found point in the student text, also across a split negator', () => {
+        const response = "It doesn't need soil. It needs  carbon dioxide, and light!";
+        const spans = markingPointSpans(photosynthesis, response);
+        expect(spans.map((span) => response.slice(span.start, span.end))).toEqual(['carbon dioxide', 'light']);
+        expect(spans.map((span) => span.pointId)).toEqual(['co2', 'light']);
+    });
+
+    it('has no answer model without a usable point', () => {
+        expect(autoGradeVerdict({ ...photosynthesis, markingPoints: [] }, 'water')).toMatchObject({
+            confident: false,
+            reason: 'no-answer-model',
         });
     });
 });

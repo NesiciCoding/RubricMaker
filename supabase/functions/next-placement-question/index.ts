@@ -76,6 +76,7 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
         expectedAnswer: _ea,
         expectedAnswers: _eas,
         partialAnswers: _pas,
+        markingPoints: _mp,
         expectedNumericValue: _env,
         numericTolerance: _nt,
         numericTolerancePercent: _ntp,

@@ -5,6 +5,7 @@ import {
     DEFAULT_MAX_RECORDING_SECONDS,
     defaultCategorizeItems,
     defaultCategories,
+    defaultMarkingPoints,
     defaultMatchingPairs,
     defaultMatrixColumns,
     defaultMatrixRows,
@@ -42,6 +43,7 @@ const PAYLOAD = {
     sentenceBuilder: ['sentenceTargets', 'sentenceTiles', 'builderScoring', 'builderUnit'],
     keyWord: ['keyWord', 'gappedSentence', 'answerWordLimit'],
     translation: ['translationSource', 'translationSourceLanguage', 'chunksOrdered'],
+    markingPoints: ['markingPoints', 'markingMax', 'answerTolerance'],
     dictation: ['dictationText'],
     audioResponse: ['maxRecordingSeconds', 'prepSeconds', 'cueBullets'],
 } satisfies Record<string, QuestionPayloadField[]>;
@@ -60,6 +62,7 @@ const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
     dictation: [...PAYLOAD.typedAnswer, ...PAYLOAD.dictation],
     'key-word-transformation': [...PAYLOAD.typedAnswer, ...PAYLOAD.keyWord],
     translation: [...PAYLOAD.typedAnswer, ...PAYLOAD.translation],
+    'marking-points': PAYLOAD.markingPoints,
     'error-correction': PAYLOAD.errorCorrection,
     'sentence-builder': PAYLOAD.sentenceBuilder,
     matching: PAYLOAD.matching,
@@ -191,6 +194,11 @@ function hydrate(question: TestQuestion, type: TestQuestionType): TestQuestion {
                 ...question,
                 hotTextPassage: question.hotTextPassage ?? '',
                 hotTextCorrectIndices: question.hotTextCorrectIndices ?? [],
+            };
+        case 'marking-points':
+            return {
+                ...question,
+                markingPoints: question.markingPoints?.length ? question.markingPoints : defaultMarkingPoints(),
             };
         case 'audio-response':
             return { ...question, maxRecordingSeconds: question.maxRecordingSeconds ?? DEFAULT_MAX_RECORDING_SECONDS };

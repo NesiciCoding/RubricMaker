@@ -71,7 +71,9 @@ export default function StudentAnswerSurface({
             {question.type === 'numeric' && (
                 <NumericInput value={value} onChange={onChange} lang={lang} unit={question.numericUnit} />
             )}
-            {question.type === 'open' && <OpenAnswer value={value} onChange={onChange} lang={lang} />}
+            {(question.type === 'open' || question.type === 'marking-points') && (
+                <OpenAnswer value={value} onChange={onChange} lang={lang} />
+            )}
             {question.type === 'ordering' && <OrderingAnswer {...answer} />}
             {question.type === 'audio-response' && (
                 <AudioResponseAnswer

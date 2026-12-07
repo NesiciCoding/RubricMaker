@@ -8,6 +8,8 @@ interface Props {
     hint: string;
     style?: CSSProperties;
     onClick: () => void;
+    /** Leaves the page's text selection alone when pressed, for a click that reads what the teacher selected. */
+    keepSelection?: boolean;
     children: ReactNode;
 }
 
@@ -15,7 +17,7 @@ interface Props {
  * One part of a queued answer that the teacher decides by clicking: each click moves it to the next
  * credit, and its verdict is named in the tooltip and in `data-gap-verdict`, not only by its colour.
  */
-export default function PartCreditButton({ credit, hint, style, onClick, children }: Props) {
+export default function PartCreditButton({ credit, hint, style, onClick, keepSelection, children }: Props) {
     const { t } = useTranslation();
     const verdict = partVerdict(credit);
     return (
@@ -25,6 +27,7 @@ export default function PartCreditButton({ credit, hint, style, onClick, childre
             data-gap-verdict={verdict}
             title={`${t(`tests.queue.gap_${verdict}`)} — ${hint}`}
             onClick={onClick}
+            onMouseDown={keepSelection ? (e) => e.preventDefault() : undefined}
         >
             {children}
         </button>

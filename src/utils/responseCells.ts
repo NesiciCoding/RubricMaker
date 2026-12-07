@@ -34,6 +34,7 @@ export function cellState(question: TestQuestion, answer: TestAnswer | undefined
     if (
         question.type === 'key-word-transformation' ||
         question.type === 'translation' ||
+        question.type === 'marking-points' ||
         question.type === 'dictation'
     ) {
         if (!answer.response.trim()) return 'empty';

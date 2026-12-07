@@ -25,6 +25,7 @@ import type {
 import type { ImportWarning } from './questionBankImport';
 import { nanoid } from './nanoid';
 import { importParadigmTable } from './paradigmTable';
+import { importMarkingMax, importMarkingPoints } from './markingPointsImport';
 import { isDocumentImportFile } from './import/extractBlocks';
 import { importTestDocument, type DocumentReview } from './import/draftImport';
 
@@ -59,6 +60,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'dictation',
     'key-word-transformation',
     'translation',
+    'marking-points',
     'error-correction',
     'sentence-builder',
     'matching',
@@ -124,6 +126,8 @@ interface RawQuestion {
     translationSource?: unknown;
     translationSourceLanguage?: unknown;
     chunksOrdered?: unknown;
+    markingPoints?: unknown;
+    markingMax?: unknown;
     wordFormation?: unknown;
     dictationText?: unknown;
     eloRating?: unknown;
@@ -644,6 +648,10 @@ function normaliseQuestion(
     if (typeof q.translationSourceLanguage === 'string' && q.translationSourceLanguage)
         question.translationSourceLanguage = q.translationSourceLanguage;
     if (q.chunksOrdered === false) question.chunksOrdered = false;
+    const markingPoints = importMarkingPoints(q.markingPoints);
+    if (markingPoints) question.markingPoints = markingPoints;
+    const markingMax = importMarkingMax(q.markingMax);
+    if (markingMax !== undefined) question.markingMax = markingMax;
     if (typeof q.dictationText === 'string') question.dictationText = q.dictationText;
     const eloRating = asFiniteNumber(q.eloRating);
     if (eloRating !== undefined) question.eloRating = eloRating;

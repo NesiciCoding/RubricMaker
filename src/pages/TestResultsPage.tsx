@@ -30,6 +30,7 @@ import {
     gapAccepts,
     parseErrorPassage,
     translationChunkSets,
+    usableMarkingPoints,
 } from '../../supabase/functions/_shared/testScoring';
 import { calcTestTimeOnTask } from '../utils/proctorAggregator';
 import { parseAudioResponse } from '../utils/audioResponseCode';
@@ -37,6 +38,7 @@ import { parseErrorPicks, parsePlacedWords } from '../utils/answerResponseParser
 import RubricTaskScorer from '../components/Tests/RubricTaskScorer';
 import ParadigmResponseTable from '../components/Tests/ParadigmResponseTable';
 import TranslationChunkList from '../components/Tests/TranslationChunkList';
+import MarkingPointsAnswer from '../components/Tests/MarkingPointsAnswer';
 import OpenAnswerInsightsPanel from '../components/Tests/OpenAnswerInsightsPanel';
 import { blankRubricEntries, rubricAnswerPoints } from '../utils/rubricTaskScoring';
 import { questionTypeLabelKey } from '../utils/questionTypeKey';
@@ -101,6 +103,7 @@ function isAutoScored(question: TestQuestion, answer: TestAnswer | undefined): b
         (question.type === 'key-word-transformation' &&
             (!!question.expectedAnswers?.length || !!question.expectedAnswer)) ||
         (question.type === 'translation' && translationChunkSets(question).length > 0) ||
+        (question.type === 'marking-points' && usableMarkingPoints(question).length > 0) ||
         (question.type === 'numeric' && question.expectedNumericValue !== undefined)
     );
 }
@@ -183,6 +186,7 @@ function formatStudentResponse(
     }
     if (question.type === 'paradigm-table') return <ParadigmResponseTable question={question} response={response} />;
     if (question.type === 'translation') return <TranslationChunkList question={question} response={response} />;
+    if (question.type === 'marking-points') return <MarkingPointsAnswer question={question} response={response} />;
     if (question.type === 'matrix') {
         const rows = question.matrixRows ?? [];
         if (rows.length === 0) return t('tests.results.no_response');
@@ -952,6 +956,7 @@ export default function TestResultsPage() {
                             question.type === 'short-answer' ||
                             question.type === 'key-word-transformation' ||
                             question.type === 'translation' ||
+                            question.type === 'marking-points' ||
                             question.type === 'numeric' ||
                             question.type === 'multiple-choice' ||
                             question.type === 'multiple-response' ||
