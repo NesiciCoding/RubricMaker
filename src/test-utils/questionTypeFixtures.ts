@@ -285,6 +285,15 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
         expectText: ['tests.taking.start_recording', 'tests.taking.max_recording_note'],
     },
     {
+        type: 'dictogloss',
+        question: {
+            ...base('dictogloss', '<p>Listen, take notes, then write the text.</p>'),
+            spokenText: 'It rained all weekend.',
+            markingPoints: [{ id: 'rain', accept: ['rained'] }],
+        },
+        expectText: ['tests.taking.dictogloss_notes_label', 'tests.taking.dictogloss_start_writing'],
+    },
+    {
         type: 'read-aloud',
         question: {
             ...base('read-aloud', '<p>Read the text aloud.</p>'),

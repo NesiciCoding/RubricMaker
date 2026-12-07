@@ -114,6 +114,7 @@ export function questionDefaultsFor(type: TestQuestionType): Partial<TestQuestio
         case 'hot-text':
             return { hotTextPassage: '', hotTextCorrectIndices: [] };
         case 'marking-points':
+        case 'dictogloss':
             return { markingPoints: defaultMarkingPoints() };
         case 'can-do-rating':
             return { canDoDescriptors: [], points: 0 };

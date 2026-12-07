@@ -66,6 +66,7 @@ interface RawQuestion {
     vocabChecklistItems?: unknown;
     readAloudPassage?: unknown;
     readAloudTimeLimit?: unknown;
+    dictoglossNotesSeconds?: unknown;
     vocabFalseAlarmLimit?: unknown;
     wordFormation?: boolean;
     errorPassage?: string;
@@ -162,6 +163,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'two-part',
     'vocab-checklist',
     'read-aloud',
+    'dictogloss',
 ];
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -363,6 +365,8 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
         question.readAloudPassage = raw.readAloudPassage;
     if (typeof raw.readAloudTimeLimit === 'number' && raw.readAloudTimeLimit > 0)
         question.readAloudTimeLimit = raw.readAloudTimeLimit;
+    if (typeof raw.dictoglossNotesSeconds === 'number' && raw.dictoglossNotesSeconds > 0)
+        question.dictoglossNotesSeconds = Math.round(raw.dictoglossNotesSeconds);
     if (question.type === 'can-do-rating') question.points = 0;
     if (
         typeof raw.answerWordLimit?.min === 'number' &&

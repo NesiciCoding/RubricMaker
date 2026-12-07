@@ -103,6 +103,15 @@ describe('parseQuestionBankJson', () => {
         expect(question?.vocabChecklistItems).toHaveLength(2);
     });
 
+    it('keeps a dictogloss notes time', () => {
+        const result = parseQuestionBankJson(
+            JSON.stringify({
+                items: [{ question: { prompt: 'Listen', type: 'dictogloss', points: 2, dictoglossNotesSeconds: 60 } }],
+            })
+        );
+        expect(result.items[0]?.question).toMatchObject({ type: 'dictogloss', dictoglossNotesSeconds: 60 });
+    });
+
     it('keeps a read-aloud passage and reading time', () => {
         const result = parseQuestionBankJson(
             JSON.stringify({

@@ -205,6 +205,42 @@ describe('translation adoption unit', () => {
     });
 });
 
+describe('dictogloss adoption unit', () => {
+    const dg: TestQuestion = {
+        id: 'dg',
+        type: 'dictogloss',
+        prompt: 'Listen, take notes, then write.',
+        points: 2,
+        contentLanguage: 'en',
+        markingPoints: [
+            { id: 'rain', accept: ['rained'] },
+            { id: 'moved', accept: ['moved'] },
+        ],
+    };
+    // The notes hold "moved"; only the text counts, so that point is still missing.
+    const response = JSON.stringify({
+        notes: 'rain, moved',
+        text: 'It poured all weekend and it rained.',
+        writing: true,
+    });
+    const poured = markingPhrasePartId('moved', 'poured');
+
+    it('reads the points from the written text, never the notes', () => {
+        expect(adoptionUnitFor(dg)?.partsOf(dg, response)).toEqual([
+            { id: 'rain', given: 'rained', autoCredit: 1, doubtful: false },
+            { id: 'moved', given: '', autoCredit: 0, doubtful: false },
+        ]);
+        expect(canDecideParts(dg)).toBe(true);
+        expect(pointsWithPartCredits(dg, response, {})).toBe(1);
+        expect(pointsWithPartCredits(dg, response, { [poured]: 1 })).toBe(2);
+    });
+
+    it('learns a phrase selected in the text', () => {
+        const next = withPartCredits(testOf(dg), 'dg', response, { [poured]: 1 });
+        expect(next.questions[0].markingPoints?.[1].accept).toEqual(['moved', 'poured']);
+    });
+});
+
 describe('marking-points adoption unit', () => {
     const reasons: TestQuestion = {
         id: 'mp',

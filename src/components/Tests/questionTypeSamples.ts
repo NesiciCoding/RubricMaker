@@ -272,6 +272,17 @@ export const QUESTION_TYPE_SAMPLES: Record<TestQuestionType, QuestionTypeSample>
         },
         value: '',
     },
+    dictogloss: {
+        question: {
+            ...base('dictogloss', 'Listen, take notes, then write the text from memory.'),
+            spokenText: 'It rained all weekend, so the match was moved to Monday.',
+            markingPoints: [
+                { id: 'rain', accept: ['rained', 'rain'] },
+                { id: 'moved', accept: ['moved', 'postponed'] },
+            ],
+        },
+        value: '{"notes":"rain weekend\nmatch → Monday","text":"","writing":false}',
+    },
     'read-aloud': {
         question: {
             ...base('read-aloud', 'Read the text aloud.'),

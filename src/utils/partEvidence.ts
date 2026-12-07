@@ -1,6 +1,7 @@
 import type { TestAnswer, TestQuestion } from '../types';
 import {
     markingPointsMarks,
+    dictoglossText,
     paradigmGapStates,
     paradigmGaps,
     translationChunkSets,
@@ -85,9 +86,10 @@ function taggedPartsWithCredit(question: TestQuestion, response: string | null):
             ];
         });
     }
-    if (question.type === 'marking-points') {
+    if (question.type === 'marking-points' || question.type === 'dictogloss') {
         const specs = new Map((question.markingPoints ?? []).map((p) => [p.id, p]));
-        const matches = response === null ? [] : markingPointsMarks(question, response).matches;
+        const text = response !== null && question.type === 'dictogloss' ? dictoglossText(response) : response;
+        const matches = text === null ? [] : markingPointsMarks(question, text).matches;
         return usableMarkingPoints(question).flatMap((point) => {
             const spec = specs.get(point.id);
             const id = linkedId(question, spec?.grammarItemId);

@@ -1204,18 +1204,30 @@ export function answerSentenceCount(response: string): number {
     return response.split(/[.!?;\n]+/).filter((part) => /[\p{L}\p{N}]/u.test(part)).length;
 }
 
+/** Below this many words per idea found, a retold text reads as a list of keywords (the notes copied out). */
+const DICTOGLOSS_WORDS_PER_IDEA = 2;
+
 /**
  * Why a marking-points answer needs a teacher, or null when its score settles itself: a match after a
- * negator, a match that leans on a spelling leniency, more points than sentences (a list of keywords),
- * fewer points than the cap while something was written, or nothing found but something close.
+ * negator, a match that leans on a spelling leniency, a list of keywords rather than prose, fewer points
+ * than the cap while something was written, or nothing found but something close. A short explanation
+ * is a keyword list when it finds more points than it has sentences; a retold text (`retold`, the
+ * dictogloss) packs several ideas into a sentence, so there it is too few words per idea instead.
  */
-export function markingPointsDoubt(question: ScorableQuestion, response: string): AutoGradeReason | null {
+export function markingPointsDoubt(
+    question: ScorableQuestion,
+    response: string,
+    retold = false
+): AutoGradeReason | null {
     if (response.trim() === '') return null;
     const { earned, total, matches } = markingPointsMarks(question, response);
     const found = matches.filter((m) => m.found);
     if (found.some((m) => m.negated)) return 'negation';
     if (found.some((m) => m.viaTolerance)) return 'near-miss';
-    if (found.length > 1 && found.length > answerSentenceCount(response)) return 'unreliable';
+    const keywordList = retold
+        ? answerWordCount(response) < found.length * DICTOGLOSS_WORDS_PER_IDEA
+        : found.length > answerSentenceCount(response);
+    if (found.length > 1 && keywordList) return 'unreliable';
     if (earned > 0 && earned < total) return 'near-miss';
     if (earned === 0) {
         const lenient = markingPointMarks(
@@ -1226,6 +1238,37 @@ export function markingPointsDoubt(question: ScorableQuestion, response: string)
         if (lenient.earned > 0) return 'near-miss';
     }
     return null;
+}
+
+// ── Dictogloss ──────────────────────────────────────────────────────────────
+
+/** A dictogloss answer: the notes taken while listening (kept, never scored) and the reconstructed text. */
+export interface DictoglossResponse {
+    notes: string;
+    text: string;
+    /** The student has moved on to writing; the notes phase cannot be reopened. */
+    writing: boolean;
+}
+
+/** Reads a stored dictogloss answer; plain text (a transcribed paper answer) is the reconstruction. */
+export function parseDictoglossResponse(response: string): DictoglossResponse {
+    try {
+        const parsed: unknown = JSON.parse(response);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            const record = parsed as Record<string, unknown>;
+            const notes = typeof record.notes === 'string' ? record.notes : '';
+            const text = typeof record.text === 'string' ? record.text : '';
+            return { notes, text, writing: record.writing === true || text.trim() !== '' };
+        }
+    } catch {
+        /* not JSON: a plain reconstruction */
+    }
+    return { notes: '', text: response, writing: response.trim() !== '' };
+}
+
+/** The reconstructed text of a dictogloss answer, which is all that is scored. */
+export function dictoglossText(response: string): string {
+    return parseDictoglossResponse(response).text;
 }
 
 // ── Error correction ────────────────────────────────────────────────────────
@@ -2014,6 +2057,7 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
         case 'translation':
             return translationChunkSets(question).length > 0;
         case 'marking-points':
+        case 'dictogloss':
             return usableMarkingPoints(question).length > 0;
         case 'two-part':
             return twoPartHasKey(question.twoPart);
@@ -2048,6 +2092,7 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
         'translation',
         'paradigm-table',
         'marking-points',
+        'dictogloss',
     ].includes(question.type);
     // Tile order is a deterministic check like an option pick, but a partial order is still a wrong sentence.
     const isTileOrder = question.type === 'sentence-builder';
@@ -2094,8 +2139,9 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
         const accepted = translationChunkSets(question).map((chunks) => chunks.map((w) => w[0]).join(' '));
         if (score > 0 || isNearMiss(accepted, response)) return { score, confident: false, reason: 'near-miss' };
     }
-    if (question.type === 'marking-points') {
-        const reason = markingPointsDoubt(question, response);
+    if (question.type === 'marking-points' || question.type === 'dictogloss') {
+        const retold = question.type === 'dictogloss';
+        const reason = markingPointsDoubt(question, retold ? dictoglossText(response) : response, retold);
         if (reason) return { score, confident: false, reason };
     }
     if (question.type === 'vocab-checklist' && vocabChecklistResult(question, response).doubt) {
@@ -2213,6 +2259,8 @@ export function autoScoreResponse(question: ScorableQuestion, response: string):
             const marked = scoreMarkingPoints(question, response);
             return marked >= question.points ? marked : (partialAnswerPoints(question, response) ?? marked);
         }
+        case 'dictogloss':
+            return scoreMarkingPoints(question, dictoglossText(response));
         case 'dictation':
             return scoreDictation(question, response);
         case 'matching':

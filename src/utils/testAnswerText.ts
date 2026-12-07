@@ -15,6 +15,7 @@ import {
     matrixRowKey,
     parseMatrixPicks,
     parseVocabPicks,
+    parseDictoglossResponse,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
 import { CONFIDENCE_LABEL_KEYS, canDoText, parseCanDoRatings } from './canDoRating';
@@ -150,6 +151,10 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
         }
         case 'audio-response':
             return parseAudioResponse(response) ? tx('audio_response') : NO_RESPONSE;
+        case 'dictogloss': {
+            const text = parseDictoglossResponse(response).text.trim();
+            return text || NO_RESPONSE;
+        }
         case 'read-aloud': {
             if (!parseAudioResponse(response)) return NO_RESPONSE;
             const summary = readAloudSummary(question, answer, {
@@ -249,7 +254,8 @@ export function formatCorrectAnswer(question: TestQuestion): string {
             return translationChunkSets(question)
                 .map((set) => set.map((wordings) => wordings.join('/')).join(' + '))
                 .join(' / ');
-        case 'marking-points': {
+        case 'marking-points':
+        case 'dictogloss': {
             const points = usableMarkingPoints(question);
             if (points.length === 0) return '';
             const list = points.map((point) => point.accept.join('/')).join(' + ');

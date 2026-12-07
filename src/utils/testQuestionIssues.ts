@@ -47,6 +47,7 @@ export type TestQuestionIssue =
     | 'no_vocab_words'
     | 'no_pseudowords'
     | 'no_read_aloud_passage'
+    | 'no_dictogloss_text'
     | 'duplicate_vocab_word';
 
 export interface TestIssueEntry {
@@ -145,6 +146,9 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
             if (translationChunkSets(q).length === 0) issues.push('no_model_answer');
             break;
         case 'marking-points':
+        case 'dictogloss':
+            if (q.type === 'dictogloss' && isBlank(q.audioUrl) && isBlank(q.spokenText))
+                issues.push('no_dictogloss_text');
             if (usableMarkingPoints(q).length === 0) issues.push('no_marking_points');
             else if ((q.markingPoints ?? []).some((point) => point.accept.every(isBlank)))
                 issues.push('empty_marking_point');

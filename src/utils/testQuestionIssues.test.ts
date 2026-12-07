@@ -204,6 +204,24 @@ describe('testIssues / testAssignBlockers (#702)', () => {
     });
 });
 
+describe('dictogloss issues', () => {
+    it('needs a text or recording and marking points', () => {
+        expect(testQuestionIssues(q({ type: 'dictogloss', markingPoints: [] }))).toEqual([
+            'no_dictogloss_text',
+            'no_marking_points',
+        ]);
+        expect(
+            testQuestionIssues(
+                q({
+                    type: 'dictogloss',
+                    audioUrl: 'https://example.com/a.mp3',
+                    markingPoints: [{ id: 'p', accept: ['rain'] }],
+                })
+            )
+        ).toEqual([]);
+    });
+});
+
 describe('read-aloud issues', () => {
     it('needs a passage to read', () => {
         expect(testQuestionIssues(q({ type: 'read-aloud', readAloudPassage: '  ' }))).toEqual([

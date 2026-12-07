@@ -50,6 +50,7 @@ const PAYLOAD = {
     twoPart: ['twoPart'],
     vocabChecklist: ['vocabChecklistItems', 'vocabFalseAlarmLimit'],
     readAloud: ['readAloudPassage', 'readAloudTimeLimit', 'prepSeconds'],
+    dictogloss: ['markingPoints', 'markingMax', 'answerTolerance', 'dictoglossNotesSeconds'],
     dictation: ['dictationText'],
     audioResponse: ['maxRecordingSeconds', 'prepSeconds', 'cueBullets'],
 } satisfies Record<string, QuestionPayloadField[]>;
@@ -73,6 +74,7 @@ const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
     'two-part': PAYLOAD.twoPart,
     'vocab-checklist': PAYLOAD.vocabChecklist,
     'read-aloud': PAYLOAD.readAloud,
+    dictogloss: PAYLOAD.dictogloss,
     'error-correction': PAYLOAD.errorCorrection,
     'sentence-builder': PAYLOAD.sentenceBuilder,
     matching: PAYLOAD.matching,
@@ -219,6 +221,7 @@ function hydrate(question: TestQuestion, type: TestQuestionType): TestQuestion {
                 readAloudTimeLimit: question.readAloudTimeLimit ?? READ_ALOUD_DEFAULT_SECONDS,
             };
         case 'marking-points':
+        case 'dictogloss':
             return {
                 ...question,
                 markingPoints: question.markingPoints?.length ? question.markingPoints : defaultMarkingPoints(),

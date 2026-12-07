@@ -28,6 +28,7 @@ export const QUESTION_TYPES: TestQuestionType[] = [
     'two-part',
     'vocab-checklist',
     'read-aloud',
+    'dictogloss',
 ];
 
 export type QuestionTypeGroupId = 'pick' | 'type' | 'gaps' | 'efl' | 'speak' | 'reflect';
@@ -61,7 +62,14 @@ export const QUESTION_TYPE_GROUPS: QuestionTypeGroup[] = [
     { id: 'gaps', types: ['cloze', 'cloze-dropdown', 'cloze-bank', 'paradigm-table'] },
     {
         id: 'efl',
-        types: ['key-word-transformation', 'translation', 'error-correction', 'sentence-builder', 'vocab-checklist'],
+        types: [
+            'key-word-transformation',
+            'translation',
+            'error-correction',
+            'sentence-builder',
+            'vocab-checklist',
+            'dictogloss',
+        ],
     },
     { id: 'speak', types: ['audio-response', 'read-aloud'] },
     { id: 'reflect', types: ['can-do-rating'] },

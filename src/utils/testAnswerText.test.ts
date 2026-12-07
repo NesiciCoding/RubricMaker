@@ -500,6 +500,31 @@ describe('error-correction alternatives and bad responses', () => {
     });
 });
 
+describe('dictogloss answer text', () => {
+    beforeAll(async () => {
+        await initTestI18n();
+    });
+    const dg: TestQuestion = {
+        id: 'd',
+        type: 'dictogloss',
+        prompt: 'Write',
+        points: 2,
+        markingPoints: [
+            { id: 'r', accept: ['rained', 'rain'] },
+            { id: 'w', accept: ['weekend'] },
+        ],
+    };
+    it('gives the written text, not the notes, and the ideas as the key', () => {
+        expect(
+            formatGivenAnswer(dg, { questionId: 'd', response: '{"notes":"rain","text":"It rained.","writing":true}' })
+        ).toBe('It rained.');
+        expect(formatGivenAnswer(dg, { questionId: 'd', response: '{"notes":"rain","text":"","writing":false}' })).toBe(
+            '(no response)'
+        );
+        expect(formatCorrectAnswer(dg)).toBe('rained/rain + weekend');
+    });
+});
+
 describe('read-aloud answer text', () => {
     beforeAll(async () => {
         await initTestI18n();

@@ -28,7 +28,16 @@ const EVENT_STORAGE_LIMIT = 200;
 // The stored log is a recovery buffer, not a record: events nobody claims within a day belong to no
 // hand-in a teacher will ever read, so they are dropped instead of sitting in storage forever.
 const EVENT_STORAGE_TTL_MS = 24 * 60 * 60 * 1000;
-const PERSISTED_EVENT_TYPES = new Set(['tab_switch', 'copy', 'cut', 'paste', 'battery', 'seb_status', 'nudge']);
+const PERSISTED_EVENT_TYPES = new Set([
+    'tab_switch',
+    'copy',
+    'cut',
+    'paste',
+    'battery',
+    'seb_status',
+    'nudge',
+    'dictogloss_write',
+]);
 
 function eventStorageKey(kind: 'test' | 'essay', assignmentKey: string): string {
     return `${EVENT_STORAGE_PREFIX}${kind}:${assignmentKey}`;

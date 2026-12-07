@@ -17,6 +17,7 @@ import {
     markingPointMarks,
     markingPointSpans,
     markingPointsCap,
+    dictoglossText,
     translationChunkSpans,
     usableMarkingPoints,
 } from '../../supabase/functions/_shared/testScoring';
@@ -346,12 +347,25 @@ const markingPointsUnit: AdoptionUnit = {
     },
 };
 
+/** A dictogloss is marked like marking points, on the reconstructed text alone (never the notes). */
+const dictoglossUnit: AdoptionUnit = {
+    partialCredit: markingPointsUnit.partialCredit,
+    partsOf: (question, response, choiceIds) =>
+        markingPointsUnit.partsOf(question, dictoglossText(response), choiceIds),
+    pointsWith: (question, response, choices) =>
+        markingPointsUnit.pointsWith(question, dictoglossText(response), choices),
+    withAdoptedPart: markingPointsUnit.withAdoptedPart,
+    matchesAdopted: (question, response, part) =>
+        markingPointsUnit.matchesAdopted(question, dictoglossText(response), part),
+};
+
 /** The per-part adoption of a question's type, or null when its answers are judged as a whole. */
 export function adoptionUnitFor(question: TestQuestion): AdoptionUnit | null {
     if (isClozeAnswerKeyType(question)) return clozeUnit;
     if (question.type === 'paradigm-table') return paradigmUnit;
     if (question.type === 'translation' && question.chunksOrdered !== false) return translationUnit;
     if (question.type === 'marking-points') return markingPointsUnit;
+    if (question.type === 'dictogloss') return dictoglossUnit;
     return null;
 }
 

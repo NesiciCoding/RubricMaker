@@ -10,6 +10,8 @@ import {
     stripVocabChecklistKey,
     vocabChecklistResult,
     readAloudMeasures,
+    parseDictoglossResponse,
+    dictoglossText,
     readAloudPoints,
     readAloudWords,
     readingLevel,
@@ -1510,5 +1512,80 @@ describe('read-aloud (CBM oral reading fluency)', () => {
             confident: false,
             reason: 'manual-type',
         });
+    });
+});
+
+describe('dictogloss', () => {
+    const dg: ScorableQuestion = {
+        type: 'dictogloss',
+        points: 4,
+        prompt: 'Listen, take notes, then write the text.',
+        markingPoints: [
+            { id: 'rain', accept: ['rained', 'rain'] },
+            { id: 'weekend', accept: ['weekend'] },
+            { id: 'moved', accept: ['moved', 'postponed'] },
+            { id: 'monday', accept: ['Monday'] },
+        ],
+    };
+    const answer = (text: string, notes = 'rain weekend moved Monday') =>
+        JSON.stringify({ notes, text, writing: true });
+
+    it('reads the stored answer, and plain text as the reconstruction', () => {
+        expect(parseDictoglossResponse(answer('It rained.', 'rain'))).toEqual({
+            notes: 'rain',
+            text: 'It rained.',
+            writing: true,
+        });
+        expect(parseDictoglossResponse('{"notes":"x","text":"","writing":false}').writing).toBe(false);
+        expect(parseDictoglossResponse('It rained all weekend.')).toEqual({
+            notes: '',
+            text: 'It rained all weekend.',
+            writing: true,
+        });
+        expect(parseDictoglossResponse('[1]')).toEqual({ notes: '', text: '[1]', writing: true });
+        expect(dictoglossText('')).toBe('');
+    });
+
+    it('scores only the written text, never the notes', () => {
+        expect(autoScoreResponse(dg, answer(''))).toBe(0);
+        expect(autoScoreResponse(dg, answer('It rained all weekend. The match was moved to Monday.'))).toBe(4);
+        expect(autoScoreResponse(dg, answer('It rained all weekend.'))).toBe(2);
+    });
+
+    it('settles a complete text and queues a partial one, like marking points', () => {
+        expect(autoGradeVerdict(dg, answer('It rained all weekend. The match was moved to Monday.'))).toEqual({
+            score: 4,
+            confident: true,
+        });
+        expect(autoGradeVerdict(dg, answer('It rained all weekend.'))).toMatchObject({
+            score: 2,
+            confident: false,
+            reason: 'near-miss',
+        });
+        expect(autoGradeVerdict(dg, answer('Nothing happened.'))).toMatchObject({ score: 0, confident: true });
+        // The notes copied out as a list of keywords are not a retold text.
+        expect(autoGradeVerdict(dg, answer('rain weekend moved Monday'))).toMatchObject({
+            score: 4,
+            confident: false,
+            reason: 'unreliable',
+        });
+        expect(autoGradeVerdict({ ...dg, markingPoints: [] }, answer('It rained.'))).toMatchObject({
+            reason: 'no-answer-model',
+        });
+    });
+
+    it('marks a long text with many ideas, capped at "any N"', () => {
+        const ideas = ['harbour', 'fishermen', 'storm', 'boats', 'lighthouse', 'keeper', 'rescue', 'medal'];
+        const long: ScorableQuestion = {
+            ...dg,
+            points: 6,
+            markingMax: 6,
+            markingPoints: ideas.map((word) => ({ id: word, accept: [word] })),
+        };
+        const text =
+            'In the harbour the fishermen waited. A storm hit the boats at night. ' +
+            'The lighthouse keeper saw them. He led the rescue and later got a medal.';
+        expect(autoScoreResponse(long, answer(text))).toBe(6);
+        expect(autoScoreResponse(long, answer('The fishermen saw a storm. The keeper helped.'))).toBe(3);
     });
 });

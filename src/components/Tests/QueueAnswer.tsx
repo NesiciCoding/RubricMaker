@@ -12,6 +12,7 @@ import ParadigmResponseTable from './ParadigmResponseTable';
 import PartCreditButton from './PartCreditButton';
 import TranslationChunkList from './TranslationChunkList';
 import MarkingPointsAnswer from './MarkingPointsAnswer';
+import DictoglossResult from './DictoglossResult';
 import VocabProfileTable from './VocabProfileTable';
 import ReadAloudMarker from './ReadAloudMarker';
 import { PART_TONES, partVerdict } from './partVerdict';
@@ -122,6 +123,17 @@ export default function QueueAnswer({ question, response, partCredits, onPartCli
     if (question.type === 'translation' && response !== undefined) {
         return (
             <TranslationChunkList
+                question={question}
+                response={response}
+                partCredits={partCredits}
+                onPartClick={onPartClick}
+            />
+        );
+    }
+
+    if (question.type === 'dictogloss' && response !== undefined) {
+        return (
+            <DictoglossResult
                 question={question}
                 response={response}
                 partCredits={partCredits}

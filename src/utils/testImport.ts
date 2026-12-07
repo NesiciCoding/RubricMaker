@@ -77,6 +77,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'two-part',
     'vocab-checklist',
     'read-aloud',
+    'dictogloss',
 ];
 
 const CLOZE_TYPES: TestQuestionType[] = ['cloze', 'cloze-dropdown', 'cloze-bank'];
@@ -144,6 +145,7 @@ interface RawQuestion {
     vocabChecklistItems?: unknown;
     readAloudPassage?: unknown;
     readAloudTimeLimit?: unknown;
+    dictoglossNotesSeconds?: unknown;
     vocabFalseAlarmLimit?: unknown;
     wordFormation?: unknown;
     dictationText?: unknown;
@@ -695,6 +697,8 @@ function normaliseQuestion(
         question.readAloudPassage = q.readAloudPassage;
     const readAloudTimeLimit = asFiniteNumber(q.readAloudTimeLimit);
     if (readAloudTimeLimit !== undefined && readAloudTimeLimit > 0) question.readAloudTimeLimit = readAloudTimeLimit;
+    const notesSeconds = asFiniteNumber(q.dictoglossNotesSeconds);
+    if (notesSeconds !== undefined && notesSeconds > 0) question.dictoglossNotesSeconds = Math.round(notesSeconds);
     if (typeof q.dictationText === 'string') question.dictationText = q.dictationText;
     const eloRating = asFiniteNumber(q.eloRating);
     if (eloRating !== undefined) question.eloRating = eloRating;

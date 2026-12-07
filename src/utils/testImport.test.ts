@@ -226,6 +226,23 @@ describe('parseTestJson — per-question validation', () => {
         expect(question.vocabFalseAlarmLimit).toBe(0.2);
     });
 
+    it('keeps the notes time and points of a dictogloss', () => {
+        const result = parseOne({
+            prompt: 'Listen',
+            type: 'dictogloss',
+            points: 2,
+            spokenText: 'It rained.',
+            dictoglossNotesSeconds: 90.4,
+            markingPoints: [{ accept: ['rained'] }],
+        });
+        expect(result.tests[0].questions[0]).toMatchObject({
+            type: 'dictogloss',
+            spokenText: 'It rained.',
+            dictoglossNotesSeconds: 90,
+        });
+        expect(result.tests[0].questions[0].markingPoints).toHaveLength(1);
+    });
+
     it('keeps the passage and reading time of a read-aloud', () => {
         const result = parseOne({
             prompt: 'Read',

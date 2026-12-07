@@ -1286,6 +1286,13 @@ export default function StudentTestPage() {
                                     )}
                                     audioPlays={audioPlays[`question:${question.id}`] ?? 0}
                                     onAudioPlay={(count) => handleAudioPlay(`question:${question.id}`, count)}
+                                    onDictoglossWrite={() =>
+                                        telemetry.recordEvent({
+                                            type: 'dictogloss_write',
+                                            at: new Date().toISOString(),
+                                            value: question.id,
+                                        })
+                                    }
                                 />
                             )}
                             {question && !isStaircase && !isGenerator && asksConfidence(test, question) && (

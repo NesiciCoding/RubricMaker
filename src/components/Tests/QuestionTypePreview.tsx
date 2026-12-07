@@ -19,6 +19,7 @@ import AudioResponseAnswer from './AudioResponseAnswer';
 import CanDoRatingAnswer from './CanDoRatingAnswer';
 import TwoPartAnswer from './TwoPartAnswer';
 import VocabChecklistAnswer from './VocabChecklistAnswer';
+import DictoglossAnswer from './DictoglossAnswer';
 import type { TestQuestion, TestQuestionType } from '../../types';
 
 /** Width the student surface is designed at; everything is scaled down from here. */
@@ -84,6 +85,9 @@ const RENDERERS: Record<TestQuestionType, Renderer> = {
             maxRecordingSeconds={question.maxRecordingSeconds ?? 60}
             cueBullets={question.cueBullets}
         />
+    ),
+    dictogloss: (question, value) => (
+        <DictoglossAnswer question={question} value={value} onChange={noop} code="preview" />
     ),
     'read-aloud': (question) => (
         <div style={{ display: 'grid', gap: 8 }}>

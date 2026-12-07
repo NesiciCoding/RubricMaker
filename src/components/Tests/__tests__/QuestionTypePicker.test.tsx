@@ -55,7 +55,7 @@ describe('QuestionTypePicker', () => {
     it('narrows the grid to one family with the filter chips', () => {
         renderPicker();
         fireEvent.click(screen.getByRole('button', { name: 'tests.type_picker_group_efl' }));
-        expect(cards()).toHaveLength(5);
+        expect(cards()).toHaveLength(6);
         fireEvent.click(screen.getByRole('button', { name: 'tests.type_picker_all' }));
         expect(cards()).toHaveLength(QUESTION_TYPES.length);
     });

@@ -386,6 +386,7 @@ describe('answerSpaceFor', () => {
         'two-part': 'grid',
         'vocab-checklist': 'grid',
         'read-aloud': 'none',
+        dictogloss: 'long',
         dictation: 'lines',
         numeric: 'numeric',
         cloze: 'subitems',
@@ -534,6 +535,13 @@ describe('answerSpaceFor', () => {
                 errorPassage: 'He [[go|goes]] to school [[every]] day.',
             }),
             matching: q({ id: 't-mt', type: 'matching', points: 2, prompt: 'p', matchingPairs: twoPairs }),
+            dictogloss: q({
+                id: 't-dg',
+                type: 'dictogloss',
+                points: 3,
+                prompt: 'Listen, take notes, then write the text.',
+                markingPoints: [{ id: 'p1', accept: ['rain'] }],
+            }),
             'read-aloud': q({
                 id: 't-ra',
                 type: 'read-aloud',

@@ -17,6 +17,7 @@ import {
     gapCorrectAnswers,
     isScoredType,
     markingPointsMarks,
+    dictoglossText,
     matrixRowCorrectness,
     usableMarkingPoints,
 } from '../../supabase/functions/_shared/testScoring';
@@ -315,17 +316,18 @@ function partCorrectness(question: Test['questions'][number], response: string):
     if (question.type === 'cloze' || question.type === 'cloze-dropdown' || question.type === 'cloze-bank') {
         return clozeGapCorrectness(question, response);
     }
-    if (question.type === 'marking-points') {
+    if (question.type === 'marking-points' || question.type === 'dictogloss') {
         // How often each idea comes up across a class: the point nobody makes stands out.
         if (usableMarkingPoints(question).length === 0) return null;
-        return markingPointsMarks(question, response).matches.map((match) => match.found);
+        const text = question.type === 'dictogloss' ? dictoglossText(response) : response;
+        return markingPointsMarks(question, text).matches.map((match) => match.found);
     }
     return null;
 }
 
 function partLabels(question: Test['questions'][number]): string[] {
     if (question.type === 'matrix') return (question.matrixRows ?? []).map((r) => r.text);
-    if (question.type === 'marking-points') {
+    if (question.type === 'marking-points' || question.type === 'dictogloss') {
         return usableMarkingPoints(question).map((point, i) => {
             const label = question.markingPoints?.find((p) => p.id === point.id)?.label?.trim();
             return `#${i + 1} ${label || point.accept.join(' / ')}`;

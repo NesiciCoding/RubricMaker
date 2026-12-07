@@ -9,6 +9,7 @@ import { clozeInstructionKey, questionTypeHelpKey } from '../../utils/questionTy
 import { htmlToPlainText } from '../../hooks/useTTS';
 import { plainInlineScript } from '../../utils/inlineScript';
 import type { TestQuestion } from '../../types';
+import { parseDictoglossResponse } from '../../../supabase/functions/_shared/testScoring';
 
 export interface StudentQuestionCardProps {
     question: TestQuestion;
@@ -26,6 +27,8 @@ export interface StudentQuestionCardProps {
     lang?: string;
     audioPlays?: number;
     onAudioPlay?: (count: number) => void;
+    /** A dictogloss student moved from notes to writing; the runner logs it. */
+    onDictoglossWrite?: () => void;
 }
 
 /** Plain read-aloud text for a question's prompt + options — cloze gaps become `blankWord` rather
@@ -59,6 +62,7 @@ export default function StudentQuestionCard({
     lang,
     audioPlays = 0,
     onAudioPlay,
+    onDictoglossWrite,
 }: StudentQuestionCardProps) {
     const { t } = useTranslation();
     const isCloze = question.type === 'cloze' || question.type === 'cloze-dropdown' || question.type === 'cloze-bank';
@@ -122,6 +126,7 @@ export default function StudentQuestionCard({
                     question.type === 'two-part' ||
                     question.type === 'vocab-checklist' ||
                     question.type === 'read-aloud' ||
+                    question.type === 'dictogloss' ||
                     isCloze) && (
                     <HelpPopover
                         title={t(
@@ -145,7 +150,13 @@ export default function StudentQuestionCard({
                 </div>
             )}
 
-            <QuestionStimulus question={question} lang={lang} plays={audioPlays} onPlay={onAudioPlay} />
+            <QuestionStimulus
+                question={question}
+                lang={lang}
+                plays={audioPlays}
+                onPlay={onAudioPlay}
+                hideAudio={question.type === 'dictogloss' && parseDictoglossResponse(value).writing}
+            />
 
             <StudentAnswerSurface
                 question={question}
@@ -155,6 +166,7 @@ export default function StudentQuestionCard({
                 lang={lang}
                 onRecordingChange={onRecordingChange}
                 readAloud={readAloudAllowed}
+                onStartWriting={onDictoglossWrite}
             />
         </div>
     );

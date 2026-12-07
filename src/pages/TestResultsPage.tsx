@@ -51,6 +51,7 @@ import ParadigmResponseTable from '../components/Tests/ParadigmResponseTable';
 import TranslationChunkList from '../components/Tests/TranslationChunkList';
 import VocabProfileTable from '../components/Tests/VocabProfileTable';
 import ReadAloudMarker from '../components/Tests/ReadAloudMarker';
+import DictoglossResult from '../components/Tests/DictoglossResult';
 import MarkingPointsAnswer from '../components/Tests/MarkingPointsAnswer';
 import CanDoCalibrationTable from '../components/Tests/CanDoCalibrationTable';
 import ConfidenceResultsCard from '../components/Tests/ConfidenceResultsCard';
@@ -120,7 +121,8 @@ function isAutoScored(question: TestQuestion, answer: TestAnswer | undefined): b
         (question.type === 'key-word-transformation' &&
             (!!question.expectedAnswers?.length || !!question.expectedAnswer)) ||
         (question.type === 'translation' && translationChunkSets(question).length > 0) ||
-        (question.type === 'marking-points' && usableMarkingPoints(question).length > 0) ||
+        ((question.type === 'marking-points' || question.type === 'dictogloss') &&
+            usableMarkingPoints(question).length > 0) ||
         (question.type === 'numeric' && question.expectedNumericValue !== undefined)
     );
 }
@@ -222,6 +224,7 @@ function formatStudentResponse(
     if (question.type === 'paradigm-table') return <ParadigmResponseTable question={question} response={response} />;
     if (question.type === 'translation') return <TranslationChunkList question={question} response={response} />;
     if (question.type === 'marking-points') return <MarkingPointsAnswer question={question} response={response} />;
+    if (question.type === 'dictogloss') return <DictoglossResult question={question} response={response} />;
     if (question.type === 'matrix') {
         const rows = question.matrixRows ?? [];
         if (rows.length === 0) return t('tests.results.no_response');
@@ -532,6 +535,7 @@ const PROCTOR_EVENT_TYPES: ProctorEventType[] = [
     'heartbeat',
     'seb_status',
     'audio_play',
+    'dictogloss_write',
 ];
 
 export default function TestResultsPage() {
@@ -1095,6 +1099,7 @@ export default function TestResultsPage() {
                             question.type === 'two-part' ||
                             question.type === 'vocab-checklist' ||
                             question.type === 'read-aloud' ||
+                            question.type === 'dictogloss' ||
                             question.type === 'audio-response';
 
                         return (

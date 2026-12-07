@@ -16,6 +16,7 @@ import TranslationAnswer from './TranslationAnswer';
 import CanDoRatingAnswer from './CanDoRatingAnswer';
 import TwoPartAnswer from './TwoPartAnswer';
 import VocabChecklistAnswer from './VocabChecklistAnswer';
+import DictoglossAnswer from './DictoglossAnswer';
 import { READ_ALOUD_DEFAULT_SECONDS } from '../../../supabase/functions/_shared/testScoring';
 import type { TestQuestion } from '../../types';
 
@@ -30,6 +31,8 @@ interface Props {
     onRecordingChange?: (recording: boolean) => void;
     /** Read-aloud is allowed: surfaces with their own text in another language offer it too. */
     readAloud?: boolean;
+    /** A dictogloss student moved from notes to writing. */
+    onStartWriting?: () => void;
 }
 
 /**
@@ -44,6 +47,7 @@ export default function StudentAnswerSurface({
     lang,
     onRecordingChange,
     readAloud,
+    onStartWriting,
 }: Props) {
     const isCloze = question.type === 'cloze' || question.type === 'cloze-dropdown' || question.type === 'cloze-bank';
     const answer = { question, value, onChange, code: code ?? '', lang };
@@ -82,6 +86,7 @@ export default function StudentAnswerSurface({
             {question.type === 'can-do-rating' && <CanDoRatingAnswer {...answer} />}
             {question.type === 'two-part' && <TwoPartAnswer {...answer} />}
             {question.type === 'vocab-checklist' && <VocabChecklistAnswer {...answer} />}
+            {question.type === 'dictogloss' && <DictoglossAnswer {...answer} onStartWriting={onStartWriting} />}
             {question.type === 'audio-response' && (
                 <AudioResponseAnswer
                     value={value}

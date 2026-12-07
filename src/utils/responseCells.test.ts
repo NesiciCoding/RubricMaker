@@ -80,6 +80,28 @@ describe('responseCells', () => {
     });
 });
 
+describe('dictogloss cells', () => {
+    const dg: TestQuestion = {
+        id: 'd',
+        type: 'dictogloss',
+        prompt: 'Write the text.',
+        points: 2,
+        markingPoints: [
+            { id: 'r', accept: ['rained'] },
+            { id: 'w', accept: ['weekend'] },
+        ],
+    };
+    it('counts only the written text as an answer', () => {
+        expect(cellState(dg, { questionId: 'd', response: '{"notes":"rain","text":"","writing":true}' })).toBe('empty');
+        expect(
+            cellState(dg, { questionId: 'd', response: '{"notes":"","text":"It rained all weekend.","writing":true}' })
+        ).toBe('correct');
+        expect(cellState(dg, { questionId: 'd', response: '{"notes":"","text":"It rained.","writing":true}' })).toBe(
+            'incorrect'
+        );
+    });
+});
+
 describe('vocab-checklist cells', () => {
     const vocab: TestQuestion = {
         id: 'v',

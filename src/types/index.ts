@@ -1529,7 +1529,8 @@ export type TestQuestionType =
     | 'can-do-rating'
     | 'two-part'
     | 'vocab-checklist'
-    | 'read-aloud';
+    | 'read-aloud'
+    | 'dictogloss';
 
 /** One word of a yes/no vocabulary checklist. `pseudo` and `band` never reach the student. */
 export interface VocabChecklistItem {
@@ -1829,6 +1830,12 @@ export interface TestQuestion {
     readAloudPassage?: string;
     /** For 'read-aloud': seconds of reading the rate is measured over and the recording is capped at; 60 is the CBM standard. */
     readAloudTimeLimit?: number;
+    /**
+     * For 'dictogloss': seconds for the listening-and-notes phase, after which the notes are hidden and the
+     * student writes the text; unset lets the student move on when ready. The text is the question's audio
+     * (audioUrl, or spokenText read by the browser), and its content ideas are `markingPoints`.
+     */
+    dictoglossNotesSeconds?: number;
     /** For 'vocab-checklist': the highest share of "yes" on pseudowords whose corrected score is trusted; default 0.25. */
     vocabFalseAlarmLimit?: number;
     /** For cloze questions: gaps are followed by a stem word, e.g. {{happiness}}(HAPPY) — enables the derived-form authoring aid (FCE/CAE Part 3) */
@@ -1991,6 +1998,8 @@ export type ProctorEventType =
     | 'heartbeat'
     | 'seb_status'
     | 'audio_play'
+    // A dictogloss student closed the notes phase and started writing (value: the question id).
+    | 'dictogloss_write'
     // A teacher's nudge, logged on both ends so student and teacher share one history.
     | 'nudge';
 
