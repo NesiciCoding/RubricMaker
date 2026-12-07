@@ -33,6 +33,10 @@ export interface ScannedAnswer {
     ambiguousParts?: number[];
     /** The printed answer block as scanned, so review can check a read answer, or enter one by hand, against the paper. */
     imageDataUrl?: string;
+    /** The rest of a block that continued onto later pages, in printed order. */
+    moreImageDataUrls?: string[];
+    /** This result is the part of a block of lines continued from an earlier page. */
+    continuation?: true;
 }
 
 export class UnsupportedAnswerSheetError extends Error {
@@ -164,6 +168,7 @@ export async function detectScannedAnswers(
             response: '',
             source: 'unscanned',
             ...(block.space.kind === 'none' ? {} : { imageDataUrl: blockImage(pageImage, block) }),
+            ...(block.space.subItemStart ? { continuation: true as const } : {}),
         });
     }
 
@@ -172,7 +177,8 @@ export async function detectScannedAnswers(
 
 /**
  * Joins the per-page results of one student's sheet into a single answer list in printed question
- * order. Page results are merged by question id (a question is printed on exactly one page); any
+ * order. Page results are merged by question id (a question is printed on one page, except numbered
+ * lines continued onto the next, whose pictures are kept together); any
  * question missing from every page — e.g. a page the teacher removed from the batch — is kept as
  * 'unscanned' so review still shows it instead of silently dropping it.
  */
@@ -183,6 +189,14 @@ export function mergeScannedAnswers(test: Test, pageResults: ScannedAnswer[][]):
             const existing = byQuestion.get(result.questionId);
             if (!existing) {
                 byQuestion.set(result.questionId, result);
+                continue;
+            }
+            // Lines continued from an earlier page: keep every part's picture for review.
+            if (result.continuation && result.imageDataUrl) {
+                byQuestion.set(result.questionId, {
+                    ...existing,
+                    moreImageDataUrls: [...(existing.moreImageDataUrls ?? []), result.imageDataUrl],
+                });
                 continue;
             }
             // Prefer a real detection over a blank/unscanned placeholder from another page.

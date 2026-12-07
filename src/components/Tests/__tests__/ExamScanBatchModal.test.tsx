@@ -319,6 +319,19 @@ describe('ExamScanBatchModal', () => {
         expect(byStudent.get('s2')).toEqual([{ questionId: 'm1', response: '', notTranscribed: true }]);
     });
 
+    it("decides grid reading per page when one student's sheet mixes layouts", async () => {
+        decodeAnswerSheetQr
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 2, layout: ANSWER_SHEET_LAYOUT })
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 2 });
+        detectScannedAnswers.mockResolvedValue([]);
+        renderModal();
+        pickTwoPages();
+        fireEvent.click(await screen.findByText('tests.scan.batch_detect_button'));
+        await screen.findByText('tests.scan.batch_save_all');
+        const options = detectScannedAnswers.mock.calls.map((c) => (c as unknown[])[4]);
+        expect(options).toEqual([{ readGrids: true }, { readGrids: false }]);
+    });
+
     it('lets the teacher type unscanned written parts next to the scanned block, and queues what is left empty', async () => {
         const writtenTest: Test = {
             ...test,

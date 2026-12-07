@@ -317,7 +317,37 @@ describe('detectScannedAnswers', () => {
     });
 });
 
+describe('a block of lines continued onto the next page', () => {
+    it('is read on both pages and joined into one answer with both pictures', async () => {
+        const prompt = Array.from({ length: 60 }, (_, i) => `w${i} {{a${i}}}`).join(' ');
+        const test = makeTest({ questions: [q({ id: 'c', type: 'cloze', points: 60, prompt })] });
+        expect(answerSheetPages(test).length).toBeGreaterThan(1);
+        const page = solidImage(EXAM_PAGE_MM.width, EXAM_PAGE_MM.height, 255);
+        const first = await detectScannedAnswers(page, test, 1);
+        const second = await detectScannedAnswers(page, test, 2);
+        expect(first[0].continuation).toBeUndefined();
+        expect(second[0]).toMatchObject({ questionId: 'c', source: 'unscanned', continuation: true });
+        const [merged] = mergeScannedAnswers(test, [first, second]);
+        expect(merged.moreImageDataUrls).toHaveLength(1);
+    });
+});
+
 describe('mergeScannedAnswers', () => {
+    it('keeps the picture of every page a block of lines continued onto', () => {
+        const test = makeTest({ questions: [q({ id: 'c', type: 'cloze', points: 1, prompt: 'A {{b}}.' })] });
+        const part = (imageDataUrl: string, continuation?: true) => ({
+            questionId: 'c',
+            number: 1,
+            response: '',
+            source: 'unscanned' as const,
+            imageDataUrl,
+            ...(continuation ? { continuation } : {}),
+        });
+        const [merged] = mergeScannedAnswers(test, [[part('data:1')], [part('data:2', true)], [part('data:3', true)]]);
+        expect(merged.imageDataUrl).toBe('data:1');
+        expect(merged.moreImageDataUrls).toEqual(['data:2', 'data:3']);
+    });
+
     it('joins per-page results in printed question order', () => {
         const test = makeTest({
             questions: [

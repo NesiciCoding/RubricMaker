@@ -5,6 +5,7 @@ import {
     chunkWordings,
     isAutoScorable,
     markingPointMarks,
+    parseClozeGaps,
     type MarkingPoint,
     type ScorableQuestion,
 } from '../../supabase/functions/_shared/testScoring.ts';
@@ -869,6 +870,14 @@ describe('translation', () => {
             confident: false,
             reason: 'near-miss',
         });
+    });
+});
+
+describe('rich cloze gaps', () => {
+    it('drop markup inside a gap, also when tags are nested to survive one pass', () => {
+        expect(parseClozeGaps('<p>I {{<em>went</em>|go}} home.</p>')[0].alternatives).toEqual(['went', 'go']);
+        expect(parseClozeGaps('<p>I {{<scr<b>ipt>went|go}} home.</p>')[0].alternatives[0]).not.toContain('<');
+        expect(parseClozeGaps('<p>{{a &lt;b&gt; c}}</p>')[0].alternatives).toEqual(['a <b> c']);
     });
 });
 

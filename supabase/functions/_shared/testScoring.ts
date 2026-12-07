@@ -149,6 +149,17 @@ function decodeEntities(text: string): string {
     return text.replace(/&(?:amp|lt|gt|quot|nbsp|#39|#x27);/g, (entity) => HTML_ENTITIES[entity]);
 }
 
+/** A gap's text inside rich HTML without its markup; a raw `<` left over is not text either. */
+function stripGapTags(html: string): string {
+    let text = html;
+    let previous: string;
+    do {
+        previous = text;
+        text = text.replace(/<[^>]*>/g, '');
+    } while (text !== previous);
+    return text.replace(/</g, '');
+}
+
 function gapFromSyntax(index: number, inner: string): ClozeGap {
     const { alternatives, roles } = splitClozeOptions(inner);
     return { index, alternatives, ...(roles.some(Boolean) ? { roles } : {}) };
@@ -168,7 +179,7 @@ export function matchClozeGaps(prompt: string): ClozeGapMatch[] {
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(prompt)) !== null) {
         matches.push({
-            gap: gapFromSyntax(matches.length, rich ? decodeEntities(match[1].replace(/<[^>]*>/g, '')) : match[1]),
+            gap: gapFromSyntax(matches.length, rich ? decodeEntities(stripGapTags(match[1])) : match[1]),
             start: match.index,
             end: match.index + match[0].length,
         });

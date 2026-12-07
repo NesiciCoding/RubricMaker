@@ -256,6 +256,55 @@ describe('answerSheetPages', () => {
         expect(answerSpaceFor(matrix(max + 1)).kind).toBe('subitems');
     });
 
+    it('continues numbered lines taller than a page onto the next page, numbering carried on', () => {
+        const bottomLimit = EXAM_PAGE_MM.height - answerSheetPageMargins().bottom - ANSWER_SHEET_FOOTER_MM;
+        const matrix = (rows: number) =>
+            q({
+                id: `m${rows}`,
+                type: 'matrix',
+                points: rows,
+                prompt: 'p',
+                matrixColumns: [
+                    { id: 't', text: 'T' },
+                    { id: 'f', text: 'F' },
+                ],
+                matrixRows: Array.from({ length: rows }, (_, i) => ({
+                    id: `r${i}`,
+                    text: `s${i}`,
+                    correctColumnId: 't',
+                })),
+            });
+        const cloze = q({
+            id: 'cz',
+            type: 'cloze',
+            points: 60,
+            prompt: Array.from({ length: 60 }, (_, i) => `w${i} {{a${i}}}`).join(' '),
+        });
+        for (const questions of [
+            [matrix(26)],
+            [matrix(30)],
+            [...choiceQuestions(3), matrix(30)],
+            [cloze],
+            [...choiceQuestions(10), cloze, ...choiceQuestions(2)],
+        ]) {
+            const pages = answerSheetPages(makeTest({ questions }));
+            for (const page of pages) {
+                for (const block of page.blocks) expect(block.y + block.height).toBeLessThanOrEqual(bottomLimit);
+            }
+            for (const question of questions) {
+                const parts = pages.flatMap((page) => page.blocks).filter((b) => b.questionId === question.id);
+                if (parts[0].space.kind !== 'subitems') continue;
+                const starts = parts.map((b) => b.space.subItemStart ?? 0);
+                const counts = parts.map((b) => b.space.subItemCount ?? 0);
+                expect(starts).toEqual(counts.map((_, i) => counts.slice(0, i).reduce((a, b) => a + b, 0)));
+                expect(counts.reduce((a, b) => a + b, 0)).toBe(subItemCount(question));
+            }
+        }
+        // A block that fits a page still moves whole rather than splitting.
+        const short = answerSheetPages(makeTest({ questions: [...choiceQuestions(11), matrix(14)] }));
+        expect(short.flatMap((page) => page.blocks).filter((b) => b.questionId === 'm14')).toHaveLength(1);
+    });
+
     it('keeps every question exactly once across the pages', () => {
         const test = makeTest({ questions: choiceQuestions(30) });
         const questionIds = answerSheetPages(test).flatMap((page) => page.blocks.map((b) => b.questionId));

@@ -586,6 +586,8 @@ export interface AnswerSpaceSpec {
     multiSelect?: boolean;
     /** For 'subitems': how many independently-answered sub-lines to draw (matches subItemCount()). */
     subItemCount?: number;
+    /** For 'subitems' continued from the previous page: how many of its lines were printed before, so numbering carries on. */
+    subItemStart?: number;
     /** For 'grid': the letters of each row, when rows differ (a dropdown gap's own options); otherwise every row uses optionLetters. */
     rowLetters?: string[][];
     /** For 'lines': how many ruled writing lines. */
@@ -940,7 +942,8 @@ export interface AnswerSheetPage {
 
 /**
  * The authoritative page-break-aware answer-sheet layout. Blocks are packed in question order and
- * never split across pages; each page's block `y` is its absolute position from that page's top.
+ * never split across pages, except numbered sub-item lines taller than a page, which continue on the
+ * next page with their numbering carried on; each page's block `y` is its absolute position from that page's top.
  * Both the renderer and the scanner use this function, so a scanned page N maps onto exactly the
  * blocks that were printed on page N. The layout does not depend on scan markers being printed.
  */
@@ -951,12 +954,41 @@ export function answerSheetPages(test: Test): AnswerSheetPage[] {
     let blocks: AnswerBlockGeometry[] = [];
     let y = ANSWER_SHEET_FIRST_BLOCK_MM;
 
+    const continuationTop = margins.top + ANSWER_SHEET_CONTINUATION_MM;
+    const newPage = () => {
+        pages.push({ pageNumber: pages.length + 1, blocks });
+        blocks = [];
+        y = continuationTop;
+    };
+
     for (const block of answerSheetGeometry(test)) {
-        if (blocks.length > 0 && y + block.height > bottomLimit) {
-            pages.push({ pageNumber: pages.length + 1, blocks });
-            blocks = [];
-            y = margins.top + ANSWER_SHEET_CONTINUATION_MM;
+        if (y + block.height <= bottomLimit) {
+            blocks.push({ ...block, y });
+            y += block.height;
+            continue;
         }
+        // Numbered lines taller than the space a fresh page offers continue onto the next page,
+        // so no block runs past the footer; anything else moves whole to a new page.
+        if (block.space.kind === 'subitems' && block.height > bottomLimit - (blocks.length > 0 ? continuationTop : y)) {
+            const total = block.space.subItemCount ?? 1;
+            let start = 0;
+            while (start < total) {
+                const fit = Math.floor((bottomLimit - y - ANSWER_SPACE_HEIGHT_MM.subitems) / SUBITEM_LINE_MM);
+                if (fit < 1) {
+                    newPage();
+                    continue;
+                }
+                const count = Math.min(fit, total - start);
+                const space: AnswerSpaceSpec = { ...block.space, subItemCount: count, subItemStart: start };
+                const height = blockHeightMm(space);
+                blocks.push({ ...block, space, y, height });
+                y += height;
+                start += count;
+                if (start < total) newPage();
+            }
+            continue;
+        }
+        if (blocks.length > 0) newPage();
         blocks.push({ ...block, y });
         y += block.height;
     }

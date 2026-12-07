@@ -652,10 +652,10 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
             for (const group of groups) {
                 const scannableTest = scannableTestFor(group.studentId, printedVariantsByStudent.get(group.studentId));
                 const pageResults: ScannedAnswer[][] = [];
-                // Only a sheet whose QR proves the current PDF layout has grid cells where the scanner looks.
-                const readGrids = group.pages.some((p) => p.qrLayout === ANSWER_SHEET_LAYOUT);
                 for (let i = 0; i < group.pages.length; i += 1) {
                     const page = group.pages[i];
+                    // Only a page whose own QR proves the current PDF layout has grid cells where the scanner looks.
+                    const readGrids = page.qrLayout === ANSWER_SHEET_LAYOUT;
                     try {
                         const corrected = await pageImage(page);
                         const prepared = preprocessScan(corrected, { deskew: false });
@@ -1317,19 +1317,22 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                                                                 </span>
                                                             )}
                                                         </div>
-                                                        {d.imageDataUrl && (
-                                                            <img
-                                                                src={d.imageDataUrl}
-                                                                alt={t('tests.scan.answer_crop_alt', {
-                                                                    number: d.number,
-                                                                })}
-                                                                style={{
-                                                                    maxWidth: '100%',
-                                                                    border: '1px solid var(--border)',
-                                                                    borderRadius: 4,
-                                                                }}
-                                                            />
-                                                        )}
+                                                        {[d.imageDataUrl, ...(d.moreImageDataUrls ?? [])]
+                                                            .filter((src): src is string => !!src)
+                                                            .map((src, part) => (
+                                                                <img
+                                                                    key={part}
+                                                                    src={src}
+                                                                    alt={t('tests.scan.answer_crop_alt', {
+                                                                        number: d.number,
+                                                                    })}
+                                                                    style={{
+                                                                        maxWidth: '100%',
+                                                                        border: '1px solid var(--border)',
+                                                                        borderRadius: 4,
+                                                                    }}
+                                                                />
+                                                            ))}
                                                         {d.source === 'unscanned' && !hasAnswerEditor(question) ? (
                                                             <p className="text-xs text-muted" style={{ margin: 0 }}>
                                                                 {t('tests.scan.unscanned_note')}

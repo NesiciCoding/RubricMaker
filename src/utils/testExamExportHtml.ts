@@ -709,7 +709,8 @@ function answerSpaceHtml(space: AnswerSpaceSpec): string {
             }</div>`;
         case 'subitems': {
             const n = space.subItemCount ?? 1;
-            return `<div>${Array.from({ length: n }, (_, i) => i + 1)
+            const start = space.subItemStart ?? 0;
+            return `<div>${Array.from({ length: n }, (_, i) => start + i + 1)
                 .map(
                     (i) =>
                         `<div style="display:flex;gap:8px;align-items:flex-end;height:${SUBITEM_LINE_MM}mm;box-sizing:border-box">
