@@ -65,6 +65,13 @@ describe('parseGradeQueueSession', () => {
         expect(parseGradeQueueSession(JSON.stringify({ ...state, skipped: [1] }), NOW)).toBeNull();
     });
 
+    it('keeps the selected cell key when there is one', () => {
+        const withKey = { ...state, selectedKey: 'st1:q2' };
+        expect(parseGradeQueueSession(serialiseGradeQueueSession(withKey, NOW), NOW)?.selectedKey).toBe('st1:q2');
+        expect(parseGradeQueueSession(serialiseGradeQueueSession(state, NOW), NOW)).not.toHaveProperty('selectedKey');
+        expect(parseGradeQueueSession(JSON.stringify({ ...state, selectedKey: 3 }), NOW)).toBeNull();
+    });
+
     it('drops a session older than a week', () => {
         const storage = serialiseGradeQueueSession(state, NOW);
         expect(parseGradeQueueSession(storage, NOW + 6 * 24 * 60 * 60 * 1000)).not.toBeNull();

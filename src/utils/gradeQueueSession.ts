@@ -7,6 +7,8 @@ export interface GradeQueueSession {
     groupIndex: number;
     stepIndex: number;
     selectedIdx: number;
+    /** The matrix cell under the cursor, by answer key: its index moves when the columns are grouped or filtered. */
+    selectedKey?: string;
     draftPoints: Record<string, string>;
     feedbackDrafts: Record<string, string>;
     skipped: string[];
@@ -56,6 +58,7 @@ export function parseGradeQueueSession(raw: string | null, now = Date.now()): Gr
     const feedbackDrafts = stringMap(session.feedbackDrafts);
     if (!draftPoints || !feedbackDrafts) return null;
     if (!Array.isArray(session.skipped) || !session.skipped.every((key) => typeof key === 'string')) return null;
+    if (session.selectedKey !== undefined && typeof session.selectedKey !== 'string') return null;
     return {
         version: GRADE_QUEUE_SESSION_VERSION,
         savedAt: session.savedAt,
@@ -63,6 +66,7 @@ export function parseGradeQueueSession(raw: string | null, now = Date.now()): Gr
         groupIndex: session.groupIndex,
         stepIndex: session.stepIndex,
         selectedIdx: session.selectedIdx,
+        ...(session.selectedKey !== undefined ? { selectedKey: session.selectedKey } : {}),
         draftPoints,
         feedbackDrafts,
         skipped: session.skipped,

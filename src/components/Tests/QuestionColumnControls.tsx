@@ -37,7 +37,20 @@ export default function QuestionColumnControls({
         [kinds, test, lang]
     );
 
-    if (kinds.length === 0) return null;
+    const clearButton = filter && (
+        <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => onFilterChange(null)}
+            aria-label={t('tests.matrix_columns.clear_filter')}
+            title={t('tests.matrix_columns.clear_filter')}
+        >
+            <X size={14} />
+        </button>
+    );
+
+    // A filter can outlive the tags it names (a colleague edits a shared test), so it must stay clearable.
+    if (kinds.length === 0) return clearButton || null;
 
     return (
         <>
@@ -76,17 +89,7 @@ export default function QuestionColumnControls({
                     ))}
                 </select>
             </label>
-            {filter && (
-                <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => onFilterChange(null)}
-                    aria-label={t('tests.matrix_columns.clear_filter')}
-                    title={t('tests.matrix_columns.clear_filter')}
-                >
-                    <X size={14} />
-                </button>
-            )}
+            {clearButton}
         </>
     );
 }

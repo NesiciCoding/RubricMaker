@@ -1,8 +1,9 @@
 import React from 'react';
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, within, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { DEFAULT_FORMAT, type AppSettings, type Student, type StudentTest, type Test } from '../../types';
+import { clearGradeQueueSession, gradeQueueSessionKey, loadGradeQueueSession } from '../../utils/gradeQueueSession';
 
 const settings: AppSettings = {
     defaultGradeScaleId: 'gs1',
@@ -38,7 +39,7 @@ const attempt: StudentTest = {
     studentId: 's1',
     answers: [
         { questionId: 'q1', response: 'Because it rained.' },
-        { questionId: 'q2', response: 'It was wet.' },
+        { questionId: 'q2', response: 'It was wet.', pointsEarned: 3 },
         { questionId: 'q3', response: 'Grey.' },
     ],
     status: 'submitted',
@@ -81,7 +82,12 @@ vi.mock('../../hooks/useToast', () => ({
 }));
 
 vi.mock('../../components/Layout/Topbar', () => ({
-    default: ({ title }: { title: string }) => <div>{title}</div>,
+    default: ({ title, actions }: { title: string; actions?: React.ReactNode }) => (
+        <div>
+            {title}
+            {actions}
+        </div>
+    ),
 }));
 
 vi.mock('react-i18next', () => ({
@@ -109,8 +115,32 @@ function columnHeaders(): string[] {
         .map((th) => th.textContent?.replace(/\s+/g, '') ?? '');
 }
 
+const key = gradeQueueSessionKey('t1', 'u1');
+
+function cellButtons(): HTMLElement[] {
+    return screen.getAllByRole('button', { name: 'tests.queue.cell_open_aria' });
+}
+
+function columnHeaderOf(cell: HTMLElement): string {
+    const td = cell.closest('td')!;
+    const index = Array.from(td.parentElement!.children).indexOf(td);
+    const table = screen.getByRole('table', { name: 'tests.queue.matrix_label' });
+    const header = within(table)
+        .getAllByRole('row')
+        .find((r) => within(r).queryByText('tests.queue.student_col'))!;
+    return header.children[index].textContent?.replace(/\s+/g, '') ?? '';
+}
+
+function selectedCell(): HTMLElement | undefined {
+    return cellButtons().find((b) => b.style.border.startsWith('2px'));
+}
+
 describe('test grading queue matrix grouping and filtering', () => {
-    afterEach(() => cleanup());
+    beforeEach(() => clearGradeQueueSession(key));
+    afterEach(() => {
+        cleanup();
+        clearGradeQueueSession(key);
+    });
 
     it('shows every question in authored order by default', async () => {
         await renderQueue();
@@ -133,5 +163,41 @@ describe('test grading queue matrix grouping and filtering', () => {
         expect(columnHeaders()).toEqual(['Q2/3']);
         fireEvent.click(screen.getByRole('button', { name: 'tests.matrix_columns.clear_filter' }));
         expect(columnHeaders()).toEqual(['Q1/5', 'Q2/3', 'Q3/2']);
+    });
+
+    it('still counts a draft on a question the filter hides as unsaved', async () => {
+        await renderQueue();
+        fireEvent.click(cellButtons()[0]);
+        fireEvent.change(screen.getByLabelText('tests.queue.points_aria'), { target: { value: '2' } });
+        fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+        expect(screen.getByText('tests.queue.unsaved_badge')).toBeInTheDocument();
+        fireEvent.change(screen.getByTestId('matrix-column-filter'), { target: { value: 'section::secA' } });
+        expect(columnHeaders()).toEqual(['Q2/3']);
+        expect(screen.getByText('tests.queue.unsaved_badge')).toBeInTheDocument();
+    });
+
+    it('keeps the session while answers the filter hides are still open', async () => {
+        await renderQueue();
+        fireEvent.click(cellButtons()[0]);
+        fireEvent.click(screen.getByRole('button', { name: 'tests.queue.skip' }));
+        fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+        // Only the already-saved Q2 is left on screen: settled, but Q1's skip and Q3 are not.
+        fireEvent.change(screen.getByTestId('matrix-column-filter'), { target: { value: 'section::secA' } });
+        await waitFor(() => expect(loadGradeQueueSession(key)?.skipped).toContain('st1:q1'), { timeout: 2000 });
+        await new Promise((r) => setTimeout(r, 500));
+        expect(loadGradeQueueSession(key)?.skipped).toContain('st1:q1');
+    });
+
+    it('resumes on the same answer after the grouping that moved it is gone', async () => {
+        const first = await renderQueue();
+        fireEvent.change(screen.getByTestId('matrix-group-by'), { target: { value: 'section' } });
+        const q1 = cellButtons().find((b) => columnHeaderOf(b) === 'Q1/5')!;
+        fireEvent.click(q1);
+        fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+        await waitFor(() => expect(loadGradeQueueSession(key)?.selectedKey).toBe('st1:q1'), { timeout: 2000 });
+        first.unmount();
+
+        await renderQueue();
+        await waitFor(() => expect(columnHeaderOf(selectedCell()!)).toBe('Q1/5'));
     });
 });

@@ -238,10 +238,8 @@ export default function TestGradingQueuePage() {
                 }
             });
         } else {
-            const columns = view === 'matrix' ? matrixQuestions : test.questions;
             for (const st of attempts) {
-                for (const q of columns) {
-                    const qi = questionIndexById.get(q.id) ?? 0;
+                for (const [qi, q] of test.questions.entries()) {
                     if (!isScoredType(q)) continue;
                     const answer = st.answers.find((a) => a.questionId === q.id);
                     if (!answer || (answer.response.trim() === '' && !isNotTranscribed(answer))) continue;
@@ -263,17 +261,25 @@ export default function TestGradingQueuePage() {
             }
         }
         return out;
-    }, [test, attempts, students, view, skipped, matrixQuestions, questionIndexById]);
+    }, [test, attempts, students, view, skipped]);
 
-    // The matrix is the overview, so it keeps auto-confirmed cells; the walk-through views only
-    // queue what still needs a human unless the teacher asks to see everything.
-    const steps = useMemo(
-        () =>
-            view === 'matrix' || showAutoConfirmed
-                ? allSteps
-                : allSteps.filter((s) => s.review.state !== 'auto-confirmed'),
-        [allSteps, view, showAutoConfirmed]
-    );
+    // The matrix is the overview, so it keeps auto-confirmed cells, but only of the columns on
+    // screen and in their order; the walk-through views only queue what still needs a human
+    // unless the teacher asks to see everything. `allSteps` stays the whole queue either way.
+    const steps = useMemo(() => {
+        if (view === 'matrix') {
+            const column = new Map(matrixQuestions.map((q, i) => [q.id, i]));
+            const studentOrder = new Map(attempts.map((st, i) => [st.id, i]));
+            return allSteps
+                .filter((s) => column.has(s.questionId))
+                .sort(
+                    (a, b) =>
+                        studentOrder.get(a.studentTestId)! - studentOrder.get(b.studentTestId)! ||
+                        column.get(a.questionId)! - column.get(b.questionId)!
+                );
+        }
+        return showAutoConfirmed ? allSteps : allSteps.filter((s) => s.review.state !== 'auto-confirmed');
+    }, [allSteps, view, showAutoConfirmed, matrixQuestions, attempts]);
     const autoConfirmedCount = allSteps.filter((s) => s.review.state === 'auto-confirmed').length;
     const stepIndexByCell = useMemo(
         () => new Map(steps.map((s, i) => [`${s.studentTestId}:${s.questionId}`, i])),
@@ -717,8 +723,9 @@ export default function TestGradingQueuePage() {
         const insideGroup = groups[group]?.steps.length ?? 0;
         setGroupIndex(group);
         setStepIndex(Math.min(stored.stepIndex, Math.max(insideGroup - 1, 0)));
-        setSelectedIdx(Math.min(stored.selectedIdx, Math.max(steps.length - 1, 0)));
-    }, [groups, steps.length, view, attempts.length]);
+        const byKey = stored.selectedKey ? steps.findIndex((s) => s.key === stored.selectedKey) : -1;
+        setSelectedIdx(byKey >= 0 ? byKey : Math.min(stored.selectedIdx, Math.max(steps.length - 1, 0)));
+    }, [groups, steps, view, attempts.length]);
 
     // Persist as the teacher works, and drop the session once the queue is finished.
     useEffect(() => {
@@ -728,16 +735,17 @@ export default function TestGradingQueuePage() {
             groupIndex,
             stepIndex,
             selectedIdx,
+            selectedKey: inMatrix ? steps[matrixIdx]?.key : undefined,
             draftPoints,
             feedbackDrafts,
             skipped: [...skipped],
         };
         // Every answer settled with no draft or feedback left in the box: nothing to resume.
         const allSettled =
-            steps.length > 0 &&
+            allSteps.length > 0 &&
             Object.keys(draftPoints).length === 0 &&
             Object.keys(feedbackDrafts).length === 0 &&
-            steps.every((s) => s.savedPoints !== undefined || s.review.state === 'auto-confirmed');
+            allSteps.every((s) => s.savedPoints !== undefined || s.review.state === 'auto-confirmed');
         pendingSessionRef.current = { state: next, settled: allSettled };
         const timer = setTimeout(() => {
             pendingSessionRef.current = null;
@@ -761,6 +769,9 @@ export default function TestGradingQueuePage() {
         feedbackDrafts,
         skipped,
         steps,
+        allSteps,
+        inMatrix,
+        matrixIdx,
         showToast,
         t,
     ]);

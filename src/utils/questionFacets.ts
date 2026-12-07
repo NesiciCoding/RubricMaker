@@ -45,12 +45,22 @@ function grammarLabel(question: TestQuestion, id: string, lang: FacetLang): stri
         : `${chip.categoryLabelEn} · ${chip.descriptionEn}`;
 }
 
-/** The values a question carries for one facet, most significant first. */
+/** The values a question carries for one facet, most significant first, each key once (imports can repeat a link). */
 export function questionFacetValues(
     test: Test,
     question: TestQuestion,
     kind: QuestionFacetKind,
     lang: FacetLang = 'en'
+): QuestionFacetValue[] {
+    const seen = new Set<string>();
+    return rawFacetValues(test, question, kind, lang).filter((v) => !seen.has(v.key) && !!seen.add(v.key));
+}
+
+function rawFacetValues(
+    test: Test,
+    question: TestQuestion,
+    kind: QuestionFacetKind,
+    lang: FacetLang
 ): QuestionFacetValue[] {
     switch (kind) {
         case 'section': {
@@ -60,7 +70,7 @@ export function questionFacetValues(
             return [{ kind, key: section.id, label: section.title.trim() || `${index + 1}` }];
         }
         case 'grammar': {
-            const ids = [...new Set(getQuestionGrammarIds(question).map(resolveGrammarItemId))];
+            const ids = getQuestionGrammarIds(question).map(resolveGrammarItemId);
             return ids.map((id) => ({ kind, key: id, label: grammarLabel(question, id, lang) }));
         }
         case 'standard':

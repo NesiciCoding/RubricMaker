@@ -92,6 +92,13 @@ describe('questionFacets', () => {
         expect(facetOptions(test, 'cefr').map((o) => o.key)).toEqual(['A2', 'B1']);
     });
 
+    it('counts a link repeated on one question once', () => {
+        const std = { guid: 'g', description: 'Cite', standardSetTitle: '', jurisdictionTitle: '' };
+        const repeated: Test = { ...test, questions: [q('x', { linkedStandards: [std, std] })] };
+        expect(questionFacetValues(repeated, repeated.questions[0], 'standard')).toHaveLength(1);
+        expect(facetOptions(repeated, 'standard').map((o) => o.count)).toEqual([1]);
+    });
+
     it('offers only facets the test uses', () => {
         expect(availableFacetKinds(test)).toEqual(['section', 'grammar', 'standard', 'descriptor', 'cefr']);
         expect(availableFacetKinds({ ...test, sections: [], questions: [q('x')] })).toEqual([]);
