@@ -118,6 +118,7 @@ const makeAppContextMock = () => ({
     rubrics: [mockRubric],
     classes: mockClasses,
     students: mockStudents,
+    archivedStudents: [],
     addEssayAssignments: mockAddEssayAssignments,
     updateEssayGroup: mockUpdateEssayGroup,
     addEssaySubmission: mockAddEssaySubmission,
@@ -315,6 +316,28 @@ describe('EssayBuilderPage', () => {
                 'tk1',
                 expect.objectContaining({ expiresAt: new Date('2026-12-19T08:00').toISOString() })
             );
+        });
+
+        it("checks an archived student's row too, so restoring them cannot bring back a closed window", async () => {
+            appOverrides = {
+                ...appOverrides,
+                archivedStudents: [{ id: 's4', name: 'Dana', classId: 'c3', archivedAt: '2026-11-01T00:00:00Z' }],
+                essayAssignments: [
+                    ...(appOverrides.essayAssignments as EssayAssignment[]),
+                    {
+                        ...mockAssignment,
+                        studentId: 's4',
+                        opensAt: new Date('2026-12-10T09:00').toISOString(),
+                        expiresAt: due,
+                    },
+                ],
+            };
+            const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
+            renderWithRouter(<EssayBuilderPage />);
+            fireEvent.change(document.getElementById('eb-deadline')!, { target: { value: '2026-12-09T15:00' } });
+            expect(screen.getByText(/essays\.class_window_conflict/)).toHaveTextContent('Dana');
+            fireEvent.click(screen.getByText('essays.save'));
+            expect(mockUpdateEssayGroup).not.toHaveBeenCalled();
         });
 
         it('compares a second save with the times the first one applied', async () => {

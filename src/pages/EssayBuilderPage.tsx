@@ -37,7 +37,7 @@ export default function EssayBuilderPage() {
     const navigate = useNavigate();
     const { t } = useTranslation();
     const { showToast } = useToast();
-    const { students } = useStudents();
+    const { students, archivedStudents } = useStudents();
     const { classes } = useClasses();
 
     const { rubrics } = useAuthoring();
@@ -160,20 +160,34 @@ export default function EssayBuilderPage() {
         if (!opensEdited && !expiresEdited) return [];
         const nextOpens = fromLocalDatetimeInput(opensAt, windowBaseline.opensAtIso);
         const nextExpires = fromLocalDatetimeInput(expiresAt, windowBaseline.expiresAtIso);
-        const groupRows = essayAssignments.filter((row) => row.teacherKey === teacherKeyParam);
-        return classSchedules
-            .filter((schedule) =>
-                groupRows.some(
-                    (row) =>
-                        schedule.studentIds.includes(row.studentId) &&
-                        isAssignmentWindowInvalid(
-                            opensEdited ? nextOpens : row.opensAt,
-                            expiresEdited ? nextExpires : row.expiresAt
-                        )
+        // Every row the group patch reaches, archived students' included: a row restored later must
+        // not come back with a window that closes before it opens.
+        const conflicts = new Set<string>();
+        for (const row of essayAssignments) {
+            if (row.teacherKey !== teacherKeyParam) continue;
+            if (
+                !isAssignmentWindowInvalid(
+                    opensEdited ? nextOpens : row.opensAt,
+                    expiresEdited ? nextExpires : row.expiresAt
                 )
             )
-            .map((schedule) => schedule.className);
-    }, [teacherKeyParam, windowInvalid, opensAt, expiresAt, windowBaseline, essayAssignments, classSchedules]);
+                continue;
+            const student = [...students, ...archivedStudents].find((s) => s.id === row.studentId);
+            const className = classes.find((c) => c.id === student?.classId)?.name;
+            conflicts.add(className ?? student?.name ?? row.studentId);
+        }
+        return [...conflicts].sort((a, b) => a.localeCompare(b));
+    }, [
+        teacherKeyParam,
+        windowInvalid,
+        opensAt,
+        expiresAt,
+        windowBaseline,
+        essayAssignments,
+        students,
+        archivedStudents,
+        classes,
+    ]);
     const configInvalid = Object.keys(configErrors).length > 0 || windowInvalid || classWindowConflicts.length > 0;
 
     const [pickClassOpen, setPickClassOpen] = useState(false);
