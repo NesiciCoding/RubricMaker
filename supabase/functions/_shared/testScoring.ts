@@ -60,6 +60,34 @@ export interface ScorableQuestion {
     vocabChecklistItems?: VocabChecklistItemSpec[];
     /** Highest false-alarm rate (yes on pseudowords) still trusted; default VOCAB_FALSE_ALARM_LIMIT. */
     vocabFalseAlarmLimit?: number;
+    imageLabelZones?: ImageLabelZoneSpec[];
+    imageLabelDistractors?: string[];
+    imageLabelMode?: ImageLabelMode;
+    /** The student copy's label list, sent in place of each zone's `correctLabel`. */
+    imageLabelLabels?: string[];
+}
+
+/** 'labels': a label is chosen for every zone. 'hotspot': the student picks the zones that answer the prompt. */
+export type ImageLabelMode = 'labels' | 'hotspot';
+
+/** A rectangle on the question image, in percent of the image's width and height. */
+export interface ImageLabelRect {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+}
+
+/** One zone of an image-labelling item. `correctLabel` and `isTarget` are the key and never reach the student. */
+export interface ImageLabelZoneSpec {
+    id: string;
+    rect: ImageLabelRect;
+    /** Labels mode: the label that belongs on this zone. */
+    correctLabel?: string;
+    /** Hotspot mode: picking this zone is right. */
+    isTarget?: boolean;
+    /** What the zone shows, for students who cannot see the image; the dropdown fallback names zones by it. */
+    altText?: string;
 }
 
 /** One word of a yes/no vocabulary checklist: a real word, optionally of a CEFR band, or a pseudoword. */
@@ -1546,6 +1574,65 @@ export function scoreHotText(question: ScorableQuestion, response: string): numb
     return question.points * (matches / fragments.length);
 }
 
+// ── Image labelling / hotspot ────────────────────────────────────────────────
+
+function labelKey(label: string): string {
+    return label.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/**
+ * The labels a student chooses from: every zone's label and the distractors, once each, in alphabetical
+ * order so the list says nothing about which zone a label belongs to. The student copy carries the list
+ * itself (`imageLabelLabels`) because its zones have no labels.
+ */
+export function imageLabelChoices(question: ScorableQuestion): string[] {
+    const authored = [
+        ...(question.imageLabelZones ?? []).map((zone) => zone.correctLabel ?? ''),
+        ...(question.imageLabelDistractors ?? []),
+    ];
+    const source = authored.some((label) => label.trim()) ? authored : (question.imageLabelLabels ?? []);
+    const seen = new Set<string>();
+    const labels: string[] = [];
+    for (const raw of source) {
+        const label = raw.trim();
+        const key = labelKey(label);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        labels.push(label);
+    }
+    return labels.sort((a, b) => a.localeCompare(b));
+}
+
+/** Labels mode: the label chosen per zone id. Hotspot mode: the picked zone ids. */
+export function parseImageLabelResponse(response: string): { labels: Record<string, string>; picks: string[] } {
+    const record = parseJsonRecord(response);
+    const labels: Record<string, string> = {};
+    for (const [zoneId, label] of Object.entries(record)) if (typeof label === 'string') labels[zoneId] = label;
+    const picks = parseJsonArray(response).filter((id): id is string => typeof id === 'string');
+    return { labels, picks };
+}
+
+/** Whether one zone of the response is right: the matching label, or picked exactly when it is a target. */
+export function imageLabelZoneCorrect(question: ScorableQuestion, zone: ImageLabelZoneSpec, response: string): boolean {
+    const { labels, picks } = parseImageLabelResponse(response);
+    if (question.imageLabelMode === 'hotspot') return picks.includes(zone.id) === !!zone.isTarget;
+    const chosen = labels[zone.id];
+    return chosen !== undefined && labelKey(chosen) !== '' && labelKey(chosen) === labelKey(zone.correctLabel ?? '');
+}
+
+/**
+ * Auto-score an image-labelling item. Labels mode credits each zone whose label is right, as matching does;
+ * hotspot mode credits each zone whose picked state is right, as hot-text does, and an empty answer earns
+ * nothing. Supports partial credit.
+ */
+export function scoreImageLabel(question: ScorableQuestion, response: string): number {
+    const zones = question.imageLabelZones ?? [];
+    if (zones.length === 0) return 0;
+    if (question.imageLabelMode === 'hotspot' && parseImageLabelResponse(response).picks.length === 0) return 0;
+    const correctCount = zones.filter((zone) => imageLabelZoneCorrect(question, zone, response)).length;
+    return partialOrAll(question, correctCount, zones.length);
+}
+
 // ── Two-part (evidence-based selected response, two-tier) ────────────────────
 
 /** The keys of a composite answer, in order: one JSON object with these fixed keys, never nested. */
@@ -1859,6 +1946,46 @@ export function stripVocabChecklistKey(items: unknown): { id: string; word: stri
     });
 }
 
+/**
+ * An image-labelling item as a student receives it: each zone's place and description, without the label
+ * that belongs on it or whether it is a target, and the labels to choose from as one alphabetical list.
+ */
+export function stripImageLabelKey(
+    zones: unknown,
+    distractors: unknown
+): { imageLabelZones: Omit<ImageLabelZoneSpec, 'correctLabel' | 'isTarget'>[]; imageLabelLabels: string[] } {
+    const valid = (Array.isArray(zones) ? zones : []).flatMap((zone): ImageLabelZoneSpec[] => {
+        if (!zone || typeof zone !== 'object') return [];
+        const { id, rect, correctLabel, altText } = zone as Partial<Record<keyof ImageLabelZoneSpec, unknown>>;
+        if (typeof id !== 'string' || !rect || typeof rect !== 'object') return [];
+        const { x, y, w, h } = rect as Partial<Record<keyof ImageLabelRect, unknown>>;
+        if (![x, y, w, h].every((n) => typeof n === 'number' && Number.isFinite(n))) return [];
+        return [
+            {
+                id,
+                rect: { x: x as number, y: y as number, w: w as number, h: h as number },
+                ...(typeof correctLabel === 'string' ? { correctLabel } : {}),
+                ...(typeof altText === 'string' ? { altText } : {}),
+            },
+        ];
+    });
+    const extra = Array.isArray(distractors) ? distractors.filter((d): d is string => typeof d === 'string') : [];
+    return {
+        imageLabelZones: valid.map(({ id, rect, altText }) => ({
+            id,
+            rect,
+            ...(altText !== undefined ? { altText } : {}),
+        })),
+        imageLabelLabels: imageLabelChoices({
+            type: 'image-label',
+            points: 0,
+            prompt: '',
+            imageLabelZones: valid,
+            imageLabelDistractors: extra,
+        }),
+    };
+}
+
 // ── Read-aloud (oral reading fluency) ───────────────────────────────────────
 
 export type MiscueCode = 'sub' | 'omit' | 'insert' | 'self-correct';
@@ -2015,6 +2142,7 @@ const OPTION_TYPES = new Set([
     'ordering',
     'categorize',
     'hot-text',
+    'image-label',
     'cloze-dropdown',
     'cloze-bank',
 ]);
@@ -2041,6 +2169,13 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
             return !!question.categorizeItems?.length;
         case 'hot-text':
             return question.hotTextCorrectIndices !== undefined && !!question.hotTextPassage;
+        case 'image-label': {
+            const zones = question.imageLabelZones ?? [];
+            if (zones.length === 0) return false;
+            return question.imageLabelMode === 'hotspot'
+                ? zones.some((zone) => zone.isTarget)
+                : zones.every((zone) => !!zone.correctLabel?.trim());
+        }
         case 'cloze-dropdown':
         case 'cloze-bank':
             return parseClozeGaps(question.prompt).length > 0;
@@ -2271,6 +2406,8 @@ export function autoScoreResponse(question: ScorableQuestion, response: string):
             return scoreCategorize(question, response);
         case 'hot-text':
             return scoreHotText(question, response);
+        case 'image-label':
+            return scoreImageLabel(question, response);
         default:
             return 0;
     }

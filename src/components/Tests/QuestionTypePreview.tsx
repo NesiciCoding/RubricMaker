@@ -20,6 +20,7 @@ import CanDoRatingAnswer from './CanDoRatingAnswer';
 import TwoPartAnswer from './TwoPartAnswer';
 import VocabChecklistAnswer from './VocabChecklistAnswer';
 import DictoglossAnswer from './DictoglossAnswer';
+import ImageLabelAnswer from './ImageLabelAnswer';
 import type { TestQuestion, TestQuestionType } from '../../types';
 
 /** Width the student surface is designed at; everything is scaled down from here. */
@@ -86,6 +87,7 @@ const RENDERERS: Record<TestQuestionType, Renderer> = {
             cueBullets={question.cueBullets}
         />
     ),
+    'image-label': (question, value) => <ImageLabelAnswer question={question} value={value} onChange={noop} />,
     dictogloss: (question, value) => (
         <DictoglossAnswer question={question} value={value} onChange={noop} code="preview" />
     ),

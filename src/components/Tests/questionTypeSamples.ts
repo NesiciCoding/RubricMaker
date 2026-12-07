@@ -13,6 +13,10 @@ const base = (type: TestQuestionType, prompt: string): TestQuestion => ({
     points: 1,
 });
 
+/** A drawn house for the image-labelling sample; inline so the picker preview needs no network. */
+const SAMPLE_HOUSE_SVG =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 160'%3E%3Crect width='200' height='160' fill='%23e0f2fe'/%3E%3Cpolygon points='20,60 100,8 180,60' fill='%23b91c1c'/%3E%3Crect x='30' y='60' width='140' height='96' fill='%23fde68a'/%3E%3Crect x='86' y='96' width='34' height='60' fill='%2378350f'/%3E%3Crect x='138' y='80' width='36' height='30' fill='%2393c5fd' stroke='%231e3a8a'/%3E%3C/svg%3E";
+
 /**
  * One tiny, realistic item per type, rendered behind each card in the type picker. These are
  * teaching samples (like the CEFR descriptors in src/data), so they stay in English rather
@@ -271,6 +275,20 @@ export const QUESTION_TYPE_SAMPLES: Record<TestQuestionType, QuestionTypeSample>
             maxRecordingSeconds: 60,
         },
         value: '',
+    },
+    'image-label': {
+        question: {
+            ...base('image-label', 'Label the parts of the house.'),
+            imageUrl: SAMPLE_HOUSE_SVG,
+            imageLabelMode: 'labels',
+            imageLabelZones: [
+                { id: 'roof', rect: { x: 10, y: 4, w: 80, h: 32 }, correctLabel: 'roof', altText: 'the top' },
+                { id: 'door', rect: { x: 42, y: 58, w: 18, h: 38 }, correctLabel: 'door', altText: 'the middle' },
+                { id: 'window', rect: { x: 68, y: 48, w: 20, h: 22 }, correctLabel: 'window', altText: 'the right' },
+            ],
+            imageLabelDistractors: ['garden'],
+        },
+        value: '{"roof":"roof"}',
     },
     dictogloss: {
         question: {

@@ -47,6 +47,7 @@ import {
     answerKeyText,
     answerSheetGeometry,
     categorizeBookletData,
+    imageLabelBookletData,
     clozeBookletParts,
     clozeDropdownBookletData,
     groupQuestionsBySection,
@@ -466,19 +467,30 @@ interface FetchedDocxImage {
     height: number;
 }
 
-/** docx cannot embed WebP, but the browser can decode it: redraw the bitmap on a canvas and take PNG bytes. */
-async function bitmapToPng(bitmap: ImageBitmap): Promise<ArrayBuffer | null> {
+/** Something drawn over a picture before it is embedded, in the picture's own pixels. */
+type ImageOverlay = (context: CanvasRenderingContext2D, width: number, height: number) => void;
+
+/**
+ * docx cannot embed WebP, but the browser can decode it: redraw the bitmap on a canvas and take PNG bytes.
+ * The same path draws an overlay (an image-labelling item's numbered zones) into the picture.
+ */
+async function bitmapToPng(bitmap: ImageBitmap, overlay?: ImageOverlay): Promise<ArrayBuffer | null> {
     const canvas = document.createElement('canvas');
     canvas.width = bitmap.width;
     canvas.height = bitmap.height;
     const context = canvas.getContext('2d');
     if (!context) return null;
     context.drawImage(bitmap, 0, 0);
+    overlay?.(context, bitmap.width, bitmap.height);
     const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
     return png ? png.arrayBuffer() : null;
 }
 
-async function fetchDocxImage(imageUrl: string, maxWidthPx: number): Promise<FetchedDocxImage | null> {
+async function fetchDocxImage(
+    imageUrl: string,
+    maxWidthPx: number,
+    overlay?: ImageOverlay
+): Promise<FetchedDocxImage | null> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), IMAGE_FETCH_TIMEOUT_MS);
     try {
@@ -486,11 +498,12 @@ async function fetchDocxImage(imageUrl: string, maxWidthPx: number): Promise<Fet
         const direct = DOCX_IMAGE_TYPE[blob.type];
         if (!direct && blob.type !== 'image/webp') return null;
         const bitmap = await createImageBitmap(blob);
-        const converted = direct ? null : await bitmapToPng(bitmap);
-        if (!direct && !converted) return null;
+        const redraw = !direct || !!overlay;
+        const converted = redraw ? await bitmapToPng(bitmap, overlay) : null;
+        if (redraw && !converted) return null;
         const scale = Math.min(1, maxWidthPx / bitmap.width);
         return {
-            type: direct ?? 'png',
+            type: redraw ? 'png' : (direct ?? 'png'),
             data: converted ?? (await blob.arrayBuffer()),
             width: Math.round(bitmap.width * scale),
             height: Math.round(bitmap.height * scale),
@@ -513,9 +526,42 @@ const docxImageRun = ({ type, data, width, height }: FetchedDocxImage, altText?:
         ...(altText !== undefined ? { altText: { name: altText, description: altText } } : {}),
     });
 
-async function questionImageRun(imageUrl: string, maxWidthPx = 380, altText?: string): Promise<ImageRun | null> {
-    const image = await fetchDocxImage(imageUrl, maxWidthPx);
+async function questionImageRun(
+    imageUrl: string,
+    maxWidthPx = 380,
+    altText?: string,
+    overlay?: ImageOverlay
+): Promise<ImageRun | null> {
+    const image = await fetchDocxImage(imageUrl, maxWidthPx, overlay);
     return image ? docxImageRun(image, altText) : null;
+}
+
+/** Numbered zone markers, black on white so they read on any picture and in black-and-white print. */
+function imageLabelOverlay(question: TestQuestion): ImageOverlay {
+    const { zones } = imageLabelBookletData(question);
+    return (context, width, height) => {
+        const unit = Math.max(2, Math.round(width / 160));
+        const badge = unit * 7;
+        context.font = `bold ${Math.round(badge * 0.7)}px sans-serif`;
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        for (const zone of zones) {
+            const x = (zone.rect.x / 100) * width;
+            const y = (zone.rect.y / 100) * height;
+            context.setLineDash([unit * 3, unit * 2]);
+            context.lineWidth = unit;
+            context.strokeStyle = '#000';
+            context.strokeRect(x, y, (zone.rect.w / 100) * width, (zone.rect.h / 100) * height);
+            context.setLineDash([]);
+            context.fillStyle = '#fff';
+            context.beginPath();
+            context.arc(x + badge / 2, y + badge / 2, badge / 2, 0, Math.PI * 2);
+            context.fill();
+            context.stroke();
+            context.fillStyle = '#000';
+            context.fillText(String(zone.number), x + badge / 2, y + badge / 2);
+        }
+    };
 }
 
 /** Fetches every <img> in a rich-text fragment up front (the converters are synchronous); an image that can't be loaded is simply absent from the map. */
@@ -596,7 +642,8 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
     ];
 
     if (question.imageUrl) {
-        const imageRun = await questionImageRun(question.imageUrl, 380, tx('question_image_alt'));
+        const overlay = question.type === 'image-label' ? imageLabelOverlay(question) : undefined;
+        const imageRun = await questionImageRun(question.imageUrl, 380, tx('question_image_alt'), overlay);
         if (imageRun) blocks.push(new Paragraph({ children: [imageRun], spacing: { after: 80 } }));
     }
 
@@ -729,6 +776,21 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
         case 'categorize':
             blocks.push(...(await categorizeBlocks(question)));
             break;
+        case 'image-label': {
+            const { labels } = imageLabelBookletData(question);
+            if (labels.length > 0) {
+                blocks.push(
+                    new Paragraph({
+                        children: labels.flatMap((label) => [
+                            new TextRun({ text: `${label.letter}  `, bold: true }),
+                            new TextRun({ text: `${label.text}      ` }),
+                        ]),
+                        spacing: { after: 60 },
+                    })
+                );
+            }
+            break;
+        }
         case 'hot-text':
             blocks.push(
                 new Paragraph({

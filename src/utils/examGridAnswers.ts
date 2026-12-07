@@ -8,7 +8,7 @@
 
 import type { TestOption, TestQuestion } from '../types';
 import i18n from 'i18next';
-import { parseClozeGaps, parseVocabPicks } from '../../supabase/functions/_shared/testScoring';
+import { imageLabelChoices, parseClozeGaps, parseVocabPicks } from '../../supabase/functions/_shared/testScoring';
 import {
     bankBookletTiles,
     clozeDropdownBookletData,
@@ -132,6 +132,20 @@ export function gridAnswerModel(question: TestQuestion): GridAnswerModel | null 
                     return keys.map((id) => (picks.has(id) ? (picks.get(id) ? 'yes' : 'no') : null));
                 },
             };
+        }
+        case 'image-label': {
+            // Hotspot picks are numbered bubbles, read as choices; only labels mode is a letter per zone.
+            if (question.imageLabelMode === 'hotspot') return null;
+            const choices = lettered(imageLabelChoices(question).map((label) => ({ text: label, value: label })));
+            const zones = question.imageLabelZones ?? [];
+            return recordModel(
+                zones.map((zone, i) => ({
+                    label: zone.altText?.trim() ? `${i + 1} (${zone.altText.trim()})` : String(i + 1),
+                    choices,
+                })),
+                zones.map((zone) => zone.id),
+                true
+            );
         }
         case 'matching': {
             const choices = matchingRightChoices(question).map((c) => ({

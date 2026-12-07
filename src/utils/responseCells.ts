@@ -7,6 +7,7 @@ import {
     parseTwoPartResponse,
     parseVocabPicks,
     dictoglossText,
+    parseImageLabelResponse,
 } from '../../supabase/functions/_shared/testScoring.ts';
 
 export type CellState = 'correct' | 'incorrect' | 'ungraded' | 'empty';
@@ -109,6 +110,11 @@ export function cellState(question: TestQuestion, answer: TestAnswer | undefined
             /* ignore malformed response */
         }
         if (order.length === 0) return 'empty';
+        return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
+    }
+    if (question.type === 'image-label') {
+        const { labels, picks } = parseImageLabelResponse(answer.response);
+        if (picks.length === 0 && !Object.values(labels).some((label) => label.trim() !== '')) return 'empty';
         return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
     }
     if (question.type === 'dictogloss') {

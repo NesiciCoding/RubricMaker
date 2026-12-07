@@ -23,6 +23,7 @@ import { importMarkingMax, importMarkingPoints } from './markingPointsImport';
 import { importCanDoDescriptors } from './canDoRating';
 import { importTwoPart } from './twoPart';
 import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
+import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 
 export type ParsedQuestionBankItem = Omit<QuestionBankItem, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -67,6 +68,9 @@ interface RawQuestion {
     readAloudPassage?: unknown;
     readAloudTimeLimit?: unknown;
     dictoglossNotesSeconds?: unknown;
+    imageLabelZones?: unknown;
+    imageLabelDistractors?: unknown;
+    imageLabelMode?: unknown;
     vocabFalseAlarmLimit?: unknown;
     wordFormation?: boolean;
     errorPassage?: string;
@@ -164,6 +168,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'vocab-checklist',
     'read-aloud',
     'dictogloss',
+    'image-label',
 ];
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -367,6 +372,14 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
         question.readAloudTimeLimit = raw.readAloudTimeLimit;
     if (typeof raw.dictoglossNotesSeconds === 'number' && raw.dictoglossNotesSeconds > 0)
         question.dictoglossNotesSeconds = Math.round(raw.dictoglossNotesSeconds);
+    const imageLabelZones = importImageLabelZones(raw.imageLabelZones);
+    if (imageLabelZones) question.imageLabelZones = imageLabelZones;
+    if (Array.isArray(raw.imageLabelDistractors)) {
+        const distractors = raw.imageLabelDistractors.filter((d): d is string => typeof d === 'string' && !!d.trim());
+        if (distractors.length > 0) question.imageLabelDistractors = distractors;
+    }
+    const imageLabelMode = importImageLabelMode(raw.imageLabelMode);
+    if (imageLabelMode) question.imageLabelMode = imageLabelMode;
     if (question.type === 'can-do-rating') question.points = 0;
     if (
         typeof raw.answerWordLimit?.min === 'number' &&

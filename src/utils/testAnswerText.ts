@@ -16,6 +16,7 @@ import {
     parseMatrixPicks,
     parseVocabPicks,
     parseDictoglossResponse,
+    parseImageLabelResponse,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
 import { CONFIDENCE_LABEL_KEYS, canDoText, parseCanDoRatings } from './canDoRating';
@@ -26,6 +27,14 @@ import { estimatePlacement, type PlacementPathStep } from './placementResult';
 import { clamp } from './clamp';
 import { readAloudSummary } from './readAloud';
 import { summarizeProctorFlags } from './proctorAggregator';
+
+/** An image-label zone in plain text: its number, and its description when it has one. */
+function zoneText(question: TestQuestion, zoneId: string): string {
+    const index = (question.imageLabelZones ?? []).findIndex((zone) => zone.id === zoneId);
+    if (index < 0) return '?';
+    const alt = question.imageLabelZones?.[index].altText?.trim();
+    return alt ? `${index + 1} (${alt})` : String(index + 1);
+}
 
 /** Shorthand for the test-summary-export string namespace. */
 const tx = (key: string, opts?: Record<string, unknown>) =>
@@ -148,6 +157,16 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
                 .filter((s) => s.type === 'fragment' && selected.has(s.index))
                 .map((s) => (s.type === 'fragment' ? s.text : ''));
             return picked.length > 0 ? picked.join(', ') : NO_RESPONSE;
+        }
+        case 'image-label': {
+            const zones = question.imageLabelZones ?? [];
+            if (zones.length === 0) return NO_RESPONSE;
+            const { labels, picks } = parseImageLabelResponse(response);
+            if (question.imageLabelMode === 'hotspot') {
+                const picked = zones.filter((zone) => picks.includes(zone.id));
+                return picked.length > 0 ? picked.map((zone) => zoneText(question, zone.id)).join(', ') : NO_RESPONSE;
+            }
+            return zones.map((zone) => `${zoneText(question, zone.id)} → ${labels[zone.id] || '___'}`).join('; ');
         }
         case 'audio-response':
             return parseAudioResponse(response) ? tx('audio_response') : NO_RESPONSE;
@@ -284,6 +303,16 @@ export function formatCorrectAnswer(question: TestQuestion): string {
                 .join('; ');
         case 'ordering':
             return (question.orderItems ?? []).map((i) => plainInlineScript(i.text)).join(' → ');
+        case 'image-label': {
+            const zones = question.imageLabelZones ?? [];
+            if (question.imageLabelMode === 'hotspot') {
+                return zones
+                    .filter((zone) => zone.isTarget)
+                    .map((zone) => zoneText(question, zone.id))
+                    .join(', ');
+            }
+            return zones.map((zone) => `${zoneText(question, zone.id)} → ${zone.correctLabel ?? '?'}`).join('; ');
+        }
         case 'categorize': {
             const cats = new Map((question.categories ?? []).map((c) => [c.id, c.label]));
             return (question.categorizeItems ?? [])

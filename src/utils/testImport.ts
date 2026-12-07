@@ -30,6 +30,7 @@ import { importMarkingMax, importMarkingPoints } from './markingPointsImport';
 import { importCanDoDescriptors } from './canDoRating';
 import { importTwoPart } from './twoPart';
 import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
+import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 import { isDocumentImportFile } from './import/extractBlocks';
 import { importTestDocument, type DocumentReview } from './import/draftImport';
 
@@ -78,6 +79,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'vocab-checklist',
     'read-aloud',
     'dictogloss',
+    'image-label',
 ];
 
 const CLOZE_TYPES: TestQuestionType[] = ['cloze', 'cloze-dropdown', 'cloze-bank'];
@@ -146,6 +148,9 @@ interface RawQuestion {
     readAloudPassage?: unknown;
     readAloudTimeLimit?: unknown;
     dictoglossNotesSeconds?: unknown;
+    imageLabelZones?: unknown;
+    imageLabelDistractors?: unknown;
+    imageLabelMode?: unknown;
     vocabFalseAlarmLimit?: unknown;
     wordFormation?: unknown;
     dictationText?: unknown;
@@ -699,6 +704,12 @@ function normaliseQuestion(
     if (readAloudTimeLimit !== undefined && readAloudTimeLimit > 0) question.readAloudTimeLimit = readAloudTimeLimit;
     const notesSeconds = asFiniteNumber(q.dictoglossNotesSeconds);
     if (notesSeconds !== undefined && notesSeconds > 0) question.dictoglossNotesSeconds = Math.round(notesSeconds);
+    const imageLabelZones = importImageLabelZones(q.imageLabelZones);
+    if (imageLabelZones) question.imageLabelZones = imageLabelZones;
+    const imageLabelDistractors = asStringArray(q.imageLabelDistractors);
+    if (imageLabelDistractors) question.imageLabelDistractors = imageLabelDistractors;
+    const imageLabelMode = importImageLabelMode(q.imageLabelMode);
+    if (imageLabelMode) question.imageLabelMode = imageLabelMode;
     if (typeof q.dictationText === 'string') question.dictationText = q.dictationText;
     const eloRating = asFiniteNumber(q.eloRating);
     if (eloRating !== undefined) question.eloRating = eloRating;

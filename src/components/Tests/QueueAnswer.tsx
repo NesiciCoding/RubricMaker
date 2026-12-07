@@ -13,6 +13,7 @@ import PartCreditButton from './PartCreditButton';
 import TranslationChunkList from './TranslationChunkList';
 import MarkingPointsAnswer from './MarkingPointsAnswer';
 import DictoglossResult from './DictoglossResult';
+import ImageLabelResult from './ImageLabelResult';
 import VocabProfileTable from './VocabProfileTable';
 import ReadAloudMarker from './ReadAloudMarker';
 import { PART_TONES, partVerdict } from './partVerdict';
@@ -129,6 +130,10 @@ export default function QueueAnswer({ question, response, partCredits, onPartCli
                 onPartClick={onPartClick}
             />
         );
+    }
+
+    if (question.type === 'image-label' && response !== undefined) {
+        return <ImageLabelResult question={question} response={response} />;
     }
 
     if (question.type === 'dictogloss' && response !== undefined) {

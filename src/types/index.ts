@@ -6,9 +6,16 @@ import type {
     AnswerTolerance,
     CertaintyLevel,
     ConfidenceMode,
+    ImageLabelMode,
+    ImageLabelZoneSpec as ImageLabelZone,
     ReadingMark,
 } from '../../supabase/functions/_shared/testScoring.ts';
 export type { MiscueCode, ReadingMark } from '../../supabase/functions/_shared/testScoring.ts';
+export type {
+    ImageLabelMode,
+    ImageLabelRect,
+    ImageLabelZoneSpec as ImageLabelZone,
+} from '../../supabase/functions/_shared/testScoring.ts';
 import type { StandardSetGroup, CefrStudentOverview } from '../utils/cefrStudentAggregator';
 
 export type { CertaintyLevel, ConfidenceMode };
@@ -1530,7 +1537,8 @@ export type TestQuestionType =
     | 'two-part'
     | 'vocab-checklist'
     | 'read-aloud'
-    | 'dictogloss';
+    | 'dictogloss'
+    | 'image-label';
 
 /** One word of a yes/no vocabulary checklist. `pseudo` and `band` never reach the student. */
 export interface VocabChecklistItem {
@@ -1836,6 +1844,17 @@ export interface TestQuestion {
      * (audioUrl, or spokenText read by the browser), and its content ideas are `markingPoints`.
      */
     dictoglossNotesSeconds?: number;
+    /**
+     * For 'image-label': the zones on the question image (`imageUrl`), in the order they are numbered. The
+     * response is a JSON Record<zoneId, label> in labels mode, a JSON array of zone ids in hotspot mode.
+     */
+    imageLabelZones?: ImageLabelZone[];
+    /** For 'image-label' in labels mode: labels offered that belong on no zone. */
+    imageLabelDistractors?: string[];
+    /** For 'image-label': 'labels' (default) or 'hotspot'. */
+    imageLabelMode?: ImageLabelMode;
+    /** For 'image-label', student copy only: the labels to choose from, sent in place of each zone's key. */
+    imageLabelLabels?: string[];
     /** For 'vocab-checklist': the highest share of "yes" on pseudowords whose corrected score is trusted; default 0.25. */
     vocabFalseAlarmLimit?: number;
     /** For cloze questions: gaps are followed by a stem word, e.g. {{happiness}}(HAPPY) — enables the derived-form authoring aid (FCE/CAE Part 3) */

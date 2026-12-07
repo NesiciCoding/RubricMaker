@@ -51,6 +51,7 @@ const PAYLOAD = {
     vocabChecklist: ['vocabChecklistItems', 'vocabFalseAlarmLimit'],
     readAloud: ['readAloudPassage', 'readAloudTimeLimit', 'prepSeconds'],
     dictogloss: ['markingPoints', 'markingMax', 'answerTolerance', 'dictoglossNotesSeconds'],
+    imageLabel: ['imageLabelZones', 'imageLabelDistractors', 'imageLabelMode', 'imageLabelLabels'],
     dictation: ['dictationText'],
     audioResponse: ['maxRecordingSeconds', 'prepSeconds', 'cueBullets'],
 } satisfies Record<string, QuestionPayloadField[]>;
@@ -75,6 +76,7 @@ const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
     'vocab-checklist': PAYLOAD.vocabChecklist,
     'read-aloud': PAYLOAD.readAloud,
     dictogloss: PAYLOAD.dictogloss,
+    'image-label': PAYLOAD.imageLabel,
     'error-correction': PAYLOAD.errorCorrection,
     'sentence-builder': PAYLOAD.sentenceBuilder,
     matching: PAYLOAD.matching,
@@ -225,6 +227,12 @@ function hydrate(question: TestQuestion, type: TestQuestionType): TestQuestion {
             return {
                 ...question,
                 markingPoints: question.markingPoints?.length ? question.markingPoints : defaultMarkingPoints(),
+            };
+        case 'image-label':
+            return {
+                ...question,
+                imageLabelZones: question.imageLabelZones ?? [],
+                imageLabelMode: question.imageLabelMode ?? 'labels',
             };
         case 'audio-response':
             return { ...question, maxRecordingSeconds: question.maxRecordingSeconds ?? DEFAULT_MAX_RECORDING_SECONDS };

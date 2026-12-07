@@ -285,6 +285,19 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
         expectText: ['tests.taking.start_recording', 'tests.taking.max_recording_note'],
     },
     {
+        type: 'image-label',
+        question: {
+            ...base('image-label', '<p>Label the house.</p>'),
+            imageUrl: 'https://example.com/house.png',
+            imageLabelZones: [
+                { id: 'z1', rect: { x: 10, y: 5, w: 80, h: 30 }, correctLabel: 'roof', altText: 'the top' },
+                { id: 'z2', rect: { x: 40, y: 60, w: 20, h: 35 }, correctLabel: 'door', altText: 'the middle' },
+            ],
+            imageLabelDistractors: ['garden'],
+        },
+        expectText: ['tests.taking.image_label_zone_named'],
+    },
+    {
         type: 'dictogloss',
         question: {
             ...base('dictogloss', '<p>Listen, take notes, then write the text.</p>'),

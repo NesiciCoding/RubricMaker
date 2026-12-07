@@ -62,6 +62,7 @@ import MarkingPointsFields from './MarkingPointsFields';
 import VocabChecklistFields from './VocabChecklistFields';
 import ReadAloudFields from './ReadAloudFields';
 import DictoglossFields from './DictoglossFields';
+import ImageLabelFields from './ImageLabelFields';
 import CanDoFields from './CanDoFields';
 import TwoPartFields from './TwoPartFields';
 import { UNSCORED_TYPES } from '../../../supabase/functions/_shared/testScoring';
@@ -1367,6 +1368,7 @@ export default function QuestionEditor({
             {question.type === 'read-aloud' && <ReadAloudFields question={question} update={update} />}
 
             {question.type === 'dictogloss' && <DictoglossFields question={question} update={update} />}
+            {question.type === 'image-label' && <ImageLabelFields question={question} update={update} />}
 
             {(question.type === 'marking-points' || question.type === 'dictogloss') && (
                 <MarkingPointsFields

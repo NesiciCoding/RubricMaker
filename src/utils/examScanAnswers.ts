@@ -1,7 +1,7 @@
 /**
  * Turns a scanned, perspective-corrected answer-sheet page into a draft TestAnswer per question:
- * choice bubbles (multiple choice, true/false, multiple response, hot-text) and bubble grids (one
- * lettered row per part: categorize, matrix, matching, ordering, word-bank and dropdown gaps) by
+ * choice bubbles (multiple choice, true/false, multiple response, hot-text, image hotspots) and bubble grids
+ * (one lettered row per part: categorize, matrix, matching, ordering, image labels, word-bank and dropdown gaps) by
  * ink coverage, and short-answer/numeric/dictation/open text by per-region OCR. Written sub-answers
  * (cloze, error correction, paradigm-table cells) and audio-response questions come back as 'unscanned', for the teacher
  * to enter in review.
@@ -66,6 +66,12 @@ export function choiceLettersToResponse(question: TestQuestion, letters: string[
         // The bubbles are labelled with the fragment numbers; the answer is the 0-based fragment indices.
         const indices = letters.map((label) => Number(label) - 1).filter((i) => Number.isInteger(i) && i >= 0);
         return JSON.stringify(indices);
+    }
+    if (question.type === 'image-label') {
+        // Hotspot bubbles carry the zone numbers; the answer is the picked zone ids.
+        const zones = question.imageLabelZones ?? [];
+        const ids = letters.map((label) => zones[Number(label) - 1]?.id).filter((id): id is string => !!id);
+        return JSON.stringify(ids);
     }
     // multiple-choice (single-select)
     return question.options?.[optionLetters.indexOf(letters[0])]?.id ?? '';

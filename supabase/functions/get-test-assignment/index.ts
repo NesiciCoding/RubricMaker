@@ -22,6 +22,7 @@ import {
     stripMatrixKey,
     stripParadigmKey,
     stripTwoPartKey,
+    stripImageLabelKey,
     stripVocabChecklistKey,
     type ScorableQuestion,
 } from '../_shared/testScoring.ts';
@@ -81,7 +82,8 @@ interface RawQuestion {
 
 // Removes fields that only exist to score an answer or calibrate item difficulty, not to render
 // the question — options[].isCorrect, expectedAnswer(s), partialAnswers, markingPoints, expectedNumericValue, numericTolerance(Percent),
-// correctBoolean, hotTextCorrectIndices, categorizeItems[].categoryId, matrixRows[].correctColumnId(s), and eloRating (roadmap
+// correctBoolean, hotTextCorrectIndices, categorizeItems[].categoryId, matrixRows[].correctColumnId(s), each image-label zone's
+// correctLabel/isTarget (its labels go as one alphabetical list), and eloRating (roadmap
 // Phase 25.4/25.5 staircase self-calibration, teacher-only) are read server/teacher-side only, so
 // a student reading this response (e.g. via devtools) must never see them.
 //
@@ -136,6 +138,9 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                 paradigmRows,
                 twoPart,
                 vocabChecklistItems,
+                imageLabelZones,
+                imageLabelDistractors,
+                imageLabelLabels: _ill,
                 dictationText,
                 transcript,
                 explanation,
@@ -166,6 +171,7 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                 ...(vocabChecklistItems !== undefined
                     ? { vocabChecklistItems: stripVocabChecklistKey(vocabChecklistItems) }
                     : {}),
+                ...(imageLabelZones !== undefined ? stripImageLabelKey(imageLabelZones, imageLabelDistractors) : {}),
             };
         }),
     };

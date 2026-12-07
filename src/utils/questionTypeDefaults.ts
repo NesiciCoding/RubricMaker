@@ -124,6 +124,8 @@ export function questionDefaultsFor(type: TestQuestionType): Partial<TestQuestio
             return { vocabChecklistItems: [] };
         case 'read-aloud':
             return { readAloudPassage: '', readAloudTimeLimit: READ_ALOUD_DEFAULT_SECONDS };
+        case 'image-label':
+            return { imageLabelZones: [], imageLabelMode: 'labels' };
         case 'audio-response':
             return { maxRecordingSeconds: DEFAULT_MAX_RECORDING_SECONDS };
         default:

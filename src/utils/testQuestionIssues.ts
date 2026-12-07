@@ -1,4 +1,5 @@
 import type { Test, TestQuestion } from '../types';
+import { overlappingZones } from './imageLabelZones';
 import {
     gapCorrectAnswers,
     parseClozeGaps,
@@ -48,6 +49,12 @@ export type TestQuestionIssue =
     | 'no_pseudowords'
     | 'no_read_aloud_passage'
     | 'no_dictogloss_text'
+    | 'no_image_label_image'
+    | 'no_image_label_zones'
+    | 'image_label_zone_no_alt'
+    | 'image_label_zone_no_label'
+    | 'no_image_label_target'
+    | 'image_label_zones_overlap'
     | 'duplicate_vocab_word';
 
 export interface TestIssueEntry {
@@ -189,6 +196,22 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
         case 'read-aloud':
             if (isBlank(q.readAloudPassage)) issues.push('no_read_aloud_passage');
             break;
+        case 'image-label': {
+            const zones = q.imageLabelZones ?? [];
+            if (isBlank(q.imageUrl)) issues.push('no_image_label_image');
+            if (zones.length === 0) {
+                issues.push('no_image_label_zones');
+                break;
+            }
+            if (zones.some((zone) => isBlank(zone.altText))) issues.push('image_label_zone_no_alt');
+            if (q.imageLabelMode === 'hotspot') {
+                if (!zones.some((zone) => zone.isTarget)) issues.push('no_image_label_target');
+            } else if (zones.some((zone) => isBlank(zone.correctLabel))) {
+                issues.push('image_label_zone_no_label');
+            }
+            if (overlappingZones(zones).length > 0) issues.push('image_label_zones_overlap');
+            break;
+        }
         case 'vocab-checklist': {
             const words = (q.vocabChecklistItems ?? []).filter((item) => !isBlank(item.word));
             if (!words.some((item) => !item.pseudo)) issues.push('no_vocab_words');

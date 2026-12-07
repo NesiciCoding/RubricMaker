@@ -18,6 +18,7 @@ import {
     isScoredType,
     markingPointsMarks,
     dictoglossText,
+    imageLabelZoneCorrect,
     matrixRowCorrectness,
     usableMarkingPoints,
 } from '../../supabase/functions/_shared/testScoring';
@@ -322,11 +323,22 @@ function partCorrectness(question: Test['questions'][number], response: string):
         const text = question.type === 'dictogloss' ? dictoglossText(response) : response;
         return markingPointsMarks(question, text).matches.map((match) => match.found);
     }
+    if (question.type === 'image-label') {
+        // The zone the class gets wrong most is the one to teach again.
+        const zones = question.imageLabelZones ?? [];
+        return zones.length > 0 ? zones.map((zone) => imageLabelZoneCorrect(question, zone, response)) : null;
+    }
     return null;
 }
 
 function partLabels(question: Test['questions'][number]): string[] {
     if (question.type === 'matrix') return (question.matrixRows ?? []).map((r) => r.text);
+    if (question.type === 'image-label') {
+        return (question.imageLabelZones ?? []).map((zone, i) => {
+            const name = question.imageLabelMode === 'hotspot' ? zone.altText?.trim() : zone.correctLabel?.trim();
+            return `#${i + 1} ${name || zone.altText?.trim() || ''}`.trim();
+        });
+    }
     if (question.type === 'marking-points' || question.type === 'dictogloss') {
         return usableMarkingPoints(question).map((point, i) => {
             const label = question.markingPoints?.find((p) => p.id === point.id)?.label?.trim();

@@ -24,7 +24,8 @@ export default function QuestionStimulus({ question, lang, plays = 0, onPlay, hi
     const { t } = useTranslation();
     const [hintQuestionId, setHintQuestionId] = useState<string | null>(null);
     const hintVisible = hintQuestionId === question.id;
-    const image = safeImgSrc(question.imageUrl);
+    // An image-labelling item draws its picture itself, with the zones on it.
+    const image = question.type === 'image-label' ? undefined : safeImgSrc(question.imageUrl);
     const audio = hideAudio ? undefined : safeAudioSrc(question.audioUrl);
     const isDictation = question.type === 'dictation';
 

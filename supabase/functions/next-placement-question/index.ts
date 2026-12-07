@@ -26,6 +26,7 @@ import {
     stripMatrixKey,
     stripParadigmKey,
     stripTwoPartKey,
+    stripImageLabelKey,
     stripVocabChecklistKey,
     type ScorableQuestion,
 } from '../_shared/testScoring.ts';
@@ -92,6 +93,9 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
         paradigmRows,
         twoPart,
         vocabChecklistItems,
+        imageLabelZones,
+        imageLabelDistractors,
+        imageLabelLabels: _ill,
         dictationText,
         // Placement runs are never practice mode, so neither is revealed to the student.
         transcript: _tr,
@@ -116,6 +120,7 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
         ...(vocabChecklistItems !== undefined
             ? { vocabChecklistItems: stripVocabChecklistKey(vocabChecklistItems) }
             : {}),
+        ...(imageLabelZones !== undefined ? stripImageLabelKey(imageLabelZones, imageLabelDistractors) : {}),
     } as MinimalQuestion;
 }
 

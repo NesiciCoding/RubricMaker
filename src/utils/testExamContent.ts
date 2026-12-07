@@ -6,6 +6,7 @@
  */
 import type { Test, TestQuestion, TestSection } from '../types';
 import {
+    imageLabelChoices,
     matrixRowKey,
     paradigmGaps,
     parseErrorPassage,
@@ -71,6 +72,8 @@ export function subItemCount(question: TestQuestion): number | null {
             return question.hotTextCorrectIndices?.length || null;
         case 'paradigm-table':
             return paradigmGaps(question).length || null;
+        case 'image-label':
+            return question.imageLabelZones?.length || null;
         default:
             return null;
     }
@@ -138,6 +141,44 @@ function hotTextKey(question: TestQuestion): string {
     return hotTextMirrorParts(question)
         .flatMap((p) => (p.number !== undefined && correct.has(p.number - 1) ? [`${p.number} (${p.text})`] : []))
         .join(', ');
+}
+
+export interface ImageLabelBookletData {
+    /** The zones in numbered order, placed in percent of the image. */
+    zones: { number: number; rect: { x: number; y: number; w: number; h: number }; altText?: string }[];
+    /** Labels mode: the lettered labels to choose from; empty in hotspot mode. */
+    labels: { letter: string; text: string }[];
+}
+
+/** An image-labelling item on paper: numbered markers on the image and, for labels, a lettered list to write from. */
+export function imageLabelBookletData(question: TestQuestion): ImageLabelBookletData {
+    const hotspot = question.imageLabelMode === 'hotspot';
+    return {
+        zones: (question.imageLabelZones ?? []).map((zone, i) => ({
+            number: i + 1,
+            rect: zone.rect,
+            ...(zone.altText?.trim() ? { altText: zone.altText.trim() } : {}),
+        })),
+        labels: hotspot ? [] : imageLabelChoices(question).map((text, i) => ({ letter: optionLetter(i), text })),
+    };
+}
+
+function imageLabelKey(question: TestQuestion): string {
+    const zones = question.imageLabelZones ?? [];
+    if (question.imageLabelMode === 'hotspot') {
+        return zones.flatMap((zone, i) => (zone.isTarget ? [String(i + 1)] : [])).join(', ');
+    }
+    const norm = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase();
+    const letterByLabel = new Map(
+        imageLabelBookletData(question).labels.map((label) => [norm(label.text), label.letter])
+    );
+    return partsKey(
+        zones.map((zone) => {
+            const text = zone.correctLabel?.trim() ?? '';
+            const letter = letterByLabel.get(norm(text));
+            return letter ? letterWithText(letter, text) : '?';
+        })
+    );
 }
 
 /** A multi-part key the way the answer sheet numbers its parts: "1 → C (since) · 2 → does / did". */
@@ -448,6 +489,8 @@ export function answerKeyText(question: TestQuestion): string {
             return matchingCorrectLetterKey(question);
         case 'ordering':
             return orderingCorrectLetterSequence(question);
+        case 'image-label':
+            return imageLabelKey(question);
         default:
             return formatCorrectAnswer(question);
     }
@@ -554,6 +597,15 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
             ];
         case 'vocab-checklist':
             return [{ key: 'paper_vocab_checklist' }];
+        case 'image-label':
+            return question.imageLabelMode === 'hotspot'
+                ? [{ key: 'paper_image_hotspot' }]
+                : [
+                      {
+                          key: 'paper_image_label',
+                          params: { letters: letterRange(imageLabelBookletData(question).labels) },
+                      },
+                  ];
         case 'matrix':
             return [
                 {
@@ -750,6 +802,24 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
                 return { kind: 'subitems', subItemCount: subItemCount(question) ?? 1 };
             }
             return { kind: 'choice', optionLetters: numbers, multiSelect: true };
+        }
+        case 'image-label': {
+            const zones = question.imageLabelZones?.length ?? 0;
+            if (question.imageLabelMode === 'hotspot') {
+                // A bubble per zone number; the student fills those that answer the prompt, as in hot-text.
+                if (zones === 0 || zones > CHOICE_MAX_OPTIONS)
+                    return { kind: 'subitems', subItemCount: Math.max(1, zones) };
+                return {
+                    kind: 'choice',
+                    optionLetters: Array.from({ length: zones }, (_, i) => String(i + 1)),
+                    multiSelect: true,
+                };
+            }
+            const labels = imageLabelBookletData(question).labels.length;
+            return gridSpace(
+                question,
+                Array.from({ length: zones }, () => letters(labels))
+            );
         }
         case 'cloze':
         case 'error-correction':

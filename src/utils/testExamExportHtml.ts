@@ -30,6 +30,7 @@ import {
     answerSheetPages,
     answerSheetQrPayload,
     categorizeBookletData,
+    imageLabelBookletData,
     bankBookletTiles,
     builderBookletTiles,
     errorBookletParts,
@@ -183,6 +184,34 @@ function gridTableHtml(
     return `<table style="margin-top:6px;border-collapse:collapse;page-break-inside:avoid${layout}">${header}${body}</table>`;
 }
 
+/**
+ * The picture with a numbered marker on each zone, placed in percent so they stay on their zones at
+ * any print size, then the lettered labels to write from (labels mode). Markers are black on white so
+ * they read on any picture and in black-and-white print.
+ */
+function imageLabelBookletHtml(question: TestQuestion): string {
+    const data = imageLabelBookletData(question);
+    const src = safeImgSrc(question.imageUrl);
+    const markers = data.zones
+        .map(
+            (zone) =>
+                `<div style="position:absolute;left:${zone.rect.x}%;top:${zone.rect.y}%;width:${zone.rect.w}%;height:${zone.rect.h}%;border:0.4mm dashed #000;box-sizing:border-box"><span style="position:absolute;left:0;top:0;min-width:5mm;height:5mm;line-height:5mm;padding:0 1mm;background:#fff;border:0.3mm solid #000;border-radius:2.5mm;font-weight:700;font-size:10pt;text-align:center">${zone.number}</span></div>`
+        )
+        .join('');
+    const picture = src
+        ? `<div style="margin:8px 0;position:relative;display:inline-block;line-height:0;page-break-inside:avoid"><img src="${escapeHtml(src)}" alt="${escapeHtml(tx('question_image_alt'))}" style="display:block;max-width:100%;max-height:260px" />${markers}</div>`
+        : '';
+    const labels = data.labels.length
+        ? `<div style="margin-top:6px;padding:6px 10px;border:1px dashed #94a3b8">${data.labels
+              .map(
+                  (label) =>
+                      `<span style="display:inline-block;margin:2px 14px 2px 0"><strong>${label.letter}</strong>&nbsp;&nbsp;${escapeHtml(label.text)}</span>`
+              )
+              .join('')}</div>`
+        : '';
+    return `${picture}${labels}`;
+}
+
 function categorizeBookletHtml(question: TestQuestion, writeIn: boolean): string {
     const data = categorizeBookletData(question);
     return `${gridTableHtml(
@@ -295,6 +324,9 @@ function writeInHtml(question: TestQuestion): string {
             return writeInBoxesHtml(numbers(subItemCount(question) ?? 0), '→');
         case 'hot-text':
             return writeInBoxesHtml(numbers(subItemCount(question) ?? 0).map(() => ''));
+        case 'image-label':
+            // Hotspot numbers are circled on the picture itself; labels get a box per zone number.
+            return question.imageLabelMode === 'hotspot' ? '' : writeInBoxesHtml(numbers(subItemCount(question) ?? 0));
         case 'error-correction':
             return numberedWriteInLinesHtml(subItemCount(question) ?? 0);
         default:
@@ -322,7 +354,7 @@ function questionBodyHtml(
 
     if (isListening(question)) extra += audioNoteHtml(listeningNote(question.maxPlays));
     extra += paperInstructionsHtml(question);
-    if (question.imageUrl) {
+    if (question.imageUrl && question.type !== 'image-label') {
         extra += `<div style="margin:8px 0"><img src="${escapeHtml(question.imageUrl)}" alt="${escapeHtml(tx('question_image_alt'))}" style="max-width:100%;max-height:220px" /></div>`;
     }
 
@@ -417,6 +449,9 @@ function questionBodyHtml(
             break;
         case 'hot-text':
             extra += hotTextBookletHtml(question);
+            break;
+        case 'image-label':
+            extra += imageLabelBookletHtml(question);
             break;
         case 'audio-response':
             extra += `<div style="margin-top:4px;font-size:11px;color:#6b7280;font-style:italic">${tx('recorded_answer_note')}</div>`;

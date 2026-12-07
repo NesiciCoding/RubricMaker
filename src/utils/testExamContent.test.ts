@@ -387,6 +387,7 @@ describe('answerSpaceFor', () => {
         'vocab-checklist': 'grid',
         'read-aloud': 'none',
         dictogloss: 'long',
+        'image-label': 'grid',
         dictation: 'lines',
         numeric: 'numeric',
         cloze: 'subitems',
@@ -535,6 +536,16 @@ describe('answerSpaceFor', () => {
                 errorPassage: 'He [[go|goes]] to school [[every]] day.',
             }),
             matching: q({ id: 't-mt', type: 'matching', points: 2, prompt: 'p', matchingPairs: twoPairs }),
+            'image-label': q({
+                id: 't-il',
+                type: 'image-label',
+                points: 2,
+                prompt: 'p',
+                imageLabelZones: [
+                    { id: 'z1', rect: { x: 0, y: 0, w: 10, h: 10 }, correctLabel: 'roof' },
+                    { id: 'z2', rect: { x: 50, y: 50, w: 10, h: 10 }, correctLabel: 'door' },
+                ],
+            }),
             dictogloss: q({
                 id: 't-dg',
                 type: 'dictogloss',

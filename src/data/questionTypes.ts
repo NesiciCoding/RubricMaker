@@ -29,6 +29,7 @@ export const QUESTION_TYPES: TestQuestionType[] = [
     'vocab-checklist',
     'read-aloud',
     'dictogloss',
+    'image-label',
 ];
 
 export type QuestionTypeGroupId = 'pick' | 'type' | 'gaps' | 'efl' | 'speak' | 'reflect';
@@ -54,6 +55,7 @@ export const QUESTION_TYPE_GROUPS: QuestionTypeGroup[] = [
             'ordering',
             'categorize',
             'hot-text',
+            'image-label',
             'matrix',
             'two-part',
         ],

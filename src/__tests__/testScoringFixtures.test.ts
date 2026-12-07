@@ -12,6 +12,10 @@ import {
     readAloudMeasures,
     parseDictoglossResponse,
     dictoglossText,
+    imageLabelChoices,
+    imageLabelZoneCorrect,
+    parseImageLabelResponse,
+    stripImageLabelKey,
     readAloudPoints,
     readAloudWords,
     readingLevel,
@@ -1587,5 +1591,105 @@ describe('dictogloss', () => {
             'The lighthouse keeper saw them. He led the rescue and later got a medal.';
         expect(autoScoreResponse(long, answer(text))).toBe(6);
         expect(autoScoreResponse(long, answer('The fishermen saw a storm. The keeper helped.'))).toBe(3);
+    });
+});
+
+describe('image-label', () => {
+    const zones = [
+        { id: 'roof', rect: { x: 10, y: 5, w: 80, h: 30 }, correctLabel: 'roof', altText: 'the top' },
+        { id: 'door', rect: { x: 40, y: 60, w: 20, h: 35 }, correctLabel: 'Door', altText: 'the middle' },
+        { id: 'win', rect: { x: 70, y: 45, w: 20, h: 20 }, correctLabel: 'window', altText: 'the right' },
+        { id: 'win2', rect: { x: 12, y: 45, w: 20, h: 20 }, correctLabel: 'window ', altText: 'the left' },
+    ];
+    const labels: ScorableQuestion = {
+        type: 'image-label',
+        points: 4,
+        prompt: 'Label the house.',
+        imageLabelZones: zones,
+        imageLabelDistractors: ['garden', ' roof'],
+    };
+    const hotspot: ScorableQuestion = {
+        type: 'image-label',
+        points: 4,
+        prompt: 'Click the windows.',
+        imageLabelMode: 'hotspot',
+        imageLabelZones: zones.map(({ correctLabel: _l, ...zone }) => ({
+            ...zone,
+            isTarget: zone.id.startsWith('win'),
+        })),
+    };
+
+    it('lists every label once, alphabetically, so the list says nothing about the zones', () => {
+        expect(imageLabelChoices(labels)).toEqual(['Door', 'garden', 'roof', 'window']);
+        expect(imageLabelChoices({ ...labels, imageLabelZones: [], imageLabelDistractors: [] })).toEqual([]);
+        // The student copy has no zone labels and reads the list it was sent.
+        expect(
+            imageLabelChoices({
+                ...labels,
+                imageLabelZones: [],
+                imageLabelLabels: ['b', 'a'],
+                imageLabelDistractors: [],
+            })
+        ).toEqual(['a', 'b']);
+    });
+
+    it('scores labels per zone, matching case and spacing loosely, with partial credit', () => {
+        const all = JSON.stringify({ roof: 'roof', door: 'door', win: 'window', win2: 'window' });
+        expect(autoScoreResponse(labels, all)).toBe(4);
+        expect(autoScoreResponse(labels, JSON.stringify({ roof: 'roof', door: 'window' }))).toBe(1);
+        expect(autoScoreResponse(labels, JSON.stringify({ roof: 'garden', door: '' }))).toBe(0);
+        expect(autoScoreResponse(labels, '')).toBe(0);
+        expect(autoScoreResponse(labels, '["roof"]')).toBe(0);
+        expect(autoScoreResponse({ ...labels, partialCredit: false }, JSON.stringify({ roof: 'roof' }))).toBe(0);
+        expect(autoScoreResponse({ ...labels, partialCredit: false }, all)).toBe(4);
+    });
+
+    it('scores hotspots per zone like hot-text, and an empty pick earns nothing', () => {
+        expect(autoScoreResponse(hotspot, '["win","win2"]')).toBe(4);
+        expect(autoScoreResponse(hotspot, '["win"]')).toBe(3);
+        expect(autoScoreResponse(hotspot, '["win","win2","roof"]')).toBe(3);
+        expect(autoScoreResponse(hotspot, '[]')).toBe(0);
+        expect(autoScoreResponse(hotspot, '{"win":"x"}')).toBe(0);
+        expect(autoScoreResponse({ ...hotspot, partialCredit: false }, '["win"]')).toBe(0);
+    });
+
+    it('is always settled by the scorer, unless the key is missing', () => {
+        expect(autoGradeVerdict(labels, JSON.stringify({ roof: 'roof' }))).toEqual({ score: 1, confident: true });
+        expect(autoGradeVerdict(hotspot, '["win"]')).toEqual({ score: 3, confident: true });
+        expect(autoGradeVerdict({ ...labels, imageLabelZones: [] }, '{}')).toMatchObject({
+            confident: false,
+            reason: 'no-answer-model',
+        });
+        expect(
+            autoGradeVerdict({ ...hotspot, imageLabelZones: zones.map((z) => ({ ...z, isTarget: false })) }, '[]')
+        ).toMatchObject({ confident: false, reason: 'no-answer-model' });
+        expect(
+            autoGradeVerdict({ ...labels, imageLabelZones: [{ ...zones[0], correctLabel: ' ' }] }, '{}')
+        ).toMatchObject({ confident: false, reason: 'no-answer-model' });
+        expect(isAutoScorable(labels)).toBe(true);
+    });
+
+    it('reads both response shapes and judges single zones', () => {
+        expect(parseImageLabelResponse('{"roof":"roof","door":3}')).toEqual({ labels: { roof: 'roof' }, picks: [] });
+        expect(parseImageLabelResponse('["a",2]')).toEqual({ labels: {}, picks: ['a'] });
+        expect(parseImageLabelResponse('nonsense')).toEqual({ labels: {}, picks: [] });
+        expect(imageLabelZoneCorrect(labels, zones[3], '{"win2":"WINDOW"}')).toBe(true);
+        expect(imageLabelZoneCorrect(hotspot, hotspot.imageLabelZones![0], '["win"]')).toBe(true);
+        expect(imageLabelZoneCorrect(hotspot, hotspot.imageLabelZones![2], '[]')).toBe(false);
+    });
+
+    it('sends the student the zones without their key, and the label list', () => {
+        const stripped = stripImageLabelKey(
+            [
+                ...hotspot.imageLabelZones!.map((z, i) => ({ ...z, correctLabel: zones[i].correctLabel })),
+                'junk',
+                { id: 'x' },
+            ],
+            ['garden', 3]
+        );
+        expect(stripped.imageLabelZones).toEqual(zones.map(({ id, rect, altText }) => ({ id, rect, altText })));
+        expect(JSON.stringify(stripped)).not.toMatch(/isTarget|correctLabel/);
+        expect(stripped.imageLabelLabels).toEqual(['Door', 'garden', 'roof', 'window']);
+        expect(stripImageLabelKey(undefined, undefined)).toEqual({ imageLabelZones: [], imageLabelLabels: [] });
     });
 });
