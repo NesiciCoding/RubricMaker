@@ -224,7 +224,7 @@ export interface AdoptedAnswersResult {
  * is considered, answers a teacher already decided are left alone, and `excludeStudentTestId` skips the
  * submission the answer was adopted from (that one is saved with its feedback separately).
  */
-function markMatchingAttempts(
+export function markMatchingAttempts(
     test: Test,
     question: TestQuestion,
     attempts: StudentTest[],

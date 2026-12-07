@@ -7,6 +7,8 @@ import {
     type ParadigmGapState,
 } from '../../../supabase/functions/_shared/testScoring';
 import type { TestQuestion } from '../../types';
+import type { PartCreditChoices } from '../../utils/answerKeyParts';
+import PartCreditButton from './PartCreditButton';
 
 const TONES: Record<ParadigmGapState, string> = {
     right: 'var(--green)',
@@ -19,6 +21,10 @@ interface Props {
     question: TestQuestion;
     /** The stored student response; omit it to show the key instead. */
     response?: string;
+    /** Credit (0 or 1) the teacher chose per cell key, shown instead of the auto-score for that cell. */
+    partCredits?: PartCreditChoices;
+    /** Makes answered cells the auto-score did not accept clickable, so the teacher can accept them. */
+    onPartClick?: (partId: string, currentCredit: number) => void;
 }
 
 /**
@@ -26,7 +32,7 @@ interface Props {
  * tinted by its verdict. A near miss, the reason the answer was queued, is also marked in text, so
  * the teacher sees which cells to check without relying on colour.
  */
-export default function ParadigmResponseTable({ question, response }: Props) {
+export default function ParadigmResponseTable({ question, response, partCredits, onPartClick }: Props) {
     const { t } = useTranslation();
     const columns = question.paradigmColumns ?? [];
     const gaps = paradigmGaps(question);
@@ -79,7 +85,22 @@ export default function ParadigmResponseTable({ question, response }: Props) {
                                 }
                                 const raw = answers[key];
                                 const typed = typeof raw === 'string' ? raw.trim() : '';
-                                const state = info?.state ?? 'empty';
+                                const autoState = info?.state ?? 'empty';
+                                const chosen = partCredits?.[key];
+                                const state: ParadigmGapState =
+                                    chosen === undefined ? autoState : chosen >= 1 ? 'right' : 'wrong';
+                                const clickable = !!onPartClick && typed !== '' && autoState !== 'right';
+                                const answer = (
+                                    <>
+                                        {typed || '___'}
+                                        {state === 'near-miss' && (
+                                            <span style={{ fontWeight: 400 }}>
+                                                {' '}
+                                                ({t('tests.queue.cell_near_miss')})
+                                            </span>
+                                        )}
+                                    </>
+                                );
                                 return (
                                     <td
                                         key={column.id}
@@ -91,12 +112,23 @@ export default function ParadigmResponseTable({ question, response }: Props) {
                                             borderStyle: state === 'empty' ? 'dashed' : 'solid',
                                         }}
                                     >
-                                        {typed || '___'}
-                                        {state === 'near-miss' && (
-                                            <span style={{ fontWeight: 400 }}>
-                                                {' '}
-                                                ({t('tests.queue.cell_near_miss')})
-                                            </span>
+                                        {clickable ? (
+                                            <PartCreditButton
+                                                credit={chosen ?? 0}
+                                                hint={t('tests.queue.cell_click_hint')}
+                                                style={{
+                                                    background: 'transparent',
+                                                    border: 'none',
+                                                    padding: 0,
+                                                    color: 'inherit',
+                                                    textAlign: 'left',
+                                                }}
+                                                onClick={() => onPartClick(key, chosen ?? 0)}
+                                            >
+                                                {answer}
+                                            </PartCreditButton>
+                                        ) : (
+                                            answer
                                         )}
                                         {(state === 'wrong' || state === 'near-miss' || state === 'empty') &&
                                             info &&

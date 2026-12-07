@@ -128,6 +128,29 @@ describe('ParadigmResponseTable', () => {
         expect(within(close).getByText('tests.queue.cell_expected brought')).toBeInTheDocument();
     });
 
+    it('lets the teacher accept a cell the auto-score did not, and shows the chosen verdict', () => {
+        const onPartClick = vi.fn();
+        const response = '{"go:past":"went","bring:past":"brung"}';
+        const { rerender } = render(
+            <ParadigmResponseTable question={verbs} response={response} onPartClick={onPartClick} />
+        );
+        const buttons = screen.getAllByRole('button');
+        expect(buttons).toHaveLength(1);
+        expect(buttons[0]).toHaveTextContent('brung');
+        fireEvent.click(buttons[0]);
+        expect(onPartClick).toHaveBeenCalledWith('bring:past', 0);
+        rerender(
+            <ParadigmResponseTable
+                question={verbs}
+                response={response}
+                partCredits={{ 'bring:past': 1 }}
+                onPartClick={onPartClick}
+            />
+        );
+        expect(screen.getByRole('button')).toHaveAttribute('data-gap-verdict', 'correct');
+        expect(screen.getByText('brung').closest('td')).toHaveAttribute('data-cell-state', 'right');
+    });
+
     it('shows the key when there is no response', () => {
         render(<ParadigmResponseTable question={verbs} />);
         expect(screen.getByText('brought')).toBeInTheDocument();

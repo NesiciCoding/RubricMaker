@@ -111,18 +111,18 @@ describe('QueueAnswer', () => {
         const onGapClick = vi.fn();
         const question: TestQuestion = { ...cloze, prompt: '{{a}} {{b}}' };
         const { container, rerender } = render(
-            <QueueAnswer question={question} response={JSON.stringify({ 0: 'a', 1: 'zz' })} onGapClick={onGapClick} />
+            <QueueAnswer question={question} response={JSON.stringify({ 0: 'a', 1: 'zz' })} onPartClick={onGapClick} />
         );
         const buttons = container.querySelectorAll('button');
         expect(buttons).toHaveLength(1);
         fireEvent.click(buttons[0]);
-        expect(onGapClick).toHaveBeenCalledWith(1, 0);
+        expect(onGapClick).toHaveBeenCalledWith('1', 0);
         rerender(
             <QueueAnswer
                 question={question}
                 response={JSON.stringify({ 0: 'a', 1: 'zz' })}
-                gapCredits={{ 1: 0.5 }}
-                onGapClick={onGapClick}
+                partCredits={{ 1: 0.5 }}
+                onPartClick={onGapClick}
             />
         );
         expect(container.querySelector('button')?.getAttribute('data-gap-verdict')).toBe('partial');

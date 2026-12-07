@@ -1221,7 +1221,11 @@ export type AutoGradeReason =
     /** Typed answer failed the exact match but is close to an accepted one — a human should look */
     | 'near-miss'
     /** Numeric response that is not a plain number (e.g. "3,5") */
-    | 'unparseable';
+    | 'unparseable'
+    /** A required idea was matched right after a negating word ("not", "kein", "ne … pas"), so it may say the opposite */
+    | 'negation'
+    /** The answer was checked by a method too rough to settle it alone (e.g. a recording's automatic transcript) */
+    | 'unreliable';
 
 export interface AutoGradeVerdict {
     score: number;

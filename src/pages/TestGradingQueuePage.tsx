@@ -35,12 +35,17 @@ import {
     canAdoptPartial,
     isClozeAnswerKeyType,
     markAdoptedAnswersCorrect,
-    markClozeGapAnswers,
-    pointsWithGapCredits,
     withAdoptedMarks,
-    withClozeGapCredits,
-    type GapCreditChoices,
 } from '../utils/answerKey';
+import {
+    adoptionUnitFor,
+    canDecideParts,
+    markPartAnswers,
+    nextPartCredit,
+    pointsWithPartCredits,
+    withPartCredits,
+    type PartCreditChoices,
+} from '../utils/answerKeyParts';
 import { findNextUndecided } from '../utils/gradingQueueNavigation';
 import {
     clearGradeQueueSession,
@@ -138,7 +143,7 @@ export default function TestGradingQueuePage() {
     const [stepIndex, setStepIndex] = useState(0);
     const [selectedIdx, setSelectedIdx] = useState(0);
     const [draftPoints, setDraftPoints] = useState<Record<string, string>>({});
-    const [gapChoices, setGapChoices] = useState<Record<string, GapCreditChoices>>({});
+    const [partChoices, setPartChoices] = useState<Record<string, PartCreditChoices>>({});
     const [feedbackDrafts, setFeedbackDrafts] = useState<Record<string, string>>({});
     const [skipped, setSkipped] = useState<Set<string>>(new Set());
     const [commentBankFor, setCommentBankFor] = useState<string | null>(null);
@@ -433,7 +438,7 @@ export default function TestGradingQueuePage() {
             const { [step.key]: _omit, ...rest } = prev;
             return rest;
         });
-        setGapChoices((prev) => {
+        setPartChoices((prev) => {
             const { [step.key]: _omit, ...rest } = prev;
             return rest;
         });
@@ -469,10 +474,12 @@ export default function TestGradingQueuePage() {
             0,
             step.question.points
         );
-        const choices = gapChoices[step.key];
-        const gapMode = !!choices && Object.keys(choices).length > 0 && isClozeAnswerKeyType(step.question);
+        const choices = partChoices[step.key];
+        const gapMode = !!choices && Object.keys(choices).length > 0 && !!adoptionUnitFor(step.question);
+        // A type learnt only part by part has no whole-answer key to add the response to.
+        if (!gapMode && !canAdoptAnswer(step.question)) return;
         const nextTest = gapMode
-            ? withClozeGapCredits(test, step.questionId, answer, choices)
+            ? withPartCredits(test, step.questionId, answer, choices)
             : withAdoptedMarks(test, step.questionId, answer, points);
         if (nextTest !== test) updateTest(nextTest);
         // Propagation writes locally before the server agrees, so only touch students this teacher may grade.
@@ -480,13 +487,13 @@ export default function TestGradingQueuePage() {
             canEditStudentWork(students.find((s) => s.id === a.studentId)?.classId)
         );
         const { attempts: propagated, matched } = gapMode
-            ? markClozeGapAnswers(
+            ? markPartAnswers(
                   nextTest,
                   nextTest.questions.find((q) => q.id === step.questionId) ?? step.question,
                   answer,
                   editableAttempts,
                   step.studentTestId,
-                  Object.keys(choices).map(Number)
+                  Object.keys(choices)
               )
             : markAdoptedAnswersCorrect(
                   nextTest,
@@ -532,23 +539,22 @@ export default function TestGradingQueuePage() {
     /** A typed total no longer matches earlier gap clicks, so the typed value takes over. */
     function editDraftPoints(stepKey: string, value: string) {
         setDraftPoints((prev) => ({ ...prev, [stepKey]: value }));
-        setGapChoices((prev) => {
+        setPartChoices((prev) => {
             if (!prev[stepKey]) return prev;
             const { [stepKey]: _omit, ...rest } = prev;
             return rest;
         });
     }
 
-    /** Cycles one wrong gap through none → half → full credit and moves the points box with it. */
-    function handleGapClick(gapIndex: number, currentCredit: number) {
+    /** Moves one part the auto-score did not accept to its next credit, and the points box with it. */
+    function handlePartClick(partId: string, currentCredit: number) {
         const step = detailStep;
         if (!step || readOnly) return;
-        const next = currentCredit < 0.5 ? 0.5 : currentCredit < 1 ? 1 : 0;
-        const choices = { ...gapChoices[step.key], [gapIndex]: next };
-        setGapChoices((prev) => ({ ...prev, [step.key]: choices }));
+        const choices = { ...partChoices[step.key], [partId]: nextPartCredit(step.question, currentCredit) };
+        setPartChoices((prev) => ({ ...prev, [step.key]: choices }));
         setDraftPoints((prev) => ({
             ...prev,
-            [step.key]: String(pointsWithGapCredits(step.question, step.response, choices)),
+            [step.key]: String(pointsWithPartCredits(step.question, step.response, choices)),
         }));
     }
 
@@ -830,10 +836,12 @@ export default function TestGradingQueuePage() {
         : '';
     const draftIsFullMarks =
         !!detailStep && detailStep.question.points > 0 && (Number(draft) || 0) >= detailStep.question.points;
+    const partsDecidable = !!detailStep && canDecideParts(detailStep.question);
+    // A paradigm table is learnt cell by cell only: adopting the whole response would key its JSON.
+    const wholeAdoptable = !!detailStep && canAdoptAnswer(detailStep.question);
     const draftAdoptable =
-        draftIsFullMarks ||
-        (!!detailStep && Object.keys(gapChoices[detailStep.key] ?? {}).length > 0) ||
-        (!!detailStep && canAdoptPartial(detailStep.question) && draft.trim() !== '');
+        (!!detailStep && Object.keys(partChoices[detailStep.key] ?? {}).length > 0) ||
+        (wholeAdoptable && (draftIsFullMarks || (canAdoptPartial(detailStep.question) && draft.trim() !== '')));
     // Adopting an answer rewrites the test itself, which a view-only shared copy must not allow.
     const answerKeyEditable = !sharedEntry || sharedEntry.access === 'edit';
 
@@ -948,8 +956,8 @@ export default function TestGradingQueuePage() {
                         <QueueAnswer
                             question={detailStep.question}
                             response={detailStep.response}
-                            gapCredits={gapChoices[detailStep.key]}
-                            onGapClick={!readOnly && canAdoptPartial(detailStep.question) ? handleGapClick : undefined}
+                            partCredits={partChoices[detailStep.key]}
+                            onPartClick={!readOnly && partsDecidable ? handlePartClick : undefined}
                         />
                     </div>
                 </div>
@@ -982,7 +990,7 @@ export default function TestGradingQueuePage() {
                     >
                         <Check size={13} /> {t('tests.queue.save_and_next')}
                     </button>
-                    {canAdoptAnswer(detailStep.question) && (
+                    {(wholeAdoptable || partsDecidable) && (
                         <button
                             type="button"
                             className="btn btn-secondary btn-sm"
