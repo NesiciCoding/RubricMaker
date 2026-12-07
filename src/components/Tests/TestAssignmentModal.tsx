@@ -274,6 +274,7 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
     }
 
     const handleSaveAllToDb = useCallback(async () => {
+        if (!keysReconciled) return;
         setSaving(true);
         setSaveErrorCount(0);
         try {
@@ -320,6 +321,7 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
         confirmedWindows,
         windowKey,
         ownerId,
+        keysReconciled,
     ]);
 
     // Auto-save as soon as a DB-mode batch of links becomes shareable, same rationale as
@@ -628,7 +630,12 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                                     <button
                                         className="btn btn-secondary btn-sm"
                                         onClick={handleSaveAllToDb}
-                                        disabled={saving || windowInvalid || classSavedCount >= classStudents.length}
+                                        disabled={
+                                            saving ||
+                                            !keysReconciled ||
+                                            windowInvalid ||
+                                            classSavedCount >= classStudents.length
+                                        }
                                     >
                                         {classSavedCount >= classStudents.length && classStudents.length > 0 ? (
                                             <>

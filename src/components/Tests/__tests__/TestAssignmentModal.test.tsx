@@ -1,5 +1,5 @@
 import React from 'react';
-import { screen, waitFor, fireEvent } from '@testing-library/react';
+import { screen, waitFor, fireEvent, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderWithRouter } from '../../../test-utils/renderWithProviders';
 import { DEFAULT_FORMAT } from '../../../types';
@@ -309,6 +309,10 @@ describe('TestAssignmentModal', () => {
         fireEvent.click(screen.getByText('rerender'));
         expect(await screen.findByText('tests.assignment_windows_load_failed')).toBeInTheDocument();
         fireEvent.click(screen.getByText('essay_assignment.db_embed_label').closest('label')!.querySelector('input')!);
+        const saveAll = screen.getByRole('button', { name: 'tests.assignment_save_all_to_db' });
+        expect(saveAll).toBeDisabled();
+        fireEvent.click(saveAll);
+        await act(async () => {});
         expect(mockSaveTestAssignment).not.toHaveBeenCalled();
 
         fireEvent.click(screen.getByRole('button', { name: 'tests.assignment_windows_retry' }));
