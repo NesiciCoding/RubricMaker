@@ -142,6 +142,29 @@ export default function ItemAnalysisPanel({ test, studentTests }: Props) {
                                         </td>
                                     </tr>
                                 )}
+                                {row.sureWrong && (
+                                    <tr data-sure-wrong style={{ borderBottom: '1px solid var(--border)' }}>
+                                        <td colSpan={4} style={{ padding: '2px 8px 8px 24px', fontSize: '0.8rem' }}>
+                                            <span className="text-muted">
+                                                {t('tests.results.item_analysis_sure_wrong')}:{' '}
+                                            </span>
+                                            <strong
+                                                style={{
+                                                    color:
+                                                        row.sureWrong.sureWrong > 0 ? 'var(--red-text)' : 'var(--text)',
+                                                }}
+                                            >
+                                                {t('tests.results.item_analysis_sure_wrong_value', {
+                                                    percent: Math.round(
+                                                        (row.sureWrong.sureWrong / row.sureWrong.rated) * 100
+                                                    ),
+                                                    sure: row.sureWrong.sureWrong,
+                                                    rated: row.sureWrong.rated,
+                                                })}
+                                            </strong>
+                                        </td>
+                                    </tr>
+                                )}
                             </React.Fragment>
                         ))}
                     </tbody>

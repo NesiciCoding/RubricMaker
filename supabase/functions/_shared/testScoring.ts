@@ -1722,6 +1722,43 @@ export function isAutoScorable<Q extends { type: string; points?: number }>(ques
     return question.type !== 'open' && isScoredType(question);
 }
 
+/** How sure a student said they were of an answer: 1 unsure, 2 fairly sure, 3 sure. */
+export type CertaintyLevel = 1 | 2 | 3;
+
+export type ConfidenceMode = 'off' | 'report' | 'cbm';
+
+/** Gardner-Medwin's certainty-based marks per level, on a scale where a sure correct answer is 3. */
+export const CBM_MARKS: Readonly<Record<CertaintyLevel, { correct: number; wrong: number }>> = {
+    1: { correct: 1, wrong: 0 },
+    2: { correct: 2, wrong: -2 },
+    3: { correct: 3, wrong: -6 },
+};
+
+/** Closed types with one deterministic verdict, the only ones a student rates their certainty on. */
+export function supportsConfidence(question: { type: string; points?: number }): boolean {
+    return (
+        (OPTION_TYPES.has(question.type) || ['numeric', 'short-answer'].includes(question.type)) &&
+        isScoredType(question)
+    );
+}
+
+export function isCertaintyLevel(value: unknown): value is CertaintyLevel {
+    return value === 1 || value === 2 || value === 3;
+}
+
+/**
+ * The certainty-based mark for one final score: credit c = score / points moves linearly from the
+ * level's wrong mark to its correct mark, and the result is put back on the question's own points
+ * (a sure correct answer keeps full points). A blank answer stays 0, and an answer without a rating
+ * counts as level 1, so leaving the picker alone never beats an honest rating.
+ */
+export function cbmScore(points: number, score: number, response: string, confidence?: number): number {
+    if (points <= 0 || response.trim() === '') return 0;
+    const marks = CBM_MARKS[isCertaintyLevel(confidence) ? confidence : 1];
+    const credit = Math.min(1, Math.max(0, score / points));
+    return (points * (marks.wrong + credit * (marks.correct - marks.wrong))) / 3;
+}
+
 /** Auto-score a raw response string against the question's correct-answer data, ignoring manual overrides. */
 export function autoScoreResponse(question: ScorableQuestion, response: string): number {
     if (UNSCORED_TYPES.has(question.type)) return 0;

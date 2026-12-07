@@ -28,7 +28,7 @@ import {
     MAX_QUESTIONS,
     replayStaircaseLevels,
 } from '../_shared/placementStaircase.ts';
-import { sanitizeAnswers, isAssignmentExpired, attemptPolicyFor } from './validation.ts';
+import { sanitizeAnswers, isAssignmentExpired, attemptPolicyFor, type MinimalAnswer } from './validation.ts';
 import { carryTeacherAuthoredTestFields } from '../_shared/teacherAuthoredTestFields.ts';
 
 const CORS = {
@@ -67,10 +67,6 @@ interface MinimalTest {
     sections?: MinimalSection[];
     questions?: MinimalQuestion[];
     placementEngine?: string;
-}
-interface MinimalAnswer {
-    questionId: string;
-    response: string;
 }
 
 /** Structural checks only (ids exist, no repeats, question/section/level agree) — score/level correctness is verified separately once the real answers are in scope. */

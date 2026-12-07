@@ -2,8 +2,10 @@
 
 import type { PeriodReportEntry } from '../utils/periodReportExport';
 import type { LearningGoalAggregate } from '../utils/learningGoalsAggregator';
-import type { AnswerTolerance } from '../../supabase/functions/_shared/testScoring.ts';
+import type { AnswerTolerance, CertaintyLevel, ConfidenceMode } from '../../supabase/functions/_shared/testScoring.ts';
 import type { StandardSetGroup, CefrStudentOverview } from '../utils/cefrStudentAggregator';
+
+export type { CertaintyLevel, ConfidenceMode };
 
 // ─── CEFR / ERK Types ─────────────────────────────────────────────────────────
 
@@ -1834,6 +1836,12 @@ export interface Test {
      * results stay comparable across versions.
      */
     versionCount?: number;
+    /**
+     * Certainty rating on closed questions: 'report' only records how sure each student was;
+     * 'cbm' also applies certainty-based marking (a sure wrong answer costs points). Unset is off,
+     * and placement tests never ask.
+     */
+    confidenceMode?: ConfidenceMode;
 }
 
 /** One row of a points → grade norm table: the grade per tier column for scores of at least `minPoints`. */
@@ -1941,6 +1949,8 @@ export interface TestAnswer {
     rubricEntries?: ScoreEntry[];
     /** The rubric as it was when scored, so later edits to the rubric don't move a graded answer */
     rubricSnapshot?: Rubric;
+    /** How sure the student said they were (1 unsure, 2 fairly sure, 3 sure), on a test with a confidenceMode. */
+    confidence?: CertaintyLevel;
 }
 
 /** One question asked during a staircase (roadmap 25.3) or generator (roadmap 27.1) placement run, in order taken. */

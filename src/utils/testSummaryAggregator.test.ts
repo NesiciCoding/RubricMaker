@@ -721,6 +721,27 @@ describe('calcTestItemAnalysis marking points', () => {
     });
 });
 
+describe('calcTestItemAnalysis certainty ratings', () => {
+    const tf: TestQuestion = { id: 'qt', prompt: 'True?', type: 'true-false', points: 1, correctBoolean: true };
+    const sub = (studentId: string, response: string, confidence?: 1 | 2 | 3) =>
+        makeStudentTest({
+            testId: 't4',
+            studentId,
+            answers: [{ questionId: 'qt', response, ...(confidence ? { confidence } : {}) }],
+        });
+    const subs = [sub('s1', 'false', 3), sub('s2', 'false', 1), sub('s3', 'true', 3)];
+
+    it('reports the sure-but-wrong share on a test that asks how sure', () => {
+        const test = makeTest({ id: 't4', questions: [tf], confidenceMode: 'report' });
+        expect(calcTestItemAnalysis(subs, test)[0].sureWrong).toEqual({ sureWrong: 1, rated: 3 });
+    });
+
+    it('leaves it out when the test asks no certainty', () => {
+        const test = makeTest({ id: 't4', questions: [tf] });
+        expect(calcTestItemAnalysis(subs, test)[0].sureWrong).toBeUndefined();
+    });
+});
+
 describe('calcTestItemAnalysis paradigm tables', () => {
     const table: TestQuestion = {
         id: 'qp',

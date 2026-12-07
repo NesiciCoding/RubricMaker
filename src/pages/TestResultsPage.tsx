@@ -13,7 +13,15 @@ import { useDbStatus } from '../hooks/useDbStatus';
 import { useCanGradeStudentWork } from '../hooks/useRosterScope';
 import LastEditedNote from '../components/Grading/LastEditedNote';
 import { SkeletonRow } from '../components/ui/Skeleton';
-import { calcTestMaxPoints, calcStudentTestRawPoints, calcTestPercentage, autoScoreResponse } from '../utils/testCalc';
+import {
+    asksConfidence,
+    calcTestMaxPoints,
+    calcStudentTestRawPoints,
+    calcTestPercentage,
+    autoScoreResponse,
+    confidenceModeOf,
+    scoreTestAnswerInTest,
+} from '../utils/testCalc';
 import { scoreSectionPct } from '../utils/placementRouting';
 import { clamp } from '../utils/clamp';
 import { scoreStudentTest } from '../utils/studentTestScore';
@@ -40,6 +48,7 @@ import ParadigmResponseTable from '../components/Tests/ParadigmResponseTable';
 import TranslationChunkList from '../components/Tests/TranslationChunkList';
 import MarkingPointsAnswer from '../components/Tests/MarkingPointsAnswer';
 import CanDoCalibrationTable from '../components/Tests/CanDoCalibrationTable';
+import ConfidenceResultsCard from '../components/Tests/ConfidenceResultsCard';
 import OpenAnswerInsightsPanel from '../components/Tests/OpenAnswerInsightsPanel';
 import { blankRubricEntries, rubricAnswerPoints } from '../utils/rubricTaskScoring';
 import { questionTypeLabelKey } from '../utils/questionTypeKey';
@@ -107,6 +116,12 @@ function isAutoScored(question: TestQuestion, answer: TestAnswer | undefined): b
         (question.type === 'marking-points' && usableMarkingPoints(question).length > 0) ||
         (question.type === 'numeric' && question.expectedNumericValue !== undefined)
     );
+}
+
+/** Certainty-based marks to two decimals with a sign, e.g. +2.67 or −6. */
+function formatMarks(marks: number): string {
+    const rounded = Math.round(marks * 100) / 100;
+    return rounded > 0 ? `+${rounded}` : rounded < 0 ? `−${-rounded}` : '0';
 }
 
 function autoScore(question: TestQuestion, answer: TestAnswer | undefined): number {
@@ -843,6 +858,7 @@ export default function TestResultsPage() {
                 </div>
 
                 {scoredTest && <CanDoCalibrationTable test={scoredTest} studentTest={studentTest} />}
+                {scoredTest && <ConfidenceResultsCard test={scoredTest} studentTest={studentTest} />}
 
                 {staged && sectionPath && (
                     <div className="card">
@@ -1048,6 +1064,22 @@ export default function TestResultsPage() {
                                 {autoScored && (
                                     <div className="text-sm" style={{ marginBottom: 8 }}>
                                         {t('tests.results.auto_scored', { earned, points: question.points })}
+                                    </div>
+                                )}
+
+                                {answer?.response.trim() && asksConfidence(test, question) && (
+                                    <div
+                                        className="text-sm"
+                                        data-testid="answer-confidence"
+                                        style={{ marginBottom: 8 }}
+                                    >
+                                        {t('tests.results.answer_confidence', {
+                                            level: t(`tests.taking.confidence_${answer.confidence ?? 1}`),
+                                        })}
+                                        {confidenceModeOf(test) === 'cbm' &&
+                                            ` · ${t('tests.results.answer_cbm_marks', {
+                                                marks: formatMarks(scoreTestAnswerInTest(test, question, answer)),
+                                            })}`}
                                     </div>
                                 )}
 

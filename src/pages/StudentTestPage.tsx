@@ -30,7 +30,8 @@ import { initClientLogger, logEvent } from '../services/logging/clientLogger';
 import { TestAdapter } from '../services/database/TestAdapter';
 import { authErrorKey } from '../utils/authErrors';
 import { isAllowedSupabaseUrl } from '../services/database/trustedSupabaseUrl';
-import { autoScoreResponse } from '../utils/testCalc';
+import { asksConfidence, autoScoreResponse, confidenceModeOf } from '../utils/testCalc';
+import { CbmRulesCard, ConfidencePicker } from '../components/Tests/ConfidencePicker';
 import { enqueueSubmission, removeSubmission, pendingSubmissions, isAlreadySubmitted } from '../utils/testSubmitOutbox';
 import { clozeInstructionKey } from '../utils/questionTypeKey';
 import { versionForStudent, versionQuestion } from '../utils/testVersions';
@@ -38,6 +39,7 @@ import { deliveredTest, deliveredVariantIds } from '../utils/variantDelivery';
 import SubmitReviewDialog from '../components/Tests/SubmitReviewDialog';
 import type {
     TestAnswer,
+    CertaintyLevel,
     TestAssignmentContent,
     TestAssignmentPayload,
     TestQuestion,
@@ -175,6 +177,9 @@ export default function StudentTestPage() {
         const draft = loadTestDraft(draftKey);
         return new Map(Object.entries(draft?.answers ?? {}));
     });
+    const [confidences, setConfidences] = useState<Map<string, CertaintyLevel>>(
+        () => new Map(Object.entries(loadTestDraft(draftKey)?.confidence ?? {}))
+    );
     const [draftRestored, setDraftRestored] = useState<boolean>(() => !!loadTestDraft(draftKey));
     const [currentIndex, setCurrentIndex] = useState(0);
     // Question ids the student flagged for review, and question indices they've viewed — both
@@ -392,11 +397,12 @@ export default function StudentTestPage() {
         if (submitted) return;
         saveTestDraft(draftKey, {
             answers: Object.fromEntries(answers),
+            confidence: confidences.size > 0 ? Object.fromEntries(confidences) : undefined,
             savedAt: new Date().toISOString(),
             sectionPath: sectionPath.length > 0 ? sectionPath : undefined,
             levelPath: levelPath.length > 0 ? levelPath : undefined,
         });
-    }, [answers, draftKey, submitted, sectionPath, levelPath]);
+    }, [answers, confidences, draftKey, submitted, sectionPath, levelPath]);
 
     const getSnapshot = useCallback(
         () => ({
@@ -550,7 +556,14 @@ export default function StudentTestPage() {
         // asked/answered.
         const testAnswers: TestAnswer[] = isGenerator
             ? Array.from(answers.entries()).map(([questionId, response]) => ({ questionId, response }))
-            : test.questions.map((q) => ({ questionId: q.id, response: answers.get(q.id) ?? '' }));
+            : test.questions.map((q) => {
+                  const confidence = asksConfidence(test, q) ? confidences.get(q.id) : undefined;
+                  return {
+                      questionId: q.id,
+                      response: answers.get(q.id) ?? '',
+                      ...(confidence ? { confidence } : {}),
+                  };
+              });
 
         // The timer can call this directly on timeout, before the student presses "Continue" on
         // the currently-shown staircase question — without this, that presented-but-uncommitted
@@ -682,6 +695,7 @@ export default function StudentTestPage() {
         clearTestTimer(draftKey + '_timer');
         startedAtRef.current = new Date().toISOString();
         setAnswers(new Map());
+        setConfidences(new Map());
         setCurrentIndex(0);
         setFlagged(new Set());
         setReviewOpen(false);
@@ -972,6 +986,7 @@ export default function StudentTestPage() {
                             {test.description}
                         </div>
                     )}
+                    {!submitted && confidenceModeOf(test) === 'cbm' && <CbmRulesCard />}
 
                     {submitError && (
                         <div
@@ -1271,6 +1286,16 @@ export default function StudentTestPage() {
                                     )}
                                     audioPlays={audioPlays[`question:${question.id}`] ?? 0}
                                     onAudioPlay={(count) => handleAudioPlay(`question:${question.id}`, count)}
+                                />
+                            )}
+                            {question && !isStaircase && !isGenerator && asksConfidence(test, question) && (
+                                <ConfidencePicker
+                                    questionId={question.id}
+                                    mode={confidenceModeOf(test) as 'report' | 'cbm'}
+                                    value={confidences.get(question.id)}
+                                    onChange={(level) =>
+                                        setConfidences((prev) => new Map(prev).set(question.id, level))
+                                    }
                                 />
                             )}
 

@@ -16,6 +16,7 @@ const values: TestSettingsValues = {
     dueDate: '',
     shuffleQuestions: false,
     autoConfirmScores: true,
+    confidenceMode: 'off',
     requireSEB: false,
     allowMultipleAttempts: false,
     gradeScaleId: 'gs1',
@@ -176,5 +177,22 @@ describe('TestSettingsDrawer', () => {
         expect(screen.getByText('tests.auto_confirm_hint')).toBeInTheDocument();
         fireEvent.click(screen.getByLabelText('tests.auto_confirm_label'));
         expect(onChange).toHaveBeenCalledWith({ autoConfirmScores: false });
+    });
+
+    it('offers certainty rating outside placement, warning when cbm is set on a graded test', () => {
+        const { onChange } = renderDrawer({ tab: 'delivery' }, { confidenceMode: 'cbm' });
+        expect(screen.getByTestId('cbm-warning')).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('tests.confidence_mode_label'), { target: { value: 'report' } });
+        expect(onChange).toHaveBeenCalledWith({ confidenceMode: 'report' });
+    });
+
+    it('drops the cbm warning in practice mode and hides the setting for placement', () => {
+        renderDrawer({ tab: 'delivery' }, { confidenceMode: 'cbm', mode: 'practice' });
+        expect(screen.queryByTestId('cbm-warning')).not.toBeInTheDocument();
+    });
+
+    it('hides the certainty setting on a placement test', () => {
+        renderDrawer({ tab: 'delivery' }, { mode: 'placement' });
+        expect(screen.queryByLabelText('tests.confidence_mode_label')).not.toBeInTheDocument();
     });
 });

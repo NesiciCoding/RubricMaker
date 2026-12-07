@@ -37,6 +37,7 @@ import type {
     DocumentMark,
     NotificationDismissal,
     ComparativeMatchup,
+    CertaintyLevel,
 } from '../types';
 import { DEFAULT_SETTINGS, withSettingsDefaults } from '../utils/settingsDefaults';
 import { nanoid } from '../utils/nanoid';
@@ -2208,6 +2209,8 @@ export function saveUserTemplates(templates: UserTemplate[]): void {
 
 export interface TestDraft {
     answers: Record<string, string>;
+    /** Certainty ratings so far, on a test with a confidence mode. */
+    confidence?: Record<string, CertaintyLevel>;
     savedAt: string;
     /** Sections visited so far, in order — only set while taking a staged (placement) test, so a reload resumes at the right stage */
     sectionPath?: string[];

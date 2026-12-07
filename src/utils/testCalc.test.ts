@@ -16,6 +16,8 @@ import {
     scoreHotText,
     autoScoreResponse,
     withAskedQuestionSnapshots,
+    asksConfidence,
+    scoreTestAnswerInTest,
 } from './testCalc';
 import type { Test, StudentTest, TestQuestion } from '../types';
 
@@ -127,6 +129,52 @@ describe('calcStudentTestRawPoints', () => {
         const test = makeTest();
         expect(calcStudentTestRawPoints(test, [{ questionId: 'q-open', response: 'x', pointsEarned: -3 }])).toBe(0);
         expect(calcStudentTestRawPoints(test, [{ questionId: 'q-open', response: 'x', pointsEarned: 100 }])).toBe(6);
+    });
+});
+
+describe('certainty-based marking in test totals', () => {
+    // q-mc is a 4-point multiple choice (b correct); q-sa a 2-point short answer (paris).
+    const cbm = (mode: Test['mode'] = 'practice') => ({ ...makeTest(), mode, confidenceMode: 'cbm' as const });
+
+    it('scales a closed answer by the certainty the student gave', () => {
+        expect(calcStudentTestRawPoints(cbm(), [{ questionId: 'q-mc', response: 'b', confidence: 3 }])).toBe(4);
+        expect(calcStudentTestRawPoints(cbm(), [{ questionId: 'q-mc', response: 'b', confidence: 2 }])).toBeCloseTo(
+            8 / 3
+        );
+        expect(
+            calcStudentTestRawPoints(cbm(), [
+                { questionId: 'q-mc', response: 'b', confidence: 3 },
+                { questionId: 'q-sa', response: 'London', confidence: 2 },
+            ])
+        ).toBeCloseTo(4 - 4 / 3);
+    });
+
+    it('lets one answer go negative but floors the total at 0', () => {
+        const q = makeTest().questions.find((x) => x.id === 'q-mc')!;
+        expect(scoreTestAnswerInTest(cbm(), q, { questionId: 'q-mc', response: 'a', confidence: 3 })).toBe(-8);
+        expect(calcStudentTestRawPoints(cbm(), [{ questionId: 'q-mc', response: 'a', confidence: 3 }])).toBe(0);
+    });
+
+    it('transforms the teacher’s final score, not the auto-score', () => {
+        expect(
+            calcStudentTestRawPoints(cbm(), [
+                { questionId: 'q-sa', response: 'Pariss', pointsEarned: 2, confidence: 3 },
+            ])
+        ).toBe(2);
+    });
+
+    it('leaves open questions, report mode and placement tests untouched', () => {
+        expect(
+            calcStudentTestRawPoints(cbm(), [{ questionId: 'q-open', response: 'x', pointsEarned: 3, confidence: 1 }])
+        ).toBe(3);
+        const report = { ...makeTest(), confidenceMode: 'report' as const };
+        expect(calcStudentTestRawPoints(report, [{ questionId: 'q-mc', response: 'a', confidence: 3 }])).toBe(0);
+        expect(calcStudentTestRawPoints(report, [{ questionId: 'q-mc', response: 'b', confidence: 1 }])).toBe(4);
+        const placement = cbm('placement');
+        expect(calcStudentTestRawPoints(placement, [{ questionId: 'q-mc', response: 'b', confidence: 1 }])).toBe(4);
+        const q = makeTest().questions.find((x) => x.id === 'q-mc')!;
+        expect(asksConfidence(placement, q)).toBe(false);
+        expect(asksConfidence(report, q)).toBe(true);
     });
 });
 

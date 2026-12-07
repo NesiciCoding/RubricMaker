@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
     autoGradeVerdict,
     autoScoreResponse,
+    cbmScore,
+    supportsConfidence,
     chunkWordings,
     isAutoScorable,
     markingPointMarks,
@@ -1048,5 +1050,37 @@ describe('isAutoScorable', () => {
         expect(isAutoScorable({ type: 'open' })).toBe(false);
         expect(isAutoScorable({ type: 'cloze' })).toBe(true);
         expect(isAutoScorable({ type: 'audio-response' })).toBe(true);
+    });
+});
+
+describe('certainty-based marking', () => {
+    // Gardner-Medwin: correct 1 / 2 / 3, wrong 0 / -2 / -6, on a scale where a sure correct answer is 3.
+    const cases: [string, number, number, number | undefined, number][] = [
+        ['correct, unsure', 3, 3, 1, 1],
+        ['correct, fairly sure', 3, 3, 2, 2],
+        ['correct, sure', 3, 3, 3, 3],
+        ['wrong, unsure', 3, 0, 1, 0],
+        ['wrong, fairly sure', 3, 0, 2, -2],
+        ['wrong, sure', 3, 0, 3, -6],
+        ['half credit, sure: halfway between -6 and 3', 3, 1.5, 3, -1.5],
+        ['two-thirds credit, fairly sure', 3, 2, 2, 2 / 3],
+        ['no rating counts as unsure', 6, 6, undefined, 2],
+        ['an out-of-range rating counts as unsure', 6, 0, 7, 0],
+    ];
+    it.each(cases)('%s', (_name, points, score, confidence, expected) => {
+        expect(cbmScore(points, score, 'x', confidence)).toBeCloseTo(expected, 10);
+    });
+
+    it('leaves a blank answer at 0 whatever the rating', () => {
+        expect(cbmScore(3, 0, '  ', 3)).toBe(0);
+    });
+
+    it('is offered on closed types only, never on unscored or open ones', () => {
+        expect(supportsConfidence({ type: 'multiple-choice', points: 1 })).toBe(true);
+        expect(supportsConfidence({ type: 'numeric', points: 1 })).toBe(true);
+        expect(supportsConfidence({ type: 'short-answer', points: 1 })).toBe(true);
+        expect(supportsConfidence({ type: 'open', points: 1 })).toBe(false);
+        expect(supportsConfidence({ type: 'translation', points: 1 })).toBe(false);
+        expect(supportsConfidence({ type: 'can-do-rating', points: 0 })).toBe(false);
     });
 });

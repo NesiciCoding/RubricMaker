@@ -9,6 +9,7 @@ import type {
     TestStrongWeakSummary,
 } from '../types';
 import { autoScoreResponse, calcStudentTestRawPoints, calcTestMaxPoints } from './testCalc';
+import { sureWrongShare } from './confidenceInsight';
 import { undeliveredQuestionIds } from './variantDelivery';
 import {
     clozeGapCorrectness,
@@ -277,6 +278,8 @@ export interface QuestionItemAnalysis {
     partAccuracy: QuestionPartAccuracy[] | null;
     /** Paradigm tables: share of gap answers right per column (form) and per row (word), so a weak form or word stands out. */
     paradigmAccuracy?: { columns: QuestionPartAccuracy[]; rows: QuestionPartAccuracy[] };
+    /** On a test with certainty ratings: answers given as sure but scored wrong, the re-teaching priority. */
+    sureWrong?: { sureWrong: number; rated: number };
 }
 
 export interface QuestionPartAccuracy {
@@ -372,6 +375,7 @@ export function calcTestItemAnalysis(studentTests: StudentTest[], test: Test): Q
         const optionCounts = new Map<string, number>();
         const partHits: number[] = [];
         const responses: string[] = [];
+        const given: TestAnswer[] = [];
 
         for (const { studentId, byQuestion } of answersByStudent) {
             const answer = byQuestion.get(question.id);
@@ -388,6 +392,7 @@ export function calcTestItemAnalysis(studentTests: StudentTest[], test: Test): Q
                 lowerCount++;
             }
             responses.push(answer.response);
+            given.push(answer);
             const parts = partCorrectness(question, answer.response);
             parts?.forEach((ok, i) => {
                 partHits[i] = (partHits[i] ?? 0) + (ok ? 1 : 0);
@@ -424,6 +429,8 @@ export function calcTestItemAnalysis(studentTests: StudentTest[], test: Test): Q
                 ? null
                 : partLabels(question).map((label, i) => ({ label, accuracy: (partHits[i] ?? 0) / sampleSize }));
 
+        const sureWrong = sureWrongShare(test, question, given);
+
         const paradigmAccuracy =
             question.type === 'paradigm-table' && sampleSize > 0 ? paradigmAccuracyOf(question, responses) : undefined;
 
@@ -435,6 +442,7 @@ export function calcTestItemAnalysis(studentTests: StudentTest[], test: Test): Q
             topDistractor,
             partAccuracy,
             ...(paradigmAccuracy ? { paradigmAccuracy } : {}),
+            ...(sureWrong ? { sureWrong } : {}),
         };
     });
 }
