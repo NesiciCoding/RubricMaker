@@ -650,6 +650,8 @@ export interface PointMatch {
     found: boolean;
     /** Token index of the match in the response. */
     at?: number;
+    /** How many response tokens the match covers. */
+    length?: number;
     /** Found only thanks to the slips or spelling tolerance, so a teacher may want to look. */
     viaTolerance: boolean;
     /** A negator comes just before the match ("does not agree" for the point "agree"). */
@@ -774,6 +776,7 @@ export function markingPointMarks(
                 pointId: point.id,
                 found: true,
                 at: hit.at,
+                length: hit.length,
                 viaTolerance: hit.viaTolerance,
                 negated: isNegated(hit.at),
             });
@@ -794,6 +797,7 @@ export function markingPointMarks(
                 pointId: point.id,
                 found: true,
                 at: hit.at,
+                length: hit.length,
                 viaTolerance: hit.viaTolerance,
                 negated: isNegated(hit.at),
             });
@@ -877,9 +881,16 @@ export function chunkWordings(chunk: string): string[] {
 export function translationChunkSets(
     question: Pick<ScorableQuestion, 'expectedAnswers' | 'expectedAnswer'>
 ): string[][][] {
+    return translationAnswerSets(question).map((set) => set.chunks);
+}
+
+/** The usable accepted answers with their index among the question's accepted answers. */
+function translationAnswerSets(
+    question: Pick<ScorableQuestion, 'expectedAnswers' | 'expectedAnswer'>
+): { answerIndex: number; chunks: string[][] }[] {
     return acceptedAnswers(question)
-        .map((answer) => keyWordChunks(answer).map(chunkWordings))
-        .filter((chunks) => chunks.length > 0 && chunks.every((wordings) => wordings.length > 0));
+        .map((answer, answerIndex) => ({ answerIndex, chunks: keyWordChunks(answer).map(chunkWordings) }))
+        .filter(({ chunks }) => chunks.length > 0 && chunks.every((wordings) => wordings.length > 0));
 }
 
 export interface TranslationMarks {
@@ -914,6 +925,60 @@ export function translationMarks(question: ScorableQuestion, response: string): 
         }
     });
     return best;
+}
+
+export interface TranslationChunkSpan {
+    /** Index of the accepted answer among the question's accepted answers. */
+    answerIndex: number;
+    chunkIndex: number;
+    found: boolean;
+    viaTolerance: boolean;
+    /** The chunk's wordings in the key. */
+    wordings: string[];
+    /**
+     * The response's words for this chunk, normalised: the match when found; when missing from an
+     * ordered answer, the words between its found neighbours, or '' when another missing chunk
+     * shares them and they cannot be told apart.
+     */
+    given: string;
+}
+
+/** Per chunk of the accepted answer the response came closest to: found or not, and the words standing for it. */
+export function translationChunkSpans(question: ScorableQuestion, response: string): TranslationChunkSpan[] {
+    const marks = translationMarks(question, response);
+    const set = translationAnswerSets(question)[marks.setIndex];
+    if (!set) return [];
+    const tokens = answerTokens(response, {
+        ...question.answerTolerance,
+        punctuation: true,
+        slips: false,
+        spelling: false,
+    });
+    const matches = set.chunks.map((_, i) => marks.matches.find((m) => m.pointId === String(i)));
+    const ordered = question.chunksOrdered !== false;
+    const words = (from: number, to: number) => tokens.slice(from, to).join(' ');
+    return set.chunks.map((wordings, i) => {
+        const match = matches[i];
+        const base = { answerIndex: set.answerIndex, chunkIndex: i, wordings };
+        if (match?.found && match.at !== undefined) {
+            return {
+                ...base,
+                found: true,
+                viaTolerance: match.viaTolerance,
+                given: words(match.at, match.at + (match.length ?? 0)),
+            };
+        }
+        if (!ordered) return { ...base, found: false, viaTolerance: false, given: '' };
+        let prev = i - 1;
+        while (prev >= 0 && !matches[prev]?.found) prev--;
+        let next = i + 1;
+        while (next < matches.length && !matches[next]?.found) next++;
+        const shared = prev !== i - 1 || next !== i + 1;
+        const prevMatch = prev >= 0 ? matches[prev] : undefined;
+        const from = prevMatch ? (prevMatch.at ?? 0) + (prevMatch.length ?? 0) : 0;
+        const to = next < matches.length ? (matches[next]?.at ?? tokens.length) : tokens.length;
+        return { ...base, found: false, viaTolerance: false, given: shared ? '' : words(from, to) };
+    });
 }
 
 /** Auto-score a translation: share of chunks found, all-or-nothing when partialCredit is false. */

@@ -113,7 +113,14 @@ export default function QueueAnswer({ question, response, partCredits, onPartCli
     }
 
     if (question.type === 'translation' && response !== undefined) {
-        return <TranslationChunkList question={question} response={response} />;
+        return (
+            <TranslationChunkList
+                question={question}
+                response={response}
+                partCredits={partCredits}
+                onPartClick={onPartClick}
+            />
+        );
     }
 
     if (question.type === 'sentence-builder') {

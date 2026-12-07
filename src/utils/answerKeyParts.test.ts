@@ -136,6 +136,73 @@ describe('paradigm-table adoption unit', () => {
     });
 });
 
+describe('translation adoption unit', () => {
+    const translation: TestQuestion = {
+        id: 'tr',
+        type: 'translation',
+        prompt: 'Translate.',
+        points: 3,
+        expectedAnswers: ['I // [[read|finished]] the book // yesterday'],
+    };
+    const response = 'I have finished the novel yesterday.';
+
+    it('gives a missing chunk the words between the chunks found around it', () => {
+        expect(decidableParts(translation, response)).toEqual([
+            { id: '0:1', given: 'have finished the novel', autoCredit: 0, doubtful: false },
+        ]);
+        expect(nextPartCredit(translation, 0)).toBe(1);
+        expect(canDecideParts(translation)).toBe(true);
+    });
+
+    it('cannot tell two neighbouring missing chunks apart', () => {
+        expect(decidableParts(translation, 'I have read a novel last week')).toEqual([]);
+    });
+
+    it('decides chunks only when they come in a fixed order', () => {
+        expect(adoptionUnitFor({ ...translation, chunksOrdered: false })).toBeNull();
+        expect(canDecideParts({ ...translation, chunksOrdered: false })).toBe(false);
+    });
+
+    it('learns an accepted chunk as one more wording that combines with the other chunks', () => {
+        expect(pointsWithPartCredits(translation, response, {})).toBe(2);
+        expect(pointsWithPartCredits(translation, response, { '0:1': 1 })).toBe(3);
+        const next = withPartCredits(testOf(translation), 'tr', response, { '0:1': 1 });
+        expect(next.questions[0].expectedAnswers).toEqual([
+            'I // [[read the book|finished the book|have finished the novel]] // yesterday',
+        ]);
+        expect(withPartCredits(testOf(translation), 'tr', response, { '0:1': 0 })).toEqual(testOf(translation));
+    });
+
+    it('rewrites the accepted answer the chunk belongs to, not the first one', () => {
+        const two = {
+            ...translation,
+            expectedAnswers: ['Yesterday // I read the book', translation.expectedAnswers![0]],
+        };
+        expect(decidableParts(two, response).map((p) => p.id)).toEqual(['1:1']);
+        const next = withPartCredits(testOf(two), 'tr', response, { '1:1': 1 });
+        expect(next.questions[0].expectedAnswers![0]).toBe('Yesterday // I read the book');
+        expect(next.questions[0].expectedAnswers![1]).toContain('have finished the novel');
+    });
+
+    it('gives other undecided answers with the same words for the chunk the new score', () => {
+        const next = withPartCredits(testOf(translation), 'tr', response, { '0:1': 1 });
+        const result = markPartAnswers(
+            next,
+            next.questions[0],
+            response,
+            [
+                attempt('same', 'tr', 'I Have finished the novel, yesterday'),
+                attempt('other', 'tr', 'I saw the book yesterday'),
+            ],
+            undefined,
+            ['0:1']
+        );
+        expect(result.matched).toBe(1);
+        expect(result.attempts[0].id).toBe('same');
+        expect(result.attempts[0].answers[0].pointsEarned).toBe(3);
+    });
+});
+
 describe('types judged as a whole', () => {
     it('have no adoption unit', () => {
         expect(adoptionUnitFor({ id: 's', type: 'short-answer', prompt: 'p', points: 1 })).toBeNull();

@@ -1,6 +1,6 @@
 /**
- * Answer-key adoption per part of an answer — a cloze gap, a table cell, later a chunk or a marking
- * point. The teacher decides the parts the auto-score did not accept, the key learns each decision,
+ * Answer-key adoption per part of an answer — a cloze gap, a table cell, a translation chunk, later a
+ * marking point. The teacher decides the parts the auto-score did not accept, the key learns each decision,
  * and other students who gave the same answer for one of those parts take the new auto-score. One
  * interface, so each new type writes only how it splits an answer, not the queue loop around it.
  */
@@ -9,9 +9,12 @@ import type { StudentTest, Test, TestQuestion } from '../types';
 import {
     autoGradeVerdict,
     autoScoreResponse,
+    chunkWordings,
     clozeGapCredits,
+    keyWordChunks,
     paradigmGapStates,
     paradigmGaps,
+    translationChunkSpans,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseClozeGaps } from './clozeParse';
 import { parseClozeAnswers } from './answerResponseParsers';
@@ -152,10 +155,86 @@ const paradigmUnit: AdoptionUnit = {
     },
 };
 
+const chunkPartId = (answerIndex: number, chunkIndex: number) => `${answerIndex}:${chunkIndex}`;
+
+/**
+ * The question with one more wording for a translation chunk, written as a flat `[[a|b|new]]` so it
+ * combines with the other chunks' alternatives; null when the chunk already accepts it.
+ */
+function withAcceptedChunk(question: TestQuestion, part: AnswerPart): TestQuestion | null {
+    if (!part.given || part.given.includes('|') || part.given.includes(']]')) return null;
+    const [answerIndex, chunkIndex] = part.id.split(':').map(Number);
+    const answers = question.expectedAnswers?.length
+        ? question.expectedAnswers
+        : question.expectedAnswer
+          ? [question.expectedAnswer]
+          : [];
+    const chunks = keyWordChunks(answers[answerIndex] ?? '');
+    const chunk = chunks[chunkIndex];
+    if (chunk === undefined) return null;
+    const wordings = chunkWordings(chunk);
+    if (wordings.some((w) => normaliseAnswer(w) === normaliseAnswer(part.given))) return null;
+    const next = `[[${[...wordings, part.given].join('|')}]]`;
+    // A chunk at its cap of wordings cannot take another one.
+    if (!chunkWordings(next).includes(part.given)) return null;
+    const answer = chunks.map((c, i) => (i === chunkIndex ? next : c)).join(' // ');
+    return {
+        ...question,
+        expectedAnswers: answers.map((a, i) => (i === answerIndex ? answer : a)),
+        expectedAnswer: undefined,
+    };
+}
+
+function translationGiven(question: TestQuestion, response: string, partId: string): string {
+    const span = translationChunkSpans(question, response).find(
+        (s) => chunkPartId(s.answerIndex, s.chunkIndex) === partId
+    );
+    return span?.given ?? '';
+}
+
+/**
+ * A translation chunk is right or not. The student's words for a missing chunk are those between the
+ * chunks found around it, so only chunks in a fixed order can be decided this way.
+ */
+const translationUnit: AdoptionUnit = {
+    partialCredit: () => false,
+    partsOf(question, response) {
+        const spans = translationChunkSpans(question, response);
+        if (spans.length === 0) return null;
+        return spans.map((span) => ({
+            id: chunkPartId(span.answerIndex, span.chunkIndex),
+            given: span.given,
+            autoCredit: span.found ? 1 : 0,
+            doubtful: span.viaTolerance,
+        }));
+    },
+    pointsWith(question, response, choices) {
+        let scored = question;
+        for (const part of translationUnit.partsOf(question, response) ?? []) {
+            if ((choices[part.id] ?? 0) >= 1) scored = withAcceptedChunk(scored, part) ?? scored;
+        }
+        return Math.round(autoScoreResponse(scored, response) * 100) / 100;
+    },
+    withAdoptedPart(test, questionId, part, credit) {
+        const question = test.questions.find((q) => q.id === questionId);
+        const next = question && credit >= 1 ? withAcceptedChunk(question, part) : null;
+        if (!next) return test;
+        return {
+            ...test,
+            questions: test.questions.map((q) => (q.id === questionId ? next : q)),
+            updatedAt: new Date().toISOString(),
+        };
+    },
+    matchesAdopted(question, response, part) {
+        return normaliseAnswer(translationGiven(question, response, part.id)) === normaliseAnswer(part.given);
+    },
+};
+
 /** The per-part adoption of a question's type, or null when its answers are judged as a whole. */
 export function adoptionUnitFor(question: TestQuestion): AdoptionUnit | null {
     if (isClozeAnswerKeyType(question)) return clozeUnit;
     if (question.type === 'paradigm-table') return paradigmUnit;
+    if (question.type === 'translation' && question.chunksOrdered !== false) return translationUnit;
     return null;
 }
 

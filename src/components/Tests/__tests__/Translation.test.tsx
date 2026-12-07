@@ -75,6 +75,23 @@ describe('TranslationChunkList', () => {
         expect(items[1]).toHaveTextContent('tests.results.chunk_missing read the book / finished the book');
     });
 
+    it('lets the teacher accept the words for a missing chunk', () => {
+        const onPartClick = vi.fn();
+        const response = 'I have finished the novel yesterday';
+        const { rerender } = render(<QueueAnswer question={question} response={response} onPartClick={onPartClick} />);
+        const button = screen.getByRole('button', { name: 'have finished the novel' });
+        fireEvent.click(button);
+        expect(onPartClick).toHaveBeenCalledWith('0:1', 0);
+        rerender(
+            <QueueAnswer question={question} response={response} partCredits={{ '0:1': 1 }} onPartClick={onPartClick} />
+        );
+        expect(screen.getByRole('button', { name: 'have finished the novel' })).toHaveAttribute(
+            'data-gap-verdict',
+            'correct'
+        );
+        expect(screen.getAllByRole('listitem').every((li) => li.dataset.chunkFound === 'true')).toBe(true);
+    });
+
     it('is what the grading queue shows for a translation answer', () => {
         render(<QueueAnswer question={question} response="I read the book yesterday" />);
         expect(screen.getAllByRole('listitem').every((li) => li.dataset.chunkFound === 'true')).toBe(true);
