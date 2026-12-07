@@ -7,6 +7,8 @@ import { useToast } from '../../hooks/useToast';
 import { nanoid } from '../../utils/nanoid';
 import Modal from '../ui/Modal';
 import FlashcardStudySession from '../Flashcards/FlashcardStudySession';
+import FlashcardStylePicker from '../Flashcards/FlashcardStylePicker';
+import { resolveFlashcardStyle, storedFlashcardStyle } from '../../utils/flashcardStyle';
 import type { FlashcardCard, FlashcardDeck } from '../../types';
 
 interface Props {
@@ -277,6 +279,7 @@ function DeckEditor({
 }) {
     const { t } = useTranslation();
     const [name, setName] = useState(deck.name);
+    const [cardStyle, setCardStyle] = useState(() => resolveFlashcardStyle(deck.cardStyle));
     const [cards, setCards] = useState<DraftCard[]>(
         deck.cards.length > 0
             ? deck.cards.map((c) => ({ id: c.id, front: c.front, back: c.back, example: c.example ?? '' }))
@@ -301,6 +304,7 @@ function DeckEditor({
             ...deck,
             name: name.trim() || t('studentDecks.untitled'),
             cards: kept,
+            cardStyle: storedFlashcardStyle(cardStyle),
             updatedAt: new Date().toISOString(),
         });
     };
@@ -372,6 +376,15 @@ function DeckEditor({
                         </button>
                     </div>
                 ))}
+            </div>
+
+            <div style={{ marginTop: 14 }}>
+                <FlashcardStylePicker
+                    value={cardStyle}
+                    onChange={setCardStyle}
+                    intro={t('studentDecks.style_intro')}
+                    headingLevel={3}
+                />
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 14 }}>

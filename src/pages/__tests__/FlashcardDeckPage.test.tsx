@@ -106,16 +106,70 @@ vi.mock('../../components/Flashcards/FlashcardInsightsPanel', () => ({
     default: () => <div data-testid="insights-panel" />,
 }));
 
-vi.mock('../../components/CEFR/GrammarItemSelect', () => ({
-    default: ({ value, onChange }: { value?: string; onChange: (id: string | undefined) => void }) => (
-        <select
-            aria-label="flashcards.card_grammar_item_label"
-            value={value ?? ''}
-            onChange={(e) => onChange(e.target.value || undefined)}
-        >
-            <option value="">none</option>
-            <option value="g1">Past Simple</option>
-        </select>
+vi.mock('../../components/CEFR/CefrPickerModal', () => ({
+    default: (props: {
+        onAdd: (d: unknown) => void;
+        onRemove: (id: string) => void;
+        onAddFramework: (d: unknown) => void;
+        onRemoveFramework: (id: string) => void;
+        onClose: () => void;
+    }) => (
+        <div data-testid="cefr-picker">
+            <button
+                onClick={() =>
+                    props.onAddFramework({
+                        descriptorId: 'gr-past-simple-irregular',
+                        framework: 'grammar',
+                        categoryId: 'tenses',
+                        categoryLabelEn: 'Tenses',
+                        categoryLabelNl: 'Tijden',
+                        categoryColor: '#336699',
+                        descriptionEn: 'Past simple irregular',
+                        descriptionNl: 'Verleden tijd onregelmatig',
+                        level: 'A2',
+                    })
+                }
+            >
+                Pick grammar
+            </button>
+            <button onClick={() => props.onRemoveFramework('gr-past-simple-irregular')}>Unpick grammar</button>
+            <button
+                onClick={() =>
+                    props.onAdd({
+                        descriptorId: 'cefr-1',
+                        level: 'B1',
+                        skill: 'writing',
+                        descriptionEn: 'Can write a short story',
+                        descriptionNl: 'Kan een kort verhaal schrijven',
+                    })
+                }
+            >
+                Pick can-do
+            </button>
+            <button onClick={() => props.onRemove('cefr-1')}>Unpick can-do</button>
+            <button onClick={props.onClose}>Close picker</button>
+        </div>
+    ),
+}));
+
+vi.mock('../../components/Standards/LinkStandardModal', () => ({
+    default: ({ onSelect, onClose }: { onSelect: (s: unknown) => void; onClose: () => void }) => (
+        <div data-testid="standard-picker">
+            <button
+                onClick={() =>
+                    onSelect({
+                        guid: 'std-1',
+                        statementNotation: 'CCSS.L.5.1',
+                        description: 'Grammar conventions',
+                        standardSetTitle: 'Grade 5',
+                        jurisdictionTitle: 'CCSS',
+                    })
+                }
+            >
+                Pick standard
+            </button>
+            <button onClick={onClose}>Close standards</button>
+        </div>
     ),
 }));
 
@@ -218,12 +272,12 @@ describe('FlashcardDeckPage', () => {
         expect(screen.getByTestId('insights-panel')).toBeInTheDocument();
     });
 
-    it('renders grammar-specific fields and a grammar item select for grammar decks', () => {
+    it('renders grammar-specific fields and a Tags toggle per card for grammar decks', () => {
         mockUseApp.flashcardDecks = [{ ...mockDeck, deckKind: 'grammar' }];
         renderPage();
         expect(screen.getAllByLabelText('flashcards.card_front_grammar')).toHaveLength(2);
         expect(screen.getAllByLabelText('flashcards.card_back_grammar')).toHaveLength(2);
-        expect(screen.getAllByLabelText('flashcards.card_grammar_item_label')).toHaveLength(2);
+        expect(screen.getAllByRole('button', { name: 'flashcards.card_tags_button' })).toHaveLength(2);
         // phonetic/part-of-speech inputs are hidden for grammar decks
         expect(screen.queryByLabelText('flashcards.card_phonetic')).not.toBeInTheDocument();
     });

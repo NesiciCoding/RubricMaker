@@ -176,6 +176,30 @@ describe('getStudentMasteryProfile', () => {
         });
     });
 
+    it('counts a card under every grammar point it is tagged with', () => {
+        const second = 'gr-past-simple-irregular';
+        const deck: FlashcardDeck = {
+            id: 'd1',
+            name: 'Grammar deck',
+            cards: [
+                {
+                    id: 'c1',
+                    front: 'x',
+                    back: 'y',
+                    linkedGrammarItemIds: [GRAMMAR_ITEM_ID, second],
+                    linkedGrammarItemId: GRAMMAR_ITEM_ID,
+                },
+            ],
+            createdAt: '2026-01-01T00:00:00.000Z',
+        };
+        const flashcardAssignments: FlashcardAssignment[] = [
+            { deckId: 'd1', studentId: 's1', deckName: 'Grammar deck', cardCount: 1, createdAt: '2026-01-01' },
+        ];
+        const rows = getStudentMasteryProfile('s1', { ...emptyDeps, flashcardDecks: [deck], flashcardAssignments });
+        expect(rows.find((r) => r.itemId === GRAMMAR_ITEM_ID)!.flashcards).toMatchObject({ cardCount: 1, newCount: 1 });
+        expect(rows.find((r) => r.itemId === second)!.flashcards).toMatchObject({ cardCount: 1, newCount: 1 });
+    });
+
     it('excludes flashcard decks not assigned to the student', () => {
         const deck: FlashcardDeck = {
             id: 'd1',

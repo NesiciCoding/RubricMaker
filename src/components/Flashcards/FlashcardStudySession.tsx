@@ -2,6 +2,8 @@ import React, { useId, useMemo, useState } from 'react';
 import { RotateCcw, PartyPopper, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { FlashcardCard, FlashcardCardState, FlashcardDeck } from '../../types';
+import FlashcardFace from './FlashcardFace';
+import { flashcardSurfaceStyle, resolveFlashcardStyle } from '../../utils/flashcardStyle';
 import { buildStudyQueue, previewIntervals, rateCard, type FlashcardRating } from '../../utils/flashcardScheduler';
 
 interface Props {
@@ -41,6 +43,7 @@ export default function FlashcardStudySession({ deck, initialStates, onStatesCha
     const [reviewedIds, setReviewedIds] = useState<Set<string>>(new Set());
 
     const card = queue[0];
+    const cardStyle = useMemo(() => resolveFlashcardStyle(deck.cardStyle), [deck.cardStyle]);
     const intervals = useMemo(() => (card ? previewIntervals(states[card.id]) : null), [card, states]);
     // Session progress: reviews landed vs. what's still pending (reaches 100% when the queue drains).
     const progressPct =
@@ -84,10 +87,6 @@ export default function FlashcardStudySession({ deck, initialStates, onStatesCha
             </div>
         );
     }
-
-    // Phonetic / part of speech are vocabulary concepts; grammar decks never show them,
-    // even if a card retains the fields from before its deck was switched to grammar.
-    const meta = deck.deckKind !== 'grammar' ? [card.phonetic, card.partOfSpeech].filter(Boolean).join(' · ') : '';
 
     return (
         <div
@@ -139,7 +138,11 @@ export default function FlashcardStudySession({ deck, initialStates, onStatesCha
 
                 <div
                     className="card"
-                    style={{ textAlign: 'center', padding: '40px 24px', cursor: revealed ? 'default' : 'pointer' }}
+                    style={{
+                        ...flashcardSurfaceStyle(cardStyle),
+                        padding: '40px 24px',
+                        cursor: revealed ? 'default' : 'pointer',
+                    }}
                     onClick={() => !revealed && setRevealed(true)}
                     {...(!revealed
                         ? {
@@ -155,28 +158,7 @@ export default function FlashcardStudySession({ deck, initialStates, onStatesCha
                           }
                         : {})}
                 >
-                    <div data-testid="study-card-front" style={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                        {card.front}
-                    </div>
-                    {meta && <div style={{ marginTop: 6, fontSize: '0.9rem', color: 'var(--text-muted)' }}>{meta}</div>}
-                    {revealed && (
-                        <>
-                            <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '20px 0' }} />
-                            <div style={{ fontSize: '1.2rem' }}>{card.back}</div>
-                            {card.example && (
-                                <div
-                                    style={{
-                                        marginTop: 12,
-                                        fontSize: '0.85rem',
-                                        color: 'var(--text-muted)',
-                                        fontStyle: 'italic',
-                                    }}
-                                >
-                                    {card.example}
-                                </div>
-                            )}
-                        </>
-                    )}
+                    <FlashcardFace card={card} deckKind={deck.deckKind} revealed={revealed} cardStyle={cardStyle} />
                 </div>
                 <div style={{ marginTop: 16 }}>
                     {revealed ? (

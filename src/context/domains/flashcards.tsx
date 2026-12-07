@@ -5,6 +5,7 @@ import type { FlashcardAssignment, FlashcardDeck, FlashcardReview, MasteryTarget
 import { StoreData } from '../../store/storage';
 import { nanoid } from '../../utils/nanoid';
 import { loadDb } from '../../services/database/lazyDb';
+import { newDeckFlashcardStyle } from '../../utils/flashcardSavedStyles';
 
 export type FlashcardsValue = Pick<
     AppContextValue,
@@ -51,10 +52,18 @@ export type FlashcardsActions = Pick<
 >;
 
 export function createFlashcardsActions(ctx: StoreActionsCtx): FlashcardsActions {
-    const { dispatch } = ctx;
+    const { dispatch, getState } = ctx;
     const addFlashcardDeck = (d: Omit<FlashcardDeck, 'id' | 'createdAt' | 'updatedAt'>): FlashcardDeck => {
         const now = new Date().toISOString();
-        const deck: FlashcardDeck = { ...d, id: nanoid(), createdAt: now, updatedAt: now };
+        // A teacher's new deck starts with their default saved style; a student's deck never takes the teacher's.
+        const cardStyle = d.cardStyle ?? (d.ownerStudentId ? undefined : newDeckFlashcardStyle(getState().settings));
+        const deck: FlashcardDeck = {
+            ...d,
+            ...(cardStyle ? { cardStyle } : {}),
+            id: nanoid(),
+            createdAt: now,
+            updatedAt: now,
+        };
         dispatch({ type: 'ADD_FLASHCARD_DECK', payload: deck });
         return deck;
     };

@@ -1138,6 +1138,14 @@ export interface AppSettings {
     monitorShowClassProgress?: boolean;
     /** Activity Dashboard: use the denser matrix rows (default off, remembered per user) */
     activityDashboardCompact?: boolean;
+    /** Flashcard deck editor: edit card fronts and backs in the rich-text editor (default off) */
+    flashcardRichEditor?: boolean;
+    /** Flashcard deck editor: show the front/back preview of the card being edited (default on) */
+    flashcardCardPreview?: boolean;
+    /** Card styles the teacher saved from a designed deck, to reuse on other decks (#843). */
+    flashcardSavedStyles?: SavedFlashcardStyle[];
+    /** The saved style new decks start with; unset = the classic look. */
+    flashcardDefaultStyleId?: string;
     /** Live Monitor: flag connected students whose answers have not changed for monitorStallMinutes (default off) */
     monitorFlagStalled?: boolean;
     /** Live Monitor: minutes without progress before a student is flagged as stalled (default 4) */
@@ -2159,16 +2167,68 @@ export interface StudentTestAssignmentSummary {
 
 export interface FlashcardCard {
     id: string;
+    /** The front as plain text — always set, also for a formatted card (search, insights and question generation read it). */
     front: string;
     back: string;
+    /** The front as sanitised-on-render TipTap HTML, set only when the rich editor added formatting. */
+    frontHtml?: string;
+    backHtml?: string;
     example?: string;
     /** Pronunciation respelling or IPA, e.g. "/əˈbandən/" — surfaced in the study view (vocabulary decks). */
     phonetic?: string;
     /** Part of speech, e.g. "noun", "verb (irregular)" — surfaced in the study view (vocabulary decks). */
     partOfSpeech?: string;
     cefrLevel?: CefrLevel;
-    /** References GrammarItem.id (src/data/grammarStandards.ts) — set only on cards in a 'grammar' deck. */
+    /** Academic standards linked through the "Link standard" picker. */
+    linkedStandards?: LinkedStandard[];
+    /** CEFR Can-Do descriptors linked through the "Link CEFR / framework" picker. */
+    linkedCefrDescriptors?: LinkedCefrDescriptor[];
+    /** Grammar, IB, Bloom's and SLO chips from the same picker; the grammar chips are the source of the grammar ids. */
+    frameworkDescriptors?: LinkedFrameworkDescriptor[];
+    /** Every GrammarItem.id the card practises, derived from the grammar chips (see `withGrammarIds`). */
+    linkedGrammarItemIds?: string[];
+    /**
+     * The first of `linkedGrammarItemIds`. Cards from before multi-tagging carry only this, set by the
+     * old per-card grammar dropdown; `getLinkedGrammarIds` still reads it.
+     */
     linkedGrammarItemId?: string;
+}
+
+export type FlashcardStylePresetId = 'classic' | 'index-card' | 'chalkboard' | 'bold' | 'storybook' | 'night';
+
+/** A vendored font family (public/fonts) or a system stack; 'theme' follows the app's UI font. */
+export type FlashcardStyleFont =
+    | 'theme'
+    | 'Inter'
+    | 'Nunito'
+    | 'Lato'
+    | 'Bricolage Grotesque'
+    | 'Playfair Display'
+    | 'Special Elite'
+    | 'Courier Prime'
+    | 'Georgia';
+
+/** How a deck's cards look in practice mode. Every field is set: a style is a preset, perhaps adjusted. */
+export interface FlashcardStyle {
+    /** The preset this style started from, kept after adjustments so the picker can mark it as edited. */
+    presetId: FlashcardStylePresetId;
+    /** Hex colours; absent = the app theme's card colours, so the card follows light and dark mode. */
+    colors?: { background: string; text: string; accent: string };
+    font: FlashcardStyleFont;
+    textSize: 'small' | 'medium' | 'large';
+    align: 'center' | 'start';
+    corners: 'square' | 'rounded' | 'round';
+    border: 'none' | 'thin' | 'thick';
+    pattern: 'none' | 'lines' | 'grid' | 'dots';
+    /** Set when the style was applied from one of the teacher's saved styles; the deck keeps its own copy. */
+    savedStyleId?: string;
+}
+
+/** A card style a teacher saved under a name of their own. */
+export interface SavedFlashcardStyle {
+    id: string;
+    name: string;
+    style: FlashcardStyle;
 }
 
 export interface FlashcardDeck {
@@ -2176,6 +2236,8 @@ export interface FlashcardDeck {
     name: string;
     description?: string;
     cards: FlashcardCard[];
+    /** Card look in practice mode; absent = the classic preset. */
+    cardStyle?: FlashcardStyle;
     createdAt: string;
     updatedAt?: string;
     /** 'vocabulary' (default when unset, for back-compat) or 'grammar' — controls copy framing and grammar-recommendation matching. */

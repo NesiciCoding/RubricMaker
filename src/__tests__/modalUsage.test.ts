@@ -119,9 +119,10 @@ describe('modal usage', () => {
         // card, editor and grading queue share it.
         ['pages/RubricList.tsx', 3],
         ['pages/ActivityDashboardPage.tsx', 1],
-        // Batch 3: preview, standards picker and sync on the builder, standards on the question editor.
+        // Batch 3: preview, standards picker and sync on the builder, standards on the question editor
+        // (now the shared LinkStandardModal, which flashcard tagging uses too).
         ['pages/RubricBuilder.tsx', 5],
-        ['components/Tests/QuestionEditor.tsx', 1],
+        ['components/Standards/LinkStandardModal.tsx', 1],
     ])('keeps %s on the shared primitive', (rel, minimum) => {
         const page = sourceText(rel);
         expect(page).not.toContain('className="modal-overlay"');
