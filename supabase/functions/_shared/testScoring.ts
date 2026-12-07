@@ -620,6 +620,191 @@ function indexOfTokens(haystack: string[], needle: string[], from: number, tol: 
     return -1;
 }
 
+// ── Marking points ──────────────────────────────────────────────────────────
+
+/** One thing an answer must contain to earn a mark, in any of its accepted phrasings. */
+export interface MarkingPoint {
+    id: string;
+    accept: string[];
+}
+
+export interface MarkingOptions {
+    /** Point n must be found after point n-1 (key word transformation); otherwise anywhere, each word used once. */
+    ordered: boolean;
+    /** "Any 2 of 4": the most marks the points can earn together. */
+    max?: number;
+    /** A word that must appear unchanged, or nothing is earned. */
+    keyWord?: string;
+    /** Allowed answer length in words; outside it nothing is earned. */
+    wordLimit?: { min: number; max: number };
+    /** Mark a match preceded (within three words) by a negator of the answer's language. */
+    negationGuard?: boolean;
+    /** BCP-47 base code choosing the negator list; English when absent or unknown. */
+    language?: string;
+    tolerance?: AnswerTolerance;
+}
+
+export interface PointMatch {
+    pointId: string;
+    found: boolean;
+    /** Token index of the match in the response. */
+    at?: number;
+    /** Found only thanks to the slips or spelling tolerance, so a teacher may want to look. */
+    viaTolerance: boolean;
+    /** A negator comes just before the match ("does not agree" for the point "agree"). */
+    negated: boolean;
+}
+
+const NEGATORS: Record<string, string[]> = {
+    en: ['not', 'no', 'never', 'nobody', 'nothing', 'none', 'neither', 'nor'],
+    nl: ['niet', 'geen', 'nooit', 'niets', 'niemand', 'nergens'],
+    fr: ['ne', 'pas', 'jamais', 'rien', 'personne', 'aucun', 'aucune'],
+    de: ['nicht', 'kein', 'keine', 'keinen', 'keinem', 'keiner', 'keines', 'nie', 'niemals', 'nichts', 'niemand'],
+    es: ['no', 'nunca', 'jamás', 'nadie', 'nada', 'ni', 'tampoco'],
+};
+
+function negatorsFor(language: string | undefined): Set<string> {
+    const base = (language ?? 'en').toLowerCase().split('-')[0];
+    return new Set(NEGATORS[base] ?? NEGATORS.en);
+}
+
+/**
+ * Spells out elided negators so they survive tokenising, on the response and the accepted phrases
+ * alike: English "doesn't" becomes "does not" and French "n'aime" becomes "ne aime".
+ */
+function expandNegators(text: string, language: string | undefined): string {
+    const base = (language ?? 'en').toLowerCase().split('-')[0];
+    if (base === 'fr') return text.replace(/(^|[^\p{L}])n['\u2019](?=\p{L})/giu, '$1ne ');
+    if (base === 'en') return text.replace(/n['\u2019]t(?![\p{L}])/giu, ' not');
+    return text;
+}
+
+function matchAt(
+    haystack: string[],
+    needle: string[],
+    from: number,
+    tol: AnswerTolerance,
+    claimed: boolean[] | null
+): number {
+    for (let i = from; i + needle.length <= haystack.length; i++) {
+        if (claimed && needle.some((_, k) => claimed[i + k])) continue;
+        if (needle.every((word, k) => tokensMatch(word, haystack[i + k], tol))) return i;
+    }
+    return -1;
+}
+
+/**
+ * Finds marking points in a typed answer and counts the marks they earn. In order (`ordered`), each
+ * point is searched from where the previous one ended; otherwise anywhere, longest phrases first,
+ * and a word can count for one point only. Each point's accepted phrasings are alternatives.
+ */
+export function markingPointMarks(
+    points: MarkingPoint[],
+    response: string,
+    opts: MarkingOptions
+): { earned: number; total: number; matches: PointMatch[] } {
+    const total = opts.max !== undefined ? Math.max(0, Math.min(opts.max, points.length)) : points.length;
+    const none = (): PointMatch[] =>
+        points.map((p) => ({ pointId: p.id, found: false, viaTolerance: false, negated: false }));
+    if (total === 0 || response.trim() === '') return { earned: 0, total, matches: none() };
+    if (opts.wordLimit) {
+        const count = answerWordCount(response);
+        if (count < opts.wordLimit.min || count > opts.wordLimit.max) return { earned: 0, total, matches: none() };
+    }
+
+    const prepare = (text: string) => (opts.negationGuard ? expandNegators(text, opts.language) : text);
+    const tol: AnswerTolerance = { ...opts.tolerance, punctuation: true };
+    // The same answer read without the slips/spelling leniency: a match that only exists in the lenient
+    // reading is marked viaTolerance. Spelling maps word to word, so both readings line up token for token.
+    const strict: AnswerTolerance = { ...tol, slips: false, spelling: false };
+    const givenTol = answerTokens(prepare(response), tol);
+    const givenStrict = answerTokens(prepare(response), strict);
+
+    if (opts.keyWord !== undefined) {
+        const keyTokens = answerTokens(opts.keyWord, tol);
+        if (keyTokens.length > 0 && matchAt(givenTol, keyTokens, 0, tol, null) < 0) {
+            return { earned: 0, total, matches: none() };
+        }
+    }
+
+    const negators = opts.negationGuard ? negatorsFor(opts.language) : null;
+    const isNegated = (at: number) =>
+        !!negators && givenTol.slice(Math.max(0, at - 3), at).some((token) => negators.has(token));
+
+    const phrases = (point: MarkingPoint) =>
+        point.accept
+            .map((text) => ({
+                tol: answerTokens(prepare(text), tol),
+                strict: answerTokens(prepare(text), strict),
+            }))
+            .filter((phrase) => phrase.tol.length > 0);
+
+    /** The match of any phrasing that ends first; an exact match beats a lenient one ending at the same word. */
+    const find = (point: MarkingPoint, from: number, claimed: boolean[] | null) => {
+        let best: { at: number; length: number; viaTolerance: boolean } | null = null;
+        for (const phrase of phrases(point)) {
+            for (const viaTolerance of [false, true]) {
+                const at = viaTolerance
+                    ? matchAt(givenTol, phrase.tol, from, tol, claimed)
+                    : matchAt(givenStrict, phrase.strict, from, strict, claimed);
+                if (at < 0) continue;
+                const length = phrase.tol.length;
+                const end = at + length;
+                const bestEnd = best ? best.at + best.length : Infinity;
+                const better =
+                    end < bestEnd ||
+                    (end === bestEnd &&
+                        best !== null &&
+                        ((best.viaTolerance && !viaTolerance) ||
+                            (best.viaTolerance === viaTolerance && length > best.length)));
+                if (better) best = { at, length, viaTolerance };
+            }
+        }
+        return best;
+    };
+
+    const matches = new Map<string, PointMatch>();
+    if (opts.ordered) {
+        let from = 0;
+        for (const point of points) {
+            const hit = find(point, from, null);
+            if (!hit) continue;
+            matches.set(point.id, {
+                pointId: point.id,
+                found: true,
+                at: hit.at,
+                viaTolerance: hit.viaTolerance,
+                negated: isNegated(hit.at),
+            });
+            from = hit.at + hit.length;
+        }
+    } else {
+        const claimed = givenTol.map(() => false);
+        const longestFirst = [...points].sort(
+            (a, b) =>
+                Math.max(0, ...phrases(b).map((p) => p.tol.length)) -
+                Math.max(0, ...phrases(a).map((p) => p.tol.length))
+        );
+        for (const point of longestFirst) {
+            const hit = find(point, 0, claimed);
+            if (!hit) continue;
+            for (let k = 0; k < hit.length; k++) claimed[hit.at + k] = true;
+            matches.set(point.id, {
+                pointId: point.id,
+                found: true,
+                at: hit.at,
+                viaTolerance: hit.viaTolerance,
+                negated: isNegated(hit.at),
+            });
+        }
+    }
+
+    const all = points.map(
+        (p) => matches.get(p.id) ?? { pointId: p.id, found: false, viaTolerance: false, negated: false }
+    );
+    return { earned: Math.min(total, all.filter((m) => m.found).length), total, matches: all };
+}
+
 /**
  * Marks earned (and available) for a key word transformation response against its best accepted
  * answer. Each `//`-separated chunk of an accepted answer is one mark, found as a contiguous word
@@ -634,27 +819,20 @@ export function keyWordMarks(question: ScorableQuestion, response: string): { ea
           : [];
     const chunkSets = answers.map(keyWordChunks).filter((c) => c.length > 0);
     const total = Math.max(0, ...chunkSets.map((c) => c.length));
-    const limit = question.answerWordLimit ?? KEY_WORD_DEFAULT_LIMIT;
-    const wordCount = answerWordCount(response);
-    if (total === 0 || wordCount < limit.min || wordCount > limit.max) return { earned: 0, total };
-
-    const tol: AnswerTolerance = { ...question.answerTolerance, punctuation: true };
-    const given = answerTokens(response, tol);
-    // The key word must appear in the answer, unchanged, or nothing is awarded.
-    const keyTokens = answerTokens(question.keyWord ?? '', tol);
-    if (keyTokens.length > 0 && indexOfTokens(given, keyTokens, 0, tol) < 0) return { earned: 0, total };
+    if (total === 0) return { earned: 0, total };
     let best = 0;
     for (const chunks of chunkSets) {
-        let from = 0;
-        let earned = 0;
-        for (const chunk of chunks) {
-            const at = indexOfTokens(given, answerTokens(chunk, tol), from, tol);
-            if (at >= 0) {
-                earned++;
-                from = at + answerTokens(chunk, tol).length;
+        const marks = markingPointMarks(
+            chunks.map((chunk, i) => ({ id: String(i), accept: [chunk] })),
+            response,
+            {
+                ordered: true,
+                keyWord: question.keyWord ?? '',
+                wordLimit: question.answerWordLimit ?? KEY_WORD_DEFAULT_LIMIT,
+                tolerance: question.answerTolerance,
             }
-        }
-        best = Math.max(best, earned / chunks.length);
+        );
+        best = Math.max(best, marks.earned / chunks.length);
     }
     return { earned: best * total, total };
 }

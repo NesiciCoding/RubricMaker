@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
     autoScoreResponse,
     isAutoScorable,
+    markingPointMarks,
+    type MarkingPoint,
     type ScorableQuestion,
 } from '../../supabase/functions/_shared/testScoring.ts';
 
@@ -685,6 +687,96 @@ const fixtures: Fixture[] = [
 describe('autoScoreResponse golden fixtures', () => {
     it.each(fixtures)('$name', ({ question, response, expected }) => {
         expect(autoScoreResponse(question, response)).toBeCloseTo(expected, 10);
+    });
+});
+
+describe('markingPointMarks', () => {
+    const p = (id: string, ...accept: string[]): MarkingPoint => ({ id, accept });
+    const found = (r: ReturnType<typeof markingPointMarks>) => r.matches.filter((m) => m.found).map((m) => m.pointId);
+
+    it('in order finds each point after the previous one; unordered finds them anywhere', () => {
+        const points = [p('climate', 'climate change'), p('fuels', 'fossil fuels')];
+        const response = 'Fossil fuels cause climate change.';
+        expect(markingPointMarks(points, response, { ordered: true })).toMatchObject({ earned: 1, total: 2 });
+        expect(markingPointMarks(points, response, { ordered: false })).toMatchObject({ earned: 2, total: 2 });
+    });
+
+    it('lets a word count for one point only, claiming the longest phrase first', () => {
+        const r = markingPointMarks([p('short', 'cat'), p('long', 'the cat')], 'the cat sat', { ordered: false });
+        expect(found(r)).toEqual(['long']);
+        expect(
+            found(markingPointMarks([p('short', 'cat'), p('long', 'the cat')], 'the cat saw a cat', { ordered: false }))
+        ).toEqual(['short', 'long']);
+    });
+
+    it('accepts any phrasing of a point', () => {
+        const r = markingPointMarks([p('cost', 'too expensive', 'costs too much')], 'it costs too much', {
+            ordered: false,
+        });
+        expect(r.earned).toBe(1);
+        expect(r.matches[0].at).toBe(1);
+    });
+
+    it('caps the marks at max ("any 2 of 4")', () => {
+        const points = [p('a', 'red'), p('b', 'green'), p('c', 'blue'), p('d', 'yellow')];
+        expect(markingPointMarks(points, 'red, green and blue', { ordered: false, max: 2 })).toMatchObject({
+            earned: 2,
+            total: 2,
+        });
+    });
+
+    it.each([
+        ['en', 'The author does not agree with it', 'agree'],
+        ['en', "The author doesn't agree with it", 'agree'],
+        ['nl', 'Hij is het er niet mee eens', 'eens'],
+        ['fr', "Il n'aime pas le sport", 'aime'],
+        ['de', 'Er trinkt keinen Kaffee', 'kaffee'],
+        ['es', 'No le gusta el café', 'gusta'],
+    ])('flags a %s match preceded by a negator: %s', (language, response, accept) => {
+        const r = markingPointMarks([p('x', accept)], response, { ordered: false, negationGuard: true, language });
+        expect(r.matches[0]).toMatchObject({ found: true, negated: true });
+    });
+
+    it('does not flag a negator further than three words back, or without the guard', () => {
+        const far = markingPointMarks([p('x', 'agree')], 'not that the author would ever agree', {
+            ordered: false,
+            negationGuard: true,
+        });
+        expect(far.matches[0].negated).toBe(false);
+        const off = markingPointMarks([p('x', 'agree')], 'does not agree', { ordered: false });
+        expect(off.matches[0].negated).toBe(false);
+    });
+
+    it('marks a match that needed the slips or spelling tolerance', () => {
+        const slips = markingPointMarks([p('x', 'environment')], 'the enviroment', {
+            ordered: false,
+            tolerance: { slips: true },
+        });
+        expect(slips.matches[0]).toMatchObject({ found: true, viaTolerance: true });
+        const spelling = markingPointMarks([p('x', 'colour')], 'the color', {
+            ordered: false,
+            tolerance: { spelling: true },
+        });
+        expect(spelling.matches[0]).toMatchObject({ found: true, viaTolerance: true });
+        const exact = markingPointMarks([p('x', 'environment')], 'the environment', {
+            ordered: false,
+            tolerance: { slips: true },
+        });
+        expect(exact.matches[0]).toMatchObject({ found: true, viaTolerance: false });
+    });
+
+    it('earns nothing for empty input, outside the word limit or without the key word', () => {
+        const points = [p('a', 'have worked')];
+        for (const response of ['', '   ']) {
+            const r = markingPointMarks(points, response, { ordered: true });
+            expect(r).toMatchObject({ earned: 0, total: 1 });
+            expect(r.matches[0].found).toBe(false);
+        }
+        expect(markingPointMarks(points, 'have worked', { ordered: true, wordLimit: { min: 3, max: 5 } }).earned).toBe(
+            0
+        );
+        expect(markingPointMarks(points, 'have worked', { ordered: true, keyWord: 'since' }).earned).toBe(0);
+        expect(markingPointMarks(points, 'have worked since', { ordered: true, keyWord: 'since' }).earned).toBe(1);
     });
 });
 
