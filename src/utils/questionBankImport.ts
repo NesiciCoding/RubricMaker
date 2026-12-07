@@ -24,6 +24,7 @@ import { importCanDoDescriptors } from './canDoRating';
 import { importTwoPart } from './twoPart';
 import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
+import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
 
 export type ParsedQuestionBankItem = Omit<QuestionBankItem, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -71,6 +72,9 @@ interface RawQuestion {
     imageLabelZones?: unknown;
     imageLabelDistractors?: unknown;
     imageLabelMode?: unknown;
+    numberLine?: unknown;
+    numberLineTargets?: unknown;
+    numberLineBands?: unknown;
     vocabFalseAlarmLimit?: unknown;
     wordFormation?: boolean;
     errorPassage?: string;
@@ -169,6 +173,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'read-aloud',
     'dictogloss',
     'image-label',
+    'number-line',
 ];
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -380,6 +385,12 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     }
     const imageLabelMode = importImageLabelMode(raw.imageLabelMode);
     if (imageLabelMode) question.imageLabelMode = imageLabelMode;
+    const numberLine = importNumberLine(raw.numberLine);
+    if (numberLine) question.numberLine = numberLine;
+    const numberLineTargets = importNumberLineTargets(raw.numberLineTargets);
+    if (numberLineTargets) question.numberLineTargets = numberLineTargets;
+    const lineBands = importNumberLineBands(raw.numberLineBands);
+    if (lineBands) question.numberLineBands = lineBands;
     if (question.type === 'can-do-rating') question.points = 0;
     if (
         typeof raw.answerWordLimit?.min === 'number' &&

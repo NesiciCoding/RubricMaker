@@ -128,6 +128,7 @@ export default function StudentQuestionCard({
                     question.type === 'read-aloud' ||
                     question.type === 'dictogloss' ||
                     question.type === 'image-label' ||
+                    question.type === 'number-line' ||
                     isCloze) && (
                     <HelpPopover
                         title={t(

@@ -276,6 +276,14 @@ export const QUESTION_TYPE_SAMPLES: Record<TestQuestionType, QuestionTypeSample>
         },
         value: '',
     },
+    'number-line': {
+        question: {
+            ...base('number-line', 'Where does 3/4 go?'),
+            numberLine: { min: 0, max: 1, step: 0.01, labels: [{ at: 0.5, text: '1/2' }] },
+            numberLineTargets: [{ id: 'q', label: '3/4', value: 0.75 }],
+        },
+        value: '{"q":0.7}',
+    },
     'image-label': {
         question: {
             ...base('image-label', 'Label the parts of the house.'),

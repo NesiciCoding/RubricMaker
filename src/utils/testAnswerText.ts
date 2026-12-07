@@ -17,6 +17,7 @@ import {
     parseVocabPicks,
     parseDictoglossResponse,
     parseImageLabelResponse,
+    parseNumberLineResponse,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
 import { CONFIDENCE_LABEL_KEYS, canDoText, parseCanDoRatings } from './canDoRating';
@@ -34,6 +35,11 @@ function zoneText(question: TestQuestion, zoneId: string): string {
     if (index < 0) return '?';
     const alt = question.imageLabelZones?.[index].altText?.trim();
     return alt ? `${index + 1} (${alt})` : String(index + 1);
+}
+
+/** A number-line marker in plain text: its label, or its number. */
+function markerText(question: TestQuestion, index: number): string {
+    return question.numberLineTargets?.[index]?.label?.trim() || `#${index + 1}`;
 }
 
 /** Shorthand for the test-summary-export string namespace. */
@@ -157,6 +163,12 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
                 .filter((s) => s.type === 'fragment' && selected.has(s.index))
                 .map((s) => (s.type === 'fragment' ? s.text : ''));
             return picked.length > 0 ? picked.join(', ') : NO_RESPONSE;
+        }
+        case 'number-line': {
+            const placed = parseNumberLineResponse(response);
+            const targets = question.numberLineTargets ?? [];
+            if (!targets.some((target) => placed[target.id] !== undefined)) return NO_RESPONSE;
+            return targets.map((target, i) => `${markerText(question, i)}: ${placed[target.id] ?? '___'}`).join('; ');
         }
         case 'image-label': {
             const zones = question.imageLabelZones ?? [];
@@ -303,6 +315,10 @@ export function formatCorrectAnswer(question: TestQuestion): string {
                 .join('; ');
         case 'ordering':
             return (question.orderItems ?? []).map((i) => plainInlineScript(i.text)).join(' → ');
+        case 'number-line':
+            return (question.numberLineTargets ?? [])
+                .map((target, i) => `${markerText(question, i)}: ${target.value ?? '?'}`)
+                .join('; ');
         case 'image-label': {
             const zones = question.imageLabelZones ?? [];
             if (question.imageLabelMode === 'hotspot') {

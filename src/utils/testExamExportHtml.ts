@@ -1,5 +1,6 @@
 /** CITO-style exam document rendering (HTML -> browser print-to-PDF), mirroring pdfExport.ts's pattern. */
 import i18n from 'i18next';
+import { numberLineTicks } from './numberLineScale';
 import { isScoredType } from '../../supabase/functions/_shared/testScoring';
 import { CONFIDENCE_LABEL_KEYS, CONFIDENCE_LEVELS, canDoText } from './canDoRating';
 import { TWO_PART_KEYS, twoPartSubQuestion } from './twoPart';
@@ -31,6 +32,7 @@ import {
     answerSheetQrPayload,
     categorizeBookletData,
     imageLabelBookletData,
+    numberLineBookletMarkers,
     bankBookletTiles,
     builderBookletTiles,
     errorBookletParts,
@@ -57,6 +59,7 @@ import {
     GRID_ROW_MM,
     gridRowLetters,
     NUMERIC_LINE_MM,
+    NUMBER_LINE_BLOCK_MM,
     WRITING_LINE_MM,
     isListening,
     listeningNote,
@@ -129,6 +132,30 @@ function orderingBookletHtml(question: TestQuestion): string {
 /** A selectable passage fragment on paper: its number in superscript, the fragment underlined. */
 function numberedFragmentHtml(number: number, text: string): string {
     return `<sup style="font-weight:700">${number}</sup><span style="text-decoration:underline">${escapeHtml(text)}</span>`;
+}
+
+/** The markers a student places, numbered as they write them beside their strokes on the answer sheet's line. */
+function numberLineBookletHtml(question: TestQuestion): string {
+    const markers = numberLineBookletMarkers(question);
+    if (markers.length === 0) return '';
+    return `<ol style="margin:6px 0 0;padding-left:20px">${markers
+        .map((marker) => `<li>${escapeHtml(marker.label || tx('number_line_marker', { number: marker.number }))}</li>`)
+        .join('')}</ol>`;
+}
+
+/**
+ * A line to mark by hand: its ends and labels as ticks, with room above to draw a stroke and write a
+ * marker's number. Positions are in percent so the ticks stay true at any print width.
+ */
+function numberLineAnswerHtml(space: AnswerSpaceSpec): string {
+    const ticks = space.numberLine ? numberLineTicks(space.numberLine) : [];
+    const tickHtml = ticks
+        .map(
+            (tick) =>
+                `<div style="position:absolute;left:${tick.percent}%;top:12mm;transform:translateX(-50%);text-align:center"><div style="width:0;height:5mm;margin:0 auto;border-left:0.4mm solid #000"></div><div style="font-size:9pt;white-space:nowrap;line-height:1.2">${escapeHtml(tick.text)}</div></div>`
+        )
+        .join('');
+    return `<div style="position:relative;height:${NUMBER_LINE_BLOCK_MM - 8}mm;margin:0 8mm"><div style="position:absolute;left:0;right:0;top:14.3mm;border-top:0.4mm solid #000"></div>${tickHtml}</div>`;
 }
 
 function hotTextBookletHtml(question: TestQuestion): string {
@@ -452,6 +479,9 @@ function questionBodyHtml(
             break;
         case 'image-label':
             extra += imageLabelBookletHtml(question);
+            break;
+        case 'number-line':
+            extra += numberLineBookletHtml(question);
             break;
         case 'audio-response':
             extra += `<div style="margin-top:4px;font-size:11px;color:#6b7280;font-style:italic">${tx('recorded_answer_note')}</div>`;
@@ -808,6 +838,8 @@ function answerSpaceHtml(space: AnswerSpaceSpec): string {
                 )
                 .join('')}</div>`;
         }
+        case 'number-line':
+            return numberLineAnswerHtml(space);
         case 'none':
         default:
             return `<div style="font-size:11px;color:#6b7280;font-style:italic">${tx('recorded_answer_note')}</div>`;

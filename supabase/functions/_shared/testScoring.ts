@@ -65,6 +65,30 @@ export interface ScorableQuestion {
     imageLabelMode?: ImageLabelMode;
     /** The student copy's label list, sent in place of each zone's `correctLabel`. */
     imageLabelLabels?: string[];
+    numberLine?: NumberLineScale;
+    numberLineTargets?: NumberLineTargetSpec[];
+    numberLineBands?: NumberLineBand[];
+}
+
+/** A number line or timeline: its ends, the step a marker moves by, and labels at points along it. */
+export interface NumberLineScale {
+    min: number;
+    max: number;
+    step?: number;
+    labels?: { at: number; text: string }[];
+}
+
+/** One marker the student places; `value` is the key and never reaches the student. */
+export interface NumberLineTargetSpec {
+    id: string;
+    label?: string;
+    value?: number;
+}
+
+/** Credit for a marker within `withinPct` percent of the scale's length from its target (percent absolute error). */
+export interface NumberLineBand {
+    withinPct: number;
+    credit: number;
 }
 
 /** 'labels': a label is chosen for every zone. 'hotspot': the student picks the zones that answer the prompt. */
@@ -1633,6 +1657,105 @@ export function scoreImageLabel(question: ScorableQuestion, response: string): n
     return partialOrAll(question, correctCount, zones.length);
 }
 
+// ── Number line / timeline ──────────────────────────────────────────────────
+
+/** Full credit within 5% of the scale's length: Siegler & Booth's (2004) threshold for an accurate estimate. */
+export const NUMBER_LINE_DEFAULT_BANDS: NumberLineBand[] = [{ withinPct: 5, credit: 1 }];
+
+/** A marker this close outside a band (in percent of the scale) is a teacher's call, not a clear miss. */
+export const NUMBER_LINE_NEAR_MISS_PCT = 1;
+
+function numberLineLength(question: ScorableQuestion): number {
+    const scale = question.numberLine;
+    return scale && Number.isFinite(scale.min) && Number.isFinite(scale.max) ? scale.max - scale.min : 0;
+}
+
+/** The credit bands from widest credit to least, each a share between 0 and 1; the default when none are set. */
+export function numberLineBands(question: ScorableQuestion): NumberLineBand[] {
+    const bands = (question.numberLineBands ?? []).filter(
+        (band) =>
+            Number.isFinite(band.withinPct) && band.withinPct >= 0 && Number.isFinite(band.credit) && band.credit > 0
+    );
+    return (bands.length > 0 ? bands : NUMBER_LINE_DEFAULT_BANDS)
+        .map((band) => ({ withinPct: band.withinPct, credit: Math.min(1, band.credit) }))
+        .sort((a, b) => a.withinPct - b.withinPct);
+}
+
+/** The placed value per target id; anything that is not a finite number is no placement. */
+export function parseNumberLineResponse(response: string): Record<string, number> {
+    const placed: Record<string, number> = {};
+    for (const [id, value] of Object.entries(parseJsonRecord(response))) {
+        if (typeof value === 'number' && Number.isFinite(value)) placed[id] = value;
+    }
+    return placed;
+}
+
+/** Targets that can be scored: an id and a value. */
+export function scorableNumberLineTargets(question: ScorableQuestion): (NumberLineTargetSpec & { value: number })[] {
+    return (question.numberLineTargets ?? []).filter(
+        (target): target is NumberLineTargetSpec & { value: number } =>
+            typeof target.value === 'number' && Number.isFinite(target.value)
+    );
+}
+
+export interface NumberLineMark {
+    targetId: string;
+    placed: number | null;
+    /** Percent absolute error: distance from the target in percent of the scale's length; null when not placed. */
+    errorPct: number | null;
+    credit: number;
+    /** Just outside a band that would give more credit, by no more than the near-miss margin. */
+    nearMiss: boolean;
+}
+
+/** How each marker is judged: its percent absolute error, the band credit it earns, and whether it sits on a band's edge. */
+export function numberLineMarks(question: ScorableQuestion, response: string): NumberLineMark[] {
+    const length = numberLineLength(question);
+    const placed = parseNumberLineResponse(response);
+    const bands = numberLineBands(question);
+    return scorableNumberLineTargets(question).map((target) => {
+        const at = placed[target.id];
+        if (at === undefined || length <= 0) {
+            return { targetId: target.id, placed: at ?? null, errorPct: null, credit: 0, nearMiss: false };
+        }
+        // Rounded so a marker on a band's edge is not lost to floating-point noise.
+        const errorPct = Math.round((Math.abs(at - target.value) / length) * 100 * 1e6) / 1e6;
+        const credit = bands.reduce(
+            (best, band) => (errorPct <= band.withinPct ? Math.max(best, band.credit) : best),
+            0
+        );
+        const nearMiss = bands.some(
+            (band) =>
+                band.credit > credit &&
+                errorPct > band.withinPct &&
+                errorPct <= band.withinPct + NUMBER_LINE_NEAR_MISS_PCT
+        );
+        return { targetId: target.id, placed: at, errorPct, credit, nearMiss };
+    });
+}
+
+/**
+ * Auto-score a number line: each marker earns the credit of the tightest band its percent absolute error
+ * falls in, and the points are shared over the markers. Without partial credit every marker must earn full credit.
+ */
+export function scoreNumberLine(question: ScorableQuestion, response: string): number {
+    const marks = numberLineMarks(question, response);
+    if (marks.length === 0) return 0;
+    if (question.partialCredit === false) return marks.every((mark) => mark.credit >= 1) ? question.points : 0;
+    return question.points * (marks.reduce((sum, mark) => sum + mark.credit, 0) / marks.length);
+}
+
+/** A number line as a student receives it: the targets' labels without their values, and no bands. */
+export function stripNumberLineKey(targets: unknown): { id: string; label?: string }[] {
+    if (!Array.isArray(targets)) return [];
+    return targets.flatMap((target) => {
+        if (!target || typeof target !== 'object') return [];
+        const { id, label } = target as { id?: unknown; label?: unknown };
+        if (typeof id !== 'string') return [];
+        return [{ id, ...(typeof label === 'string' ? { label } : {}) }];
+    });
+}
+
 // ── Two-part (evidence-based selected response, two-tier) ────────────────────
 
 /** The keys of a composite answer, in order: one JSON object with these fixed keys, never nested. */
@@ -2169,6 +2292,8 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
             return !!question.categorizeItems?.length;
         case 'hot-text':
             return question.hotTextCorrectIndices !== undefined && !!question.hotTextPassage;
+        case 'number-line':
+            return numberLineLength(question) > 0 && scorableNumberLineTargets(question).length > 0;
         case 'image-label': {
             const zones = question.imageLabelZones ?? [];
             if (zones.length === 0) return false;
@@ -2228,6 +2353,7 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
         'paradigm-table',
         'marking-points',
         'dictogloss',
+        'number-line',
     ].includes(question.type);
     // Tile order is a deterministic check like an option pick, but a partial order is still a wrong sentence.
     const isTileOrder = question.type === 'sentence-builder';
@@ -2278,6 +2404,9 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
         const retold = question.type === 'dictogloss';
         const reason = markingPointsDoubt(question, retold ? dictoglossText(response) : response, retold);
         if (reason) return { score, confident: false, reason };
+    }
+    if (question.type === 'number-line' && numberLineMarks(question, response).some((mark) => mark.nearMiss)) {
+        return { score, confident: false, reason: 'near-miss' };
     }
     if (question.type === 'vocab-checklist' && vocabChecklistResult(question, response).doubt) {
         return { score, confident: false, reason: 'unreliable' };
@@ -2408,6 +2537,8 @@ export function autoScoreResponse(question: ScorableQuestion, response: string):
             return scoreHotText(question, response);
         case 'image-label':
             return scoreImageLabel(question, response);
+        case 'number-line':
+            return scoreNumberLine(question, response);
         default:
             return 0;
     }

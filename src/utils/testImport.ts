@@ -31,6 +31,7 @@ import { importCanDoDescriptors } from './canDoRating';
 import { importTwoPart } from './twoPart';
 import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
+import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
 import { isDocumentImportFile } from './import/extractBlocks';
 import { importTestDocument, type DocumentReview } from './import/draftImport';
 
@@ -80,6 +81,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'read-aloud',
     'dictogloss',
     'image-label',
+    'number-line',
 ];
 
 const CLOZE_TYPES: TestQuestionType[] = ['cloze', 'cloze-dropdown', 'cloze-bank'];
@@ -151,6 +153,9 @@ interface RawQuestion {
     imageLabelZones?: unknown;
     imageLabelDistractors?: unknown;
     imageLabelMode?: unknown;
+    numberLine?: unknown;
+    numberLineTargets?: unknown;
+    numberLineBands?: unknown;
     vocabFalseAlarmLimit?: unknown;
     wordFormation?: unknown;
     dictationText?: unknown;
@@ -710,6 +715,12 @@ function normaliseQuestion(
     if (imageLabelDistractors) question.imageLabelDistractors = imageLabelDistractors;
     const imageLabelMode = importImageLabelMode(q.imageLabelMode);
     if (imageLabelMode) question.imageLabelMode = imageLabelMode;
+    const numberLine = importNumberLine(q.numberLine);
+    if (numberLine) question.numberLine = numberLine;
+    const numberLineTargets = importNumberLineTargets(q.numberLineTargets);
+    if (numberLineTargets) question.numberLineTargets = numberLineTargets;
+    const lineBands = importNumberLineBands(q.numberLineBands);
+    if (lineBands) question.numberLineBands = lineBands;
     if (typeof q.dictationText === 'string') question.dictationText = q.dictationText;
     const eloRating = asFiniteNumber(q.eloRating);
     if (eloRating !== undefined) question.eloRating = eloRating;

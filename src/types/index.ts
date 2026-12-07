@@ -8,6 +8,9 @@ import type {
     ConfidenceMode,
     ImageLabelMode,
     ImageLabelZoneSpec as ImageLabelZone,
+    NumberLineBand,
+    NumberLineScale,
+    NumberLineTargetSpec as NumberLineTarget,
     ReadingMark,
 } from '../../supabase/functions/_shared/testScoring.ts';
 export type { MiscueCode, ReadingMark } from '../../supabase/functions/_shared/testScoring.ts';
@@ -15,6 +18,9 @@ export type {
     ImageLabelMode,
     ImageLabelRect,
     ImageLabelZoneSpec as ImageLabelZone,
+    NumberLineBand,
+    NumberLineScale,
+    NumberLineTargetSpec as NumberLineTarget,
 } from '../../supabase/functions/_shared/testScoring.ts';
 import type { StandardSetGroup, CefrStudentOverview } from '../utils/cefrStudentAggregator';
 
@@ -1538,7 +1544,8 @@ export type TestQuestionType =
     | 'vocab-checklist'
     | 'read-aloud'
     | 'dictogloss'
-    | 'image-label';
+    | 'image-label'
+    | 'number-line';
 
 /** One word of a yes/no vocabulary checklist. `pseudo` and `band` never reach the student. */
 export interface VocabChecklistItem {
@@ -1855,6 +1862,12 @@ export interface TestQuestion {
     imageLabelMode?: ImageLabelMode;
     /** For 'image-label', student copy only: the labels to choose from, sent in place of each zone's key. */
     imageLabelLabels?: string[];
+    /** For 'number-line': the scale's ends, marker step and labels (a timeline is a scale with labels). */
+    numberLine?: NumberLineScale;
+    /** For 'number-line': the markers to place; the response is a JSON Record<targetId, number>. */
+    numberLineTargets?: NumberLineTarget[];
+    /** For 'number-line': credit per percent-absolute-error band; unset gives full credit within 5%. */
+    numberLineBands?: NumberLineBand[];
     /** For 'vocab-checklist': the highest share of "yes" on pseudowords whose corrected score is trusted; default 0.25. */
     vocabFalseAlarmLimit?: number;
     /** For cloze questions: gaps are followed by a stem word, e.g. {{happiness}}(HAPPY) — enables the derived-form authoring aid (FCE/CAE Part 3) */

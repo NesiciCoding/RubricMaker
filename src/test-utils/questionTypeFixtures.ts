@@ -285,6 +285,18 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
         expectText: ['tests.taking.start_recording', 'tests.taking.max_recording_note'],
     },
     {
+        type: 'number-line',
+        question: {
+            ...base('number-line', '<p>Place the events on the timeline.</p>'),
+            numberLine: { min: 1900, max: 2000, step: 1, labels: [{ at: 1950, text: '1950' }] },
+            numberLineTargets: [
+                { id: 'ww1', label: 'First World War begins', value: 1914 },
+                { id: 'moon', label: 'Moon landing', value: 1969 },
+            ],
+        },
+        expectText: ['First World War begins', 'tests.taking.number_line_not_placed'],
+    },
+    {
         type: 'image-label',
         question: {
             ...base('image-label', '<p>Label the house.</p>'),

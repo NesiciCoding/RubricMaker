@@ -18,6 +18,7 @@ import {
     HeightRule,
     type ITableCellBorders,
     TabStopType,
+    AlignmentType,
 } from 'docx';
 import { saveAs } from 'file-saver';
 import i18n from 'i18next';
@@ -30,6 +31,7 @@ import { richClozeHtmlWithBlanks } from './clozeHtml';
 import { parseInlineScript } from './inlineScript';
 import { calcTestMaxPoints } from './testCalc';
 import { examPapers } from './variantDelivery';
+import { numberLineTicks } from './numberLineScale';
 import {
     ANSWER_LINE_SPACING_MM,
     CHOICE_CELL_GAP_MM,
@@ -48,6 +50,7 @@ import {
     answerSheetGeometry,
     categorizeBookletData,
     imageLabelBookletData,
+    numberLineBookletMarkers,
     clozeBookletParts,
     clozeDropdownBookletData,
     groupQuestionsBySection,
@@ -791,6 +794,22 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
             }
             break;
         }
+        case 'number-line':
+            blocks.push(
+                ...numberLineBookletMarkers(question).map(
+                    (marker) =>
+                        new Paragraph({
+                            children: [
+                                new TextRun({ text: `${marker.number}.  `, bold: true }),
+                                new TextRun({
+                                    text: marker.label || tx('number_line_marker', { number: marker.number }),
+                                }),
+                            ],
+                            spacing: { after: 40 },
+                        })
+                )
+            );
+            break;
         case 'hot-text':
             blocks.push(
                 new Paragraph({
@@ -1049,6 +1068,62 @@ function longAnswerTable(): Table {
     return new Table({ rows, width: { size: 100, type: WidthType.PERCENTAGE } });
 }
 
+const LINE_BORDER = { style: BorderStyle.SINGLE, size: 8, color: '000000' } as const;
+
+/**
+ * A line to mark by hand, drawn with table borders so it needs no picture: an empty row to write
+ * marker numbers in, a row whose bottom border is the line and whose cell edges are its ticks, and the
+ * tick labels under them. Cell widths follow the ticks' percent positions, as in the HTML sheet.
+ */
+function numberLineAnswerTable(space: AnswerSpaceSpec): Table {
+    const ticks = space.numberLine ? numberLineTicks(space.numberLine) : [];
+    // Ticks closer than half a percent share a cell edge; a zero-width cell would not render.
+    const kept = ticks.filter(
+        (tick, i) => i === 0 || i === ticks.length - 1 || tick.percent - ticks[i - 1].percent >= 0.5
+    );
+    const segments = kept
+        .slice(0, -1)
+        .map((tick, i) => ({ start: tick, width: Math.round((kept[i + 1].percent - tick.percent) * 100) / 100 }));
+    const last = kept[kept.length - 1];
+    const cell = (width: number, borders: ITableCellBorders, children: Paragraph[]) =>
+        new TableCell({ borders, width: { size: width, type: WidthType.PERCENTAGE }, children });
+    const height = (mm: number) => ({ value: Math.round(mm * MM_TO_TWIPS), rule: HeightRule.EXACT });
+    const tickLabel = (text: string, alignment?: (typeof AlignmentType)[keyof typeof AlignmentType]) =>
+        new Paragraph({ alignment, children: [new TextRun({ text, size: 18 })] });
+    return new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [
+            new TableRow({
+                height: height(8),
+                children: segments.map((segment) => cell(segment.width, NO_BORDER, [new Paragraph({ text: '' })])),
+            }),
+            new TableRow({
+                height: height(5),
+                children: segments.map((segment, i) =>
+                    cell(
+                        segment.width,
+                        {
+                            ...NO_BORDER,
+                            left: LINE_BORDER,
+                            bottom: LINE_BORDER,
+                            ...(i === segments.length - 1 ? { right: LINE_BORDER } : {}),
+                        },
+                        [new Paragraph({ text: '' })]
+                    )
+                ),
+            }),
+            new TableRow({
+                children: segments.map((segment, i) =>
+                    cell(segment.width, NO_BORDER, [
+                        tickLabel(segment.start.text),
+                        ...(i === segments.length - 1 && last ? [tickLabel(last.text, AlignmentType.RIGHT)] : []),
+                    ])
+                ),
+            }),
+        ],
+    });
+}
+
 function numericAnswerTable(unit?: string): Table {
     const lineTwips = Math.round(NUMERIC_LINE_MM * MM_TO_TWIPS);
     const unitTwips = Math.round(25 * MM_TO_TWIPS);
@@ -1119,6 +1194,8 @@ function answerSpaceChildren(space: AnswerSpaceSpec): (Paragraph | Table)[] {
             return [numericAnswerTable(space.unit)];
         case 'subitems':
             return [ruledLinesTable(space.subItemCount ?? 1, true)];
+        case 'number-line':
+            return space.numberLine ? [numberLineAnswerTable(space)] : [ruledLinesTable(1, false)];
         case 'none':
         default:
             return [

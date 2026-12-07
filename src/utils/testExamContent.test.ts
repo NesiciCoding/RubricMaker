@@ -388,6 +388,7 @@ describe('answerSpaceFor', () => {
         'read-aloud': 'none',
         dictogloss: 'long',
         'image-label': 'grid',
+        'number-line': 'number-line',
         dictation: 'lines',
         numeric: 'numeric',
         cloze: 'subitems',
@@ -545,6 +546,14 @@ describe('answerSpaceFor', () => {
                     { id: 'z1', rect: { x: 0, y: 0, w: 10, h: 10 }, correctLabel: 'roof' },
                     { id: 'z2', rect: { x: 50, y: 50, w: 10, h: 10 }, correctLabel: 'door' },
                 ],
+            }),
+            'number-line': q({
+                id: 't-nl',
+                type: 'number-line',
+                points: 2,
+                prompt: 'p',
+                numberLine: { min: 0, max: 100 },
+                numberLineTargets: [{ id: 'a', value: 25 }],
             }),
             dictogloss: q({
                 id: 't-dg',

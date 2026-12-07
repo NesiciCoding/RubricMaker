@@ -27,6 +27,7 @@ import { versionLabels, versionedTest } from '../../utils/testVersions';
 import { gridAnswerModel, isMultiSelectGrid, type GridAnswerModel } from '../../utils/examGridAnswers';
 import { parseMatrixPicks } from '../../../supabase/functions/_shared/testScoring';
 import ImageLabelAnswer from './ImageLabelAnswer';
+import NumberLineValueFields from './NumberLineValueFields';
 import MatrixAnswer from './MatrixAnswer';
 import { writtenPartsModel, type WrittenPartsModel } from '../../utils/examWrittenAnswers';
 import { TWO_PART_KEYS, twoPartSubQuestion, twoPartSubValue, withTwoPartSubValue } from '../../utils/twoPart';
@@ -298,6 +299,10 @@ function AnswerEditor({
 
     if (question.type === 'image-label') {
         return <ImageLabelAnswer question={question} value={response} onChange={onChange} />;
+    }
+
+    if (question.type === 'number-line') {
+        return <NumberLineValueFields question={question} value={response} onChange={onChange} />;
     }
 
     if (question.type === 'hot-text') {

@@ -4,7 +4,7 @@
  * a future scan-ingestion step can consume `answerSheetGeometry`/`fiducialMarkers` directly
  * instead of reverse-engineering positions from a rendered PDF.
  */
-import type { Test, TestQuestion, TestSection } from '../types';
+import type { NumberLineScale, Test, TestQuestion, TestSection } from '../types';
 import {
     imageLabelChoices,
     matrixRowKey,
@@ -74,6 +74,8 @@ export function subItemCount(question: TestQuestion): number | null {
             return paradigmGaps(question).length || null;
         case 'image-label':
             return question.imageLabelZones?.length || null;
+        case 'number-line':
+            return question.numberLineTargets?.length || null;
         default:
             return null;
     }
@@ -161,6 +163,14 @@ export function imageLabelBookletData(question: TestQuestion): ImageLabelBooklet
         })),
         labels: hotspot ? [] : imageLabelChoices(question).map((text, i) => ({ letter: optionLetter(i), text })),
     };
+}
+
+/** The markers to place, numbered as the student writes them on the line. */
+export function numberLineBookletMarkers(question: TestQuestion): { number: number; label: string }[] {
+    return (question.numberLineTargets ?? []).map((target, index) => ({
+        number: index + 1,
+        label: target.label?.trim() ?? '',
+    }));
 }
 
 function imageLabelKey(question: TestQuestion): string {
@@ -597,6 +607,8 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
             ];
         case 'vocab-checklist':
             return [{ key: 'paper_vocab_checklist' }];
+        case 'number-line':
+            return [{ key: 'paper_number_line' }];
         case 'image-label':
             return question.imageLabelMode === 'hotspot'
                 ? [{ key: 'paper_image_hotspot' }]
@@ -648,7 +660,8 @@ export function paperWordingHints(question: TestQuestion): PaperWordingHint[] {
 }
 
 /** How a question's answer space should be laid out on the answer sheet. */
-export type AnswerSpaceKind = 'choice' | 'grid' | 'short' | 'lines' | 'long' | 'numeric' | 'subitems' | 'none';
+export type AnswerSpaceKind =
+    'choice' | 'grid' | 'short' | 'lines' | 'long' | 'numeric' | 'subitems' | 'number-line' | 'none';
 
 export interface AnswerSpaceSpec {
     kind: AnswerSpaceKind;
@@ -668,6 +681,8 @@ export interface AnswerSpaceSpec {
     lineCount?: number;
     /** For 'numeric': the unit printed after the answer line. */
     unit?: string;
+    /** For 'number-line': the printed line, with its ends and labels as ticks; the student marks it by hand. */
+    numberLine?: NumberLineScale;
 }
 
 /** Most bubble columns a grid row holds within the page width; a wider grid falls back to written lines. */
@@ -820,6 +835,12 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
                 question,
                 Array.from({ length: zones }, () => letters(labels))
             );
+        }
+        case 'number-line': {
+            const scale = question.numberLine;
+            return scale && scale.max > scale.min
+                ? { kind: 'number-line', numberLine: scale }
+                : { kind: 'subitems', subItemCount: subItemCount(question) ?? 1 };
         }
         case 'cloze':
         case 'error-correction':
@@ -994,6 +1015,9 @@ export const CHOICE_CELL_WIDTH_MM = 11;
 /** Gap between adjacent MC/choice bubble cells, in mm — shared by the HTML/DOCX renderers and the scan-region pixel mapping (examScanRegions.ts) so a scanned sheet's bubble positions match what was actually printed. */
 export const CHOICE_CELL_GAP_MM = 4;
 
+/** A printed number line's block: room above the line to write marker numbers, the line, and its tick labels. */
+export const NUMBER_LINE_BLOCK_MM = 32;
+
 /** Fixed printed height per answer-space kind, including the block's padding and question number. Kept in sync with answerBlockHtml/answerSpaceHtml in testExamExportHtml.ts. */
 const ANSWER_SPACE_HEIGHT_MM: Record<AnswerSpaceKind, number> = {
     choice: 20,
@@ -1003,6 +1027,7 @@ const ANSWER_SPACE_HEIGHT_MM: Record<AnswerSpaceKind, number> = {
     long: LONG_ANSWER_HEIGHT_MM + 10,
     numeric: 14,
     subitems: 10,
+    'number-line': NUMBER_LINE_BLOCK_MM,
     none: 12,
 };
 

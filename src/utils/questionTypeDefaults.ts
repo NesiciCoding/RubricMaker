@@ -79,6 +79,11 @@ export const defaultParadigmRow = (columns: ParadigmColumn[]): ParadigmRow => ({
     cells: Object.fromEntries(columns.map((column, i) => [column.id, i === 0 ? { given: '' } : {}])),
 });
 
+/** A 0–100 line with one marker, so a new number-line question opens ready to edit. */
+export function defaultNumberLine(): Pick<TestQuestion, 'numberLine' | 'numberLineTargets'> {
+    return { numberLine: { min: 0, max: 100 }, numberLineTargets: [{ id: nanoid(), value: 50 }] };
+}
+
 /**
  * The answer shape a question of `type` needs before the teacher types anything. The type-specific
  * editors read their lists straight off the question, so a question created from the type picker
@@ -126,6 +131,8 @@ export function questionDefaultsFor(type: TestQuestionType): Partial<TestQuestio
             return { readAloudPassage: '', readAloudTimeLimit: READ_ALOUD_DEFAULT_SECONDS };
         case 'image-label':
             return { imageLabelZones: [], imageLabelMode: 'labels' };
+        case 'number-line':
+            return defaultNumberLine();
         case 'audio-response':
             return { maxRecordingSeconds: DEFAULT_MAX_RECORDING_SECONDS };
         default:

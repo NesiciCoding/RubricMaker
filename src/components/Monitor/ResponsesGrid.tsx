@@ -181,7 +181,8 @@ function answerDisplayText(
             t('tests.results.vocab_no_band')
         );
     }
-    if (question.type === 'dictogloss' || question.type === 'image-label') return formatGivenAnswer(question, answer);
+    if (question.type === 'dictogloss' || question.type === 'image-label' || question.type === 'number-line')
+        return formatGivenAnswer(question, answer);
     if (question.type === 'audio-response' || question.type === 'read-aloud') {
         const audio = parseAudioResponse(answer.response);
         if (!audio) return '';

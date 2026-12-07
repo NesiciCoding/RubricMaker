@@ -53,6 +53,7 @@ import VocabProfileTable from '../components/Tests/VocabProfileTable';
 import ReadAloudMarker from '../components/Tests/ReadAloudMarker';
 import DictoglossResult from '../components/Tests/DictoglossResult';
 import ImageLabelResult from '../components/Tests/ImageLabelResult';
+import NumberLineResult from '../components/Tests/NumberLineResult';
 import MarkingPointsAnswer from '../components/Tests/MarkingPointsAnswer';
 import CanDoCalibrationTable from '../components/Tests/CanDoCalibrationTable';
 import ConfidenceResultsCard from '../components/Tests/ConfidenceResultsCard';
@@ -117,6 +118,7 @@ function isAutoScored(question: TestQuestion, answer: TestAnswer | undefined): b
         question.type === 'categorize' ||
         question.type === 'hot-text' ||
         question.type === 'image-label' ||
+        question.type === 'number-line' ||
         question.type === 'two-part' ||
         question.type === 'vocab-checklist' ||
         (question.type === 'short-answer' && !!question.expectedAnswer) ||
@@ -228,6 +230,7 @@ function formatStudentResponse(
     if (question.type === 'marking-points') return <MarkingPointsAnswer question={question} response={response} />;
     if (question.type === 'dictogloss') return <DictoglossResult question={question} response={response} />;
     if (question.type === 'image-label') return <ImageLabelResult question={question} response={response} />;
+    if (question.type === 'number-line') return <NumberLineResult question={question} response={response} />;
     if (question.type === 'matrix') {
         const rows = question.matrixRows ?? [];
         if (rows.length === 0) return t('tests.results.no_response');
@@ -1100,6 +1103,7 @@ export default function TestResultsPage() {
                             question.type === 'categorize' ||
                             question.type === 'hot-text' ||
                             question.type === 'image-label' ||
+                            question.type === 'number-line' ||
                             question.type === 'two-part' ||
                             question.type === 'vocab-checklist' ||
                             question.type === 'read-aloud' ||

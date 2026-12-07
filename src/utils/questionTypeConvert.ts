@@ -7,6 +7,7 @@ import {
     defaultCategorizeItems,
     defaultCategories,
     defaultMarkingPoints,
+    defaultNumberLine,
     defaultMatchingPairs,
     defaultMatrixColumns,
     defaultMatrixRows,
@@ -52,6 +53,7 @@ const PAYLOAD = {
     readAloud: ['readAloudPassage', 'readAloudTimeLimit', 'prepSeconds'],
     dictogloss: ['markingPoints', 'markingMax', 'answerTolerance', 'dictoglossNotesSeconds'],
     imageLabel: ['imageLabelZones', 'imageLabelDistractors', 'imageLabelMode', 'imageLabelLabels'],
+    numberLine: ['numberLine', 'numberLineTargets', 'numberLineBands'],
     dictation: ['dictationText'],
     audioResponse: ['maxRecordingSeconds', 'prepSeconds', 'cueBullets'],
 } satisfies Record<string, QuestionPayloadField[]>;
@@ -77,6 +79,7 @@ const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
     'read-aloud': PAYLOAD.readAloud,
     dictogloss: PAYLOAD.dictogloss,
     'image-label': PAYLOAD.imageLabel,
+    'number-line': PAYLOAD.numberLine,
     'error-correction': PAYLOAD.errorCorrection,
     'sentence-builder': PAYLOAD.sentenceBuilder,
     matching: PAYLOAD.matching,
@@ -228,6 +231,10 @@ function hydrate(question: TestQuestion, type: TestQuestionType): TestQuestion {
                 ...question,
                 markingPoints: question.markingPoints?.length ? question.markingPoints : defaultMarkingPoints(),
             };
+        case 'number-line':
+            return question.numberLine && question.numberLineTargets?.length
+                ? question
+                : { ...question, ...defaultNumberLine() };
         case 'image-label':
             return {
                 ...question,

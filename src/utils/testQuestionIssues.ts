@@ -55,6 +55,9 @@ export type TestQuestionIssue =
     | 'image_label_zone_no_label'
     | 'no_image_label_target'
     | 'image_label_zones_overlap'
+    | 'number_line_no_range'
+    | 'number_line_no_targets'
+    | 'number_line_target_off_scale'
     | 'duplicate_vocab_word';
 
 export interface TestIssueEntry {
@@ -196,6 +199,21 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
         case 'read-aloud':
             if (isBlank(q.readAloudPassage)) issues.push('no_read_aloud_passage');
             break;
+        case 'number-line': {
+            const scale = q.numberLine;
+            const targets = (q.numberLineTargets ?? []).filter(
+                (target) => typeof target.value === 'number' && Number.isFinite(target.value)
+            );
+            if (!scale || !(scale.max > scale.min)) issues.push('number_line_no_range');
+            if (targets.length === 0) issues.push('number_line_no_targets');
+            else if (
+                scale &&
+                scale.max > scale.min &&
+                targets.some((t) => t.value! < scale.min || t.value! > scale.max)
+            )
+                issues.push('number_line_target_off_scale');
+            break;
+        }
         case 'image-label': {
             const zones = q.imageLabelZones ?? [];
             if (isBlank(q.imageUrl)) issues.push('no_image_label_image');

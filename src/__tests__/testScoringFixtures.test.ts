@@ -28,6 +28,10 @@ import {
     markingPointsMarks,
     parseClozeGaps,
     answerSentenceCount,
+    numberLineBands,
+    numberLineMarks,
+    parseNumberLineResponse,
+    stripNumberLineKey,
     type MarkingPoint,
     type ScorableQuestion,
 } from '../../supabase/functions/_shared/testScoring.ts';
@@ -1691,5 +1695,100 @@ describe('image-label', () => {
         expect(JSON.stringify(stripped)).not.toMatch(/isTarget|correctLabel/);
         expect(stripped.imageLabelLabels).toEqual(['Door', 'garden', 'roof', 'window']);
         expect(stripImageLabelKey(undefined, undefined)).toEqual({ imageLabelZones: [], imageLabelLabels: [] });
+    });
+});
+
+describe('number-line', () => {
+    const line: ScorableQuestion = {
+        type: 'number-line',
+        points: 4,
+        prompt: 'Place the points.',
+        numberLine: { min: 0, max: 200 },
+        numberLineTargets: [
+            { id: 'a', value: 50 },
+            { id: 'b', value: 150 },
+        ],
+        numberLineBands: [
+            { withinPct: 10, credit: 0.5 },
+            { withinPct: 5, credit: 1 },
+        ],
+    };
+
+    it('gives each point the credit of the tightest band its percent absolute error falls in', () => {
+        // a: 5 off on a line of 200 = 2.5% (full); b: 15 off = 7.5% (half).
+        expect(numberLineMarks(line, '{"a":55,"b":165}')).toEqual([
+            { targetId: 'a', placed: 55, errorPct: 2.5, credit: 1, nearMiss: false },
+            { targetId: 'b', placed: 165, errorPct: 7.5, credit: 0.5, nearMiss: false },
+        ]);
+        expect(autoScoreResponse(line, '{"a":55,"b":165}')).toBe(3);
+        expect(autoScoreResponse(line, '{"a":50,"b":150}')).toBe(4);
+        expect(autoScoreResponse(line, '{"a":10}')).toBe(0);
+        expect(autoScoreResponse(line, '')).toBe(0);
+    });
+
+    it('counts a point on a band’s edge as inside it, whatever the floating point says', () => {
+        const unit: ScorableQuestion = {
+            type: 'number-line',
+            points: 1,
+            prompt: 'p',
+            numberLine: { min: 0, max: 1 },
+            numberLineTargets: [{ id: 'x', value: 0.6 }],
+        };
+        // 0.65 - 0.6 is 0.05000000000000004 in floating point: still the 5% edge.
+        expect(autoScoreResponse(unit, '{"x":0.65}')).toBe(1);
+        expect(autoScoreResponse(unit, '{"x":0.66}')).toBe(0);
+    });
+
+    it('uses full credit within 5% when no bands are set, and all-or-nothing without partial credit', () => {
+        const plain = { ...line, numberLineBands: undefined };
+        expect(autoScoreResponse(plain, '{"a":60,"b":165}')).toBe(2);
+        expect(autoScoreResponse({ ...line, partialCredit: false }, '{"a":55,"b":165}')).toBe(0);
+        expect(autoScoreResponse({ ...line, partialCredit: false }, '{"a":55,"b":158}')).toBe(4);
+    });
+
+    it('sends a point just outside a band to the queue, and settles the rest', () => {
+        // b: 22 off = 11%, within one point of the 10% band.
+        expect(numberLineMarks(line, '{"a":50,"b":172}')[1]).toMatchObject({ credit: 0, nearMiss: true });
+        expect(autoGradeVerdict(line, '{"a":50,"b":172}')).toEqual({ score: 2, confident: false, reason: 'near-miss' });
+        expect(autoGradeVerdict(line, '{"a":50,"b":180}')).toEqual({ score: 2, confident: true });
+        expect(autoGradeVerdict({ ...line, numberLine: { min: 5, max: 5 } }, '{}')).toMatchObject({
+            confident: false,
+            reason: 'no-answer-model',
+        });
+        expect(autoGradeVerdict({ ...line, numberLineTargets: [{ id: 'a' }] }, '{}')).toMatchObject({
+            confident: false,
+            reason: 'no-answer-model',
+        });
+        expect(isAutoScorable(line)).toBe(true);
+    });
+
+    it('orders the bands, caps credit at full and ignores bands that give nothing', () => {
+        expect(
+            numberLineBands({
+                ...line,
+                numberLineBands: [
+                    { withinPct: 20, credit: 0 },
+                    { withinPct: 8, credit: 3 },
+                    { withinPct: 2, credit: 1 },
+                ],
+            })
+        ).toEqual([
+            { withinPct: 2, credit: 1 },
+            { withinPct: 8, credit: 1 },
+        ]);
+        expect(numberLineBands({ ...line, numberLineBands: [] })).toEqual([{ withinPct: 5, credit: 1 }]);
+    });
+
+    it('reads only numbers from a response, and sends the student the points without their places', () => {
+        expect(parseNumberLineResponse('{"a":3,"b":"4","c":null}')).toEqual({ a: 3 });
+        expect(parseNumberLineResponse('[1]')).toEqual({});
+        const stripped = stripNumberLineKey([
+            { id: 'a', label: 'Moon', value: 1969 },
+            { id: 'b', value: 3 },
+            'junk',
+            {},
+        ]);
+        expect(stripped).toEqual([{ id: 'a', label: 'Moon' }, { id: 'b' }]);
+        expect(stripNumberLineKey(undefined)).toEqual([]);
     });
 });
