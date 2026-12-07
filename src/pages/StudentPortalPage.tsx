@@ -307,14 +307,28 @@ export default function StudentPortalPage() {
     const [flashcardLoading, setFlashcardLoading] = useState(true);
     const [newsFlashLoading, setNewsFlashLoading] = useState(true);
 
+    // Bumped by every refresh after an assignment opens; a load that started before the latest
+    // refresh may answer after it with lists from before the opening, so its answer is dropped.
+    const refreshGenerationRef = useRef(0);
+
     useEffect(() => {
+        const generation = refreshGenerationRef.current;
+        const isCurrent = () => generation === refreshGenerationRef.current;
         fetchMyEssayAssignments()
-            .then(setEssayRows)
-            .catch((err: unknown) => setEssayLoadError(err instanceof Error ? err.message : 'Failed to load essays'))
+            .then((rows) => {
+                if (isCurrent()) setEssayRows(rows);
+            })
+            .catch((err: unknown) => {
+                if (isCurrent()) setEssayLoadError(err instanceof Error ? err.message : 'Failed to load essays');
+            })
             .finally(() => setEssayLoading(false));
         fetchMyTestAssignments()
-            .then(setTestRows)
-            .catch((err: unknown) => setTestLoadError(err instanceof Error ? err.message : 'Failed to load tests'))
+            .then((rows) => {
+                if (isCurrent()) setTestRows(rows);
+            })
+            .catch((err: unknown) => {
+                if (isCurrent()) setTestLoadError(err instanceof Error ? err.message : 'Failed to load tests');
+            })
             .finally(() => setTestLoading(false));
         fetchMyUpcomingAssignments()
             .then(setUpcomingRows)
@@ -354,7 +368,6 @@ export default function StudentPortalPage() {
     // Only the latest refresh applies its answer and retries; an older one still in flight may hold
     // lists from before a newer opening, so it is dropped rather than allowed to clear that key.
     const pendingOpenedRef = useRef<Map<string, number>>(new Map());
-    const refreshGenerationRef = useRef(0);
     const unmountedRef = useRef(false);
     useEffect(() => {
         unmountedRef.current = false;
@@ -375,8 +388,16 @@ export default function StudentPortalPage() {
                     fetchMyUpcomingAssignments().catch(() => null),
                 ]).then(([essays, tests, upcoming]) => {
                     if (unmountedRef.current || generation !== refreshGenerationRef.current) return;
-                    if (essays) setEssayRows(essays);
-                    if (tests) setTestRows(tests);
+                    if (essays) {
+                        setEssayRows(essays);
+                        setEssayLoadError(null);
+                        setEssayLoading(false);
+                    }
+                    if (tests) {
+                        setTestRows(tests);
+                        setTestLoadError(null);
+                        setTestLoading(false);
+                    }
                     if (upcoming) setUpcomingRows(upcoming);
                     for (const row of [...(essays ?? []), ...(tests ?? []), ...(upcoming ?? [])])
                         pending.delete(row.teacherKey);

@@ -903,6 +903,53 @@ describe('StudentPortalPage', () => {
             }
         });
 
+        it('keeps the refreshed lists when the first load answers after them', async () => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+            try {
+                vi.setSystemTime(new Date('2026-03-02T08:00:00.000Z'));
+                const later = <T,>(ms: number, value: T) =>
+                    new Promise<T>((resolve) => setTimeout(() => resolve(value), ms));
+                const openedTest: StudentTestAssignmentSummary = {
+                    teacherKey: 'test-a',
+                    testId: 't1',
+                    studentId: 's1',
+                    testName: 'Test A',
+                    requireSEB: false,
+                    durationMinutes: null,
+                    createdAt: '2026-03-01T00:00:00Z',
+                    expiresAt: null,
+                    submission: null,
+                };
+                // The first load's essay and test lists answer at 8 s, from before the opening at 1 s;
+                // the refresh at 3 s already has both.
+                mockFetchMyUpcomingAssignments
+                    .mockResolvedValueOnce([
+                        upcoming('ess-a', 'Essay A', '2026-03-02T08:00:01.000Z'),
+                        { ...upcoming('test-a', 'Test A', '2026-03-02T08:00:01.000Z'), kind: 'test' as const },
+                    ])
+                    .mockResolvedValue([]);
+                mockFetchMyEssayAssignments
+                    .mockImplementationOnce(() => later(8_000, []))
+                    .mockResolvedValue([essay('ess-a', 'Essay A')]);
+                mockFetchMyTestAssignments
+                    .mockImplementationOnce(() => later(8_000, []))
+                    .mockResolvedValue([openedTest]);
+                renderAt('s1');
+                switchTab('assignments');
+                await tick(0);
+                await tick(3_500);
+                expect(screen.getAllByText('Essay A').length).toBeGreaterThan(0);
+                await tick(6_000);
+                expect(screen.getAllByText('Essay A').length).toBeGreaterThan(0);
+                expect(screen.getAllByText('Test A').length).toBeGreaterThan(0);
+            } finally {
+                vi.useRealTimers();
+                mockFetchMyEssayAssignments.mockReset();
+                mockFetchMyTestAssignments.mockReset();
+                mockFetchMyUpcomingAssignments.mockReset();
+            }
+        });
+
         it('applies the refresh under StrictMode, whose effects run twice', async () => {
             vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
             try {
