@@ -830,6 +830,41 @@ describe('StudentPortalPage', () => {
             }
         });
 
+        it("does not let an older refresh's late final retry drop a newer opening", async () => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+            try {
+                vi.setSystemTime(new Date('2026-03-02T08:00:00.000Z'));
+                const a = upcoming('ess-a', 'Essay A', '2026-03-02T08:00:01.000Z');
+                const b = upcoming('ess-b', 'Essay B', '2026-03-02T08:01:20.000Z');
+                const later = <T,>(ms: number, value: T) =>
+                    new Promise<T>((resolve) => setTimeout(() => resolve(value), ms));
+                // Calls: 1 mount, 2 A's refresh (3 s), 3-8 A's retries (13-63 s; the last answers
+                // only at 85 s), 9 B's refresh (82 s, answers at 87 s), 10 B's retry.
+                let essayCall = 0;
+                mockFetchMyEssayAssignments.mockImplementation(() => {
+                    essayCall += 1;
+                    if (essayCall === 8) return later(22_000, []);
+                    if (essayCall === 9) return later(5_000, []);
+                    return Promise.resolve(essayCall >= 10 ? [essay('ess-b', 'Essay B')] : []);
+                });
+                let upcomingCall = 0;
+                mockFetchMyUpcomingAssignments.mockImplementation(() => {
+                    upcomingCall += 1;
+                    if (upcomingCall === 1) return Promise.resolve([a, b]);
+                    return Promise.resolve(upcomingCall <= 7 ? [b] : []);
+                });
+                renderAt('s1');
+                switchTab('assignments');
+                await tick(0);
+                for (let elapsed = 0; elapsed < 100_000; elapsed += 1_000) await tick(1_000);
+                expect(screen.getAllByText('Essay B').length).toBeGreaterThan(0);
+            } finally {
+                vi.useRealTimers();
+                mockFetchMyEssayAssignments.mockReset();
+                mockFetchMyUpcomingAssignments.mockReset();
+            }
+        });
+
         it('applies the refresh under StrictMode, whose effects run twice', async () => {
             vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
             try {

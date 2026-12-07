@@ -350,9 +350,11 @@ export default function StudentPortalPage() {
     // at slightly different moments, so one that opened in between can be missing from all of them;
     // those are asked for again a few times until they show up in one of the lists.
     const openingRetryRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    // Keys that opened but have not shown up in any list yet; kept across overlapping refreshes so a
-    // second opening does not drop the first one's.
-    const pendingOpenedRef = useRef<Set<string>>(new Set());
+    // Keys that opened but have not shown up in any list yet, each with the retries it has left.
+    // Only the latest refresh retries; an older one still in flight just applies what it fetched,
+    // so it cannot drop keys a newer refresh is waiting for.
+    const pendingOpenedRef = useRef<Map<string, number>>(new Map());
+    const refreshGenerationRef = useRef(0);
     const unmountedRef = useRef(false);
     useEffect(() => {
         unmountedRef.current = false;
@@ -364,8 +366,9 @@ export default function StudentPortalPage() {
     const refreshOpenedWork = useCallback(
         (openedKeys: string[]) => {
             const pending = pendingOpenedRef.current;
-            for (const key of openedKeys) pending.add(key);
-            const fetchLists = (attempt: number) => {
+            for (const key of openedKeys) if (!pending.has(key)) pending.set(key, OPENING_RETRIES);
+            const generation = ++refreshGenerationRef.current;
+            const fetchLists = () => {
                 void Promise.all([
                     fetchMyEssayAssignments().catch(() => null),
                     fetchMyTestAssignments().catch(() => null),
@@ -377,17 +380,17 @@ export default function StudentPortalPage() {
                     if (upcoming) setUpcomingRows(upcoming);
                     for (const row of [...(essays ?? []), ...(tests ?? []), ...(upcoming ?? [])])
                         pending.delete(row.teacherKey);
-                    if (pending.size === 0) return;
-                    if (attempt >= OPENING_RETRIES) {
-                        pending.clear();
-                        return;
+                    if (generation !== refreshGenerationRef.current) return;
+                    for (const [key, left] of pending) {
+                        if (left <= 0) pending.delete(key);
+                        else pending.set(key, left - 1);
                     }
-                    clearTimeout(openingRetryRef.current);
-                    openingRetryRef.current = setTimeout(() => fetchLists(attempt + 1), 10_000);
+                    if (pending.size === 0) return;
+                    openingRetryRef.current = setTimeout(fetchLists, 10_000);
                 });
             };
             clearTimeout(openingRetryRef.current);
-            fetchLists(0);
+            fetchLists();
         },
         // The fetchers are stable store actions.
         // eslint-disable-next-line react-hooks/exhaustive-deps
