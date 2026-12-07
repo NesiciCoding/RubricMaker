@@ -282,6 +282,40 @@ describe('TestAssignmentModal', () => {
         expect(screen.queryByText('tests.assignment_windows_load_failed')).not.toBeInTheDocument();
     });
 
+    it('reads the saved times before saving anything when the dialog connects after opening', async () => {
+        mockDbStatus.isConnected = false;
+        mockFetchTestAssignmentWindows.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
+            s1: { opensAt: '2026-03-02T08:30:00.000Z', expiresAt: null },
+            s2: { opensAt: '2026-03-02T08:30:00.000Z', expiresAt: null },
+        });
+        const { default: TestAssignmentModal } = await import('../TestAssignmentModal');
+        const props = { test: mockTest, onClose: vi.fn(), ...modalCallbacks() };
+        // Re-renders the dialog in place, so it reads the new connection state without remounting.
+        function Harness() {
+            const [, setTick] = React.useState(0);
+            return (
+                <>
+                    <button type="button" onClick={() => setTick((n) => n + 1)}>
+                        rerender
+                    </button>
+                    <TestAssignmentModal {...props} />
+                </>
+            );
+        }
+        renderWithRouter(<Harness />);
+        selectClass('c1');
+
+        mockDbStatus.isConnected = true;
+        fireEvent.click(screen.getByText('rerender'));
+        expect(await screen.findByText('tests.assignment_windows_load_failed')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('essay_assignment.db_embed_label').closest('label')!.querySelector('input')!);
+        expect(mockSaveTestAssignment).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', { name: 'tests.assignment_windows_retry' }));
+        await waitFor(() => expect(mockSaveTestAssignment).toHaveBeenCalledTimes(2));
+        for (const [a] of mockSaveTestAssignment.mock.calls) expect(a.opensAt).toBe('2026-03-02T08:30:00.000Z');
+    });
+
     it('blocks a deadline that is not after the start time', async () => {
         const { default: TestAssignmentModal } = await import('../TestAssignmentModal');
         renderWithRouter(<TestAssignmentModal test={mockTest} onClose={vi.fn()} {...modalCallbacks()} />);

@@ -235,6 +235,7 @@ export default function StudentTestPage() {
     const startedAtRef = useRef<string>(new Date().toISOString());
     const submitInFlightRef = useRef(false);
     const [retakeCount, setRetakeCount] = useState(0);
+    const refusedRef = useRef(false);
 
     // ── Fetch test content (DB mode) ─────────────────────────────────────────
     // Signs in anonymously (silent — no email gate, unlike essays) then fetches
@@ -268,6 +269,9 @@ export default function StudentTestPage() {
             const result = await adapter.fetchAssignmentContent(assignment.teacherKey);
             if (cancelled) return;
             if (result.ok) {
+                // After a refusal the attempt starts once the content is here, not when the retry left.
+                if (refusedRef.current) startedAtRef.current = new Date().toISOString();
+                refusedRef.current = false;
                 setResolvedContent(result.data);
                 logEvent('lifecycle', 'test_loaded', { testId: result.data.testId });
             } else {
@@ -275,6 +279,7 @@ export default function StudentTestPage() {
                 if (result.reason === 'expired') {
                     setContentExpired(true);
                 } else if (result.reason === 'not_open') {
+                    refusedRef.current = true;
                     setServerOpensAt(result.opensAt);
                 } else {
                     setLoadError(t('tests.taking.load_error'));

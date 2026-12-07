@@ -703,9 +703,10 @@ describe('StudentTestPage — DB mode (TestAdapter, short-code link)', () => {
                     test: makeTest(),
                 },
             };
+            // The retry's answer takes 3 s to arrive; that wait is not part of the attempt either.
             mockFetchAssignmentContent
                 .mockResolvedValueOnce({ ok: false, reason: 'not_open', opensAt: '2026-03-02T08:01:00.000Z' })
-                .mockResolvedValue(content);
+                .mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(content), 3000)));
             mockSubmitTest.mockResolvedValue({ success: true });
 
             renderDbPage();
@@ -715,6 +716,9 @@ describe('StudentTestPage — DB mode (TestAdapter, short-code link)', () => {
             expect(screen.getByText('tests.taking.not_open_title')).toBeInTheDocument();
             await act(async () => {
                 await vi.advanceTimersByTimeAsync(5000);
+            });
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(3000);
             });
             await act(async () => {
                 await vi.advanceTimersByTimeAsync(0);
@@ -734,7 +738,7 @@ describe('StudentTestPage — DB mode (TestAdapter, short-code link)', () => {
             });
             const startedAt = mockSubmitTest.mock.calls[0][3] as string;
             expect(new Date(startedAt).getTime()).toBeGreaterThanOrEqual(
-                new Date('2026-03-02T08:05:05.000Z').getTime()
+                new Date('2026-03-02T08:05:08.000Z').getTime()
             );
         } finally {
             vi.useRealTimers();

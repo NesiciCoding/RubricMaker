@@ -137,12 +137,16 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
     const [windowsLoadFailed, setWindowsLoadFailed] = useState(false);
     const [loadAttempt, setLoadAttempt] = useState(0);
     const [savedWindows, setSavedWindows] = useState<Record<string, TestAssignmentWindow>>({});
+    const restoreAfterLoadRef = useRef(false);
     useEffect(() => {
         if (!dbStatus.isConnected) {
             setKeysReconciled(true);
             return;
         }
         let cancelled = false;
+        // Also when the dialog was opened offline and has just connected: nothing is saved to the
+        // database until the saved times are read.
+        setKeysReconciled(false);
         setWindowsLoadFailed(false);
         Promise.all([
             fetchTestAssignmentTeacherKeys(test.id).catch(() => ({}) as Record<string, string>),
@@ -151,8 +155,8 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
             ([existingKeys, existingWindows]) => {
                 if (cancelled) return;
                 if (Object.keys(existingKeys).length > 0) setTeacherKeys((prev) => ({ ...prev, ...existingKeys }));
+                restoreAfterLoadRef.current = true;
                 setSavedWindows(existingWindows);
-                setKeysReconciled(true);
             },
             () => {
                 if (!cancelled) setWindowsLoadFailed(true);
@@ -188,6 +192,16 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
             origin: { opensAt: common.opensAt ?? undefined, expiresAt: common.expiresAt ?? undefined },
         };
     }
+
+    // Once the saved times are in, a class already picked (the dialog connected after opening) shows
+    // its own times before anything is saved, unless the teacher typed some for it.
+    useEffect(() => {
+        if (!restoreAfterLoadRef.current) return;
+        restoreAfterLoadRef.current = false;
+        if (classId && !typedWindows[classId]) handleClassChange(classId);
+        setKeysReconciled(true);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [savedWindows]);
 
     // Class, start time and deadline change in one update, so the auto-save never sees a new class
     // with the previous class's times.
