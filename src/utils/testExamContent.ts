@@ -11,6 +11,7 @@ import {
     paradigmGaps,
     parseErrorPassage,
     sentenceBuilderTiles,
+    activeGapWordLimit,
 } from '../../supabase/functions/_shared/testScoring';
 import { gapCorrectAnswers, renderClozeSegments, parseHotTextFragments } from './clozeParse';
 import { stripHtmlKeepLineBreaks, stripHtmlTags } from './exportDataPrep';
@@ -554,8 +555,20 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
                 ...(extra > 0 ? [{ key: 'paper_extra_options', params: { count: extra } }] : []),
             ];
         }
-        case 'cloze':
-            return [{ key: 'paper_cloze' }];
+        case 'cloze': {
+            const limit = activeGapWordLimit(question);
+            return [
+                { key: 'paper_cloze' },
+                ...(limit
+                    ? [
+                          {
+                              key: limit.allowNumber ? 'paper_gap_word_limit_number' : 'paper_gap_word_limit',
+                              params: { count: limit.maxWords },
+                          },
+                      ]
+                    : []),
+            ];
+        }
         case 'paradigm-table':
             return [{ key: 'paper_paradigm_table' }];
         case 'cloze-dropdown':

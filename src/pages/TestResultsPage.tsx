@@ -36,6 +36,7 @@ import {
     answersMatch,
     builderJoin,
     builderTargetText,
+    clozeGapsOverLimit,
     gapAccepts,
     parseErrorPassage,
     translationChunkSets,
@@ -198,13 +199,15 @@ function formatStudentResponse(
         const isDropdown = question.type === 'cloze-dropdown';
         const segments = renderClozeSegments(stripHtmlTags(question.prompt));
         if (!segments.some((s) => s.type === 'gap')) return t('tests.results.no_response');
+        const overLimit = clozeGapsOverLimit(question, response);
         return (
             <>
                 {segments.map((segment, i) => {
                     if (segment.type === 'text') return <span key={i}>{segment.text}</span>;
                     const gap = segment.gap;
                     const studentAnswer = (answers[gap.index] ?? '').trim();
-                    const correct = gapAccepts(gap, studentAnswer, isDropdown, question.answerTolerance);
+                    const over = overLimit[gap.index] === true;
+                    const correct = !over && gapAccepts(gap, studentAnswer, isDropdown, question.answerTolerance);
                     return (
                         <span
                             key={i}
@@ -219,6 +222,11 @@ function formatStudentResponse(
                             }}
                         >
                             {studentAnswer || '___'}
+                            {over && (
+                                <span style={{ fontWeight: 400, fontSize: '0.8em', marginLeft: 4 }}>
+                                    ({t('tests.queue.gap_over_limit')})
+                                </span>
+                            )}
                         </span>
                     );
                 })}

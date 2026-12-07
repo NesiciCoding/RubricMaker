@@ -1,6 +1,8 @@
 import type { Test, TestQuestion } from '../types';
 import { overlappingZones } from './imageLabelZones';
 import {
+    activeGapWordLimit,
+    gapAnswerOverLimit,
     gapCorrectAnswers,
     parseClozeGaps,
     parseHotTextFragments,
@@ -58,6 +60,7 @@ export type TestQuestionIssue =
     | 'number_line_no_range'
     | 'number_line_no_targets'
     | 'number_line_target_off_scale'
+    | 'gap_answer_over_limit'
     | 'duplicate_vocab_word';
 
 export interface TestIssueEntry {
@@ -105,6 +108,9 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
             else if (gaps.some((g) => g.alternatives.length === 0)) issues.push('empty_gap');
             else if (gaps.some((g) => gapCorrectAnswers(g, q.type === 'cloze-dropdown').length === 0))
                 issues.push('no_correct_gap_answer');
+            const limit = activeGapWordLimit(q);
+            if (limit && gaps.some((g) => g.alternatives.some((answer) => gapAnswerOverLimit(limit, answer))))
+                issues.push('gap_answer_over_limit');
             break;
         }
         case 'matrix': {

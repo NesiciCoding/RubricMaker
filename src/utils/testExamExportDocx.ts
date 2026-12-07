@@ -24,9 +24,16 @@ import { saveAs } from 'file-saver';
 import i18n from 'i18next';
 import type { Student, Test, TestQuestion } from '../types';
 import { buildDocxStyles } from './docxExport';
-import { hasRichContent, promptToHtml, sanitizeFilename, stripHtmlTags } from './exportDataPrep';
+import {
+    hasRichContent,
+    promptToHtml,
+    sanitizeFilename,
+    stripHtmlKeepLineBreaks,
+    stripHtmlTags,
+} from './exportDataPrep';
 import { htmlToDocxChildren, htmlToDocxLead, type DocxImageMap } from './essayExport';
-import { isRichClozePrompt, plainQuestionPromptText } from './clozeParse';
+import { isRichClozePrompt, plainQuestionPromptText, renderClozeSegments, type ClozeSegment } from './clozeParse';
+import { clozeTableRows, effectiveClozeLayout } from './clozeLayout';
 import { richClozeHtmlWithBlanks } from './clozeHtml';
 import { parseInlineScript } from './inlineScript';
 import { calcTestMaxPoints } from './testCalc';
@@ -228,6 +235,38 @@ function clozeRuns(question: TestQuestion): TextRun[] {
             ? [new TextRun({ text: `(${p.blankNumber})`, bold: true, underline: {} })]
             : p.text.split('\n').map((line, i) => new TextRun({ text: line, break: i > 0 ? 1 : undefined }))
     );
+}
+
+/** A plain cloze in the table layout: each line a row, cells split at `|`, the first line a shaded header. */
+function clozeTable(question: TestQuestion): Table | null {
+    if (question.type !== 'cloze' || isRichClozePrompt(question.prompt)) return null;
+    if (effectiveClozeLayout(question.clozeLayout) !== 'table') return null;
+    const rows = clozeTableRows(renderClozeSegments(stripHtmlKeepLineBreaks(question.prompt)));
+    if (rows.length === 0) return null;
+    const runs = (segments: ClozeSegment[], bold: boolean) =>
+        segments.map((segment) =>
+            segment.type === 'gap'
+                ? new TextRun({ text: `(${segment.gap.index + 1})`, bold: true, underline: {} })
+                : new TextRun({ text: segment.text, bold })
+        );
+    const header = rows.length > 1;
+    return new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: rows.map(
+            (row, r) =>
+                new TableRow({
+                    tableHeader: header && r === 0,
+                    children: row.map(
+                        (cell) =>
+                            new TableCell({
+                                borders: CELL_BORDER,
+                                shading: header && r === 0 ? { fill: 'f1f5f9' } : undefined,
+                                children: [new Paragraph({ children: runs(cell, header && r === 0) })],
+                            })
+                    ),
+                })
+        ),
+    });
 }
 
 /** Option / item text as runs, with `_{sub}` and `^{sup}` as real sub- and superscript. */
@@ -607,7 +646,8 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
               )
             : null;
     const rich = isCloze ? (intro ?? richCloze) : await richPromptToDocx(plainQuestionPromptText(question));
-    const promptRuns = rich ? rich.leadRuns : clozeRuns(question);
+    const table = clozeTable(question);
+    const promptRuns = rich ? rich.leadRuns : table ? [] : clozeRuns(question);
 
     const blocks: (Paragraph | Table)[] = [
         new Paragraph({
@@ -628,6 +668,7 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
             spacing: { ...rich?.leadSpacing, after: 60 },
         }),
         ...(rich?.rest ?? []),
+        ...(table && !intro ? [table] : []),
         ...(intro
             ? richCloze
                 ? [
@@ -638,7 +679,9 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
                       }),
                       ...richCloze.rest,
                   ]
-                : [new Paragraph({ children: clozeRuns(question), spacing: { after: 60 } })]
+                : table
+                  ? [table]
+                  : [new Paragraph({ children: clozeRuns(question), spacing: { after: 60 } })]
             : []),
         ...(isListening(question) ? [audioNoteParagraph(listeningNote(question.maxPlays))] : []),
         ...paperInstructions(question).map((line) => instructionParagraph(tx(line.key, line.params))),

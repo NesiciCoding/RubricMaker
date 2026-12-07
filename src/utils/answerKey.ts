@@ -4,6 +4,7 @@ import { addDropdownCorrectAnswer, addGapAlternative, parseClozeGaps, renderCloz
 import {
     clozeGapCredits,
     effectiveGapWeights,
+    clozeGapsOverLimit,
     gapAccepts,
     gapCorrectAnswers,
     recordedGapPartial,
@@ -299,7 +300,8 @@ export function markClozeAnswersCorrect(
     if (gaps.length === 0 || !adopted) return { attempts: [], matched: 0 };
     return markMatchingAttempts(test, question, attempts, excludeStudentTestId, (given) => {
         const typed = parseClozeAnswers(given.response);
-        return gaps.every((gap) => gapAccepts(gap, typed[String(gap.index)] ?? '', dropdown));
+        const over = clozeGapsOverLimit(question, given.response);
+        return gaps.every((gap, i) => !over[i] && gapAccepts(gap, typed[String(gap.index)] ?? '', dropdown));
     });
 }
 

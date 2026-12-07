@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { sanitisedRichClozeBody, splitGapMarkers } from '../../utils/clozeHtml';
 import { seededShuffle } from '../../utils/seededShuffle';
 import type { ClozeGap } from '../../utils/clozeParse';
+import { activeGapWordLimit, gapAnswerOverLimit } from '../../../supabase/functions/_shared/testScoring';
+import { GapWordCount } from './GapWordLimit';
+import { gapWordLimitRuleId } from '../../utils/gapWordLimit';
 import type { TestQuestion } from '../../types';
 
 interface Props {
@@ -105,6 +108,8 @@ export default function ClozeRichAnswer({ question, value, onChange, code, lang 
         onChange(JSON.stringify(next));
     };
 
+    const limit = activeGapWordLimit(question);
+
     function renderGap(gap: ClozeGap): ReactNode {
         const label = t('tests.taking.cloze_bank_gap_label', { number: gap.index + 1 });
         const current = answers[gap.index] ?? '';
@@ -171,19 +176,25 @@ export default function ClozeRichAnswer({ question, value, onChange, code, lang 
                 </button>
             );
         }
+        const over = !!limit && gapAnswerOverLimit(limit, current);
         return (
-            <input
-                type="text"
-                value={current}
-                onChange={(e) => setAnswer(gap.index, e.target.value)}
-                placeholder={t('tests.taking.cloze_gap_placeholder')}
-                aria-label={label}
-                autoCapitalize="off"
-                autoCorrect="off"
-                autoComplete="off"
-                spellCheck={false}
-                style={{ ...CONTROL, padding: '4px 8px', width: 120 }}
-            />
+            <>
+                <input
+                    type="text"
+                    value={current}
+                    onChange={(e) => setAnswer(gap.index, e.target.value)}
+                    placeholder={t('tests.taking.cloze_gap_placeholder')}
+                    aria-label={label}
+                    aria-invalid={over || undefined}
+                    aria-describedby={limit ? gapWordLimitRuleId(question.id) : undefined}
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    autoComplete="off"
+                    spellCheck={false}
+                    style={{ ...CONTROL, padding: '4px 8px', width: 120 }}
+                />
+                {limit && <GapWordCount limit={limit} text={current} />}
+            </>
         );
     }
 

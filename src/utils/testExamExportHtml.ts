@@ -10,8 +10,16 @@ import type { Student, Test, TestQuestion } from '../types';
 import { PRINT_MARGIN_MM, printHtml, withoutBrowserPrintChrome } from './pdfExport';
 import { safeImgSrc } from './safeMediaSrc';
 import { inlineScriptHtml } from './inlineScript';
-import { escapeHtml, hasRichContent, promptToHtml, sanitizeFilename, stripHtmlTags } from './exportDataPrep';
-import { isRichClozePrompt, plainQuestionPromptText } from './clozeParse';
+import {
+    escapeHtml,
+    hasRichContent,
+    promptToHtml,
+    sanitizeFilename,
+    stripHtmlKeepLineBreaks,
+    stripHtmlTags,
+} from './exportDataPrep';
+import { isRichClozePrompt, plainQuestionPromptText, renderClozeSegments, type ClozeSegment } from './clozeParse';
+import { clozeLines, clozeTableRows, effectiveClozeLayout } from './clozeLayout';
 import { richClozeHtmlWithBlanks } from './clozeHtml';
 import { calcTestMaxPoints } from './testCalc';
 import { examPapers } from './variantDelivery';
@@ -86,6 +94,26 @@ function clozeBookletHtml(question: TestQuestion, writeIn = false): string {
     if (isRichClozePrompt(question.prompt)) {
         // Formatted text keeps its formatting; each gap becomes the numbered blank.
         return richClozeHtmlWithBlanks(question.prompt, (index) => `<span style="${style}">(${index + 1})</span>`);
+    }
+    const segmentHtml = (segment: ClozeSegment) =>
+        segment.type === 'gap' ? `<span style="${style}">(${segment.gap.index + 1})</span>` : escapeHtml(segment.text);
+    const layout = question.type === 'cloze' ? effectiveClozeLayout(question.clozeLayout) : 'prose';
+    if (layout === 'table') {
+        const [head, ...rows] = clozeTableRows(renderClozeSegments(stripHtmlKeepLineBreaks(question.prompt)));
+        const cell = (tag: 'th' | 'td', segments: ClozeSegment[]) =>
+            `<${tag} style="border:1px solid #000;padding:3px 8px;text-align:left;vertical-align:top${tag === 'th' ? ';background:#f1f5f9' : ''}">${segments.map(segmentHtml).join('')}</${tag}>`;
+        const headHtml = head && rows.length > 0 ? `<tr>${head.map((c) => cell('th', c)).join('')}</tr>` : '';
+        const bodyRows = rows.length > 0 ? rows : head ? [head] : [];
+        return `<table style="border-collapse:collapse;white-space:normal">${headHtml}${bodyRows
+            .map((row) => `<tr>${row.map((c) => cell('td', c)).join('')}</tr>`)
+            .join('')}</table>`;
+    }
+    if (layout === 'notes') {
+        return `<div style="border-left:0.6mm solid #000;padding-left:4mm;white-space:normal">${clozeLines(
+            renderClozeSegments(stripHtmlKeepLineBreaks(question.prompt))
+        )
+            .map((line) => `<div>${line.map(segmentHtml).join('')}</div>`)
+            .join('')}</div>`;
     }
     return clozeBookletParts(question)
         .map((p) => (p.blankNumber ? `<span style="${style}">(${p.blankNumber})</span>` : escapeHtml(p.text)))

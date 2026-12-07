@@ -6,6 +6,7 @@ import type {
     AnswerTolerance,
     CertaintyLevel,
     ConfidenceMode,
+    GapWordLimit,
     ImageLabelMode,
     ImageLabelZoneSpec as ImageLabelZone,
     NumberLineBand,
@@ -15,6 +16,7 @@ import type {
 } from '../../supabase/functions/_shared/testScoring.ts';
 export type { MiscueCode, ReadingMark } from '../../supabase/functions/_shared/testScoring.ts';
 export type {
+    GapWordLimit,
     ImageLabelMode,
     ImageLabelRect,
     ImageLabelZoneSpec as ImageLabelZone,
@@ -25,6 +27,8 @@ export type {
 import type { StandardSetGroup, CefrStudentOverview } from '../utils/cefrStudentAggregator';
 
 export type { CertaintyLevel, ConfidenceMode };
+
+export type ClozeLayout = 'prose' | 'notes' | 'table';
 
 // ─── CEFR / ERK Types ─────────────────────────────────────────────────────────
 
@@ -1825,6 +1829,10 @@ export interface TestQuestion {
     gappedSentence?: string;
     /** For 'key-word-transformation': allowed answer length in words, key word included (default 2–5); anything outside scores 0 */
     answerWordLimit?: { min: number; max: number };
+    /** For 'cloze' (open): the exam rule "no more than N words (and/or a number)" for every gap; an answer over it scores 0 for that gap. */
+    gapWordLimit?: GapWordLimit;
+    /** For 'cloze': how the passage is shown — running text (default), notes (one line per point) or a table (lines split into cells at `|`). Display only. */
+    clozeLayout?: ClozeLayout;
     /** For 'translation': the sentence to translate, shown to the student (rich text allowed). The accepted translations are `expectedAnswers`, chunked with `//`, with `[[a|b]]` alternatives inside a chunk. */
     translationSource?: string;
     /** For 'translation': BCP-47 language of the source sentence, for its `lang` and read-aloud voice; the answer is in the question's content language. Same language for a rewrite. */

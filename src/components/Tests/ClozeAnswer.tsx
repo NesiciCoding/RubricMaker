@@ -1,8 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isRichClozePrompt, renderClozeSegments } from '../../utils/clozeParse';
 import ClozeRichAnswer from './ClozeRichAnswer';
 import { seededShuffle } from '../../utils/seededShuffle';
+import {
+    activeGapWordLimit,
+    clozeGapsOverLimit,
+    gapAnswerOverLimit,
+} from '../../../supabase/functions/_shared/testScoring';
+import { clozeLines, clozeTableRows, effectiveClozeLayout } from '../../utils/clozeLayout';
+import type { ClozeSegment } from '../../utils/clozeParse';
+import { GapWordCount, GapWordLimitAnnouncer, GapWordLimitRule } from './GapWordLimit';
+import { gapWordLimitRuleId } from '../../utils/gapWordLimit';
 import type { TestQuestion } from '../../types';
 
 interface Props {
@@ -15,7 +24,20 @@ interface Props {
 }
 
 /** Fill each gap inline; the word-bank variant adds draggable tiles above the text. */
-export default function ClozeAnswer({ question, value, onChange, code, lang }: Props) {
+export default function ClozeAnswer(props: Props) {
+    const limit = activeGapWordLimit(props.question);
+    if (!limit) return <ClozeSurface {...props} />;
+    const overGaps = clozeGapsOverLimit(props.question, props.value).flatMap((over, i) => (over ? [i + 1] : []));
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <GapWordLimitRule limit={limit} questionId={props.question.id} />
+            <ClozeSurface {...props} />
+            <GapWordLimitAnnouncer overGaps={overGaps} />
+        </div>
+    );
+}
+
+function ClozeSurface({ question, value, onChange, code, lang }: Props) {
     if (isRichClozePrompt(question.prompt))
         return <ClozeRichAnswer question={question} value={value} onChange={onChange} code={code} lang={lang} />;
     if (question.type === 'cloze-bank')
@@ -177,77 +199,150 @@ function ClozeInlineAnswer({ question, value, onChange, code, lang }: Props) {
         onChange(JSON.stringify({ ...answers, [gapIndex]: gapValue }));
     }
 
+    const limit = activeGapWordLimit(question);
+    const layout = effectiveClozeLayout(question.clozeLayout);
+
+    const renderSegment = (segment: ClozeSegment, i: number | string): ReactNode => {
+        if (segment.type === 'text') {
+            return <span key={i}>{segment.text}</span>;
+        }
+        const gap = segment.gap;
+        const current = answers[gap.index] ?? '';
+        if (question.type === 'cloze-dropdown') {
+            const choices = seededShuffle(uniqueOptions(gap.alternatives), `${code}-${question.id}-${gap.index}`);
+            return (
+                <select
+                    key={i}
+                    value={current}
+                    aria-label={t('tests.taking.cloze_bank_gap_label', { number: gap.index + 1 })}
+                    onChange={(e) => setGapAnswer(gap.index, e.target.value)}
+                    style={{
+                        margin: '0 4px',
+                        padding: '4px 8px',
+                        borderRadius: 6,
+                        border: '1px solid var(--border)',
+                        background: 'var(--bg)',
+                        color: 'var(--text)',
+                        fontSize: '0.95rem',
+                    }}
+                >
+                    <option value="">{t('tests.taking.cloze_dropdown_placeholder')}</option>
+                    {choices.map((choice) => (
+                        <option key={choice} value={choice}>
+                            {choice}
+                        </option>
+                    ))}
+                </select>
+            );
+        }
+        const over = !!limit && gapAnswerOverLimit(limit, current);
+        return (
+            <span key={i}>
+                <input
+                    type="text"
+                    value={current}
+                    onChange={(e) => setGapAnswer(gap.index, e.target.value)}
+                    placeholder={t('tests.taking.cloze_gap_placeholder')}
+                    aria-label={t('tests.taking.cloze_bank_gap_label', { number: gap.index + 1 })}
+                    aria-invalid={over || undefined}
+                    aria-describedby={limit ? gapWordLimitRuleId(question.id) : undefined}
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    autoComplete="off"
+                    spellCheck={false}
+                    style={{
+                        margin: '0 4px',
+                        padding: '4px 8px',
+                        borderRadius: 6,
+                        border: '1px solid var(--border)',
+                        background: 'var(--bg)',
+                        color: 'var(--text)',
+                        fontSize: '0.95rem',
+                        // The global `input[type=text] { width: 100% }` rule would otherwise stretch
+                        // every gap across the whole passage, which is unreadable mid-sentence.
+                        width: '10ch',
+                        maxWidth: 220,
+                        ...({ fieldSizing: 'content' } as object),
+                        minWidth: 110,
+                    }}
+                />
+                {limit && <GapWordCount limit={limit} text={current} />}
+            </span>
+        );
+    };
+    const line = (segments: ClozeSegment[], key: string) =>
+        segments.map((segment, i) => renderSegment(segment, `${key}.${i}`));
+
+    if (layout === 'table') {
+        const [head, ...rows] = clozeTableRows(segments);
+        const cellStyle: React.CSSProperties = {
+            border: '1px solid var(--border)',
+            padding: '4px 8px',
+            verticalAlign: 'top',
+        };
+        return (
+            <table
+                lang={lang ?? 'en'}
+                data-cloze-layout="table"
+                style={{ borderCollapse: 'collapse', lineHeight: 2.2, color: 'var(--text)' }}
+            >
+                {head && rows.length > 0 && (
+                    <thead>
+                        <tr>
+                            {head.map((cell, c) => (
+                                <th
+                                    key={c}
+                                    scope="col"
+                                    style={{ ...cellStyle, textAlign: 'left', background: 'var(--bg-panel)' }}
+                                >
+                                    {line(cell, `h${c}`)}
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                )}
+                <tbody>
+                    {(rows.length > 0 ? rows : head ? [head] : []).map((row, r) => (
+                        <tr key={r}>
+                            {row.map((cell, c) => (
+                                <td key={c} style={cellStyle}>
+                                    {line(cell, `${r}.${c}`)}
+                                </td>
+                            ))}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        );
+    }
+
+    if (layout === 'notes') {
+        return (
+            <div
+                lang={lang ?? 'en'}
+                data-cloze-layout="notes"
+                style={{
+                    borderLeft: '3px solid var(--accent)',
+                    background: 'var(--bg-panel)',
+                    borderRadius: 6,
+                    padding: '6px 14px',
+                    lineHeight: 2.4,
+                    color: 'var(--text)',
+                }}
+            >
+                {clozeLines(segments).map((segmentsOnLine, l) => (
+                    <div key={l}>{line(segmentsOnLine, String(l))}</div>
+                ))}
+            </div>
+        );
+    }
+
     return (
         <p
             lang={lang ?? 'en'}
             style={{ margin: 0, fontSize: '1rem', lineHeight: 2.4, color: 'var(--text)', whiteSpace: 'pre-wrap' }}
         >
-            {segments.map((segment, i) => {
-                if (segment.type === 'text') {
-                    return <span key={i}>{segment.text}</span>;
-                }
-                const gap = segment.gap;
-                const current = answers[gap.index] ?? '';
-                if (question.type === 'cloze-dropdown') {
-                    const choices = seededShuffle(
-                        uniqueOptions(gap.alternatives),
-                        `${code}-${question.id}-${gap.index}`
-                    );
-                    return (
-                        <select
-                            key={i}
-                            value={current}
-                            aria-label={t('tests.taking.cloze_bank_gap_label', { number: gap.index + 1 })}
-                            onChange={(e) => setGapAnswer(gap.index, e.target.value)}
-                            style={{
-                                margin: '0 4px',
-                                padding: '4px 8px',
-                                borderRadius: 6,
-                                border: '1px solid var(--border)',
-                                background: 'var(--bg)',
-                                color: 'var(--text)',
-                                fontSize: '0.95rem',
-                            }}
-                        >
-                            <option value="">{t('tests.taking.cloze_dropdown_placeholder')}</option>
-                            {choices.map((choice) => (
-                                <option key={choice} value={choice}>
-                                    {choice}
-                                </option>
-                            ))}
-                        </select>
-                    );
-                }
-                return (
-                    <input
-                        key={i}
-                        type="text"
-                        value={current}
-                        onChange={(e) => setGapAnswer(gap.index, e.target.value)}
-                        placeholder={t('tests.taking.cloze_gap_placeholder')}
-                        aria-label={t('tests.taking.cloze_bank_gap_label', { number: gap.index + 1 })}
-                        autoCapitalize="off"
-                        autoCorrect="off"
-                        autoComplete="off"
-                        spellCheck={false}
-                        style={{
-                            margin: '0 4px',
-                            padding: '4px 8px',
-                            borderRadius: 6,
-                            border: '1px solid var(--border)',
-                            background: 'var(--bg)',
-                            color: 'var(--text)',
-                            fontSize: '0.95rem',
-                            // The global `input[type=text] { width: 100% }` rule would otherwise stretch
-                            // every gap across the whole passage, which is unreadable mid-sentence.
-                            width: '10ch',
-                            maxWidth: 220,
-                            ...({ fieldSizing: 'content' } as object),
-                            minWidth: 110,
-                        }}
-                    />
-                );
-            })}
+            {segments.map((segment, i) => renderSegment(segment, i))}
         </p>
     );
 }

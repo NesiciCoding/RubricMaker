@@ -74,6 +74,7 @@ import ParadigmTableEditor from './ParadigmTableEditor';
 import { DEFAULT_MAX_RECORDING_SECONDS } from '../../utils/questionTypeDefaults';
 import { convertQuestionType } from '../../utils/questionTypeConvert';
 import AnswerToleranceFields from './AnswerToleranceFields';
+import ClozeLimitFields from './ClozeLimitFields';
 import DistractorSuggestions from './DistractorSuggestions';
 import { optionLetter } from '../../utils/testExamContent';
 import { generateCloze, type ClozeStrategy } from '../../utils/clozeGenerators';
@@ -1302,6 +1303,7 @@ export default function QuestionEditor({
                                 </p>
                             )
                         )}
+                    {question.type === 'cloze' && <ClozeLimitFields question={question} update={update} />}
                     {question.type === 'cloze' && (
                         <AnswerToleranceFields
                             value={question.answerTolerance}

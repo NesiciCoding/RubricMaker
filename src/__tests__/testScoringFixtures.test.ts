@@ -30,6 +30,10 @@ import {
     answerSentenceCount,
     numberLineBands,
     numberLineMarks,
+    gapAnswerCounts,
+    gapAnswerOverLimit,
+    clozeGapsOverLimit,
+    activeGapWordLimit,
     parseNumberLineResponse,
     stripNumberLineKey,
     type MarkingPoint,
@@ -1790,5 +1794,64 @@ describe('number-line', () => {
         ]);
         expect(stripped).toEqual([{ id: 'a', label: 'Moon' }, { id: 'b' }]);
         expect(stripNumberLineKey(undefined)).toEqual([]);
+    });
+});
+
+describe('cloze gap word limit', () => {
+    const notes: ScorableQuestion = {
+        type: 'cloze',
+        points: 3,
+        prompt: 'Museum opens at {{10:30|half past ten}}. Bring {{a packed lunch|packed lunch}}. Ticket: {{£12}}.',
+        gapWordLimit: { maxWords: 2, allowNumber: true },
+    };
+
+    it('counts words the way the word counter does, with digits-only tokens as numbers', () => {
+        expect(gapAnswerCounts('well-known')).toEqual({ words: 1, numbers: 0 });
+        expect(gapAnswerCounts("doesn't  ,")).toEqual({ words: 1, numbers: 0 });
+        expect(gapAnswerCounts('10:30')).toEqual({ words: 0, numbers: 1 });
+        expect(gapAnswerCounts('£12.50')).toEqual({ words: 0, numbers: 1 });
+        expect(gapAnswerCounts('the 20th century')).toEqual({ words: 3, numbers: 0 });
+        expect(gapAnswerCounts('')).toEqual({ words: 0, numbers: 0 });
+    });
+
+    it('allows the words plus one number, or the words alone without the number rule', () => {
+        const andNumber = { maxWords: 2, allowNumber: true };
+        expect(gapAnswerOverLimit(andNumber, 'two tickets 15')).toBe(false);
+        expect(gapAnswerOverLimit(andNumber, 'three red tickets')).toBe(true);
+        expect(gapAnswerOverLimit(andNumber, '3 to 5')).toBe(false);
+        expect(gapAnswerOverLimit(andNumber, '3 to 5 pm')).toBe(true);
+        expect(gapAnswerOverLimit({ maxWords: 2 }, 'two tickets 15')).toBe(true);
+        expect(gapAnswerOverLimit({ maxWords: 1 }, 'self-portrait')).toBe(false);
+    });
+
+    it('scores an answer over the limit 0 for its gap, even when it contains the right words', () => {
+        const right = JSON.stringify({ 0: '10:30', 1: 'packed lunch', 2: '£12' });
+        expect(autoScoreResponse(notes, right)).toBe(3);
+        const wordy = JSON.stringify({ 0: '10:30', 1: 'a packed lunch box', 2: '£12' });
+        expect(clozeGapsOverLimit(notes, wordy)).toEqual([false, true, false]);
+        expect(autoScoreResponse(notes, wordy)).toBe(2);
+        // The accepted alternative "a packed lunch" is three words: over the limit, so 0 by the rule.
+        expect(autoScoreResponse(notes, JSON.stringify({ 1: 'a packed lunch' }))).toBe(0);
+    });
+
+    it('is settled for an answer over the limit, and queued for a near miss within it', () => {
+        expect(autoGradeVerdict(notes, JSON.stringify({ 0: '10:30', 1: 'packed lunches today', 2: '£12' }))).toEqual({
+            score: 2,
+            confident: true,
+        });
+        expect(autoGradeVerdict(notes, JSON.stringify({ 0: '10:30', 1: 'paked lunch', 2: '£12' }))).toMatchObject({
+            score: 2,
+            confident: false,
+            reason: 'near-miss',
+        });
+    });
+
+    it('applies to open cloze only, and only with a usable limit', () => {
+        expect(activeGapWordLimit(notes)).toEqual({ maxWords: 2, allowNumber: true });
+        expect(activeGapWordLimit({ ...notes, type: 'cloze-dropdown' })).toBeNull();
+        expect(activeGapWordLimit({ ...notes, gapWordLimit: { maxWords: 0 } })).toBeNull();
+        expect(activeGapWordLimit({ ...notes, gapWordLimit: { maxWords: 1.5 } })).toBeNull();
+        const loose = { ...notes, gapWordLimit: undefined };
+        expect(autoScoreResponse(loose, JSON.stringify({ 1: 'a packed lunch' }))).toBe(1);
     });
 });

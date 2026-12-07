@@ -4,7 +4,11 @@ import type { ReadingMark, TestQuestion } from '../../types';
 import { gapCorrectAnswers, renderClozeSegments } from '../../utils/clozeParse';
 import { stripHtmlTags } from '../../utils/exportDataPrep';
 import { parseClozeAnswers, parsePlacedWords } from '../../utils/answerResponseParsers';
-import { builderTargetTiles, compositePartCorrectness } from '../../../supabase/functions/_shared/testScoring';
+import {
+    builderTargetTiles,
+    clozeGapsOverLimit,
+    compositePartCorrectness,
+} from '../../../supabase/functions/_shared/testScoring';
 import { TWO_PART_KEYS, twoPartSubQuestion, twoPartSubValue } from '../../utils/twoPart';
 import { adoptionUnitFor, type PartCreditChoices } from '../../utils/answerKeyParts';
 import { formatCorrectAnswer, formatGivenAnswer } from '../../utils/testAnswerText';
@@ -65,6 +69,8 @@ export default function QueueAnswer({ question, response, partCredits, onPartCli
         // Colouring needs an answer model for every gap, otherwise "wrong" would just mean "not keyed yet".
         const parts = response === undefined ? null : adoptionUnitFor(question)?.partsOf(question, response);
         const credits = parts && new Map(parts.map((part) => [part.id, part.autoCredit]));
+        // Over the word limit is wrong by the rule, so adopting such an answer could never earn credit.
+        const overLimit = response === undefined ? [] : clozeGapsOverLimit(question, response);
         return (
             <p style={{ margin: 0, lineHeight: 2.4 }}>
                 {segments.map((segment, i) => {
@@ -87,8 +93,20 @@ export default function QueueAnswer({ question, response, partCredits, onPartCli
                               color: 'var(--text)',
                           }
                         : base;
-                    const title = verdict ? t(`tests.queue.gap_${verdict}`) : undefined;
-                    if (onPartClick && given && autoCredit !== undefined && autoCredit < 1 && credit !== undefined) {
+                    const over = overLimit[segment.gap.index] === true;
+                    const title = over
+                        ? t('tests.queue.gap_over_limit')
+                        : verdict
+                          ? t(`tests.queue.gap_${verdict}`)
+                          : undefined;
+                    if (
+                        onPartClick &&
+                        given &&
+                        !over &&
+                        autoCredit !== undefined &&
+                        autoCredit < 1 &&
+                        credit !== undefined
+                    ) {
                         return (
                             <PartCreditButton
                                 key={i}
@@ -102,8 +120,15 @@ export default function QueueAnswer({ question, response, partCredits, onPartCli
                         );
                     }
                     return (
-                        <span key={i} style={style} data-gap-verdict={verdict} title={title}>
+                        <span
+                            key={i}
+                            style={style}
+                            data-gap-verdict={verdict}
+                            data-gap-over-limit={over || undefined}
+                            title={title}
+                        >
                             {text}
+                            {over && <span className="sr-only"> ({t('tests.queue.gap_over_limit')})</span>}
                         </span>
                     );
                 })}

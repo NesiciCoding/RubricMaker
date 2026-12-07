@@ -41,6 +41,7 @@ export interface ScorableQuestion {
     answerTolerance?: AnswerTolerance;
     dictationText?: string;
     answerWordLimit?: { min: number; max: number };
+    gapWordLimit?: GapWordLimit;
     keyWord?: string;
     errorPassage?: string;
     penaliseFalsePicks?: boolean;
@@ -604,8 +605,10 @@ export function recordedGapPartial(
 export function clozeGapCredits(question: ScorableQuestion, response: string): number[] {
     const answers = parseJsonRecord(response);
     const correct = clozeGapCorrectness(question, response);
+    const over = clozeGapsOverLimit(question, response);
     return parseClozeGaps(question.prompt).map((gap, i) => {
         if (correct[i]) return 1;
+        if (over[i]) return 0;
         const raw = answers[gap.index];
         const hit = recordedGapPartial(question, gap.index, typeof raw === 'string' ? raw : '');
         return hit ? Math.min(Math.max(hit.credit, 0), 1) : 0;
@@ -630,9 +633,57 @@ export function effectiveGapWeights(question: Pick<ScorableQuestion, 'gapWeights
 export function clozeGapCorrectness(question: ScorableQuestion, response: string): boolean[] {
     const answers = parseJsonRecord(response);
     const legacyFirstOnly = question.type === 'cloze-dropdown';
-    return parseClozeGaps(question.prompt).map((gap) => {
+    const over = clozeGapsOverLimit(question, response);
+    return parseClozeGaps(question.prompt).map((gap, i) => {
+        if (over[i]) return false;
         const raw = answers[gap.index];
         return gapAccepts(gap, typeof raw === 'string' ? raw : '', legacyFirstOnly, question.answerTolerance);
+    });
+}
+
+// ── Gap word limit ("NO MORE THAN TWO WORDS AND/OR A NUMBER") ───────────────
+
+/** An exam-style limit on every gap of an open cloze: at most `maxWords` words, plus one number when `allowNumber`. */
+export interface GapWordLimit {
+    maxWords: number;
+    allowNumber?: boolean;
+}
+
+/** The limit when it is usable: a whole number of words of at least one, on an open (typed) cloze. */
+export function activeGapWordLimit(question: Pick<ScorableQuestion, 'type' | 'gapWordLimit'>): GapWordLimit | null {
+    const limit = question.gapWordLimit;
+    if (question.type !== 'cloze' || !limit || !Number.isInteger(limit.maxWords) || limit.maxWords < 1) return null;
+    return limit;
+}
+
+/**
+ * Words and numbers in a gap answer, counted the way answerWordCount counts words: a hyphenated or
+ * apostrophised word is one word, punctuation alone is nothing. A token of digits only (1969, 10:30,
+ * £20, 3.5) is a number; a word with digits in it (20th, 4pm) is a word.
+ */
+export function gapAnswerCounts(text: string): { words: number; numbers: number } {
+    const tokens = answerTokens(text, { punctuation: true });
+    const numbers = tokens.filter((token) => /^\p{N}+$/u.test(token)).length;
+    return { words: tokens.length - numbers, numbers };
+}
+
+/** Whether a gap answer breaks the limit: too many words, or more than the one number the rule allows. */
+export function gapAnswerOverLimit(limit: GapWordLimit, text: string): boolean {
+    const { words, numbers } = gapAnswerCounts(text);
+    if (!limit.allowNumber) return words + numbers > limit.maxWords;
+    // "Two words and/or a number": the number is extra, but a second one has to fit the word allowance.
+    return words + Math.max(0, numbers - 1) > limit.maxWords;
+}
+
+/** Per gap, in gap order: true when the answer breaks the word limit and so scores 0 whatever it says. */
+export function clozeGapsOverLimit(question: ScorableQuestion, response: string): boolean[] {
+    const gaps = parseClozeGaps(question.prompt);
+    const limit = activeGapWordLimit(question);
+    if (!limit) return gaps.map(() => false);
+    const answers = parseJsonRecord(response);
+    return gaps.map((gap) => {
+        const raw = answers[gap.index];
+        return typeof raw === 'string' && gapAnswerOverLimit(limit, raw);
     });
 }
 
@@ -2374,12 +2425,15 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
     if (question.type === 'cloze') {
         const answers = parseJsonRecord(response);
         const correct = clozeGapCorrectness(question, response);
+        // Over the limit is wrong by the rule, however close the words are: no teacher call needed.
+        const over = clozeGapsOverLimit(question, response);
         const unsure = parseClozeGaps(question.prompt).some((gap) => {
             const raw = answers[gap.index];
             const given = typeof raw === 'string' ? raw.trim() : '';
             return (
                 !!given &&
                 !correct[gap.index] &&
+                !over[gap.index] &&
                 !recordedGapPartial(question, gap.index, given) &&
                 isNearMiss(gap.alternatives, given)
             );

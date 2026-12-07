@@ -32,6 +32,7 @@ import { importTwoPart } from './twoPart';
 import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
+import { importGapWordLimit } from './gapWordLimit';
 import { isDocumentImportFile } from './import/extractBlocks';
 import { importTestDocument, type DocumentReview } from './import/draftImport';
 
@@ -156,6 +157,8 @@ interface RawQuestion {
     numberLine?: unknown;
     numberLineTargets?: unknown;
     numberLineBands?: unknown;
+    gapWordLimit?: unknown;
+    clozeLayout?: unknown;
     vocabFalseAlarmLimit?: unknown;
     wordFormation?: unknown;
     dictationText?: unknown;
@@ -721,6 +724,9 @@ function normaliseQuestion(
     if (numberLineTargets) question.numberLineTargets = numberLineTargets;
     const lineBands = importNumberLineBands(q.numberLineBands);
     if (lineBands) question.numberLineBands = lineBands;
+    const gapWordLimit = importGapWordLimit(q.gapWordLimit);
+    if (gapWordLimit) question.gapWordLimit = gapWordLimit;
+    if (q.clozeLayout === 'notes' || q.clozeLayout === 'table') question.clozeLayout = q.clozeLayout;
     if (typeof q.dictationText === 'string') question.dictationText = q.dictationText;
     const eloRating = asFiniteNumber(q.eloRating);
     if (eloRating !== undefined) question.eloRating = eloRating;

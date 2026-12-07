@@ -25,6 +25,7 @@ import { importTwoPart } from './twoPart';
 import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
+import { importGapWordLimit } from './gapWordLimit';
 
 export type ParsedQuestionBankItem = Omit<QuestionBankItem, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -75,6 +76,8 @@ interface RawQuestion {
     numberLine?: unknown;
     numberLineTargets?: unknown;
     numberLineBands?: unknown;
+    gapWordLimit?: unknown;
+    clozeLayout?: unknown;
     vocabFalseAlarmLimit?: unknown;
     wordFormation?: boolean;
     errorPassage?: string;
@@ -391,6 +394,9 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (numberLineTargets) question.numberLineTargets = numberLineTargets;
     const lineBands = importNumberLineBands(raw.numberLineBands);
     if (lineBands) question.numberLineBands = lineBands;
+    const gapWordLimit = importGapWordLimit(raw.gapWordLimit);
+    if (gapWordLimit) question.gapWordLimit = gapWordLimit;
+    if (raw.clozeLayout === 'notes' || raw.clozeLayout === 'table') question.clozeLayout = raw.clozeLayout;
     if (question.type === 'can-do-rating') question.points = 0;
     if (
         typeof raw.answerWordLimit?.min === 'number' &&
