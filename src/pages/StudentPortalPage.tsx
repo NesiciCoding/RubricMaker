@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
     BookOpen,
@@ -23,6 +23,7 @@ import {
     Sun,
     Moon,
     GraduationCap,
+    Lock,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Avatar from '../components/ui/Avatar';
@@ -76,6 +77,7 @@ import type {
     EssayAssignment,
     StudentEssayAssignmentSummary,
     StudentTestAssignmentSummary,
+    StudentUpcomingAssignment,
     TestAssignmentPayload,
     ScoreEntry,
     RubricCriterion,
@@ -95,6 +97,8 @@ import { EmptyState } from '../components/ui/EmptyState';
 
 // Sections scroll to just below the sticky tab bar, whose height grows when the tabs wrap on phones.
 const SECTION_SCROLL_MARGIN = 'calc(var(--portal-nav-h, 62px) + 8px)';
+// How many times, 10 s apart, a just-opened assignment missing from every list is asked for again.
+const OPENING_RETRIES = 6;
 
 function scrollToSection(id: string) {
     // The global reduced-motion CSS only affects `auto` scrolling — an explicit
@@ -219,6 +223,7 @@ export default function StudentPortalPage() {
         fetchAssignedTestContent,
         fetchMyReadAloudAccommodation,
         fetchMyEssayAssignments,
+        fetchMyUpcomingAssignments,
         fetchMyMessages,
         sendMessageAsStudent,
         markMessagesReadByStudent,
@@ -286,6 +291,8 @@ export default function StudentPortalPage() {
     const [essayLoadError, setEssayLoadError] = useState<string | null>(null);
     const [testRows, setTestRows] = useState<StudentTestAssignmentSummary[]>([]);
     const [testLoadError, setTestLoadError] = useState<string | null>(null);
+    const [upcomingRows, setUpcomingRows] = useState<StudentUpcomingAssignment[]>([]);
+    const [upcomingLoading, setUpcomingLoading] = useState(true);
     const [openingTestKey, setOpeningTestKey] = useState<string | null>(null);
     const [testOpenErrorKey, setTestOpenErrorKey] = useState<string | null>(null);
     const [radarRubricId, setRadarRubricId] = useState<string>('combined');
@@ -300,15 +307,35 @@ export default function StudentPortalPage() {
     const [flashcardLoading, setFlashcardLoading] = useState(true);
     const [newsFlashLoading, setNewsFlashLoading] = useState(true);
 
+    // Bumped by every refresh after an assignment opens; a load that started before the latest
+    // refresh may answer after it with lists from before the opening, so its answer is dropped.
+    const refreshGenerationRef = useRef(0);
+
     useEffect(() => {
+        const generation = refreshGenerationRef.current;
+        const isCurrent = () => generation === refreshGenerationRef.current;
         fetchMyEssayAssignments()
-            .then(setEssayRows)
-            .catch((err: unknown) => setEssayLoadError(err instanceof Error ? err.message : 'Failed to load essays'))
+            .then((rows) => {
+                if (isCurrent()) setEssayRows(rows);
+            })
+            .catch((err: unknown) => {
+                if (isCurrent()) setEssayLoadError(err instanceof Error ? err.message : 'Failed to load essays');
+            })
             .finally(() => setEssayLoading(false));
         fetchMyTestAssignments()
-            .then(setTestRows)
-            .catch((err: unknown) => setTestLoadError(err instanceof Error ? err.message : 'Failed to load tests'))
+            .then((rows) => {
+                if (isCurrent()) setTestRows(rows);
+            })
+            .catch((err: unknown) => {
+                if (isCurrent()) setTestLoadError(err instanceof Error ? err.message : 'Failed to load tests');
+            })
             .finally(() => setTestLoading(false));
+        fetchMyUpcomingAssignments()
+            .then(setUpcomingRows)
+            .catch(() => {
+                /* the upcoming list needs a live Supabase session; without one it is simply empty */
+            })
+            .finally(() => setUpcomingLoading(false));
         fetchMyMessages()
             .then((rows) => {
                 setMessageRows(rows);
@@ -332,6 +359,80 @@ export default function StudentPortalPage() {
             })
             .finally(() => setNewsFlashLoading(false));
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Fetches the three lists again after an assignment opens. The three requests reach the server
+    // at slightly different moments, so one that opened in between can be missing from all of them;
+    // those are asked for again a few times until they show up in one of the lists.
+    const openingRetryRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    // Keys that opened but have not shown up in any list yet, each with the retries it has left.
+    // Only the latest refresh applies its answer and retries; an older one still in flight may hold
+    // lists from before a newer opening, so it is dropped rather than allowed to clear that key.
+    const pendingOpenedRef = useRef<Map<string, number>>(new Map());
+    const unmountedRef = useRef(false);
+    useEffect(() => {
+        unmountedRef.current = false;
+        return () => {
+            unmountedRef.current = true;
+            clearTimeout(openingRetryRef.current);
+        };
+    }, []);
+    const refreshOpenedWork = useCallback(
+        (openedKeys: string[]) => {
+            const pending = pendingOpenedRef.current;
+            for (const key of openedKeys) if (!pending.has(key)) pending.set(key, OPENING_RETRIES);
+            const generation = ++refreshGenerationRef.current;
+            const fetchLists = () => {
+                void Promise.all([
+                    fetchMyEssayAssignments().catch(() => null),
+                    fetchMyTestAssignments().catch(() => null),
+                    fetchMyUpcomingAssignments().catch(() => null),
+                ]).then(([essays, tests, upcoming]) => {
+                    if (unmountedRef.current || generation !== refreshGenerationRef.current) return;
+                    if (essays) {
+                        setEssayRows(essays);
+                        setEssayLoadError(null);
+                        setEssayLoading(false);
+                    }
+                    if (tests) {
+                        setTestRows(tests);
+                        setTestLoadError(null);
+                        setTestLoading(false);
+                    }
+                    if (upcoming) setUpcomingRows(upcoming);
+                    for (const row of [...(essays ?? []), ...(tests ?? []), ...(upcoming ?? [])])
+                        pending.delete(row.teacherKey);
+                    for (const [key, left] of pending) {
+                        if (left <= 0) pending.delete(key);
+                        else pending.set(key, left - 1);
+                    }
+                    if (pending.size === 0) return;
+                    openingRetryRef.current = setTimeout(fetchLists, 10_000);
+                });
+            };
+            clearTimeout(openingRetryRef.current);
+            fetchLists();
+        },
+        // The fetchers are stable store actions.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        []
+    );
+
+    // When the next upcoming assignment opens, fetch the lists again so it moves from "Upcoming" to
+    // the to-do list without a reload. Already past (the server's clock is behind this device's):
+    // try again in a little while rather than in a tight loop.
+    useEffect(() => {
+        if (upcomingRows.length === 0) return;
+        const next = Math.min(...upcomingRows.map((row) => new Date(row.opensAt).getTime()));
+        const untilOpen = next - Date.now();
+        const wait = Math.min(untilOpen > 0 ? untilOpen + 2000 : 10_000, 2 ** 31 - 1);
+        const timer = setTimeout(() => {
+            const now = Date.now();
+            refreshOpenedWork(
+                upcomingRows.filter((row) => new Date(row.opensAt).getTime() <= now).map((row) => row.teacherKey)
+            );
+        }, wait);
+        return () => clearTimeout(timer);
+    }, [upcomingRows, refreshOpenedWork]);
 
     const tourKey = `rm_portal_tour_seen_${studentId}`;
     const [tourRun, setTourRun] = useState(() => localStorage.getItem(tourKey) !== 'true');
@@ -702,6 +803,15 @@ export default function StudentPortalPage() {
         return [...latest.values()];
     })();
 
+    const upcomingWork = upcomingRows
+        .filter((row) => {
+            if (row.studentId !== student.id) return false;
+            if (row.kind === 'essay')
+                return !archivedEssayKeys.has(row.teacherKey) && !scopeExcludedEssayKeys.has(row.teacherKey);
+            return !row.testId || (!archivedTestIds.has(row.testId) && !scopeExcludedTestIds.has(row.testId));
+        })
+        .sort((a, b) => a.opensAt.localeCompare(b.opensAt));
+
     const allWork: WorkEntry[] = [
         ...essayRows
             .filter(
@@ -725,8 +835,8 @@ export default function StudentPortalPage() {
         .filter((e) => !isDone(e) && (!dueAt(e) || new Date(dueAt(e)!) > now))
         .sort(byDueDateAsc);
     const completedWork = allWork.filter(isDone);
-    const hasWork = allWork.length > 0;
-    const workLoading = essayLoading || testLoading;
+    const hasWork = allWork.length > 0 || upcomingWork.length > 0;
+    const workLoading = essayLoading || testLoading || upcomingLoading;
     const hasRadar = combinedRadarData.length >= 3 || rubricRadarOptions.length > 0;
 
     const hasLearningPath =
@@ -1192,6 +1302,13 @@ export default function StudentPortalPage() {
                                         onReviewDeck={handleReviewDeck}
                                         openingTestKey={openingTestKey}
                                         testOpenErrorKey={testOpenErrorKey}
+                                        t={t}
+                                    />
+                                )}
+                                {upcomingWork.length > 0 && (
+                                    <UpcomingGroup
+                                        title={t('studentPortal.work_upcoming')}
+                                        entries={upcomingWork}
                                         t={t}
                                     />
                                 )}
@@ -1761,6 +1878,66 @@ function WorkGroup({
                         />
                     )
                 )}
+            </div>
+        </div>
+    );
+}
+
+function UpcomingGroup({ title, entries, t }: { title: string; entries: StudentUpcomingAssignment[]; t: TFunc }) {
+    return (
+        <div data-testid="portal-upcoming">
+            <h3
+                style={{
+                    margin: '0 0 8px',
+                    fontSize: '0.78rem',
+                    fontWeight: 600,
+                    color: 'var(--text-dim)',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.03em',
+                }}
+            >
+                {title}
+            </h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {entries.map((row) => (
+                    <div
+                        key={`${row.kind}-${row.teacherKey}`}
+                        style={{
+                            background: 'var(--bg)',
+                            border: '1px dashed var(--border)',
+                            borderRadius: 10,
+                            padding: '14px 16px',
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: 14,
+                        }}
+                    >
+                        <Lock size={18} style={{ color: 'var(--text-muted)', flexShrink: 0, marginTop: 2 }} />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontWeight: 600, fontSize: '0.95rem', marginBottom: 4 }}>{row.title}</div>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+                                <span style={chipStyle('var(--bg-raised)', 'var(--text-muted)')}>
+                                    {row.kind === 'test'
+                                        ? t('studentPortal.upcoming_kind_test')
+                                        : t('studentPortal.upcoming_kind_essay')}
+                                </span>
+                                {row.limitMinutes ? (
+                                    <span style={chipStyle('var(--bg-raised)', 'var(--yellow)')}>
+                                        <Clock size={11} style={{ verticalAlign: 'middle', marginRight: 3 }} />
+                                        {t('studentPortal.essay_time', { n: row.limitMinutes })}
+                                    </span>
+                                ) : null}
+                            </div>
+                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                {t('studentPortal.upcoming_opens', { date: new Date(row.opensAt).toLocaleString() })}
+                                {row.expiresAt &&
+                                    ` · ${t('studentPortal.essay_due', {
+                                        date: new Date(row.expiresAt).toLocaleDateString(),
+                                    })}`}
+                            </div>
+                        </div>
+                    </div>
+                ))}
             </div>
         </div>
     );

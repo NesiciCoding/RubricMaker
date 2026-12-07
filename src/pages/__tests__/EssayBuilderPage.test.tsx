@@ -118,6 +118,7 @@ const makeAppContextMock = () => ({
     rubrics: [mockRubric],
     classes: mockClasses,
     students: mockStudents,
+    archivedStudents: [],
     addEssayAssignments: mockAddEssayAssignments,
     updateEssayGroup: mockUpdateEssayGroup,
     addEssaySubmission: mockAddEssaySubmission,
@@ -251,6 +252,158 @@ describe('EssayBuilderPage', () => {
         renderWithRouter(<EssayBuilderPage />);
         fireEvent.click(screen.getByText('essays.import_submission_code'));
         expect(screen.getByText('essays.import_code_label')).toBeInTheDocument();
+    });
+
+    describe('start time and deadline per class', () => {
+        const opensA = new Date('2026-12-08T09:00').toISOString();
+        const opensB = new Date('2026-12-09T13:00').toISOString();
+        const due = new Date('2026-12-20T17:00').toISOString();
+        beforeEach(() => {
+            appOverrides = {
+                classes: [
+                    { id: 'c1', name: 'Class A' },
+                    { id: 'c2', name: 'Class B' },
+                ],
+                students: [...mockStudents, { id: 's3', name: 'Cleo', classId: 'c2' }],
+                essayAssignments: [
+                    { ...mockAssignment, opensAt: opensA, expiresAt: due },
+                    { ...mockAssignment, studentId: 's2', opensAt: opensA, expiresAt: due },
+                    { ...mockAssignment, studentId: 's3', opensAt: opensB, expiresAt: due },
+                ],
+            };
+        });
+
+        it("shows each class's own saved times", async () => {
+            const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
+            renderWithRouter(<EssayBuilderPage />);
+            expect(screen.getByTestId('eb-class-times')).toBeInTheDocument();
+            expect(document.getElementById('eb-class-c1-opens')).toHaveValue('2026-12-08T09:00');
+            expect(document.getElementById('eb-class-c2-opens')).toHaveValue('2026-12-09T13:00');
+        });
+
+        it("changes only that class's students", async () => {
+            const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
+            renderWithRouter(<EssayBuilderPage />);
+            fireEvent.change(document.getElementById('eb-class-c2-opens')!, { target: { value: '2026-12-10T08:30' } });
+            expect(mockUpdateEssayGroup).toHaveBeenCalledWith(
+                'tk1',
+                { opensAt: new Date('2026-12-10T08:30').toISOString(), expiresAt: due },
+                ['s3']
+            );
+        });
+
+        it('stores nothing for a class whose deadline is not after its start', async () => {
+            const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
+            renderWithRouter(<EssayBuilderPage />);
+            fireEvent.change(document.getElementById('eb-class-c1-due')!, { target: { value: '2026-12-08T08:00' } });
+            expect(mockUpdateEssayGroup).not.toHaveBeenCalled();
+            expect(document.getElementById('eb-class-c1-due')).toHaveAttribute('aria-invalid', 'true');
+            expect(screen.getByText('essay_assignment.window_invalid')).toBeInTheDocument();
+        });
+
+        it('blocks an essay-wide deadline that falls before another class opens', async () => {
+            const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
+            renderWithRouter(<EssayBuilderPage />);
+            fireEvent.change(document.getElementById('eb-deadline')!, { target: { value: '2026-12-09T08:00' } });
+            expect(screen.getByText('essays.class_window_conflict:{"classes":"Class B"}')).toBeInTheDocument();
+            fireEvent.click(screen.getByText('essays.save'));
+            expect(mockUpdateEssayGroup).not.toHaveBeenCalled();
+
+            fireEvent.change(document.getElementById('eb-deadline')!, { target: { value: '2026-12-19T08:00' } });
+            expect(screen.queryByText(/essays\.class_window_conflict/)).not.toBeInTheDocument();
+            fireEvent.click(screen.getByText('essays.save'));
+            expect(mockUpdateEssayGroup).toHaveBeenCalledWith(
+                'tk1',
+                expect.objectContaining({ expiresAt: new Date('2026-12-19T08:00').toISOString() })
+            );
+        });
+
+        it("checks an archived student's row too, so restoring them cannot bring back a closed window", async () => {
+            appOverrides = {
+                ...appOverrides,
+                archivedStudents: [{ id: 's4', name: 'Dana', classId: 'c3', archivedAt: '2026-11-01T00:00:00Z' }],
+                essayAssignments: [
+                    ...(appOverrides.essayAssignments as EssayAssignment[]),
+                    {
+                        ...mockAssignment,
+                        studentId: 's4',
+                        opensAt: new Date('2026-12-10T09:00').toISOString(),
+                        expiresAt: due,
+                    },
+                ],
+            };
+            const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
+            renderWithRouter(<EssayBuilderPage />);
+            fireEvent.change(document.getElementById('eb-deadline')!, { target: { value: '2026-12-09T15:00' } });
+            expect(screen.getByText(/essays\.class_window_conflict/)).toHaveTextContent('Dana');
+            fireEvent.click(screen.getByText('essays.save'));
+            expect(mockUpdateEssayGroup).not.toHaveBeenCalled();
+        });
+
+        it("keeps a student's row checked through archiving and restoring them", async () => {
+            const dana = { id: 's4', name: 'Dana', classId: 'c3' };
+            const base = appOverrides;
+            const rows = [
+                ...(base.essayAssignments as EssayAssignment[]),
+                {
+                    ...mockAssignment,
+                    studentId: 's4',
+                    opensAt: new Date('2026-12-10T09:00').toISOString(),
+                    expiresAt: due,
+                },
+            ];
+            const classes = [...(base.classes as Class[]), { id: 'c3', name: 'Class C' }];
+            const setRoster = (archived: boolean) => {
+                appOverrides = {
+                    ...base,
+                    classes,
+                    essayAssignments: rows,
+                    students: archived ? base.students : [...(base.students as Student[]), dana],
+                    archivedStudents: archived ? [{ ...dana, archivedAt: '2026-11-01T00:00:00Z' }] : [],
+                };
+            };
+            // Any edit re-renders the page, which reads the roster again.
+            const rerender = () =>
+                fireEvent.change(screen.getByLabelText('essays.title_label'), {
+                    target: { value: `My Essay ${Math.random()}` },
+                });
+            setRoster(false);
+            const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
+            renderWithRouter(<EssayBuilderPage />);
+            fireEvent.change(document.getElementById('eb-deadline')!, { target: { value: '2026-12-09T15:00' } });
+            expect(screen.getByText(/essays\.class_window_conflict/)).toHaveTextContent('Class C');
+
+            setRoster(true);
+            rerender();
+            expect(screen.getByText(/essays\.class_window_conflict/)).toHaveTextContent('Class C');
+            fireEvent.click(screen.getByText('essays.save'));
+            expect(mockUpdateEssayGroup).not.toHaveBeenCalled();
+
+            setRoster(false);
+            rerender();
+            expect(screen.getByText(/essays\.class_window_conflict/)).toHaveTextContent('Class C');
+            fireEvent.click(screen.getByText('essays.save'));
+            expect(mockUpdateEssayGroup).not.toHaveBeenCalled();
+        });
+
+        it('compares a second save with the times the first one applied', async () => {
+            const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
+            renderWithRouter(<EssayBuilderPage />);
+            fireEvent.change(document.getElementById('eb-opens-at')!, { target: { value: '2026-12-08T10:00' } });
+            fireEvent.click(screen.getByText('essays.save'));
+            expect(mockUpdateEssayGroup.mock.calls[0][1]).toHaveProperty('opensAt');
+            fireEvent.click(screen.getByText('essays.save'));
+            expect(mockUpdateEssayGroup.mock.calls[1][1]).not.toHaveProperty('opensAt');
+        });
+
+        it('saving the essay leaves the per-class times alone when the essay-wide times were not edited', async () => {
+            const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
+            renderWithRouter(<EssayBuilderPage />);
+            fireEvent.click(screen.getByText('essays.save'));
+            const patch = mockUpdateEssayGroup.mock.calls[0][1] as Record<string, unknown>;
+            expect(patch).not.toHaveProperty('opensAt');
+            expect(patch).not.toHaveProperty('expiresAt');
+        });
     });
 
     describe('essays assigned individually from GradeStudent', () => {

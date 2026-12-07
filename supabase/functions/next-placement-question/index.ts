@@ -44,6 +44,7 @@ import {
     type StaircaseStepInput,
 } from '../_shared/placementStaircase.ts';
 import { seededShuffle } from '../_shared/seededShuffle.ts';
+import { isAssignmentNotYetOpen } from '../_shared/assignmentWindow.ts';
 
 const CORS = {
     'Access-Control-Allow-Origin': '*',
@@ -237,12 +238,16 @@ serve(async (req) => {
 
     const { data: assignment, error: assignErr } = await admin
         .from('test_assignments')
-        .select('owner_id, test_id, expires_at')
+        .select('owner_id, test_id, expires_at, opens_at')
         .eq('id', assignmentId)
         .single();
     if (assignErr || !assignment) return json({ error: 'Assignment not found' }, 404);
     if (assignment.expires_at && new Date(assignment.expires_at) < new Date()) {
         return json({ error: 'Assignment deadline has passed' }, 403);
+    }
+
+    if (isAssignmentNotYetOpen(assignment.opens_at)) {
+        return json({ error: 'Assignment is not open yet' }, 403);
     }
 
     const { data: testRow, error: testErr } = await admin

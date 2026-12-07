@@ -404,6 +404,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 const mockFetchMyEssayAssignments = vi.fn().mockResolvedValue([]);
+const mockFetchMyUpcomingAssignments = vi.fn().mockResolvedValue([]);
 const mockFetchMyTestAssignments = vi.fn().mockResolvedValue([]);
 const mockFetchAssignedTestContent = vi.fn().mockResolvedValue(null);
 const mockFetchMyReadAloudAccommodation = vi.fn().mockResolvedValue(false);
@@ -431,6 +432,7 @@ const mockAppValue: Record<string, unknown> = {
     studentTests: [],
     saveRubricSelfAssessment: mockSaveRubricSelfAssessment,
     fetchMyEssayAssignments: mockFetchMyEssayAssignments,
+    fetchMyUpcomingAssignments: mockFetchMyUpcomingAssignments,
     fetchMyTestAssignments: mockFetchMyTestAssignments,
     fetchAssignedTestContent: mockFetchAssignedTestContent,
     fetchMyReadAloudAccommodation: mockFetchMyReadAloudAccommodation,

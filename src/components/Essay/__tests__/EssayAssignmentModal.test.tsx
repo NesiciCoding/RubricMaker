@@ -140,6 +140,35 @@ describe('EssayAssignmentModal word limits (#676)', () => {
         }
     });
 
+    it('saves the start time on the DB row and blocks a deadline that is not after it', async () => {
+        mockDbConnected = true;
+        try {
+            const onSaveAssignment = vi.fn().mockResolvedValue({ success: true });
+            renderModal({
+                rubricId: 'rubric1',
+                rubricName: 'Writing Test',
+                studentId: 'student1',
+                studentName: 'Jane',
+                onClose: () => {},
+                onOpenSlipSheet: () => {},
+                onSaveAssignment,
+                classStudents: [{ id: 'student1', name: 'Jane' }],
+                initialValues: { title: 'Essay', opensAt: '2026-03-02T08:30:00.000Z' },
+            });
+            await waitFor(() => expect(onSaveAssignment).toHaveBeenCalledTimes(1));
+            expect(onSaveAssignment.mock.calls[0][0].opensAt).toBe('2026-03-02T08:30:00.000Z');
+
+            fireEvent.change(screen.getByLabelText(/essay_assignment\.deadline_label/), {
+                target: { value: '2020-01-01T00:00' },
+            });
+            expect(screen.getByText('essay_assignment.window_invalid')).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: /essay_assignment.copy_link/ })).toBeDisabled();
+            expect(onSaveAssignment).toHaveBeenCalledTimes(1);
+        } finally {
+            mockDbConnected = false;
+        }
+    });
+
     it('saves the DB-mode assignment once invalid limits are corrected', async () => {
         mockDbConnected = true;
         try {

@@ -110,8 +110,8 @@ export function createEssaysActions(ctx: StoreActionsCtx): EssaysActions {
     const addEssayAssignments = (assignments: EssayAssignment[]) => {
         dispatch({ type: 'ADD_ESSAY_ASSIGNMENTS', payload: assignments });
     };
-    const updateEssayGroup = (teacherKey: string, patch: Partial<EssayAssignment>) => {
-        dispatch({ type: 'UPDATE_ESSAY_GROUP', teacherKey, patch });
+    const updateEssayGroup = (teacherKey: string, patch: Partial<EssayAssignment>, studentIds?: string[]) => {
+        dispatch({ type: 'UPDATE_ESSAY_GROUP', teacherKey, patch, studentIds });
     };
     const deleteEssayGroup = (teacherKey: string) => dispatch({ type: 'DELETE_ESSAY_GROUP', teacherKey });
     const archiveEssayGroup = (teacherKey: string) => dispatch({ type: 'ARCHIVE_ESSAY_GROUP', teacherKey });

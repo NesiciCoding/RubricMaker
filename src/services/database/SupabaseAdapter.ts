@@ -29,6 +29,8 @@ import type {
     StudentTest,
     TestAssignment,
     StudentTestAssignmentSummary,
+    StudentUpcomingAssignment,
+    TestAssignmentWindow,
     UserTemplate,
     MarketplaceListing,
     MarketplaceListingKind,
@@ -1949,6 +1951,7 @@ export class SupabaseAdapter {
                     duration_minutes: a.durationMinutes ?? null,
                     created_at: a.createdAt,
                     expires_at: a.expiresAt ?? null,
+                    opens_at: a.opensAt ?? null,
                     mode: a.testMode ?? null,
                 },
                 { onConflict: 'id' }
@@ -2057,6 +2060,57 @@ export class SupabaseAdapter {
      * (Object.fromEntries keeps the last duplicate key), matching the share link the
      * student was actually just handed, rather than an arbitrary DB-returned order.
      */
+    /**
+     * The window saved on each student's row of a test, so the assign dialog can show a class its
+     * own times again instead of re-saving every class with one shared default. Rows come back
+     * oldest first, so a student with several rows ends on the newest.
+     */
+    /**
+     * Each student's saved window for one test. Throws on a failed read: an empty result would
+     * read as "no times saved", and the assign dialog would then save over a class's start time.
+     */
+    async fetchTestAssignmentWindows(testId: string): Promise<Record<string, TestAssignmentWindow>> {
+        const rows = await this.fetchPaged<{ student_id: string; opens_at: string | null; expires_at: string | null }>(
+            () =>
+                this.db()
+                    .from('test_assignments')
+                    .select('student_id, opens_at, expires_at')
+                    .eq('test_id', testId)
+                    .order('created_at', { ascending: true })
+                    .order('id', { ascending: true })
+        );
+        return Object.fromEntries(
+            rows.map((r) => [r.student_id, { opensAt: r.opens_at ?? null, expiresAt: r.expires_at ?? null }])
+        );
+    }
+
+    /** The signed-in student's not-yet-open test and essay assignments (title and times only). */
+    async fetchMyUpcomingAssignments(): Promise<StudentUpcomingAssignment[]> {
+        const { data, error } = await this.db().rpc('get_my_upcoming_assignments');
+        if (error || !data) return [];
+        return (
+            data as Array<{
+                kind: 'test' | 'essay';
+                id: string;
+                student_id: string;
+                title: string;
+                opens_at: string;
+                expires_at: string | null;
+                limit_minutes: number | null;
+                test_id: string | null;
+            }>
+        ).map((r) => ({
+            kind: r.kind,
+            teacherKey: r.id,
+            studentId: r.student_id,
+            title: r.title,
+            opensAt: r.opens_at,
+            expiresAt: r.expires_at ?? null,
+            limitMinutes: r.limit_minutes ?? null,
+            testId: r.test_id ?? null,
+        }));
+    }
+
     async fetchTestAssignmentTeacherKeys(testId: string): Promise<Record<string, string>> {
         const { data, error } = await this.db()
             .from('test_assignments')
@@ -2571,6 +2625,7 @@ export class SupabaseAdapter {
                     read_only_after_submit: a.readOnlyAfterSubmit,
                     created_at: a.createdAt,
                     expires_at: a.expiresAt ?? null,
+                    opens_at: a.opensAt ?? null,
                     content_language: a.contentLanguage ?? null,
                 },
                 { onConflict: 'id' }

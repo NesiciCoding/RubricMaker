@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { decodeTestAssignment } from '../utils/shareCode';
 import { buildSebQuitUrl, quitSafeExamBrowser } from '../utils/sebConfig';
 import { useSebQuitRedirect } from '../hooks/useSebQuitRedirect';
+import { useOpensAtGate } from '../hooks/useOpensAtGate';
 import { encodeTestSubmission } from '../utils/shareCode';
 import { nanoid } from '../utils/nanoid';
 import { loadTestDraft, saveTestDraft, clearTestDraft, clearTestTimer } from '../store/storage';
@@ -138,6 +139,7 @@ export default function StudentTestPage() {
                   requireSEB: assignment.requireSEB,
                   durationMinutes: assignment.durationMinutes ?? null,
                   expiresAt: assignment.expiresAt ?? null,
+                  opensAt: assignment.opensAt ?? null,
                   test: assignment.test,
                   readAloudAccommodation: assignment.readAloudAccommodation,
               }
@@ -170,6 +172,11 @@ export default function StudentTestPage() {
     // Tracks an 'expired' result from the edge function so the expiry guard fires
     // even for short-code links that have no expiresAt embedded in the URL.
     const [contentExpired, setContentExpired] = useState(false);
+    // The start time the edge function answered with when it refused a not-yet-open short-code
+    // link (423); undefined while it hasn't refused. Offline links carry opensAt in the URL.
+    const [serverOpensAt, setServerOpensAt] = useState<string | null | undefined>(undefined);
+    const effectiveOpensAt = resolvedContent?.opensAt ?? assignment?.opensAt ?? serverOpensAt ?? null;
+    const notYetOpen = useOpensAtGate(effectiveOpensAt);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [loading, setLoading] = useState(hasDb && !contentReady);
 
@@ -228,6 +235,7 @@ export default function StudentTestPage() {
     const startedAtRef = useRef<string>(new Date().toISOString());
     const submitInFlightRef = useRef(false);
     const [retakeCount, setRetakeCount] = useState(0);
+    const refusedRef = useRef(false);
 
     // ── Fetch test content (DB mode) ─────────────────────────────────────────
     // Signs in anonymously (silent — no email gate, unlike essays) then fetches
@@ -261,12 +269,18 @@ export default function StudentTestPage() {
             const result = await adapter.fetchAssignmentContent(assignment.teacherKey);
             if (cancelled) return;
             if (result.ok) {
+                // After a refusal the attempt starts once the content is here, not when the retry left.
+                if (refusedRef.current) startedAtRef.current = new Date().toISOString();
+                refusedRef.current = false;
                 setResolvedContent(result.data);
                 logEvent('lifecycle', 'test_loaded', { testId: result.data.testId });
             } else {
                 setResolvedContent(null);
                 if (result.reason === 'expired') {
                     setContentExpired(true);
+                } else if (result.reason === 'not_open') {
+                    refusedRef.current = true;
+                    setServerOpensAt(result.opensAt);
                 } else {
                     setLoadError(t('tests.taking.load_error'));
                 }
@@ -278,6 +292,27 @@ export default function StudentTestPage() {
             cancelled = true;
         };
     }, [hasDb, assignment, adapter, contentReady, draftKey, t]);
+
+    // Once the start time passes, ask the server again. The short pause keeps a device whose clock
+    // runs ahead of the server's from re-asking in a tight loop while the server still says no.
+    useEffect(() => {
+        if (typeof serverOpensAt !== 'string' || notYetOpen) return;
+        const timer = setTimeout(() => {
+            setServerOpensAt(undefined);
+            setResolvedContent(undefined);
+            setLoading(true);
+        }, 5000);
+        return () => clearTimeout(timer);
+    }, [serverOpensAt, notYetOpen]);
+
+    // The attempt starts when the test unlocks, not when a student opened the link early. The
+    // server's refusal counts too: a device clock running ahead unlocks locally while it still says no.
+    const locked = notYetOpen || serverOpensAt !== undefined;
+    const wasLockedRef = useRef(locked);
+    useEffect(() => {
+        if (wasLockedRef.current && !locked) startedAtRef.current = new Date().toISOString();
+        wasLockedRef.current = locked;
+    }, [locked]);
 
     const staged = !!test && isStagedTest(test);
     // Falls back to the entry section directly (rather than waiting for the seeding effect
@@ -746,6 +781,32 @@ export default function StudentTestPage() {
                         ? t('tests.taking.expired_desc', { date: new Date(effectiveExpiresAt).toLocaleString() })
                         : t('tests.taking.expired_desc_no_date')}
                 </p>
+            </CenteredMessage>
+        );
+    }
+
+    // ── Guard: not open yet ────────────────────────────────────────────────────
+    if (locked) {
+        return (
+            <CenteredMessage>
+                <div style={{ fontSize: 48, marginBottom: 16 }}>🔒</div>
+                <h2 style={{ marginBottom: 8, color: 'var(--text)' }}>{t('tests.taking.not_open_title')}</h2>
+                <p style={{ color: 'var(--text-muted)' }}>
+                    {effectiveOpensAt
+                        ? t('tests.taking.not_open_desc', { date: new Date(effectiveOpensAt).toLocaleString() })
+                        : t('tests.taking.not_open_desc_no_date')}
+                </p>
+                {/* SEB's config disallows quitting, so a student who launched it early needs a way out. */}
+                {inSeb && (
+                    <button
+                        type="button"
+                        onClick={() => quitSafeExamBrowser(buildSebQuitUrl())}
+                        className="btn btn-secondary"
+                        style={{ marginTop: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                    >
+                        <LogOut size={14} /> {t('tests.taking.seb_quit')}
+                    </button>
+                )}
             </CenteredMessage>
         );
     }

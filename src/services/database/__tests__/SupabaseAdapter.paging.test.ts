@@ -56,4 +56,23 @@ describe('SupabaseAdapter paged fetches', () => {
         });
         await expect(adapterWithClient({ from }).fetchStudentTests()).rejects.toEqual({ message: 'boom' });
     });
+
+    it("reads every student's assignment window past the cap, and throws on a failed read", async () => {
+        const windows = Array.from({ length: 1200 }, (_, i) => ({
+            student_id: `s${i}`,
+            opens_at: '2026-03-02T08:30:00Z',
+            expires_at: null,
+        }));
+        const result = await adapterWithClient(pagedTable(windows).client).fetchTestAssignmentWindows('t1');
+        expect(Object.keys(result)).toHaveLength(1200);
+        expect(result.s1199).toEqual({ opensAt: '2026-03-02T08:30:00Z', expiresAt: null });
+
+        const from = vi.fn(() => {
+            const b: Record<string, unknown> = {};
+            for (const op of ['select', 'eq', 'order']) b[op] = () => b;
+            b.range = async () => ({ data: null, error: { message: 'boom' } });
+            return b;
+        });
+        await expect(adapterWithClient({ from }).fetchTestAssignmentWindows('t1')).rejects.toEqual({ message: 'boom' });
+    });
 });

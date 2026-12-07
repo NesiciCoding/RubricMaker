@@ -42,6 +42,8 @@ import type {
     StudentTest,
     Test,
     TestAssignment,
+    TestAssignmentWindow,
+    StudentUpcomingAssignment,
     TestQuestion,
     UserRole,
     UserTemplate,
@@ -186,7 +188,7 @@ export type Action =
     | { type: 'SAVE_STUDENT_TEST'; payload: StudentTest }
     | { type: 'DELETE_STUDENT_TEST'; id: string }
     | { type: 'ADD_ESSAY_ASSIGNMENTS'; payload: EssayAssignment[] }
-    | { type: 'UPDATE_ESSAY_GROUP'; teacherKey: string; patch: Partial<EssayAssignment> }
+    | { type: 'UPDATE_ESSAY_GROUP'; teacherKey: string; patch: Partial<EssayAssignment>; studentIds?: string[] }
     | { type: 'DELETE_ESSAY_GROUP'; teacherKey: string }
     | { type: 'ARCHIVE_ESSAY_GROUP'; teacherKey: string }
     | { type: 'RESTORE_ESSAY_GROUP'; teacherKey: string }
@@ -858,8 +860,11 @@ export function reducer(state: StoreData, action: Action): StoreData {
             return { ...state, essayAssignments: next };
         }
         case 'UPDATE_ESSAY_GROUP': {
+            const onlyStudents = action.studentIds ? new Set(action.studentIds) : null;
             const next = state.essayAssignments.map((a) =>
-                a.teacherKey === action.teacherKey ? { ...a, ...action.patch } : a
+                a.teacherKey === action.teacherKey && (!onlyStudents || onlyStudents.has(a.studentId))
+                    ? { ...a, ...action.patch }
+                    : a
             );
             if (isOffline()) saveEssayAssignments(next);
             return { ...state, essayAssignments: next };
@@ -1309,7 +1314,8 @@ export interface AppContextValue extends StoreData {
     deleteStudentTest: (id: string) => void;
     // Essay assignments (local persistence)
     addEssayAssignments: (assignments: EssayAssignment[]) => void;
-    updateEssayGroup: (teacherKey: string, patch: Partial<EssayAssignment>) => void;
+    /** Patches every row of an essay group, or only the given students' rows (a per-class schedule). */
+    updateEssayGroup: (teacherKey: string, patch: Partial<EssayAssignment>, studentIds?: string[]) => void;
     deleteEssayGroup: (teacherKey: string) => void;
     addEssaySubmission: (submission: EssaySubmission) => void;
     // Essay templates (local drafts, not yet assigned to students)
@@ -1395,6 +1401,9 @@ export interface AppContextValue extends StoreData {
     fetchAssignedTestContent: (testId: string) => Promise<Test | null>;
     fetchMyReadAloudAccommodation: (studentId: string) => Promise<boolean>;
     fetchTestAssignmentTeacherKeys: (testId: string) => Promise<Record<string, string>>;
+    fetchTestAssignmentWindows: (testId: string) => Promise<Record<string, TestAssignmentWindow>>;
+    /** Portal: the student's not-yet-open test and essay assignments (migration 122). */
+    fetchMyUpcomingAssignments: () => Promise<StudentUpcomingAssignment[]>;
     /** One-shot teacher level nudge for a generator-engine placement run in progress (roadmap 27.2). */
     setPlacementOverride: (assignmentId: string, direction: 'up' | 'down') => Promise<void>;
     /** Materialise submitted student_tests rows from converged generator placement runs whose hand-in never landed; returns how many were recovered. */

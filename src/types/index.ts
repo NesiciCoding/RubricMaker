@@ -1343,6 +1343,8 @@ export interface EssayAssignmentContent {
     timeLimitMinutes: number | null;
     requireSEB: boolean;
     expiresAt: string | null;
+    /** Start of the availability window; null when the assignment opens at once. */
+    opensAt?: string | null;
     readOnlyAfterSubmit: boolean;
     /** BCP-47 base code of the language the essay is written in — drives read-aloud voices and `lang` attributes (#956). Null when unset (English). */
     contentLanguage: string | null;
@@ -1386,6 +1388,8 @@ export interface EssayAssignment {
     createdAt: string;
     /** ISO-8601 datetime after which students can no longer submit */
     expiresAt?: string;
+    /** ISO-8601 datetime before which students cannot open the assignment; unset means open at once */
+    opensAt?: string;
     // ── Supabase integration (optional) ────────────────────────────────────────
     /** Teacher's Supabase project URL — when present the student page uses DB submission */
     supabaseUrl?: string;
@@ -1428,6 +1432,7 @@ export interface EssayTemplate {
     requireSEB: boolean;
     readOnlyAfterSubmit: boolean;
     expiresAt?: string;
+    opensAt?: string;
     createdAt: string;
     /** BCP-47 base code of the language essays from this template are written in (#956). Unset means English. */
     contentLanguage?: string;
@@ -2215,6 +2220,8 @@ export interface TestAssignmentPayload {
     createdAt: string;
     /** ISO-8601 datetime after which students can no longer submit */
     expiresAt?: string;
+    /** ISO-8601 datetime before which students cannot open the assignment; unset means open at once */
+    opensAt?: string;
     // ── Supabase integration (optional) ────────────────────────────────────────
     /** Teacher's Supabase project URL — when present the student page uses DB submission */
     supabaseUrl?: string;
@@ -2233,6 +2240,8 @@ export interface TestAssignmentContent {
     requireSEB: boolean;
     durationMinutes: number | null;
     expiresAt: string | null;
+    /** Start of the availability window; null when the assignment opens at once. */
+    opensAt?: string | null;
     test: Test;
     /** The assigned student's current Student.readAloudAccommodation, resolved server-side (roadmap Phase 44, §6.2). */
     readAloudAccommodation?: boolean;
@@ -2251,6 +2260,8 @@ export interface TestAssignment {
     createdAt: string;
     /** ISO-8601 datetime after which students can no longer submit */
     expiresAt?: string;
+    /** ISO-8601 datetime before which students cannot open the assignment; unset means open at once */
+    opensAt?: string;
     /** Denormalized from Test.mode so the portal to-do list can badge practice vs. assessment without reading `tests` */
     testMode?: Test['mode'];
     /**
@@ -2258,6 +2269,30 @@ export interface TestAssignment {
      * test owner (students can only open tests whose assignment owner matches); undefined = me.
      */
     ownerId?: string;
+}
+
+/**
+ * A test or essay assignment that has not opened yet, as the portal's "Upcoming" list shows it
+ * (`get_my_upcoming_assignments()`, migration 122). Carries no content: the prompt and questions
+ * stay out of reach until `opensAt`.
+ */
+export interface StudentUpcomingAssignment {
+    kind: 'test' | 'essay';
+    teacherKey: string;
+    studentId: string;
+    title: string;
+    opensAt: string;
+    expiresAt: string | null;
+    /** The test's duration or the essay's time limit, in minutes. */
+    limitMinutes: number | null;
+    /** The test a test assignment is for; null for an essay. */
+    testId: string | null;
+}
+
+/** The availability window saved on one student's test assignment row. */
+export interface TestAssignmentWindow {
+    opensAt: string | null;
+    expiresAt: string | null;
 }
 
 /** A test assignment as seen by the student portal, including their own submission status */

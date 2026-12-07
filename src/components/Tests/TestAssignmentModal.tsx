@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import {
     X,
     Copy,
@@ -19,9 +19,16 @@ import { useDbStatus } from '../../hooks/useDbStatus';
 import { loadSupabaseConfig } from '../../services/database';
 import { encodeTestAssignment, buildShareUrl } from '../../utils/shareCode';
 import { loginCode } from '../../utils/nanoid';
-import { toLocalDatetimeInput } from '../../utils/dateInput';
+import { fromLocalDatetimeInput, toLocalDatetimeInput } from '../../utils/dateInput';
+import { isAssignmentWindowInvalid } from '../../utils/assignmentWindow';
 import { normalizeVersionCount, versionForStudent } from '../../utils/testVersions';
-import type { Test, TestAssignmentPayload, TestAssignment } from '../../types';
+import type { Test, TestAssignmentPayload, TestAssignment, TestAssignmentWindow } from '../../types';
+
+interface ClassWindow {
+    opensAt: string;
+    expiresAt: string;
+    origin: { opensAt?: string; expiresAt?: string };
+}
 
 interface Props {
     test: Test;
@@ -39,7 +46,8 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
     const { students } = useStudents();
     const { classes } = useClasses();
 
-    const { saveTestAssignment, fetchTestAssignmentTeacherKeys, updateTest } = useAssessment();
+    const { saveTestAssignment, fetchTestAssignmentTeacherKeys, fetchTestAssignmentWindows, updateTest } =
+        useAssessment();
 
     const dbStatus = useDbStatus();
     const config = loadSupabaseConfig();
@@ -48,19 +56,34 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
     // would silently land on whichever class they happened to visit last.
     const [classId, setClassId] = useState('');
     const [versionCount, setVersionCount] = useState(normalizeVersionCount(test.versionCount));
-    const [expiresAt, setExpiresAt] = useState(test.dueDate ? toLocalDatetimeInput(test.dueDate) : '');
+    // The window is per class: each class keeps its own start time and deadline. A class that has
+    // rows already shows what they hold; one without starts empty, with the test's due date.
+    const defaultExpiresAt = test.dueDate ? toLocalDatetimeInput(test.dueDate) : '';
+    const defaultWindow: ClassWindow = {
+        opensAt: '',
+        expiresAt: defaultExpiresAt,
+        origin: { opensAt: undefined, expiresAt: test.dueDate },
+    };
+    const [expiresAt, setExpiresAt] = useState(defaultExpiresAt);
+    const [opensAt, setOpensAt] = useState('');
+    // The stored instants the inputs were filled from: an input still showing one keeps it exactly,
+    // since the minute-precision input would otherwise drop its seconds on the next auto-save.
+    const [windowOrigin, setWindowOrigin] = useState<ClassWindow['origin']>(defaultWindow.origin);
+    const opensAtIso = fromLocalDatetimeInput(opensAt, windowOrigin.opensAt);
+    const expiresAtIso = fromLocalDatetimeInput(expiresAt, windowOrigin.expiresAt);
+    const windowKey = `${opensAtIso ?? ''}::${expiresAtIso ?? ''}`;
+    const windowInvalid = isAssignmentWindowInvalid(opensAtIso, expiresAtIso);
     const [embedDb, setEmbedDb] = useState(dbStatus.isConnected);
     const [copiedStudentId, setCopiedStudentId] = useState<string | null>(null);
     const [copiedAll, setCopiedAll] = useState(false);
-    // Keyed by `${studentId}::${expiresAt}` rather than bare student id, so changing the
-    // deadline after an initial auto-save is treated as a new payload and re-saved, instead
-    // of silently leaving already-persisted rows stuck on their original (now stale) expiry.
-    const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
+    // The window each student's row was last saved with. Only the latest write counts, so a
+    // window changed and then changed back is saved again instead of matching an older write.
+    const [confirmedWindows, setConfirmedWindows] = useState<Record<string, string>>({});
     const [saving, setSaving] = useState(false);
     const [saveErrorCount, setSaveErrorCount] = useState(0);
     const [showSlips, setShowSlips] = useState(false);
 
-    const savedKeyFor = useCallback((studentId: string) => `${studentId}::${expiresAt}`, [expiresAt]);
+    const isSaved = (studentId: string) => confirmedWindows[studentId] === windowKey;
 
     const selectedClass = classes.find((c) => c.id === classId);
     const linkedToClass = !!selectedClass && (selectedClass.testIds ?? []).includes(test.id);
@@ -104,40 +127,109 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
         });
     }, [students]);
 
-    // Reuse persisted teacherKeys so a reopened modal hands out identical links. Gates the
-    // auto-save below (keysReconciled) so a fresh-nanoid save can't race ahead of this fetch
-    // and create a duplicate row before the existing key is known.
+    // Reuse persisted teacherKeys so a reopened modal hands out identical links, and read each
+    // student's saved window so a class reopens with its own times. Gates the class picker and the
+    // auto-save below (keysReconciled) so a save can't race ahead of this fetch: a fresh-nanoid
+    // save would create a duplicate row, and a default-window save would overwrite a class's times.
+    // A failed window read keeps the picker locked behind a retry: treating it as "no times saved"
+    // would let the auto-save clear a class's start time.
     const [keysReconciled, setKeysReconciled] = useState(false);
+    const [windowsLoadFailed, setWindowsLoadFailed] = useState(false);
+    const [loadAttempt, setLoadAttempt] = useState(0);
+    const [savedWindows, setSavedWindows] = useState<Record<string, TestAssignmentWindow>>({});
+    const restoreAfterLoadRef = useRef(false);
     useEffect(() => {
         if (!dbStatus.isConnected) {
             setKeysReconciled(true);
             return;
         }
         let cancelled = false;
-        fetchTestAssignmentTeacherKeys(test.id)
-            .then((existing) => {
-                if (cancelled || Object.keys(existing).length === 0) return;
-                setTeacherKeys((prev) => ({ ...prev, ...existing }));
-            })
-            .catch(() => {})
-            .finally(() => {
-                if (!cancelled) setKeysReconciled(true);
-            });
+        // Also when the dialog was opened offline and has just connected: nothing is saved to the
+        // database until the saved times are read.
+        setKeysReconciled(false);
+        setWindowsLoadFailed(false);
+        Promise.all([
+            fetchTestAssignmentTeacherKeys(test.id).catch(() => ({}) as Record<string, string>),
+            fetchTestAssignmentWindows(test.id),
+        ]).then(
+            ([existingKeys, existingWindows]) => {
+                if (cancelled) return;
+                if (Object.keys(existingKeys).length > 0) setTeacherKeys((prev) => ({ ...prev, ...existingKeys }));
+                restoreAfterLoadRef.current = true;
+                setSavedWindows(existingWindows);
+            },
+            () => {
+                if (!cancelled) setWindowsLoadFailed(true);
+            }
+        );
         return () => {
             cancelled = true;
         };
-    }, [test.id, dbStatus.isConnected, fetchTestAssignmentTeacherKeys]);
+    }, [test.id, dbStatus.isConnected, fetchTestAssignmentTeacherKeys, fetchTestAssignmentWindows, loadAttempt]);
+
+    // Windows typed for a class during this visit, so switching away and back keeps them.
+    const [typedWindows, setTypedWindows] = useState<Record<string, ClassWindow>>({});
+
+    function windowForClass(nextClassId: string): ClassWindow {
+        const typed = typedWindows[nextClassId];
+        if (typed) return typed;
+        // The class's rows normally share one window; if a few differ (a late-added student),
+        // the most common one wins.
+        const counts = new Map<string, { window: TestAssignmentWindow; n: number }>();
+        for (const s of students) {
+            if (s.classId !== nextClassId || !savedWindows[s.id]) continue;
+            const window = savedWindows[s.id];
+            const key = `${window.opensAt ?? ''}|${window.expiresAt ?? ''}`;
+            const entry = counts.get(key) ?? { window, n: 0 };
+            entry.n += 1;
+            counts.set(key, entry);
+        }
+        const common = [...counts.values()].sort((a, b) => b.n - a.n)[0]?.window;
+        if (!common) return defaultWindow;
+        return {
+            opensAt: common.opensAt ? toLocalDatetimeInput(common.opensAt) : '',
+            expiresAt: common.expiresAt ? toLocalDatetimeInput(common.expiresAt) : '',
+            origin: { opensAt: common.opensAt ?? undefined, expiresAt: common.expiresAt ?? undefined },
+        };
+    }
+
+    // Once the saved times are in, a class already picked (the dialog connected after opening) shows
+    // its own times before anything is saved, unless the teacher typed some for it.
+    useEffect(() => {
+        if (!restoreAfterLoadRef.current) return;
+        restoreAfterLoadRef.current = false;
+        if (classId && !typedWindows[classId]) handleClassChange(classId);
+        setKeysReconciled(true);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [savedWindows]);
+
+    // Class, start time and deadline change in one update, so the auto-save never sees a new class
+    // with the previous class's times.
+    function handleClassChange(nextClassId: string) {
+        const window = nextClassId ? windowForClass(nextClassId) : defaultWindow;
+        setClassId(nextClassId);
+        setOpensAt(window.opensAt);
+        setExpiresAt(window.expiresAt);
+        setWindowOrigin(window.origin);
+    }
+
+    function handleWindowChange(patch: Partial<{ opensAt: string; expiresAt: string }>) {
+        const next = { opensAt, expiresAt, origin: windowOrigin, ...patch };
+        if (patch.opensAt !== undefined) setOpensAt(patch.opensAt);
+        if (patch.expiresAt !== undefined) setExpiresAt(patch.expiresAt);
+        if (classId) setTypedWindows((prev) => ({ ...prev, [classId]: next }));
+    }
 
     // Saved-progress display must be scoped to the CURRENT class, not the lifetime total
-    // across every class visited this session — savedKeys accumulates globally so the
+    // across every class visited this session — confirmedWindows covers every class so the
     // save logic can skip already-persisted students on a class revisit, but showing that
     // raw total against the current (possibly smaller) class's count would read as nonsense
     // (e.g. "3/1 saved").
-    const classSavedCount = classStudents.filter((s) => savedKeys.has(savedKeyFor(s.id))).length;
+    const classSavedCount = classStudents.filter((s) => isSaved(s.id)).length;
     // A colleague's test is assigned under its owner, which the server refuses for students the
     // owner can't grade; a link for such a student would open nothing, so only saved rows copy.
     const linkNeedsRow = embedDb && !!ownerId;
-    const linkReady = (studentId: string) => !linkNeedsRow || savedKeys.has(savedKeyFor(studentId));
+    const linkReady = (studentId: string) => !windowInvalid && (!linkNeedsRow || isSaved(studentId));
 
     const buildAssignment = useCallback(
         (studentId: string): TestAssignmentPayload => {
@@ -149,7 +241,8 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                 requireSEB: test.requireSEB,
                 durationMinutes: test.durationMinutes,
                 createdAt: new Date().toISOString(),
-                expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined,
+                expiresAt: expiresAtIso,
+                opensAt: opensAtIso,
             };
             if (embedDb && dbStatus.isConnected && config) {
                 base.supabaseUrl = config.supabaseUrl;
@@ -173,7 +266,7 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
             }
             return base;
         },
-        [test, teacherKeys, expiresAt, embedDb, dbStatus.isConnected, config, students]
+        [test, teacherKeys, expiresAtIso, opensAtIso, embedDb, dbStatus.isConnected, config, students]
     );
 
     function buildUrl(studentId: string): string {
@@ -181,11 +274,12 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
     }
 
     const handleSaveAllToDb = useCallback(async () => {
+        if (!keysReconciled) return;
         setSaving(true);
         setSaveErrorCount(0);
         try {
-            const nowSaved = new Set(savedKeys);
-            const pending = classStudents.filter((s) => !nowSaved.has(savedKeyFor(s.id)));
+            const savingKey = windowKey;
+            const pending = classStudents.filter((s) => confirmedWindows[s.id] !== savingKey);
             const results = await Promise.allSettled(
                 pending.map((s) =>
                     saveTestAssignment({
@@ -196,39 +290,64 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                         requireSEB: test.requireSEB,
                         durationMinutes: test.durationMinutes,
                         createdAt: new Date().toISOString(),
-                        expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined,
+                        expiresAt: expiresAtIso,
+                        opensAt: opensAtIso,
                         testMode: test.mode,
                         ...(ownerId ? { ownerId } : {}),
                     } satisfies TestAssignment)
                 )
             );
             let errors = 0;
+            const written: Record<string, string> = {};
             results.forEach((result, i) => {
                 if (result.status === 'fulfilled' && result.value.success) {
-                    nowSaved.add(savedKeyFor(pending[i].id));
+                    written[pending[i].id] = savingKey;
                 } else {
                     errors += 1;
                 }
             });
-            setSavedKeys(nowSaved);
+            setConfirmedWindows((prev) => ({ ...prev, ...written }));
             setSaveErrorCount(errors);
         } finally {
             setSaving(false);
         }
-    }, [classStudents, teacherKeys, test, expiresAt, saveTestAssignment, savedKeys, savedKeyFor, ownerId]);
+    }, [
+        classStudents,
+        teacherKeys,
+        test,
+        expiresAtIso,
+        opensAtIso,
+        saveTestAssignment,
+        confirmedWindows,
+        windowKey,
+        ownerId,
+        keysReconciled,
+    ]);
 
     // Auto-save as soon as a DB-mode batch of links becomes shareable, same rationale as
     // EssayAssignmentModal: gating behind a separate button click leaves a window where a
     // teacher could hand out a link before its row exists server-side. Only an assigned class
-    // gets rows, so merely opening this dialog saves nothing. Re-runs when expiresAt changes
-    // too — savedKeyFor makes that a "new" payload per student, so editing the deadline after
-    // the first auto-save doesn't leave stale rows behind.
+    // gets rows, so merely opening this dialog saves nothing. Re-runs when the window changes
+    // too — a window a student's row was not last saved with is a "new" payload, so editing the dates after
+    // the first auto-save doesn't leave stale rows behind. A window that closes before it opens
+    // is never saved. An edit made while a save is in flight is saved once that one finishes,
+    // instead of being dropped; a failed save is not retried on its own.
+    const resaveAfterSavingRef = useRef(false);
     useEffect(() => {
-        if (embedDb && keysReconciled && !saving && linkedToClass) {
-            void handleSaveAllToDb();
+        if (!(embedDb && keysReconciled && linkedToClass && !windowInvalid)) return;
+        if (saving) {
+            resaveAfterSavingRef.current = true;
+            return;
         }
+        void handleSaveAllToDb();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [embedDb, classId, expiresAt, keysReconciled, linkedToClass]);
+    }, [embedDb, classId, opensAt, expiresAt, keysReconciled, linkedToClass, windowInvalid]);
+    useEffect(() => {
+        if (saving || !resaveAfterSavingRef.current) return;
+        resaveAfterSavingRef.current = false;
+        if (embedDb && keysReconciled && linkedToClass && !windowInvalid) void handleSaveAllToDb();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [saving]);
 
     async function handleCopyOne(studentId: string) {
         try {
@@ -304,7 +423,13 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                 {/* Class picker — pick the class this test is for, then assign or unassign it there */}
                 <div className="form-group" style={{ marginBottom: 0 }}>
                     <label htmlFor="ta-class">{t('tests.assignment_class_label')}</label>
-                    <select id="ta-class" value={classId} onChange={(e) => setClassId(e.target.value)}>
+                    <select
+                        id="ta-class"
+                        value={classId}
+                        disabled={!keysReconciled}
+                        aria-describedby={windowsLoadFailed ? 'ta-windows-error' : undefined}
+                        onChange={(e) => handleClassChange(e.target.value)}
+                    >
                         <option value="">{t('tests.assignment_class_placeholder')}</option>
                         {classes.map((c) => (
                             <option key={c.id} value={c.id}>
@@ -312,6 +437,31 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                             </option>
                         ))}
                     </select>
+                    {windowsLoadFailed && (
+                        <div
+                            id="ta-windows-error"
+                            role="alert"
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 8,
+                                flexWrap: 'wrap',
+                                marginTop: 6,
+                                color: 'var(--red-text)',
+                                fontSize: '0.8rem',
+                            }}
+                        >
+                            <AlertCircle size={13} aria-hidden="true" />
+                            <span>{t('tests.assignment_windows_load_failed')}</span>
+                            <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                onClick={() => setLoadAttempt((n) => n + 1)}
+                            >
+                                {t('tests.assignment_windows_retry')}
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 {selectedClass && (
@@ -367,22 +517,70 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                     </p>
                 </div>
 
-                {/* Expiry */}
-                <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label htmlFor="ta-expires-at">
-                        {t('tests.assignment_deadline_label')}{' '}
-                        <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>
-                            ({t('essay_assignment.deadline_help')})
-                        </span>
-                    </label>
-                    <input
-                        id="ta-expires-at"
-                        type="datetime-local"
-                        value={expiresAt}
-                        onChange={(e) => setExpiresAt(e.target.value)}
-                        style={{ width: '100%' }}
-                    />
-                </div>
+                {/* Availability window — per class: each class keeps its own times */}
+                {selectedClass && (
+                    <fieldset
+                        style={{
+                            border: '1px solid var(--border)',
+                            borderRadius: 8,
+                            padding: '10px 14px 14px',
+                            margin: 0,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 12,
+                            minWidth: 0,
+                        }}
+                    >
+                        <legend style={{ fontSize: '0.85rem', fontWeight: 600, padding: '0 4px' }}>
+                            {t('tests.assignment_window_legend', { name: selectedClass.name })}
+                        </legend>
+                        {/* Availability window: start */}
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label htmlFor="ta-opens-at">
+                                {t('essay_assignment.opens_at_label')}{' '}
+                                <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>
+                                    ({t('essay_assignment.opens_at_help')})
+                                </span>
+                            </label>
+                            <input
+                                id="ta-opens-at"
+                                type="datetime-local"
+                                value={opensAt}
+                                onChange={(e) => handleWindowChange({ opensAt: e.target.value })}
+                                style={{ width: '100%' }}
+                                aria-invalid={windowInvalid || undefined}
+                                aria-describedby={windowInvalid ? 'ta-window-error' : undefined}
+                            />
+                            {windowInvalid && (
+                                <div
+                                    id="ta-window-error"
+                                    role="alert"
+                                    className="text-xs"
+                                    style={{ color: 'var(--red-text)', marginTop: 4 }}
+                                >
+                                    {t('essay_assignment.window_invalid')}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Expiry */}
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label htmlFor="ta-expires-at">
+                                {t('tests.assignment_deadline_label')}{' '}
+                                <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>
+                                    ({t('essay_assignment.deadline_help')})
+                                </span>
+                            </label>
+                            <input
+                                id="ta-expires-at"
+                                type="datetime-local"
+                                value={expiresAt}
+                                onChange={(e) => handleWindowChange({ expiresAt: e.target.value })}
+                                style={{ width: '100%' }}
+                            />
+                        </div>
+                    </fieldset>
+                )}
 
                 {/* DB integration toggle */}
                 {linkedToClass && dbStatus.isConnected && (
@@ -432,7 +630,12 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                                     <button
                                         className="btn btn-secondary btn-sm"
                                         onClick={handleSaveAllToDb}
-                                        disabled={saving || classSavedCount >= classStudents.length}
+                                        disabled={
+                                            saving ||
+                                            !keysReconciled ||
+                                            windowInvalid ||
+                                            classSavedCount >= classStudents.length
+                                        }
                                     >
                                         {classSavedCount >= classStudents.length && classStudents.length > 0 ? (
                                             <>
@@ -493,7 +696,10 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                                     <button
                                         className="btn btn-secondary btn-sm"
                                         onClick={() => setShowSlips(true)}
-                                        disabled={embedDb && (saving || classSavedCount < classStudents.length)}
+                                        disabled={
+                                            windowInvalid ||
+                                            (embedDb && (saving || classSavedCount < classStudents.length))
+                                        }
                                         title={
                                             embedDb && (saving || classSavedCount < classStudents.length)
                                                 ? t('tests.assignment_print_slips_wait')
@@ -507,7 +713,9 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                                     <button
                                         className="btn btn-secondary btn-sm"
                                         onClick={handleCopyAll}
-                                        disabled={linkNeedsRow && classSavedCount < classStudents.length}
+                                        disabled={
+                                            windowInvalid || (linkNeedsRow && classSavedCount < classStudents.length)
+                                        }
                                     >
                                         {copiedAll ? <Check size={14} /> : <Copy size={14} />}
                                         {copiedAll

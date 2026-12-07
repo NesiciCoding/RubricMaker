@@ -188,6 +188,7 @@ const base = {
     markNewsFlashRead: vi.fn(),
     markNewsFlashReadAsStudent: vi.fn(),
     fetchMyEssayAssignments: vi.fn(() => Promise.resolve([])),
+    fetchMyUpcomingAssignments: vi.fn(() => Promise.resolve([])),
     fetchMyTestAssignments: vi.fn(() => Promise.resolve([])),
     fetchAssignedTestContent: vi.fn(() => Promise.resolve(null)),
     fetchMyReadAloudAccommodation: vi.fn(() => Promise.resolve(false)),

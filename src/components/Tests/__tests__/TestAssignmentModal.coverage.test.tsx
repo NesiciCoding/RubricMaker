@@ -37,6 +37,7 @@ const mockTest: RmTest = {
 
 const mockSaveTestAssignment = vi.fn().mockResolvedValue({ success: true });
 const mockFetchTestAssignmentTeacherKeys = vi.fn().mockResolvedValue({});
+const mockFetchTestAssignmentWindows = vi.fn().mockResolvedValue({});
 const mockOnAssignClass = vi.fn();
 const mockOnUnassignClass = vi.fn();
 
@@ -47,6 +48,7 @@ const mockState = {
     settings: { ...baseSettings, activeClassId: 'c1' },
     saveTestAssignment: mockSaveTestAssignment,
     fetchTestAssignmentTeacherKeys: mockFetchTestAssignmentTeacherKeys,
+    fetchTestAssignmentWindows: mockFetchTestAssignmentWindows,
 };
 
 vi.mock('../../../context/AppContext', () => ({
@@ -173,12 +175,14 @@ describe('TestAssignmentModal coverage', () => {
             />
         );
 
+        // The times belong to a class, so they appear once one is picked.
+        await waitFor(() => expect(screen.getByLabelText('tests.assignment_class_label')).not.toBeDisabled());
+        selectClass('c1');
         const deadline = screen.getByLabelText(/tests\.assignment_deadline_label/);
         const input = deadline.closest('div')!.querySelector('input') as HTMLInputElement;
         expect(input.value).toBe(toLocalDatetimeInput('2024-06-15T10:00:00Z'));
 
         // Editing the deadline re-saves each student with the new expiry.
-        selectClass('c1');
         await waitFor(() => expect(mockSaveTestAssignment).toHaveBeenCalled());
         fireEvent.change(input, { target: { value: '2024-06-20T09:00:00' } });
         await waitFor(() =>

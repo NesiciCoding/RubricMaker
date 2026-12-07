@@ -46,6 +46,7 @@ import { initClientLogger, logEvent } from '../services/logging/clientLogger';
 import { isAlreadySubmitted } from '../utils/testSubmitOutbox';
 import { authErrorKey } from '../utils/authErrors';
 import { useDeadlineCountdown } from '../hooks/useDeadlineCountdown';
+import { useOpensAtGate } from '../hooks/useOpensAtGate';
 import { StudentTaskSkeleton } from '../components/ui/Skeleton';
 import { completeTimedAttempt, loadTimedAttemptReceipt } from '../store/storage';
 
@@ -299,12 +300,18 @@ export default function StudentEssayPage() {
                   timeLimitMinutes: legacyAssignment.timeLimitMinutes ?? null,
                   requireSEB: legacyAssignment.requireSEB ?? false,
                   expiresAt: legacyAssignment.expiresAt ?? null,
+                  opensAt: legacyAssignment.opensAt ?? null,
                   readOnlyAfterSubmit: legacyAssignment.readOnlyAfterSubmit,
                   contentLanguage: legacyAssignment.contentLanguage ?? null,
               }
             : undefined
     );
     const contentReady = resolvedContent !== undefined;
+    // The start time the edge function answered with when it refused a not-yet-open short-code
+    // link (423); undefined while it hasn't refused. Legacy links carry opensAt in the URL.
+    const [serverOpensAt, setServerOpensAt] = useState<string | null | undefined>(undefined);
+    const effectiveOpensAt = resolvedContent?.opensAt ?? assignment?.opensAt ?? serverOpensAt ?? null;
+    const notYetOpen = useOpensAtGate(effectiveOpensAt);
     // Effective content language: edge-function content first, then the URL payload's
     // assignment (legacy links and short-code placeholder), defaulting to English (#956).
     const essayContentLang =
@@ -338,7 +345,7 @@ export default function StudentEssayPage() {
     // Timer — the time limit comes from the URL (legacy) or from resolved content (short code); the
     // countdown runs on a persisted wall-clock deadline and auto-submits when it passes.
     const secondsLeft = useDeadlineCountdown({
-        durationMinutes: handedInReceipt ? null : resolvedContent?.timeLimitMinutes || null,
+        durationMinutes: handedInReceipt || notYetOpen ? null : resolvedContent?.timeLimitMinutes || null,
         storageKey: timerKey,
         // Paused while a hand-in is in flight; if that fails, an already-passed deadline still fires.
         stopped: submitted || submitting,
@@ -372,6 +379,8 @@ export default function StudentEssayPage() {
                 } else if (result.reason === 'expired') {
                     setContentExpired(true);
                     setResolvedContent(null);
+                } else if (result.reason === 'not_open') {
+                    setServerOpensAt(result.opensAt);
                 } else {
                     setLoadError(true);
                 }
@@ -383,6 +392,17 @@ export default function StudentEssayPage() {
             cancelled = true;
         };
     }, [studentUserId, loadAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Once the start time passes, ask the server again. The short pause keeps a device whose clock
+    // runs ahead of the server's from re-asking in a tight loop while the server still says no.
+    useEffect(() => {
+        if (typeof serverOpensAt !== 'string' || notYetOpen) return;
+        const timer = setTimeout(() => {
+            setServerOpensAt(undefined);
+            setLoadAttempt((n) => n + 1);
+        }, 5000);
+        return () => clearTimeout(timer);
+    }, [serverOpensAt, notYetOpen]);
 
     // Set document title once we have the resolved title
     useEffect(() => {
@@ -660,6 +680,43 @@ export default function StudentEssayPage() {
                             ? t('essay.expired_desc', { date: new Date(effectiveExpiresAt).toLocaleString() })
                             : t('essay.expired_desc_no_date')}
                     </p>
+                </div>
+            </div>
+        );
+    }
+
+    // ── Guard: not open yet ──────────────────────────────────────────────────
+    if (notYetOpen || serverOpensAt !== undefined) {
+        return (
+            <div
+                style={{
+                    minHeight: '100vh',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: 'var(--bg)',
+                    padding: 24,
+                }}
+            >
+                <div style={{ maxWidth: 480, textAlign: 'center' }}>
+                    <div style={{ fontSize: 48, marginBottom: 16 }}>🔒</div>
+                    <h2 style={{ marginBottom: 8, color: 'var(--text)' }}>{t('essay.not_open_title')}</h2>
+                    <p style={{ color: 'var(--text-muted)' }}>
+                        {effectiveOpensAt
+                            ? t('essay.not_open_desc', { date: new Date(effectiveOpensAt).toLocaleString() })
+                            : t('essay.not_open_desc_no_date')}
+                    </p>
+                    {/* SEB's config disallows quitting, so a student who launched it early needs a way out. */}
+                    {isInSEB && (
+                        <button
+                            type="button"
+                            onClick={() => quitSafeExamBrowser(sebExitUrl)}
+                            className="btn btn-secondary"
+                            style={{ marginTop: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                        >
+                            <LogOut size={14} /> {t('tests.taking.seb_quit')}
+                        </button>
+                    )}
                 </div>
             </div>
         );

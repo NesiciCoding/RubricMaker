@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import PageTour from '../components/Tour/PageTour';
@@ -17,16 +17,17 @@ import { decodeEssaySubmission } from '../utils/shareCode';
 import type { EssayAssignment } from '../types';
 import { fromLocalDatetimeInput, toLocalDatetimeInput } from '../utils/dateInput';
 import { validateEssayConfig } from '../utils/essayUtils';
+import { isAssignmentWindowInvalid } from '../utils/assignmentWindow';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { EmptyState } from '../components/ui/EmptyState';
 
-function FieldError({ id, messageKey }: { id: string; messageKey?: string }) {
+function FieldError({ id, messageKey, values }: { id: string; messageKey?: string; values?: Record<string, string> }) {
     const { t } = useTranslation();
     if (!messageKey) return null;
     return (
         <div id={id} role="alert" className="text-xs" style={{ color: 'var(--red-text)', marginTop: 4 }}>
-            {t(messageKey)}
+            {values ? t(messageKey, values) : t(messageKey)}
         </div>
     );
 }
@@ -36,7 +37,7 @@ export default function EssayBuilderPage() {
     const navigate = useNavigate();
     const { t } = useTranslation();
     const { showToast } = useToast();
-    const { students } = useStudents();
+    const { students, archivedStudents } = useStudents();
     const { classes } = useClasses();
 
     const { rubrics } = useAuthoring();
@@ -68,6 +69,39 @@ export default function EssayBuilderPage() {
     }, [essayAssignments, teacherKeyParam]);
     const notFound = !!teacherKeyParam && !existing;
 
+    // One entry per class this essay's own rows reach (individually assigned rows are separate
+    // assignments and keep their own times). A class's rows normally share one window; if a few
+    // differ, the most common one is shown and editing it sets the whole class.
+    const classSchedules = useMemo(() => {
+        if (!teacherKeyParam) return [];
+        const byClass = new Map<string, EssayAssignment[]>();
+        for (const row of essayAssignments) {
+            if (row.teacherKey !== teacherKeyParam) continue;
+            const classId = students.find((s) => s.id === row.studentId)?.classId;
+            if (!classId) continue;
+            byClass.set(classId, [...(byClass.get(classId) ?? []), row]);
+        }
+        return [...byClass.entries()]
+            .map(([classId, classRows]) => {
+                const counts = new Map<string, { row: EssayAssignment; n: number }>();
+                for (const row of classRows) {
+                    const key = `${row.opensAt ?? ''}|${row.expiresAt ?? ''}`;
+                    const entry = counts.get(key) ?? { row, n: 0 };
+                    entry.n += 1;
+                    counts.set(key, entry);
+                }
+                const common = [...counts.values()].sort((a, b) => b.n - a.n)[0].row;
+                return {
+                    classId,
+                    className: classes.find((c) => c.id === classId)?.name ?? classId,
+                    studentIds: classRows.map((r) => r.studentId),
+                    opensAt: common.opensAt,
+                    expiresAt: common.expiresAt,
+                };
+            })
+            .sort((a, b) => a.className.localeCompare(b.className));
+    }, [essayAssignments, teacherKeyParam, students, classes]);
+
     const [title, setTitle] = useState(existing?.title ?? '');
     const [prompt, setPrompt] = useState(existing?.prompt ?? '');
     const [rubricId, setRubricId] = useState(existing?.rubricId ?? '');
@@ -79,6 +113,17 @@ export default function EssayBuilderPage() {
     const [requireSEB, setRequireSEB] = useState(existing?.requireSEB ?? false);
     const [readOnlyAfterSubmit, setReadOnlyAfterSubmit] = useState(existing?.readOnlyAfterSubmit ?? true);
     const [expiresAt, setExpiresAt] = useState(existing?.expiresAt ? toLocalDatetimeInput(existing.expiresAt) : '');
+    const [opensAt, setOpensAt] = useState(existing?.opensAt ? toLocalDatetimeInput(existing.opensAt) : '');
+    // The two times above are the essay's own; a class can have different ones (the per-class
+    // panel under Assigned students). They only overwrite every class when edited here, so saving a
+    // title change cannot wipe out times set for one class. `windowBaseline` is what they showed
+    // when the form loaded or last applied them.
+    const [windowBaseline, setWindowBaseline] = useState(() => ({
+        opensAt,
+        expiresAt,
+        opensAtIso: existing?.opensAt,
+        expiresAtIso: existing?.expiresAt,
+    }));
     // BCP-47 base code; '' means the default (English). Written through on save (#956).
     const [contentLanguage, setContentLanguage] = useState<string>(existing?.contentLanguage ?? '');
 
@@ -95,13 +140,55 @@ export default function EssayBuilderPage() {
         requireSEB,
         readOnlyAfterSubmit,
         expiresAt,
+        opensAt,
         contentLanguage,
     ]);
     const [savedSnapshot, setSavedSnapshot] = useState(formSnapshot);
     const { dialogProps: unsavedDialogProps, allowNavigation } = useUnsavedChangesGuard(formSnapshot !== savedSnapshot);
     const [showTitleError, setShowTitleError] = useState(false);
     const configErrors = validateEssayConfig({ title, minWords, maxWords, timeLimitMinutes });
-    const configInvalid = Object.keys(configErrors).length > 0;
+    const windowInvalid = isAssignmentWindowInvalid(
+        fromLocalDatetimeInput(opensAt, windowBaseline.opensAtIso),
+        fromLocalDatetimeInput(expiresAt, windowBaseline.expiresAtIso)
+    );
+    // An edited essay-wide time is written to every class, each of which keeps its other time; a
+    // class whose own start would then fall at or after the new deadline (or the reverse) blocks it.
+    const classWindowConflicts = useMemo(() => {
+        if (!teacherKeyParam || windowInvalid) return [];
+        const opensEdited = opensAt !== windowBaseline.opensAt;
+        const expiresEdited = expiresAt !== windowBaseline.expiresAt;
+        if (!opensEdited && !expiresEdited) return [];
+        const nextOpens = fromLocalDatetimeInput(opensAt, windowBaseline.opensAtIso);
+        const nextExpires = fromLocalDatetimeInput(expiresAt, windowBaseline.expiresAtIso);
+        // Every row the group patch reaches, archived students' included: a row restored later must
+        // not come back with a window that closes before it opens.
+        const conflicts = new Set<string>();
+        for (const row of essayAssignments) {
+            if (row.teacherKey !== teacherKeyParam) continue;
+            if (
+                !isAssignmentWindowInvalid(
+                    opensEdited ? nextOpens : row.opensAt,
+                    expiresEdited ? nextExpires : row.expiresAt
+                )
+            )
+                continue;
+            const student = [...students, ...archivedStudents].find((s) => s.id === row.studentId);
+            const className = classes.find((c) => c.id === student?.classId)?.name;
+            conflicts.add(className ?? student?.name ?? row.studentId);
+        }
+        return [...conflicts].sort((a, b) => a.localeCompare(b));
+    }, [
+        teacherKeyParam,
+        windowInvalid,
+        opensAt,
+        expiresAt,
+        windowBaseline,
+        essayAssignments,
+        students,
+        archivedStudents,
+        classes,
+    ]);
+    const configInvalid = Object.keys(configErrors).length > 0 || windowInvalid || classWindowConflicts.length > 0;
 
     const [pickClassOpen, setPickClassOpen] = useState(false);
     const [assignTargets, setAssignTargets] = useState<{ id: string; name: string }[] | null>(null);
@@ -126,9 +213,23 @@ export default function EssayBuilderPage() {
             timeLimitMinutes: timeLimitMinutes ? parseInt(timeLimitMinutes, 10) : undefined,
             requireSEB,
             readOnlyAfterSubmit,
-            expiresAt: fromLocalDatetimeInput(expiresAt, existing?.expiresAt),
+            expiresAt: fromLocalDatetimeInput(expiresAt, windowBaseline.expiresAtIso),
+            opensAt: fromLocalDatetimeInput(opensAt, windowBaseline.opensAtIso),
             contentLanguage: contentLanguage || undefined,
         };
+    }
+
+    /** buildPatch for every row of the group: leaves each class's times alone unless edited above. */
+    function buildGroupPatch(): Partial<EssayAssignment> {
+        const patch = buildPatch();
+        if (opensAt === windowBaseline.opensAt) delete patch.opensAt;
+        if (expiresAt === windowBaseline.expiresAt) delete patch.expiresAt;
+        return patch;
+    }
+
+    function markWindowApplied() {
+        const patch = buildPatch();
+        setWindowBaseline({ opensAt, expiresAt, opensAtIso: patch.opensAt, expiresAtIso: patch.expiresAt });
     }
 
     const handleSave = useCallback(() => {
@@ -136,7 +237,8 @@ export default function EssayBuilderPage() {
         if (!teacherKeyParam) return;
         setShowTitleError(true);
         if (configInvalid) return;
-        updateEssayGroup(teacherKeyParam, buildPatch());
+        updateEssayGroup(teacherKeyParam, buildGroupPatch());
+        markWindowApplied();
         setSavedSnapshot(formSnapshot);
         showToast(t('essays.save'), 'success');
         // buildPatch/updateEssayGroup/showToast are intentionally excluded (stable
@@ -154,9 +256,11 @@ export default function EssayBuilderPage() {
         requireSEB,
         readOnlyAfterSubmit,
         expiresAt,
+        opensAt,
         contentLanguage,
         configInvalid,
         formSnapshot,
+        windowBaseline,
         t,
     ]);
 
@@ -174,7 +278,8 @@ export default function EssayBuilderPage() {
     const handleAssignToStudents = useCallback(
         (assignment: EssayAssignment, classStudents: { id: string; name: string }[]) => {
             if (teacherKeyParam) {
-                updateEssayGroup(teacherKeyParam, buildPatch());
+                updateEssayGroup(teacherKeyParam, buildGroupPatch());
+                markWindowApplied();
                 setSavedSnapshot(formSnapshot);
             }
 
@@ -198,7 +303,17 @@ export default function EssayBuilderPage() {
                 navigate(`/essays/${teacherKeyRef}`, { replace: true });
             }
         },
-        [teacherKeyParam, rows, addEssayAssignments, navigate, teacherKeyRef, formSnapshot, allowNavigation] // eslint-disable-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [
+            teacherKeyParam,
+            rows,
+            addEssayAssignments,
+            navigate,
+            teacherKeyRef,
+            formSnapshot,
+            windowBaseline,
+            allowNavigation,
+        ]
     );
 
     const buildEssayLink = useCallback(
@@ -383,6 +498,30 @@ export default function EssayBuilderPage() {
                     </div>
                     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                         <div className="form-group" style={{ flex: '1 1 200px' }}>
+                            <label className="form-label" htmlFor="eb-opens-at">
+                                {t('essay_assignment.opens_at_label')}
+                            </label>
+                            <input
+                                id="eb-opens-at"
+                                type="datetime-local"
+                                className="form-input"
+                                value={opensAt}
+                                onChange={(e) => setOpensAt(e.target.value)}
+                                aria-invalid={windowInvalid || classWindowConflicts.length > 0 || undefined}
+                                aria-describedby={
+                                    windowInvalid
+                                        ? 'eb-window-error'
+                                        : classWindowConflicts.length > 0
+                                          ? 'eb-class-window-error'
+                                          : undefined
+                                }
+                            />
+                            <FieldError
+                                id="eb-window-error"
+                                messageKey={windowInvalid ? 'essay_assignment.window_invalid' : undefined}
+                            />
+                        </div>
+                        <div className="form-group" style={{ flex: '1 1 200px' }}>
                             <label className="form-label" htmlFor="eb-deadline">
                                 {t('essay_assignment.deadline_label')}
                             </label>
@@ -392,6 +531,15 @@ export default function EssayBuilderPage() {
                                 className="form-input"
                                 value={expiresAt}
                                 onChange={(e) => setExpiresAt(e.target.value)}
+                                aria-invalid={classWindowConflicts.length > 0 || undefined}
+                                aria-describedby={classWindowConflicts.length > 0 ? 'eb-class-window-error' : undefined}
+                            />
+                            <FieldError
+                                id="eb-class-window-error"
+                                messageKey={
+                                    classWindowConflicts.length > 0 ? 'essays.class_window_conflict' : undefined
+                                }
+                                values={{ classes: classWindowConflicts.join(', ') }}
                             />
                         </div>
                         <div className="form-group" style={{ flex: '1 1 200px' }}>
@@ -534,6 +682,30 @@ export default function EssayBuilderPage() {
                                     </div>
                                 );
                             })}
+                        </div>
+                    )}
+                    {teacherKeyParam && classSchedules.length > 0 && (
+                        <div style={{ marginBottom: 12 }} data-testid="eb-class-times">
+                            <h3 style={{ fontSize: '0.9rem', fontWeight: 600, margin: '0 0 4px' }}>
+                                {t('essays.class_times_title')}
+                            </h3>
+                            <p className="text-muted text-xs" style={{ margin: '0 0 8px', lineHeight: 1.5 }}>
+                                {t('essays.class_times_help')}
+                            </p>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                {classSchedules.map((schedule) => (
+                                    <ClassTimesRow
+                                        key={schedule.classId}
+                                        classId={schedule.classId}
+                                        className={schedule.className}
+                                        opensAt={schedule.opensAt}
+                                        expiresAt={schedule.expiresAt}
+                                        onApply={(window) =>
+                                            updateEssayGroup(teacherKeyParam, window, schedule.studentIds)
+                                        }
+                                    />
+                                ))}
+                            </div>
                         </div>
                     )}
                     <button
@@ -682,5 +854,90 @@ export default function EssayBuilderPage() {
             )}
             <ConfirmDialog {...unsavedDialogProps} />
         </>
+    );
+}
+
+function ClassTimesRow({
+    classId,
+    className,
+    opensAt,
+    expiresAt,
+    onApply,
+}: {
+    classId: string;
+    className: string;
+    opensAt?: string;
+    expiresAt?: string;
+    onApply: (window: Pick<EssayAssignment, 'opensAt' | 'expiresAt'>) => void;
+}) {
+    const { t } = useTranslation();
+    const [opens, setOpens] = useState(opensAt ? toLocalDatetimeInput(opensAt) : '');
+    const [due, setDue] = useState(expiresAt ? toLocalDatetimeInput(expiresAt) : '');
+    // Follow the stored times when they change elsewhere (e.g. the essay-wide fields above).
+    useEffect(() => setOpens(opensAt ? toLocalDatetimeInput(opensAt) : ''), [opensAt]);
+    useEffect(() => setDue(expiresAt ? toLocalDatetimeInput(expiresAt) : ''), [expiresAt]);
+
+    const invalid = isAssignmentWindowInvalid(
+        fromLocalDatetimeInput(opens, opensAt),
+        fromLocalDatetimeInput(due, expiresAt)
+    );
+
+    // A window that closes before it opens is shown but never stored.
+    function update(nextOpens: string, nextDue: string) {
+        setOpens(nextOpens);
+        setDue(nextDue);
+        const nextOpensIso = fromLocalDatetimeInput(nextOpens, opensAt);
+        const nextDueIso = fromLocalDatetimeInput(nextDue, expiresAt);
+        if (isAssignmentWindowInvalid(nextOpensIso, nextDueIso)) return;
+        if (nextOpensIso === opensAt && nextDueIso === expiresAt) return;
+        onApply({ opensAt: nextOpensIso, expiresAt: nextDueIso });
+    }
+
+    const opensId = `eb-class-${classId}-opens`;
+    const dueId = `eb-class-${classId}-due`;
+    const errorId = `eb-class-${classId}-error`;
+    return (
+        <fieldset
+            style={{
+                border: '1px solid var(--border)',
+                borderRadius: 8,
+                padding: '8px 12px 10px',
+                margin: 0,
+                minWidth: 0,
+            }}
+        >
+            <legend style={{ fontSize: '0.85rem', fontWeight: 600, padding: '0 4px' }}>{className}</legend>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                <div className="form-group" style={{ flex: '1 1 180px', marginBottom: 0 }}>
+                    <label className="form-label" htmlFor={opensId}>
+                        {t('essay_assignment.opens_at_label')}
+                    </label>
+                    <input
+                        id={opensId}
+                        type="datetime-local"
+                        className="form-input"
+                        value={opens}
+                        onChange={(e) => update(e.target.value, due)}
+                        aria-invalid={invalid || undefined}
+                        aria-describedby={invalid ? errorId : undefined}
+                    />
+                </div>
+                <div className="form-group" style={{ flex: '1 1 180px', marginBottom: 0 }}>
+                    <label className="form-label" htmlFor={dueId}>
+                        {t('essay_assignment.deadline_label')}
+                    </label>
+                    <input
+                        id={dueId}
+                        type="datetime-local"
+                        className="form-input"
+                        value={due}
+                        onChange={(e) => update(opens, e.target.value)}
+                        aria-invalid={invalid || undefined}
+                        aria-describedby={invalid ? errorId : undefined}
+                    />
+                </div>
+            </div>
+            <FieldError id={errorId} messageKey={invalid ? 'essay_assignment.window_invalid' : undefined} />
+        </fieldset>
     );
 }

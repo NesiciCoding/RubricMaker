@@ -12298,6 +12298,138 @@ grant execute on function monitoring.app_storage_usage() to pg_monitor;
 grant execute on function monitoring.app_storage_daily(timestamptz, timestamptz) to pg_monitor;
 grant execute on function monitoring.app_table_sizes(int) to pg_monitor;
 
+-- ── 121_assignment_opens_at.sql ──────────────────────────────────────────────────────────────
+
+-- Migration 121: a "not before" time for test and essay assignments.
+--
+-- Until now an assignment only had a deadline (expires_at), so a teacher had to hand out the
+-- link just before the lesson or students could open the test or essay at home. opens_at is
+-- the matching start time: before it, nothing a student can reach reveals the content.
+--
+--   * get-test-assignment / get-essay-assignment answer 423 with the start time, and
+--     submit-test / submit-essay / next-placement-question refuse, all via the shared
+--     _shared/assignmentWindow.ts check (service role, so RLS does not cover them).
+--   * The portal reads assignment rows (title, essay prompt) and assigned test content
+--     directly under RLS, so the student policies below hide a row, and the test it points
+--     at, until it opens. Teachers keep full access through their owner policies.
+--
+-- NULL means open at once, as every existing row is.
+
+ALTER TABLE public.test_assignments  ADD COLUMN IF NOT EXISTS opens_at TIMESTAMPTZ;
+ALTER TABLE public.essay_assignments ADD COLUMN IF NOT EXISTS opens_at TIMESTAMPTZ;
+
+DROP POLICY IF EXISTS "test_assignments_student_select" ON public.test_assignments;
+CREATE POLICY "test_assignments_student_select"
+  ON public.test_assignments FOR SELECT
+  USING (
+    id IN (SELECT get_my_test_assignment_ids())
+    AND (opens_at IS NULL OR opens_at <= now())
+  );
+
+DROP POLICY IF EXISTS "essay_assignments_student_self" ON public.essay_assignments;
+CREATE POLICY "essay_assignments_student_self"
+  ON public.essay_assignments FOR SELECT
+  USING (
+    id IN (SELECT get_my_essay_assignment_ids())
+    AND (opens_at IS NULL OR opens_at <= now())
+  );
+
+-- Same shape as 044, plus the window: a test is readable through an assignment only once that
+-- assignment has opened. A second, already-open assignment of the same test still grants it.
+DROP POLICY IF EXISTS "tests_student_select" ON public.tests;
+CREATE POLICY "tests_student_select"
+  ON public.tests FOR SELECT
+  USING (
+    id IN (
+      SELECT ta.test_id
+      FROM public.test_assignments ta
+      WHERE ta.id IN (SELECT get_my_test_assignment_ids())
+        AND ta.owner_id = tests.owner_id
+        AND (ta.opens_at IS NULL OR ta.opens_at <= now())
+    )
+  );
+
+-- ── 122_upcoming_assignments.sql ──────────────────────────────────────────────────────────────
+
+-- Migration 122: the portal's "Upcoming" list.
+--
+-- 121 hides a test or essay assignment from its student until opens_at, so the portal could not
+-- tell a student what is coming. get_my_upcoming_assignments() returns the caller's not-yet-open
+-- assignments with only what the list shows: kind, title, start time, deadline and time limit,
+-- plus a test's id so the portal can apply its class-scope setting as it does to the to-do list.
+-- An archived test is left out, as the portal's test list leaves it out.
+-- It never returns an essay prompt or test content, which stay behind the 121 policies and the
+-- get-*-assignment edge functions until the assignment opens.
+--
+-- SECURITY DEFINER because the 121 policies hide exactly these rows from the student; the
+-- student scope comes from get_my_student_ids() (verified email, 076), as in the policies.
+
+CREATE OR REPLACE FUNCTION public.get_my_upcoming_assignments()
+RETURNS TABLE (
+    kind          text,
+    id            text,
+    student_id    text,
+    title         text,
+    opens_at      timestamptz,
+    expires_at    timestamptz,
+    limit_minutes integer,
+    test_id       text
+)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+    SELECT 'test'::text, ta.id, ta.student_id, ta.test_name, ta.opens_at, ta.expires_at, ta.duration_minutes,
+           ta.test_id
+    FROM   public.test_assignments ta
+    WHERE  ta.student_id IN (SELECT get_my_student_ids())
+      AND  ta.opens_at > now()
+      -- Matched on the test id alone: a co-teacher's assignment row can have another owner.
+      AND  NOT EXISTS (
+               SELECT 1 FROM public.tests t
+               WHERE  t.id = ta.test_id AND COALESCE(t.data ->> 'archivedAt', '') <> ''
+           )
+    UNION ALL
+    SELECT 'essay'::text, ea.id, ea.student_id, ea.title, ea.opens_at, ea.expires_at, ea.time_limit_minutes,
+           NULL::text
+    FROM   public.essay_assignments ea
+    WHERE  ea.student_id IN (SELECT get_my_student_ids())
+      AND  ea.opens_at > now()
+    ORDER BY 5
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.get_my_upcoming_assignments() FROM PUBLIC, anon;
+GRANT  EXECUTE ON FUNCTION public.get_my_upcoming_assignments() TO authenticated;
+
+-- ── 123_essay_submission_opens_at.sql ──────────────────────────────────────────────────────────────
+
+-- Migration 123: no essay submission before the essay opens.
+--
+-- submit-essay refuses a submission before essay_assignments.opens_at (121), but a student can
+-- also insert into essay_submissions directly under essay_submissions_student_insert (026), which
+-- only checks who is submitting. The policy now also refuses an assignment that has not opened.
+--
+-- The check runs through a SECURITY DEFINER helper because the 121 SELECT policy hides exactly
+-- these rows from the student, so a plain subquery in the policy would never find them and the
+-- check would always pass. The helper answers only "not open yet" for one id.
+
+CREATE OR REPLACE FUNCTION public.essay_assignment_not_yet_open(p_assignment_id text)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM public.essay_assignments
+        WHERE id = p_assignment_id AND opens_at > now()
+    )
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.essay_assignment_not_yet_open(text) FROM PUBLIC, anon;
+GRANT  EXECUTE ON FUNCTION public.essay_assignment_not_yet_open(text) TO authenticated;
+
+DROP POLICY IF EXISTS "essay_submissions_student_insert" ON public.essay_submissions;
+CREATE POLICY "essay_submissions_student_insert" ON public.essay_submissions FOR INSERT
+  WITH CHECK (
+    (SELECT auth.uid()) IS NOT NULL
+    AND student_user_id = (SELECT auth.uid())
+    AND NOT public.essay_assignment_not_yet_open(assignment_id)
+  );
+
 -- ── 20260617093844_delete_old_attachments_fn.sql ──────────────────────────────────────────────────────────────
 
 -- Returns attachments whose updated_at has passed the owner's school retention
@@ -12457,5 +12589,8 @@ insert into public._migrations (name) values
     ('118_monitoring_count_staff_only.sql'),
     ('119_monitoring_adoption.sql'),
     ('120_monitoring_storage.sql'),
+    ('121_assignment_opens_at.sql'),
+    ('122_upcoming_assignments.sql'),
+    ('123_essay_submission_opens_at.sql'),
     ('20260617093844_delete_old_attachments_fn.sql')
 on conflict (name) do nothing;

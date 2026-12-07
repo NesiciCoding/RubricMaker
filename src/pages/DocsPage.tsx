@@ -1069,6 +1069,9 @@ function RubricsTab() {
                     {t('docs.rb_tests_assign_classes')}
                 </p>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 16 }}>
+                    {t('docs.rb_tests_opens_at')}
+                </p>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 16 }}>
                     {t('docs.rb_tests_settings')}
                 </p>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 16 }}>
@@ -1923,6 +1926,9 @@ function GradingTab() {
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 8 }}>
                     {t('docs.gr_portal_work_body')}
                 </p>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 8 }}>
+                    {t('docs.gr_portal_upcoming_body')}
+                </p>
                 <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text)', margin: '16px 0 8px' }}>
                     {t('docs.gr_portal_read_aloud_title')}
                 </h3>
@@ -2146,6 +2152,7 @@ function EssaysTab() {
                         t('docs.es_creating_item_readonly'),
                         t('docs.es_creating_item_seb'),
                         t('docs.es_creating_item_assign'),
+                        t('docs.es_creating_item_opens_at'),
                         t('docs.es_creating_item_status'),
                         t('docs.es_creating_item_import'),
                         t('docs.es_creating_item_monitor'),

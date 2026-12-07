@@ -15,6 +15,8 @@ import * as sharedSmtp from '../../supabase/functions/_shared/smtp.ts';
 import * as sharedNotificationEmails from '../../supabase/functions/_shared/notificationEmails.ts';
 import * as sharedSebConfig from '../../supabase/functions/_shared/sebConfig.ts';
 import * as sharedTeacherAuthoredTestFields from '../../supabase/functions/_shared/teacherAuthoredTestFields.ts';
+import * as sharedAssignmentWindow from '../../supabase/functions/_shared/assignmentWindow.ts';
+import * as assignmentWindow from '../utils/assignmentWindow';
 import * as testCalc from '../utils/testCalc';
 import * as clozeParse from '../utils/clozeParse';
 import * as placementRouting from '../utils/placementRouting';
@@ -46,6 +48,7 @@ const SHARED_MODULES = {
     notificationEmails: sharedNotificationEmails,
     sebConfig: sharedSebConfig,
     teacherAuthoredTestFields: sharedTeacherAuthoredTestFields,
+    assignmentWindow: sharedAssignmentWindow,
 };
 
 const EDGE_FUNCTION_IMPORTS: Record<string, (keyof typeof SHARED_MODULES)[]> = {
@@ -55,8 +58,12 @@ const EDGE_FUNCTION_IMPORTS: Record<string, (keyof typeof SHARED_MODULES)[]> = {
         'placementStaircase',
         'variantDelivery',
         'teacherAuthoredTestFields',
+        'assignmentWindow',
     ],
-    'next-placement-question': ['testScoring', 'placementStaircase', 'seededShuffle'],
+    'next-placement-question': ['testScoring', 'placementStaircase', 'seededShuffle', 'assignmentWindow'],
+    'get-test-assignment': ['assignmentWindow'],
+    'get-essay-assignment': ['assignmentWindow'],
+    'submit-essay': ['assignmentWindow'],
     'notify-student-graded': ['notificationEmails', 'smtp'],
     'notify-student-message': ['notificationEmails', 'smtp'],
     'scheduled-digest': ['notificationEmails', 'smtp'],
@@ -156,5 +163,7 @@ describe('single source of truth', () => {
         expect(placementStaircase.pickNearestEloItem).toBe(sharedStaircase.pickNearestEloItem);
         expect(placementStaircase.LEVEL_TO_ELO).toBe(sharedStaircase.LEVEL_TO_ELO);
         expect(seededShuffle.seededShuffle).toBe(sharedShuffle.seededShuffle);
+        expect(assignmentWindow.isAssignmentNotYetOpen).toBe(sharedAssignmentWindow.isAssignmentNotYetOpen);
+        expect(assignmentWindow.isAssignmentWindowInvalid).toBe(sharedAssignmentWindow.isAssignmentWindowInvalid);
     });
 });

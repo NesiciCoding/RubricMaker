@@ -23,6 +23,7 @@ export type NextPlacementQuestionOutcome =
 
 export type FetchTestContentResult =
     | { ok: true; data: TestAssignmentContent }
+    | { ok: false; reason: 'not_open'; opensAt: string | null }
     | { ok: false; reason: 'unauthenticated' | 'not_found' | 'expired' | 'network' | 'invalid_response' };
 
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -131,6 +132,10 @@ export class TestAdapter {
 
         if (response.status === 404) return { ok: false, reason: 'not_found' };
         if (response.status === 410) return { ok: false, reason: 'expired' };
+        if (response.status === 423) {
+            const body = (await response.json().catch(() => null)) as { opensAt?: unknown } | null;
+            return { ok: false, reason: 'not_open', opensAt: typeof body?.opensAt === 'string' ? body.opensAt : null };
+        }
         if (!response.ok) return { ok: false, reason: 'invalid_response' };
 
         const data = await response.json().catch(() => null);

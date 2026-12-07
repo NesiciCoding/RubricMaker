@@ -49,6 +49,7 @@ const mockGradeScalesArr = [mockGradeScale];
 const emptyArr: never[] = [];
 
 const mockFetchMyEssayAssignments = vi.fn().mockResolvedValue([]);
+const mockFetchMyUpcomingAssignments = vi.fn().mockResolvedValue([]);
 const mockFetchMyTestAssignments = vi.fn().mockResolvedValue([]);
 const mockFetchAssignedTestContent = vi.fn().mockResolvedValue(null);
 const mockFetchMyReadAloudAccommodation = vi.fn().mockResolvedValue(false);
@@ -197,6 +198,7 @@ const mockAppValue: Record<string, unknown> = {
     studentTests: emptyArr,
     saveRubricSelfAssessment: mockSaveRubricSelfAssessment,
     fetchMyEssayAssignments: mockFetchMyEssayAssignments,
+    fetchMyUpcomingAssignments: mockFetchMyUpcomingAssignments,
     fetchMyTestAssignments: mockFetchMyTestAssignments,
     fetchAssignedTestContent: mockFetchAssignedTestContent,
     fetchMyReadAloudAccommodation: mockFetchMyReadAloudAccommodation,
@@ -312,6 +314,8 @@ describe('StudentPortalPage', () => {
         mockFetchMyEssayAssignments.mockResolvedValue([]);
         mockFetchMyTestAssignments.mockClear();
         mockFetchMyTestAssignments.mockResolvedValue([]);
+        mockFetchMyUpcomingAssignments.mockClear();
+        mockFetchMyUpcomingAssignments.mockResolvedValue([]);
         mockFetchAssignedTestContent.mockClear();
         mockFetchMyMessages.mockClear();
         mockFetchMyMessages.mockResolvedValue([]);
@@ -621,6 +625,361 @@ describe('StudentPortalPage', () => {
         expect(await screen.findByText('studentPortal.work_planned')).toBeInTheDocument();
         // Also appears in the work card on the Assignments tab.
         expect(screen.getAllByText('My Essay Title').length).toBeGreaterThan(0);
+    });
+
+    it('lists not-yet-open tests and essays under Upcoming, with no way to open them', async () => {
+        mockFetchMyUpcomingAssignments.mockResolvedValueOnce([
+            {
+                kind: 'test',
+                teacherKey: 'up-test',
+                studentId: 's1',
+                title: 'Unit 3 Test',
+                opensAt: '2999-01-01T09:00:00Z',
+                expiresAt: '2999-01-01T10:00:00Z',
+                limitMinutes: 45,
+                testId: 't-up',
+            },
+            {
+                kind: 'essay',
+                teacherKey: 'up-essay',
+                studentId: 's1',
+                title: 'Opinion Essay',
+                opensAt: '2999-01-02T09:00:00Z',
+                expiresAt: null,
+                limitMinutes: null,
+                testId: null,
+            },
+            {
+                kind: 'essay',
+                teacherKey: 'someone-else',
+                studentId: 's2',
+                title: 'Not Mine',
+                opensAt: '2999-01-02T09:00:00Z',
+                expiresAt: null,
+                limitMinutes: null,
+                testId: null,
+            },
+        ]);
+        renderAt('s1');
+        switchTab('assignments');
+        const group = await screen.findByTestId('portal-upcoming');
+        expect(within(group).getByText('studentPortal.work_upcoming')).toBeInTheDocument();
+        expect(within(group).getByText('Unit 3 Test')).toBeInTheDocument();
+        expect(within(group).getByText('Opinion Essay')).toBeInTheDocument();
+        expect(within(group).queryByText('Not Mine')).not.toBeInTheDocument();
+        expect(within(group).getByText('studentPortal.upcoming_kind_test')).toBeInTheDocument();
+        expect(within(group).queryByRole('link')).not.toBeInTheDocument();
+        expect(within(group).queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it("leaves archived tests and other classes' work out of Upcoming", async () => {
+        const upcoming = (kind: 'test' | 'essay', teacherKey: string, testId: string | null) => ({
+            kind,
+            teacherKey,
+            studentId: 's1',
+            title: teacherKey,
+            opensAt: '2999-01-01T09:00:00Z',
+            expiresAt: null,
+            limitMinutes: null,
+            testId,
+        });
+        mockFetchMyUpcomingAssignments.mockResolvedValueOnce([
+            upcoming('test', 'test-ok', 't-ok'),
+            upcoming('test', 'test-archived', 't-archived'),
+            upcoming('test', 'test-other-class', 't-other'),
+            upcoming('essay', 'essay-other-class', null),
+        ]);
+        const saved = { classes: mockAppValue.classes, tests: mockAppValue.tests };
+        mockAppValue.classes = [
+            mockClass,
+            { id: 'c2', name: 'Class B', testIds: ['t-other'], essayKeys: ['essay-other-class'] },
+        ];
+        mockAppValue.tests = [{ id: 't-archived', archivedAt: '2026-01-01T00:00:00Z' }];
+        try {
+            renderAt('s1');
+            switchTab('assignments');
+            const group = await screen.findByTestId('portal-upcoming');
+            expect(within(group).getByText('test-ok')).toBeInTheDocument();
+            expect(within(group).queryByText('test-archived')).not.toBeInTheDocument();
+            expect(within(group).queryByText('test-other-class')).not.toBeInTheDocument();
+            expect(within(group).queryByText('essay-other-class')).not.toBeInTheDocument();
+        } finally {
+            Object.assign(mockAppValue, saved);
+        }
+    });
+
+    it('keeps asking until a just-opened essay shows up, when the refresh raced its start time', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+        try {
+            vi.setSystemTime(new Date('2026-03-02T08:00:00.000Z'));
+            const openedEssay: StudentEssayAssignmentSummary = {
+                teacherKey: 'up-essay',
+                rubricId: 'r1',
+                studentId: 's1',
+                title: 'Opinion Essay',
+                prompt: null,
+                minWords: null,
+                maxWords: null,
+                timeLimitMinutes: null,
+                requireSEB: false,
+                readOnlyAfterSubmit: false,
+                createdAt: '2026-03-01T00:00:00Z',
+                expiresAt: null,
+                submission: null,
+            };
+            mockFetchMyUpcomingAssignments.mockResolvedValueOnce([
+                {
+                    kind: 'essay',
+                    teacherKey: 'up-essay',
+                    studentId: 's1',
+                    title: 'Opinion Essay',
+                    opensAt: '2026-03-02T08:00:01.000Z',
+                    expiresAt: null,
+                    limitMinutes: null,
+                    testId: null,
+                },
+            ]);
+            // The first refresh asks for the essay list just before the essay opens, and the
+            // Upcoming list just after: it is missing from both.
+            mockFetchMyEssayAssignments
+                .mockResolvedValueOnce([])
+                .mockResolvedValueOnce([])
+                .mockResolvedValue([openedEssay]);
+            renderAt('s1');
+            switchTab('assignments');
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(0);
+            });
+            expect(within(screen.getByTestId('portal-upcoming')).getByText('Opinion Essay')).toBeInTheDocument();
+
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(3500);
+            });
+            expect(screen.queryByTestId('portal-upcoming')).not.toBeInTheDocument();
+            expect(screen.queryByText('Opinion Essay')).not.toBeInTheDocument();
+
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(10_000);
+            });
+            expect(mockFetchMyEssayAssignments).toHaveBeenCalledTimes(3);
+            expect(screen.getAllByText('Opinion Essay').length).toBeGreaterThan(0);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    describe('when upcoming work opens', () => {
+        const essay = (teacherKey: string, title: string): StudentEssayAssignmentSummary => ({
+            teacherKey,
+            rubricId: 'r1',
+            studentId: 's1',
+            title,
+            prompt: null,
+            minWords: null,
+            maxWords: null,
+            timeLimitMinutes: null,
+            requireSEB: false,
+            readOnlyAfterSubmit: false,
+            createdAt: '2026-03-01T00:00:00Z',
+            expiresAt: null,
+            submission: null,
+        });
+        const upcoming = (teacherKey: string, title: string, opensAt: string) => ({
+            kind: 'essay' as const,
+            teacherKey,
+            studentId: 's1',
+            title,
+            opensAt,
+            expiresAt: null,
+            limitMinutes: null,
+            testId: null,
+        });
+        const tick = async (ms: number) => {
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(ms);
+            });
+        };
+
+        it('keeps looking for an earlier opening when a second one opens before its retry', async () => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+            try {
+                vi.setSystemTime(new Date('2026-03-02T08:00:00.000Z'));
+                const a = upcoming('ess-a', 'Essay A', '2026-03-02T08:00:01.000Z');
+                const b = upcoming('ess-b', 'Essay B', '2026-03-02T08:00:06.000Z');
+                mockFetchMyUpcomingAssignments
+                    .mockResolvedValueOnce([a, b])
+                    .mockResolvedValueOnce([b])
+                    .mockResolvedValue([]);
+                // A is missing from the first refresh; the second (for B) finds B but still not A.
+                mockFetchMyEssayAssignments
+                    .mockResolvedValueOnce([])
+                    .mockResolvedValueOnce([])
+                    .mockResolvedValueOnce([essay('ess-b', 'Essay B')])
+                    .mockResolvedValue([essay('ess-a', 'Essay A'), essay('ess-b', 'Essay B')]);
+                renderAt('s1');
+                switchTab('assignments');
+                await tick(0);
+                await tick(3500);
+                await tick(5000);
+                expect(screen.queryByText('Essay A')).not.toBeInTheDocument();
+                expect(screen.getAllByText('Essay B').length).toBeGreaterThan(0);
+                await tick(10_000);
+                expect(screen.getAllByText('Essay A').length).toBeGreaterThan(0);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        it("does not let an older refresh's late final retry drop a newer opening", async () => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+            try {
+                vi.setSystemTime(new Date('2026-03-02T08:00:00.000Z'));
+                const a = upcoming('ess-a', 'Essay A', '2026-03-02T08:00:01.000Z');
+                const b = upcoming('ess-b', 'Essay B', '2026-03-02T08:01:20.000Z');
+                const later = <T,>(ms: number, value: T) =>
+                    new Promise<T>((resolve) => setTimeout(() => resolve(value), ms));
+                // Calls: 1 mount, 2 A's refresh (3 s), 3-8 A's retries (13-63 s; the last answers
+                // only at 85 s), 9 B's refresh (82 s, answers at 87 s), 10 B's retry.
+                let essayCall = 0;
+                mockFetchMyEssayAssignments.mockImplementation(() => {
+                    essayCall += 1;
+                    if (essayCall === 8) return later(22_000, []);
+                    if (essayCall === 9) return later(5_000, []);
+                    return Promise.resolve(essayCall >= 10 ? [essay('ess-b', 'Essay B')] : []);
+                });
+                let upcomingCall = 0;
+                mockFetchMyUpcomingAssignments.mockImplementation(() => {
+                    upcomingCall += 1;
+                    if (upcomingCall === 1) return Promise.resolve([a, b]);
+                    return Promise.resolve(upcomingCall <= 7 ? [b] : []);
+                });
+                renderAt('s1');
+                switchTab('assignments');
+                await tick(0);
+                for (let elapsed = 0; elapsed < 100_000; elapsed += 1_000) await tick(1_000);
+                expect(screen.getAllByText('Essay B').length).toBeGreaterThan(0);
+            } finally {
+                vi.useRealTimers();
+                mockFetchMyEssayAssignments.mockReset();
+                mockFetchMyUpcomingAssignments.mockReset();
+            }
+        });
+
+        it("ignores an older refresh's stale answer that still lists a newer opening as upcoming", async () => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+            try {
+                vi.setSystemTime(new Date('2026-03-02T08:00:00.000Z'));
+                const a = upcoming('ess-a', 'Essay A', '2026-03-02T08:00:01.000Z');
+                const b = upcoming('ess-b', 'Essay B', '2026-03-02T08:00:15.000Z');
+                const later = <T,>(ms: number, value: T) =>
+                    new Promise<T>((resolve) => setTimeout(() => resolve(value), ms));
+                // Calls: 1 mount, 2 A's refresh (3 s), 3 A's retry (13 s, its Upcoming list answers
+                // at 19 s and still holds B), 4 B's refresh (17 s, answers at 21 s without B), 5 B's retry.
+                let essayCall = 0;
+                mockFetchMyEssayAssignments.mockImplementation(() => {
+                    essayCall += 1;
+                    if (essayCall <= 3) return Promise.resolve([]);
+                    if (essayCall === 4) return later(4_000, [essay('ess-a', 'Essay A')]);
+                    return Promise.resolve([essay('ess-a', 'Essay A'), essay('ess-b', 'Essay B')]);
+                });
+                let upcomingCall = 0;
+                mockFetchMyUpcomingAssignments.mockImplementation(() => {
+                    upcomingCall += 1;
+                    if (upcomingCall === 1) return Promise.resolve([a, b]);
+                    if (upcomingCall === 2) return Promise.resolve([b]);
+                    if (upcomingCall === 3) return later(6_000, [b]);
+                    return Promise.resolve([]);
+                });
+                renderAt('s1');
+                switchTab('assignments');
+                await tick(0);
+                for (let elapsed = 0; elapsed < 40_000; elapsed += 1_000) await tick(1_000);
+                expect(screen.queryByTestId('portal-upcoming')).not.toBeInTheDocument();
+                expect(screen.getAllByText('Essay B').length).toBeGreaterThan(0);
+            } finally {
+                vi.useRealTimers();
+                mockFetchMyEssayAssignments.mockReset();
+                mockFetchMyUpcomingAssignments.mockReset();
+            }
+        });
+
+        it('keeps the refreshed lists when the first load answers after them', async () => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+            try {
+                vi.setSystemTime(new Date('2026-03-02T08:00:00.000Z'));
+                const later = <T,>(ms: number, value: T) =>
+                    new Promise<T>((resolve) => setTimeout(() => resolve(value), ms));
+                const openedTest: StudentTestAssignmentSummary = {
+                    teacherKey: 'test-a',
+                    testId: 't1',
+                    studentId: 's1',
+                    testName: 'Test A',
+                    requireSEB: false,
+                    durationMinutes: null,
+                    createdAt: '2026-03-01T00:00:00Z',
+                    expiresAt: null,
+                    submission: null,
+                };
+                // The first load's essay and test lists answer at 8 s, from before the opening at 1 s;
+                // the refresh at 3 s already has both.
+                mockFetchMyUpcomingAssignments
+                    .mockResolvedValueOnce([
+                        upcoming('ess-a', 'Essay A', '2026-03-02T08:00:01.000Z'),
+                        { ...upcoming('test-a', 'Test A', '2026-03-02T08:00:01.000Z'), kind: 'test' as const },
+                    ])
+                    .mockResolvedValue([]);
+                mockFetchMyEssayAssignments
+                    .mockImplementationOnce(() => later(8_000, []))
+                    .mockResolvedValue([essay('ess-a', 'Essay A')]);
+                mockFetchMyTestAssignments
+                    .mockImplementationOnce(() => later(8_000, []))
+                    .mockResolvedValue([openedTest]);
+                renderAt('s1');
+                switchTab('assignments');
+                await tick(0);
+                await tick(3_500);
+                expect(screen.getAllByText('Essay A').length).toBeGreaterThan(0);
+                await tick(6_000);
+                expect(screen.getAllByText('Essay A').length).toBeGreaterThan(0);
+                expect(screen.getAllByText('Test A').length).toBeGreaterThan(0);
+            } finally {
+                vi.useRealTimers();
+                mockFetchMyEssayAssignments.mockReset();
+                mockFetchMyTestAssignments.mockReset();
+                mockFetchMyUpcomingAssignments.mockReset();
+            }
+        });
+
+        it('applies the refresh under StrictMode, whose effects run twice', async () => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+            try {
+                vi.setSystemTime(new Date('2026-03-02T08:00:00.000Z'));
+                mockFetchMyUpcomingAssignments
+                    .mockResolvedValueOnce([upcoming('ess-a', 'Essay A', '2026-03-02T08:00:01.000Z')])
+                    .mockResolvedValueOnce([upcoming('ess-a', 'Essay A', '2026-03-02T08:00:01.000Z')])
+                    .mockResolvedValue([]);
+                mockFetchMyEssayAssignments
+                    .mockResolvedValueOnce([])
+                    .mockResolvedValueOnce([])
+                    .mockResolvedValue([essay('ess-a', 'Essay A')]);
+                const router = createMemoryRouter(
+                    [{ path: '/portal/:studentId', element: <StudentPortalPageComp /> }],
+                    { initialEntries: ['/portal/s1'] }
+                );
+                render(
+                    <React.StrictMode>
+                        <RouterProvider router={router} />
+                    </React.StrictMode>
+                );
+                switchTab('assignments');
+                await tick(0);
+                await tick(3500);
+                expect(screen.queryByTestId('portal-upcoming')).not.toBeInTheDocument();
+                expect(screen.getAllByText('Essay A').length).toBeGreaterThan(0);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
     });
 
     it('renders completed essay cards', async () => {

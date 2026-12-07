@@ -6,6 +6,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { resolveStudentEmail } from './email.ts';
+import { isAssignmentNotYetOpen } from '../_shared/assignmentWindow.ts';
 
 const CORS = {
     'Access-Control-Allow-Origin': '*',
@@ -92,7 +93,7 @@ serve(async (req) => {
     // Fetch assignment for server-side validation (include student_id for roster check below)
     const { data: assignment, error: assignErr } = await admin
         .from('essay_assignments')
-        .select('id, student_id, max_words, min_words, expires_at')
+        .select('id, student_id, max_words, min_words, expires_at, opens_at')
         .eq('id', assignmentId)
         .single();
 
@@ -119,6 +120,10 @@ serve(async (req) => {
     // Expiry check
     if (assignment.expires_at && new Date(assignment.expires_at) < new Date()) {
         return json({ error: 'Assignment deadline has passed' }, 403);
+    }
+
+    if (isAssignmentNotYetOpen(assignment.opens_at)) {
+        return json({ error: 'Assignment is not open yet' }, 403);
     }
 
     // Compute word-limit status for the teacher's view; do not reject over/under submissions.
