@@ -40,6 +40,7 @@ import PresenceBadge from '../components/Monitor/PresenceBadge';
 import ResponsesGrid from '../components/Monitor/ResponsesGrid';
 import LevelResponsesGrid from '../components/Monitor/LevelResponsesGrid';
 import ColumnSortModal from '../components/Monitor/ColumnSortModal';
+import QuestionColumnControls from '../components/Tests/QuestionColumnControls';
 import PlacementLevelPanel from '../components/Monitor/PlacementLevelPanel';
 import NudgeMenu from '../components/Monitor/NudgeMenu';
 import EssayMonitorRoster from '../components/Monitor/EssayMonitorRoster';
@@ -76,6 +77,7 @@ import {
     type WordSample,
 } from '../utils/monitorSignals';
 import type { ColumnSortRule } from '../utils/responseGridOrder';
+import type { ColumnFilter, QuestionFacetKind } from '../utils/questionFacets';
 import type { ProctorEvent, TestAnswer, CefrLevel, StudentTest, StaircaseStep } from '../types';
 import { deliveredTest } from '../utils/variantDelivery';
 
@@ -225,9 +227,13 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
     // assignment only, so it resets with the class filter below.
     const [triageFilter, setTriageFilter] = useState<TriageKey | null>(null);
     const monitoredKey = kind === 'test' ? (params.testId ?? '') : (params.assignmentId ?? '');
+    const [columnGroupBy, setColumnGroupBy] = useState<QuestionFacetKind | null>(null);
+    const [columnFilter, setColumnFilter] = useState<ColumnFilter | null>(null);
     useEffect(() => {
         setClassFilter('all');
         setTriageFilter(null);
+        setColumnGroupBy(null);
+        setColumnFilter(null);
     }, [monitoredKey]);
     const [startedOnly, setStartedOnly] = useState(false);
     const [columnSortRules, setColumnSortRules] = useState<ColumnSortRule[]>([{ key: 'original', dir: 'asc' }]);
@@ -1343,6 +1349,15 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
                             )}
                         </button>
                     )}
+                    {kind === 'test' && !isLevelGrid && test && (
+                        <QuestionColumnControls
+                            test={test}
+                            groupBy={columnGroupBy}
+                            onGroupByChange={setColumnGroupBy}
+                            filter={columnFilter}
+                            onFilterChange={setColumnFilter}
+                        />
+                    )}
                     {kind === 'test' && (
                         <>
                             <button
@@ -1756,6 +1771,8 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
                                 showProgress={showProgress}
                                 showClassProgress={showClassProgress}
                                 showMilestones={showMilestones}
+                                groupBy={columnGroupBy}
+                                columnFilter={columnFilter}
                                 rows={shownRows.map((row, index) => {
                                     const pace = paceByStudent.get(row.studentId);
                                     const stalled = stalledFor(row);

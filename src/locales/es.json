@@ -820,6 +820,24 @@
         "variant_name_label": "La variante se llamará:"
     },
     "tests": {
+        "matrix_columns": {
+            "group_label": "Agrupar preguntas por",
+            "group_none": "Sin agrupar",
+            "filter_label": "Mostrar",
+            "filter_all": "Todas las preguntas",
+            "option": "{{label}} ({{n}})",
+            "clear_filter": "Mostrar todas las preguntas",
+            "ungrouped": "Sin etiqueta",
+            "totals_filtered": "% mostrado",
+            "totals_filtered_title": "Puntuación solo sobre las preguntas que muestra el filtro",
+            "kind": {
+                "section": "Sección",
+                "grammar": "Punto gramatical",
+                "standard": "Estándar",
+                "descriptor": "Descriptor (MCER, Bloom, IB, SLO)",
+                "cefr": "Nivel MCER"
+            }
+        },
         "not_found": "Prueba no encontrada.",
         "list_title": "Pruebas",
         "new_test": "Nueva prueba",
@@ -6006,6 +6024,7 @@
         "gr_test_results_item_completeness": "Antes de poder asignar una prueba, cada pregunta necesita lo que los alumnos necesitan para responder y lo que la aplicación necesita para puntuar (opciones rellenadas con una correcta, huecos con respuestas, una respuesta modelo, etc.). Tras guardar, el editor de pruebas indica lo que falta, y Asignar queda bloqueado hasta corregirlo. Un límite de tiempo no válido se señala antes de guardar.",
         "gr_test_results_item_autoscore": "Las preguntas de opción múltiple y de respuesta corta de coincidencia exacta se califican automáticamente y se marcan como correctas/incorrectas. Las preguntas de respuesta corta pueden aceptar varias formulaciones correctas separándolas con | en el campo de respuesta esperada.",
         "gr_test_results_item_autoconfirm": "Confirmación automática (activada por defecto, se desactiva por prueba en el constructor): las preguntas de opción, numéricas, de respuesta corta, cloze y de palabra clave con modelo de respuesta se puntúan y quedan definitivas sin revisión manual. La cola de corrección solo contiene preguntas abiertas, preguntas sin modelo de respuesta y respuestas escritas que la corrección automática considera dudosas (cercanas a una respuesta aceptada o no un número simple). Las respuestas confirmadas automáticamente aparecen en verde en la matriz y se pueden mostrar o modificar en cualquier momento.",
+        "gr_test_results_item_queue_matrix_columns": "Agrupación y filtro de la matriz (cola de corrección de pruebas): en la vista de matriz, agrupa las columnas de preguntas por sección, punto gramatical, estándar vinculado, descriptor o nivel MCER, cada grupo bajo una banda con nombre, o muestra solo las preguntas con una etiqueta — por ejemplo una sección o un punto gramatical. El recuento de respuestas decididas y el paso de una respuesta a la siguiente siguen entonces las columnas en pantalla; los borradores de preguntas ocultas se conservan y siguen contando como no guardados.",
         "gr_test_results_item_open": "Las preguntas abiertas (y las de respuesta corta sin respuesta modelo) reciben una entrada de puntos manual — limitada al máximo de la pregunta — más un campo de retroalimentación.",
         "gr_test_results_item_grade": "El total de puntos, el porcentaje y una nota en letra/escala (de la escala de notas de la prueba) se muestran en la parte superior de la página.",
         "gr_test_results_item_comment_bank": "Al escribir comentarios por pregunta, inserta un comentario guardado de tu banco de comentarios, o guarda el comentario que acabas de escribir en el banco para reutilizarlo.",
@@ -6410,6 +6429,7 @@
         "gr_scan_title": "Escanear trabajo manuscrito",
         "gr_scan_body": "En el panel de retroalimentación de un criterio, elige «Escanear escritura» para fotografiar una respuesta en papel con la cámara del dispositivo o importar una foto o un PDF escaneado. El texto se reconoce en tu dispositivo (no se sube nada); lo revisas y corriges —las palabras menos fiables aparecen resaltadas— y se inserta en tu retroalimentación. Es una herramienta solo para docentes; el alumnado nunca sube escaneos. La imagen se usa solo para el reconocimiento y no se almacena. El motor de reconocimiento y los datos de idioma se descargan una sola vez desde cdn.jsdelivr.net la primera vez que escaneas, así que el primer escaneo (y el primero tras borrar la caché del navegador) necesita conexión a internet; si la red del centro bloquea ese sitio, pide al departamento de informática que lo permita.",
         "rb_live_monitor_item_sort": "Ordenar y agrupar columnas — reordena las columnas de preguntas por sección, nivel MCER, tipo de pregunta, gramática/estándar vinculado o puntuación acumulada de la clase, combinando varias reglas.",
+        "rb_live_monitor_item_column_groups": "Agrupar y filtrar las columnas de preguntas — agrupa las columnas por sección, punto gramatical, estándar vinculado, descriptor (MCER «Puedo», Bloom, IB, SLO) o nivel MCER, con una banda con nombre y un separador sobre cada grupo, o muestra solo las preguntas con una de esas etiquetas. Mientras haya un filtro activo, la columna de total pasa a «% mostrado»: la puntuación de cada alumno solo en esas preguntas.",
         "rb_live_monitor_item_placement": "Vista de colocación adaptativa — las pruebas de escalera y de generador dan preguntas distintas a cada alumno, así que la cuadrícula se alinea por nivel MCER: una barra de acierto por nivel y alumno, con su nivel estimado en una columna aparte antes de las columnas de nivel.",
         "rb_live_monitor_item_progress": "Botones de progreso (pruebas): «Progreso del alumno» añade una barra respondidas/total por alumno, independiente de la nota; «Progreso de la clase» añade encima de la cuadrícula una fila que muestra qué parte de la clase ha respondido cada pregunta (o, en pruebas de nivel adaptativas, ha alcanzado cada nivel MCER) y cuántos alumnos han terminado. Ambos están desactivados por defecto y se guardan en tu configuración.",
         "rb_live_monitor_item_signals": "Señales de ritmo, estado y bloqueo (pruebas) — «Ritmo vs. clase» indica si cada alumno va por delante, al ritmo o por detrás de la mediana de preguntas respondidas por la clase en este momento (a partir de tres alumnos); «Resumen de estado» añade una línea bajo cada nombre, como «65 % hecho · 80 % correcto · Al ritmo»; «Marcar alumnos atascados» muestra una insignia cuando las respuestas de un alumno conectado no cambian durante los minutos que elijas (4 por defecto); «Hitos» marca la pregunta central y la última en la cabecera de la cuadrícula. Todo está desactivado por defecto y se guarda en tus ajustes.",
@@ -7671,7 +7691,7 @@
             "vocabulary_grammar_title": "Vocabulary & Grammar",
             "vocabulary_grammar_desc": "See each class and student’s CEFR vocabulary range (A1–C2) and academic-word coverage from their analysed work, check whether a pasted or uploaded reading suits your class’s level, see flashcard progress across all your decks, spot criteria a student keeps losing points on across essays, auto-check linked grammar in scanned essays, and export or seed flashcard decks from word lists by level.",
             "live_monitoring_title": "Live Monitoring",
-            "live_monitoring_desc": "Watch tests and essays as students work — who’s online, their progress, and live drafts, updated in real time.",
+            "live_monitoring_desc": "Sigue las pruebas y redacciones mientras los estudiantes trabajan — quién está en línea, su progreso y sus borradores en directo, actualizados en tiempo real — y agrupa o filtra las columnas de preguntas por sección, punto gramatical o estándar.",
             "tests_quizzes_title": "Tests & Quizzes",
             "tests_quizzes_desc": "Build multiple-choice, multiple-response, true/false, short-answer, open, fill-the-gap, matching, ordering, categorize, hot text, and audio-response tests with rich-text prompts, reading passages, and picture-choice options, preview the printed A4 page live while you build, assign them with a share link or Safe Exam Browser, then auto-grade, fine-tune the class average, and export a strong/weak point summary per student or class. Add an ungraded, retakeable Practice mode with audio questions for listening comprehension, or have students record a spoken answer for speaking practice. Save questions — or a whole reading/listening passage — to a reusable bank, then generate a new test automatically from bank criteria in one click. Auto-generate cloze gaps (fixed-ratio, C-test, grammar or vocabulary-targeted), check a passage against your class’s CEFR level with one-click pre-teaching decks, and turn a flashcard deck straight into test questions. Export a printable, CITO-style exam paper — question booklet, answer sheet, attachment, and grading sheet — as PDF or Word, then scan a student’s filled-in paper answer sheet back in for automatic marking. Turn the items a student or the class missed into a review deck, spin off an easier dropdown or word-bank copy of any cloze with one click, and print up to four parallel test versions whose answer sheets and scanning follow the option order of each version. Undo and redo cover every builder edit, and your changes are autosaved to your device so a deleted question or a closed tab can usually be recovered. The builder is keyboard-first too: Alt+↑/↓ opens the previous or next question, N, D and Delete add, duplicate or remove one, Alt+Shift+↑/↓ reorders without dragging, Ctrl+K jumps to any question, section or settings tab, and ? lists every shortcut.",
             "paper_test_score_sheet_title": "Paper-Test Score Sheet",

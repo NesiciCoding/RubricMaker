@@ -99,7 +99,7 @@ const TEACHER_FEATURES = [
         icon: Radio,
         key: 'live_monitoring',
         title: 'Live Monitoring',
-        desc: 'Watch tests and essays as students work — who’s online, their progress, and live drafts, updated in real time.',
+        desc: 'Watch tests and essays as students work — who’s online, their progress, and live drafts, updated in real time — and group or filter the question columns by section, grammar point or standard.',
         color: '#ef4444',
     },
     {

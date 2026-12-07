@@ -820,6 +820,24 @@
         "variant_name_label": "De variant krijgt de naam:"
     },
     "tests": {
+        "matrix_columns": {
+            "group_label": "Vragen groeperen op",
+            "group_none": "Niet groeperen",
+            "filter_label": "Toon",
+            "filter_all": "Alle vragen",
+            "option": "{{label}} ({{n}})",
+            "clear_filter": "Alle vragen tonen",
+            "ungrouped": "Niet gekoppeld",
+            "totals_filtered": "Getoond %",
+            "totals_filtered_title": "Score over alleen de vragen die het filter toont",
+            "kind": {
+                "section": "Onderdeel",
+                "grammar": "Grammaticapunt",
+                "standard": "Standaard",
+                "descriptor": "Descriptor (ERK, Bloom, IB, SLO)",
+                "cefr": "ERK-niveau"
+            }
+        },
         "not_found": "Toets niet gevonden.",
         "list_title": "Toetsen",
         "new_test": "Nieuwe toets",
@@ -6006,6 +6024,7 @@
         "gr_test_results_item_completeness": "Voordat je een toets kunt toewijzen, moet elke vraag bevatten wat leerlingen nodig hebben om te antwoorden en wat de app nodig heeft om te scoren (ingevulde opties met een juiste, open plekken met antwoorden, een modelantwoord, enzovoort). Na het opslaan toont de toetsbouwer wat er ontbreekt, en Toewijzen blijft geblokkeerd tot het is opgelost. Een ongeldige tijdslimiet wordt vóór het opslaan gemeld.",
         "gr_test_results_item_autoscore": "Meerkeuze- en exact-overeenkomende kort-antwoordvragen worden automatisch beoordeeld en gemarkeerd als correct/incorrect. Kort-antwoordvragen kunnen meerdere juiste formuleringen accepteren door ze te scheiden met | in het veld voor het verwachte antwoord.",
         "gr_test_results_item_autoconfirm": "Automatisch bevestigen (standaard aan, per toets uit te zetten in de toetsbouwer): keuze-, numerieke, kortantwoord-, cloze- en key-word-vragen met een antwoordmodel worden gescoord en zijn definitief zonder handmatige controle. De nakijkwachtrij bevat dus alleen open vragen, vragen zonder antwoordmodel en getypte antwoorden waar het automatisch nakijken onzeker over is (dicht bij een goed antwoord, of geen gewoon getal). Automatisch bevestigde antwoorden zijn groene cellen in de matrix en kunnen altijd worden bekeken of overschreven.",
+        "gr_test_results_item_queue_matrix_columns": "Groeperen en filteren in de matrix (nakijkwachtrij voor toetsen): groepeer in de matrixweergave de vraagkolommen per onderdeel, grammaticapunt, gekoppelde standaard, descriptor of ERK-niveau, elke groep onder een benoemde band, of toon alleen de vragen met één kenmerk — bijvoorbeeld één onderdeel of één grammaticapunt. Het aantal beoordeelde antwoorden en het doorlopen van antwoord naar antwoord volgen dan de kolommen op het scherm; concepten bij verborgen vragen blijven bewaard en tellen nog als niet opgeslagen.",
         "gr_test_results_item_open": "Open vragen (en kort-antwoordvragen zonder modelantwoord) krijgen een handmatige punteninvoer — begrensd tot het maximum van de vraag — plus een feedbackveld.",
         "gr_test_results_item_grade": "Totaalpunten, percentage en een letter/schaalcijfer (van de cijferschaal van de toets) staan boven aan de pagina.",
         "gr_test_results_item_comment_bank": "Voeg bij het schrijven van feedback per vraag een opgeslagen opmerking uit je opmerkingenbank in, of sla de zojuist getypte feedback op in de bank voor hergebruik.",
@@ -6410,6 +6429,7 @@
         "gr_scan_title": "Handgeschreven werk scannen",
         "gr_scan_body": "Kies in het feedbackpaneel van een criterium \"Handschrift scannen\" om een papieren antwoord met je camera te fotograferen of een foto of gescande pdf te importeren. De tekst wordt op je apparaat herkend (er wordt niets geüpload); je controleert en corrigeert hem — de minst betrouwbare woorden zijn gemarkeerd — en hij wordt in je feedback ingevoegd. Dit is een tool alleen voor docenten; leerlingen uploaden nooit scans. De afbeelding wordt alleen voor herkenning gebruikt en wordt niet bewaard. De herkenningsengine en taalgegevens worden bij de eerste scan eenmalig gedownload van cdn.jsdelivr.net, dus voor de eerste scan (en de eerste scan nadat de browsercache is gewist) heb je internet nodig; blokkeert het schoolnetwerk die site, vraag dan de ICT-afdeling om hem toe te staan.",
         "rb_live_monitor_item_sort": "Kolommen sorteren en groeperen — orden de vraagkolommen op sectie, ERK-niveau, vraagtype, gekoppelde grammatica/standaard of cumulatieve klasscore, met meerdere regels tegelijk.",
+        "rb_live_monitor_item_column_groups": "Vraagkolommen groeperen en filteren — groepeer de kolommen per onderdeel, grammaticapunt, gekoppelde standaard, descriptor (ERK-Can-Do, Bloom, IB, SLO) of ERK-niveau, met een benoemde band en scheidingslijn boven elke groep, of toon alleen de vragen met één van die kenmerken. Zolang een filter aanstaat, wordt de totaalkolom “Getoond %”: de score van elke leerling op alleen die vragen.",
         "rb_live_monitor_item_placement": "Adaptieve plaatsingsweergave — staircase- en generatortoetsen geven elke leerling andere vragen, dus het raster lijnt uit op ERK-niveau: een nauwkeurigheidsbalk per niveau per leerling, met hun geschatte niveau in een aparte kolom vóór de niveaukolommen.",
         "rb_live_monitor_item_progress": "Voortgangsknoppen (toetsen) — \"Voortgang leerling\" voegt per leerling een balk beantwoord/totaal toe, los van de score; \"Voortgang klas\" voegt boven het raster een rij toe die laat zien welk deel van de klas elke vraag heeft beantwoord (of, bij adaptieve plaatsingstoetsen, elk ERK-niveau heeft bereikt) en hoeveel leerlingen klaar zijn. Beide staan standaard uit en worden in je instellingen onthouden.",
         "rb_live_monitor_item_signals": "Tempo-, status- en vastloopsignalen (toetsen) — \"Tempo t.o.v. klas\" toont per leerling of die voorloopt, op tempo is of achterloopt ten opzichte van de mediaan van de klas (vanaf drie leerlingen); \"Statusoverzicht\" voegt onder elke naam één regel toe, zoals \"65% klaar · 80% goed · Op tempo\"; \"Markeer vastgelopen leerlingen\" toont een badge als de antwoorden van een verbonden leerling het gekozen aantal minuten niet veranderen (standaard 4); \"Mijlpalen\" markeert de middelste en laatste vraag in de kop van het raster. Alles staat standaard uit en wordt in je instellingen onthouden.",
@@ -7671,7 +7691,7 @@
             "vocabulary_grammar_title": "Vocabulary & Grammar",
             "vocabulary_grammar_desc": "See each class and student’s CEFR vocabulary range (A1–C2) and academic-word coverage from their analysed work, check whether a pasted or uploaded reading suits your class’s level, see flashcard progress across all your decks, spot criteria a student keeps losing points on across essays, auto-check linked grammar in scanned essays, and export or seed flashcard decks from word lists by level.",
             "live_monitoring_title": "Live Monitoring",
-            "live_monitoring_desc": "Watch tests and essays as students work — who’s online, their progress, and live drafts, updated in real time.",
+            "live_monitoring_desc": "Volg toetsen en essays terwijl leerlingen werken — wie online is, hun voortgang en live concepten, in realtime bijgewerkt — en groepeer of filter de vraagkolommen per onderdeel, grammaticapunt of standaard.",
             "tests_quizzes_title": "Tests & Quizzes",
             "tests_quizzes_desc": "Build multiple-choice, multiple-response, true/false, short-answer, open, fill-the-gap, matching, ordering, categorize, hot text, and audio-response tests with rich-text prompts, reading passages, and picture-choice options, preview the printed A4 page live while you build, assign them with a share link or Safe Exam Browser, then auto-grade, fine-tune the class average, and export a strong/weak point summary per student or class. Add an ungraded, retakeable Practice mode with audio questions for listening comprehension, or have students record a spoken answer for speaking practice. Save questions — or a whole reading/listening passage — to a reusable bank, then generate a new test automatically from bank criteria in one click. Auto-generate cloze gaps (fixed-ratio, C-test, grammar or vocabulary-targeted), check a passage against your class’s CEFR level with one-click pre-teaching decks, and turn a flashcard deck straight into test questions. Export a printable, CITO-style exam paper — question booklet, answer sheet, attachment, and grading sheet — as PDF or Word, then scan a student’s filled-in paper answer sheet back in for automatic marking. Turn the items a student or the class missed into a review deck, spin off an easier dropdown or word-bank copy of any cloze with one click, and print up to four parallel test versions whose answer sheets and scanning follow the option order of each version. Undo and redo cover every builder edit, and your changes are autosaved to your device so a deleted question or a closed tab can usually be recovered. The builder is keyboard-first too: Alt+↑/↓ opens the previous or next question, N, D and Delete add, duplicate or remove one, Alt+Shift+↑/↓ reorders without dragging, Ctrl+K jumps to any question, section or settings tab, and ? lists every shortcut.",
             "paper_test_score_sheet_title": "Paper-Test Score Sheet",

@@ -29,6 +29,13 @@ import { useCanGradeStudentWork } from '../hooks/useRosterScope';
 import { SkeletonRow } from '../components/ui/Skeleton';
 import { formatCorrectAnswer, pickLatestAttempt } from '../utils/testAnswerText';
 import QueueAnswer from '../components/Tests/QueueAnswer';
+import QuestionColumnControls from '../components/Tests/QuestionColumnControls';
+import {
+    groupQuestionColumns,
+    questionMatchesFilter,
+    type ColumnFilter,
+    type QuestionFacetKind,
+} from '../utils/questionFacets';
 import { useToast } from '../hooks/useToast';
 import {
     canAdoptAnswer,
@@ -108,7 +115,8 @@ function shortPrompt(q: TestQuestion, index: number): string {
 
 export default function TestGradingQueuePage() {
     const { testId } = useParams<{ testId: string }>();
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const lang = i18n?.language?.startsWith('nl') ? 'nl' : 'en';
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const {
@@ -184,6 +192,24 @@ export default function TestGradingQueuePage() {
     }, [studentTests, testId]);
 
     const [showAutoConfirmed, setShowAutoConfirmed] = useState(false);
+    const [matrixGroupBy, setMatrixGroupBy] = useState<QuestionFacetKind | null>(null);
+    const [matrixFilter, setMatrixFilter] = useState<ColumnFilter | null>(null);
+
+    const questionIndexById = useMemo(() => new Map((test?.questions ?? []).map((q, i) => [q.id, i])), [test]);
+    // The matrix columns, filtered and grouped; its walk order (and the decided count) follows them.
+    const matrixGroups = useMemo(() => {
+        if (!test) return [];
+        return groupQuestionColumns(
+            test,
+            test.questions.filter((q) => questionMatchesFilter(test, q, matrixFilter)),
+            (q) => q,
+            matrixGroupBy,
+            lang,
+            matrixFilter?.kind === matrixGroupBy ? matrixFilter?.key : undefined
+        );
+    }, [test, matrixFilter, matrixGroupBy, lang]);
+    const matrixQuestions = useMemo(() => matrixGroups.flatMap((g) => g.columns), [matrixGroups]);
+    const matrixGroupStarts = useMemo(() => new Set(matrixGroups.slice(1).map((g) => g.columns[0].id)), [matrixGroups]);
 
     const allSteps: QueueStep[] = useMemo(() => {
         if (!test) return [];
@@ -237,15 +263,23 @@ export default function TestGradingQueuePage() {
         return out;
     }, [test, attempts, students, view, skipped]);
 
-    // The matrix is the overview, so it keeps auto-confirmed cells; the walk-through views only
-    // queue what still needs a human unless the teacher asks to see everything.
-    const steps = useMemo(
-        () =>
-            view === 'matrix' || showAutoConfirmed
-                ? allSteps
-                : allSteps.filter((s) => s.review.state !== 'auto-confirmed'),
-        [allSteps, view, showAutoConfirmed]
-    );
+    // The matrix is the overview, so it keeps auto-confirmed cells, but only of the columns on
+    // screen and in their order; the walk-through views only queue what still needs a human
+    // unless the teacher asks to see everything. `allSteps` stays the whole queue either way.
+    const steps = useMemo(() => {
+        if (view === 'matrix') {
+            const column = new Map(matrixQuestions.map((q, i) => [q.id, i]));
+            const studentOrder = new Map(attempts.map((st, i) => [st.id, i]));
+            return allSteps
+                .filter((s) => column.has(s.questionId))
+                .sort(
+                    (a, b) =>
+                        studentOrder.get(a.studentTestId)! - studentOrder.get(b.studentTestId)! ||
+                        column.get(a.questionId)! - column.get(b.questionId)!
+                );
+        }
+        return showAutoConfirmed ? allSteps : allSteps.filter((s) => s.review.state !== 'auto-confirmed');
+    }, [allSteps, view, showAutoConfirmed, matrixQuestions, attempts]);
     const autoConfirmedCount = allSteps.filter((s) => s.review.state === 'auto-confirmed').length;
     const stepIndexByCell = useMemo(
         () => new Map(steps.map((s, i) => [`${s.studentTestId}:${s.questionId}`, i])),
@@ -354,7 +388,7 @@ export default function TestGradingQueuePage() {
     const detailStudentClassId = detailStep ? students.find((s) => s.id === detailStep.studentId)?.classId : undefined;
     const readOnly = !canEditStudentWork(detailStudentClassId);
 
-    const unsavedCount = steps.filter((s) => {
+    const unsavedCount = allSteps.filter((s) => {
         const answer = latestAnswerFor(s);
         const d = draftPoints[s.key];
         const f = feedbackDrafts[s.key];
@@ -689,8 +723,9 @@ export default function TestGradingQueuePage() {
         const insideGroup = groups[group]?.steps.length ?? 0;
         setGroupIndex(group);
         setStepIndex(Math.min(stored.stepIndex, Math.max(insideGroup - 1, 0)));
-        setSelectedIdx(Math.min(stored.selectedIdx, Math.max(steps.length - 1, 0)));
-    }, [groups, steps.length, view, attempts.length]);
+        const byKey = stored.selectedKey ? steps.findIndex((s) => s.key === stored.selectedKey) : -1;
+        setSelectedIdx(byKey >= 0 ? byKey : Math.min(stored.selectedIdx, Math.max(steps.length - 1, 0)));
+    }, [groups, steps, view, attempts.length]);
 
     // Persist as the teacher works, and drop the session once the queue is finished.
     useEffect(() => {
@@ -700,16 +735,17 @@ export default function TestGradingQueuePage() {
             groupIndex,
             stepIndex,
             selectedIdx,
+            selectedKey: inMatrix ? steps[matrixIdx]?.key : undefined,
             draftPoints,
             feedbackDrafts,
             skipped: [...skipped],
         };
         // Every answer settled with no draft or feedback left in the box: nothing to resume.
         const allSettled =
-            steps.length > 0 &&
+            allSteps.length > 0 &&
             Object.keys(draftPoints).length === 0 &&
             Object.keys(feedbackDrafts).length === 0 &&
-            steps.every((s) => s.savedPoints !== undefined || s.review.state === 'auto-confirmed');
+            allSteps.every((s) => s.savedPoints !== undefined || s.review.state === 'auto-confirmed');
         pendingSessionRef.current = { state: next, settled: allSettled };
         const timer = setTimeout(() => {
             pendingSessionRef.current = null;
@@ -733,6 +769,9 @@ export default function TestGradingQueuePage() {
         feedbackDrafts,
         skipped,
         steps,
+        allSteps,
+        inMatrix,
+        matrixIdx,
         showToast,
         t,
     ]);
@@ -917,6 +956,9 @@ export default function TestGradingQueuePage() {
         if (e <= 0) return { bg: MATRIX_RED_BG, label: `${e}/${max}`, sub };
         return { bg: MATRIX_YELLOW_BG, label: `${e}/${max}`, sub };
     };
+
+    const matrixDivider = (questionId: string): React.CSSProperties =>
+        matrixGroupStarts.has(questionId) ? { borderLeft: '2px solid var(--accent)', paddingLeft: 6 } : {};
 
     function renderDetailCard(showClose: boolean) {
         if (!detailStep) return null;
@@ -1154,6 +1196,17 @@ export default function TestGradingQueuePage() {
                             { value: 'matrix', label: t('tests.queue.matrix'), icon: <LayoutGrid size={14} /> },
                         ]}
                     />
+                    {inMatrix && (
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                            <QuestionColumnControls
+                                test={test}
+                                groupBy={matrixGroupBy}
+                                onGroupByChange={setMatrixGroupBy}
+                                filter={matrixFilter}
+                                onFilterChange={setMatrixFilter}
+                            />
+                        </div>
+                    )}
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginLeft: 'auto' }}>
                         {!inMatrix && autoConfirmEnabled(test) && autoConfirmedCount > 0 && (
                             <label className="text-sm" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -1235,6 +1288,41 @@ export default function TestGradingQueuePage() {
                                 aria-label={t('tests.queue.matrix_label')}
                             >
                                 <thead>
+                                    {matrixGroupBy && (
+                                        <tr data-testid="matrix-group-row">
+                                            <th
+                                                aria-hidden="true"
+                                                style={{
+                                                    position: 'sticky',
+                                                    left: 0,
+                                                    background: 'var(--bg-elevated)',
+                                                    zIndex: 1,
+                                                }}
+                                            />
+                                            {matrixGroups.map((group) => (
+                                                <th
+                                                    key={group.key ?? '__none'}
+                                                    scope="colgroup"
+                                                    colSpan={group.columns.length}
+                                                    title={group.label ?? t('tests.matrix_columns.ungrouped')}
+                                                    style={{
+                                                        padding: '4px 8px',
+                                                        textAlign: 'left',
+                                                        fontSize: '0.75rem',
+                                                        fontWeight: 700,
+                                                        color: 'var(--text-muted)',
+                                                        borderBottom: '2px solid var(--accent)',
+                                                        maxWidth: Math.max(group.columns.length * 76, 120),
+                                                        overflow: 'hidden',
+                                                        textOverflow: 'ellipsis',
+                                                        whiteSpace: 'nowrap',
+                                                    }}
+                                                >
+                                                    {group.label ?? t('tests.matrix_columns.ungrouped')}
+                                                </th>
+                                            ))}
+                                        </tr>
+                                    )}
                                     <tr>
                                         <th
                                             style={{
@@ -1249,17 +1337,19 @@ export default function TestGradingQueuePage() {
                                         >
                                             {t('tests.queue.student_col')}
                                         </th>
-                                        {test.questions.map((q, qi) => (
+                                        {matrixQuestions.map((q) => (
                                             <th
                                                 key={q.id}
                                                 style={{
                                                     padding: '6px 8px',
                                                     textAlign: 'center',
                                                     whiteSpace: 'nowrap',
+                                                    ...matrixDivider(q.id),
                                                 }}
                                                 title={stripHtmlTags(q.prompt)}
                                             >
-                                                Q{qi + 1} <span className="text-muted">/{q.points}</span>
+                                                Q{(questionIndexById.get(q.id) ?? 0) + 1}{' '}
+                                                <span className="text-muted">/{q.points}</span>
                                             </th>
                                         ))}
                                     </tr>
@@ -1282,11 +1372,15 @@ export default function TestGradingQueuePage() {
                                                 >
                                                     {name}
                                                 </td>
-                                                {test.questions.map((q, qi) => {
+                                                {matrixQuestions.map((q) => {
+                                                    const qi = questionIndexById.get(q.id) ?? 0;
                                                     const cellIndex = stepIndexByCell.get(`${st.id}:${q.id}`);
                                                     if (cellIndex === undefined) {
                                                         return (
-                                                            <td key={q.id} style={{ padding: 2 }}>
+                                                            <td
+                                                                key={q.id}
+                                                                style={{ padding: 2, ...matrixDivider(q.id) }}
+                                                            >
                                                                 <div
                                                                     title={t('tests.queue.no_answer_title', {
                                                                         name,
@@ -1305,7 +1399,7 @@ export default function TestGradingQueuePage() {
                                                     const v = cellVisual(step);
                                                     const selected = detailStep?.key === step.key;
                                                     return (
-                                                        <td key={q.id} style={{ padding: 2 }}>
+                                                        <td key={q.id} style={{ padding: 2, ...matrixDivider(q.id) }}>
                                                             <button
                                                                 type="button"
                                                                 onClick={(e) =>
