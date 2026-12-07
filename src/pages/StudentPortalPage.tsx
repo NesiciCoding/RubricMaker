@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
     BookOpen,
@@ -97,6 +97,8 @@ import { EmptyState } from '../components/ui/EmptyState';
 
 // Sections scroll to just below the sticky tab bar, whose height grows when the tabs wrap on phones.
 const SECTION_SCROLL_MARGIN = 'calc(var(--portal-nav-h, 62px) + 8px)';
+// How many times, 10 s apart, a just-opened assignment missing from every list is asked for again.
+const OPENING_RETRIES = 6;
 
 function scrollToSection(id: string) {
     // The global reduced-motion CSS only affects `auto` scrolling — an explicit
@@ -344,6 +346,47 @@ export default function StudentPortalPage() {
             .finally(() => setNewsFlashLoading(false));
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // Fetches the three lists again after an assignment opens. The three requests reach the server
+    // at slightly different moments, so one that opened in between can be missing from all of them;
+    // those are asked for again a few times until they show up in one of the lists.
+    const openingRetryRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const unmountedRef = useRef(false);
+    useEffect(
+        () => () => {
+            unmountedRef.current = true;
+            clearTimeout(openingRetryRef.current);
+        },
+        []
+    );
+    const refreshOpenedWork = useCallback(
+        (expectedKeys: string[]) => {
+            const fetchLists = (keys: string[], attempt: number) => {
+                void Promise.all([
+                    fetchMyEssayAssignments().catch(() => null),
+                    fetchMyTestAssignments().catch(() => null),
+                    fetchMyUpcomingAssignments().catch(() => null),
+                ]).then(([essays, tests, upcoming]) => {
+                    if (unmountedRef.current) return;
+                    if (essays) setEssayRows(essays);
+                    if (tests) setTestRows(tests);
+                    if (upcoming) setUpcomingRows(upcoming);
+                    const seen = new Set(
+                        [...(essays ?? []), ...(tests ?? []), ...(upcoming ?? [])].map((r) => r.teacherKey)
+                    );
+                    const missing = keys.filter((key) => !seen.has(key));
+                    if (missing.length > 0 && attempt < OPENING_RETRIES) {
+                        openingRetryRef.current = setTimeout(() => fetchLists(missing, attempt + 1), 10_000);
+                    }
+                });
+            };
+            clearTimeout(openingRetryRef.current);
+            fetchLists(expectedKeys, 0);
+        },
+        // The fetchers are stable store actions.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        []
+    );
+
     // When the next upcoming assignment opens, fetch the lists again so it moves from "Upcoming" to
     // the to-do list without a reload. Already past (the server's clock is behind this device's):
     // try again in a little while rather than in a tight loop.
@@ -353,20 +396,13 @@ export default function StudentPortalPage() {
         const untilOpen = next - Date.now();
         const wait = Math.min(untilOpen > 0 ? untilOpen + 2000 : 10_000, 2 ** 31 - 1);
         const timer = setTimeout(() => {
-            fetchMyEssayAssignments()
-                .then(setEssayRows)
-                .catch(() => {});
-            fetchMyTestAssignments()
-                .then(setTestRows)
-                .catch(() => {});
-            fetchMyUpcomingAssignments()
-                .then(setUpcomingRows)
-                .catch(() => {});
+            const now = Date.now();
+            refreshOpenedWork(
+                upcomingRows.filter((row) => new Date(row.opensAt).getTime() <= now).map((row) => row.teacherKey)
+            );
         }, wait);
         return () => clearTimeout(timer);
-        // The fetchers are stable store actions; only a new list re-arms the timer.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [upcomingRows]);
+    }, [upcomingRows, refreshOpenedWork]);
 
     const tourKey = `rm_portal_tour_seen_${studentId}`;
     const [tourRun, setTourRun] = useState(() => localStorage.getItem(tourKey) !== 'true');
@@ -738,7 +774,12 @@ export default function StudentPortalPage() {
     })();
 
     const upcomingWork = upcomingRows
-        .filter((row) => row.studentId === student.id && !archivedEssayKeys.has(row.teacherKey))
+        .filter((row) => {
+            if (row.studentId !== student.id) return false;
+            if (row.kind === 'essay')
+                return !archivedEssayKeys.has(row.teacherKey) && !scopeExcludedEssayKeys.has(row.teacherKey);
+            return !row.testId || (!archivedTestIds.has(row.testId) && !scopeExcludedTestIds.has(row.testId));
+        })
         .sort((a, b) => a.opensAt.localeCompare(b.opensAt));
 
     const allWork: WorkEntry[] = [

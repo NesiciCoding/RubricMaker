@@ -125,6 +125,19 @@ describe('StudentEssayPage — submit button state', () => {
         expect(screen.queryByTestId('essay-editor')).not.toBeInTheDocument();
     });
 
+    it('offers a way out of Safe Exam Browser while the essay is locked', () => {
+        const original = window.navigator.userAgent;
+        Object.defineProperty(window.navigator, 'userAgent', { value: 'Mozilla/5.0 SEB/3.5', configurable: true });
+        try {
+            renderPage(makeAssignment({ prompt: 'Describe your town.', opensAt: '2999-01-01T09:00:00.000Z' }));
+            expect(screen.queryByText('Describe your town.')).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', { name: /tests\.taking\.seb_quit/ }));
+            expect(quitSafeExamBrowser).toHaveBeenCalledWith(buildSebQuitUrl());
+        } finally {
+            Object.defineProperty(window.navigator, 'userAgent', { value: original, configurable: true });
+        }
+    });
+
     it('shows submit button and is enabled when no word limits are configured', () => {
         renderPage(makeAssignment());
         setContent(500);

@@ -637,6 +637,7 @@ describe('StudentPortalPage', () => {
                 opensAt: '2999-01-01T09:00:00Z',
                 expiresAt: '2999-01-01T10:00:00Z',
                 limitMinutes: 45,
+                testId: 't-up',
             },
             {
                 kind: 'essay',
@@ -646,6 +647,7 @@ describe('StudentPortalPage', () => {
                 opensAt: '2999-01-02T09:00:00Z',
                 expiresAt: null,
                 limitMinutes: null,
+                testId: null,
             },
             {
                 kind: 'essay',
@@ -655,6 +657,7 @@ describe('StudentPortalPage', () => {
                 opensAt: '2999-01-02T09:00:00Z',
                 expiresAt: null,
                 limitMinutes: null,
+                testId: null,
             },
         ]);
         renderAt('s1');
@@ -667,6 +670,102 @@ describe('StudentPortalPage', () => {
         expect(within(group).getByText('studentPortal.upcoming_kind_test')).toBeInTheDocument();
         expect(within(group).queryByRole('link')).not.toBeInTheDocument();
         expect(within(group).queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it("leaves archived tests and other classes' work out of Upcoming", async () => {
+        const upcoming = (kind: 'test' | 'essay', teacherKey: string, testId: string | null) => ({
+            kind,
+            teacherKey,
+            studentId: 's1',
+            title: teacherKey,
+            opensAt: '2999-01-01T09:00:00Z',
+            expiresAt: null,
+            limitMinutes: null,
+            testId,
+        });
+        mockFetchMyUpcomingAssignments.mockResolvedValueOnce([
+            upcoming('test', 'test-ok', 't-ok'),
+            upcoming('test', 'test-archived', 't-archived'),
+            upcoming('test', 'test-other-class', 't-other'),
+            upcoming('essay', 'essay-other-class', null),
+        ]);
+        const saved = { classes: mockAppValue.classes, tests: mockAppValue.tests };
+        mockAppValue.classes = [
+            mockClass,
+            { id: 'c2', name: 'Class B', testIds: ['t-other'], essayKeys: ['essay-other-class'] },
+        ];
+        mockAppValue.tests = [{ id: 't-archived', archivedAt: '2026-01-01T00:00:00Z' }];
+        try {
+            renderAt('s1');
+            switchTab('assignments');
+            const group = await screen.findByTestId('portal-upcoming');
+            expect(within(group).getByText('test-ok')).toBeInTheDocument();
+            expect(within(group).queryByText('test-archived')).not.toBeInTheDocument();
+            expect(within(group).queryByText('test-other-class')).not.toBeInTheDocument();
+            expect(within(group).queryByText('essay-other-class')).not.toBeInTheDocument();
+        } finally {
+            Object.assign(mockAppValue, saved);
+        }
+    });
+
+    it('keeps asking until a just-opened essay shows up, when the refresh raced its start time', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+        try {
+            vi.setSystemTime(new Date('2026-03-02T08:00:00.000Z'));
+            const openedEssay: StudentEssayAssignmentSummary = {
+                teacherKey: 'up-essay',
+                rubricId: 'r1',
+                studentId: 's1',
+                title: 'Opinion Essay',
+                prompt: null,
+                minWords: null,
+                maxWords: null,
+                timeLimitMinutes: null,
+                requireSEB: false,
+                readOnlyAfterSubmit: false,
+                createdAt: '2026-03-01T00:00:00Z',
+                expiresAt: null,
+                submission: null,
+            };
+            mockFetchMyUpcomingAssignments.mockResolvedValueOnce([
+                {
+                    kind: 'essay',
+                    teacherKey: 'up-essay',
+                    studentId: 's1',
+                    title: 'Opinion Essay',
+                    opensAt: '2026-03-02T08:00:01.000Z',
+                    expiresAt: null,
+                    limitMinutes: null,
+                    testId: null,
+                },
+            ]);
+            // The first refresh asks for the essay list just before the essay opens, and the
+            // Upcoming list just after: it is missing from both.
+            mockFetchMyEssayAssignments
+                .mockResolvedValueOnce([])
+                .mockResolvedValueOnce([])
+                .mockResolvedValue([openedEssay]);
+            renderAt('s1');
+            switchTab('assignments');
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(0);
+            });
+            expect(within(screen.getByTestId('portal-upcoming')).getByText('Opinion Essay')).toBeInTheDocument();
+
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(3500);
+            });
+            expect(screen.queryByTestId('portal-upcoming')).not.toBeInTheDocument();
+            expect(screen.queryByText('Opinion Essay')).not.toBeInTheDocument();
+
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(10_000);
+            });
+            expect(mockFetchMyEssayAssignments).toHaveBeenCalledTimes(3);
+            expect(screen.getAllByText('Opinion Essay').length).toBeGreaterThan(0);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('renders completed essay cards', async () => {

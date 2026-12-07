@@ -300,12 +300,14 @@ export default function StudentTestPage() {
         return () => clearTimeout(timer);
     }, [serverOpensAt, notYetOpen]);
 
-    // The attempt starts when the test unlocks, not when a student opened the link early.
-    const wasLockedRef = useRef(notYetOpen);
+    // The attempt starts when the test unlocks, not when a student opened the link early. The
+    // server's refusal counts too: a device clock running ahead unlocks locally while it still says no.
+    const locked = notYetOpen || serverOpensAt !== undefined;
+    const wasLockedRef = useRef(locked);
     useEffect(() => {
-        if (wasLockedRef.current && !notYetOpen) startedAtRef.current = new Date().toISOString();
-        wasLockedRef.current = notYetOpen;
-    }, [notYetOpen]);
+        if (wasLockedRef.current && !locked) startedAtRef.current = new Date().toISOString();
+        wasLockedRef.current = locked;
+    }, [locked]);
 
     const staged = !!test && isStagedTest(test);
     // Falls back to the entry section directly (rather than waiting for the seeding effect
@@ -779,7 +781,7 @@ export default function StudentTestPage() {
     }
 
     // ── Guard: not open yet ────────────────────────────────────────────────────
-    if (notYetOpen || serverOpensAt !== undefined) {
+    if (locked) {
         return (
             <CenteredMessage>
                 <div style={{ fontSize: 48, marginBottom: 16 }}>🔒</div>
@@ -789,6 +791,17 @@ export default function StudentTestPage() {
                         ? t('tests.taking.not_open_desc', { date: new Date(effectiveOpensAt).toLocaleString() })
                         : t('tests.taking.not_open_desc_no_date')}
                 </p>
+                {/* SEB's config disallows quitting, so a student who launched it early needs a way out. */}
+                {inSeb && (
+                    <button
+                        type="button"
+                        onClick={() => quitSafeExamBrowser(buildSebQuitUrl())}
+                        className="btn btn-secondary"
+                        style={{ marginTop: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                    >
+                        <LogOut size={14} /> {t('tests.taking.seb_quit')}
+                    </button>
+                )}
             </CenteredMessage>
         );
     }

@@ -706,6 +706,17 @@ export default function StudentEssayPage() {
                             ? t('essay.not_open_desc', { date: new Date(effectiveOpensAt).toLocaleString() })
                             : t('essay.not_open_desc_no_date')}
                     </p>
+                    {/* SEB's config disallows quitting, so a student who launched it early needs a way out. */}
+                    {isInSEB && (
+                        <button
+                            type="button"
+                            onClick={() => quitSafeExamBrowser(sebExitUrl)}
+                            className="btn btn-secondary"
+                            style={{ marginTop: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                        >
+                            <LogOut size={14} /> {t('tests.taking.seb_quit')}
+                        </button>
+                    )}
                 </div>
             </div>
         );

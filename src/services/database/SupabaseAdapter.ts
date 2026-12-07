@@ -2065,15 +2065,22 @@ export class SupabaseAdapter {
      * own times again instead of re-saving every class with one shared default. Rows come back
      * oldest first, so a student with several rows ends on the newest.
      */
+    /**
+     * Each student's saved window for one test. Throws on a failed read: an empty result would
+     * read as "no times saved", and the assign dialog would then save over a class's start time.
+     */
     async fetchTestAssignmentWindows(testId: string): Promise<Record<string, TestAssignmentWindow>> {
-        const { data, error } = await this.db()
-            .from('test_assignments')
-            .select('student_id, opens_at, expires_at')
-            .eq('test_id', testId)
-            .order('created_at', { ascending: true });
-        if (error || !data) return {};
+        const rows = await this.fetchPaged<{ student_id: string; opens_at: string | null; expires_at: string | null }>(
+            () =>
+                this.db()
+                    .from('test_assignments')
+                    .select('student_id, opens_at, expires_at')
+                    .eq('test_id', testId)
+                    .order('created_at', { ascending: true })
+                    .order('id', { ascending: true })
+        );
         return Object.fromEntries(
-            data.map((r) => [r.student_id, { opensAt: r.opens_at ?? null, expiresAt: r.expires_at ?? null }])
+            rows.map((r) => [r.student_id, { opensAt: r.opens_at ?? null, expiresAt: r.expires_at ?? null }])
         );
     }
 
@@ -2090,6 +2097,7 @@ export class SupabaseAdapter {
                 opens_at: string;
                 expires_at: string | null;
                 limit_minutes: number | null;
+                test_id: string | null;
             }>
         ).map((r) => ({
             kind: r.kind,
@@ -2099,6 +2107,7 @@ export class SupabaseAdapter {
             opensAt: r.opens_at,
             expiresAt: r.expires_at ?? null,
             limitMinutes: r.limit_minutes ?? null,
+            testId: r.test_id ?? null,
         }));
     }
 

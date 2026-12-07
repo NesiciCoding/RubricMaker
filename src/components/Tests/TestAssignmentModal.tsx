@@ -24,6 +24,12 @@ import { isAssignmentWindowInvalid } from '../../utils/assignmentWindow';
 import { normalizeVersionCount, versionForStudent } from '../../utils/testVersions';
 import type { Test, TestAssignmentPayload, TestAssignment, TestAssignmentWindow } from '../../types';
 
+interface ClassWindow {
+    opensAt: string;
+    expiresAt: string;
+    origin: { opensAt?: string; expiresAt?: string };
+}
+
 interface Props {
     test: Test;
     onClose: () => void;
@@ -53,26 +59,31 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
     // The window is per class: each class keeps its own start time and deadline. A class that has
     // rows already shows what they hold; one without starts empty, with the test's due date.
     const defaultExpiresAt = test.dueDate ? toLocalDatetimeInput(test.dueDate) : '';
+    const defaultWindow: ClassWindow = {
+        opensAt: '',
+        expiresAt: defaultExpiresAt,
+        origin: { opensAt: undefined, expiresAt: test.dueDate },
+    };
     const [expiresAt, setExpiresAt] = useState(defaultExpiresAt);
     const [opensAt, setOpensAt] = useState('');
-    const opensAtIso = fromLocalDatetimeInput(opensAt);
-    const expiresAtIso = fromLocalDatetimeInput(expiresAt);
+    // The stored instants the inputs were filled from: an input still showing one keeps it exactly,
+    // since the minute-precision input would otherwise drop its seconds on the next auto-save.
+    const [windowOrigin, setWindowOrigin] = useState<ClassWindow['origin']>(defaultWindow.origin);
+    const opensAtIso = fromLocalDatetimeInput(opensAt, windowOrigin.opensAt);
+    const expiresAtIso = fromLocalDatetimeInput(expiresAt, windowOrigin.expiresAt);
+    const windowKey = `${opensAtIso ?? ''}::${expiresAtIso ?? ''}`;
     const windowInvalid = isAssignmentWindowInvalid(opensAtIso, expiresAtIso);
     const [embedDb, setEmbedDb] = useState(dbStatus.isConnected);
     const [copiedStudentId, setCopiedStudentId] = useState<string | null>(null);
     const [copiedAll, setCopiedAll] = useState(false);
-    // Keyed by `${studentId}::${opensAt}::${expiresAt}` rather than bare student id, so changing
-    // the window after an initial auto-save is treated as a new payload and re-saved, instead
-    // of silently leaving already-persisted rows stuck on their original (now stale) times.
-    const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
+    // The window each student's row was last saved with. Only the latest write counts, so a
+    // window changed and then changed back is saved again instead of matching an older write.
+    const [confirmedWindows, setConfirmedWindows] = useState<Record<string, string>>({});
     const [saving, setSaving] = useState(false);
     const [saveErrorCount, setSaveErrorCount] = useState(0);
     const [showSlips, setShowSlips] = useState(false);
 
-    const savedKeyFor = useCallback(
-        (studentId: string) => `${studentId}::${opensAt}::${expiresAt}`,
-        [opensAt, expiresAt]
-    );
+    const isSaved = (studentId: string) => confirmedWindows[studentId] === windowKey;
 
     const selectedClass = classes.find((c) => c.id === classId);
     const linkedToClass = !!selectedClass && (selectedClass.testIds ?? []).includes(test.id);
@@ -120,7 +131,11 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
     // student's saved window so a class reopens with its own times. Gates the class picker and the
     // auto-save below (keysReconciled) so a save can't race ahead of this fetch: a fresh-nanoid
     // save would create a duplicate row, and a default-window save would overwrite a class's times.
+    // A failed window read keeps the picker locked behind a retry: treating it as "no times saved"
+    // would let the auto-save clear a class's start time.
     const [keysReconciled, setKeysReconciled] = useState(false);
+    const [windowsLoadFailed, setWindowsLoadFailed] = useState(false);
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const [savedWindows, setSavedWindows] = useState<Record<string, TestAssignmentWindow>>({});
     useEffect(() => {
         if (!dbStatus.isConnected) {
@@ -128,27 +143,30 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
             return;
         }
         let cancelled = false;
+        setWindowsLoadFailed(false);
         Promise.all([
             fetchTestAssignmentTeacherKeys(test.id).catch(() => ({}) as Record<string, string>),
-            fetchTestAssignmentWindows(test.id).catch(() => ({}) as Record<string, TestAssignmentWindow>),
-        ])
-            .then(([existingKeys, existingWindows]) => {
+            fetchTestAssignmentWindows(test.id),
+        ]).then(
+            ([existingKeys, existingWindows]) => {
                 if (cancelled) return;
                 if (Object.keys(existingKeys).length > 0) setTeacherKeys((prev) => ({ ...prev, ...existingKeys }));
                 setSavedWindows(existingWindows);
-            })
-            .finally(() => {
-                if (!cancelled) setKeysReconciled(true);
-            });
+                setKeysReconciled(true);
+            },
+            () => {
+                if (!cancelled) setWindowsLoadFailed(true);
+            }
+        );
         return () => {
             cancelled = true;
         };
-    }, [test.id, dbStatus.isConnected, fetchTestAssignmentTeacherKeys, fetchTestAssignmentWindows]);
+    }, [test.id, dbStatus.isConnected, fetchTestAssignmentTeacherKeys, fetchTestAssignmentWindows, loadAttempt]);
 
     // Windows typed for a class during this visit, so switching away and back keeps them.
-    const [typedWindows, setTypedWindows] = useState<Record<string, { opensAt: string; expiresAt: string }>>({});
+    const [typedWindows, setTypedWindows] = useState<Record<string, ClassWindow>>({});
 
-    function windowForClass(nextClassId: string): { opensAt: string; expiresAt: string } {
+    function windowForClass(nextClassId: string): ClassWindow {
         const typed = typedWindows[nextClassId];
         if (typed) return typed;
         // The class's rows normally share one window; if a few differ (a late-added student),
@@ -163,39 +181,41 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
             counts.set(key, entry);
         }
         const common = [...counts.values()].sort((a, b) => b.n - a.n)[0]?.window;
-        if (!common) return { opensAt: '', expiresAt: defaultExpiresAt };
+        if (!common) return defaultWindow;
         return {
             opensAt: common.opensAt ? toLocalDatetimeInput(common.opensAt) : '',
             expiresAt: common.expiresAt ? toLocalDatetimeInput(common.expiresAt) : '',
+            origin: { opensAt: common.opensAt ?? undefined, expiresAt: common.expiresAt ?? undefined },
         };
     }
 
     // Class, start time and deadline change in one update, so the auto-save never sees a new class
     // with the previous class's times.
     function handleClassChange(nextClassId: string) {
-        const window = nextClassId ? windowForClass(nextClassId) : { opensAt: '', expiresAt: defaultExpiresAt };
+        const window = nextClassId ? windowForClass(nextClassId) : defaultWindow;
         setClassId(nextClassId);
         setOpensAt(window.opensAt);
         setExpiresAt(window.expiresAt);
+        setWindowOrigin(window.origin);
     }
 
     function handleWindowChange(patch: Partial<{ opensAt: string; expiresAt: string }>) {
-        const next = { opensAt, expiresAt, ...patch };
+        const next = { opensAt, expiresAt, origin: windowOrigin, ...patch };
         if (patch.opensAt !== undefined) setOpensAt(patch.opensAt);
         if (patch.expiresAt !== undefined) setExpiresAt(patch.expiresAt);
         if (classId) setTypedWindows((prev) => ({ ...prev, [classId]: next }));
     }
 
     // Saved-progress display must be scoped to the CURRENT class, not the lifetime total
-    // across every class visited this session — savedKeys accumulates globally so the
+    // across every class visited this session — confirmedWindows covers every class so the
     // save logic can skip already-persisted students on a class revisit, but showing that
     // raw total against the current (possibly smaller) class's count would read as nonsense
     // (e.g. "3/1 saved").
-    const classSavedCount = classStudents.filter((s) => savedKeys.has(savedKeyFor(s.id))).length;
+    const classSavedCount = classStudents.filter((s) => isSaved(s.id)).length;
     // A colleague's test is assigned under its owner, which the server refuses for students the
     // owner can't grade; a link for such a student would open nothing, so only saved rows copy.
     const linkNeedsRow = embedDb && !!ownerId;
-    const linkReady = (studentId: string) => !windowInvalid && (!linkNeedsRow || savedKeys.has(savedKeyFor(studentId)));
+    const linkReady = (studentId: string) => !windowInvalid && (!linkNeedsRow || isSaved(studentId));
 
     const buildAssignment = useCallback(
         (studentId: string): TestAssignmentPayload => {
@@ -243,8 +263,8 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
         setSaving(true);
         setSaveErrorCount(0);
         try {
-            const nowSaved = new Set(savedKeys);
-            const pending = classStudents.filter((s) => !nowSaved.has(savedKeyFor(s.id)));
+            const savingKey = windowKey;
+            const pending = classStudents.filter((s) => confirmedWindows[s.id] !== savingKey);
             const results = await Promise.allSettled(
                 pending.map((s) =>
                     saveTestAssignment({
@@ -263,14 +283,15 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                 )
             );
             let errors = 0;
+            const written: Record<string, string> = {};
             results.forEach((result, i) => {
                 if (result.status === 'fulfilled' && result.value.success) {
-                    nowSaved.add(savedKeyFor(pending[i].id));
+                    written[pending[i].id] = savingKey;
                 } else {
                     errors += 1;
                 }
             });
-            setSavedKeys(nowSaved);
+            setConfirmedWindows((prev) => ({ ...prev, ...written }));
             setSaveErrorCount(errors);
         } finally {
             setSaving(false);
@@ -282,8 +303,8 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
         expiresAtIso,
         opensAtIso,
         saveTestAssignment,
-        savedKeys,
-        savedKeyFor,
+        confirmedWindows,
+        windowKey,
         ownerId,
     ]);
 
@@ -291,7 +312,7 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
     // EssayAssignmentModal: gating behind a separate button click leaves a window where a
     // teacher could hand out a link before its row exists server-side. Only an assigned class
     // gets rows, so merely opening this dialog saves nothing. Re-runs when the window changes
-    // too — savedKeyFor makes that a "new" payload per student, so editing the dates after
+    // too — a window a student's row was not last saved with is a "new" payload, so editing the dates after
     // the first auto-save doesn't leave stale rows behind. A window that closes before it opens
     // is never saved. An edit made while a save is in flight is saved once that one finishes,
     // instead of being dropped; a failed save is not retried on its own.
@@ -390,6 +411,7 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                         id="ta-class"
                         value={classId}
                         disabled={!keysReconciled}
+                        aria-describedby={windowsLoadFailed ? 'ta-windows-error' : undefined}
                         onChange={(e) => handleClassChange(e.target.value)}
                     >
                         <option value="">{t('tests.assignment_class_placeholder')}</option>
@@ -399,6 +421,31 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                             </option>
                         ))}
                     </select>
+                    {windowsLoadFailed && (
+                        <div
+                            id="ta-windows-error"
+                            role="alert"
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 8,
+                                flexWrap: 'wrap',
+                                marginTop: 6,
+                                color: 'var(--red-text)',
+                                fontSize: '0.8rem',
+                            }}
+                        >
+                            <AlertCircle size={13} aria-hidden="true" />
+                            <span>{t('tests.assignment_windows_load_failed')}</span>
+                            <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                onClick={() => setLoadAttempt((n) => n + 1)}
+                            >
+                                {t('tests.assignment_windows_retry')}
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 {selectedClass && (

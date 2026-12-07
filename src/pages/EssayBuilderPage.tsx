@@ -22,12 +22,12 @@ import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { EmptyState } from '../components/ui/EmptyState';
 
-function FieldError({ id, messageKey }: { id: string; messageKey?: string }) {
+function FieldError({ id, messageKey, values }: { id: string; messageKey?: string; values?: Record<string, string> }) {
     const { t } = useTranslation();
     if (!messageKey) return null;
     return (
         <div id={id} role="alert" className="text-xs" style={{ color: 'var(--red-text)', marginTop: 4 }}>
-            {t(messageKey)}
+            {values ? t(messageKey, values) : t(messageKey)}
         </div>
     );
 }
@@ -151,7 +151,30 @@ export default function EssayBuilderPage() {
         fromLocalDatetimeInput(opensAt, windowBaseline.opensAtIso),
         fromLocalDatetimeInput(expiresAt, windowBaseline.expiresAtIso)
     );
-    const configInvalid = Object.keys(configErrors).length > 0 || windowInvalid;
+    // An edited essay-wide time is written to every class, each of which keeps its other time; a
+    // class whose own start would then fall at or after the new deadline (or the reverse) blocks it.
+    const classWindowConflicts = useMemo(() => {
+        if (!teacherKeyParam || windowInvalid) return [];
+        const opensEdited = opensAt !== windowBaseline.opensAt;
+        const expiresEdited = expiresAt !== windowBaseline.expiresAt;
+        if (!opensEdited && !expiresEdited) return [];
+        const nextOpens = fromLocalDatetimeInput(opensAt, windowBaseline.opensAtIso);
+        const nextExpires = fromLocalDatetimeInput(expiresAt, windowBaseline.expiresAtIso);
+        const groupRows = essayAssignments.filter((row) => row.teacherKey === teacherKeyParam);
+        return classSchedules
+            .filter((schedule) =>
+                groupRows.some(
+                    (row) =>
+                        schedule.studentIds.includes(row.studentId) &&
+                        isAssignmentWindowInvalid(
+                            opensEdited ? nextOpens : row.opensAt,
+                            expiresEdited ? nextExpires : row.expiresAt
+                        )
+                )
+            )
+            .map((schedule) => schedule.className);
+    }, [teacherKeyParam, windowInvalid, opensAt, expiresAt, windowBaseline, essayAssignments, classSchedules]);
+    const configInvalid = Object.keys(configErrors).length > 0 || windowInvalid || classWindowConflicts.length > 0;
 
     const [pickClassOpen, setPickClassOpen] = useState(false);
     const [assignTargets, setAssignTargets] = useState<{ id: string; name: string }[] | null>(null);
@@ -223,6 +246,7 @@ export default function EssayBuilderPage() {
         contentLanguage,
         configInvalid,
         formSnapshot,
+        windowBaseline,
         t,
     ]);
 
@@ -265,7 +289,17 @@ export default function EssayBuilderPage() {
                 navigate(`/essays/${teacherKeyRef}`, { replace: true });
             }
         },
-        [teacherKeyParam, rows, addEssayAssignments, navigate, teacherKeyRef, formSnapshot, allowNavigation] // eslint-disable-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [
+            teacherKeyParam,
+            rows,
+            addEssayAssignments,
+            navigate,
+            teacherKeyRef,
+            formSnapshot,
+            windowBaseline,
+            allowNavigation,
+        ]
     );
 
     const buildEssayLink = useCallback(
@@ -459,8 +493,14 @@ export default function EssayBuilderPage() {
                                 className="form-input"
                                 value={opensAt}
                                 onChange={(e) => setOpensAt(e.target.value)}
-                                aria-invalid={windowInvalid || undefined}
-                                aria-describedby={windowInvalid ? 'eb-window-error' : undefined}
+                                aria-invalid={windowInvalid || classWindowConflicts.length > 0 || undefined}
+                                aria-describedby={
+                                    windowInvalid
+                                        ? 'eb-window-error'
+                                        : classWindowConflicts.length > 0
+                                          ? 'eb-class-window-error'
+                                          : undefined
+                                }
                             />
                             <FieldError
                                 id="eb-window-error"
@@ -477,6 +517,15 @@ export default function EssayBuilderPage() {
                                 className="form-input"
                                 value={expiresAt}
                                 onChange={(e) => setExpiresAt(e.target.value)}
+                                aria-invalid={classWindowConflicts.length > 0 || undefined}
+                                aria-describedby={classWindowConflicts.length > 0 ? 'eb-class-window-error' : undefined}
+                            />
+                            <FieldError
+                                id="eb-class-window-error"
+                                messageKey={
+                                    classWindowConflicts.length > 0 ? 'essays.class_window_conflict' : undefined
+                                }
+                                values={{ classes: classWindowConflicts.join(', ') }}
                             />
                         </div>
                         <div className="form-group" style={{ flex: '1 1 200px' }}>

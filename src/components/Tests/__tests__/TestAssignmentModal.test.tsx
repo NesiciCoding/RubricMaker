@@ -234,6 +234,54 @@ describe('TestAssignmentModal', () => {
         });
     });
 
+    it('keeps the seconds of a saved time the teacher did not edit', async () => {
+        mockDbStatus.isConnected = true;
+        mockFetchTestAssignmentWindows.mockResolvedValueOnce({
+            s1: { opensAt: '2026-03-02T08:30:45.000Z', expiresAt: '2026-03-02T09:30:15.000Z' },
+            s2: { opensAt: '2026-03-02T08:30:45.000Z', expiresAt: '2026-03-02T09:30:15.000Z' },
+        });
+        const { default: TestAssignmentModal } = await import('../TestAssignmentModal');
+        renderWithRouter(<TestAssignmentModal test={mockTest} onClose={vi.fn()} {...modalCallbacks()} />);
+        await waitFor(() => expect(screen.getByLabelText('tests.assignment_class_label')).not.toBeDisabled());
+        selectClass('c1');
+        await waitFor(() => expect(mockSaveTestAssignment).toHaveBeenCalledTimes(2));
+        expect(mockSaveTestAssignment.mock.calls[0][0]).toMatchObject({
+            opensAt: '2026-03-02T08:30:45.000Z',
+            expiresAt: '2026-03-02T09:30:15.000Z',
+        });
+    });
+
+    it('saves a time again when it is changed back after a later save', async () => {
+        mockDbStatus.isConnected = true;
+        const { default: TestAssignmentModal } = await import('../TestAssignmentModal');
+        renderWithRouter(<TestAssignmentModal test={mockTest} onClose={vi.fn()} {...modalCallbacks()} />);
+        await waitFor(() => expect(screen.getByLabelText('tests.assignment_class_label')).not.toBeDisabled());
+        const opensInput = () => screen.getByLabelText(/essay_assignment\.opens_at_label/) as HTMLInputElement;
+        selectClass('c1');
+        await waitFor(() => expect(mockSaveTestAssignment).toHaveBeenCalledTimes(2));
+        fireEvent.change(opensInput(), { target: { value: '2026-03-02T11:00' } });
+        await waitFor(() => expect(mockSaveTestAssignment).toHaveBeenCalledTimes(4));
+        fireEvent.change(opensInput(), { target: { value: '2026-03-02T10:00' } });
+        await waitFor(() => expect(mockSaveTestAssignment).toHaveBeenCalledTimes(6));
+        fireEvent.change(opensInput(), { target: { value: '2026-03-02T11:00' } });
+        await waitFor(() => expect(mockSaveTestAssignment).toHaveBeenCalledTimes(8));
+        expect(mockSaveTestAssignment.mock.calls[7][0].opensAt).toBe(new Date('2026-03-02T11:00').toISOString());
+    });
+
+    it('keeps assigning paused behind a retry when the saved times fail to load', async () => {
+        mockDbStatus.isConnected = true;
+        mockFetchTestAssignmentWindows.mockRejectedValueOnce(new Error('offline'));
+        const { default: TestAssignmentModal } = await import('../TestAssignmentModal');
+        renderWithRouter(<TestAssignmentModal test={mockTest} onClose={vi.fn()} {...modalCallbacks()} />);
+        expect(await screen.findByText('tests.assignment_windows_load_failed')).toBeInTheDocument();
+        expect(screen.getByLabelText('tests.assignment_class_label')).toBeDisabled();
+        expect(mockSaveTestAssignment).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', { name: 'tests.assignment_windows_retry' }));
+        await waitFor(() => expect(screen.getByLabelText('tests.assignment_class_label')).not.toBeDisabled());
+        expect(screen.queryByText('tests.assignment_windows_load_failed')).not.toBeInTheDocument();
+    });
+
     it('blocks a deadline that is not after the start time', async () => {
         const { default: TestAssignmentModal } = await import('../TestAssignmentModal');
         renderWithRouter(<TestAssignmentModal test={mockTest} onClose={vi.fn()} {...modalCallbacks()} />);

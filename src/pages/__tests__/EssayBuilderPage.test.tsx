@@ -300,6 +300,33 @@ describe('EssayBuilderPage', () => {
             expect(screen.getByText('essay_assignment.window_invalid')).toBeInTheDocument();
         });
 
+        it('blocks an essay-wide deadline that falls before another class opens', async () => {
+            const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
+            renderWithRouter(<EssayBuilderPage />);
+            fireEvent.change(document.getElementById('eb-deadline')!, { target: { value: '2026-12-09T08:00' } });
+            expect(screen.getByText('essays.class_window_conflict:{"classes":"Class B"}')).toBeInTheDocument();
+            fireEvent.click(screen.getByText('essays.save'));
+            expect(mockUpdateEssayGroup).not.toHaveBeenCalled();
+
+            fireEvent.change(document.getElementById('eb-deadline')!, { target: { value: '2026-12-19T08:00' } });
+            expect(screen.queryByText(/essays\.class_window_conflict/)).not.toBeInTheDocument();
+            fireEvent.click(screen.getByText('essays.save'));
+            expect(mockUpdateEssayGroup).toHaveBeenCalledWith(
+                'tk1',
+                expect.objectContaining({ expiresAt: new Date('2026-12-19T08:00').toISOString() })
+            );
+        });
+
+        it('compares a second save with the times the first one applied', async () => {
+            const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
+            renderWithRouter(<EssayBuilderPage />);
+            fireEvent.change(document.getElementById('eb-opens-at')!, { target: { value: '2026-12-08T10:00' } });
+            fireEvent.click(screen.getByText('essays.save'));
+            expect(mockUpdateEssayGroup.mock.calls[0][1]).toHaveProperty('opensAt');
+            fireEvent.click(screen.getByText('essays.save'));
+            expect(mockUpdateEssayGroup.mock.calls[1][1]).not.toHaveProperty('opensAt');
+        });
+
         it('saving the essay leaves the per-class times alone when the essay-wide times were not edited', async () => {
             const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
             renderWithRouter(<EssayBuilderPage />);

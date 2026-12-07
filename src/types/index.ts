@@ -2285,6 +2285,8 @@ export interface StudentUpcomingAssignment {
     expiresAt: string | null;
     /** The test's duration or the essay's time limit, in minutes. */
     limitMinutes: number | null;
+    /** The test a test assignment is for; null for an essay. */
+    testId: string | null;
 }
 
 /** The availability window saved on one student's test assignment row. */
