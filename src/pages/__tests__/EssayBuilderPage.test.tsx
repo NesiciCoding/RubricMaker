@@ -253,6 +253,63 @@ describe('EssayBuilderPage', () => {
         expect(screen.getByText('essays.import_code_label')).toBeInTheDocument();
     });
 
+    describe('start time and deadline per class', () => {
+        const opensA = new Date('2026-12-08T09:00').toISOString();
+        const opensB = new Date('2026-12-09T13:00').toISOString();
+        const due = new Date('2026-12-20T17:00').toISOString();
+        beforeEach(() => {
+            appOverrides = {
+                classes: [
+                    { id: 'c1', name: 'Class A' },
+                    { id: 'c2', name: 'Class B' },
+                ],
+                students: [...mockStudents, { id: 's3', name: 'Cleo', classId: 'c2' }],
+                essayAssignments: [
+                    { ...mockAssignment, opensAt: opensA, expiresAt: due },
+                    { ...mockAssignment, studentId: 's2', opensAt: opensA, expiresAt: due },
+                    { ...mockAssignment, studentId: 's3', opensAt: opensB, expiresAt: due },
+                ],
+            };
+        });
+
+        it("shows each class's own saved times", async () => {
+            const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
+            renderWithRouter(<EssayBuilderPage />);
+            expect(screen.getByTestId('eb-class-times')).toBeInTheDocument();
+            expect(document.getElementById('eb-class-c1-opens')).toHaveValue('2026-12-08T09:00');
+            expect(document.getElementById('eb-class-c2-opens')).toHaveValue('2026-12-09T13:00');
+        });
+
+        it("changes only that class's students", async () => {
+            const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
+            renderWithRouter(<EssayBuilderPage />);
+            fireEvent.change(document.getElementById('eb-class-c2-opens')!, { target: { value: '2026-12-10T08:30' } });
+            expect(mockUpdateEssayGroup).toHaveBeenCalledWith(
+                'tk1',
+                { opensAt: new Date('2026-12-10T08:30').toISOString(), expiresAt: due },
+                ['s3']
+            );
+        });
+
+        it('stores nothing for a class whose deadline is not after its start', async () => {
+            const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
+            renderWithRouter(<EssayBuilderPage />);
+            fireEvent.change(document.getElementById('eb-class-c1-due')!, { target: { value: '2026-12-08T08:00' } });
+            expect(mockUpdateEssayGroup).not.toHaveBeenCalled();
+            expect(document.getElementById('eb-class-c1-due')).toHaveAttribute('aria-invalid', 'true');
+            expect(screen.getByText('essay_assignment.window_invalid')).toBeInTheDocument();
+        });
+
+        it('saving the essay leaves the per-class times alone when the essay-wide times were not edited', async () => {
+            const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
+            renderWithRouter(<EssayBuilderPage />);
+            fireEvent.click(screen.getByText('essays.save'));
+            const patch = mockUpdateEssayGroup.mock.calls[0][1] as Record<string, unknown>;
+            expect(patch).not.toHaveProperty('opensAt');
+            expect(patch).not.toHaveProperty('expiresAt');
+        });
+    });
+
     describe('essays assigned individually from GradeStudent', () => {
         beforeEach(() => {
             Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });

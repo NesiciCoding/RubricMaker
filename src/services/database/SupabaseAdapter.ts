@@ -29,6 +29,8 @@ import type {
     StudentTest,
     TestAssignment,
     StudentTestAssignmentSummary,
+    StudentUpcomingAssignment,
+    TestAssignmentWindow,
     UserTemplate,
     MarketplaceListing,
     MarketplaceListingKind,
@@ -2058,6 +2060,48 @@ export class SupabaseAdapter {
      * (Object.fromEntries keeps the last duplicate key), matching the share link the
      * student was actually just handed, rather than an arbitrary DB-returned order.
      */
+    /**
+     * The window saved on each student's row of a test, so the assign dialog can show a class its
+     * own times again instead of re-saving every class with one shared default. Rows come back
+     * oldest first, so a student with several rows ends on the newest.
+     */
+    async fetchTestAssignmentWindows(testId: string): Promise<Record<string, TestAssignmentWindow>> {
+        const { data, error } = await this.db()
+            .from('test_assignments')
+            .select('student_id, opens_at, expires_at')
+            .eq('test_id', testId)
+            .order('created_at', { ascending: true });
+        if (error || !data) return {};
+        return Object.fromEntries(
+            data.map((r) => [r.student_id, { opensAt: r.opens_at ?? null, expiresAt: r.expires_at ?? null }])
+        );
+    }
+
+    /** The signed-in student's not-yet-open test and essay assignments (title and times only). */
+    async fetchMyUpcomingAssignments(): Promise<StudentUpcomingAssignment[]> {
+        const { data, error } = await this.db().rpc('get_my_upcoming_assignments');
+        if (error || !data) return [];
+        return (
+            data as Array<{
+                kind: 'test' | 'essay';
+                id: string;
+                student_id: string;
+                title: string;
+                opens_at: string;
+                expires_at: string | null;
+                limit_minutes: number | null;
+            }>
+        ).map((r) => ({
+            kind: r.kind,
+            teacherKey: r.id,
+            studentId: r.student_id,
+            title: r.title,
+            opensAt: r.opens_at,
+            expiresAt: r.expires_at ?? null,
+            limitMinutes: r.limit_minutes ?? null,
+        }));
+    }
+
     async fetchTestAssignmentTeacherKeys(testId: string): Promise<Record<string, string>> {
         const { data, error } = await this.db()
             .from('test_assignments')

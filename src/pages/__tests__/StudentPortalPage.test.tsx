@@ -49,6 +49,7 @@ const mockGradeScalesArr = [mockGradeScale];
 const emptyArr: never[] = [];
 
 const mockFetchMyEssayAssignments = vi.fn().mockResolvedValue([]);
+const mockFetchMyUpcomingAssignments = vi.fn().mockResolvedValue([]);
 const mockFetchMyTestAssignments = vi.fn().mockResolvedValue([]);
 const mockFetchAssignedTestContent = vi.fn().mockResolvedValue(null);
 const mockFetchMyReadAloudAccommodation = vi.fn().mockResolvedValue(false);
@@ -197,6 +198,7 @@ const mockAppValue: Record<string, unknown> = {
     studentTests: emptyArr,
     saveRubricSelfAssessment: mockSaveRubricSelfAssessment,
     fetchMyEssayAssignments: mockFetchMyEssayAssignments,
+    fetchMyUpcomingAssignments: mockFetchMyUpcomingAssignments,
     fetchMyTestAssignments: mockFetchMyTestAssignments,
     fetchAssignedTestContent: mockFetchAssignedTestContent,
     fetchMyReadAloudAccommodation: mockFetchMyReadAloudAccommodation,
@@ -312,6 +314,8 @@ describe('StudentPortalPage', () => {
         mockFetchMyEssayAssignments.mockResolvedValue([]);
         mockFetchMyTestAssignments.mockClear();
         mockFetchMyTestAssignments.mockResolvedValue([]);
+        mockFetchMyUpcomingAssignments.mockClear();
+        mockFetchMyUpcomingAssignments.mockResolvedValue([]);
         mockFetchAssignedTestContent.mockClear();
         mockFetchMyMessages.mockClear();
         mockFetchMyMessages.mockResolvedValue([]);
@@ -621,6 +625,48 @@ describe('StudentPortalPage', () => {
         expect(await screen.findByText('studentPortal.work_planned')).toBeInTheDocument();
         // Also appears in the work card on the Assignments tab.
         expect(screen.getAllByText('My Essay Title').length).toBeGreaterThan(0);
+    });
+
+    it('lists not-yet-open tests and essays under Upcoming, with no way to open them', async () => {
+        mockFetchMyUpcomingAssignments.mockResolvedValueOnce([
+            {
+                kind: 'test',
+                teacherKey: 'up-test',
+                studentId: 's1',
+                title: 'Unit 3 Test',
+                opensAt: '2999-01-01T09:00:00Z',
+                expiresAt: '2999-01-01T10:00:00Z',
+                limitMinutes: 45,
+            },
+            {
+                kind: 'essay',
+                teacherKey: 'up-essay',
+                studentId: 's1',
+                title: 'Opinion Essay',
+                opensAt: '2999-01-02T09:00:00Z',
+                expiresAt: null,
+                limitMinutes: null,
+            },
+            {
+                kind: 'essay',
+                teacherKey: 'someone-else',
+                studentId: 's2',
+                title: 'Not Mine',
+                opensAt: '2999-01-02T09:00:00Z',
+                expiresAt: null,
+                limitMinutes: null,
+            },
+        ]);
+        renderAt('s1');
+        switchTab('assignments');
+        const group = await screen.findByTestId('portal-upcoming');
+        expect(within(group).getByText('studentPortal.work_upcoming')).toBeInTheDocument();
+        expect(within(group).getByText('Unit 3 Test')).toBeInTheDocument();
+        expect(within(group).getByText('Opinion Essay')).toBeInTheDocument();
+        expect(within(group).queryByText('Not Mine')).not.toBeInTheDocument();
+        expect(within(group).getByText('studentPortal.upcoming_kind_test')).toBeInTheDocument();
+        expect(within(group).queryByRole('link')).not.toBeInTheDocument();
+        expect(within(group).queryByRole('button')).not.toBeInTheDocument();
     });
 
     it('renders completed essay cards', async () => {

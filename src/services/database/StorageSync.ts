@@ -65,6 +65,8 @@ import type {
     Test,
     StudentTest,
     TestAssignment,
+    TestAssignmentWindow,
+    StudentUpcomingAssignment,
     UserTemplate,
     Message,
     FlashcardDeck,
@@ -842,6 +844,14 @@ class StorageSyncService {
 
     async fetchTestAssignmentTeacherKeys(testId: string): Promise<Record<string, string>> {
         return this.adapter.fetchTestAssignmentTeacherKeys(testId);
+    }
+
+    async fetchTestAssignmentWindows(testId: string): Promise<Record<string, TestAssignmentWindow>> {
+        return this.adapter.fetchTestAssignmentWindows(testId);
+    }
+
+    async fetchMyUpcomingAssignments(): Promise<StudentUpcomingAssignment[]> {
+        return this.adapter.fetchMyUpcomingAssignments();
     }
 
     async setPlacementOverride(assignmentId: string, direction: 'up' | 'down'): Promise<void> {

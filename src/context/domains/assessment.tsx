@@ -65,6 +65,8 @@ export type AssessmentValue = Pick<
     | 'fetchAssignedTestContent'
     | 'fetchMyReadAloudAccommodation'
     | 'fetchTestAssignmentTeacherKeys'
+    | 'fetchTestAssignmentWindows'
+    | 'fetchMyUpcomingAssignments'
     | 'setPlacementOverride'
     | 'recoverPlacementResults'
 >;
@@ -105,6 +107,8 @@ export type AssessmentActions = Pick<
     | 'fetchAssignedTestContent'
     | 'fetchMyReadAloudAccommodation'
     | 'fetchTestAssignmentTeacherKeys'
+    | 'fetchTestAssignmentWindows'
+    | 'fetchMyUpcomingAssignments'
     | 'setPlacementOverride'
     | 'recoverPlacementResults'
 >;
@@ -202,6 +206,9 @@ export function createAssessmentActions(ctx: StoreActionsCtx): AssessmentActions
         (await loadDb()).storageSync.fetchMyReadAloudAccommodation(studentId);
     const fetchTestAssignmentTeacherKeys = async (testId: string) =>
         (await loadDb()).storageSync.fetchTestAssignmentTeacherKeys(testId);
+    const fetchTestAssignmentWindows = async (testId: string) =>
+        (await loadDb()).storageSync.fetchTestAssignmentWindows(testId);
+    const fetchMyUpcomingAssignments = async () => (await loadDb()).storageSync.fetchMyUpcomingAssignments();
     const setPlacementOverride = async (assignmentId: string, direction: 'up' | 'down') =>
         (await loadDb()).storageSync.setPlacementOverride(assignmentId, direction);
     const recoverPlacementResults = async (): Promise<number> => {
@@ -244,6 +251,8 @@ export function createAssessmentActions(ctx: StoreActionsCtx): AssessmentActions
         fetchAssignedTestContent,
         fetchMyReadAloudAccommodation,
         fetchTestAssignmentTeacherKeys,
+        fetchTestAssignmentWindows,
+        fetchMyUpcomingAssignments,
         setPlacementOverride,
         recoverPlacementResults,
     };

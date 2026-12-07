@@ -1932,8 +1932,6 @@ export interface Test {
     createdAt: string;
     /** ISO-8601 deadline shown to teachers and defaulted into new assignment share links; not enforced on its own. */
     dueDate?: string;
-    /** ISO-8601 start time last chosen when assigning, defaulted into new assignment share links; not enforced on its own. */
-    availableFrom?: string;
     /** Rich-text (HTML) letterhead printed above the title on the exam booklet and A4 preview, e.g. school name and logo line */
     printHeader?: string;
     /** Rich-text (HTML) instructions printed under the name box, before the first question */
@@ -2271,6 +2269,28 @@ export interface TestAssignment {
      * test owner (students can only open tests whose assignment owner matches); undefined = me.
      */
     ownerId?: string;
+}
+
+/**
+ * A test or essay assignment that has not opened yet, as the portal's "Upcoming" list shows it
+ * (`get_my_upcoming_assignments()`, migration 122). Carries no content: the prompt and questions
+ * stay out of reach until `opensAt`.
+ */
+export interface StudentUpcomingAssignment {
+    kind: 'test' | 'essay';
+    teacherKey: string;
+    studentId: string;
+    title: string;
+    opensAt: string;
+    expiresAt: string | null;
+    /** The test's duration or the essay's time limit, in minutes. */
+    limitMinutes: number | null;
+}
+
+/** The availability window saved on one student's test assignment row. */
+export interface TestAssignmentWindow {
+    opensAt: string | null;
+    expiresAt: string | null;
 }
 
 /** A test assignment as seen by the student portal, including their own submission status */

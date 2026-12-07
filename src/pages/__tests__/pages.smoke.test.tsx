@@ -143,6 +143,7 @@ const mockUseApp = {
     fetchEssaySubmissionsForStudent: vi.fn(() => Promise.resolve([])),
     fetchAllEssaySubmissions: vi.fn(() => Promise.resolve([])),
     fetchMyEssayAssignments: vi.fn(() => Promise.resolve([])),
+    fetchMyUpcomingAssignments: vi.fn(() => Promise.resolve([])),
     deleteEssaySubmission: vi.fn(),
     getEssaySignedUrl: vi.fn(() => Promise.resolve(null)),
     // StudentPortalPage mounts fetch/messaging/flashcard/news actions (local mode:

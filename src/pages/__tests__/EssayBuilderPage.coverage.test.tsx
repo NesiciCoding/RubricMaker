@@ -152,7 +152,9 @@ describe('EssayBuilderPage coverage', () => {
         // The stored UTC instant is shown as local wall-clock time, so the expected string
         // depends on the machine's zone — derive it with the same helper the page uses.
         const displayedDeadline = toLocalDatetimeInput(mockAssignment.expiresAt!);
-        expect(screen.getByDisplayValue(displayedDeadline)).toBeInTheDocument();
+        // The per-class panel shows the same deadline, so address the essay-wide field by id.
+        const deadlineInput = document.getElementById('eb-deadline')!;
+        expect(deadlineInput).toHaveValue(displayedDeadline);
         expect(screen.getByLabelText('essay_assignment.require_seb_label')).toBeChecked();
         expect(screen.getByLabelText('essay_assignment.lock_after_submit_label')).not.toBeChecked();
 
@@ -161,7 +163,7 @@ describe('EssayBuilderPage coverage', () => {
         fireEvent.change(screen.getByDisplayValue('100'), { target: { value: '150' } });
         fireEvent.change(screen.getByDisplayValue('500'), { target: { value: '600' } });
         fireEvent.change(screen.getByDisplayValue('45'), { target: { value: '30' } });
-        fireEvent.change(screen.getByDisplayValue(displayedDeadline), { target: { value: '2025-01-15T09:30' } });
+        fireEvent.change(deadlineInput, { target: { value: '2025-01-15T09:30' } });
         fireEvent.click(screen.getByLabelText('essay_assignment.require_seb_label'));
         fireEvent.click(screen.getByLabelText('essay_assignment.lock_after_submit_label'));
         fireEvent.change(screen.getByLabelText('essays.rubric_connector_label'), { target: { value: '' } });

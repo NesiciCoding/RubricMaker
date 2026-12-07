@@ -72,6 +72,13 @@ The RLS recursion bug (fixed in `013_fix_rls_recursion.sql`) was caused by polic
 - An editor may assign a colleague's test it can read (`can_assign_colleague_test()`), but the `test_assignments` row is owned by the test's owner (`TestAssignment.ownerId`), because `tests_student_select`, `get-test-assignment` and `submit-test` require assignment owner = test owner; results therefore land with the test owner and reach the co-teacher through the policies above.
 - `list_shared_materials('test')` (redefined) now returns every test RLS lets the caller read, like the rubric branch, so the client finds co-taught tests in the same list as shared ones.
 
+## Assignment availability window (121, 122)
+
+- `test_assignments.opens_at` / `essay_assignments.opens_at` (121) are the "available from" time; NULL opens at once. Before it, `get-test-assignment` / `get-essay-assignment` answer 423 with `opensAt`, and `submit-test`, `submit-essay` and `next-placement-question` refuse — all through `_shared/assignmentWindow.ts`, which the student pages use too.
+- The student policies `test_assignments_student_select`, `essay_assignments_student_self` and `tests_student_select` require `opens_at IS NULL OR opens_at <= now()`, so neither the portal nor a direct REST read reaches an essay prompt or test content early. Owner/co-teacher policies are unchanged.
+- `get_my_upcoming_assignments()` (122, SECURITY DEFINER, `authenticated` only) is the one way a student sees a not-yet-open assignment: kind, id, title, times and time limit, never content. Anything added to it must stay content-free.
+- The window is per row, so per class: the test assign dialog re-reads each class's saved window (`fetchTestAssignmentWindows`) instead of re-saving one default over every class.
+
 ## Student erasure
 
 - `erase_student(p_student_id, p_storage_failures)` (084) deletes every row keyed to one student, walking `student_data_tables()`; `student_storage_objects(p_student_id)` lists their files (attachments, scans, recordings, essays, voice feedback) for the client to remove through the Storage API first (`SupabaseAdapter.eraseStudentData`). Only the student's teacher (`students.owner_id`) may erase them; that includes grades other teachers gave the student in a shared class. When the student row was never synced, only the caller's own rows go.
