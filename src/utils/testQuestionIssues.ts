@@ -32,6 +32,7 @@ export type TestQuestionIssue =
     | 'no_translation_source'
     | 'no_marking_points'
     | 'empty_marking_point'
+    | 'no_can_do_statements'
     | 'no_model_answer'
     | 'too_few_pairs'
     | 'empty_pair'
@@ -58,6 +59,7 @@ const PROMPT_OPTIONAL = new Set<TestQuestion['type']>([
     'error-correction',
     'hot-text',
     'dictation',
+    'can-do-rating',
 ]);
 
 /** What makes a question unanswerable or impossible to score, as issue codes (empty when it is complete). */
@@ -129,6 +131,9 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
             if (usableMarkingPoints(q).length === 0) issues.push('no_marking_points');
             else if ((q.markingPoints ?? []).some((point) => point.accept.every(isBlank)))
                 issues.push('empty_marking_point');
+            break;
+        case 'can-do-rating':
+            if (!(q.canDoDescriptors ?? []).length) issues.push('no_can_do_statements');
             break;
         case 'dictation':
             if (isBlank(q.dictationText)) issues.push('no_model_answer');

@@ -577,6 +577,12 @@ const fixtures: Fixture[] = [
         expected: 0,
     },
     {
+        name: 'can-do-rating is never scored',
+        question: { type: 'can-do-rating', points: 3, prompt: '' },
+        response: '{"d1":4}',
+        expected: 0,
+    },
+    {
         name: 'marking-points any two of three',
         question: photosynthesis,
         response: 'It needs water. It also needs carbon dioxide.',

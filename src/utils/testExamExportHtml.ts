@@ -1,6 +1,7 @@
 /** CITO-style exam document rendering (HTML -> browser print-to-PDF), mirroring pdfExport.ts's pattern. */
 import i18n from 'i18next';
 import { isScoredType } from '../../supabase/functions/_shared/testScoring';
+import { CONFIDENCE_LABEL_KEYS, CONFIDENCE_LEVELS, canDoText } from './canDoRating';
 import DOMPurify from 'dompurify';
 import QRCode from 'qrcode';
 import type { Student, Test, TestQuestion } from '../types';
@@ -401,6 +402,19 @@ function questionBodyHtml(
         case 'audio-response':
             extra += `<div style="margin-top:4px;font-size:11px;color:#6b7280;font-style:italic">${tx('recorded_answer_note')}</div>`;
             break;
+        case 'can-do-rating': {
+            const boxes = CONFIDENCE_LEVELS.map(
+                (level) =>
+                    `<span style="margin-right:14px;white-space:nowrap">&#9744; ${escapeHtml(i18n.t(CONFIDENCE_LABEL_KEYS[level]))}</span>`
+            ).join('');
+            extra += (question.canDoDescriptors ?? [])
+                .map(
+                    (d) =>
+                        `<div style="margin-top:8px"><div>${escapeHtml(canDoText(d, i18n.language))}</div><div style="margin-top:2px;font-size:12px">${boxes}</div></div>`
+                )
+                .join('');
+            break;
+        }
         default:
             // short-answer / open / numeric: the prompt is self-sufficient — writing space lives on the answer sheet, not the booklet.
             break;

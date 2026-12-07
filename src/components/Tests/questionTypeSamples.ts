@@ -171,6 +171,29 @@ export const QUESTION_TYPE_SAMPLES: Record<TestQuestionType, QuestionTypeSample>
         },
         value: 'such a boring',
     },
+    'can-do-rating': {
+        question: {
+            ...base('can-do-rating', 'How sure are you now?'),
+            points: 0,
+            canDoDescriptors: [
+                {
+                    descriptorId: 'preview-read',
+                    level: 'B1',
+                    skill: 'reading',
+                    descriptionEn: 'I can find the main point of a short article.',
+                    descriptionNl: 'Ik kan de hoofdgedachte van een kort artikel vinden.',
+                },
+                {
+                    descriptorId: 'preview-write',
+                    level: 'B1',
+                    skill: 'writing',
+                    descriptionEn: 'I can write a short email about my plans.',
+                    descriptionNl: 'Ik kan een korte e-mail over mijn plannen schrijven.',
+                },
+            ],
+        },
+        value: '{"preview-read":3}',
+    },
     'marking-points': {
         question: {
             ...base('marking-points', 'Give two reasons why the Romans built roads.'),

@@ -723,6 +723,7 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
         case 'paradigm-table':
             return { kind: 'subitems', subItemCount: subItemCount(question) ?? 1 };
         case 'audio-response':
+        case 'can-do-rating':
             return { kind: 'none' };
         default:
             // Unknown future type: fail generous, not silent. A half-page box wastes a little paper;

@@ -39,6 +39,7 @@ import RubricTaskScorer from '../components/Tests/RubricTaskScorer';
 import ParadigmResponseTable from '../components/Tests/ParadigmResponseTable';
 import TranslationChunkList from '../components/Tests/TranslationChunkList';
 import MarkingPointsAnswer from '../components/Tests/MarkingPointsAnswer';
+import CanDoCalibrationTable from '../components/Tests/CanDoCalibrationTable';
 import OpenAnswerInsightsPanel from '../components/Tests/OpenAnswerInsightsPanel';
 import { blankRubricEntries, rubricAnswerPoints } from '../utils/rubricTaskScoring';
 import { questionTypeLabelKey } from '../utils/questionTypeKey';
@@ -840,6 +841,8 @@ export default function TestResultsPage() {
                         )}
                     </div>
                 </div>
+
+                {scoredTest && <CanDoCalibrationTable test={scoredTest} studentTest={studentTest} />}
 
                 {staged && sectionPath && (
                     <div className="card">

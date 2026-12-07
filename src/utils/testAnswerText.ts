@@ -14,6 +14,7 @@ import {
     usableMarkingPoints,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
+import { CONFIDENCE_LABEL_KEYS, canDoText, parseCanDoRatings } from './canDoRating';
 import { paradigmKeyText, paradigmResponseText } from './paradigmTable';
 import { autoScoreResponse, calcStudentTestRawPoints, calcTestMaxPoints, calcTestPercentage } from './testCalc';
 import { estimatePlacement, type PlacementPathStep } from './placementResult';
@@ -135,6 +136,14 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
         }
         case 'audio-response':
             return parseAudioResponse(response) ? tx('audio_response') : NO_RESPONSE;
+        case 'can-do-rating': {
+            const ratings = parseCanDoRatings(response);
+            const rated = (question.canDoDescriptors ?? []).flatMap((d) => {
+                const level = ratings[d.descriptorId];
+                return level ? [`${canDoText(d, i18n.language)}: ${i18n.t(CONFIDENCE_LABEL_KEYS[level])}`] : [];
+            });
+            return rated.length > 0 ? rated.join('; ') : NO_RESPONSE;
+        }
         default:
             return stripHtmlTags(response).trim() || NO_RESPONSE;
     }

@@ -13,6 +13,7 @@ import ErrorCorrectionAnswer from './ErrorCorrectionAnswer';
 import SentenceBuilderAnswer from './SentenceBuilderAnswer';
 import KeyWordAnswer from './KeyWordAnswer';
 import TranslationAnswer from './TranslationAnswer';
+import CanDoRatingAnswer from './CanDoRatingAnswer';
 import type { TestQuestion } from '../../types';
 
 interface Props {
@@ -75,6 +76,7 @@ export default function StudentAnswerSurface({
                 <OpenAnswer value={value} onChange={onChange} lang={lang} />
             )}
             {question.type === 'ordering' && <OrderingAnswer {...answer} />}
+            {question.type === 'can-do-rating' && <CanDoRatingAnswer {...answer} />}
             {question.type === 'audio-response' && (
                 <AudioResponseAnswer
                     value={value}

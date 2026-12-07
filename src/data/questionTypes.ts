@@ -24,9 +24,10 @@ export const QUESTION_TYPES: TestQuestionType[] = [
     'hot-text',
     'numeric',
     'audio-response',
+    'can-do-rating',
 ];
 
-export type QuestionTypeGroupId = 'pick' | 'type' | 'gaps' | 'efl' | 'speak';
+export type QuestionTypeGroupId = 'pick' | 'type' | 'gaps' | 'efl' | 'speak' | 'reflect';
 
 interface QuestionTypeGroup {
     id: QuestionTypeGroupId;
@@ -56,6 +57,7 @@ export const QUESTION_TYPE_GROUPS: QuestionTypeGroup[] = [
     { id: 'gaps', types: ['cloze', 'cloze-dropdown', 'cloze-bank', 'paradigm-table'] },
     { id: 'efl', types: ['key-word-transformation', 'translation', 'error-correction', 'sentence-builder'] },
     { id: 'speak', types: ['audio-response'] },
+    { id: 'reflect', types: ['can-do-rating'] },
 ];
 
 export const groupForType = (type: TestQuestionType): QuestionTypeGroupId =>

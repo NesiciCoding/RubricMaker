@@ -107,6 +107,8 @@ export function questionDefaultsFor(type: TestQuestionType): Partial<TestQuestio
             return { hotTextPassage: '', hotTextCorrectIndices: [] };
         case 'marking-points':
             return { markingPoints: defaultMarkingPoints() };
+        case 'can-do-rating':
+            return { canDoDescriptors: [], points: 0 };
         case 'audio-response':
             return { maxRecordingSeconds: DEFAULT_MAX_RECORDING_SECONDS };
         default:

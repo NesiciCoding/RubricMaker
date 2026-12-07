@@ -133,6 +133,23 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
         expectText: ['tests.taking.kwt_answer_label'],
     },
     {
+        type: 'can-do-rating',
+        question: {
+            ...base('can-do-rating', '<p>How sure are you now?</p>'),
+            points: 0,
+            canDoDescriptors: [
+                {
+                    descriptorId: 'fixture-read',
+                    level: 'B1',
+                    skill: 'reading',
+                    descriptionEn: 'I can find the main point of a short article.',
+                    descriptionNl: 'Ik kan de hoofdgedachte van een kort artikel vinden.',
+                },
+            ],
+        },
+        expectText: ['I can find the main point of a short article.', 'selfAssess.level_usually'],
+    },
+    {
         type: 'marking-points',
         question: {
             ...base('marking-points', '<p>Give two reasons why plants need light.</p>'),

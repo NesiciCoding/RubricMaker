@@ -16,6 +16,7 @@ import TranslationAnswer from './TranslationAnswer';
 import ErrorCorrectionAnswer from './ErrorCorrectionAnswer';
 import SentenceBuilderAnswer from './SentenceBuilderAnswer';
 import AudioResponseAnswer from './AudioResponseAnswer';
+import CanDoRatingAnswer from './CanDoRatingAnswer';
 import type { TestQuestion, TestQuestionType } from '../../types';
 
 /** Width the student surface is designed at; everything is scaled down from here. */
@@ -55,6 +56,7 @@ const RENDERERS: Record<TestQuestionType, Renderer> = {
     numeric: (_question, value) => <NumericInput value={value} onChange={noop} />,
     open: (_question, value) => <OpenAnswer value={value} onChange={noop} />,
     'marking-points': (_question, value) => <OpenAnswer value={value} onChange={noop} />,
+    'can-do-rating': (question, value) => <CanDoRatingAnswer question={question} value={value} onChange={noop} />,
     dictation: (_question, value) => <DictationAnswer value={value} onChange={noop} />,
     cloze: (question, value) => <ClozeAnswer question={question} value={value} onChange={noop} code="preview" />,
     'cloze-dropdown': (question, value) => (

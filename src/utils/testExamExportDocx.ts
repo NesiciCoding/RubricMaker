@@ -1,5 +1,6 @@
 /** CITO-style exam document rendering (DOCX), mirroring docxExport.ts's pattern. */
 import { isScoredType } from '../../supabase/functions/_shared/testScoring';
+import { CONFIDENCE_LABEL_KEYS, CONFIDENCE_LEVELS, canDoText } from './canDoRating';
 import {
     Document,
     Packer,
@@ -711,6 +712,18 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
                 })
             );
             break;
+        case 'can-do-rating': {
+            const boxes = CONFIDENCE_LEVELS.map((level) => `\u2610 ${i18n.t(CONFIDENCE_LABEL_KEYS[level])}`).join(
+                '    '
+            );
+            for (const descriptor of question.canDoDescriptors ?? []) {
+                blocks.push(
+                    new Paragraph({ children: [new TextRun({ text: canDoText(descriptor, i18n.language) })] }),
+                    new Paragraph({ children: [new TextRun({ text: boxes, size: 20 })], spacing: { after: 80 } })
+                );
+            }
+            break;
+        }
         case 'audio-response':
             blocks.push(
                 new Paragraph({

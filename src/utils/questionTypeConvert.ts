@@ -44,6 +44,7 @@ const PAYLOAD = {
     keyWord: ['keyWord', 'gappedSentence', 'answerWordLimit'],
     translation: ['translationSource', 'translationSourceLanguage', 'chunksOrdered'],
     markingPoints: ['markingPoints', 'markingMax', 'answerTolerance'],
+    canDo: ['canDoDescriptors'],
     dictation: ['dictationText'],
     audioResponse: ['maxRecordingSeconds', 'prepSeconds', 'cueBullets'],
 } satisfies Record<string, QuestionPayloadField[]>;
@@ -63,6 +64,7 @@ const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
     'key-word-transformation': [...PAYLOAD.typedAnswer, ...PAYLOAD.keyWord],
     translation: [...PAYLOAD.typedAnswer, ...PAYLOAD.translation],
     'marking-points': PAYLOAD.markingPoints,
+    'can-do-rating': PAYLOAD.canDo,
     'error-correction': PAYLOAD.errorCorrection,
     'sentence-builder': PAYLOAD.sentenceBuilder,
     matching: PAYLOAD.matching,
@@ -195,6 +197,9 @@ function hydrate(question: TestQuestion, type: TestQuestionType): TestQuestion {
                 hotTextPassage: question.hotTextPassage ?? '',
                 hotTextCorrectIndices: question.hotTextCorrectIndices ?? [],
             };
+        case 'can-do-rating':
+            // A self-rating never carries points.
+            return { ...question, points: 0, canDoDescriptors: question.canDoDescriptors ?? [] };
         case 'marking-points':
             return {
                 ...question,

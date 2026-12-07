@@ -59,6 +59,8 @@ import SentenceBuilderFields from './SentenceBuilderFields';
 import KeyWordTransformationFields from './KeyWordTransformationFields';
 import TranslationFields from './TranslationFields';
 import MarkingPointsFields from './MarkingPointsFields';
+import CanDoFields from './CanDoFields';
+import { UNSCORED_TYPES } from '../../../supabase/functions/_shared/testScoring';
 import ListeningControlsFields from './ListeningControlsFields';
 import ClozeBankFields from './ClozeBankFields';
 import MatrixEditor from './MatrixEditor';
@@ -696,9 +698,18 @@ export default function QuestionEditor({
                         id={`question-points-${question.id}`}
                         type="number"
                         min={0}
-                        value={question.points}
+                        value={UNSCORED_TYPES.has(question.type) ? 0 : question.points}
+                        disabled={UNSCORED_TYPES.has(question.type)}
+                        aria-describedby={
+                            UNSCORED_TYPES.has(question.type) ? `question-points-note-${question.id}` : undefined
+                        }
                         onChange={(e) => update({ points: Number(e.target.value) || 0 })}
                     />
+                    {UNSCORED_TYPES.has(question.type) && (
+                        <span id={`question-points-note-${question.id}`} className="text-muted text-xs">
+                            {t('tests.unscored_points_note')}
+                        </span>
+                    )}
                 </div>
                 {sections.length > 0 && (
                     <div className="form-group" style={{ marginBottom: 0, flex: '1 1 180px' }}>
@@ -1369,6 +1380,8 @@ export default function QuestionEditor({
                     partialCreditToggle={renderPartialCreditToggle()}
                 />
             )}
+
+            {question.type === 'can-do-rating' && <CanDoFields question={question} update={update} />}
 
             {question.type === 'marking-points' && (
                 <MarkingPointsFields

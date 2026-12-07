@@ -1509,7 +1509,8 @@ export type TestQuestionType =
     | 'categorize'
     | 'hot-text'
     | 'numeric'
-    | 'audio-response';
+    | 'audio-response'
+    | 'can-do-rating';
 
 export interface TestOption {
     id: string;
@@ -1759,6 +1760,8 @@ export interface TestQuestion {
     markingPoints?: MarkingPointSpec[];
     /** For 'marking-points': "any N of these" — the most points that count; unset means every point. */
     markingMax?: number;
+    /** For 'can-do-rating': the Can-Do statements the student rates on the four-point confidence scale; the response is a JSON Record<descriptorId, ConfidenceLevel>. Never scored. */
+    canDoDescriptors?: LinkedCefrDescriptor[];
     /** For cloze questions: gaps are followed by a stem word, e.g. {{happiness}}(HAPPY) — enables the derived-form authoring aid (FCE/CAE Part 3) */
     wordFormation?: boolean;
     /** For 'dictation' questions: the sentence the student must write down; spoken by the browser voice when there's no audioUrl */
