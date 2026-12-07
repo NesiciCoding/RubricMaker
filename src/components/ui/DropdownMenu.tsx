@@ -97,8 +97,15 @@ export default function DropdownMenu({
         document.addEventListener('mousedown', onPointerDown);
         document.addEventListener('keydown', onKeyDown);
         window.addEventListener('resize', onClose);
-        window.addEventListener('scroll', onScroll, true);
+        // A scroll that ended just before the menu opened — the browser bringing the clicked element
+        // into view, a wheel flick right before a right-click — reports its event at the next frame,
+        // after the menu is up. Listening from that frame on keeps such a stale event from closing it.
+        let frame = requestAnimationFrame(() => {
+            frame = 0;
+            window.addEventListener('scroll', onScroll, true);
+        });
         return () => {
+            cancelAnimationFrame(frame);
             document.removeEventListener('mousedown', onPointerDown);
             document.removeEventListener('keydown', onKeyDown);
             window.removeEventListener('resize', onClose);
