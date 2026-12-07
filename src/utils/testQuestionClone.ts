@@ -39,6 +39,9 @@ export function cloneQuestionWithFreshIds(question: TestQuestion): TestQuestion 
             ...r,
             id: nanoid(),
             correctColumnId: columnIdMap.get(r.correctColumnId) ?? r.correctColumnId,
+            ...(r.correctColumnIds
+                ? { correctColumnIds: r.correctColumnIds.map((id) => columnIdMap.get(id) ?? id) }
+                : {}),
         })),
         paradigmColumns: question.paradigmColumns?.map((c) => ({ ...c, id: formIdMap.get(c.id)! })),
         paradigmRows: question.paradigmRows?.map((r) => ({

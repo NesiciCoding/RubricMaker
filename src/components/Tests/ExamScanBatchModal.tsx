@@ -24,7 +24,9 @@ import { orderCorners, cropQuadrilateral, type Point } from '../../utils/documen
 import { preprocessScan } from '../../utils/preprocessScan';
 import { ANSWER_SHEET_LAYOUT, EXAM_PAGE_MM, hotTextMirrorParts, optionLetter } from '../../utils/testExamContent';
 import { versionLabels, versionedTest } from '../../utils/testVersions';
-import { gridAnswerModel, type GridAnswerModel } from '../../utils/examGridAnswers';
+import { gridAnswerModel, isMultiSelectGrid, type GridAnswerModel } from '../../utils/examGridAnswers';
+import { parseMatrixPicks } from '../../../supabase/functions/_shared/testScoring';
+import MatrixAnswer from './MatrixAnswer';
 import { writtenPartsModel, type WrittenPartsModel } from '../../utils/examWrittenAnswers';
 import { TWO_PART_KEYS, twoPartSubQuestion, twoPartSubValue, withTwoPartSubValue } from '../../utils/twoPart';
 import { deliveredQuestions, deliveredTest, deliveredVariantIds } from '../../utils/variantDelivery';
@@ -225,6 +227,8 @@ function AnswerEditor({
 
     const written = writtenPartsModel(question);
     if (written) return <WrittenPartsEditor model={written} response={response} onChange={onChange} />;
+
+    if (isMultiSelectGrid(question)) return <MatrixAnswer question={question} value={response} onChange={onChange} />;
 
     const grid = gridAnswerModel(question);
     if (grid) {
@@ -753,12 +757,16 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
                 const read = detectedByStudent[studentId]?.find((d) => d.questionId === q.id);
                 const grid = gridAnswerModel(q);
                 const picked = grid ? grid.fromResponse(response) : [];
-                const unread = (read?.ambiguousParts ?? []).filter((part) => grid && picked[part - 1] === null);
+                const multi = isMultiSelectGrid(q);
+                const ticks = multi ? parseMatrixPicks(response) : {};
+                const unread = (read?.ambiguousParts ?? []).filter((part) =>
+                    grid ? picked[part - 1] === null : multi && !ticks[q.matrixRows?.[part - 1]?.id ?? '']?.length
+                );
                 // An answer the scanner could not read and nobody entered is unknown, not blank: queue it.
                 // A bubble grid without a single mark is queued too, so a missed faint mark never becomes a silent 0.
                 const notTranscribed =
                     response.trim() === '' &&
-                    (!read || read.source === 'unscanned' || (grid !== null && read.source === 'bubble'));
+                    (!read || read.source === 'unscanned' || ((grid !== null || multi) && read.source === 'bubble'));
                 if (notTranscribed) return { questionId: q.id, response, notTranscribed: true as const };
                 return { questionId: q.id, response, ...(unread.length > 0 ? { scanUnreadParts: unread } : {}) };
             });

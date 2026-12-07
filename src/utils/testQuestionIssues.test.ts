@@ -166,6 +166,21 @@ describe('testQuestionIssues (#702)', () => {
         expect(testQuestionIssues(q({ type: 'two-part' }))).toEqual(['two_part_a_incomplete', 'two_part_b_incomplete']);
     });
 
+    it('accepts a multi-select grid row with no column, but not one keyed to a removed column', () => {
+        const grid = (ids: string[]) =>
+            q({
+                type: 'matrix',
+                matrixMultiSelect: true,
+                matrixColumns: [
+                    { id: 'a', text: 'A' },
+                    { id: 'b', text: 'B' },
+                ],
+                matrixRows: [{ id: 'r', text: 'Row', correctColumnId: 'a', correctColumnIds: ids }],
+            });
+        expect(testQuestionIssues(grid([]))).toEqual([]);
+        expect(testQuestionIssues(grid(['a', 'gone']))).toEqual(['empty_statement']);
+    });
+
     it('only needs a prompt for teacher-scored types', () => {
         expect(testQuestionIssues(q({ type: 'open' }))).toEqual([]);
         expect(testQuestionIssues(q({ type: 'short-answer', prompt: ' ' }))).toEqual(['empty_prompt']);

@@ -1,7 +1,7 @@
 import { scoreShortAnswerExact, scoreNumeric, autoScoreResponse } from './testCalc';
 import { parseErrorPicks, parsePlacedWords } from './answerResponseParsers';
 import type { Test, TestAnswer, TestQuestion } from '../types';
-import { isScoredType, parseTwoPartResponse } from '../../supabase/functions/_shared/testScoring.ts';
+import { isScoredType, parseMatrixPicks, parseTwoPartResponse } from '../../supabase/functions/_shared/testScoring.ts';
 
 export type CellState = 'correct' | 'incorrect' | 'ungraded' | 'empty';
 
@@ -71,6 +71,10 @@ export function cellState(question: TestQuestion, answer: TestAnswer | undefined
             /* ignore malformed response */
         }
         if (!answers || !Object.values(answers).some((v) => typeof v === 'string' && v.trim() !== '')) return 'empty';
+        return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
+    }
+    if (question.type === 'matrix' && question.matrixMultiSelect) {
+        if (!Object.values(parseMatrixPicks(answer.response)).some((ids) => ids.length > 0)) return 'empty';
         return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
     }
     if (question.type === 'matching' || question.type === 'categorize' || question.type === 'matrix') {

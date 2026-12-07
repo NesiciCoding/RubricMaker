@@ -182,11 +182,45 @@ export function detectGridAnswer(
     block: AnswerBlockGeometry,
     opts: ChoiceDetectionOptions = {}
 ): GridDetection {
-    const markThreshold = opts.markThreshold ?? 0.25;
-    const minContrast = 0.1;
     const letters: (string | null)[] = [];
     const ambiguousRows: number[] = [];
-    gridCellRects(block).forEach((cells, row) => {
+    gridRowMarks(pageImage, block, opts).forEach(({ filled, allDark }, row) => {
+        if (filled.length > 1 || allDark) ambiguousRows.push(row);
+        letters.push(filled.length === 1 && !allDark ? filled[0] : null);
+    });
+    return { letters, ambiguousRows };
+}
+
+export interface GridMarksDetection {
+    /** Per row, every filled letter (none for a blank or ambiguous row). */
+    marks: string[][];
+    /** 0-based rows with every box dark: left unanswered for the teacher to decide. */
+    ambiguousRows: number[];
+}
+
+/** Reads a multi-select 'grid' block: every filled box per row counts, as in multiple response. */
+export function detectGridMarks(
+    pageImage: RgbaImage,
+    block: AnswerBlockGeometry,
+    opts: ChoiceDetectionOptions = {}
+): GridMarksDetection {
+    const marks: string[][] = [];
+    const ambiguousRows: number[] = [];
+    gridRowMarks(pageImage, block, opts).forEach(({ filled, allDark }, row) => {
+        if (allDark) ambiguousRows.push(row);
+        marks.push(allDark ? [] : filled);
+    });
+    return { marks, ambiguousRows };
+}
+
+function gridRowMarks(
+    pageImage: RgbaImage,
+    block: AnswerBlockGeometry,
+    opts: ChoiceDetectionOptions
+): { filled: string[]; allDark: boolean }[] {
+    const markThreshold = opts.markThreshold ?? 0.25;
+    const minContrast = 0.1;
+    return gridCellRects(block).map((cells) => {
         const coverages = cells.map(({ letter, rect }) => ({
             letter,
             coverage: inkCoverage(
@@ -198,8 +232,6 @@ export function detectGridAnswer(
         const filled = coverages.filter((c) => c.coverage >= markThreshold && c.coverage - floor >= minContrast);
         // Every bubble dark (filled in, or the row scribbled over) leaves no contrast to read: ask, don't guess.
         const allDark = coverages.length > 1 && coverages.every((c) => c.coverage >= markThreshold);
-        if (filled.length > 1 || allDark) ambiguousRows.push(row);
-        letters.push(filled.length === 1 && !allDark ? filled[0].letter : null);
+        return { filled: filled.map((c) => c.letter), allDark };
     });
-    return { letters, ambiguousRows };
 }

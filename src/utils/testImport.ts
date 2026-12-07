@@ -15,6 +15,7 @@ import type {
     TestCategory,
     TestGradingNorm,
     MatrixColumn,
+    MatrixRow,
     TestNormTableRow,
     TestNormTier,
     TestOption,
@@ -92,6 +93,8 @@ interface RawQuestion {
     numericTolerancePercent?: unknown;
     correctBoolean?: unknown;
     matrixColumns?: RawMatrixColumn[];
+    matrixMultiSelect?: unknown;
+    matrixScoring?: unknown;
     matrixRows?: RawMatrixRow[];
     bankDistractors?: unknown;
     bankUniqueUse?: unknown;
@@ -160,6 +163,7 @@ interface RawMatrixRow {
     id?: unknown;
     text?: unknown;
     correctColumnId?: unknown;
+    correctColumnIds?: unknown;
 }
 
 interface RawPair {
@@ -532,14 +536,24 @@ function normaliseQuestion(
             if (typeof c.id === 'string') byRef.set(c.id, columnIds[ci]);
             return { id: columnIds[ci], text: typeof c.text === 'string' ? c.text : '' };
         });
-        question.matrixRows = asRecords<RawMatrixRow>(q.matrixRows).map((r: RawMatrixRow) => {
+        const multi = q.matrixMultiSelect === true;
+        question.matrixRows = asRecords<RawMatrixRow>(q.matrixRows).map((r: RawMatrixRow): MatrixRow => {
             const ref = asOptionalString(r.correctColumnId) ?? '';
-            return {
+            const row: MatrixRow = {
                 id: nanoid(),
                 text: typeof r.text === 'string' ? r.text : '',
                 correctColumnId: byRef.get(ref) ?? '',
             };
+            if (!multi) return row;
+            const ids = (asStringArray(r.correctColumnIds) ?? (ref ? [ref] : []))
+                .map((id) => byRef.get(id))
+                .filter((id): id is string => !!id);
+            return { ...row, correctColumnId: row.correctColumnId || ids[0] || columnIds[0], correctColumnIds: ids };
         });
+        if (multi) {
+            question.matrixMultiSelect = true;
+            if (q.matrixScoring === 'per-row') question.matrixScoring = 'per-row';
+        }
         if (question.matrixRows.some((r) => !r.correctColumnId)) {
             warnings.push({ key: 'importTest.warn_unknown_column', params: { item: label } });
         }

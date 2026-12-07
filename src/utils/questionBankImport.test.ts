@@ -80,6 +80,33 @@ describe('parseQuestionBankJson', () => {
         expect(question?.twoPart?.b).toMatchObject({ mode: 'reason', multi: true, options: [{ text: 'R' }] });
     });
 
+    it('keeps a multi-select grid, columns referenced by index or text', () => {
+        const result = parseQuestionBankJson(
+            JSON.stringify({
+                items: [
+                    {
+                        question: {
+                            prompt: 'Tick every verb.',
+                            type: 'matrix',
+                            points: 2,
+                            matrixMultiSelect: true,
+                            matrixColumns: [{ text: 'make' }, { text: 'take' }],
+                            matrixRows: [
+                                { text: 'a decision', correctColumns: ['0', 'take'] },
+                                { text: 'a sneeze', correctColumns: [] },
+                            ],
+                        },
+                    },
+                ],
+            })
+        );
+        const question = result.items[0]?.question;
+        const ids = question?.matrixColumns?.map((c) => c.id);
+        expect(question?.matrixMultiSelect).toBe(true);
+        expect(question?.matrixRows?.map((r) => r.correctColumnIds)).toEqual([ids, []]);
+        expect(result.warnings).toEqual([]);
+    });
+
     it('rejects invalid JSON', () => {
         const result = parseQuestionBankJson('not json');
         expect(result.items).toEqual([]);

@@ -7,6 +7,9 @@ import {
     chunkWordings,
     compositePartCorrectness,
     stripTwoPartKey,
+    stripMatrixKey,
+    matrixCellCorrectness,
+    matrixRowCorrectness,
     isAutoScorable,
     markingPointMarks,
     markingPointSpans,
@@ -223,6 +226,21 @@ const matrix: ScorableQuestion = {
         { id: 'r1', correctColumnId: 'true' },
         { id: 'r2', correctColumnId: 'false' },
         { id: 'r3', correctColumnId: 'ng' },
+    ],
+};
+
+// make/do/take × collocates; "a sneeze" takes none of them.
+const collocationGrid: ScorableQuestion = {
+    type: 'matrix',
+    points: 4,
+    prompt: 'Tick every verb that goes with the noun.',
+    matrixMultiSelect: true,
+    matrixColumns: [{ id: 'make' }, { id: 'do' }, { id: 'take' }],
+    matrixRows: [
+        { id: 'd', correctColumnId: 'make', correctColumnIds: ['make', 'take'] },
+        { id: 'h', correctColumnId: 'do', correctColumnIds: ['do'] },
+        { id: 'p', correctColumnId: 'take', correctColumnIds: ['take'] },
+        { id: 'n', correctColumnId: 'make', correctColumnIds: [] },
     ],
 };
 
@@ -450,6 +468,54 @@ const fixtures: Fixture[] = [
     },
     { name: 'matrix wrong-shape JSON', question: matrix, response: '["true"]', expected: 0 },
     { name: 'matrix with no rows', question: { type: 'matrix', points: 1, prompt: '' }, response: '{}', expected: 0 },
+    {
+        name: 'multi-select matrix, every row exact (an empty row is right)',
+        question: collocationGrid,
+        response: '{"d":["make","take"],"h":["do"],"p":["take"]}',
+        expected: 4,
+    },
+    {
+        name: 'multi-select matrix per cell: a missed and an extra tick cost one cell each',
+        question: collocationGrid,
+        response: '{"d":["make"],"h":["do","make"],"p":["take"]}',
+        expected: (4 * 10) / 12,
+    },
+    {
+        name: 'multi-select matrix per row: only exactly right rows count',
+        question: { ...collocationGrid, matrixScoring: 'per-row' },
+        response: '{"d":["make"],"h":["do","make"],"p":["take"]}',
+        expected: 2,
+    },
+    {
+        name: 'multi-select matrix all-or-nothing',
+        question: { ...collocationGrid, partialCredit: false },
+        response: '{"d":["make"],"h":["do"],"p":["take"]}',
+        expected: 0,
+    },
+    {
+        name: 'multi-select matrix with no tick at all earns nothing, the empty row included',
+        question: collocationGrid,
+        response: '{"d":[],"h":[]}',
+        expected: 0,
+    },
+    {
+        name: 'multi-select matrix reads a single-select answer as one tick',
+        question: collocationGrid,
+        response: '{"h":"do"}',
+        expected: (4 * 9) / 12,
+    },
+    {
+        name: 'multi-select matrix falls back to correctColumnId when a row has no list',
+        question: {
+            ...collocationGrid,
+            matrixRows: [
+                { id: 'h', correctColumnId: 'do' },
+                { id: 'p', correctColumnId: 'take', correctColumnIds: ['take'] },
+            ],
+        },
+        response: '{"h":["do"],"p":["take"]}',
+        expected: 4,
+    },
     {
         name: 'cloze-bank all gaps, alternative accepted',
         question: clozeBank,
@@ -1223,6 +1289,37 @@ describe('two-part parts', () => {
             confident: false,
             reason: 'no-answer-model',
         });
+    });
+});
+
+describe('multi-select matrix parts', () => {
+    it('reports each cell and each row, nothing before the first tick', () => {
+        const response = '{"d":["make"],"h":["do","make"],"p":["take"]}';
+        expect(matrixCellCorrectness(collocationGrid, response)).toEqual([
+            [true, true, false],
+            [false, true, true],
+            [true, true, true],
+            [true, true, true],
+        ]);
+        expect(matrixRowCorrectness(collocationGrid, response)).toEqual([false, false, true, true]);
+        expect(matrixRowCorrectness(collocationGrid, '{}')).toEqual([false, false, false, false]);
+    });
+
+    it('stays confident and keyed with an empty row', () => {
+        expect(autoGradeVerdict(collocationGrid, '{"h":["do"]}')).toEqual({ score: 3, confident: true });
+    });
+});
+
+describe('stripMatrixKey', () => {
+    it('sends only the id and text of each row', () => {
+        expect(
+            stripMatrixKey([
+                { id: 'r', text: 'a decision', correctColumnId: 'make', correctColumnIds: ['make', 'take'] },
+                { text: 'no id' },
+                null,
+            ])
+        ).toEqual([{ id: 'r', text: 'a decision' }]);
+        expect(stripMatrixKey('nope')).toEqual([]);
     });
 });
 

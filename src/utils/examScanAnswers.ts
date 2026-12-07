@@ -13,8 +13,13 @@
 
 import type { RgbaImage, Test, TestQuestion } from '../types';
 import { answerSheetPages, groupQuestionsBySection, type AnswerBlockGeometry } from './testExamContent';
-import { detectChoiceAnswer, detectGridAnswer, cropAnswerBlock } from './examScanRegions';
-import { gridAnswerModel, gridLettersToResponse } from './examGridAnswers';
+import { detectChoiceAnswer, detectGridAnswer, detectGridMarks, cropAnswerBlock } from './examScanRegions';
+import {
+    gridAnswerModel,
+    gridLettersToResponse,
+    isMultiSelectGrid,
+    multiSelectGridToResponse,
+} from './examGridAnswers';
 import { recognizeImage, type OcrResult, type RecognizeImageOptions } from './textExtraction';
 import { examAnswerVocabulary } from './examScanVocabulary';
 import { rgbaImageToDataUrl } from './rgbaImageCanvas';
@@ -122,6 +127,21 @@ export async function detectScannedAnswers(
                 response: choiceLettersToResponse(question, letters, block.space.optionLetters ?? []),
                 source: 'bubble',
                 imageDataUrl: blockImage(pageImage, block),
+            });
+            continue;
+        }
+
+        if (block.space.kind === 'grid' && readGrids && isMultiSelectGrid(question)) {
+            const detection = detectGridMarks(pageImage, block);
+            results.push({
+                questionId: block.questionId,
+                number: block.number,
+                response: multiSelectGridToResponse(question, detection.marks),
+                source: 'bubble',
+                imageDataUrl: blockImage(pageImage, block),
+                ...(detection.ambiguousRows.length > 0
+                    ? { ambiguousParts: detection.ambiguousRows.map((row) => row + 1) }
+                    : {}),
             });
             continue;
         }

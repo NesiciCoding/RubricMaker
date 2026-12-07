@@ -5,7 +5,12 @@
  * instead of reverse-engineering positions from a rendered PDF.
  */
 import type { Test, TestQuestion, TestSection } from '../types';
-import { paradigmGaps, parseErrorPassage, sentenceBuilderTiles } from '../../supabase/functions/_shared/testScoring';
+import {
+    matrixRowKey,
+    paradigmGaps,
+    parseErrorPassage,
+    sentenceBuilderTiles,
+} from '../../supabase/functions/_shared/testScoring';
 import { gapCorrectAnswers, renderClozeSegments, parseHotTextFragments } from './clozeParse';
 import { stripHtmlKeepLineBreaks, stripHtmlTags } from './exportDataPrep';
 import { seededShuffle } from './seededShuffle';
@@ -275,6 +280,16 @@ function gridLetterKey(columns: { id: string; text: string }[], rowAnswers: stri
 }
 
 function matrixCorrectLetterKey(question: TestQuestion): string {
+    if (question.matrixMultiSelect) {
+        const columns = question.matrixColumns ?? [];
+        const byId = new Map(columns.map((c, i) => [c.id, letterWithText(optionLetter(i), c.text)]));
+        return partsKey(
+            (question.matrixRows ?? []).map((row) => {
+                const key = matrixRowKey(row).map((id) => byId.get(id) ?? '?');
+                return key.length > 0 ? key.join(', ') : '—';
+            })
+        );
+    }
     return gridLetterKey(
         question.matrixColumns ?? [],
         (question.matrixRows ?? []).map((r) => r.correctColumnId)
@@ -535,7 +550,7 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
         case 'matrix':
             return [
                 {
-                    key: 'matrix_paper_instruction',
+                    key: question.matrixMultiSelect ? 'paper_matrix_multi_select' : 'matrix_paper_instruction',
                     params: { letters: letterRange(matrixBookletData(question).columns) },
                 },
             ];
@@ -582,7 +597,7 @@ export interface AnswerSpaceSpec {
     optionLetters?: string[];
     /** For 'grid': how many rows of bubbles (one per item or statement). */
     gridRows?: number;
-    /** For 'choice': true when more than one option may be correct (multiple-response) — rendered as squares instead of circles. */
+    /** For 'choice' and 'grid': true when more than one option may be ticked (multiple response, a multi-select matrix) — rendered as squares instead of circles. */
     multiSelect?: boolean;
     /** For 'subitems': how many independently-answered sub-lines to draw (matches subItemCount()). */
     subItemCount?: number;
@@ -679,11 +694,14 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
             return question.numericUnit?.trim()
                 ? { kind: 'numeric', unit: question.numericUnit.trim() }
                 : { kind: 'numeric' };
-        case 'matrix':
-            return gridSpace(
+        case 'matrix': {
+            const space = gridSpace(
                 question,
                 (question.matrixRows ?? []).map(() => letters(question.matrixColumns?.length ?? 0))
             );
+            // Square boxes, as for multiple response: tick every one that applies.
+            return question.matrixMultiSelect && space.kind === 'grid' ? { ...space, multiSelect: true } : space;
+        }
         case 'categorize':
             return gridSpace(
                 question,

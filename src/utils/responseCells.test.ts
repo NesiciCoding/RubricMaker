@@ -30,6 +30,21 @@ describe('responseCells', () => {
         expect(cellState(mc('q'), { questionId: 'q', response: 'b', scanUnreadParts: [1] })).toBe('ungraded');
     });
 
+    it('judges a multi-select grid empty without a tick, right only when every cell is', () => {
+        const grid: TestQuestion = {
+            id: 'g',
+            type: 'matrix',
+            points: 1,
+            prompt: 'p',
+            matrixMultiSelect: true,
+            matrixColumns: [{ id: 'a' }, { id: 'b' }] as TestQuestion['matrixColumns'],
+            matrixRows: [{ id: 'r', text: 'r', correctColumnId: 'a', correctColumnIds: ['a', 'b'] }],
+        };
+        expect(cellState(grid, { questionId: 'g', response: '{"r":[]}' })).toBe('empty');
+        expect(cellState(grid, { questionId: 'g', response: '{"r":["a"]}' })).toBe('incorrect');
+        expect(cellState(grid, { questionId: 'g', response: '{"r":["a","b"]}' })).toBe('correct');
+    });
+
     it('ignores pointsEarned when judging whether a structured answer is empty', () => {
         const matching: TestQuestion = { id: 'm', type: 'matching', points: 2, prompt: 'Match' };
         expect(isAnswered(matching, { questionId: 'm', response: '{}', pointsEarned: 0 })).toBe(false);

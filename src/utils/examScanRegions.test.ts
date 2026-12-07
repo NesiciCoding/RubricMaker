@@ -17,6 +17,7 @@ import {
     inkCoverage,
     detectChoiceAnswer,
     detectGridAnswer,
+    detectGridMarks,
     gridCellRects,
 } from './examScanRegions';
 
@@ -207,6 +208,16 @@ describe('grid detection', () => {
         fill(page, cells[2][0].rect);
         fill(page, cells[2][1].rect);
         expect(detectGridAnswer(page, block)).toEqual({ letters: ['C', null, null], ambiguousRows: [2] });
+    });
+
+    it('reads every filled box of a multi-select row, but not a row that is dark all over', () => {
+        const page = solidImage(210, 297, 255);
+        const block = gridBlock();
+        const cells = gridCellRects(block);
+        fill(page, cells[0][0].rect);
+        fill(page, cells[0][2].rect);
+        for (const cell of cells[2]) fill(page, cell.rect);
+        expect(detectGridMarks(page, block)).toEqual({ marks: [['A', 'C'], [], []], ambiguousRows: [2] });
     });
 
     it('does not read a row where every bubble is dark', () => {

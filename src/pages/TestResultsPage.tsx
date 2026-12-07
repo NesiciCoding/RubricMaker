@@ -40,6 +40,8 @@ import {
     parseErrorPassage,
     translationChunkSets,
     usableMarkingPoints,
+    matrixRowKey,
+    parseMatrixPicks,
 } from '../../supabase/functions/_shared/testScoring';
 import { calcTestTimeOnTask } from '../utils/proctorAggregator';
 import { parseAudioResponse } from '../utils/audioResponseCode';
@@ -215,6 +217,39 @@ function formatStudentResponse(
             answers = {};
         }
         const columnsById = new Map((question.matrixColumns ?? []).map((c) => [c.id, c]));
+        if (question.matrixMultiSelect) {
+            const picks = parseMatrixPicks(response);
+            return (
+                <>
+                    {rows.map((row, i) => {
+                        const key = new Set(matrixRowKey(row));
+                        const ticked = (picks[row.id] ?? []).filter((id) => columnsById.has(id));
+                        return (
+                            <div key={row.id} data-matrix-row={row.id} style={{ marginTop: i === 0 ? 0 : 4 }}>
+                                <span>{row.text}</span> →{' '}
+                                {ticked.length === 0 ? (
+                                    <span style={{ fontWeight: 600, color: 'var(--text-muted)' }}>___</span>
+                                ) : (
+                                    ticked.map((id, j) => (
+                                        <React.Fragment key={id}>
+                                            {j > 0 && ', '}
+                                            <span
+                                                style={{
+                                                    fontWeight: 600,
+                                                    color: key.has(id) ? 'var(--green-text)' : 'var(--red-text)',
+                                                }}
+                                            >
+                                                {columnsById.get(id)?.text}
+                                            </span>
+                                        </React.Fragment>
+                                    ))
+                                )}
+                            </div>
+                        );
+                    })}
+                </>
+            );
+        }
         return (
             <>
                 {rows.map((row, i) => {

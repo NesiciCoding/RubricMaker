@@ -1567,6 +1567,8 @@ export interface MatrixRow {
     id: string;
     text: string;
     correctColumnId: string;
+    /** Multi-select grids: every column that applies (may be empty: "none of these"). */
+    correctColumnIds?: string[];
 }
 
 /** A form column of a paradigm table (e.g. infinitive, past simple, past participle, meaning) */
@@ -1682,6 +1684,10 @@ export interface TestQuestion {
     matrixRows?: MatrixRow[];
     /** Shared answer columns for matrix questions */
     matrixColumns?: MatrixColumn[];
+    /** Matrix: students tick every column that applies per row; the response is Record<rowId, columnId[]> */
+    matrixMultiSelect?: boolean;
+    /** Multi-select matrix: 'per-cell' (default) credits each cell like a multiple-response option, 'per-row' only exactly right rows */
+    matrixScoring?: 'per-cell' | 'per-row';
     /** For 'paradigm-table': the form columns, left to right */
     paradigmColumns?: ParadigmColumn[];
     /** For 'paradigm-table': one row per lexeme; given cells are shown, every other cell is a gap */

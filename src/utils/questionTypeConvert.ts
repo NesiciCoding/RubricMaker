@@ -32,7 +32,7 @@ const PAYLOAD = {
     boolean: ['correctBoolean', 'trueLabel', 'falseLabel'],
     typedAnswer: ['expectedAnswer', 'expectedAnswers', 'answerTolerance'],
     numeric: ['expectedNumericValue', 'numericTolerance', 'numericTolerancePercent', 'numericUnit'],
-    matrix: ['matrixColumns', 'matrixRows'],
+    matrix: ['matrixColumns', 'matrixRows', 'matrixMultiSelect', 'matrixScoring'],
     paradigm: ['paradigmColumns', 'paradigmRows', 'paradigmScoring', 'answerTolerance'],
     cloze: ['clozeIntro', 'gapWeights', 'wordFormation'],
     clozeBank: ['bankDistractors', 'bankUniqueUse'],

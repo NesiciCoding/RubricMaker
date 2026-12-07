@@ -97,6 +97,8 @@ export function gridAnswerModel(question: TestQuestion): GridAnswerModel | null 
             );
         }
         case 'matrix': {
+            // Several boxes per row: read by multiSelectGridToResponse, not a letter per row.
+            if (question.matrixMultiSelect) return null;
             const choices = lettered((question.matrixColumns ?? []).map((c) => ({ text: c.text, value: c.id })));
             const rows = question.matrixRows ?? [];
             return recordModel(
@@ -178,4 +180,22 @@ export function gridLettersToResponse(model: GridAnswerModel, letters: (string |
     return model.toResponse(
         model.rows.map((row, i) => row.choices.find((c) => c.letter === letters[i])?.value ?? null)
     );
+}
+
+/** A multi-select matrix: answered on paper by ticking every box that applies in each row. */
+export function isMultiSelectGrid(question: TestQuestion): boolean {
+    return question.type === 'matrix' && !!question.matrixMultiSelect && (question.matrixRows?.length ?? 0) > 0;
+}
+
+/** The ticked letters per row of a multi-select matrix as its response; '' when nothing was ticked. */
+export function multiSelectGridToResponse(question: TestQuestion, marks: string[][]): string {
+    const columns = question.matrixColumns ?? [];
+    const picks: Record<string, string[]> = {};
+    (question.matrixRows ?? []).forEach((row, i) => {
+        const ids = (marks[i] ?? [])
+            .map((letter) => columns[letter.charCodeAt(0) - 65]?.id)
+            .filter((id): id is string => !!id);
+        if (ids.length > 0) picks[row.id] = ids;
+    });
+    return Object.keys(picks).length > 0 ? JSON.stringify(picks) : '';
 }

@@ -99,6 +99,28 @@ describe('formatGivenAnswer / formatCorrectAnswer', () => {
         expect(formatCorrectAnswer(twoPart)).toBe('A: Sad · B: Tom sat alone.');
     });
 
+    it('multi-select grid lists every ticked column per row', () => {
+        const grid: TestQuestion = {
+            id: 'mg',
+            type: 'matrix',
+            points: 2,
+            prompt: 'p',
+            matrixMultiSelect: true,
+            matrixColumns: [
+                { id: 'make', text: 'make' },
+                { id: 'take', text: 'take' },
+            ],
+            matrixRows: [
+                { id: 'd', text: 'a decision', correctColumnId: 'make', correctColumnIds: ['make', 'take'] },
+                { id: 'n', text: 'a sneeze', correctColumnId: 'make', correctColumnIds: [] },
+            ],
+        };
+        expect(formatGivenAnswer(grid, { questionId: 'mg', response: '{"d":["take"]}' })).toBe(
+            'a decision → take; a sneeze → ___'
+        );
+        expect(formatCorrectAnswer(grid)).toBe('a decision → make, take; a sneeze → —');
+    });
+
     it('true-false with an unset correctBoolean matches the scorer (true is correct)', () => {
         expect(formatCorrectAnswer({ id: 'q', prompt: '', type: 'true-false', points: 1 })).toBe('True');
         expect(formatCorrectAnswer({ id: 'q', prompt: '', type: 'true-false', points: 1, correctBoolean: false })).toBe(

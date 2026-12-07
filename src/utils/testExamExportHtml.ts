@@ -722,7 +722,7 @@ function answerSpaceHtml(space: AnswerSpaceSpec): string {
                 )
                     .map(
                         (l) =>
-                            `<span style="box-sizing:border-box;width:${GRID_CELL_MM}mm;height:${GRID_CELL_MM}mm;border:1.2px solid #000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px">${l}</span>`
+                            `<span style="box-sizing:border-box;width:${GRID_CELL_MM}mm;height:${GRID_CELL_MM}mm;border:1.2px solid #000;border-radius:${space.multiSelect ? '2px' : '50%'};display:flex;align-items:center;justify-content:center;font-size:9px">${l}</span>`
                     )
                     .join('')}</span></div>`;
             return `<div>${Array.from({ length: space.gridRows ?? 0 }, (_, i) => row(i + 1)).join('')}</div>`;

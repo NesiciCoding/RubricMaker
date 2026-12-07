@@ -62,6 +62,7 @@ export default function StudentQuestionCard({
 }: StudentQuestionCardProps) {
     const { t } = useTranslation();
     const isCloze = question.type === 'cloze' || question.type === 'cloze-dropdown' || question.type === 'cloze-bank';
+    const multiSelectGrid = question.type === 'matrix' && !!question.matrixMultiSelect;
     return (
         <div
             style={{
@@ -120,8 +121,18 @@ export default function StudentQuestionCard({
                     question.type === 'can-do-rating' ||
                     question.type === 'two-part' ||
                     isCloze) && (
-                    <HelpPopover title={t(questionTypeHelpKey(question.type, 'student', 'title'))}>
-                        {t(questionTypeHelpKey(question.type, 'student', 'body'))}
+                    <HelpPopover
+                        title={t(
+                            multiSelectGrid
+                                ? 'tests.help.matrix_multi_student_title'
+                                : questionTypeHelpKey(question.type, 'student', 'title')
+                        )}
+                    >
+                        {t(
+                            multiSelectGrid
+                                ? 'tests.help.matrix_multi_student_body'
+                                : questionTypeHelpKey(question.type, 'student', 'body')
+                        )}
                     </HelpPopover>
                 )}
             </div>

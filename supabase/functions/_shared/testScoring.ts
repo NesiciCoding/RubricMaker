@@ -17,7 +17,12 @@ export interface ScorableQuestion {
     points: number;
     prompt: string;
     options?: ScorableOption[];
-    matrixRows?: { id: string; correctColumnId: string }[];
+    matrixRows?: { id: string; correctColumnId: string; correctColumnIds?: string[] }[];
+    matrixColumns?: { id: string }[];
+    /** Students tick every column that applies in a row; the key is each row's `correctColumnIds`. */
+    matrixMultiSelect?: boolean;
+    /** Multi-select only: credit per cell (default) or per row that is exactly right. */
+    matrixScoring?: 'per-cell' | 'per-row';
     matchingPairs?: { id: string }[];
     orderItems?: { id: string }[];
     categorizeItems?: { id: string; categoryId: string }[];
@@ -568,14 +573,69 @@ export function clozeGapCorrectness(question: ScorableQuestion, response: string
     });
 }
 
-/** Auto-score a matrix question: each row is correct when the student picked its correctColumnId. Supports partial credit. */
+/**
+ * Auto-score a matrix question. Single-select: each row is correct when the student picked its
+ * correctColumnId. Multi-select: each cell is scored like a multiple-response option (ticked when it
+ * should be, blank when it should not), per cell or per row; a row with no correct column is valid.
+ * Supports partial credit.
+ */
 export function scoreMatrix(question: ScorableQuestion, response: string): number {
     const correct = matrixRowCorrectness(question, response);
-    return correct.length === 0 ? 0 : partialOrAll(question, correct.filter(Boolean).length, correct.length);
+    if (correct.length === 0) return 0;
+    if (!question.matrixMultiSelect || question.partialCredit === false || question.matrixScoring === 'per-row') {
+        return partialOrAll(question, correct.filter(Boolean).length, correct.length);
+    }
+    const cells = matrixCellCorrectness(question, response);
+    const total = cells.reduce((sum, row) => sum + row.length, 0);
+    if (total === 0) return 0;
+    const right = cells.reduce((sum, row) => sum + row.filter(Boolean).length, 0);
+    return question.points * (right / total);
 }
 
-/** Per-row correctness of a matrix response, in row order. */
+/** The columns a multi-select row keys as right; a single-select key carried over when the list is unset. */
+export function matrixRowKey(row: { correctColumnId: string; correctColumnIds?: string[] }): string[] {
+    if (Array.isArray(row.correctColumnIds)) return row.correctColumnIds;
+    return row.correctColumnId ? [row.correctColumnId] : [];
+}
+
+/**
+ * The ticked columns per row of a multi-select response. A string value (an answer given before the
+ * grid became multi-select) counts as one tick; anything else is ignored.
+ */
+export function parseMatrixPicks(response: string): Record<string, string[]> {
+    const picks: Record<string, string[]> = {};
+    for (const [rowId, value] of Object.entries(parseJsonRecord(response))) {
+        if (typeof value === 'string') picks[rowId] = value ? [value] : [];
+        else if (Array.isArray(value)) picks[rowId] = value.filter((id): id is string => typeof id === 'string');
+    }
+    return picks;
+}
+
+/** Multi-select: per row, per column, whether the cell was ticked exactly when it should be. All false without a tick. */
+export function matrixCellCorrectness(question: ScorableQuestion, response: string): boolean[][] {
+    const rows = question.matrixRows ?? [];
+    const columns = question.matrixColumns ?? [];
+    const picks = parseMatrixPicks(response);
+    const anyTick = rows.some((row) => (picks[row.id] ?? []).length > 0);
+    return rows.map((row) => {
+        const key = new Set(matrixRowKey(row));
+        const ticked = new Set(picks[row.id] ?? []);
+        return columns.map((col) => anyTick && ticked.has(col.id) === key.has(col.id));
+    });
+}
+
+/** Per-row correctness of a matrix response, in row order; a multi-select row is right only when exactly its key is ticked. */
 export function matrixRowCorrectness(question: ScorableQuestion, response: string): boolean[] {
+    if (question.matrixMultiSelect) {
+        const picks = parseMatrixPicks(response);
+        const anyTick = (question.matrixRows ?? []).some((row) => (picks[row.id] ?? []).length > 0);
+        return (question.matrixRows ?? []).map((row) => {
+            if (!anyTick) return false;
+            const key = new Set(matrixRowKey(row));
+            const ticked = new Set(picks[row.id] ?? []);
+            return ticked.size === key.size && [...ticked].every((id) => key.has(id));
+        });
+    }
     const answers = parseJsonRecord(response);
     return (question.matrixRows ?? []).map((row) => answers[row.id] === row.correctColumnId);
 }
@@ -1564,6 +1624,16 @@ export function stripTwoPartKey(spec: unknown, keepFeedback = false): unknown {
     };
 }
 
+/** A matrix's rows as a student may see them: id and text only, without either answer key. */
+export function stripMatrixKey(rows: unknown): { id: string; text: string }[] {
+    if (!Array.isArray(rows)) return [];
+    return rows.flatMap((row) => {
+        if (!row || typeof row !== 'object') return [];
+        const { id, text } = row as { id?: unknown; text?: unknown };
+        if (typeof id !== 'string') return [];
+        return [{ id, text: typeof text === 'string' ? text : '' }];
+    });
+}
 /**
  * The rows a student receives: given cells keep their text, every gap is an empty cell, so the
  * accepted answers never leave the server. Anything that is not a well-formed row is dropped.

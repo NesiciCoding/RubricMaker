@@ -252,6 +252,49 @@ describe('detectScannedAnswers', () => {
         expect(recognizeImage).not.toHaveBeenCalled();
     });
 
+    it('reads every ticked box of a multi-select grid into one list per row', async () => {
+        const test = makeTest({
+            questions: [
+                q({
+                    id: 'q1',
+                    type: 'matrix',
+                    points: 3,
+                    prompt: 'Tick every verb that goes with the noun.',
+                    matrixMultiSelect: true,
+                    matrixColumns: [
+                        { id: 'make', text: 'make' },
+                        { id: 'do', text: 'do' },
+                        { id: 'take', text: 'take' },
+                    ],
+                    matrixRows: [
+                        { id: 'd', text: 'a decision', correctColumnId: 'make', correctColumnIds: ['make', 'take'] },
+                        { id: 'h', text: 'homework', correctColumnId: 'do', correctColumnIds: ['do'] },
+                        { id: 'n', text: 'a sneeze', correctColumnId: 'make', correctColumnIds: [] },
+                    ],
+                }),
+            ],
+        });
+        const block = answerSheetPages(test)[0].blocks[0];
+        expect(block.space).toMatchObject({ kind: 'grid', multiSelect: true });
+        const cells = gridCellRects(block);
+        const page = solidImage(PAGE_WIDTH, PAGE_HEIGHT, 255);
+        const fill = (row: number, letter: string) => {
+            const rect = cells[row].find((c) => c.letter === letter)!.rect;
+            paintBlack(page, Math.round(rect.x), Math.round(rect.y), Math.round(rect.width), Math.round(rect.height));
+        };
+        fill(0, 'A');
+        fill(0, 'C');
+        fill(1, 'B');
+
+        const [result] = await detectScannedAnswers(page, test);
+        expect(result).toMatchObject({
+            source: 'bubble',
+            response: JSON.stringify({ d: ['make', 'take'], h: ['do'] }),
+        });
+        expect(result.ambiguousParts).toBeUndefined();
+        expect(autoScoreResponse(test.questions[0], result.response)).toBe(3);
+    });
+
     it('leaves a grid unscanned when the sheet’s layout is not known to be the PDF one', async () => {
         const test = makeTest({
             questions: [

@@ -5,6 +5,7 @@ import {
     parseHotTextFragments,
     parseErrorPassage,
     builderTargetTiles,
+    matrixRowKey,
     paradigmGaps,
     translationChunkSets,
     usableMarkingPoints,
@@ -95,7 +96,15 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
             const rows = q.matrixRows ?? [];
             const columns = q.matrixColumns ?? [];
             if (rows.length === 0) issues.push('no_statements');
-            else if (rows.some((r) => isBlank(r.text) || !columns.some((c) => c.id === r.correctColumnId)))
+            else if (
+                rows.some(
+                    (r) =>
+                        isBlank(r.text) ||
+                        (q.matrixMultiSelect
+                            ? !matrixRowKey(r).every((id) => columns.some((c) => c.id === id))
+                            : !columns.some((c) => c.id === r.correctColumnId))
+                )
+            )
                 issues.push('empty_statement');
             if (columns.filter((c) => !isBlank(c.text)).length < 2) issues.push('too_few_columns');
             break;

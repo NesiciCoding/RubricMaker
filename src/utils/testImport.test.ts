@@ -240,6 +240,30 @@ describe('parseTestJson — per-question validation', () => {
         expect(warningKeys(result)).toContain('importTest.warn_cloze_without_gap');
     });
 
+    it('keeps a multi-select grid with every row’s columns re-pointed, an empty row included', () => {
+        const result = parseOne({
+            prompt: 'P',
+            type: 'matrix',
+            points: 2,
+            matrixMultiSelect: true,
+            matrixScoring: 'per-row',
+            matrixColumns: [
+                { id: 'c1', text: 'make' },
+                { id: 'c2', text: 'take' },
+            ],
+            matrixRows: [
+                { text: 'a decision', correctColumnIds: ['c1', 'c2', 'gone'] },
+                { text: 'a sneeze', correctColumnIds: [] },
+            ],
+        });
+        const question = result.tests[0].questions[0];
+        const [make, take] = question.matrixColumns!.map((c) => c.id);
+        expect(question).toMatchObject({ matrixMultiSelect: true, matrixScoring: 'per-row' });
+        expect(question.matrixRows!.map((r) => r.correctColumnIds)).toEqual([[make, take], []]);
+        expect(question.matrixRows!.every((r) => r.correctColumnId)).toBe(true);
+        expect(warningKeys(result)).not.toContain('importTest.warn_unknown_column');
+    });
+
     it('re-points matrix rows and categorize items at the regenerated columns and categories', () => {
         const result = parseOne({
             prompt: 'P',

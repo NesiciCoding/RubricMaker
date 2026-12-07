@@ -23,6 +23,7 @@ import {
     isAutoScorable,
     sentenceBuilderTiles,
     stripErrorKey,
+    stripMatrixKey,
     stripParadigmKey,
     stripTwoPartKey,
     type ScorableQuestion,
@@ -107,7 +108,7 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
             ? { sentenceTiles: sentenceBuilderTiles({ ...question, sentenceTargets }) }
             : {}),
         ...(dictationText !== undefined && !rest.audioUrl ? { dictationText } : {}),
-        ...(matrixRows ? { matrixRows: matrixRows.map(({ correctColumnId: _ccid, ...row }) => row) } : {}),
+        ...(matrixRows ? { matrixRows: stripMatrixKey(matrixRows) } : {}),
         ...(paradigmRows !== undefined ? { paradigmRows: stripParadigmKey(paradigmRows) } : {}),
         ...(twoPart !== undefined ? { twoPart: stripTwoPartKey(twoPart) } : {}),
     } as MinimalQuestion;

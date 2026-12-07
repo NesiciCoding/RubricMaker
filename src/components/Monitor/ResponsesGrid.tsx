@@ -171,7 +171,7 @@ function answerDisplayText(
     }
     if (question.type === 'sentence-builder') return builderJoin(question, parsePlacedWords(answer.response));
     if (question.type === 'paradigm-table') return paradigmResponseText(question, answer.response);
-    if (question.type === 'two-part') return formatGivenAnswer(question, answer);
+    if (question.type === 'two-part' || question.type === 'matrix') return formatGivenAnswer(question, answer);
     if (question.type === 'audio-response') {
         const audio = parseAudioResponse(answer.response);
         return audio ? t('tests.monitor.grid.audio_recorded', { seconds: audio.durationSec }) : '';

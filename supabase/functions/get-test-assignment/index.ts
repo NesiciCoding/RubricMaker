@@ -19,6 +19,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import {
     sentenceBuilderTiles,
     stripErrorKey,
+    stripMatrixKey,
     stripParadigmKey,
     stripTwoPartKey,
     type ScorableQuestion,
@@ -78,7 +79,7 @@ interface RawQuestion {
 
 // Removes fields that only exist to score an answer or calibrate item difficulty, not to render
 // the question — options[].isCorrect, expectedAnswer(s), partialAnswers, markingPoints, expectedNumericValue, numericTolerance(Percent),
-// correctBoolean, hotTextCorrectIndices, categorizeItems[].categoryId, matrixRows[].correctColumnId, and eloRating (roadmap
+// correctBoolean, hotTextCorrectIndices, categorizeItems[].categoryId, matrixRows[].correctColumnId(s), and eloRating (roadmap
 // Phase 25.4/25.5 staircase self-calibration, teacher-only) are read server/teacher-side only, so
 // a student reading this response (e.g. via devtools) must never see them.
 //
@@ -156,7 +157,7 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                 // A TTS dictation needs its text on the client to be spoken; with an uploaded clip it's a pure answer key.
                 ...studentSafeBuilderFields(q, errorPassage, sentenceTargets),
                 ...(dictationText !== undefined && !rest.audioUrl ? { dictationText } : {}),
-                ...(matrixRows ? { matrixRows: matrixRows.map(({ correctColumnId: _ccid, ...row }) => row) } : {}),
+                ...(matrixRows ? { matrixRows: stripMatrixKey(matrixRows) } : {}),
                 ...(paradigmRows !== undefined ? { paradigmRows: stripParadigmKey(paradigmRows) } : {}),
                 ...(twoPart !== undefined ? { twoPart: stripTwoPartKey(twoPart, practice) } : {}),
             };

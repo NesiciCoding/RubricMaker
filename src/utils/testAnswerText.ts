@@ -12,6 +12,8 @@ import {
     parseErrorPassage,
     markingPointsCap,
     usableMarkingPoints,
+    matrixRowKey,
+    parseMatrixPicks,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
 import { CONFIDENCE_LABEL_KEYS, canDoText, parseCanDoRatings } from './canDoRating';
@@ -97,8 +99,17 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
         case 'matrix': {
             const rows = question.matrixRows ?? [];
             if (rows.length === 0) return NO_RESPONSE;
-            const answers = parseJson<Record<string, string>>(response, {});
             const columns = new Map((question.matrixColumns ?? []).map((c) => [c.id, c.text]));
+            if (question.matrixMultiSelect) {
+                const picks = parseMatrixPicks(response);
+                return rows
+                    .map((r) => {
+                        const ticked = (picks[r.id] ?? []).map((id) => columns.get(id)).filter(Boolean);
+                        return `${r.text} → ${ticked.length > 0 ? ticked.join(', ') : '___'}`;
+                    })
+                    .join('; ');
+            }
+            const answers = parseJson<Record<string, string>>(response, {});
             return rows.map((r) => `${r.text} → ${columns.get(answers[r.id]) ?? '___'}`).join('; ');
         }
         case 'matching': {
@@ -226,6 +237,14 @@ export function formatCorrectAnswer(question: TestQuestion): string {
             return paradigmKeyText(question);
         case 'matrix': {
             const columns = new Map((question.matrixColumns ?? []).map((c) => [c.id, c.text]));
+            if (question.matrixMultiSelect) {
+                return (question.matrixRows ?? [])
+                    .map((r) => {
+                        const key = matrixRowKey(r).map((id) => columns.get(id) ?? '?');
+                        return `${r.text} → ${key.length > 0 ? key.join(', ') : '—'}`;
+                    })
+                    .join('; ');
+            }
             return (question.matrixRows ?? [])
                 .map((r) => `${r.text} → ${columns.get(r.correctColumnId) ?? '?'}`)
                 .join('; ');

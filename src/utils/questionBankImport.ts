@@ -81,7 +81,9 @@ interface RawQuestion {
     correctBoolean?: boolean;
     matrixColumns?: Array<{ text?: string }>;
     /** `correctColumn` references a column by its 0-based index (as a string) or by text. */
-    matrixRows?: Array<{ text?: string; correctColumn?: string }>;
+    matrixRows?: Array<{ text?: string; correctColumn?: string; correctColumns?: string[] }>;
+    matrixMultiSelect?: boolean;
+    matrixScoring?: string;
     bankDistractors?: string[];
     bankUniqueUse?: boolean;
     matchingPairs?: Array<{ left?: string; right?: string }>;
@@ -232,11 +234,23 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
             byRef.set(String(ci), columnIds[ci]);
             if (c.text) byRef.set(c.text, columnIds[ci]);
         });
-        question.matrixRows = (raw.matrixRows ?? []).map((r) => ({
-            id: nanoid(),
-            text: r.text ?? '',
-            correctColumnId: (r.correctColumn && byRef.get(r.correctColumn)) ?? '',
-        }));
+        const multi = raw.matrixMultiSelect === true;
+        question.matrixRows = (raw.matrixRows ?? []).map((r) => {
+            const correctColumnId = (r.correctColumn && byRef.get(r.correctColumn)) ?? '';
+            if (!multi) return { id: nanoid(), text: r.text ?? '', correctColumnId };
+            const refs = Array.isArray(r.correctColumns) ? r.correctColumns : r.correctColumn ? [r.correctColumn] : [];
+            const ids = refs.map((ref) => byRef.get(String(ref))).filter((id): id is string => !!id);
+            return {
+                id: nanoid(),
+                text: r.text ?? '',
+                correctColumnId: correctColumnId || ids[0] || columnIds[0],
+                correctColumnIds: ids,
+            };
+        });
+        if (multi) {
+            question.matrixMultiSelect = true;
+            if (raw.matrixScoring === 'per-row') question.matrixScoring = 'per-row';
+        }
         if (question.matrixRows.some((r) => !r.correctColumnId)) {
             warnings.push({ key: 'questionBank.import_warn_unknown_column', params: { item: label } });
         }

@@ -58,6 +58,33 @@ function makeTest(overrides: Partial<Test> = {}): Test {
     };
 }
 
+describe('multi-select grids on paper', () => {
+    const grid = q({
+        id: 'mg',
+        type: 'matrix',
+        points: 2,
+        prompt: 'p',
+        matrixMultiSelect: true,
+        matrixColumns: [
+            { id: 'make', text: 'make' },
+            { id: 'take', text: 'take' },
+        ],
+        matrixRows: [
+            { id: 'd', text: 'a decision', correctColumnId: 'make', correctColumnIds: ['make', 'take'] },
+            { id: 'n', text: 'a sneeze', correctColumnId: 'make', correctColumnIds: [] },
+        ],
+    });
+
+    it('prints square boxes with the tick-every-box instruction and keys each row with every letter', () => {
+        expect(answerSpaceFor(grid)).toMatchObject({ kind: 'grid', gridRows: 2, multiSelect: true });
+        expect(paperInstructions(grid)).toEqual([{ key: 'paper_matrix_multi_select', params: { letters: 'A–B' } }]);
+        expect(answerKeyText(grid)).toBe('1 → A (make), B (take) · 2 → —');
+        expect(paperInstructions({ ...grid, matrixMultiSelect: undefined }).map((line) => line.key)).toEqual([
+            'matrix_paper_instruction',
+        ]);
+    });
+});
+
 describe('groupQuestionsBySection', () => {
     it('numbers questions continuously, ungrouped first then sections (builder order)', () => {
         const test = makeTest({
