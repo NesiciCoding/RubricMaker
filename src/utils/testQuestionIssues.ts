@@ -43,7 +43,10 @@ export type TestQuestionIssue =
     | 'no_categories'
     | 'no_numeric_answer'
     | 'two_part_a_incomplete'
-    | 'two_part_b_incomplete';
+    | 'two_part_b_incomplete'
+    | 'no_vocab_words'
+    | 'no_pseudowords'
+    | 'duplicate_vocab_word';
 
 export interface TestIssueEntry {
     /** 1-based position in the order students see */
@@ -178,6 +181,22 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
                     issues.push(`two_part_${part}_incomplete`);
             }
             break;
+        case 'vocab-checklist': {
+            const words = (q.vocabChecklistItems ?? []).filter((item) => !isBlank(item.word));
+            if (!words.some((item) => !item.pseudo)) issues.push('no_vocab_words');
+            if (!words.some((item) => item.pseudo)) issues.push('no_pseudowords');
+            const seen = new Set<string>();
+            if (
+                words.some((item) => {
+                    const key = item.word.trim().toLowerCase();
+                    if (seen.has(key)) return true;
+                    seen.add(key);
+                    return false;
+                })
+            )
+                issues.push('duplicate_vocab_word');
+            break;
+        }
         case 'numeric':
             if (typeof q.expectedNumericValue !== 'number' || !Number.isFinite(q.expectedNumericValue))
                 issues.push('no_numeric_answer');

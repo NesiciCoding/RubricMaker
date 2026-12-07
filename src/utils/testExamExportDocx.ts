@@ -53,6 +53,7 @@ import {
     hotTextMirrorParts,
     matchingBookletData,
     matrixBookletData,
+    vocabBookletWords,
     paradigmBookletData,
     bankBookletTiles,
     builderBookletTiles,
@@ -388,6 +389,18 @@ async function matrixBlocks(question: TestQuestion): Promise<(Paragraph | Table)
     ];
 }
 
+async function vocabChecklistBlocks(question: TestQuestion): Promise<(Paragraph | Table)[]> {
+    return [
+        await gridTable(
+            vocabBookletWords(question).map((text) => ({ text })),
+            [
+                { letter: 'A', text: tx('vocab_yes') },
+                { letter: 'B', text: tx('vocab_no') },
+            ]
+        ),
+    ];
+}
+
 /** Mirrors paradigmBookletHtml: given cells as text, each gap a shaded cell with its part number. */
 function paradigmBlocks(question: TestQuestion): (Paragraph | Table)[] {
     const data = paradigmBookletData(question);
@@ -692,6 +705,9 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
             break;
         case 'matrix':
             blocks.push(...(await matrixBlocks(question)));
+            break;
+        case 'vocab-checklist':
+            blocks.push(...(await vocabChecklistBlocks(question)));
             break;
         case 'paradigm-table':
             blocks.push(...paradigmBlocks(question));

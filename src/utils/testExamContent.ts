@@ -257,6 +257,11 @@ export interface MatrixBookletData {
     columns: { letter: string; text: string }[];
 }
 
+/** The words as printed, in the list's order; which are pseudowords is not shown. */
+export function vocabBookletWords(question: TestQuestion): string[] {
+    return (question.vocabChecklistItems ?? []).map((item) => item.word.trim()).filter(Boolean);
+}
+
 export function matrixBookletData(question: TestQuestion): MatrixBookletData {
     return {
         rows: (question.matrixRows ?? []).map((r) => r.text),
@@ -547,6 +552,8 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
                     params: { letters: letterRange(categorizeBookletData(question).categories) },
                 },
             ];
+        case 'vocab-checklist':
+            return [{ key: 'paper_vocab_checklist' }];
         case 'matrix':
             return [
                 {
@@ -751,6 +758,15 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
             // Both parts one letter each: two bubble rows the scanner reads. Otherwise two numbered lines.
             const rows = twoPartGridRows(question);
             return rows ? gridSpace(question, rows) : { kind: 'subitems', subItemCount: 2 };
+        }
+        case 'vocab-checklist': {
+            // A and B per word; a list too long for one grid becomes numbered lines to write A or B on.
+            const words = vocabBookletWords(question);
+            const space = gridSpace(
+                question,
+                words.map(() => ['A', 'B'])
+            );
+            return space.kind === 'grid' ? space : { kind: 'subitems', subItemCount: Math.max(1, words.length) };
         }
         case 'audio-response':
         case 'can-do-rating':

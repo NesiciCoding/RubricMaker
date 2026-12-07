@@ -499,3 +499,28 @@ describe('error-correction alternatives and bad responses', () => {
         );
     });
 });
+
+describe('vocab-checklist answer text', () => {
+    beforeAll(async () => {
+        await initTestI18n();
+    });
+    const vocab: TestQuestion = {
+        id: 'v',
+        type: 'vocab-checklist',
+        prompt: 'Words',
+        points: 2,
+        vocabChecklistItems: [
+            { id: 'k', word: 'kitchen', band: 'A1' },
+            { id: 'j', word: 'journey', band: 'A2' },
+            { id: 'p', word: 'blorth', pseudo: true },
+        ],
+    };
+
+    it('lists the words the student knows and does not know, and the pseudowords as the key', () => {
+        expect(formatGivenAnswer(vocab, { questionId: 'v', response: '{"k":true,"p":false}' })).toBe(
+            'Knows: kitchen · Does not know: blorth'
+        );
+        expect(formatGivenAnswer(vocab, { questionId: 'v', response: '{}' })).not.toContain('kitchen');
+        expect(formatCorrectAnswer(vocab)).toBe('Made-up words: blorth');
+    });
+});

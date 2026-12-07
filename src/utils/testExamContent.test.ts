@@ -384,6 +384,7 @@ describe('answerSpaceFor', () => {
         'marking-points': 'long',
         'can-do-rating': 'none',
         'two-part': 'grid',
+        'vocab-checklist': 'grid',
         dictation: 'lines',
         numeric: 'numeric',
         cloze: 'subitems',
@@ -532,6 +533,16 @@ describe('answerSpaceFor', () => {
                 errorPassage: 'He [[go|goes]] to school [[every]] day.',
             }),
             matching: q({ id: 't-mt', type: 'matching', points: 2, prompt: 'p', matchingPairs: twoPairs }),
+            'vocab-checklist': q({
+                id: 't-vc',
+                type: 'vocab-checklist',
+                points: 2,
+                prompt: 'p',
+                vocabChecklistItems: [
+                    { id: 'w1', word: 'kitchen', band: 'A1' },
+                    { id: 'w2', word: 'blorth', pseudo: true },
+                ],
+            }),
             ordering: q({
                 id: 't-or',
                 type: 'ordering',

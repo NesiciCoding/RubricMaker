@@ -80,6 +80,29 @@ describe('parseQuestionBankJson', () => {
         expect(question?.twoPart?.b).toMatchObject({ mode: 'reason', multi: true, options: [{ text: 'R' }] });
     });
 
+    it('keeps a vocabulary checklist item', () => {
+        const result = parseQuestionBankJson(
+            JSON.stringify({
+                items: [
+                    {
+                        question: {
+                            prompt: 'Words',
+                            type: 'vocab-checklist',
+                            points: 2,
+                            vocabChecklistItems: [
+                                { word: 'kitchen', band: 'A1' },
+                                { word: 'blorth', pseudo: true },
+                            ],
+                        },
+                    },
+                ],
+            })
+        );
+        const question = result.items[0]?.question;
+        expect(question?.type).toBe('vocab-checklist');
+        expect(question?.vocabChecklistItems).toHaveLength(2);
+    });
+
     it('keeps a multi-select grid, columns referenced by index or text', () => {
         const result = parseQuestionBankJson(
             JSON.stringify({

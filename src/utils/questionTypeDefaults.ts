@@ -118,6 +118,8 @@ export function questionDefaultsFor(type: TestQuestionType): Partial<TestQuestio
             return { canDoDescriptors: [], points: 0 };
         case 'two-part':
             return { twoPart: defaultTwoPart() };
+        case 'vocab-checklist':
+            return { vocabChecklistItems: [] };
         case 'audio-response':
             return { maxRecordingSeconds: DEFAULT_MAX_RECORDING_SECONDS };
         default:

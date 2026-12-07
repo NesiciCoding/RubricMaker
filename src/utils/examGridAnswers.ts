@@ -7,7 +7,8 @@
  */
 
 import type { TestOption, TestQuestion } from '../types';
-import { parseClozeGaps } from '../../supabase/functions/_shared/testScoring';
+import i18n from 'i18next';
+import { parseClozeGaps, parseVocabPicks } from '../../supabase/functions/_shared/testScoring';
 import {
     bankBookletTiles,
     clozeDropdownBookletData,
@@ -105,6 +106,32 @@ export function gridAnswerModel(question: TestQuestion): GridAnswerModel | null 
                 rows.map((row) => ({ label: row.text, choices })),
                 rows.map((row) => row.id)
             );
+        }
+        case 'vocab-checklist': {
+            const items = (question.vocabChecklistItems ?? []).filter((item) => item.word.trim() !== '');
+            const choices: GridChoice[] = [
+                { letter: 'A', text: i18n.t('tests.export.exam.vocab_yes'), value: 'yes' },
+                { letter: 'B', text: i18n.t('tests.export.exam.vocab_no'), value: 'no' },
+            ];
+            const keys = items.map((item) => item.id);
+            const model = recordModel(
+                items.map((item) => ({ label: item.word, choices })),
+                keys
+            );
+            return {
+                ...model,
+                toResponse(values) {
+                    const record: Record<string, boolean> = {};
+                    values.forEach((value, i) => {
+                        if (value !== null && keys[i] !== undefined) record[keys[i]] = value === 'yes';
+                    });
+                    return Object.keys(record).length === 0 ? '' : JSON.stringify(record);
+                },
+                fromResponse(response) {
+                    const picks = parseVocabPicks(response);
+                    return keys.map((id) => (picks.has(id) ? (picks.get(id) ? 'yes' : 'no') : null));
+                },
+            };
         }
         case 'matching': {
             const choices = matchingRightChoices(question).map((c) => ({

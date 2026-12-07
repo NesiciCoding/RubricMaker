@@ -57,6 +57,17 @@ export interface ScorableQuestion {
     /** BCP-47 language of the question's content; picks the negator list for marking points. */
     contentLanguage?: string;
     twoPart?: TwoPartSpec;
+    vocabChecklistItems?: VocabChecklistItemSpec[];
+    /** Highest false-alarm rate (yes on pseudowords) still trusted; default VOCAB_FALSE_ALARM_LIMIT. */
+    vocabFalseAlarmLimit?: number;
+}
+
+/** One word of a yes/no vocabulary checklist: a real word, optionally of a CEFR band, or a pseudoword. */
+export interface VocabChecklistItemSpec {
+    id: string;
+    word: string;
+    band?: string;
+    pseudo?: boolean;
 }
 
 /** A two-part item: part A is a choice, part B a choice of reason or a pick of evidence in a passage. */
@@ -1699,6 +1710,112 @@ export function paradigmGapStates(question: ScorableQuestion, response: string):
     });
 }
 
+// ── Yes/No vocabulary checklist ─────────────────────────────────────────────
+
+/** Above this share of "yes" on pseudowords the corrected score is not trusted (Meara's guidance). */
+export const VOCAB_FALSE_ALARM_LIMIT = 0.25;
+
+const BAND_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+/** The student's yes/no per word id; accepts booleans and "yes"/"no". Anything else is unanswered. */
+export function parseVocabPicks(response: string): Map<string, boolean> {
+    const out = new Map<string, boolean>();
+    for (const [id, raw] of Object.entries(parseJsonRecord(response))) {
+        if (raw === true || raw === 'yes') out.set(id, true);
+        else if (raw === false || raw === 'no') out.set(id, false);
+    }
+    return out;
+}
+
+export interface VocabBandResult {
+    /** The CEFR band, or '' for real words without one. */
+    band: string;
+    realWords: number;
+    hits: number;
+    /** H: share of the band's real words answered "yes". */
+    hitRate: number;
+    /** max(0, H − F): the hit rate corrected for guessing. */
+    score: number;
+}
+
+export type VocabDoubt = 'false-alarms' | 'all-yes' | 'all-no';
+
+export interface VocabChecklistResult {
+    bands: VocabBandResult[];
+    pseudowords: number;
+    falseAlarms: number;
+    /** F: share of pseudowords answered "yes"; 0 when the list has none. */
+    falseAlarmRate: number;
+    answered: number;
+    /** Mean of the band scores, 0–1. */
+    score: number;
+    /** Why the corrected score should not be trusted, if it should not. */
+    doubt?: VocabDoubt;
+}
+
+/**
+ * The Yes/No test (Meara & Buxton 1987): per band, the hit rate on real words minus the false-alarm
+ * rate on pseudowords, floored at zero; the question scores the mean over bands. Unanswered words
+ * count as "no".
+ */
+export function vocabChecklistResult(
+    question: Pick<ScorableQuestion, 'vocabChecklistItems' | 'vocabFalseAlarmLimit'>,
+    response: string
+): VocabChecklistResult {
+    const items = (question.vocabChecklistItems ?? []).filter((item) => item.word.trim() !== '');
+    const picks = parseVocabPicks(response);
+    const pseudo = items.filter((item) => item.pseudo);
+    const falseAlarms = pseudo.filter((item) => picks.get(item.id) === true).length;
+    const falseAlarmRate = pseudo.length > 0 ? falseAlarms / pseudo.length : 0;
+    const byBand = new Map<string, { realWords: number; hits: number }>();
+    for (const item of items) {
+        if (item.pseudo) continue;
+        const band = item.band ?? '';
+        const entry = byBand.get(band) ?? { realWords: 0, hits: 0 };
+        entry.realWords += 1;
+        if (picks.get(item.id) === true) entry.hits += 1;
+        byBand.set(band, entry);
+    }
+    const rank = (band: string) => (band === '' ? BAND_ORDER.length : BAND_ORDER.indexOf(band));
+    const bands = [...byBand.entries()]
+        .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+        .map(([band, { realWords, hits }]) => {
+            const hitRate = hits / realWords;
+            return { band, realWords, hits, hitRate, score: Math.max(0, hitRate - falseAlarmRate) };
+        });
+    const score = bands.length > 0 ? bands.reduce((sum, b) => sum + b.score, 0) / bands.length : 0;
+    const answeredPicks = items.flatMap((item) => (picks.has(item.id) ? [picks.get(item.id)] : []));
+    const limit = question.vocabFalseAlarmLimit ?? VOCAB_FALSE_ALARM_LIMIT;
+    let doubt: VocabDoubt | undefined;
+    if (pseudo.length > 0 && falseAlarmRate > limit) doubt = 'false-alarms';
+    else if (answeredPicks.length >= 2 && answeredPicks.every((p) => p === true)) doubt = 'all-yes';
+    else if (answeredPicks.length >= 2 && answeredPicks.every((p) => p === false)) doubt = 'all-no';
+    return {
+        bands,
+        pseudowords: pseudo.length,
+        falseAlarms,
+        falseAlarmRate,
+        answered: answeredPicks.length,
+        score,
+        ...(doubt ? { doubt } : {}),
+    };
+}
+
+export function scoreVocabChecklist(question: ScorableQuestion, response: string): number {
+    return question.points * vocabChecklistResult(question, response).score;
+}
+
+/** The words a student receives, in order: which ones are pseudowords, and their bands, stay on the server. */
+export function stripVocabChecklistKey(items: unknown): { id: string; word: string }[] {
+    if (!Array.isArray(items)) return [];
+    return items.flatMap((item) => {
+        if (!item || typeof item !== 'object') return [];
+        const { id, word } = item as { id?: unknown; word?: unknown };
+        if (typeof id !== 'string' || typeof word !== 'string') return [];
+        return [{ id, word }];
+    });
+}
+
 // ── Auto-confirm verdict ────────────────────────────────────────────────────
 
 export type AutoGradeReason =
@@ -1754,6 +1871,7 @@ function isNearMiss(accepted: string[], response: string): boolean {
 }
 
 const OPTION_TYPES = new Set([
+    'vocab-checklist',
     'two-part',
     'multiple-choice',
     'multiple-response',
@@ -1808,6 +1926,8 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
             return usableMarkingPoints(question).length > 0;
         case 'two-part':
             return twoPartHasKey(question.twoPart);
+        case 'vocab-checklist':
+            return !!question.vocabChecklistItems?.some((item) => !item.pseudo && item.word.trim() !== '');
         case 'sentence-builder':
             return !!question.sentenceTargets?.length;
         case 'paradigm-table': {
@@ -1886,6 +2006,9 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
     if (question.type === 'marking-points') {
         const reason = markingPointsDoubt(question, response);
         if (reason) return { score, confident: false, reason };
+    }
+    if (question.type === 'vocab-checklist' && vocabChecklistResult(question, response).doubt) {
+        return { score, confident: false, reason: 'unreliable' };
     }
     if (question.type === 'numeric' && response.trim() !== '' && Number.isNaN(Number(response.trim()))) {
         return { score, confident: false, reason: 'unparseable' };
@@ -1979,6 +2102,8 @@ export function autoScoreResponse(question: ScorableQuestion, response: string):
             return scoreMatrix(question, response);
         case 'two-part':
             return scoreTwoPart(question, response);
+        case 'vocab-checklist':
+            return scoreVocabChecklist(question, response);
         case 'paradigm-table':
             return scoreParadigmTable(question, response);
         case 'error-correction':

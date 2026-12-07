@@ -203,3 +203,24 @@ describe('testIssues / testAssignBlockers (#702)', () => {
         });
     });
 });
+
+describe('vocab-checklist issues', () => {
+    it('needs real words and pseudowords, each word once', () => {
+        expect(testQuestionIssues(q({ type: 'vocab-checklist', vocabChecklistItems: [] }))).toEqual([
+            'no_vocab_words',
+            'no_pseudowords',
+        ]);
+        expect(
+            testQuestionIssues(
+                q({
+                    type: 'vocab-checklist',
+                    vocabChecklistItems: [
+                        { id: '1', word: 'Kitchen' },
+                        { id: '2', word: 'kitchen ' },
+                        { id: '3', word: 'blorth', pseudo: true },
+                    ],
+                })
+            )
+        ).toEqual(['duplicate_vocab_word']);
+    });
+});

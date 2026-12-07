@@ -120,6 +120,7 @@ export default function StudentQuestionCard({
                     question.type === 'marking-points' ||
                     question.type === 'can-do-rating' ||
                     question.type === 'two-part' ||
+                    question.type === 'vocab-checklist' ||
                     isCloze) && (
                     <HelpPopover
                         title={t(

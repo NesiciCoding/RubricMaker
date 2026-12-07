@@ -79,3 +79,17 @@ describe('responseCells', () => {
         });
     });
 });
+
+describe('vocab-checklist cells', () => {
+    const vocab: TestQuestion = {
+        id: 'v',
+        type: 'vocab-checklist',
+        prompt: 'Words',
+        points: 2,
+        vocabChecklistItems: [{ id: 'k', word: 'kitchen', band: 'A1' }],
+    };
+    it('is an estimate to look at, never right or wrong', () => {
+        expect(cellState(vocab, { questionId: 'v', response: '{"k":true}' })).toBe('ungraded');
+        expect(cellState(vocab, { questionId: 'v', response: '{"x":"maybe"}' })).toBe('empty');
+    });
+});

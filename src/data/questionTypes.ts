@@ -26,6 +26,7 @@ export const QUESTION_TYPES: TestQuestionType[] = [
     'audio-response',
     'can-do-rating',
     'two-part',
+    'vocab-checklist',
 ];
 
 export type QuestionTypeGroupId = 'pick' | 'type' | 'gaps' | 'efl' | 'speak' | 'reflect';
@@ -57,7 +58,10 @@ export const QUESTION_TYPE_GROUPS: QuestionTypeGroup[] = [
     },
     { id: 'type', types: ['short-answer', 'marking-points', 'numeric', 'open', 'dictation'] },
     { id: 'gaps', types: ['cloze', 'cloze-dropdown', 'cloze-bank', 'paradigm-table'] },
-    { id: 'efl', types: ['key-word-transformation', 'translation', 'error-correction', 'sentence-builder'] },
+    {
+        id: 'efl',
+        types: ['key-word-transformation', 'translation', 'error-correction', 'sentence-builder', 'vocab-checklist'],
+    },
     { id: 'speak', types: ['audio-response'] },
     { id: 'reflect', types: ['can-do-rating'] },
 ];

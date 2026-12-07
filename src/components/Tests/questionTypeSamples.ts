@@ -194,6 +194,18 @@ export const QUESTION_TYPE_SAMPLES: Record<TestQuestionType, QuestionTypeSample>
         },
         value: '{"a":"same"}',
     },
+    'vocab-checklist': {
+        question: {
+            ...base('vocab-checklist', 'Do you know these words?'),
+            vocabChecklistItems: [
+                { id: 'w1', word: 'kitchen', band: 'A1' },
+                { id: 'w2', word: 'blorth', pseudo: true },
+                { id: 'w3', word: 'reluctant', band: 'B2' },
+                { id: 'w4', word: 'journey', band: 'A2' },
+            ],
+        },
+        value: '{"w1":true,"w2":false}',
+    },
     'can-do-rating': {
         question: {
             ...base('can-do-rating', 'How sure are you now?'),

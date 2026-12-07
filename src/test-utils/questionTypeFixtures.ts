@@ -150,6 +150,17 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
         expectText: ['I can find the main point of a short article.', 'selfAssess.level_usually'],
     },
     {
+        type: 'vocab-checklist',
+        question: {
+            ...base('vocab-checklist', '<p>Do you know these words?</p>'),
+            vocabChecklistItems: [
+                { id: 'w1', word: 'kitchen', band: 'A1' },
+                { id: 'w2', word: 'blorth', pseudo: true },
+            ],
+        },
+        expectText: ['kitchen', 'blorth', 'tests.taking.vocab_yes'],
+    },
+    {
         type: 'two-part',
         question: {
             ...base('two-part', '<p>Tom sat alone at the back of the bus.</p>'),

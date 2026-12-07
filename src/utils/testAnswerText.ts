@@ -14,6 +14,7 @@ import {
     usableMarkingPoints,
     matrixRowKey,
     parseMatrixPicks,
+    parseVocabPicks,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
 import { CONFIDENCE_LABEL_KEYS, canDoText, parseCanDoRatings } from './canDoRating';
@@ -156,6 +157,19 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
             });
             return parts.join(' · ');
         }
+        case 'vocab-checklist': {
+            const picks = parseVocabPicks(response);
+            const items = question.vocabChecklistItems ?? [];
+            const words = (known: boolean) =>
+                items.filter((item) => picks.get(item.id) === known).map((item) => item.word);
+            const yes = words(true);
+            const no = words(false);
+            if (yes.length === 0 && no.length === 0) return NO_RESPONSE;
+            return [
+                `${tx('vocab_known')}: ${yes.join(', ') || '—'}`,
+                `${tx('vocab_unknown')}: ${no.join(', ') || '—'}`,
+            ].join(' · ');
+        }
         case 'can-do-rating': {
             const ratings = parseCanDoRatings(response);
             const rated = (question.canDoDescriptors ?? []).flatMap((d) => {
@@ -268,6 +282,10 @@ export function formatCorrectAnswer(question: TestQuestion): string {
                 .filter((s) => s.type === 'fragment' && correct.has(s.index))
                 .map((s) => (s.type === 'fragment' ? s.text : ''))
                 .join(', ');
+        }
+        case 'vocab-checklist': {
+            const pseudo = (question.vocabChecklistItems ?? []).filter((item) => item.pseudo).map((item) => item.word);
+            return pseudo.length > 0 ? `${tx('vocab_pseudowords')}: ${pseudo.join(', ')}` : '';
         }
         case 'two-part':
             return TWO_PART_KEYS.map(

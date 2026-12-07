@@ -22,6 +22,7 @@ import { importParadigmTable } from './paradigmTable';
 import { importMarkingMax, importMarkingPoints } from './markingPointsImport';
 import { importCanDoDescriptors } from './canDoRating';
 import { importTwoPart } from './twoPart';
+import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
 
 export type ParsedQuestionBankItem = Omit<QuestionBankItem, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -62,6 +63,8 @@ interface RawQuestion {
     markingMax?: unknown;
     canDoDescriptors?: unknown;
     twoPart?: unknown;
+    vocabChecklistItems?: unknown;
+    vocabFalseAlarmLimit?: unknown;
     wordFormation?: boolean;
     errorPassage?: string;
     penaliseFalsePicks?: boolean;
@@ -155,6 +158,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'audio-response',
     'can-do-rating',
     'two-part',
+    'vocab-checklist',
 ];
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -348,6 +352,10 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (canDoDescriptors) question.canDoDescriptors = canDoDescriptors;
     const twoPart = importTwoPart(raw.twoPart);
     if (twoPart) question.twoPart = twoPart;
+    const vocabItems = importVocabChecklistItems(raw.vocabChecklistItems);
+    if (vocabItems) question.vocabChecklistItems = vocabItems;
+    const vocabLimit = importVocabFalseAlarmLimit(raw.vocabFalseAlarmLimit);
+    if (vocabLimit !== undefined) question.vocabFalseAlarmLimit = vocabLimit;
     if (question.type === 'can-do-rating') question.points = 0;
     if (
         typeof raw.answerWordLimit?.min === 'number' &&

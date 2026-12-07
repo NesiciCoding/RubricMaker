@@ -161,3 +161,27 @@ describe('gridAnswerModel', () => {
         expect(gridAnswerModel({ ...base, id: 's', type: 'short-answer' })).toBeNull();
     });
 });
+
+describe('vocab-checklist on paper', () => {
+    const vocab: TestQuestion = {
+        id: 'v',
+        type: 'vocab-checklist',
+        prompt: 'Words',
+        points: 2,
+        vocabChecklistItems: [
+            { id: 'k', word: 'kitchen', band: 'A1' },
+            { id: 'blank', word: ' ' },
+            { id: 'p', word: 'blorth', pseudo: true },
+        ],
+    };
+    it('prints an A/B row per word and reads filled bubbles back as yes/no', () => {
+        expect(answerSpaceFor(vocab)).toEqual({ kind: 'grid', gridRows: 2, optionLetters: ['A', 'B'] });
+        const model = gridAnswerModel(vocab)!;
+        expect(model.rows.map((row) => row.label)).toEqual(['kitchen', 'blorth']);
+        const response = model.toResponse(['yes', 'no']);
+        expect(JSON.parse(response)).toEqual({ k: true, p: false });
+        expect(model.fromResponse(response)).toEqual(['yes', 'no']);
+        expect(model.toResponse([null, null])).toBe('');
+        expect(autoScoreResponse(vocab, response)).toBe(2);
+    });
+});

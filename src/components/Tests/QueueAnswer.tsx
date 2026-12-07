@@ -12,6 +12,7 @@ import ParadigmResponseTable from './ParadigmResponseTable';
 import PartCreditButton from './PartCreditButton';
 import TranslationChunkList from './TranslationChunkList';
 import MarkingPointsAnswer from './MarkingPointsAnswer';
+import VocabProfileTable from './VocabProfileTable';
 import { PART_TONES, partVerdict } from './partVerdict';
 
 const PILL: CSSProperties = {
@@ -134,6 +135,10 @@ export default function QueueAnswer({ question, response, partCredits, onPartCli
                 onPartClick={onPartClick}
             />
         );
+    }
+
+    if (question.type === 'vocab-checklist') {
+        return <VocabProfileTable question={question} response={response ?? ''} showWords />;
     }
 
     if (question.type === 'two-part') {

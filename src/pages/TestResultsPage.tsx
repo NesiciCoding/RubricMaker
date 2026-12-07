@@ -49,6 +49,7 @@ import { parseErrorPicks, parsePlacedWords } from '../utils/answerResponseParser
 import RubricTaskScorer from '../components/Tests/RubricTaskScorer';
 import ParadigmResponseTable from '../components/Tests/ParadigmResponseTable';
 import TranslationChunkList from '../components/Tests/TranslationChunkList';
+import VocabProfileTable from '../components/Tests/VocabProfileTable';
 import MarkingPointsAnswer from '../components/Tests/MarkingPointsAnswer';
 import CanDoCalibrationTable from '../components/Tests/CanDoCalibrationTable';
 import ConfidenceResultsCard from '../components/Tests/ConfidenceResultsCard';
@@ -113,6 +114,7 @@ function isAutoScored(question: TestQuestion, answer: TestAnswer | undefined): b
         question.type === 'categorize' ||
         question.type === 'hot-text' ||
         question.type === 'two-part' ||
+        question.type === 'vocab-checklist' ||
         (question.type === 'short-answer' && !!question.expectedAnswer) ||
         (question.type === 'key-word-transformation' &&
             (!!question.expectedAnswers?.length || !!question.expectedAnswer)) ||
@@ -148,6 +150,8 @@ function formatStudentResponse(
 ): React.ReactNode {
     const response = answer?.response;
     if (!response) return t('tests.results.no_response');
+    if (question.type === 'vocab-checklist')
+        return <VocabProfileTable question={question} response={response} showWords />;
     if (question.type === 'multiple-choice') {
         return question.options?.find((o) => o.id === response)?.text ?? t('tests.results.no_response');
     }
@@ -581,6 +585,10 @@ export default function TestResultsPage() {
     const pathQuestionIds = new Set(pathQuestions.map((q) => q.id));
 
     const answersById = new Map((studentTest?.answers ?? []).map((a) => [a.questionId, a]));
+    const vocabAnswers = allQuestions.flatMap((question) => {
+        const response = answersById.get(question.id)?.response;
+        return question.type === 'vocab-checklist' && response ? [{ question, response }] : [];
+    });
     const effectiveAnswers = pathQuestions.map((question) => ({
         question,
         answer: answersById.get(question.id),
@@ -945,6 +953,20 @@ export default function TestResultsPage() {
                     </div>
                 )}
 
+                {vocabAnswers.length > 0 && (
+                    <div className="card" data-vocab-placement>
+                        <h3 style={{ margin: '0 0 4px' }}>{t('tests.results.vocab_placement_title')}</h3>
+                        <p className="text-muted text-xs" style={{ margin: '0 0 10px' }}>
+                            {t('tests.results.vocab_placement_note')}
+                        </p>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
+                            {vocabAnswers.map(({ question, response }) => (
+                                <VocabProfileTable key={question.id} question={question} response={response} />
+                            ))}
+                        </div>
+                    </div>
+                )}
+
                 {isStaircase && levelPath && (
                     <div className="card">
                         <h3 style={{ margin: '0 0 12px' }}>{t('tests.results.placement_path_title')}</h3>
@@ -1060,6 +1082,7 @@ export default function TestResultsPage() {
                             question.type === 'categorize' ||
                             question.type === 'hot-text' ||
                             question.type === 'two-part' ||
+                            question.type === 'vocab-checklist' ||
                             question.type === 'audio-response';
 
                         return (

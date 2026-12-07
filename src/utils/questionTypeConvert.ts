@@ -47,6 +47,7 @@ const PAYLOAD = {
     markingPoints: ['markingPoints', 'markingMax', 'answerTolerance'],
     canDo: ['canDoDescriptors'],
     twoPart: ['twoPart'],
+    vocabChecklist: ['vocabChecklistItems', 'vocabFalseAlarmLimit'],
     dictation: ['dictationText'],
     audioResponse: ['maxRecordingSeconds', 'prepSeconds', 'cueBullets'],
 } satisfies Record<string, QuestionPayloadField[]>;
@@ -68,6 +69,7 @@ const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
     'marking-points': PAYLOAD.markingPoints,
     'can-do-rating': PAYLOAD.canDo,
     'two-part': PAYLOAD.twoPart,
+    'vocab-checklist': PAYLOAD.vocabChecklist,
     'error-correction': PAYLOAD.errorCorrection,
     'sentence-builder': PAYLOAD.sentenceBuilder,
     matching: PAYLOAD.matching,
@@ -205,6 +207,8 @@ function hydrate(question: TestQuestion, type: TestQuestionType): TestQuestion {
             return { ...question, points: 0, canDoDescriptors: question.canDoDescriptors ?? [] };
         case 'two-part':
             return { ...question, twoPart: question.twoPart ?? defaultTwoPart() };
+        case 'vocab-checklist':
+            return { ...question, vocabChecklistItems: question.vocabChecklistItems ?? [] };
         case 'marking-points':
             return {
                 ...question,

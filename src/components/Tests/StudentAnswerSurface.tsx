@@ -15,6 +15,7 @@ import KeyWordAnswer from './KeyWordAnswer';
 import TranslationAnswer from './TranslationAnswer';
 import CanDoRatingAnswer from './CanDoRatingAnswer';
 import TwoPartAnswer from './TwoPartAnswer';
+import VocabChecklistAnswer from './VocabChecklistAnswer';
 import type { TestQuestion } from '../../types';
 
 interface Props {
@@ -79,6 +80,7 @@ export default function StudentAnswerSurface({
             {question.type === 'ordering' && <OrderingAnswer {...answer} />}
             {question.type === 'can-do-rating' && <CanDoRatingAnswer {...answer} />}
             {question.type === 'two-part' && <TwoPartAnswer {...answer} />}
+            {question.type === 'vocab-checklist' && <VocabChecklistAnswer {...answer} />}
             {question.type === 'audio-response' && (
                 <AudioResponseAnswer
                     value={value}

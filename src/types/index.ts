@@ -1521,7 +1521,18 @@ export type TestQuestionType =
     | 'numeric'
     | 'audio-response'
     | 'can-do-rating'
-    | 'two-part';
+    | 'two-part'
+    | 'vocab-checklist';
+
+/** One word of a yes/no vocabulary checklist. `pseudo` and `band` never reach the student. */
+export interface VocabChecklistItem {
+    id: string;
+    word: string;
+    /** The CEFR band of a real word, for the per-band estimate. */
+    band?: CefrLevel;
+    /** A made-up word that follows the language's spelling: "yes" on it is a false alarm. */
+    pseudo?: boolean;
+}
 
 /** Part A is a choice; part B a choice of reason (two-tier) or a pick of evidence in a passage (EBSR). */
 export interface TwoPartQuestion {
@@ -1805,6 +1816,10 @@ export interface TestQuestion {
     canDoDescriptors?: LinkedCefrDescriptor[];
     /** For 'two-part': part A's choice and part B's reason or evidence; the response is JSON { a, b } (see TwoPartResponse). */
     twoPart?: TwoPartQuestion;
+    /** For 'vocab-checklist': the words, real and made-up, in the order shown; the response is a JSON Record<itemId, boolean> ("I know this word"). */
+    vocabChecklistItems?: VocabChecklistItem[];
+    /** For 'vocab-checklist': the highest share of "yes" on pseudowords whose corrected score is trusted; default 0.25. */
+    vocabFalseAlarmLimit?: number;
     /** For cloze questions: gaps are followed by a stem word, e.g. {{happiness}}(HAPPY) — enables the derived-form authoring aid (FCE/CAE Part 3) */
     wordFormation?: boolean;
     /** For 'dictation' questions: the sentence the student must write down; spoken by the browser voice when there's no audioUrl */

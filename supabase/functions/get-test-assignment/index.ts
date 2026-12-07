@@ -22,6 +22,7 @@ import {
     stripMatrixKey,
     stripParadigmKey,
     stripTwoPartKey,
+    stripVocabChecklistKey,
     type ScorableQuestion,
 } from '../_shared/testScoring.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -68,6 +69,7 @@ interface RawQuestion {
     partialAnswers?: unknown;
     markingPoints?: unknown;
     twoPart?: unknown;
+    vocabChecklistItems?: unknown;
     expectedNumericValue?: unknown;
     numericTolerance?: unknown;
     numericTolerancePercent?: unknown;
@@ -133,6 +135,7 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                 matrixRows,
                 paradigmRows,
                 twoPart,
+                vocabChecklistItems,
                 dictationText,
                 transcript,
                 explanation,
@@ -160,6 +163,9 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                 ...(matrixRows ? { matrixRows: stripMatrixKey(matrixRows) } : {}),
                 ...(paradigmRows !== undefined ? { paradigmRows: stripParadigmKey(paradigmRows) } : {}),
                 ...(twoPart !== undefined ? { twoPart: stripTwoPartKey(twoPart, practice) } : {}),
+                ...(vocabChecklistItems !== undefined
+                    ? { vocabChecklistItems: stripVocabChecklistKey(vocabChecklistItems) }
+                    : {}),
             };
         }),
     };

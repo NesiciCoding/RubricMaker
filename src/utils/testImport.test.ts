@@ -206,6 +206,26 @@ describe('parseTestJson — per-question validation', () => {
         });
     });
 
+    it('keeps the words of a vocabulary checklist', () => {
+        const result = parseOne({
+            prompt: 'P',
+            type: 'vocab-checklist',
+            points: 2,
+            vocabChecklistItems: [
+                { word: 'kitchen', band: 'A1' },
+                { word: 'blorth', pseudo: true },
+            ],
+            vocabFalseAlarmLimit: 0.2,
+        });
+        const question = result.tests[0].questions[0];
+        expect(question.type).toBe('vocab-checklist');
+        expect(question.vocabChecklistItems).toMatchObject([
+            { word: 'kitchen', band: 'A1' },
+            { word: 'blorth', pseudo: true },
+        ]);
+        expect(question.vocabFalseAlarmLimit).toBe(0.2);
+    });
+
     it('defaults invalid points to 1 and reports it', () => {
         const result = parseOne({ prompt: 'P', type: 'open', points: 0 });
         expect(result.tests[0].questions[0].points).toBe(1);

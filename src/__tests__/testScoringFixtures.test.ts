@@ -7,6 +7,8 @@ import {
     chunkWordings,
     compositePartCorrectness,
     stripTwoPartKey,
+    stripVocabChecklistKey,
+    vocabChecklistResult,
     stripMatrixKey,
     matrixCellCorrectness,
     matrixRowCorrectness,
@@ -1334,5 +1336,85 @@ describe('stripTwoPartKey', () => {
         expect(safe.b.hotTextPassage).toBe(spec.b.hotTextPassage);
         expect((stripTwoPartKey(spec, true) as typeof spec).a.options[0]).toEqual({ id: 'x', feedback: 'Yes!' });
         expect(stripTwoPartKey('nope')).toBeUndefined();
+    });
+});
+
+describe('vocab-checklist (Yes/No test)', () => {
+    const vocab: ScorableQuestion = {
+        type: 'vocab-checklist',
+        points: 4,
+        prompt: 'Do you know these words?',
+        vocabChecklistItems: [
+            { id: 'k1', word: 'kitchen', band: 'A1' },
+            { id: 'k2', word: 'apple', band: 'A1' },
+            { id: 'm1', word: 'journey', band: 'A2' },
+            { id: 'm2', word: 'borrow', band: 'A2' },
+            { id: 'p1', word: 'blorth', pseudo: true },
+            { id: 'p2', word: 'trindle', pseudo: true },
+            { id: 'p3', word: 'plasket', pseudo: true },
+            { id: 'p4', word: 'fendle', pseudo: true },
+        ],
+    };
+    const answer = (picks: Record<string, boolean>) => JSON.stringify(picks);
+
+    it('scores the mean over bands of max(0, H − F)', () => {
+        const response = answer({ k1: true, k2: true, m1: true, m2: false, p1: true, p2: false, p3: false, p4: false });
+        const result = vocabChecklistResult(vocab, response);
+        expect(result.falseAlarmRate).toBe(0.25);
+        expect(result.bands).toEqual([
+            { band: 'A1', realWords: 2, hits: 2, hitRate: 1, score: 0.75 },
+            { band: 'A2', realWords: 2, hits: 1, hitRate: 0.5, score: 0.25 },
+        ]);
+        expect(autoScoreResponse(vocab, response)).toBe(2);
+        expect(autoGradeVerdict(vocab, response)).toEqual({ score: 2, confident: true });
+    });
+
+    it('floors a band at zero when false alarms outrun hits, and counts unanswered words as "no"', () => {
+        const response = answer({ k1: true, p1: true, p2: true });
+        const result = vocabChecklistResult(vocab, response);
+        expect(result.bands.map((b) => b.score)).toEqual([0, 0]);
+        expect(result.answered).toBe(3);
+        expect(autoScoreResponse(vocab, response)).toBe(0);
+    });
+
+    it('queues the answer as unreliable when false alarms pass the limit', () => {
+        const response = answer({ k1: true, k2: true, m1: true, p1: true, p2: true, p3: false, p4: false, m2: false });
+        expect(vocabChecklistResult(vocab, response).doubt).toBe('false-alarms');
+        expect(autoGradeVerdict(vocab, response)).toMatchObject({ confident: false, reason: 'unreliable' });
+        expect(vocabChecklistResult({ ...vocab, vocabFalseAlarmLimit: 0.5 }, response).doubt).toBeUndefined();
+    });
+
+    it('queues every-yes and every-no answers', () => {
+        const noPseudo = { ...vocab, vocabChecklistItems: vocab.vocabChecklistItems!.filter((i) => !i.pseudo) };
+        const allYes = answer({ k1: true, k2: true, m1: true, m2: true });
+        expect(vocabChecklistResult(noPseudo, allYes).doubt).toBe('all-yes');
+        expect(autoGradeVerdict(noPseudo, allYes)).toMatchObject({ score: 4, confident: false, reason: 'unreliable' });
+        const allNo = answer(Object.fromEntries(vocab.vocabChecklistItems!.map((i) => [i.id, false])));
+        expect(vocabChecklistResult(vocab, allNo).doubt).toBe('all-no');
+        expect(autoGradeVerdict(vocab, allNo)).toMatchObject({ score: 0, reason: 'unreliable' });
+    });
+
+    it('reads "yes"/"no" strings from a scanned sheet, puts unbanded words last, and leaves a blank answer at 0', () => {
+        const mixed: ScorableQuestion = {
+            ...vocab,
+            vocabChecklistItems: [{ id: 'x', word: 'ladder' }, ...vocab.vocabChecklistItems!],
+        };
+        const result = vocabChecklistResult(mixed, '{"x":"yes","k1":"no","p1":"no"}');
+        expect(result.bands.map((b) => b.band)).toEqual(['A1', 'A2', '']);
+        expect(result.bands[2].hits).toBe(1);
+        expect(autoGradeVerdict(vocab, '')).toEqual({ score: 0, confident: true });
+    });
+
+    it('needs at least one real word to score against', () => {
+        const onlyPseudo = { ...vocab, vocabChecklistItems: [{ id: 'p', word: 'blorth', pseudo: true }] };
+        expect(autoGradeVerdict(onlyPseudo, '{"p":false}')).toMatchObject({ reason: 'no-answer-model' });
+    });
+
+    it('sends the student only the words: never which are pseudowords, nor their bands', () => {
+        const safe = stripVocabChecklistKey(vocab.vocabChecklistItems);
+        expect(safe).toHaveLength(8);
+        expect(JSON.stringify(safe)).not.toMatch(/pseudo|band|A1|A2/);
+        expect(safe[0]).toEqual({ id: 'k1', word: 'kitchen' });
+        expect(stripVocabChecklistKey('nope')).toEqual([]);
     });
 });

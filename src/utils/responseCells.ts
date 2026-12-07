@@ -1,7 +1,12 @@
 import { scoreShortAnswerExact, scoreNumeric, autoScoreResponse } from './testCalc';
 import { parseErrorPicks, parsePlacedWords } from './answerResponseParsers';
 import type { Test, TestAnswer, TestQuestion } from '../types';
-import { isScoredType, parseMatrixPicks, parseTwoPartResponse } from '../../supabase/functions/_shared/testScoring.ts';
+import {
+    isScoredType,
+    parseMatrixPicks,
+    parseTwoPartResponse,
+    parseVocabPicks,
+} from '../../supabase/functions/_shared/testScoring.ts';
 
 export type CellState = 'correct' | 'incorrect' | 'ungraded' | 'empty';
 
@@ -104,6 +109,10 @@ export function cellState(question: TestQuestion, answer: TestAnswer | undefined
         }
         if (order.length === 0) return 'empty';
         return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
+    }
+    if (question.type === 'vocab-checklist') {
+        // An estimate, not a right or wrong answer.
+        return parseVocabPicks(answer.response).size === 0 ? 'empty' : 'ungraded';
     }
     if (question.type === 'two-part') {
         const parts = parseTwoPartResponse(question, answer.response);

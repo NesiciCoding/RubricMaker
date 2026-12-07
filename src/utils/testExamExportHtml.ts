@@ -42,6 +42,7 @@ import {
     hotTextMirrorParts,
     matchingBookletData,
     matrixBookletData,
+    vocabBookletWords,
     paradigmBookletData,
     optionLetter,
     orderingBookletItems,
@@ -198,6 +199,17 @@ function matrixBookletHtml(question: TestQuestion, writeIn: boolean): string {
         data.columns,
         writeIn
     )}`;
+}
+
+function vocabChecklistBookletHtml(question: TestQuestion, writeIn: boolean): string {
+    return gridTableHtml(
+        vocabBookletWords(question).map((text) => ({ text })),
+        [
+            { letter: 'A', text: tx('vocab_yes') },
+            { letter: 'B', text: tx('vocab_no') },
+        ],
+        writeIn
+    );
 }
 
 /** The table with given cells printed and each gap a numbered blank: answered on the sheet, or in the cell when written in. */
@@ -384,6 +396,9 @@ function questionBodyHtml(
             break;
         case 'matrix':
             extra += matrixBookletHtml(question, !!flags.writeIn);
+            break;
+        case 'vocab-checklist':
+            extra += vocabChecklistBookletHtml(question, !!flags.writeIn);
             break;
         case 'paradigm-table':
             extra += paradigmBookletHtml(question, !!flags.writeIn);

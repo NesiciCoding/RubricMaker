@@ -29,6 +29,7 @@ import { importParadigmTable } from './paradigmTable';
 import { importMarkingMax, importMarkingPoints } from './markingPointsImport';
 import { importCanDoDescriptors } from './canDoRating';
 import { importTwoPart } from './twoPart';
+import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
 import { isDocumentImportFile } from './import/extractBlocks';
 import { importTestDocument, type DocumentReview } from './import/draftImport';
 
@@ -74,6 +75,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'audio-response',
     'can-do-rating',
     'two-part',
+    'vocab-checklist',
 ];
 
 const CLOZE_TYPES: TestQuestionType[] = ['cloze', 'cloze-dropdown', 'cloze-bank'];
@@ -138,6 +140,8 @@ interface RawQuestion {
     markingMax?: unknown;
     canDoDescriptors?: unknown;
     twoPart?: unknown;
+    vocabChecklistItems?: unknown;
+    vocabFalseAlarmLimit?: unknown;
     wordFormation?: unknown;
     dictationText?: unknown;
     eloRating?: unknown;
@@ -680,6 +684,10 @@ function normaliseQuestion(
     if (question.type === 'can-do-rating') question.points = 0;
     const twoPart = importTwoPart(q.twoPart);
     if (twoPart) question.twoPart = twoPart;
+    const vocabItems = importVocabChecklistItems(q.vocabChecklistItems);
+    if (vocabItems) question.vocabChecklistItems = vocabItems;
+    const vocabLimit = importVocabFalseAlarmLimit(q.vocabFalseAlarmLimit);
+    if (vocabLimit !== undefined) question.vocabFalseAlarmLimit = vocabLimit;
     if (typeof q.dictationText === 'string') question.dictationText = q.dictationText;
     const eloRating = asFiniteNumber(q.eloRating);
     if (eloRating !== undefined) question.eloRating = eloRating;
