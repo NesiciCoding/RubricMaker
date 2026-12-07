@@ -76,7 +76,7 @@
     "@tiptap/starter-kit": "^3.35.0",
     "@types/qrcode": "^1.5.6",
     "compromise": "^14.21.0",
-    "docx": "^9.16.1",
+    "docx": "^9.16.2",
     "docx-preview": "^0.4.1",
     "dompurify": "^3.5.0",
     "file-saver": "^2.0.5",
