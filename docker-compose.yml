@@ -19,7 +19,7 @@ services:
 
   # ── PostgreSQL (Supabase flavour) ────────────────────────────────────────────
   db:
-    image: public.ecr.aws/supabase/postgres:17.12.0.005
+    image: public.ecr.aws/supabase/postgres:17.12.0.006
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/generate-docker-secrets.sh to create .env}
@@ -123,7 +123,7 @@ services:
 
   # ── PostgREST — REST API over the database ───────────────────────────────────
   rest:
-    image: public.ecr.aws/supabase/postgrest:v16.6
+    image: public.ecr.aws/supabase/postgrest:v16.7
     restart: unless-stopped
     depends_on:
       db:

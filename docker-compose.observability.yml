@@ -18,7 +18,7 @@ name: rubricmaker-observability
 
 services:
   loki:
-    image: grafana/loki:3.7.10
+    image: grafana/loki:3.7.11
     restart: unless-stopped
     volumes:
       - ./docker/observability/loki-config.yml:/etc/loki/local-config.yaml:ro
