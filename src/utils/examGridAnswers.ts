@@ -64,7 +64,8 @@ function recordModel(rows: GridRow[], keys: string[], matchText = false): GridAn
             values.forEach((value, i) => {
                 if (value !== null && keys[i] !== undefined) record[keys[i]] = value;
             });
-            return JSON.stringify(record);
+            // Nothing read is no answer, so a blank grid still counts as untranscribed.
+            return Object.keys(record).length === 0 ? '' : JSON.stringify(record);
         },
         fromResponse(response) {
             const record = parseRecord(response);
@@ -142,7 +143,8 @@ export function gridAnswerModel(question: TestQuestion): GridAnswerModel | null 
             return {
                 rows,
                 // One item id per position, in position order; an empty position keeps its place.
-                toResponse: (values) => JSON.stringify(values.map((value) => value ?? '')),
+                toResponse: (values) =>
+                    values.every((value) => value === null) ? '' : JSON.stringify(values.map((value) => value ?? '')),
                 fromResponse(response) {
                     const order = parseArray(response);
                     return rows.map((row, i) => {

@@ -120,9 +120,28 @@ describe('gridAnswerModel', () => {
     it('leaves a blank or unknown letter unanswered', () => {
         const model = gridAnswerModel(categorize)!;
         const response = gridLettersToResponse(model, [null, 'Z']);
-        expect(response).toBe('{}');
+        expect(response).toBe('');
         expect(model.fromResponse(response)).toEqual([null, null]);
         expect(autoScoreResponse(categorize, response)).toBe(0);
+    });
+
+    it('keeps a partly read grid as JSON, and an all-empty ordering as no answer', () => {
+        const model = gridAnswerModel(categorize)!;
+        expect(gridLettersToResponse(model, [correctLetters(categorize)[0], null])).not.toBe('');
+        expect(gridAnswerModel(ordering)!.toResponse([null, null, null])).toBe('');
+    });
+
+    it('stores and scores the printed word of a dropdown gap with markup inside it', () => {
+        const rich: TestQuestion = {
+            ...base,
+            id: 'rd',
+            type: 'cloze-dropdown',
+            prompt: '<p>I {{<em>went</em>|go}} home.</p>',
+        };
+        const model = gridAnswerModel(rich)!;
+        expect(model.rows[0].choices.map((c) => c.text)).toEqual(['went', 'go']);
+        const response = gridLettersToResponse(model, ['A']);
+        expect(autoScoreResponse(rich, response)).toBe(rich.points);
     });
 
     it('keeps an empty ordering position in place', () => {

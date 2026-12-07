@@ -83,6 +83,10 @@ function blockImage(pageImage: RgbaImage, block: AnswerBlockGeometry): string {
  * so a multi-page sheet is scanned page by page rather than assumed to fit on one page. The layout
  * is the same for markerless and marker sheets, so no marker-mode argument is needed.
  *
+ * Bubble grids are read at their exact cell positions, which only the PDF sheet guarantees (the
+ * Word sheet flows its blocks); pass `readGrids: false` when the sheet's layout is not known to be
+ * the PDF one, and every grid comes back 'unscanned' for the teacher to enter.
+ *
  * `recognize` defaults to a one-shot `recognizeImage()` call per OCR'd block, but a caller
  * detecting a whole batch of sheets (many pages x many open-answer blocks) should pass
  * `createOcrSession(...).recognize` instead, so every block in the batch shares one Tesseract
@@ -92,7 +96,8 @@ export async function detectScannedAnswers(
     pageImage: RgbaImage,
     test: Test,
     pageNumber = 1,
-    recognize: (dataUrl: string, opts?: Omit<RecognizeImageOptions, 'langs'>) => Promise<OcrResult> = recognizeImage
+    recognize: (dataUrl: string, opts?: Omit<RecognizeImageOptions, 'langs'>) => Promise<OcrResult> = recognizeImage,
+    { readGrids = true }: { readGrids?: boolean } = {}
 ): Promise<ScannedAnswer[]> {
     const page = answerSheetPages(test).find((p) => p.pageNumber === pageNumber);
     if (!page) throw new UnsupportedAnswerSheetError(`The answer sheet has no page ${pageNumber}.`);
@@ -117,7 +122,7 @@ export async function detectScannedAnswers(
             continue;
         }
 
-        const grid = block.space.kind === 'grid' ? gridAnswerModel(question) : null;
+        const grid = block.space.kind === 'grid' && readGrids ? gridAnswerModel(question) : null;
         if (grid) {
             const detection = detectGridAnswer(pageImage, block);
             results.push({

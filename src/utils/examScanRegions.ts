@@ -168,7 +168,7 @@ export function gridCellRects(block: AnswerBlockGeometry): { letter: string; rec
 export interface GridDetection {
     /** Per row, the filled letter, or null when none is filled or the row is ambiguous. */
     letters: (string | null)[];
-    /** 0-based rows with more than one bubble filled: left unanswered for the teacher to decide. */
+    /** 0-based rows with more than one bubble filled, or every bubble dark: left unanswered for the teacher to decide. */
     ambiguousRows: number[];
 }
 
@@ -199,7 +199,7 @@ export function detectGridAnswer(
         // Every bubble dark (filled in, or the row scribbled over) leaves no contrast to read: ask, don't guess.
         const allDark = coverages.length > 1 && coverages.every((c) => c.coverage >= markThreshold);
         if (filled.length > 1 || allDark) ambiguousRows.push(row);
-        letters.push(filled.length === 1 ? filled[0].letter : null);
+        letters.push(filled.length === 1 && !allDark ? filled[0].letter : null);
     });
     return { letters, ambiguousRows };
 }

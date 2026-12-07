@@ -180,6 +180,13 @@ describe('answerReviewState / attemptNeedsReview', () => {
         // Once an answer is entered the flag no longer means anything.
         expect(answerReviewState(test, mc, { ...unentered, response: 'a' }).state).toBe('auto-confirmed');
     });
+
+    it('queues a scanned answer with a grid row nobody resolved, until a teacher decides it', () => {
+        const unclear = { questionId: 'mc', response: 'a', scanUnreadParts: [2] };
+        expect(answerReviewState(test, mc, unclear)).toMatchObject({ state: 'needs-review', reason: 'scan-unclear' });
+        expect(attemptNeedsReview(test, attempt([unclear]))).toBe(true);
+        expect(answerReviewState(test, mc, { ...unclear, pointsEarned: 1 }).state).toBe('decided');
+    });
 });
 
 describe('sentence-builder auto-confirmation', () => {
@@ -224,6 +231,20 @@ describe('sentence-builder auto-confirmation', () => {
             score: 3,
             confident: false,
             reason: 'near-miss',
+        });
+    });
+
+    it('gives full marks for a standalone punctuation tile in both scoring modes', () => {
+        const bonjour: TestQuestion = { ...builder, points: 2, sentenceTargets: ['Bonjour !'] };
+        const placed = JSON.stringify(['Bonjour', '!']);
+        expect(autoGradeVerdict(bonjour, placed)).toEqual({ score: 2, confident: true });
+        expect(autoGradeVerdict({ ...bonjour, builderScoring: 'all-or-nothing' }, placed)).toEqual({
+            score: 2,
+            confident: true,
+        });
+        expect(autoGradeVerdict({ ...bonjour, sentenceTargets: ['Bonjour!'] }, placed)).toEqual({
+            score: 2,
+            confident: true,
         });
     });
 

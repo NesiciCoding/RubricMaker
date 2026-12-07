@@ -167,7 +167,7 @@ export function matchClozeGaps(prompt: string): ClozeGapMatch[] {
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(prompt)) !== null) {
         matches.push({
-            gap: gapFromSyntax(matches.length, rich ? decodeEntities(match[1]) : match[1]),
+            gap: gapFromSyntax(matches.length, rich ? decodeEntities(match[1].replace(/<[^>]*>/g, '')) : match[1]),
             start: match.index,
             end: match.index + match[0].length,
         });
@@ -1053,7 +1053,7 @@ export function scoreSentenceBuilder(question: ScorableQuestion, response: strin
     const targets = (question.sentenceTargets ?? [])
         .map((t) =>
             builderUnitOf(question) === 'word'
-                ? sentenceWords(t).map(normaliseWord)
+                ? sentenceWords(t).map(normaliseWord).filter(Boolean)
                 : builderUnits(question, builderTargetTiles(question, t))
         )
         .filter((t) => t.length > 0);

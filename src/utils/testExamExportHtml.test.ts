@@ -89,6 +89,33 @@ describe('buildExamBookletHtml rich prompt', () => {
     });
 });
 
+describe('booklet grid tables', () => {
+    const matrixWith = (columns: number): Test => {
+        const test = makeTest();
+        test.questions = [
+            {
+                id: 'mx',
+                type: 'matrix',
+                points: 1,
+                prompt: 'Tick',
+                matrixColumns: Array.from({ length: columns }, (_, i) => ({ id: `c${i}`, text: `Column ${i}` })),
+                matrixRows: [{ id: 'r', text: 'Statement', correctColumnId: 'c0' }],
+            },
+        ];
+        return test;
+    };
+
+    it('keeps 18 mm answer columns while they fit, and spreads a wide grid across the text width', () => {
+        const narrow = buildExamBookletHtml(matrixWith(4), DEFAULT_EXAM_EXPORT_OPTIONS);
+        expect(narrow).toContain('min-width:18mm');
+        expect(narrow).not.toContain('table-layout:fixed');
+        const wide = buildExamBookletHtml(matrixWith(12), DEFAULT_EXAM_EXPORT_OPTIONS);
+        expect(wide).toContain('width:100%;table-layout:fixed');
+        expect(wide).not.toContain('min-width:18mm');
+        expect(wide).not.toContain('width:18mm');
+    });
+});
+
 describe('reading passage font sizes', () => {
     it('keeps the editor inline font sizes (inline and attachment)', () => {
         const test = makeTest();

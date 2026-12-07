@@ -252,6 +252,27 @@ describe('detectScannedAnswers', () => {
         expect(recognizeImage).not.toHaveBeenCalled();
     });
 
+    it('leaves a grid unscanned when the sheet’s layout is not known to be the PDF one', async () => {
+        const test = makeTest({
+            questions: [
+                q({
+                    id: 'q1',
+                    type: 'matching',
+                    points: 2,
+                    prompt: 'P',
+                    matchingPairs: [
+                        { id: 'p1', left: 'Dog', right: 'Woof' },
+                        { id: 'p2', left: 'Cat', right: 'Meow' },
+                    ],
+                }),
+            ],
+        });
+        const page = solidImage(PAGE_WIDTH, PAGE_HEIGHT, 255);
+        const [result] = await detectScannedAnswers(page, test, 1, recognizeImage, { readGrids: false });
+        expect(result).toMatchObject({ questionId: 'q1', response: '', source: 'unscanned' });
+        expect(result.imageDataUrl).toBeDefined();
+    });
+
     it('reads only the blocks printed on the requested page of a multi-page sheet', async () => {
         const test = makeTest({
             questions: Array.from({ length: 5 }, (_, i) =>

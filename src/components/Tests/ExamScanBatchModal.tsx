@@ -652,12 +652,16 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
             for (const group of groups) {
                 const scannableTest = scannableTestFor(group.studentId, printedVariantsByStudent.get(group.studentId));
                 const pageResults: ScannedAnswer[][] = [];
+                // Only a sheet whose QR proves the current PDF layout has grid cells where the scanner looks.
+                const readGrids = group.pages.some((p) => p.qrLayout === ANSWER_SHEET_LAYOUT);
                 for (let i = 0; i < group.pages.length; i += 1) {
                     const page = group.pages[i];
                     try {
                         const corrected = await pageImage(page);
                         const prepared = preprocessScan(corrected, { deskew: false });
-                        pageResults.push(await detectScannedAnswers(prepared, scannableTest, i + 1, recognize));
+                        pageResults.push(
+                            await detectScannedAnswers(prepared, scannableTest, i + 1, recognize, { readGrids })
+                        );
                         updatePage(page.id, { error: undefined });
                     } catch (err) {
                         const message =
@@ -728,9 +732,16 @@ export default function ExamScanBatchModal({ test, students, studentTests, defau
             ).map((q) => {
                 const response = writtenTextToResponse(q, responsesByStudent[studentId]?.[q.id] ?? '');
                 const read = detectedByStudent[studentId]?.find((d) => d.questionId === q.id);
+                const grid = gridAnswerModel(q);
+                const picked = grid ? grid.fromResponse(response) : [];
+                const unread = (read?.ambiguousParts ?? []).filter((part) => grid && picked[part - 1] === null);
                 // An answer the scanner could not read and nobody entered is unknown, not blank: queue it.
-                const notTranscribed = (!read || read.source === 'unscanned') && response.trim() === '';
-                return { questionId: q.id, response, ...(notTranscribed ? { notTranscribed: true as const } : {}) };
+                // A bubble grid without a single mark is queued too, so a missed faint mark never becomes a silent 0.
+                const notTranscribed =
+                    response.trim() === '' &&
+                    (!read || read.source === 'unscanned' || (grid !== null && read.source === 'bubble'));
+                if (notTranscribed) return { questionId: q.id, response, notTranscribed: true as const };
+                return { questionId: q.id, response, ...(unread.length > 0 ? { scanUnreadParts: unread } : {}) };
             });
             const existing = studentTests.find((st) => st.testId === test.id && st.studentId === studentId);
             const base: StudentTest = existing ?? {

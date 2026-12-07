@@ -21,6 +21,7 @@ import {
     paperWordingHints,
     answerSheetPageMargins,
     answerSheetPages,
+    gridMaxRows,
     scanMarkerMarginsMm,
     answerSpaceFor,
     answerKeyText,
@@ -225,6 +226,34 @@ describe('answerSheetPages', () => {
             const last = page.blocks[page.blocks.length - 1];
             expect(last.y + last.height).toBeLessThanOrEqual(bottomLimit);
         }
+    });
+
+    it('keeps the tallest grid that is still a grid inside the first page, and turns a taller one into lines', () => {
+        const matrix = (rows: number) =>
+            q({
+                id: `m${rows}`,
+                type: 'matrix',
+                points: 1,
+                prompt: 'p',
+                matrixColumns: [
+                    { id: 'c1', text: 'True' },
+                    { id: 'c2', text: 'False' },
+                ],
+                matrixRows: Array.from({ length: rows }, (_, i) => ({
+                    id: `r${i}`,
+                    text: `S${i}`,
+                    correctColumnId: 'c1',
+                })),
+            });
+        const bottomLimit = EXAM_PAGE_MM.height - answerSheetPageMargins().bottom - ANSWER_SHEET_FOOTER_MM;
+        const max = gridMaxRows();
+        expect(answerSheetPageMargins().top + ANSWER_SHEET_CONTINUATION_MM).toBeLessThanOrEqual(
+            ANSWER_SHEET_FIRST_BLOCK_MM
+        );
+        const [tallest] = answerSheetPages(makeTest({ questions: [matrix(max)] }))[0].blocks;
+        expect(tallest.space.kind).toBe('grid');
+        expect(tallest.y + tallest.height).toBeLessThanOrEqual(bottomLimit);
+        expect(answerSpaceFor(matrix(max + 1)).kind).toBe('subitems');
     });
 
     it('keeps every question exactly once across the pages', () => {

@@ -215,4 +215,17 @@ describe('grid detection', () => {
         for (const cell of gridCellRects(block)[0]) fill(page, cell.rect);
         expect(detectGridAnswer(page, block)).toEqual({ letters: [null], ambiguousRows: [0] });
     });
+
+    it('does not guess when every bubble is dark but one stands out', () => {
+        const page = solidImage(210, 297, 255);
+        const block = gridBlock(1);
+        const [a, b, c] = gridCellRects(block)[0];
+        fill(page, a.rect);
+        // The other two bubbles are inked about a third: dark enough to count, too light to stand out.
+        for (const cell of [b, c]) {
+            const half = { ...cell.rect, height: cell.rect.height * 0.35 };
+            fill(page, half);
+        }
+        expect(detectGridAnswer(page, block)).toEqual({ letters: [null], ambiguousRows: [0] });
+    });
 });

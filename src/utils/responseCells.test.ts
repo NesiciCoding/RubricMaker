@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cellState, isAnswered, isPresented, studentCompletion } from './responseCells';
+import { cellPoints, cellState, isAnswered, isPresented, studentCompletion } from './responseCells';
 import type { TestQuestion } from '../types';
 
 const mc = (id: string, sectionId?: string): TestQuestion => ({
@@ -19,6 +19,15 @@ describe('responseCells', () => {
         expect(cellState(mc('q'), undefined)).toBe('empty');
         expect(cellState(mc('q'), { questionId: 'q', response: 'b' })).toBe('correct');
         expect(cellState(mc('q'), { questionId: 'q', response: 'a' })).toBe('incorrect');
+    });
+
+    it('keeps an untranscribed or unclear paper answer ungraded until a teacher marks it, then counts the marks', () => {
+        const paper = { questionId: 'q', response: '', notTranscribed: true as const };
+        expect(cellState(mc('q'), paper)).toBe('ungraded');
+        expect(cellPoints(mc('q'), paper)).toBeNull();
+        expect(cellState(mc('q'), { ...paper, pointsEarned: 1 })).toBe('correct');
+        expect(cellPoints(mc('q'), { ...paper, pointsEarned: 1 })).toEqual({ earned: 1, max: 1 });
+        expect(cellState(mc('q'), { questionId: 'q', response: 'b', scanUnreadParts: [1] })).toBe('ungraded');
     });
 
     it('ignores pointsEarned when judging whether a structured answer is empty', () => {

@@ -147,19 +147,24 @@ function paperInstructionsHtml(question: TestQuestion): string {
 /**
  * Items as rows, lettered answer columns as headers. On a sheet that is written on, the cells are
  * blank tick boxes; in a booklet whose answers go on the answer sheet they are shaded, so they read
- * as a table rather than a place to answer.
+ * as a table rather than a place to answer. Past a few columns the 18 mm cells would run off the
+ * page, so the table then spans the text width and shares it out, wrapping the column headings.
  */
+const GRID_TABLE_FIXED_COLUMNS = 6;
+
 function gridTableHtml(
     rows: { text: string; imageUrl?: string }[],
     columns: { letter: string; text: string }[],
     writeIn: boolean
 ): string {
+    const fixed = columns.length <= GRID_TABLE_FIXED_COLUMNS;
     const cell = 'border:1px solid #000;padding:3px 6px';
-    const tick = `${cell};width:18mm;${writeIn ? '' : 'background:#f1f5f9;-webkit-print-color-adjust:exact;print-color-adjust:exact'}`;
-    const header = `<tr><th style="${cell}"></th>${columns
+    const tick = `${cell};${fixed ? 'width:18mm;' : ''}${writeIn ? '' : 'background:#f1f5f9;-webkit-print-color-adjust:exact;print-color-adjust:exact'}`;
+    const columnWidth = fixed ? 'min-width:18mm' : 'overflow-wrap:anywhere';
+    const header = `<tr><th style="${cell}${fixed ? '' : ';width:30%'}"></th>${columns
         .map(
             (c) =>
-                `<th style="${cell};text-align:center;font-weight:400;min-width:18mm"><strong>${c.letter}</strong><br>${scriptHtml(c.text)}</th>`
+                `<th style="${cell};text-align:center;font-weight:400;${columnWidth}"><strong>${c.letter}</strong><br>${scriptHtml(c.text)}</th>`
         )
         .join('')}</tr>`;
     const body = rows
@@ -170,7 +175,8 @@ function gridTableHtml(
                     .join('')}</tr>`
         )
         .join('');
-    return `<table style="margin-top:6px;border-collapse:collapse;page-break-inside:avoid">${header}${body}</table>`;
+    const layout = fixed ? '' : ';width:100%;table-layout:fixed';
+    return `<table style="margin-top:6px;border-collapse:collapse;page-break-inside:avoid${layout}">${header}${body}</table>`;
 }
 
 function categorizeBookletHtml(question: TestQuestion, writeIn: boolean): string {

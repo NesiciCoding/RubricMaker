@@ -4,7 +4,11 @@ import { autoGradeVerdict, type AutoGradeReason } from '../../supabase/functions
 export type AnswerReviewState =
     | { state: 'decided' }
     | { state: 'auto-confirmed'; score: number }
-    | { state: 'needs-review'; reason: AutoGradeReason | 'auto-confirm-off' | 'not-transcribed'; score: number };
+    | {
+          state: 'needs-review';
+          reason: AutoGradeReason | 'auto-confirm-off' | 'not-transcribed' | 'scan-unclear';
+          score: number;
+      };
 
 export function autoConfirmEnabled(test: Pick<Test, 'autoConfirmScores'>): boolean {
     return test.autoConfirmScores !== false;
@@ -24,6 +28,7 @@ export function answerReviewState(
     if (answer.pointsEarned !== undefined) return { state: 'decided' };
     if (isNotTranscribed(answer)) return { state: 'needs-review', reason: 'not-transcribed', score: 0 };
     const verdict = autoGradeVerdict(question, answer.response);
+    if (answer.scanUnreadParts?.length) return { state: 'needs-review', reason: 'scan-unclear', score: verdict.score };
     if (!autoConfirmEnabled(test)) {
         return { state: 'needs-review', reason: verdict.reason ?? 'auto-confirm-off', score: verdict.score };
     }

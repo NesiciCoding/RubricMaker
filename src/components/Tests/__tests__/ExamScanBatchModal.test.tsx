@@ -267,6 +267,58 @@ describe('ExamScanBatchModal', () => {
         expect(JSON.parse(saved.answers[0].response)).toEqual({ p1: 'p1', p2: 'p2' });
     });
 
+    it('reads grids only on a sheet whose QR proves the current layout, and queues unresolved or blank grids', async () => {
+        const gridTest: Test = {
+            ...test,
+            questions: [
+                {
+                    id: 'm1',
+                    type: 'matching',
+                    points: 2,
+                    prompt: 'Match the animals',
+                    partialCredit: true,
+                    matchingPairs: [
+                        { id: 'p1', left: 'Dog', right: 'Woof' },
+                        { id: 'p2', left: 'Cat', right: 'Meow' },
+                    ],
+                },
+            ],
+        };
+        decodeAnswerSheetQr
+            .mockReturnValueOnce({ testId: 't1', studentId: 's1', pages: 1, layout: ANSWER_SHEET_LAYOUT })
+            .mockReturnValueOnce({ testId: 't1', studentId: 's2', pages: 1 });
+        let call = 0;
+        detectScannedAnswers.mockImplementation(async () => {
+            call += 1;
+            return [
+                call === 1
+                    ? {
+                          questionId: 'm1',
+                          number: 1,
+                          response: JSON.stringify({ p1: 'p1' }),
+                          source: 'bubble',
+                          ambiguousParts: [2],
+                      }
+                    : { questionId: 'm1', number: 1, response: '', source: 'bubble' },
+            ];
+        });
+        const onSave = renderModal(vi.fn(), gridTest);
+        pickTwoPages();
+        fireEvent.click(await screen.findByText('tests.scan.batch_detect_button'));
+        await screen.findByText('tests.scan.batch_save_all');
+        const options = detectScannedAnswers.mock.calls.map((c) => (c as unknown[])[4]);
+        expect(options).toEqual([{ readGrids: true }, { readGrids: false }]);
+
+        fireEvent.click(screen.getByText('tests.scan.batch_save_all'));
+        const byStudent = new Map(
+            onSave.mock.calls.map((c) => [(c[0] as { studentId: string }).studentId, c[0].answers])
+        );
+        expect(byStudent.get('s1')).toEqual([
+            { questionId: 'm1', response: JSON.stringify({ p1: 'p1' }), scanUnreadParts: [2] },
+        ]);
+        expect(byStudent.get('s2')).toEqual([{ questionId: 'm1', response: '', notTranscribed: true }]);
+    });
+
     it('lets the teacher type unscanned written parts next to the scanned block, and queues what is left empty', async () => {
         const writtenTest: Test = {
             ...test,

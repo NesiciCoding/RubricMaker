@@ -602,11 +602,17 @@ export const DICTATION_LINES = 3;
 /**
  * A row of lettered bubbles per part, when every part is answered with a letter. Students fill a
  * bubble instead of writing a letter, which is unambiguous to read and lets the scanner detect it.
- * Parts with nothing configured, or more letters than fit across the page, keep the numbered lines.
+ * Parts with nothing configured, more letters than fit across the page, or more rows than fit down
+ * one page (a grid never breaks across pages) keep the numbered lines.
  */
 function gridSpace(question: TestQuestion, rows: string[][]): AnswerSpaceSpec {
     const widest = rows.reduce<string[]>((a, b) => (b.length > a.length ? b : a), []);
-    if (rows.length === 0 || rows.some((r) => r.length === 0) || widest.length > GRID_MAX_COLUMNS) {
+    if (
+        rows.length === 0 ||
+        rows.some((r) => r.length === 0) ||
+        widest.length > GRID_MAX_COLUMNS ||
+        rows.length > gridMaxRows()
+    ) {
         return { kind: 'subitems', subItemCount: subItemCount(question) ?? 1 };
     }
     const uniform = rows.every((r) => r.join() === widest.join());
@@ -885,6 +891,13 @@ export const GRID_CELL_MM = 7;
 export const GRID_ROW_MM = 9;
 /** Width of a 'grid' row's number label, left of its first bubble. */
 export const GRID_ROW_LABEL_MM = 8;
+
+/** The most grid rows whose block still fits between the first page's header and its footer, the tightest page. */
+export function gridMaxRows(): number {
+    const margins = answerSheetPageMargins();
+    const bottomLimit = EXAM_PAGE_MM.height - margins.bottom - ANSWER_SHEET_FOOTER_MM;
+    return Math.floor((bottomLimit - ANSWER_SHEET_FIRST_BLOCK_MM - ANSWER_SPACE_HEIGHT_MM.grid) / GRID_ROW_MM);
+}
 
 function blockHeightMm(space: AnswerSpaceSpec): number {
     if (space.kind === 'subitems') return ANSWER_SPACE_HEIGHT_MM.subitems + (space.subItemCount ?? 1) * SUBITEM_LINE_MM;
