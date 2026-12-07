@@ -168,4 +168,16 @@ describe('importing paradigm tables', () => {
         expect(importParadigmTable([], [{ cells: {} }])).toBeNull();
         expect(importParadigmTable(undefined, undefined)).toBeNull();
     });
+
+    it('keeps a column’s grammar tag', () => {
+        const parsed = importParadigmTable(
+            [
+                { label: 'Past', grammarItemId: 'gr-past-simple-irregular' },
+                { label: 'Other', grammarItemId: ['x'] },
+            ],
+            []
+        );
+        expect(parsed?.columns[0].grammarItemId).toBe('gr-past-simple-irregular');
+        expect(parsed?.columns[1]).not.toHaveProperty('grammarItemId');
+    });
 });

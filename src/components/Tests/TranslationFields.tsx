@@ -5,6 +5,7 @@ import type { TestQuestion } from '../../types';
 import { CONTENT_LANGUAGES } from '../../utils/contentLanguage';
 import AnswerToleranceFields from './AnswerToleranceFields';
 import HelpPopover from './HelpPopover';
+import PartGrammarTags from './PartGrammarTags';
 
 interface Props {
     question: TestQuestion;
@@ -26,7 +27,9 @@ export default function TranslationFields({ question, update, partialCreditToggl
     // Kept as typed so a blank line being entered survives until the next keystroke.
     const [draft, setDraft] = useState(stored.join('\n'));
     const shown = answersOf(draft).join('\n') === stored.join('\n') ? draft : stored.join('\n');
-    const chunkCount = translationChunkSets(question)[0]?.length ?? 0;
+    const chunks = translationChunkSets(question)[0] ?? [];
+    const chunkCount = chunks.length;
+    const chunkTags = question.translationChunkGrammarIds ?? [];
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div>
@@ -87,6 +90,20 @@ export default function TranslationFields({ question, update, partialCreditToggl
                 />
                 {t('tests.translation_chunks_ordered_label')}
             </label>
+            <PartGrammarTags
+                question={question}
+                title={t('tests.part_grammar_translation_title')}
+                parts={chunks.map((wordings, i) => ({
+                    key: String(i),
+                    label: wordings.join(' / '),
+                    grammarItemId: chunkTags[i] || undefined,
+                }))}
+                onChange={(key, grammarItemId) => {
+                    const next = Array.from({ length: chunkCount }, (_, i) => chunkTags[i] ?? '');
+                    next[Number(key)] = grammarItemId ?? '';
+                    update({ translationChunkGrammarIds: next.some(Boolean) ? next : undefined });
+                }}
+            />
             <AnswerToleranceFields
                 value={question.answerTolerance}
                 onChange={(answerTolerance) => update({ answerTolerance })}

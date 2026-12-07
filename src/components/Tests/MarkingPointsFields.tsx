@@ -6,6 +6,7 @@ import type { MarkingPointSpec, TestQuestion } from '../../types';
 import { nanoid } from '../../utils/nanoid';
 import AnswerToleranceFields from './AnswerToleranceFields';
 import HelpPopover from './HelpPopover';
+import PartGrammarTags from './PartGrammarTags';
 
 interface Props {
     question: TestQuestion;
@@ -131,6 +132,16 @@ export default function MarkingPointsFields({ question, update, partialCreditTog
                     {t('tests.marking_max_summary', { max: cap, total: points.length })}
                 </p>
             )}
+            <PartGrammarTags
+                question={question}
+                title={t('tests.part_grammar_marking_title')}
+                parts={points.map((point, index) => ({
+                    key: point.id,
+                    label: point.label?.trim() || point.accept[0] || String(index + 1),
+                    grammarItemId: point.grammarItemId,
+                }))}
+                onChange={(pointId, grammarItemId) => patchPoint(pointId, { grammarItemId })}
+            />
             <AnswerToleranceFields
                 value={question.answerTolerance}
                 onChange={(answerTolerance) => update({ answerTolerance })}

@@ -6,6 +6,7 @@
 
 import type { ParadigmCell, ParadigmColumn, ParadigmRow, TestQuestion } from '../types';
 import { paradigmCellCorrectness, paradigmCellKey, paradigmGaps } from '../../supabase/functions/_shared/testScoring';
+import { importGrammarTag } from './grammarLinks';
 import { nanoid } from './nanoid';
 
 function parseRecord(response: string): Record<string, unknown> {
@@ -159,7 +160,12 @@ export function importParadigmTable(
         const record = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
         const id = nanoid();
         byRef.set(typeof record.id === 'string' ? record.id : String(i), id);
-        return { id, label: typeof record.label === 'string' ? record.label : '' };
+        const grammarItemId = importGrammarTag(record.grammarItemId);
+        return {
+            id,
+            label: typeof record.label === 'string' ? record.label : '',
+            ...(grammarItemId ? { grammarItemId } : {}),
+        };
     });
     let unknownColumn = false;
     const rows = (Array.isArray(rawRows) ? rawRows : []).map((raw): ParadigmRow => {

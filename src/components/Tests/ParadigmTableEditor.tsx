@@ -7,6 +7,7 @@ import { acceptText, paradigmRowLabel, parseAcceptText, parseParadigmBlock } fro
 import type { ParadigmCell, ParadigmRow, TestQuestion } from '../../types';
 import AnswerToleranceFields from './AnswerToleranceFields';
 import HelpPopover from './HelpPopover';
+import PartGrammarTags from './PartGrammarTags';
 
 interface Props {
     question: TestQuestion;
@@ -282,6 +283,20 @@ export default function ParadigmTableEditor({ question, update, partialCreditTog
                 <option value="per-cell">{t('tests.paradigm_scoring_per_cell')}</option>
                 <option value="per-row">{t('tests.paradigm_scoring_per_row')}</option>
             </select>
+            <PartGrammarTags
+                question={question}
+                title={t('tests.part_grammar_paradigm_title')}
+                parts={columns.map((column, c) => ({
+                    key: column.id,
+                    label: column.label || String(c + 1),
+                    grammarItemId: column.grammarItemId,
+                }))}
+                onChange={(columnId, grammarItemId) =>
+                    update({
+                        paradigmColumns: columns.map((col) => (col.id === columnId ? { ...col, grammarItemId } : col)),
+                    })
+                }
+            />
             <AnswerToleranceFields
                 value={question.answerTolerance}
                 onChange={(answerTolerance) => update({ answerTolerance })}

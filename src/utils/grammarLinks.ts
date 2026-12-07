@@ -79,3 +79,15 @@ export function parseGrammarIdList(input: unknown): string[] {
     }
     return out;
 }
+
+/** One imported part tag (a paradigm column, a marking point): a grammar id, or nothing. */
+export function importGrammarTag(raw: unknown): string | undefined {
+    return typeof raw === 'string' ? parseGrammarIdList(raw)[0] : undefined;
+}
+
+/** Imported per-chunk tags, kept by position ('' for an untagged chunk); nothing when none is set. */
+export function importGrammarTagList(raw: unknown): string[] | undefined {
+    if (!Array.isArray(raw)) return undefined;
+    const tags = raw.map((v) => importGrammarTag(v) ?? '');
+    return tags.some(Boolean) ? tags : undefined;
+}

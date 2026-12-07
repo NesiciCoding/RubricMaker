@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GrammarCategoryRow, GrammarStandardRow } from '../../utils/grammarStandardAggregator';
+import PartSourcesNote from './PartSourcesNote';
 import { GrammarAccuracyBar, GrammarScoreBadge, GrammarStatusText } from './GrammarScoreBadge';
 
 function evidenceCount(pct: number | null, value: string): string {
@@ -41,6 +42,7 @@ function StandardEvidenceRow({ row, lang }: { row: GrammarStandardRow; lang: 'en
                 ) : (
                     <span style={{ color: 'var(--text-dim)' }}>—</span>
                 )}
+                <PartSourcesNote sources={row.testPartSources} />
             </div>
             <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
                 {t('grammarOverview.evidence_writing')}{' '}

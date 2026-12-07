@@ -43,7 +43,7 @@ const PAYLOAD = {
     errorCorrection: ['errorPassage', 'penaliseFalsePicks'],
     sentenceBuilder: ['sentenceTargets', 'sentenceTiles', 'builderScoring', 'builderUnit'],
     keyWord: ['keyWord', 'gappedSentence', 'answerWordLimit'],
-    translation: ['translationSource', 'translationSourceLanguage', 'chunksOrdered'],
+    translation: ['translationSource', 'translationSourceLanguage', 'chunksOrdered', 'translationChunkGrammarIds'],
     markingPoints: ['markingPoints', 'markingMax', 'answerTolerance'],
     canDo: ['canDoDescriptors'],
     twoPart: ['twoPart'],

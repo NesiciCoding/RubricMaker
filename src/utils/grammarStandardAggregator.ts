@@ -3,6 +3,7 @@ import { GRAMMAR_CATEGORIES, grammarItemToFrameworkDescriptor, resolveGrammarIte
 import { criterionMaxPoints, criterionPercentage } from './gradeCalc';
 import { autoScoreResponse } from './testCalc';
 import { getQuestionGrammarIds } from './grammarLinks';
+import { addPartSource, evidenceCount, questionGrammarEvidence, type PartSource } from './partEvidence';
 import { groupByStudentId } from './groupByStudentId';
 
 /** At or above this percentage a standard counts as secure; below the developing floor it needs work. */
@@ -77,9 +78,12 @@ export interface GrammarStandardRow {
     categoryLabelEn: string;
     categoryLabelNl: string;
     categoryColor: string;
+    /** Tagged parts count as a share of a question, so this can be fractional; rounded to one decimal. */
     testAttempts: number;
     testCorrect: number;
     testAccuracyPct: number | null;
+    /** The tagged parts (a paradigm column, a translation chunk, a marking point) behind the test evidence. */
+    testPartSources: PartSource[];
     writingInstances: number;
     writingAvgPct: number | null;
     /** Mean of the evidence streams this standard has; null when it has none. */
@@ -200,6 +204,8 @@ export interface TestGrammarStandardRow {
     questionNumbers: number[];
     attempts: number;
     correct: number;
+    /** The tagged parts behind these results. */
+    partSources: PartSource[];
     accuracyPct: number | null;
     studentResults: TestGrammarStudentResult[];
 }
@@ -217,6 +223,7 @@ interface ItemEvidence {
     testCorrect: number;
     writingSumPct: number;
     writingCount: number;
+    partSources: PartSource[];
 }
 
 type StudentEvidence = Map<string, ItemEvidence>;
@@ -242,7 +249,13 @@ function collectEvidence(studentIds: readonly string[], deps: GrammarEvidenceDep
         const evidence = byStudent.get(studentId)!;
         const existing = evidence.get(itemId);
         if (existing) return existing;
-        const fresh: ItemEvidence = { testAttempts: 0, testCorrect: 0, writingSumPct: 0, writingCount: 0 };
+        const fresh: ItemEvidence = {
+            testAttempts: 0,
+            testCorrect: 0,
+            writingSumPct: 0,
+            writingCount: 0,
+            partSources: [],
+        };
         evidence.set(itemId, fresh);
         return fresh;
     };
@@ -256,18 +269,15 @@ function collectEvidence(studentIds: readonly string[], deps: GrammarEvidenceDep
             if (!test) continue;
             const answers = new Map(studentTest.answers.map((answer) => [answer.questionId, answer]));
             for (const question of test.questions) {
-                const grammarIds = getQuestionGrammarIds(question);
-                if (grammarIds.length === 0) continue;
+                if (getQuestionGrammarIds(question).length === 0) continue;
                 const answer = answers.get(question.id);
                 if (!answer) continue;
                 const earned = answer.pointsEarned ?? autoScoreResponse(question, answer.response);
-                const fullyCorrect = question.points > 0 && earned >= question.points;
-                for (const rawId of grammarIds) {
-                    // Saved links can still point at an id retired when a descriptor was split.
-                    const itemId = resolveGrammarItemId(rawId);
-                    const acc = accFor(studentId, itemId);
-                    acc.testAttempts += 1;
-                    if (fullyCorrect) acc.testCorrect += 1;
+                for (const contribution of questionGrammarEvidence(question, answer, earned)) {
+                    const acc = accFor(studentId, contribution.itemId);
+                    acc.testAttempts += contribution.attempts;
+                    acc.testCorrect += contribution.correct;
+                    addPartSource(acc.partSources, contribution.source);
                 }
             }
         }
@@ -321,9 +331,10 @@ function buildStandardRow(
         categoryLabelEn: category.labelEn,
         categoryLabelNl: category.labelNl,
         categoryColor: category.color,
-        testAttempts: acc?.testAttempts ?? 0,
-        testCorrect: acc?.testCorrect ?? 0,
+        testAttempts: evidenceCount(acc?.testAttempts ?? 0),
+        testCorrect: evidenceCount(acc?.testCorrect ?? 0),
         testAccuracyPct,
+        testPartSources: acc?.partSources ?? [],
         writingInstances: acc?.writingCount ?? 0,
         writingAvgPct,
         combinedPct,
@@ -457,8 +468,12 @@ export function getClassGrammarOverview(
                 categoryColor: category.color,
                 classPct: mean(scores),
                 studentCount: scores.length,
-                testAttempts: perStudent.reduce((sum, entry) => sum + (entry.evidence?.testAttempts ?? 0), 0),
-                testCorrect: perStudent.reduce((sum, entry) => sum + (entry.evidence?.testCorrect ?? 0), 0),
+                testAttempts: evidenceCount(
+                    perStudent.reduce((sum, entry) => sum + (entry.evidence?.testAttempts ?? 0), 0)
+                ),
+                testCorrect: evidenceCount(
+                    perStudent.reduce((sum, entry) => sum + (entry.evidence?.testCorrect ?? 0), 0)
+                ),
                 writingInstances: perStudent.reduce((sum, entry) => sum + (entry.evidence?.writingCount ?? 0), 0),
             };
             classRowsByItem.set(item.id, classRow);
@@ -514,14 +529,14 @@ export function getTestGrammarBreakdown(test: Test, studentTests: StudentTest[])
     interface Acc {
         questionNumbers: Set<number>;
         perStudent: Map<string, { attempts: number; correct: number }>;
+        partSources: PartSource[];
     }
 
     const accByItem = new Map<string, Acc>();
     let taggedQuestionCount = 0;
 
     test.questions.forEach((question, index) => {
-        const grammarIds = getQuestionGrammarIds(question).map(resolveGrammarItemId);
-        if (grammarIds.length === 0) return;
+        if (getQuestionGrammarIds(question).length === 0) return;
         taggedQuestionCount += 1;
 
         for (const studentTest of studentTests) {
@@ -529,16 +544,20 @@ export function getTestGrammarBreakdown(test: Test, studentTests: StudentTest[])
             const answer = studentTest.answers.find((candidate) => candidate.questionId === question.id);
             if (!answer) continue;
             const earned = answer.pointsEarned ?? autoScoreResponse(question, answer.response);
-            const fullyCorrect = question.points > 0 && earned >= question.points;
 
-            for (const itemId of grammarIds) {
-                const acc = accByItem.get(itemId) ?? { questionNumbers: new Set<number>(), perStudent: new Map() };
+            for (const contribution of questionGrammarEvidence(question, answer, earned)) {
+                const acc = accByItem.get(contribution.itemId) ?? {
+                    questionNumbers: new Set<number>(),
+                    perStudent: new Map(),
+                    partSources: [],
+                };
                 acc.questionNumbers.add(index + 1);
+                addPartSource(acc.partSources, contribution.source);
                 const studentAcc = acc.perStudent.get(studentTest.studentId) ?? { attempts: 0, correct: 0 };
-                studentAcc.attempts += 1;
-                if (fullyCorrect) studentAcc.correct += 1;
+                studentAcc.attempts += contribution.attempts;
+                studentAcc.correct += contribution.correct;
                 acc.perStudent.set(studentTest.studentId, studentAcc);
-                accByItem.set(itemId, acc);
+                accByItem.set(contribution.itemId, acc);
             }
         }
     });
@@ -547,11 +566,14 @@ export function getTestGrammarBreakdown(test: Test, studentTests: StudentTest[])
     for (const [itemId, acc] of accByItem) {
         const descriptor = grammarItemToFrameworkDescriptor(itemId);
         if (!descriptor) continue;
-        const studentResults: TestGrammarStudentResult[] = Array.from(acc.perStudent.entries()).map(
-            ([studentId, result]) => ({ studentId, attempts: result.attempts, correct: result.correct })
-        );
-        const attempts = studentResults.reduce((sum, result) => sum + result.attempts, 0);
-        const correct = studentResults.reduce((sum, result) => sum + result.correct, 0);
+        const exact = Array.from(acc.perStudent.entries());
+        const studentResults: TestGrammarStudentResult[] = exact.map(([studentId, result]) => ({
+            studentId,
+            attempts: evidenceCount(result.attempts),
+            correct: evidenceCount(result.correct),
+        }));
+        const attempts = exact.reduce((sum, [, result]) => sum + result.attempts, 0);
+        const correct = exact.reduce((sum, [, result]) => sum + result.correct, 0);
         standards.push({
             itemId,
             level: descriptor.level ?? 'A1',
@@ -562,9 +584,10 @@ export function getTestGrammarBreakdown(test: Test, studentTests: StudentTest[])
             categoryLabelNl: descriptor.categoryLabelNl,
             categoryColor: descriptor.categoryColor,
             questionNumbers: Array.from(acc.questionNumbers).sort((a, b) => a - b),
-            attempts,
-            correct,
+            attempts: evidenceCount(attempts),
+            correct: evidenceCount(correct),
             accuracyPct: attempts > 0 ? (correct / attempts) * 100 : null,
+            partSources: acc.partSources,
             studentResults,
         });
     }

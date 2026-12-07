@@ -1583,6 +1583,8 @@ export interface MatrixRow {
 export interface ParadigmColumn {
     id: string;
     label: string;
+    /** Grammar item this column tests (one of the question's grammar links); its gaps count as evidence for it. */
+    grammarItemId?: string;
 }
 
 /** One cell of a paradigm table: shown to the student when `given` is set, otherwise a gap scored against `accept` */
@@ -1627,6 +1629,8 @@ export interface MarkingPointSpec {
     accept: string[];
     /** Short teacher-facing name shown in the queue and item analysis; the first phrasing when absent. */
     label?: string;
+    /** Grammar item this point tests (one of the question's grammar links). */
+    grammarItemId?: string;
 }
 
 export interface TestSection {
@@ -1700,6 +1704,8 @@ export interface TestQuestion {
     paradigmColumns?: ParadigmColumn[];
     /** For 'paradigm-table': one row per lexeme; given cells are shown, every other cell is a gap */
     paradigmRows?: ParadigmRow[];
+    /** For 'translation': per chunk (by position, as in the first accepted answer), the grammar item it tests; '' for none */
+    translationChunkGrammarIds?: string[];
     /** For 'paradigm-table': 'per-cell' (default) credits each right gap, 'per-row' credits a row only when every gap in it is right */
     paradigmScoring?: 'per-cell' | 'per-row';
     /** Cloze types: rich-text (HTML) instructions or context shown above the gap text */

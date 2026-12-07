@@ -1,5 +1,6 @@
 import type { MarkingPointSpec } from '../types';
 import { nanoid } from './nanoid';
+import { importGrammarTag } from './grammarLinks';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -16,7 +17,8 @@ export function importMarkingPoints(raw: unknown): MarkingPointSpec[] | undefine
         const given = typeof point.id === 'string' && point.id && !seen.has(point.id) ? point.id : nanoid();
         seen.add(given);
         const label = typeof point.label === 'string' && point.label.trim() ? point.label.trim() : undefined;
-        return [{ id: given, accept, ...(label ? { label } : {}) }];
+        const grammarItemId = importGrammarTag(point.grammarItemId);
+        return [{ id: given, accept, ...(label ? { label } : {}), ...(grammarItemId ? { grammarItemId } : {}) }];
     });
     return points.length > 0 ? points : undefined;
 }

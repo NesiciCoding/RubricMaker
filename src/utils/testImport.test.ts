@@ -194,7 +194,9 @@ describe('parseTestJson — per-question validation', () => {
             translationSourceLanguage: 'nl',
             chunksOrdered: false,
             expectedAnswers: ['I // read'],
+            translationChunkGrammarIds: [7, ' gr-present-simple-affirmative '],
         });
+        expect(result.tests[0].questions[0].translationChunkGrammarIds).toEqual(['', 'gr-present-simple-affirmative']);
         expect(result.tests[0].questions[0]).toMatchObject({
             type: 'translation',
             translationSource: 'Ik lees.',

@@ -34,3 +34,14 @@ describe('importMarkingMax', () => {
         expect(importMarkingMax('2')).toBeUndefined();
     });
 });
+
+describe('importMarkingPoints grammar tags', () => {
+    it('keeps a point’s grammar tag when it is a string', () => {
+        const points = importMarkingPoints([
+            { id: 'a', accept: ['x'], grammarItemId: 'gr-past-simple-irregular' },
+            { id: 'b', accept: ['y'], grammarItemId: 3 },
+        ]);
+        expect(points?.[0].grammarItemId).toBe('gr-past-simple-irregular');
+        expect(points?.[1]).not.toHaveProperty('grammarItemId');
+    });
+});

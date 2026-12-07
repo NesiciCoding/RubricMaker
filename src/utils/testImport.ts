@@ -6,7 +6,7 @@
  */
 
 import { CEFR_LEVELS, CEFR_SKILLS } from '../data/cefrDescriptors';
-import { parseGrammarIdList } from './grammarLinks';
+import { importGrammarTagList, parseGrammarIdList } from './grammarLinks';
 import type {
     CefrLevel,
     CefrSkill,
@@ -132,6 +132,7 @@ interface RawQuestion {
     answerWordLimit?: unknown;
     translationSource?: unknown;
     translationSourceLanguage?: unknown;
+    translationChunkGrammarIds?: unknown;
     chunksOrdered?: unknown;
     markingPoints?: unknown;
     markingMax?: unknown;
@@ -667,6 +668,8 @@ function normaliseQuestion(
         question.translationSource = q.translationSource;
     if (typeof q.translationSourceLanguage === 'string' && q.translationSourceLanguage)
         question.translationSourceLanguage = q.translationSourceLanguage;
+    const chunkTags = importGrammarTagList(q.translationChunkGrammarIds);
+    if (chunkTags) question.translationChunkGrammarIds = chunkTags;
     if (q.chunksOrdered === false) question.chunksOrdered = false;
     const markingPoints = importMarkingPoints(q.markingPoints);
     if (markingPoints) question.markingPoints = markingPoints;
