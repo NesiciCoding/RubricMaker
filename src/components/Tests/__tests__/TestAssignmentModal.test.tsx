@@ -39,6 +39,7 @@ const classAStudents = mockStudents.filter((s) => s.classId === 'c1');
 
 const mockSaveTestAssignment = vi.fn().mockResolvedValue({ success: true });
 const mockFetchTestAssignmentTeacherKeys = vi.fn().mockResolvedValue({});
+const mockUpdateTest = vi.fn();
 
 const makeAppContextMock = () => ({
     students: mockStudents,
@@ -46,6 +47,7 @@ const makeAppContextMock = () => ({
     settings: mockSettings,
     saveTestAssignment: mockSaveTestAssignment,
     fetchTestAssignmentTeacherKeys: mockFetchTestAssignmentTeacherKeys,
+    updateTest: mockUpdateTest,
 });
 vi.mock('../../../context/AppContext', () => ({
     useRoster: () => makeAppContextMock(),
@@ -168,6 +170,41 @@ describe('TestAssignmentModal', () => {
         expect(savedStudentIds).toEqual(classAStudents.map((s) => s.id).sort());
         const savedKeys = new Set(mockSaveTestAssignment.mock.calls.map(([a]) => a.teacherKey));
         expect(savedKeys.size).toBe(classAStudents.length);
+    });
+
+    it('puts the start time into the links and saved rows, and remembers it on the test', async () => {
+        mockDbStatus.isConnected = true;
+        mockUpdateTest.mockClear();
+        const { default: TestAssignmentModal } = await import('../TestAssignmentModal');
+        renderWithRouter(<TestAssignmentModal test={mockTest} onClose={vi.fn()} {...modalCallbacks()} />);
+        selectClass('c1');
+        await waitFor(() => expect(mockSaveTestAssignment).toHaveBeenCalledTimes(classAStudents.length));
+        mockSaveTestAssignment.mockClear();
+
+        fireEvent.change(screen.getByLabelText(/essay_assignment\.opens_at_label/), {
+            target: { value: '2026-03-02T08:30' },
+        });
+        const expected = new Date('2026-03-02T08:30').toISOString();
+
+        await waitFor(() => expect(mockSaveTestAssignment).toHaveBeenCalledTimes(classAStudents.length));
+        expect(mockSaveTestAssignment.mock.calls.every(([a]) => a.opensAt === expected)).toBe(true);
+        expect(mockUpdateTest).toHaveBeenCalledWith(expect.objectContaining({ id: 't1', availableFrom: expected }));
+    });
+
+    it('defaults the start time from the test and blocks a deadline that is not after it', async () => {
+        const { default: TestAssignmentModal } = await import('../TestAssignmentModal');
+        const test: RmTest = { ...mockTest, availableFrom: '2026-03-02T08:30:00.000Z' };
+        renderWithRouter(<TestAssignmentModal test={test} onClose={vi.fn()} {...modalCallbacks()} />);
+        selectClass('c1');
+
+        const input = screen.getByLabelText('tests.assignment_link_for:{"name":"Alice"}') as HTMLInputElement;
+        expect(decodeTestAssignment(input.value.split('#/test/')[1])?.opensAt).toBe('2026-03-02T08:30:00.000Z');
+
+        fireEvent.change(screen.getByLabelText(/tests\.assignment_deadline_label/), {
+            target: { value: '2020-01-01T00:00' },
+        });
+        expect(screen.getByRole('alert')).toHaveTextContent('essay_assignment.window_invalid');
+        expect(screen.getAllByRole('button', { name: /essay_assignment\.copy$/ })[0]).toBeDisabled();
     });
 
     it('keeps a stable teacherKey per student when the class dropdown is switched back and forth', async () => {

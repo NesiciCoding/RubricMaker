@@ -19,7 +19,8 @@ import { useDbStatus } from '../../hooks/useDbStatus';
 import { loadSupabaseConfig } from '../../services/database';
 import { encodeTestAssignment, buildShareUrl } from '../../utils/shareCode';
 import { loginCode } from '../../utils/nanoid';
-import { toLocalDatetimeInput } from '../../utils/dateInput';
+import { fromLocalDatetimeInput, toLocalDatetimeInput } from '../../utils/dateInput';
+import { isAssignmentWindowInvalid } from '../../utils/assignmentWindow';
 import { normalizeVersionCount, versionForStudent } from '../../utils/testVersions';
 import type { Test, TestAssignmentPayload, TestAssignment } from '../../types';
 
@@ -49,18 +50,25 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
     const [classId, setClassId] = useState('');
     const [versionCount, setVersionCount] = useState(normalizeVersionCount(test.versionCount));
     const [expiresAt, setExpiresAt] = useState(test.dueDate ? toLocalDatetimeInput(test.dueDate) : '');
+    const [opensAt, setOpensAt] = useState(test.availableFrom ? toLocalDatetimeInput(test.availableFrom) : '');
+    const opensAtIso = fromLocalDatetimeInput(opensAt, test.availableFrom);
+    const expiresAtIso = expiresAt ? new Date(expiresAt).toISOString() : undefined;
+    const windowInvalid = isAssignmentWindowInvalid(opensAtIso, expiresAtIso);
     const [embedDb, setEmbedDb] = useState(dbStatus.isConnected);
     const [copiedStudentId, setCopiedStudentId] = useState<string | null>(null);
     const [copiedAll, setCopiedAll] = useState(false);
-    // Keyed by `${studentId}::${expiresAt}` rather than bare student id, so changing the
-    // deadline after an initial auto-save is treated as a new payload and re-saved, instead
-    // of silently leaving already-persisted rows stuck on their original (now stale) expiry.
+    // Keyed by `${studentId}::${opensAt}::${expiresAt}` rather than bare student id, so changing
+    // the window after an initial auto-save is treated as a new payload and re-saved, instead
+    // of silently leaving already-persisted rows stuck on their original (now stale) times.
     const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
     const [saving, setSaving] = useState(false);
     const [saveErrorCount, setSaveErrorCount] = useState(0);
     const [showSlips, setShowSlips] = useState(false);
 
-    const savedKeyFor = useCallback((studentId: string) => `${studentId}::${expiresAt}`, [expiresAt]);
+    const savedKeyFor = useCallback(
+        (studentId: string) => `${studentId}::${opensAt}::${expiresAt}`,
+        [opensAt, expiresAt]
+    );
 
     const selectedClass = classes.find((c) => c.id === classId);
     const linkedToClass = !!selectedClass && (selectedClass.testIds ?? []).includes(test.id);
@@ -137,7 +145,7 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
     // A colleague's test is assigned under its owner, which the server refuses for students the
     // owner can't grade; a link for such a student would open nothing, so only saved rows copy.
     const linkNeedsRow = embedDb && !!ownerId;
-    const linkReady = (studentId: string) => !linkNeedsRow || savedKeys.has(savedKeyFor(studentId));
+    const linkReady = (studentId: string) => !windowInvalid && (!linkNeedsRow || savedKeys.has(savedKeyFor(studentId)));
 
     const buildAssignment = useCallback(
         (studentId: string): TestAssignmentPayload => {
@@ -149,7 +157,8 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                 requireSEB: test.requireSEB,
                 durationMinutes: test.durationMinutes,
                 createdAt: new Date().toISOString(),
-                expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined,
+                expiresAt: expiresAtIso,
+                opensAt: opensAtIso,
             };
             if (embedDb && dbStatus.isConnected && config) {
                 base.supabaseUrl = config.supabaseUrl;
@@ -173,7 +182,7 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
             }
             return base;
         },
-        [test, teacherKeys, expiresAt, embedDb, dbStatus.isConnected, config, students]
+        [test, teacherKeys, expiresAtIso, opensAtIso, embedDb, dbStatus.isConnected, config, students]
     );
 
     function buildUrl(studentId: string): string {
@@ -196,7 +205,8 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                         requireSEB: test.requireSEB,
                         durationMinutes: test.durationMinutes,
                         createdAt: new Date().toISOString(),
-                        expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined,
+                        expiresAt: expiresAtIso,
+                        opensAt: opensAtIso,
                         testMode: test.mode,
                         ...(ownerId ? { ownerId } : {}),
                     } satisfies TestAssignment)
@@ -215,20 +225,38 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
         } finally {
             setSaving(false);
         }
-    }, [classStudents, teacherKeys, test, expiresAt, saveTestAssignment, savedKeys, savedKeyFor, ownerId]);
+    }, [
+        classStudents,
+        teacherKeys,
+        test,
+        expiresAtIso,
+        opensAtIso,
+        saveTestAssignment,
+        savedKeys,
+        savedKeyFor,
+        ownerId,
+    ]);
 
     // Auto-save as soon as a DB-mode batch of links becomes shareable, same rationale as
     // EssayAssignmentModal: gating behind a separate button click leaves a window where a
     // teacher could hand out a link before its row exists server-side. Only an assigned class
-    // gets rows, so merely opening this dialog saves nothing. Re-runs when expiresAt changes
-    // too — savedKeyFor makes that a "new" payload per student, so editing the deadline after
-    // the first auto-save doesn't leave stale rows behind.
+    // gets rows, so merely opening this dialog saves nothing. Re-runs when the window changes
+    // too — savedKeyFor makes that a "new" payload per student, so editing the dates after
+    // the first auto-save doesn't leave stale rows behind. A window that closes before it opens
+    // is never saved.
     useEffect(() => {
-        if (embedDb && keysReconciled && !saving && linkedToClass) {
+        if (embedDb && keysReconciled && !saving && linkedToClass && !windowInvalid) {
             void handleSaveAllToDb();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [embedDb, classId, expiresAt, keysReconciled, linkedToClass]);
+    }, [embedDb, classId, opensAt, expiresAt, keysReconciled, linkedToClass, windowInvalid]);
+
+    function handleOpensAtChange(value: string) {
+        setOpensAt(value);
+        // Remembered on the test (own tests only) so reopening this dialog re-saves the same start
+        // time instead of silently unlocking the students' rows.
+        if (!ownerId) updateTest({ ...test, availableFrom: fromLocalDatetimeInput(value, test.availableFrom) });
+    }
 
     async function handleCopyOne(studentId: string) {
         try {
@@ -367,6 +395,35 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                     </p>
                 </div>
 
+                {/* Availability window: start */}
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label htmlFor="ta-opens-at">
+                        {t('essay_assignment.opens_at_label')}{' '}
+                        <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>
+                            ({t('essay_assignment.opens_at_help')})
+                        </span>
+                    </label>
+                    <input
+                        id="ta-opens-at"
+                        type="datetime-local"
+                        value={opensAt}
+                        onChange={(e) => handleOpensAtChange(e.target.value)}
+                        style={{ width: '100%' }}
+                        aria-invalid={windowInvalid || undefined}
+                        aria-describedby={windowInvalid ? 'ta-window-error' : undefined}
+                    />
+                    {windowInvalid && (
+                        <div
+                            id="ta-window-error"
+                            role="alert"
+                            className="text-xs"
+                            style={{ color: 'var(--red-text)', marginTop: 4 }}
+                        >
+                            {t('essay_assignment.window_invalid')}
+                        </div>
+                    )}
+                </div>
+
                 {/* Expiry */}
                 <div className="form-group" style={{ marginBottom: 0 }}>
                     <label htmlFor="ta-expires-at">
@@ -432,7 +489,7 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                                     <button
                                         className="btn btn-secondary btn-sm"
                                         onClick={handleSaveAllToDb}
-                                        disabled={saving || classSavedCount >= classStudents.length}
+                                        disabled={saving || windowInvalid || classSavedCount >= classStudents.length}
                                     >
                                         {classSavedCount >= classStudents.length && classStudents.length > 0 ? (
                                             <>
@@ -493,7 +550,10 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                                     <button
                                         className="btn btn-secondary btn-sm"
                                         onClick={() => setShowSlips(true)}
-                                        disabled={embedDb && (saving || classSavedCount < classStudents.length)}
+                                        disabled={
+                                            windowInvalid ||
+                                            (embedDb && (saving || classSavedCount < classStudents.length))
+                                        }
                                         title={
                                             embedDb && (saving || classSavedCount < classStudents.length)
                                                 ? t('tests.assignment_print_slips_wait')
@@ -507,7 +567,9 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                                     <button
                                         className="btn btn-secondary btn-sm"
                                         onClick={handleCopyAll}
-                                        disabled={linkNeedsRow && classSavedCount < classStudents.length}
+                                        disabled={
+                                            windowInvalid || (linkNeedsRow && classSavedCount < classStudents.length)
+                                        }
                                     >
                                         {copiedAll ? <Check size={14} /> : <Copy size={14} />}
                                         {copiedAll

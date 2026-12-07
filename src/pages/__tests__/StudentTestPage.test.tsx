@@ -145,6 +145,30 @@ describe('StudentTestPage — decode and render', () => {
         expect(screen.getByText(/tests\.taking\.expired_title/)).toBeInTheDocument();
     });
 
+    it('locks an offline link until its start time and unlocks it on time', () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+        try {
+            vi.setSystemTime(new Date('2026-03-02T08:00:00.000Z'));
+            renderPage(makeAssignment({ opensAt: '2026-03-02T08:30:00.000Z' }));
+            expect(screen.getByText('tests.taking.not_open_title')).toBeInTheDocument();
+            expect(screen.queryByText('What is 2 + 2?')).not.toBeInTheDocument();
+
+            act(() => {
+                vi.advanceTimersByTime(30 * 60 * 1000 + 1000);
+            });
+            expect(screen.queryByText('tests.taking.not_open_title')).not.toBeInTheDocument();
+            expect(screen.getByText('Sample Test')).toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('does not lock an offline link whose start time has passed', () => {
+        renderPage(makeAssignment({ opensAt: '2020-01-01T00:00:00.000Z' }));
+        expect(screen.queryByText('tests.taking.not_open_title')).not.toBeInTheDocument();
+        expect(screen.getByText('Sample Test')).toBeInTheDocument();
+    });
+
     it('renders the test name and the first question', () => {
         renderPage(makeAssignment());
         expect(screen.getByText('Sample Test')).toBeInTheDocument();
@@ -590,6 +614,63 @@ describe('StudentTestPage — DB mode (TestAdapter, short-code link)', () => {
 
         await waitFor(() => expect(screen.getByText(/tests\.taking\.expired_title/)).toBeInTheDocument());
         expect(screen.getByText('tests.taking.expired_desc_no_date')).toBeInTheDocument();
+    });
+
+    it('shows the locked page when the edge function says the test is not open yet', async () => {
+        mockEnsureSession.mockResolvedValue({ ok: true });
+        mockFetchAssignmentContent.mockResolvedValue({
+            ok: false,
+            reason: 'not_open',
+            opensAt: '2999-01-01T09:00:00.000Z',
+        });
+
+        renderDbPage();
+
+        await waitFor(() => expect(screen.getByText('tests.taking.not_open_title')).toBeInTheDocument());
+        expect(screen.getByText(/tests\.taking\.not_open_desc/)).toBeInTheDocument();
+        expect(screen.queryByText('Sample Test')).not.toBeInTheDocument();
+    });
+
+    it('asks the server again once the start time has passed', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+        try {
+            vi.setSystemTime(new Date('2026-03-02T08:00:00.000Z'));
+            mockEnsureSession.mockResolvedValue({ ok: true });
+            mockFetchAssignmentContent
+                .mockResolvedValueOnce({ ok: false, reason: 'not_open', opensAt: '2026-03-02T08:01:00.000Z' })
+                .mockResolvedValue({
+                    ok: true,
+                    data: {
+                        testId: 'test1',
+                        studentId: 's1',
+                        requireSEB: false,
+                        durationMinutes: null,
+                        expiresAt: null,
+                        opensAt: '2026-03-02T08:01:00.000Z',
+                        test: makeTest(),
+                    },
+                });
+
+            renderDbPage();
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(0);
+            });
+            expect(screen.getByText('tests.taking.not_open_title')).toBeInTheDocument();
+
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(60 * 1000 + 500);
+            });
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(5000);
+            });
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(0);
+            });
+            expect(screen.getByText('Sample Test')).toBeInTheDocument();
+            expect(mockFetchAssignmentContent.mock.calls.length).toBeGreaterThanOrEqual(2);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('shows a load error when anonymous sign-in fails', async () => {

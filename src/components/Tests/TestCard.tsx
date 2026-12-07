@@ -189,6 +189,7 @@ const TestCard = React.forwardRef<HTMLDivElement, TestCardProps>(function TestCa
     const menuButtonRef = useRef<HTMLButtonElement>(null);
     const [menuTrigger, setMenuTrigger] = useState<HTMLButtonElement | null>(null);
     const isOverdue = !!test.dueDate && new Date(test.dueDate) < new Date();
+    const opensLater = !!test.availableFrom && new Date(test.availableFrom) > new Date();
     const canAssign = !test.scoreOnly && (test.questions.length > 0 || isGeneratorTest(test));
     const showScores = test.mode !== 'placement' && !test.scoreOnly;
 
@@ -346,6 +347,9 @@ const TestCard = React.forwardRef<HTMLDivElement, TestCardProps>(function TestCa
                     <span style={isOverdue ? { color: 'var(--red-text)', fontWeight: 700 } : undefined}>
                         {t('tests.due_date_badge', { date: new Date(test.dueDate).toLocaleDateString() })}
                     </span>
+                )}
+                {opensLater && (
+                    <span>{t('tests.opens_badge', { date: new Date(test.availableFrom!).toLocaleDateString() })}</span>
                 )}
             </div>
 

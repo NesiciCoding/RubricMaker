@@ -1949,6 +1949,7 @@ export class SupabaseAdapter {
                     duration_minutes: a.durationMinutes ?? null,
                     created_at: a.createdAt,
                     expires_at: a.expiresAt ?? null,
+                    opens_at: a.opensAt ?? null,
                     mode: a.testMode ?? null,
                 },
                 { onConflict: 'id' }
@@ -2571,6 +2572,7 @@ export class SupabaseAdapter {
                     read_only_after_submit: a.readOnlyAfterSubmit,
                     created_at: a.createdAt,
                     expires_at: a.expiresAt ?? null,
+                    opens_at: a.opensAt ?? null,
                     content_language: a.contentLanguage ?? null,
                 },
                 { onConflict: 'id' }

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { decodeTestAssignment } from '../utils/shareCode';
 import { buildSebQuitUrl, quitSafeExamBrowser } from '../utils/sebConfig';
 import { useSebQuitRedirect } from '../hooks/useSebQuitRedirect';
+import { useOpensAtGate } from '../hooks/useOpensAtGate';
 import { encodeTestSubmission } from '../utils/shareCode';
 import { nanoid } from '../utils/nanoid';
 import { loadTestDraft, saveTestDraft, clearTestDraft, clearTestTimer } from '../store/storage';
@@ -138,6 +139,7 @@ export default function StudentTestPage() {
                   requireSEB: assignment.requireSEB,
                   durationMinutes: assignment.durationMinutes ?? null,
                   expiresAt: assignment.expiresAt ?? null,
+                  opensAt: assignment.opensAt ?? null,
                   test: assignment.test,
                   readAloudAccommodation: assignment.readAloudAccommodation,
               }
@@ -170,6 +172,11 @@ export default function StudentTestPage() {
     // Tracks an 'expired' result from the edge function so the expiry guard fires
     // even for short-code links that have no expiresAt embedded in the URL.
     const [contentExpired, setContentExpired] = useState(false);
+    // The start time the edge function answered with when it refused a not-yet-open short-code
+    // link (423); undefined while it hasn't refused. Offline links carry opensAt in the URL.
+    const [serverOpensAt, setServerOpensAt] = useState<string | null | undefined>(undefined);
+    const effectiveOpensAt = resolvedContent?.opensAt ?? assignment?.opensAt ?? serverOpensAt ?? null;
+    const notYetOpen = useOpensAtGate(effectiveOpensAt);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [loading, setLoading] = useState(hasDb && !contentReady);
 
@@ -267,6 +274,8 @@ export default function StudentTestPage() {
                 setResolvedContent(null);
                 if (result.reason === 'expired') {
                     setContentExpired(true);
+                } else if (result.reason === 'not_open') {
+                    setServerOpensAt(result.opensAt);
                 } else {
                     setLoadError(t('tests.taking.load_error'));
                 }
@@ -278,6 +287,25 @@ export default function StudentTestPage() {
             cancelled = true;
         };
     }, [hasDb, assignment, adapter, contentReady, draftKey, t]);
+
+    // Once the start time passes, ask the server again. The short pause keeps a device whose clock
+    // runs ahead of the server's from re-asking in a tight loop while the server still says no.
+    useEffect(() => {
+        if (typeof serverOpensAt !== 'string' || notYetOpen) return;
+        const timer = setTimeout(() => {
+            setServerOpensAt(undefined);
+            setResolvedContent(undefined);
+            setLoading(true);
+        }, 5000);
+        return () => clearTimeout(timer);
+    }, [serverOpensAt, notYetOpen]);
+
+    // The attempt starts when the test unlocks, not when a student opened the link early.
+    const wasLockedRef = useRef(notYetOpen);
+    useEffect(() => {
+        if (wasLockedRef.current && !notYetOpen) startedAtRef.current = new Date().toISOString();
+        wasLockedRef.current = notYetOpen;
+    }, [notYetOpen]);
 
     const staged = !!test && isStagedTest(test);
     // Falls back to the entry section directly (rather than waiting for the seeding effect
@@ -745,6 +773,21 @@ export default function StudentTestPage() {
                     {effectiveExpiresAt
                         ? t('tests.taking.expired_desc', { date: new Date(effectiveExpiresAt).toLocaleString() })
                         : t('tests.taking.expired_desc_no_date')}
+                </p>
+            </CenteredMessage>
+        );
+    }
+
+    // ── Guard: not open yet ────────────────────────────────────────────────────
+    if (notYetOpen || serverOpensAt !== undefined) {
+        return (
+            <CenteredMessage>
+                <div style={{ fontSize: 48, marginBottom: 16 }}>🔒</div>
+                <h2 style={{ marginBottom: 8, color: 'var(--text)' }}>{t('tests.taking.not_open_title')}</h2>
+                <p style={{ color: 'var(--text-muted)' }}>
+                    {effectiveOpensAt
+                        ? t('tests.taking.not_open_desc', { date: new Date(effectiveOpensAt).toLocaleString() })
+                        : t('tests.taking.not_open_desc_no_date')}
                 </p>
             </CenteredMessage>
         );

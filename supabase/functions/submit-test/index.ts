@@ -30,6 +30,7 @@ import {
 } from '../_shared/placementStaircase.ts';
 import { sanitizeAnswers, isAssignmentExpired, attemptPolicyFor, type MinimalAnswer } from './validation.ts';
 import { carryTeacherAuthoredTestFields } from '../_shared/teacherAuthoredTestFields.ts';
+import { isAssignmentNotYetOpen } from '../_shared/assignmentWindow.ts';
 
 const CORS = {
     'Access-Control-Allow-Origin': '*',
@@ -181,7 +182,7 @@ serve(async (req) => {
 
     const { data: assignment, error: assignErr } = await admin
         .from('test_assignments')
-        .select('owner_id, test_id, student_id, expires_at, mode')
+        .select('owner_id, test_id, student_id, expires_at, opens_at, mode')
         .eq('id', assignmentId)
         .single();
 
@@ -189,6 +190,10 @@ serve(async (req) => {
 
     if (isAssignmentExpired(assignment.expires_at)) {
         return json({ error: 'Assignment deadline has passed' }, 403);
+    }
+
+    if (isAssignmentNotYetOpen(assignment.opens_at)) {
+        return json({ error: 'Assignment is not open yet' }, 403);
     }
 
     // Set below once a staircase levelPath has been validated, so the touched questions' Elo

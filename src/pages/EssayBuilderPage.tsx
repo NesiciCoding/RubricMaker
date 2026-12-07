@@ -17,6 +17,7 @@ import { decodeEssaySubmission } from '../utils/shareCode';
 import type { EssayAssignment } from '../types';
 import { fromLocalDatetimeInput, toLocalDatetimeInput } from '../utils/dateInput';
 import { validateEssayConfig } from '../utils/essayUtils';
+import { isAssignmentWindowInvalid } from '../utils/assignmentWindow';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -79,6 +80,7 @@ export default function EssayBuilderPage() {
     const [requireSEB, setRequireSEB] = useState(existing?.requireSEB ?? false);
     const [readOnlyAfterSubmit, setReadOnlyAfterSubmit] = useState(existing?.readOnlyAfterSubmit ?? true);
     const [expiresAt, setExpiresAt] = useState(existing?.expiresAt ? toLocalDatetimeInput(existing.expiresAt) : '');
+    const [opensAt, setOpensAt] = useState(existing?.opensAt ? toLocalDatetimeInput(existing.opensAt) : '');
     // BCP-47 base code; '' means the default (English). Written through on save (#956).
     const [contentLanguage, setContentLanguage] = useState<string>(existing?.contentLanguage ?? '');
 
@@ -95,13 +97,18 @@ export default function EssayBuilderPage() {
         requireSEB,
         readOnlyAfterSubmit,
         expiresAt,
+        opensAt,
         contentLanguage,
     ]);
     const [savedSnapshot, setSavedSnapshot] = useState(formSnapshot);
     const { dialogProps: unsavedDialogProps, allowNavigation } = useUnsavedChangesGuard(formSnapshot !== savedSnapshot);
     const [showTitleError, setShowTitleError] = useState(false);
     const configErrors = validateEssayConfig({ title, minWords, maxWords, timeLimitMinutes });
-    const configInvalid = Object.keys(configErrors).length > 0;
+    const windowInvalid = isAssignmentWindowInvalid(
+        fromLocalDatetimeInput(opensAt, existing?.opensAt),
+        fromLocalDatetimeInput(expiresAt, existing?.expiresAt)
+    );
+    const configInvalid = Object.keys(configErrors).length > 0 || windowInvalid;
 
     const [pickClassOpen, setPickClassOpen] = useState(false);
     const [assignTargets, setAssignTargets] = useState<{ id: string; name: string }[] | null>(null);
@@ -127,6 +134,7 @@ export default function EssayBuilderPage() {
             requireSEB,
             readOnlyAfterSubmit,
             expiresAt: fromLocalDatetimeInput(expiresAt, existing?.expiresAt),
+            opensAt: fromLocalDatetimeInput(opensAt, existing?.opensAt),
             contentLanguage: contentLanguage || undefined,
         };
     }
@@ -154,6 +162,7 @@ export default function EssayBuilderPage() {
         requireSEB,
         readOnlyAfterSubmit,
         expiresAt,
+        opensAt,
         contentLanguage,
         configInvalid,
         formSnapshot,
@@ -382,6 +391,24 @@ export default function EssayBuilderPage() {
                         </div>
                     </div>
                     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                        <div className="form-group" style={{ flex: '1 1 200px' }}>
+                            <label className="form-label" htmlFor="eb-opens-at">
+                                {t('essay_assignment.opens_at_label')}
+                            </label>
+                            <input
+                                id="eb-opens-at"
+                                type="datetime-local"
+                                className="form-input"
+                                value={opensAt}
+                                onChange={(e) => setOpensAt(e.target.value)}
+                                aria-invalid={windowInvalid || undefined}
+                                aria-describedby={windowInvalid ? 'eb-window-error' : undefined}
+                            />
+                            <FieldError
+                                id="eb-window-error"
+                                messageKey={windowInvalid ? 'essay_assignment.window_invalid' : undefined}
+                            />
+                        </div>
                         <div className="form-group" style={{ flex: '1 1 200px' }}>
                             <label className="form-label" htmlFor="eb-deadline">
                                 {t('essay_assignment.deadline_label')}

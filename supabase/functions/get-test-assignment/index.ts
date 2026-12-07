@@ -28,6 +28,7 @@ import {
     type ScorableQuestion,
 } from '../_shared/testScoring.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isAssignmentNotYetOpen } from '../_shared/assignmentWindow.ts';
 
 const CORS = {
     'Access-Control-Allow-Origin': '*',
@@ -217,7 +218,7 @@ serve(async (req) => {
 
     const { data: assignment, error: assignErr } = await admin
         .from('test_assignments')
-        .select('owner_id, test_id, student_id, require_seb, duration_minutes, expires_at')
+        .select('owner_id, test_id, student_id, require_seb, duration_minutes, expires_at, opens_at')
         .eq('id', assignmentId)
         .single();
 
@@ -225,6 +226,10 @@ serve(async (req) => {
 
     if (assignment.expires_at && new Date(assignment.expires_at) < new Date()) {
         return json({ error: 'Assignment has expired' }, 410);
+    }
+
+    if (isAssignmentNotYetOpen(assignment.opens_at)) {
+        return json({ error: 'Assignment is not open yet', opensAt: assignment.opens_at }, 423);
     }
 
     const { data: test, error: testErr } = await admin
@@ -253,6 +258,7 @@ serve(async (req) => {
         requireSEB: assignment.require_seb,
         durationMinutes: assignment.duration_minutes ?? null,
         expiresAt: assignment.expires_at ?? null,
+        opensAt: assignment.opens_at ?? null,
         test: toStudentSafeTest(test.data),
         readAloudAccommodation,
     });

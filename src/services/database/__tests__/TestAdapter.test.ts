@@ -145,6 +145,29 @@ describe('TestAdapter', () => {
             expect(result).toEqual({ ok: false, reason });
         });
 
+        it('maps a 423 response to reason not_open with the start time the server sent', async () => {
+            mockAuth.getSession.mockResolvedValue({ data: { session: mockSession } });
+            vi.stubGlobal(
+                'fetch',
+                vi.fn().mockResolvedValue(jsonResponse({ error: 'not open', opensAt: '2026-03-02T08:30:00Z' }, 423))
+            );
+
+            const adapter = new TestAdapter('https://x.supabase.co', 'anon-key');
+            const result = await adapter.fetchAssignmentContent('assignment-1');
+
+            expect(result).toEqual({ ok: false, reason: 'not_open', opensAt: '2026-03-02T08:30:00Z' });
+        });
+
+        it('keeps reason not_open when a 423 body carries no start time', async () => {
+            mockAuth.getSession.mockResolvedValue({ data: { session: mockSession } });
+            vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ error: 'not open' }, 423)));
+
+            const adapter = new TestAdapter('https://x.supabase.co', 'anon-key');
+            const result = await adapter.fetchAssignmentContent('assignment-1');
+
+            expect(result).toEqual({ ok: false, reason: 'not_open', opensAt: null });
+        });
+
         it('maps a network failure to reason network', async () => {
             mockAuth.getSession.mockResolvedValue({ data: { session: mockSession } });
             vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));

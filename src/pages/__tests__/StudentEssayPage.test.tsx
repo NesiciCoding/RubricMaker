@@ -118,6 +118,13 @@ describe('StudentEssayPage — submit button state', () => {
         expect(screen.getByTestId('essay-tts').getAttribute('data-lang')).toBe('en');
     });
 
+    it('hides the prompt and editor until the essay opens', () => {
+        renderPage(makeAssignment({ prompt: 'Describe your town.', opensAt: '2999-01-01T09:00:00.000Z' }));
+        expect(screen.getByText('essay.not_open_title')).toBeInTheDocument();
+        expect(screen.queryByText('Describe your town.')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('essay-editor')).not.toBeInTheDocument();
+    });
+
     it('shows submit button and is enabled when no word limits are configured', () => {
         renderPage(makeAssignment());
         setContent(500);

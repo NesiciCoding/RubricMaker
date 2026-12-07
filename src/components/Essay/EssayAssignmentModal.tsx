@@ -11,6 +11,7 @@ import { useDbStatus } from '../../hooks/useDbStatus';
 import { loadSupabaseConfig } from '../../services/database';
 import { fromLocalDatetimeInput, toLocalDatetimeInput } from '../../utils/dateInput';
 import { validateEssayConfig } from '../../utils/essayUtils';
+import { isAssignmentWindowInvalid } from '../../utils/assignmentWindow';
 
 interface Props {
     rubricId: string;
@@ -34,6 +35,7 @@ interface Props {
             | 'requireSEB'
             | 'readOnlyAfterSubmit'
             | 'expiresAt'
+            | 'opensAt'
             | 'contentLanguage'
         >
     >;
@@ -82,6 +84,8 @@ export default function EssayAssignmentModal({
     );
     const originalExpiresAt = savedTemplate?.expiresAt ?? initialValues?.expiresAt;
     const [expiresAt, setExpiresAt] = useState(originalExpiresAt ? toLocalDatetimeInput(originalExpiresAt) : '');
+    const originalOpensAt = savedTemplate?.opensAt ?? initialValues?.opensAt;
+    const [opensAt, setOpensAt] = useState(originalOpensAt ? toLocalDatetimeInput(originalOpensAt) : '');
     // BCP-47 base code; '' means the default (English). Saved on the assignment (#956).
     const [contentLanguage, setContentLanguage] = useState(
         savedTemplate?.contentLanguage ?? initialValues?.contentLanguage ?? ''
@@ -122,6 +126,7 @@ export default function EssayAssignmentModal({
                 readOnlyAfterSubmit,
                 createdAt,
                 expiresAt: fromLocalDatetimeInput(expiresAt, originalExpiresAt),
+                opensAt: fromLocalDatetimeInput(opensAt, originalOpensAt),
                 contentLanguage: contentLanguage || undefined,
             };
             // Embed Supabase credentials so the student page can submit directly to the DB —
@@ -145,6 +150,8 @@ export default function EssayAssignmentModal({
             createdAt,
             expiresAt,
             originalExpiresAt,
+            opensAt,
+            originalOpensAt,
             contentLanguage,
             embedDb,
             dbStatus.isConnected,
@@ -170,13 +177,19 @@ export default function EssayAssignmentModal({
             requireSEB: a.requireSEB,
             readOnlyAfterSubmit: a.readOnlyAfterSubmit,
             expiresAt: a.expiresAt,
+            opensAt: a.opensAt,
             contentLanguage: a.contentLanguage,
         });
     }, [buildAssignment, studentId]);
     const saved = savedFingerprint !== null && savedFingerprint === assignmentFingerprint;
 
     const limitErrors = validateEssayConfig({ minWords, maxWords, timeLimitMinutes });
-    const limitsInvalid = Object.keys(limitErrors).length > 0;
+    const windowInvalid = isAssignmentWindowInvalid(
+        fromLocalDatetimeInput(opensAt, originalOpensAt),
+        fromLocalDatetimeInput(expiresAt, originalExpiresAt)
+    );
+    // Every action that hands out or saves the assignment is blocked by either problem.
+    const limitsInvalid = Object.keys(limitErrors).length > 0 || windowInvalid;
 
     const essayUrl = buildShareUrl('essay', encodeEssayAssignment(buildAssignment(studentId)));
 
@@ -258,6 +271,7 @@ export default function EssayAssignmentModal({
             requireSEB,
             readOnlyAfterSubmit,
             expiresAt: fromLocalDatetimeInput(expiresAt, originalExpiresAt),
+            opensAt: fromLocalDatetimeInput(opensAt, originalOpensAt),
             createdAt: savedTemplate?.createdAt ?? new Date().toISOString(),
             contentLanguage: contentLanguage || undefined,
         };
@@ -277,6 +291,8 @@ export default function EssayAssignmentModal({
         readOnlyAfterSubmit,
         expiresAt,
         originalExpiresAt,
+        opensAt,
+        originalOpensAt,
         contentLanguage,
     ]);
 
@@ -491,6 +507,35 @@ export default function EssayAssignmentModal({
                         />
                         {t('essay_assignment.lock_after_submit_label')}
                     </label>
+                </div>
+
+                {/* Availability window: start */}
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label htmlFor="ea-opens-at">
+                        {t('essay_assignment.opens_at_label')}{' '}
+                        <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>
+                            ({t('essay_assignment.opens_at_help')})
+                        </span>
+                    </label>
+                    <input
+                        id="ea-opens-at"
+                        type="datetime-local"
+                        value={opensAt}
+                        onChange={(e) => setOpensAt(e.target.value)}
+                        style={{ width: '100%' }}
+                        aria-invalid={windowInvalid || undefined}
+                        aria-describedby={windowInvalid ? 'ea-window-error' : undefined}
+                    />
+                    {windowInvalid && (
+                        <div
+                            id="ea-window-error"
+                            role="alert"
+                            className="text-xs"
+                            style={{ color: 'var(--red-text)', marginTop: 4 }}
+                        >
+                            {t('essay_assignment.window_invalid')}
+                        </div>
+                    )}
                 </div>
 
                 {/* Expiry */}

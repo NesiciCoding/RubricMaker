@@ -13,6 +13,7 @@
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isAssignmentNotYetOpen } from '../_shared/assignmentWindow.ts';
 
 const CORS = {
     'Access-Control-Allow-Origin': '*',
@@ -62,7 +63,7 @@ serve(async (req) => {
     const { data: assignment, error: assignErr } = await admin
         .from('essay_assignments')
         .select(
-            'rubric_id, student_id, title, prompt, min_words, max_words, time_limit_minutes, require_seb, expires_at, read_only_after_submit, content_language'
+            'rubric_id, student_id, title, prompt, min_words, max_words, time_limit_minutes, require_seb, expires_at, opens_at, read_only_after_submit, content_language'
         )
         .eq('id', assignmentId)
         .single();
@@ -71,6 +72,10 @@ serve(async (req) => {
 
     if (assignment.expires_at && new Date(assignment.expires_at) < new Date()) {
         return json({ error: 'Assignment has expired' }, 410);
+    }
+
+    if (isAssignmentNotYetOpen(assignment.opens_at)) {
+        return json({ error: 'Assignment is not open yet', opensAt: assignment.opens_at }, 423);
     }
 
     return json({
@@ -83,6 +88,7 @@ serve(async (req) => {
         timeLimitMinutes: assignment.time_limit_minutes ?? null,
         requireSEB: assignment.require_seb,
         expiresAt: assignment.expires_at ?? null,
+        opensAt: assignment.opens_at ?? null,
         readOnlyAfterSubmit: assignment.read_only_after_submit,
         contentLanguage: assignment.content_language ?? null,
     });

@@ -1069,6 +1069,9 @@ function RubricsTab() {
                     {t('docs.rb_tests_assign_classes')}
                 </p>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 16 }}>
+                    {t('docs.rb_tests_opens_at')}
+                </p>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 16 }}>
                     {t('docs.rb_tests_settings')}
                 </p>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 16 }}>
@@ -2144,6 +2147,7 @@ function EssaysTab() {
                         t('docs.es_creating_item_readonly'),
                         t('docs.es_creating_item_seb'),
                         t('docs.es_creating_item_assign'),
+                        t('docs.es_creating_item_opens_at'),
                         t('docs.es_creating_item_status'),
                         t('docs.es_creating_item_import'),
                         t('docs.es_creating_item_monitor'),

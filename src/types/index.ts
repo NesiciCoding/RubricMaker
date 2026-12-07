@@ -1343,6 +1343,8 @@ export interface EssayAssignmentContent {
     timeLimitMinutes: number | null;
     requireSEB: boolean;
     expiresAt: string | null;
+    /** Start of the availability window; null when the assignment opens at once. */
+    opensAt?: string | null;
     readOnlyAfterSubmit: boolean;
     /** BCP-47 base code of the language the essay is written in — drives read-aloud voices and `lang` attributes (#956). Null when unset (English). */
     contentLanguage: string | null;
@@ -1386,6 +1388,8 @@ export interface EssayAssignment {
     createdAt: string;
     /** ISO-8601 datetime after which students can no longer submit */
     expiresAt?: string;
+    /** ISO-8601 datetime before which students cannot open the assignment; unset means open at once */
+    opensAt?: string;
     // ── Supabase integration (optional) ────────────────────────────────────────
     /** Teacher's Supabase project URL — when present the student page uses DB submission */
     supabaseUrl?: string;
@@ -1428,6 +1432,7 @@ export interface EssayTemplate {
     requireSEB: boolean;
     readOnlyAfterSubmit: boolean;
     expiresAt?: string;
+    opensAt?: string;
     createdAt: string;
     /** BCP-47 base code of the language essays from this template are written in (#956). Unset means English. */
     contentLanguage?: string;
@@ -1927,6 +1932,8 @@ export interface Test {
     createdAt: string;
     /** ISO-8601 deadline shown to teachers and defaulted into new assignment share links; not enforced on its own. */
     dueDate?: string;
+    /** ISO-8601 start time last chosen when assigning, defaulted into new assignment share links; not enforced on its own. */
+    availableFrom?: string;
     /** Rich-text (HTML) letterhead printed above the title on the exam booklet and A4 preview, e.g. school name and logo line */
     printHeader?: string;
     /** Rich-text (HTML) instructions printed under the name box, before the first question */
@@ -2215,6 +2222,8 @@ export interface TestAssignmentPayload {
     createdAt: string;
     /** ISO-8601 datetime after which students can no longer submit */
     expiresAt?: string;
+    /** ISO-8601 datetime before which students cannot open the assignment; unset means open at once */
+    opensAt?: string;
     // ── Supabase integration (optional) ────────────────────────────────────────
     /** Teacher's Supabase project URL — when present the student page uses DB submission */
     supabaseUrl?: string;
@@ -2233,6 +2242,8 @@ export interface TestAssignmentContent {
     requireSEB: boolean;
     durationMinutes: number | null;
     expiresAt: string | null;
+    /** Start of the availability window; null when the assignment opens at once. */
+    opensAt?: string | null;
     test: Test;
     /** The assigned student's current Student.readAloudAccommodation, resolved server-side (roadmap Phase 44, §6.2). */
     readAloudAccommodation?: boolean;
@@ -2251,6 +2262,8 @@ export interface TestAssignment {
     createdAt: string;
     /** ISO-8601 datetime after which students can no longer submit */
     expiresAt?: string;
+    /** ISO-8601 datetime before which students cannot open the assignment; unset means open at once */
+    opensAt?: string;
     /** Denormalized from Test.mode so the portal to-do list can badge practice vs. assessment without reading `tests` */
     testMode?: Test['mode'];
     /**
