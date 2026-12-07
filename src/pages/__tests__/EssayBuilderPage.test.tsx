@@ -340,6 +340,52 @@ describe('EssayBuilderPage', () => {
             expect(mockUpdateEssayGroup).not.toHaveBeenCalled();
         });
 
+        it("keeps a student's row checked through archiving and restoring them", async () => {
+            const dana = { id: 's4', name: 'Dana', classId: 'c3' };
+            const base = appOverrides;
+            const rows = [
+                ...(base.essayAssignments as EssayAssignment[]),
+                {
+                    ...mockAssignment,
+                    studentId: 's4',
+                    opensAt: new Date('2026-12-10T09:00').toISOString(),
+                    expiresAt: due,
+                },
+            ];
+            const classes = [...(base.classes as Class[]), { id: 'c3', name: 'Class C' }];
+            const setRoster = (archived: boolean) => {
+                appOverrides = {
+                    ...base,
+                    classes,
+                    essayAssignments: rows,
+                    students: archived ? base.students : [...(base.students as Student[]), dana],
+                    archivedStudents: archived ? [{ ...dana, archivedAt: '2026-11-01T00:00:00Z' }] : [],
+                };
+            };
+            // Any edit re-renders the page, which reads the roster again.
+            const rerender = () =>
+                fireEvent.change(screen.getByLabelText('essays.title_label'), {
+                    target: { value: `My Essay ${Math.random()}` },
+                });
+            setRoster(false);
+            const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
+            renderWithRouter(<EssayBuilderPage />);
+            fireEvent.change(document.getElementById('eb-deadline')!, { target: { value: '2026-12-09T15:00' } });
+            expect(screen.getByText(/essays\.class_window_conflict/)).toHaveTextContent('Class C');
+
+            setRoster(true);
+            rerender();
+            expect(screen.getByText(/essays\.class_window_conflict/)).toHaveTextContent('Class C');
+            fireEvent.click(screen.getByText('essays.save'));
+            expect(mockUpdateEssayGroup).not.toHaveBeenCalled();
+
+            setRoster(false);
+            rerender();
+            expect(screen.getByText(/essays\.class_window_conflict/)).toHaveTextContent('Class C');
+            fireEvent.click(screen.getByText('essays.save'));
+            expect(mockUpdateEssayGroup).not.toHaveBeenCalled();
+        });
+
         it('compares a second save with the times the first one applied', async () => {
             const { default: EssayBuilderPage } = await import('../EssayBuilderPage');
             renderWithRouter(<EssayBuilderPage />);
