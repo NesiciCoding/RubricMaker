@@ -139,6 +139,7 @@ interface RawQuestion {
     keyWord?: unknown;
     gappedSentence?: unknown;
     answerWordLimit?: unknown;
+    combineSources?: unknown;
     translationSource?: unknown;
     translationSourceLanguage?: unknown;
     translationChunkGrammarIds?: unknown;
@@ -678,6 +679,8 @@ function normaliseQuestion(
     if (q.paradigmScoring === 'per-row') question.paradigmScoring = 'per-row';
     if (typeof q.keyWord === 'string' && q.keyWord) question.keyWord = q.keyWord;
     if (typeof q.gappedSentence === 'string' && q.gappedSentence) question.gappedSentence = q.gappedSentence;
+    if (q.type === 'key-word-transformation' && Array.isArray(q.combineSources))
+        question.combineSources = q.combineSources.filter((source): source is string => typeof source === 'string');
     if (isRecord(q.answerWordLimit)) {
         const min = asFiniteNumber(q.answerWordLimit.min);
         const max = asFiniteNumber(q.answerWordLimit.max);

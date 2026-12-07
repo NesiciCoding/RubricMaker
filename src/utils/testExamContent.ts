@@ -12,6 +12,9 @@ import {
     parseErrorPassage,
     sentenceBuilderTiles,
     activeGapWordLimit,
+    KEY_WORD_DEFAULT_LIMIT,
+    isSentenceCombining,
+    keyWordLimit,
 } from '../../supabase/functions/_shared/testScoring';
 import { gapCorrectAnswers, renderClozeSegments, parseHotTextFragments } from './clozeParse';
 import { stripHtmlKeepLineBreaks, stripHtmlTags } from './exportDataPrep';
@@ -536,8 +539,6 @@ export interface PaperInstruction {
     params?: Record<string, string | number>;
 }
 
-const KWT_DEFAULT_WORD_LIMIT = { min: 2, max: 5 };
-
 /**
  * What a student needs to be told on paper that the screen shows by its controls: what to write
  * (a letter, a word, a sentence), how many, and any limits. Worded to read right both on a booklet
@@ -585,7 +586,14 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
         case 'ordering':
             return [{ key: 'paper_ordering' }];
         case 'key-word-transformation': {
-            const limit = question.answerWordLimit ?? KWT_DEFAULT_WORD_LIMIT;
+            if (isSentenceCombining(question)) {
+                const limit = keyWordLimit(question);
+                return [
+                    { key: 'paper_combine' },
+                    ...(limit ? [{ key: 'paper_combine_limit', params: { min: limit.min, max: limit.max } }] : []),
+                ];
+            }
+            const limit = keyWordLimit(question) ?? KEY_WORD_DEFAULT_LIMIT;
             return [{ key: 'paper_kwt', params: { min: limit.min, max: limit.max } }];
         }
         case 'sentence-builder':
@@ -706,6 +714,7 @@ export const CHOICE_MAX_OPTIONS = 12;
 export const DICTATION_LINES = 3;
 /** Writing lines for a translation: one sentence, with room for a longer rendering. */
 export const TRANSLATION_LINES = 2;
+export const COMBINE_LINES = 2;
 
 /**
  * A row of lettered bubbles per part, when every part is answered with a letter. Students fill a
@@ -766,8 +775,12 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
             };
         case 'true-false':
             return { kind: 'choice', optionLetters: ['A', 'B'] };
-        case 'short-answer':
         case 'key-word-transformation':
+            // A whole combined sentence needs room to write; a gap in a printed frame does not.
+            return isSentenceCombining(question) && !question.gappedSentence?.trim()
+                ? { kind: 'lines', lineCount: COMBINE_LINES }
+                : { kind: 'short' };
+        case 'short-answer':
         case 'sentence-builder':
             return { kind: 'short' };
         case 'open':

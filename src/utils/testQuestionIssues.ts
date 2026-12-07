@@ -4,6 +4,7 @@ import {
     activeGapWordLimit,
     gapAnswerOverLimit,
     gapCorrectAnswers,
+    isSentenceCombining,
     parseClozeGaps,
     parseHotTextFragments,
     parseErrorPassage,
@@ -34,6 +35,7 @@ export type TestQuestionIssue =
     | 'no_correct_fragment'
     | 'no_target_sentence'
     | 'no_key_word'
+    | 'too_few_combine_sources'
     | 'no_translation_source'
     | 'no_marking_points'
     | 'empty_marking_point'
@@ -88,7 +90,9 @@ const PROMPT_OPTIONAL = new Set<TestQuestion['type']>([
 /** What makes a question unanswerable or impossible to score, as issue codes (empty when it is complete). */
 export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
     const issues: TestQuestionIssue[] = [];
-    if (!PROMPT_OPTIONAL.has(q.type) && isBlankHtml(q.prompt)) issues.push('empty_prompt');
+    // In sentence combining the sentences to join stand where the prompt's first sentence would be.
+    const promptOptional = PROMPT_OPTIONAL.has(q.type) || isSentenceCombining(q);
+    if (!promptOptional && isBlankHtml(q.prompt)) issues.push('empty_prompt');
 
     switch (q.type) {
         case 'multiple-choice':
@@ -154,6 +158,8 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
             break;
         case 'key-word-transformation':
             if (isBlank(q.keyWord)) issues.push('no_key_word');
+            if (isSentenceCombining(q) && (q.combineSources ?? []).filter((s) => !isBlank(s)).length < 2)
+                issues.push('too_few_combine_sources');
             if (!(q.expectedAnswers ?? []).some((a) => !isBlank(a)) && isBlank(q.expectedAnswer))
                 issues.push('no_model_answer');
             break;

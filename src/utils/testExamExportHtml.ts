@@ -1,7 +1,7 @@
 /** CITO-style exam document rendering (HTML -> browser print-to-PDF), mirroring pdfExport.ts's pattern. */
 import i18n from 'i18next';
 import { numberLineTicks } from './numberLineScale';
-import { isScoredType } from '../../supabase/functions/_shared/testScoring';
+import { isScoredType, isSentenceCombining } from '../../supabase/functions/_shared/testScoring';
 import { CONFIDENCE_LABEL_KEYS, CONFIDENCE_LEVELS, canDoText } from './canDoRating';
 import { TWO_PART_KEYS, twoPartSubQuestion } from './twoPart';
 import DOMPurify from 'dompurify';
@@ -163,6 +163,14 @@ function numberedFragmentHtml(number: number, text: string): string {
 }
 
 /** The markers a student places, numbered as they write them beside their strokes on the answer sheet's line. */
+function combineSourcesHtml(question: TestQuestion): string {
+    const sources = (question.combineSources ?? []).filter((source) => source.trim());
+    if (sources.length === 0) return '';
+    return `<ol style="margin:6px 0 0;padding-left:24px">${sources
+        .map((source) => `<li>${escapeHtml(source)}</li>`)
+        .join('')}</ol>`;
+}
+
 function numberLineBookletHtml(question: TestQuestion): string {
     const markers = numberLineBookletMarkers(question);
     if (markers.length === 0) return '';
@@ -445,6 +453,7 @@ function questionBodyHtml(
                 .join('')}</div>`;
             break;
         case 'key-word-transformation':
+            if (isSentenceCombining(question)) extra += combineSourcesHtml(question);
             extra += `<div style="margin-top:6px"><span style="display:inline-block;padding:2px 12px;border:2px solid #000;font-weight:700;text-transform:uppercase">${escapeHtml(question.keyWord ?? '')}</span><div style="margin-top:6px">${escapeHtml(question.gappedSentence ?? '')}</div></div>`;
             break;
         case 'translation': {

@@ -1825,9 +1825,11 @@ export interface TestQuestion {
     builderUnit?: 'word' | 'letter' | 'syllable';
     /** For 'key-word-transformation': the word the student must use unchanged */
     keyWord?: string;
+    /** For 'key-word-transformation': sentence combining — the two or three sentences the student joins into one with the key word (a linker), shown in place of the first sentence. Present (even empty) means the mode is on; there is then no word limit unless `answerWordLimit` is set. */
+    combineSources?: string[];
     /** For 'key-word-transformation': the second sentence, with a run of 3+ underscores where the answer goes */
     gappedSentence?: string;
-    /** For 'key-word-transformation': allowed answer length in words, key word included (default 2–5); anything outside scores 0 */
+    /** For 'key-word-transformation': allowed answer length in words, key word included (default 2–5, none for sentence combining); anything outside scores 0 */
     answerWordLimit?: { min: number; max: number };
     /** For 'cloze' (open): the exam rule "no more than N words (and/or a number)" for every gap; an answer over it scores 0 for that gap. */
     gapWordLimit?: GapWordLimit;

@@ -58,6 +58,7 @@ interface RawQuestion {
     keyWord?: string;
     gappedSentence?: string;
     answerWordLimit?: { min?: number; max?: number };
+    combineSources?: unknown;
     translationSource?: string;
     translationSourceLanguage?: string;
     translationChunkGrammarIds?: unknown;
@@ -355,6 +356,8 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (typeof raw.dictationText === 'string') question.dictationText = raw.dictationText;
     if (typeof raw.keyWord === 'string' && raw.keyWord) question.keyWord = raw.keyWord;
     if (typeof raw.gappedSentence === 'string' && raw.gappedSentence) question.gappedSentence = raw.gappedSentence;
+    if (raw.type === 'key-word-transformation' && Array.isArray(raw.combineSources))
+        question.combineSources = raw.combineSources.filter((source): source is string => typeof source === 'string');
     if (typeof raw.translationSource === 'string' && raw.translationSource)
         question.translationSource = raw.translationSource;
     if (typeof raw.translationSourceLanguage === 'string' && raw.translationSourceLanguage)

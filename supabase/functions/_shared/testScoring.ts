@@ -43,6 +43,8 @@ export interface ScorableQuestion {
     answerWordLimit?: { min: number; max: number };
     gapWordLimit?: GapWordLimit;
     keyWord?: string;
+    /** Key word transformation as sentence combining: the sentences the student joins with the key word. */
+    combineSources?: string[];
     errorPassage?: string;
     penaliseFalsePicks?: boolean;
     sentenceTargets?: string[];
@@ -813,6 +815,28 @@ export function answerWordCount(text: string): number {
     return answerTokens(text, { punctuation: true }).length;
 }
 
+/** A key word transformation in sentence-combining mode: the key word is a linker joining `combineSources`. */
+export function isSentenceCombining(question: Pick<ScorableQuestion, 'type' | 'combineSources'>): boolean {
+    return question.type === 'key-word-transformation' && Array.isArray(question.combineSources);
+}
+
+/** The answer length a key word transformation allows; sentence combining has none unless the teacher sets one. */
+export function keyWordLimit(
+    question: Pick<ScorableQuestion, 'type' | 'combineSources' | 'answerWordLimit'>
+): { min: number; max: number } | undefined {
+    return question.answerWordLimit ?? (isSentenceCombining(question) ? undefined : KEY_WORD_DEFAULT_LIMIT);
+}
+
+/** Whether the response uses the key word unchanged, read with the question's tolerance and punctuation ignored. */
+export function keyWordPresent(
+    question: Pick<ScorableQuestion, 'keyWord' | 'answerTolerance'>,
+    response: string
+): boolean {
+    const tol: AnswerTolerance = { ...question.answerTolerance, punctuation: true };
+    const keyTokens = answerTokens(question.keyWord ?? '', tol);
+    return keyTokens.length === 0 || indexOfTokens(answerTokens(response, tol), keyTokens, 0, tol) >= 0;
+}
+
 /** Splits an accepted key-word-transformation answer into its marked chunks: "has been // for years" → 2 chunks. */
 export function keyWordChunks(answer: string): string[] {
     return answer
@@ -1068,7 +1092,7 @@ export function keyWordMarks(question: ScorableQuestion, response: string): { ea
             {
                 ordered: true,
                 keyWord: question.keyWord ?? '',
-                wordLimit: question.answerWordLimit ?? KEY_WORD_DEFAULT_LIMIT,
+                wordLimit: keyWordLimit(question),
                 tolerance: question.answerTolerance,
             }
         );
@@ -2444,6 +2468,8 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
         return { score, confident: false, reason: 'near-miss' };
     }
     if (question.type === 'key-word-transformation' && score < question.points) {
+        // Joining the sentences without the required linker is wrong by the rule, however close the rest is.
+        if (isSentenceCombining(question) && !keyWordPresent(question, response)) return { score, confident: true };
         // Chunk-based partial credit is exactly the case a teacher wants to eyeball.
         const partial = score > 0;
         const accepted = acceptedAnswers(question).map((a) => keyWordChunks(a).join(' '));

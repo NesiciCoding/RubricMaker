@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
     autoGradeVerdict,
+    isSentenceCombining,
+    keyWordLimit,
+    keyWordPresent,
     autoScoreResponse,
     cbmScore,
     supportsConfidence,
@@ -282,6 +285,27 @@ const kwt: ScorableQuestion = {
     points: 2,
     prompt: '',
     expectedAnswers: ['have worked // for ten years', 'have been working // for years'],
+};
+
+const combine: ScorableQuestion = {
+    type: 'key-word-transformation',
+    points: 2,
+    prompt: '',
+    combineSources: ['The hotel was expensive.', 'We stayed there for a week.'],
+    keyWord: 'although',
+    expectedAnswers: [
+        'although the hotel was expensive // we stayed there for a week',
+        'we stayed there for a week // although the hotel was expensive',
+    ],
+};
+
+const combineWhich: ScorableQuestion = {
+    type: 'key-word-transformation',
+    points: 2,
+    prompt: '',
+    combineSources: ['I lost my phone.', 'It was new.'],
+    keyWord: 'which',
+    expectedAnswers: ['I lost my phone // which was new'],
 };
 
 const translation: ScorableQuestion = {
@@ -650,6 +674,48 @@ const fixtures: Fixture[] = [
         name: 'kwt stray punctuation does not count as a word',
         question: kwt,
         response: 'have worked - for ten years .',
+        expected: 2,
+    },
+    {
+        name: 'combining: linker first, capitalised, with a comma and no word limit',
+        question: combine,
+        response: 'Although the hotel was expensive, we stayed there for a week.',
+        expected: 2,
+    },
+    {
+        name: 'combining: linker in the middle matches the second accepted order',
+        question: combine,
+        response: 'We stayed there for a week although the hotel was expensive.',
+        expected: 2,
+    },
+    {
+        name: 'combining: chunks must come in the order of one accepted answer',
+        question: { ...combine, expectedAnswers: [combine.expectedAnswers![0]] },
+        response: 'We stayed there for a week although the hotel was expensive.',
+        expected: 1,
+    },
+    {
+        name: 'combining: a sentence without the linker scores zero',
+        question: combine,
+        response: 'The hotel was expensive but we stayed there for a week.',
+        expected: 0,
+    },
+    {
+        name: 'combining: a word limit applies only when the teacher sets one',
+        question: { ...combine, answerWordLimit: { min: 5, max: 8 } },
+        response: 'Although the hotel was expensive, we stayed there for a week.',
+        expected: 0,
+    },
+    {
+        name: 'combining: a comma before which is optional',
+        question: combineWhich,
+        response: 'I lost my phone, which was new.',
+        expected: 2,
+    },
+    {
+        name: 'combining: which without the comma',
+        question: combineWhich,
+        response: 'I lost my phone which was new',
         expected: 2,
     },
     {
@@ -1125,6 +1191,40 @@ describe('markingPointMarks', () => {
         );
         expect(markingPointMarks(points, 'have worked', { ordered: true, keyWord: 'since' }).earned).toBe(0);
         expect(markingPointMarks(points, 'have worked since', { ordered: true, keyWord: 'since' }).earned).toBe(1);
+    });
+});
+
+describe('sentence combining', () => {
+    it('is confident at full marks and when the linker is missing, and queues a partial match', () => {
+        expect(autoGradeVerdict(combine, 'Although the hotel was expensive, we stayed there for a week.')).toEqual({
+            score: 2,
+            confident: true,
+        });
+        expect(autoGradeVerdict(combine, 'The hotel was expensive, but we stayed there for a week.')).toEqual({
+            score: 0,
+            confident: true,
+        });
+        expect(autoGradeVerdict(combine, 'Although the hotel was expensive, we stayed for a week.')).toMatchObject({
+            score: 1,
+            confident: false,
+            reason: 'near-miss',
+        });
+    });
+
+    it('only switches the mode on for key word transformation, and drops the default word limit', () => {
+        expect(isSentenceCombining(combine)).toBe(true);
+        expect(isSentenceCombining({ ...combine, combineSources: undefined })).toBe(false);
+        expect(isSentenceCombining({ ...combine, type: 'short-answer' })).toBe(false);
+        expect(keyWordLimit(combine)).toBeUndefined();
+        expect(keyWordLimit({ ...combine, combineSources: undefined })).toEqual({ min: 2, max: 5 });
+        expect(keyWordLimit({ ...combine, answerWordLimit: { min: 5, max: 9 } })).toEqual({ min: 5, max: 9 });
+    });
+
+    it('finds a multi-word linker with the question tolerance', () => {
+        const soThat = { ...combine, keyWord: 'so that' };
+        expect(keyWordPresent(soThat, 'She left early, so that she could catch the bus.')).toBe(true);
+        expect(keyWordPresent(soThat, 'She left early so she could catch the bus.')).toBe(false);
+        expect(keyWordPresent({ ...combine, keyWord: '' }, 'anything')).toBe(true);
     });
 });
 

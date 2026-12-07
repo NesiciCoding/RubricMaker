@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { TestQuestion } from '../../../types';
 
@@ -48,5 +48,39 @@ describe('KeyWordTransformationFields', () => {
         const preview = screen.getByLabelText('tests.kwt_preview_label');
         expect(preview).toHaveTextContent('STUDIED');
         expect(preview).toHaveTextContent('Mary regrets');
+    });
+});
+
+describe('KeyWordTransformationFields sentence combining', () => {
+    it('switches the mode on with two empty sentences and no word limit, and off again', () => {
+        const update = setup();
+        fireEvent.click(screen.getByRole('checkbox', { name: /tests.kwt_combine_toggle/ }));
+        expect(update).toHaveBeenLastCalledWith({ combineSources: ['', ''], answerWordLimit: undefined });
+        update.mockClear();
+        cleanup();
+        const again = setup({ combineSources: ['A.', 'B.'] });
+        fireEvent.click(screen.getByRole('checkbox', { name: /tests.kwt_combine_toggle/ }));
+        expect(again).toHaveBeenLastCalledWith({ combineSources: undefined, answerWordLimit: undefined });
+    });
+
+    it('edits, adds and removes the sentences to join', () => {
+        const update = setup({ combineSources: ['A.', 'B.', 'C.'] });
+        expect(screen.getByRole('textbox', { name: /tests.kwt_combine_linker_label/ })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText(/tests.kwt_combine_source.*"number":2/), { target: { value: 'Bee.' } });
+        expect(update).toHaveBeenLastCalledWith({ combineSources: ['A.', 'Bee.', 'C.'] });
+        fireEvent.click(screen.getByRole('button', { name: /tests.kwt_combine_remove.*"number":1/ }));
+        expect(update).toHaveBeenLastCalledWith({ combineSources: ['B.', 'C.'] });
+        fireEvent.click(screen.getByRole('button', { name: /tests.kwt_combine_add/ }));
+        expect(update).toHaveBeenLastCalledWith({ combineSources: ['A.', 'B.', 'C.', ''] });
+    });
+
+    it('hides the word limit until the teacher switches one on', () => {
+        const update = setup({ combineSources: ['A.', 'B.'] });
+        expect(screen.queryByLabelText('tests.kwt_word_limit_min')).toBeNull();
+        fireEvent.click(screen.getByRole('checkbox', { name: /tests.kwt_combine_limit_toggle/ }));
+        expect(update).toHaveBeenLastCalledWith({ answerWordLimit: { min: 5, max: 30 } });
+        cleanup();
+        setup({ combineSources: ['A.', 'B.'], answerWordLimit: { min: 5, max: 30 } });
+        expect(screen.getByLabelText('tests.kwt_word_limit_min')).toHaveValue(5);
     });
 });

@@ -45,7 +45,7 @@ const PAYLOAD = {
     hotText: ['hotTextPassage', 'hotTextCorrectIndices'],
     errorCorrection: ['errorPassage', 'penaliseFalsePicks'],
     sentenceBuilder: ['sentenceTargets', 'sentenceTiles', 'builderScoring', 'builderUnit'],
-    keyWord: ['keyWord', 'gappedSentence', 'answerWordLimit'],
+    keyWord: ['keyWord', 'gappedSentence', 'answerWordLimit', 'combineSources'],
     translation: ['translationSource', 'translationSourceLanguage', 'chunksOrdered', 'translationChunkGrammarIds'],
     markingPoints: ['markingPoints', 'markingMax', 'answerTolerance'],
     canDo: ['canDoDescriptors'],
@@ -102,6 +102,7 @@ const GRAMMAR_LINK_TYPES: TestQuestionType[] = [
     'matrix',
     'paradigm-table',
     'translation',
+    'key-word-transformation',
     'hot-text',
     'matching',
 ];

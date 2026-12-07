@@ -1,5 +1,5 @@
 /** CITO-style exam document rendering (DOCX), mirroring docxExport.ts's pattern. */
-import { isScoredType } from '../../supabase/functions/_shared/testScoring';
+import { isScoredType, isSentenceCombining } from '../../supabase/functions/_shared/testScoring';
 import { CONFIDENCE_LABEL_KEYS, CONFIDENCE_LEVELS, canDoText } from './canDoRating';
 import { TWO_PART_KEYS, twoPartSubQuestion } from './twoPart';
 import {
@@ -744,6 +744,18 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
             );
             break;
         case 'key-word-transformation':
+            if (isSentenceCombining(question)) {
+                (question.combineSources ?? [])
+                    .filter((source) => source.trim())
+                    .forEach((source, i) =>
+                        blocks.push(
+                            new Paragraph({
+                                children: [new TextRun(`${i + 1}. ${source}`)],
+                                indent: { left: 360 },
+                            })
+                        )
+                    );
+            }
             blocks.push(
                 new Paragraph({
                     children: [new TextRun({ text: (question.keyWord ?? '').toUpperCase(), bold: true })],
