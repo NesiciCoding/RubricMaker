@@ -40,6 +40,8 @@ export type TestQuestionIssue =
     | 'no_marking_points'
     | 'empty_marking_point'
     | 'no_can_do_statements'
+    | 'no_rating_statements'
+    | 'rating_scale_no_anchors'
     | 'no_model_answer'
     | 'too_few_pairs'
     | 'empty_pair'
@@ -84,6 +86,7 @@ const PROMPT_OPTIONAL = new Set<TestQuestion['type']>([
     'hot-text',
     'dictation',
     'can-do-rating',
+    'rating-scale',
     'two-part',
 ]);
 
@@ -178,6 +181,12 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
         case 'can-do-rating':
             if (!(q.canDoDescriptors ?? []).length) issues.push('no_can_do_statements');
             break;
+        case 'rating-scale': {
+            const spec = q.ratingScale;
+            if (!(spec?.statements ?? []).some((s) => !isBlank(s.text))) issues.push('no_rating_statements');
+            if (isBlank(spec?.anchors.low) || isBlank(spec?.anchors.high)) issues.push('rating_scale_no_anchors');
+            break;
+        }
         case 'dictation':
             if (isBlank(q.dictationText)) issues.push('no_model_answer');
             break;

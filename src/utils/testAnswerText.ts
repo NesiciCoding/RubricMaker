@@ -21,6 +21,7 @@ import {
 } from '../../supabase/functions/_shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
 import { CONFIDENCE_LABEL_KEYS, canDoText, parseCanDoRatings } from './canDoRating';
+import { isAnonymousQuestion, parseRatingScaleResponse, ratingAnchor } from './ratingScale';
 import { paradigmKeyText, paradigmResponseText } from './paradigmTable';
 import { TWO_PART_KEYS, twoPartSubQuestion, twoPartSubValue } from './twoPart';
 import { autoScoreResponse, calcStudentTestRawPoints, calcTestMaxPoints, calcTestPercentage } from './testCalc';
@@ -76,6 +77,8 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
     const NO_RESPONSE = tx('no_response');
     const response = answer?.response;
     if (!response) return NO_RESPONSE;
+    // Every per-student view, print-out and CSV reads answers through here: an anonymous questionnaire never leaves it.
+    if (isAnonymousQuestion(question)) return tx('anonymous_answer');
 
     switch (question.type) {
         case 'multiple-choice':
@@ -214,6 +217,20 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
                 `${tx('vocab_known')}: ${yes.join(', ') || '—'}`,
                 `${tx('vocab_unknown')}: ${no.join(', ') || '—'}`,
             ].join(' · ');
+        }
+        case 'rating-scale': {
+            const { ratings, comments } = parseRatingScaleResponse(response);
+            const spec = question.ratingScale;
+            const rated = (spec?.statements ?? []).flatMap((statement) => {
+                const rating = ratings[statement.id];
+                const comment = comments[statement.id]?.trim();
+                if (rating === undefined && !comment) return [];
+                const anchor = rating !== undefined && spec ? ratingAnchor(spec, rating) : '';
+                const value =
+                    rating === undefined ? '—' : `${rating}/${spec?.points ?? ''}${anchor ? ` (${anchor})` : ''}`;
+                return [`${statement.text}: ${value}${comment ? ` — "${comment}"` : ''}`];
+            });
+            return rated.length > 0 ? rated.join('; ') : NO_RESPONSE;
         }
         case 'can-do-rating': {
             const ratings = parseCanDoRatings(response);

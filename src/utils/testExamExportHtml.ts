@@ -54,6 +54,7 @@ import {
     matchingBookletData,
     matrixBookletData,
     vocabBookletWords,
+    ratingScaleBookletData,
     paradigmBookletData,
     optionLetter,
     orderingBookletItems,
@@ -540,6 +541,24 @@ function questionBodyHtml(
                 }</div>${body}</div>`;
             }).join('');
             break;
+        case 'rating-scale': {
+            const { statements, points } = ratingScaleBookletData(question);
+            const scale = points
+                .map(
+                    (p) =>
+                        `<span style="display:inline-block;min-width:44px;margin-right:10px;text-align:center;vertical-align:top"><span style="display:inline-block;width:20px;height:20px;line-height:20px;border:1px solid #000;border-radius:50%">${p.value}</span>${
+                            p.anchor ? `<br><span style="font-size:11px">${escapeHtml(p.anchor)}</span>` : ''
+                        }</span>`
+                )
+                .join('');
+            extra += statements
+                .map(
+                    (text, i) =>
+                        `<div style="margin-top:8px"><div>${i + 1}. ${escapeHtml(text)}</div><div style="margin-top:4px">${scale}</div></div>`
+                )
+                .join('');
+            break;
+        }
         case 'can-do-rating': {
             const boxes = CONFIDENCE_LEVELS.map(
                 (level) =>

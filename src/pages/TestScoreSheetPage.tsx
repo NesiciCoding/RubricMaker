@@ -13,6 +13,7 @@ import { useCanGradeStudentWork } from '../hooks/useRosterScope';
 import { SkeletonRow } from '../components/ui/Skeleton';
 import ScoreSheetGrid from '../components/Tests/ScoreSheet/ScoreSheetGrid';
 import TestQualityPanel from '../components/Tests/ScoreSheet/TestQualityPanel';
+import RatingScaleSummaryPanel from '../components/Tests/RatingScaleSummaryPanel';
 import NormConfig, { type NormSettings } from '../components/Tests/ScoreSheet/NormConfig';
 import NormPreview from '../components/Tests/ScoreSheet/NormPreview';
 import ScoreSheetColumnsModal from '../components/Tests/ScoreSheet/ScoreSheetColumnsModal';
@@ -444,16 +445,19 @@ function ScoreSheetBody({
                         </p>
                     </>
                 ) : (
-                    <TestQualityPanel
-                        test={test}
-                        report={report}
-                        grades={graded.map((g) => g.grade.numeric)}
-                        percentages={graded.map((g) => g.pct)}
-                        passGrade={passGrade}
-                        passRate={passRate}
-                        meanGrade={meanGrade}
-                        labelCounts={labelCounts}
-                    />
+                    <>
+                        <TestQualityPanel
+                            test={test}
+                            report={report}
+                            grades={graded.map((g) => g.grade.numeric)}
+                            percentages={graded.map((g) => g.pct)}
+                            passGrade={passGrade}
+                            passRate={passRate}
+                            meanGrade={meanGrade}
+                            labelCounts={labelCounts}
+                        />
+                        <RatingScaleSummaryPanel test={test} attempts={rowTests} />
+                    </>
                 )}
             </div>
             {editingColumns && (

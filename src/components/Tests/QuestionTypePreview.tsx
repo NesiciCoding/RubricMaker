@@ -17,6 +17,7 @@ import ErrorCorrectionAnswer from './ErrorCorrectionAnswer';
 import SentenceBuilderAnswer from './SentenceBuilderAnswer';
 import AudioResponseAnswer from './AudioResponseAnswer';
 import CanDoRatingAnswer from './CanDoRatingAnswer';
+import RatingScaleAnswer from './RatingScaleAnswer';
 import TwoPartAnswer from './TwoPartAnswer';
 import VocabChecklistAnswer from './VocabChecklistAnswer';
 import DictoglossAnswer from './DictoglossAnswer';
@@ -62,6 +63,7 @@ const RENDERERS: Record<TestQuestionType, Renderer> = {
     open: (_question, value) => <OpenAnswer value={value} onChange={noop} />,
     'marking-points': (_question, value) => <OpenAnswer value={value} onChange={noop} />,
     'can-do-rating': (question, value) => <CanDoRatingAnswer question={question} value={value} onChange={noop} />,
+    'rating-scale': (question, value) => <RatingScaleAnswer question={question} value={value} onChange={noop} />,
     'two-part': (question, value) => <TwoPartAnswer question={question} value={value} onChange={noop} code="preview" />,
     'vocab-checklist': (question, value) => (
         <VocabChecklistAnswer question={question} value={value} onChange={noop} code="preview" />

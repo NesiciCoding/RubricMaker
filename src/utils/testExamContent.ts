@@ -19,6 +19,7 @@ import {
 import { gapCorrectAnswers, renderClozeSegments, parseHotTextFragments } from './clozeParse';
 import { stripHtmlKeepLineBreaks, stripHtmlTags } from './exportDataPrep';
 import { seededShuffle } from './seededShuffle';
+import { ratingAnchor } from './ratingScale';
 import { formatCorrectAnswer } from './testAnswerText';
 import type { DocxStyleTemplateOverrides } from './docxExport';
 
@@ -313,6 +314,19 @@ export interface MatrixBookletData {
 }
 
 /** The words as printed, in the list's order; which are pseudowords is not shown. */
+/** A questionnaire on paper: each statement, then its scale points with the anchor words under the ends. */
+export function ratingScaleBookletData(question: TestQuestion): {
+    statements: string[];
+    points: { value: number; anchor: string }[];
+} {
+    const spec = question.ratingScale;
+    if (!spec) return { statements: [], points: [] };
+    return {
+        statements: spec.statements.map((s) => s.text).filter((text) => text.trim()),
+        points: Array.from({ length: spec.points }, (_, i) => ({ value: i + 1, anchor: ratingAnchor(spec, i + 1) })),
+    };
+}
+
 export function vocabBookletWords(question: TestQuestion): string[] {
     return (question.vocabChecklistItems ?? []).map((item) => item.word.trim()).filter(Boolean);
 }
@@ -646,6 +660,8 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
                     params: { letters: letterRange(matrixBookletData(question).columns) },
                 },
             ];
+        case 'rating-scale':
+            return [{ key: 'paper_rating_scale' }];
         default:
             return [];
     }
@@ -889,6 +905,7 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
         case 'audio-response':
         case 'read-aloud':
         case 'can-do-rating':
+        case 'rating-scale':
             return { kind: 'none' };
         default:
             // Unknown future type: fail generous, not silent. A half-page box wastes a little paper;

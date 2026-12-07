@@ -123,6 +123,7 @@ export default function StudentQuestionCard({
                     question.type === 'translation' ||
                     question.type === 'marking-points' ||
                     question.type === 'can-do-rating' ||
+                    question.type === 'rating-scale' ||
                     question.type === 'two-part' ||
                     question.type === 'vocab-checklist' ||
                     question.type === 'read-aloud' ||

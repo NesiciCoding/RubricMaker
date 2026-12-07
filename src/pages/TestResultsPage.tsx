@@ -30,7 +30,8 @@ import { estimatePlacement } from '../utils/placementResult';
 import { isNumericNorm, normTierLabel, resolveTestGrade, resolveTestScale, testNorm } from '../utils/testGradingNorm';
 import { stripHtmlTags } from '../utils/exportDataPrep';
 import { renderClozeSegments, parseHotTextFragments } from '../utils/clozeParse';
-import { matchingRightById } from '../utils/testAnswerText';
+import { formatGivenAnswer, matchingRightById } from '../utils/testAnswerText';
+import { isAnonymousQuestion } from '../utils/ratingScale';
 import {
     alignDictation,
     answersMatch,
@@ -158,6 +159,8 @@ function formatStudentResponse(
 ): React.ReactNode {
     const response = answer?.response;
     if (!response) return t('tests.results.no_response');
+    if (isAnonymousQuestion(question)) return t('tests.results.anonymous_answer');
+    if (question.type === 'rating-scale') return formatGivenAnswer(question, answer);
     if (question.type === 'vocab-checklist')
         return <VocabProfileTable question={question} response={response} showWords />;
     if (question.type === 'read-aloud') {

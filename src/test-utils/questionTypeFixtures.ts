@@ -150,6 +150,20 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
         expectText: ['I can find the main point of a short article.', 'selfAssess.level_usually'],
     },
     {
+        type: 'rating-scale',
+        question: {
+            ...base('rating-scale', '<p>How do you feel about speaking English in class?</p>'),
+            points: 0,
+            ratingScale: {
+                points: 5,
+                anchors: { low: 'Strongly disagree', high: 'Strongly agree' },
+                statements: [{ id: 'enjoy', text: 'I enjoy speaking English in class.' }],
+                allowComment: true,
+            },
+        },
+        expectText: ['I enjoy speaking English in class.', 'Strongly disagree', 'tests.taking.rating_scale_comment'],
+    },
+    {
         type: 'vocab-checklist',
         question: {
             ...base('vocab-checklist', '<p>Do you know these words?</p>'),

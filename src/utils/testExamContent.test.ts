@@ -383,6 +383,7 @@ describe('answerSpaceFor', () => {
         open: 'long',
         'marking-points': 'long',
         'can-do-rating': 'none',
+        'rating-scale': 'none',
         'two-part': 'grid',
         'vocab-checklist': 'grid',
         'read-aloud': 'none',
@@ -479,6 +480,7 @@ describe('answerSpaceFor', () => {
             open: q({ id: 't-op', type: 'open', points: 1, prompt: 'p' }),
             'marking-points': q({ id: 't-mp', type: 'marking-points', points: 2, prompt: 'p' }),
             'can-do-rating': q({ id: 't-cd', type: 'can-do-rating', points: 0, prompt: 'p' }),
+            'rating-scale': q({ id: 't-rs', type: 'rating-scale', points: 0, prompt: 'p' }),
             'two-part': q({
                 id: 't-2p',
                 type: 'two-part',

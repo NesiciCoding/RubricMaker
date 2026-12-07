@@ -2503,7 +2503,7 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
 }
 
 /** Types that never carry points (a self-rating, a questionnaire item): always 0, never queued, never in statistics. */
-export const UNSCORED_TYPES: ReadonlySet<string> = new Set(['can-do-rating']);
+export const UNSCORED_TYPES: ReadonlySet<string> = new Set(['can-do-rating', 'rating-scale']);
 
 /** Types a teacher may leave at 0 points to ask something without marking it, like a reflection question. */
 export const UNSCORED_CAPABLE_TYPES: ReadonlySet<string> = new Set(['open', 'audio-response']);

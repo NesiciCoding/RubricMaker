@@ -121,6 +121,7 @@ function answerDisplayText(
     t: TFunction<'translation', undefined>
 ): string {
     if (!answer || answer.response.trim() === '') return '';
+    if (question.type === 'rating-scale') return formatGivenAnswer(question, answer);
     if (question.type === 'multiple-choice') {
         return question.options?.find((o) => o.id === answer.response)?.text ?? answer.response;
     }

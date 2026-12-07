@@ -14,6 +14,7 @@ import SentenceBuilderAnswer from './SentenceBuilderAnswer';
 import KeyWordAnswer from './KeyWordAnswer';
 import TranslationAnswer from './TranslationAnswer';
 import CanDoRatingAnswer from './CanDoRatingAnswer';
+import RatingScaleAnswer from './RatingScaleAnswer';
 import TwoPartAnswer from './TwoPartAnswer';
 import VocabChecklistAnswer from './VocabChecklistAnswer';
 import DictoglossAnswer from './DictoglossAnswer';
@@ -88,6 +89,7 @@ export default function StudentAnswerSurface({
             )}
             {question.type === 'ordering' && <OrderingAnswer {...answer} />}
             {question.type === 'can-do-rating' && <CanDoRatingAnswer {...answer} />}
+            {question.type === 'rating-scale' && <RatingScaleAnswer {...answer} />}
             {question.type === 'two-part' && <TwoPartAnswer {...answer} />}
             {question.type === 'vocab-checklist' && <VocabChecklistAnswer {...answer} />}
             {question.type === 'dictogloss' && <DictoglossAnswer {...answer} onStartWriting={onStartWriting} />}

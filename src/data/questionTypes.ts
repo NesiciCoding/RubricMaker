@@ -25,6 +25,7 @@ export const QUESTION_TYPES: TestQuestionType[] = [
     'numeric',
     'audio-response',
     'can-do-rating',
+    'rating-scale',
     'two-part',
     'vocab-checklist',
     'read-aloud',
@@ -76,7 +77,7 @@ export const QUESTION_TYPE_GROUPS: QuestionTypeGroup[] = [
         ],
     },
     { id: 'speak', types: ['audio-response', 'read-aloud'] },
-    { id: 'reflect', types: ['can-do-rating'] },
+    { id: 'reflect', types: ['can-do-rating', 'rating-scale'] },
 ];
 
 export const groupForType = (type: TestQuestionType): QuestionTypeGroupId =>

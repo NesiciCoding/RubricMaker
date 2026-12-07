@@ -65,6 +65,7 @@ import {
     matchingBookletData,
     matrixBookletData,
     vocabBookletWords,
+    ratingScaleBookletData,
     paradigmBookletData,
     bankBookletTiles,
     builderBookletTiles,
@@ -873,6 +874,17 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
                 })
             );
             break;
+        case 'rating-scale': {
+            const { statements, points } = ratingScaleBookletData(question);
+            const scale = points.map((p) => `\u25EF ${p.value}${p.anchor ? ` (${p.anchor})` : ''}`).join('    ');
+            statements.forEach((text, i) =>
+                blocks.push(
+                    new Paragraph({ children: [new TextRun({ text: `${i + 1}. ${text}` })] }),
+                    new Paragraph({ children: [new TextRun({ text: scale, size: 20 })], spacing: { after: 80 } })
+                )
+            );
+            break;
+        }
         case 'can-do-rating': {
             const boxes = CONFIDENCE_LEVELS.map((level) => `\u2610 ${i18n.t(CONFIDENCE_LABEL_KEYS[level])}`).join(
                 '    '

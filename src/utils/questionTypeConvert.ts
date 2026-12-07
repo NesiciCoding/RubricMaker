@@ -2,6 +2,7 @@ import type { LinkedFrameworkDescriptor, TestQuestion, TestQuestionType } from '
 import { grammarItemToFrameworkDescriptor } from '../data/grammarStandards';
 import { getQuestionGrammarIds, withGrammarIds } from './grammarLinks';
 import { READ_ALOUD_DEFAULT_SECONDS } from '../../supabase/functions/_shared/testScoring';
+import { defaultRatingScale } from './ratingScale';
 import {
     DEFAULT_MAX_RECORDING_SECONDS,
     defaultCategorizeItems,
@@ -49,6 +50,7 @@ const PAYLOAD = {
     translation: ['translationSource', 'translationSourceLanguage', 'chunksOrdered', 'translationChunkGrammarIds'],
     markingPoints: ['markingPoints', 'markingMax', 'answerTolerance'],
     canDo: ['canDoDescriptors'],
+    ratingScale: ['ratingScale'],
     twoPart: ['twoPart'],
     vocabChecklist: ['vocabChecklistItems', 'vocabFalseAlarmLimit'],
     readAloud: ['readAloudPassage', 'readAloudTimeLimit', 'prepSeconds'],
@@ -75,6 +77,7 @@ const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
     translation: [...PAYLOAD.typedAnswer, ...PAYLOAD.translation],
     'marking-points': PAYLOAD.markingPoints,
     'can-do-rating': PAYLOAD.canDo,
+    'rating-scale': PAYLOAD.ratingScale,
     'two-part': PAYLOAD.twoPart,
     'vocab-checklist': PAYLOAD.vocabChecklist,
     'read-aloud': PAYLOAD.readAloud,
@@ -217,6 +220,8 @@ function hydrate(question: TestQuestion, type: TestQuestionType): TestQuestion {
         case 'can-do-rating':
             // A self-rating never carries points.
             return { ...question, points: 0, canDoDescriptors: question.canDoDescriptors ?? [] };
+        case 'rating-scale':
+            return { ...question, points: 0, ratingScale: question.ratingScale ?? defaultRatingScale() };
         case 'two-part':
             return { ...question, twoPart: question.twoPart ?? defaultTwoPart() };
         case 'vocab-checklist':

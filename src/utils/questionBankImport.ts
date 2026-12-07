@@ -20,6 +20,7 @@ import type {
 import { nanoid } from './nanoid';
 import { importParadigmTable } from './paradigmTable';
 import { importMarkingMax, importMarkingPoints } from './markingPointsImport';
+import { importRatingScale } from './ratingScale';
 import { importCanDoDescriptors } from './canDoRating';
 import { importTwoPart } from './twoPart';
 import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
@@ -66,6 +67,7 @@ interface RawQuestion {
     markingPoints?: unknown;
     markingMax?: unknown;
     canDoDescriptors?: unknown;
+    ratingScale?: unknown;
     twoPart?: unknown;
     vocabChecklistItems?: unknown;
     readAloudPassage?: unknown;
@@ -172,6 +174,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'numeric',
     'audio-response',
     'can-do-rating',
+    'rating-scale',
     'two-part',
     'vocab-checklist',
     'read-aloud',
@@ -400,7 +403,11 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     const gapWordLimit = importGapWordLimit(raw.gapWordLimit);
     if (gapWordLimit) question.gapWordLimit = gapWordLimit;
     if (raw.clozeLayout === 'notes' || raw.clozeLayout === 'table') question.clozeLayout = raw.clozeLayout;
-    if (question.type === 'can-do-rating') question.points = 0;
+    if (question.type === 'rating-scale') {
+        const ratingScale = importRatingScale(raw.ratingScale);
+        if (ratingScale) question.ratingScale = ratingScale;
+    }
+    if (question.type === 'can-do-rating' || question.type === 'rating-scale') question.points = 0;
     if (
         typeof raw.answerWordLimit?.min === 'number' &&
         typeof raw.answerWordLimit.max === 'number' &&

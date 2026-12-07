@@ -233,6 +233,21 @@ export const QUESTION_TYPE_SAMPLES: Record<TestQuestionType, QuestionTypeSample>
         },
         value: '{"preview-read":3}',
     },
+    'rating-scale': {
+        question: {
+            ...base('rating-scale', 'How do you feel about speaking English in class?'),
+            points: 0,
+            ratingScale: {
+                points: 5,
+                anchors: { low: 'Strongly disagree', high: 'Strongly agree', mid: 'Not sure' },
+                statements: [
+                    { id: 'preview-enjoy', text: 'I enjoy speaking English in class.' },
+                    { id: 'preview-nervous', text: 'I get nervous when I have to speak.', reverse: true },
+                ],
+            },
+        },
+        value: '{"ratings":{"preview-enjoy":4}}',
+    },
     'marking-points': {
         question: {
             ...base('marking-points', 'Give two reasons why the Romans built roads.'),

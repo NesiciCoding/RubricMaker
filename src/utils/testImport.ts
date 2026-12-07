@@ -27,6 +27,7 @@ import type { ImportWarning } from './questionBankImport';
 import { nanoid } from './nanoid';
 import { importParadigmTable } from './paradigmTable';
 import { importMarkingMax, importMarkingPoints } from './markingPointsImport';
+import { importRatingScale } from './ratingScale';
 import { importCanDoDescriptors } from './canDoRating';
 import { importTwoPart } from './twoPart';
 import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
@@ -77,6 +78,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'numeric',
     'audio-response',
     'can-do-rating',
+    'rating-scale',
     'two-part',
     'vocab-checklist',
     'read-aloud',
@@ -147,6 +149,7 @@ interface RawQuestion {
     markingPoints?: unknown;
     markingMax?: unknown;
     canDoDescriptors?: unknown;
+    ratingScale?: unknown;
     twoPart?: unknown;
     vocabChecklistItems?: unknown;
     readAloudPassage?: unknown;
@@ -702,7 +705,11 @@ function normaliseQuestion(
     if (markingMax !== undefined) question.markingMax = markingMax;
     const canDoDescriptors = importCanDoDescriptors(q.canDoDescriptors);
     if (canDoDescriptors) question.canDoDescriptors = canDoDescriptors;
-    if (question.type === 'can-do-rating') question.points = 0;
+    if (question.type === 'rating-scale') {
+        const ratingScale = importRatingScale(q.ratingScale);
+        if (ratingScale) question.ratingScale = ratingScale;
+    }
+    if (question.type === 'can-do-rating' || question.type === 'rating-scale') question.points = 0;
     const twoPart = importTwoPart(q.twoPart);
     if (twoPart) question.twoPart = twoPart;
     const vocabItems = importVocabChecklistItems(q.vocabChecklistItems);

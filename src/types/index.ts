@@ -1544,12 +1544,34 @@ export type TestQuestionType =
     | 'numeric'
     | 'audio-response'
     | 'can-do-rating'
+    | 'rating-scale'
     | 'two-part'
     | 'vocab-checklist'
     | 'read-aloud'
     | 'dictogloss'
     | 'image-label'
     | 'number-line';
+
+/** One statement of a rating-scale questionnaire; a reverse-keyed one is flipped in summaries (5 on a 5-point scale reads as 1). */
+export interface RatingScaleStatement {
+    id: string;
+    text: string;
+    reverse?: boolean;
+}
+
+export type RatingScalePoints = 3 | 4 | 5 | 7;
+
+/** A Likert-style questionnaire: every statement rated on one scale, never scored. */
+export interface RatingScaleSpec {
+    statements: RatingScaleStatement[];
+    points: RatingScalePoints;
+    /** Words at the ends of the scale, and optionally at its middle (odd scales only). */
+    anchors: { low: string; high: string; mid?: string };
+    /** A comment box under each statement. */
+    allowComment?: boolean;
+    /** Results only as class totals of at least five respondents; cannot be switched off once a student has answered. */
+    anonymous?: boolean;
+}
 
 /** One word of a yes/no vocabulary checklist. `pseudo` and `band` never reach the student. */
 export interface VocabChecklistItem {
@@ -1847,6 +1869,8 @@ export interface TestQuestion {
     markingMax?: number;
     /** For 'can-do-rating': the Can-Do statements the student rates on the four-point confidence scale; the response is a JSON Record<descriptorId, ConfidenceLevel>. Never scored. */
     canDoDescriptors?: LinkedCefrDescriptor[];
+    /** For 'rating-scale': the statements and the scale; the response is JSON { ratings: Record<statementId, 1..points>, comments?: Record<statementId, string> }. Never scored. */
+    ratingScale?: RatingScaleSpec;
     /** For 'two-part': part A's choice and part B's reason or evidence; the response is JSON { a, b } (see TwoPartResponse). */
     twoPart?: TwoPartQuestion;
     /** For 'vocab-checklist': the words, real and made-up, in the order shown; the response is a JSON Record<itemId, boolean> ("I know this word"). */

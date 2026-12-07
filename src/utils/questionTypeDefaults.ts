@@ -1,4 +1,5 @@
 import { nanoid } from './nanoid';
+import { defaultRatingScale } from './ratingScale';
 import { READ_ALOUD_DEFAULT_SECONDS } from '../../supabase/functions/_shared/testScoring';
 import type {
     CategorizeItem,
@@ -123,6 +124,8 @@ export function questionDefaultsFor(type: TestQuestionType): Partial<TestQuestio
             return { markingPoints: defaultMarkingPoints() };
         case 'can-do-rating':
             return { canDoDescriptors: [], points: 0 };
+        case 'rating-scale':
+            return { ratingScale: defaultRatingScale(), points: 0 };
         case 'two-part':
             return { twoPart: defaultTwoPart() };
         case 'vocab-checklist':
