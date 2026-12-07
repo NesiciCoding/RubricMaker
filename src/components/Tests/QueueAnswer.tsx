@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TestQuestion } from '../../types';
+import type { ReadingMark, TestQuestion } from '../../types';
 import { gapCorrectAnswers, renderClozeSegments } from '../../utils/clozeParse';
 import { stripHtmlTags } from '../../utils/exportDataPrep';
 import { parseClozeAnswers, parsePlacedWords } from '../../utils/answerResponseParsers';
@@ -13,6 +13,7 @@ import PartCreditButton from './PartCreditButton';
 import TranslationChunkList from './TranslationChunkList';
 import MarkingPointsAnswer from './MarkingPointsAnswer';
 import VocabProfileTable from './VocabProfileTable';
+import ReadAloudMarker from './ReadAloudMarker';
 import { PART_TONES, partVerdict } from './partVerdict';
 
 const PILL: CSSProperties = {
@@ -44,13 +45,16 @@ interface Props {
     partCredits?: PartCreditChoices;
     /** Makes answered parts the auto-score did not accept clickable, so the teacher can set their credit. */
     onPartClick?: (partId: string, currentCredit: number) => void;
+    /** Read-aloud miscue marks to show; with onReadingChange the teacher can edit them. */
+    reading?: { marks: ReadingMark[]; lastWordIndex?: number };
+    onReadingChange?: (marks: ReadingMark[], lastWordIndex: number | undefined) => void;
 }
 
 /**
  * Grading-queue rendering of one answer. Cloze gaps and sentence-builder tiles become inline pills so a
  * stored JSON response never reaches the teacher as raw `{"0":"went"}` / `["The","cat"]` text.
  */
-export default function QueueAnswer({ question, response, partCredits, onPartClick }: Props) {
+export default function QueueAnswer({ question, response, partCredits, onPartClick, reading, onReadingChange }: Props) {
     const { t } = useTranslation();
     if (CLOZE_TYPES.has(question.type)) {
         const segments = renderClozeSegments(stripHtmlTags(question.prompt));
@@ -133,6 +137,18 @@ export default function QueueAnswer({ question, response, partCredits, onPartCli
                 response={response}
                 partCredits={partCredits}
                 onPartClick={onPartClick}
+            />
+        );
+    }
+
+    if (question.type === 'read-aloud') {
+        return (
+            <ReadAloudMarker
+                question={question}
+                response={response}
+                marks={reading?.marks ?? []}
+                lastWordIndex={reading?.lastWordIndex}
+                onChange={onReadingChange}
             />
         );
     }

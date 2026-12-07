@@ -103,6 +103,29 @@ describe('parseQuestionBankJson', () => {
         expect(question?.vocabChecklistItems).toHaveLength(2);
     });
 
+    it('keeps a read-aloud passage and reading time', () => {
+        const result = parseQuestionBankJson(
+            JSON.stringify({
+                items: [
+                    {
+                        question: {
+                            prompt: 'Read',
+                            type: 'read-aloud',
+                            points: 2,
+                            readAloudPassage: 'Sam walks.',
+                            readAloudTimeLimit: 45,
+                        },
+                    },
+                ],
+            })
+        );
+        expect(result.items[0]?.question).toMatchObject({
+            type: 'read-aloud',
+            readAloudPassage: 'Sam walks.',
+            readAloudTimeLimit: 45,
+        });
+    });
+
     it('keeps a multi-select grid, columns referenced by index or text', () => {
         const result = parseQuestionBankJson(
             JSON.stringify({

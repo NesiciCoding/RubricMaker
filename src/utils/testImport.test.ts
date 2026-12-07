@@ -226,6 +226,30 @@ describe('parseTestJson — per-question validation', () => {
         expect(question.vocabFalseAlarmLimit).toBe(0.2);
     });
 
+    it('keeps the passage and reading time of a read-aloud', () => {
+        const result = parseOne({
+            prompt: 'Read',
+            type: 'read-aloud',
+            points: 2,
+            readAloudPassage: 'Sam walks.',
+            readAloudTimeLimit: 45,
+        });
+        expect(result.tests[0].questions[0]).toMatchObject({
+            type: 'read-aloud',
+            readAloudPassage: 'Sam walks.',
+            readAloudTimeLimit: 45,
+        });
+        const bad = parseOne({
+            prompt: 'Read',
+            type: 'read-aloud',
+            points: 2,
+            readAloudPassage: ' ',
+            readAloudTimeLimit: -1,
+        });
+        expect(bad.tests[0].questions[0].readAloudPassage).toBeUndefined();
+        expect(bad.tests[0].questions[0].readAloudTimeLimit).toBeUndefined();
+    });
+
     it('defaults invalid points to 1 and reports it', () => {
         const result = parseOne({ prompt: 'P', type: 'open', points: 0 });
         expect(result.tests[0].questions[0].points).toBe(1);

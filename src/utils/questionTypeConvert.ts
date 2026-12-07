@@ -1,6 +1,7 @@
 import type { LinkedFrameworkDescriptor, TestQuestion, TestQuestionType } from '../types';
 import { grammarItemToFrameworkDescriptor } from '../data/grammarStandards';
 import { getQuestionGrammarIds, withGrammarIds } from './grammarLinks';
+import { READ_ALOUD_DEFAULT_SECONDS } from '../../supabase/functions/_shared/testScoring';
 import {
     DEFAULT_MAX_RECORDING_SECONDS,
     defaultCategorizeItems,
@@ -48,6 +49,7 @@ const PAYLOAD = {
     canDo: ['canDoDescriptors'],
     twoPart: ['twoPart'],
     vocabChecklist: ['vocabChecklistItems', 'vocabFalseAlarmLimit'],
+    readAloud: ['readAloudPassage', 'readAloudTimeLimit', 'prepSeconds'],
     dictation: ['dictationText'],
     audioResponse: ['maxRecordingSeconds', 'prepSeconds', 'cueBullets'],
 } satisfies Record<string, QuestionPayloadField[]>;
@@ -70,6 +72,7 @@ const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
     'can-do-rating': PAYLOAD.canDo,
     'two-part': PAYLOAD.twoPart,
     'vocab-checklist': PAYLOAD.vocabChecklist,
+    'read-aloud': PAYLOAD.readAloud,
     'error-correction': PAYLOAD.errorCorrection,
     'sentence-builder': PAYLOAD.sentenceBuilder,
     matching: PAYLOAD.matching,
@@ -209,6 +212,12 @@ function hydrate(question: TestQuestion, type: TestQuestionType): TestQuestion {
             return { ...question, twoPart: question.twoPart ?? defaultTwoPart() };
         case 'vocab-checklist':
             return { ...question, vocabChecklistItems: question.vocabChecklistItems ?? [] };
+        case 'read-aloud':
+            return {
+                ...question,
+                readAloudPassage: question.readAloudPassage ?? '',
+                readAloudTimeLimit: question.readAloudTimeLimit ?? READ_ALOUD_DEFAULT_SECONDS,
+            };
         case 'marking-points':
             return {
                 ...question,

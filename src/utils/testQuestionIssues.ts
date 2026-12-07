@@ -46,6 +46,7 @@ export type TestQuestionIssue =
     | 'two_part_b_incomplete'
     | 'no_vocab_words'
     | 'no_pseudowords'
+    | 'no_read_aloud_passage'
     | 'duplicate_vocab_word';
 
 export interface TestIssueEntry {
@@ -180,6 +181,9 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
                 if (testQuestionIssues(twoPartSubQuestion(q, part)).length > 0)
                     issues.push(`two_part_${part}_incomplete`);
             }
+            break;
+        case 'read-aloud':
+            if (isBlank(q.readAloudPassage)) issues.push('no_read_aloud_passage');
             break;
         case 'vocab-checklist': {
             const words = (q.vocabChecklistItems ?? []).filter((item) => !isBlank(item.word));

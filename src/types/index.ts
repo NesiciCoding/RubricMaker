@@ -2,7 +2,13 @@
 
 import type { PeriodReportEntry } from '../utils/periodReportExport';
 import type { LearningGoalAggregate } from '../utils/learningGoalsAggregator';
-import type { AnswerTolerance, CertaintyLevel, ConfidenceMode } from '../../supabase/functions/_shared/testScoring.ts';
+import type {
+    AnswerTolerance,
+    CertaintyLevel,
+    ConfidenceMode,
+    ReadingMark,
+} from '../../supabase/functions/_shared/testScoring.ts';
+export type { MiscueCode, ReadingMark } from '../../supabase/functions/_shared/testScoring.ts';
 import type { StandardSetGroup, CefrStudentOverview } from '../utils/cefrStudentAggregator';
 
 export type { CertaintyLevel, ConfidenceMode };
@@ -1522,7 +1528,8 @@ export type TestQuestionType =
     | 'audio-response'
     | 'can-do-rating'
     | 'two-part'
-    | 'vocab-checklist';
+    | 'vocab-checklist'
+    | 'read-aloud';
 
 /** One word of a yes/no vocabulary checklist. `pseudo` and `band` never reach the student. */
 export interface VocabChecklistItem {
@@ -1818,6 +1825,10 @@ export interface TestQuestion {
     twoPart?: TwoPartQuestion;
     /** For 'vocab-checklist': the words, real and made-up, in the order shown; the response is a JSON Record<itemId, boolean> ("I know this word"). */
     vocabChecklistItems?: VocabChecklistItem[];
+    /** For 'read-aloud': the passage the student reads aloud, plain text; the teacher marks miscues on its words. */
+    readAloudPassage?: string;
+    /** For 'read-aloud': seconds of reading the rate is measured over and the recording is capped at; 60 is the CBM standard. */
+    readAloudTimeLimit?: number;
     /** For 'vocab-checklist': the highest share of "yes" on pseudowords whose corrected score is trusted; default 0.25. */
     vocabFalseAlarmLimit?: number;
     /** For cloze questions: gaps are followed by a stem word, e.g. {{happiness}}(HAPPY) — enables the derived-form authoring aid (FCE/CAE Part 3) */
@@ -2007,6 +2018,10 @@ export interface TestAnswer {
     rubricSnapshot?: Rubric;
     /** How sure the student said they were (1 unsure, 2 fairly sure, 3 sure), on a test with a confidenceMode. */
     confidence?: CertaintyLevel;
+    /** 'read-aloud': the teacher's miscue marks on the passage's words. */
+    readingMarks?: ReadingMark[];
+    /** 'read-aloud': the index of the last word the student read in the time; unset means the whole passage. */
+    lastWordIndex?: number;
 }
 
 /** One question asked during a staircase (roadmap 25.3) or generator (roadmap 27.1) placement run, in order taken. */

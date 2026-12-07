@@ -1816,6 +1816,97 @@ export function stripVocabChecklistKey(items: unknown): { id: string; word: stri
     });
 }
 
+// ── Read-aloud (oral reading fluency) ───────────────────────────────────────
+
+export type MiscueCode = 'sub' | 'omit' | 'insert' | 'self-correct';
+
+/** A teacher's mark on a read-aloud passage: on a word, or (insert) in the gap after it; -1 is before the first word. */
+export interface ReadingMark {
+    wordIndex: number;
+    code: MiscueCode;
+}
+
+/** The CBM standard: one minute of reading. */
+export const READ_ALOUD_DEFAULT_SECONDS = 60;
+
+/** The passage's words as the student reads them and the teacher marks them, split on white space. */
+export function readAloudWords(passage: string): string[] {
+    return passage.split(/\s+/).filter(Boolean);
+}
+
+export type ReadingLevel = 'independent' | 'instructional' | 'frustration';
+
+export interface ReadAloudMeasures {
+    /** Words up to and including where the student stopped. */
+    attempted: number;
+    /** Substitutions, omissions and insertions within the attempted words; self-corrections are not errors. */
+    errors: number;
+    selfCorrections: number;
+    correct: number;
+    /** (attempted − errors) / attempted, 0–1. */
+    accuracy: number;
+    /** Words correct per minute; null without a reading time. */
+    wcpm: number | null;
+    /** The reading time the rate is over: the recording, capped at the time limit. */
+    seconds: number;
+    level: ReadingLevel;
+}
+
+/** Running-record bands (Clay): 95 % and up independent, 90–94 % instructional, below 90 % frustration. */
+export function readingLevel(accuracy: number): ReadingLevel {
+    if (accuracy >= 0.95) return 'independent';
+    if (accuracy >= 0.9) return 'instructional';
+    return 'frustration';
+}
+
+/**
+ * Accuracy and words correct per minute from the teacher's miscue marks (CBM oral reading fluency).
+ * `lastWordIndex` is where the student stopped (a timed reading); without it the whole passage counts.
+ */
+export function readAloudMeasures(
+    passage: string,
+    marks: readonly ReadingMark[],
+    options: { lastWordIndex?: number; durationSec?: number; timeLimitSec?: number } = {}
+): ReadAloudMeasures {
+    const total = readAloudWords(passage).length;
+    const last = Math.min(total - 1, options.lastWordIndex ?? total - 1);
+    const attempted = Math.max(0, last + 1);
+    const onWord = new Map<number, MiscueCode>();
+    const inserts = new Set<number>();
+    for (const mark of marks) {
+        if (mark.code === 'insert') {
+            if (mark.wordIndex >= -1 && mark.wordIndex < last) inserts.add(mark.wordIndex);
+        } else if (mark.wordIndex >= 0 && mark.wordIndex <= last) {
+            onWord.set(mark.wordIndex, mark.code);
+        }
+    }
+    const codes = [...onWord.values()];
+    const errors = codes.filter((code) => code === 'sub' || code === 'omit').length + inserts.size;
+    const selfCorrections = codes.filter((code) => code === 'self-correct').length;
+    const correct = Math.max(0, attempted - errors);
+    const accuracy = attempted > 0 ? correct / attempted : 0;
+    const limit = options.timeLimitSec ?? READ_ALOUD_DEFAULT_SECONDS;
+    const duration = options.durationSec ?? 0;
+    const seconds = duration > 0 ? Math.min(duration, limit > 0 ? limit : duration) : 0;
+    return {
+        attempted,
+        errors,
+        selfCorrections,
+        correct,
+        accuracy,
+        wcpm: seconds > 0 ? (correct * 60) / seconds : null,
+        seconds,
+        level: readingLevel(accuracy),
+    };
+}
+
+/** The accuracy share of the points: all for independent reading, half for instructional, none below. */
+export function readAloudPoints(points: number, measures: ReadAloudMeasures): number {
+    if (measures.attempted === 0) return 0;
+    const share = { independent: 1, instructional: 0.5, frustration: 0 }[measures.level];
+    return points * share;
+}
+
 // ── Auto-confirm verdict ────────────────────────────────────────────────────
 
 export type AutoGradeReason =

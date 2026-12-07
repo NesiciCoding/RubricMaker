@@ -204,6 +204,15 @@ describe('testIssues / testAssignBlockers (#702)', () => {
     });
 });
 
+describe('read-aloud issues', () => {
+    it('needs a passage to read', () => {
+        expect(testQuestionIssues(q({ type: 'read-aloud', readAloudPassage: '  ' }))).toEqual([
+            'no_read_aloud_passage',
+        ]);
+        expect(testQuestionIssues(q({ type: 'read-aloud', readAloudPassage: 'Sam walks.' }))).toEqual([]);
+    });
+});
+
 describe('vocab-checklist issues', () => {
     it('needs real words and pseudowords, each word once', () => {
         expect(testQuestionIssues(q({ type: 'vocab-checklist', vocabChecklistItems: [] }))).toEqual([

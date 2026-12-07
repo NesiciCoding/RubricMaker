@@ -1,4 +1,5 @@
 import { nanoid } from './nanoid';
+import { READ_ALOUD_DEFAULT_SECONDS } from '../../supabase/functions/_shared/testScoring';
 import type {
     CategorizeItem,
     MarkingPointSpec,
@@ -120,6 +121,8 @@ export function questionDefaultsFor(type: TestQuestionType): Partial<TestQuestio
             return { twoPart: defaultTwoPart() };
         case 'vocab-checklist':
             return { vocabChecklistItems: [] };
+        case 'read-aloud':
+            return { readAloudPassage: '', readAloudTimeLimit: READ_ALOUD_DEFAULT_SECONDS };
         case 'audio-response':
             return { maxRecordingSeconds: DEFAULT_MAX_RECORDING_SECONDS };
         default:

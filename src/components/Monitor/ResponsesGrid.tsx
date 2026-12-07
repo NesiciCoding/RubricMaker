@@ -19,6 +19,7 @@ import { parseClozeGaps, parseHotTextFragments, plainQuestionPromptText } from '
 import { parseErrorPicks, parsePlacedWords } from '../../utils/answerResponseParsers';
 import { builderJoin, parseErrorPassage, vocabChecklistResult } from '../../../supabase/functions/_shared/testScoring';
 import { vocabProfileText } from '../../utils/vocabChecklist';
+import { readAloudSummary } from '../../utils/readAloud';
 import { paradigmResponseText } from '../../utils/paradigmTable';
 import { formatGivenAnswer } from '../../utils/testAnswerText';
 import { parseAudioResponse } from '../../utils/audioResponseCode';
@@ -180,9 +181,18 @@ function answerDisplayText(
             t('tests.results.vocab_no_band')
         );
     }
-    if (question.type === 'audio-response') {
+    if (question.type === 'audio-response' || question.type === 'read-aloud') {
         const audio = parseAudioResponse(answer.response);
-        return audio ? t('tests.monitor.grid.audio_recorded', { seconds: audio.durationSec }) : '';
+        if (!audio) return '';
+        const recorded = t('tests.monitor.grid.audio_recorded', { seconds: audio.durationSec });
+        const summary =
+            question.type === 'read-aloud'
+                ? readAloudSummary(question, answer, {
+                      accuracy: t('tests.read_aloud.accuracy'),
+                      wcpm: t('tests.read_aloud.wcpm'),
+                  })
+                : null;
+        return summary ? `${recorded} · ${summary}` : recorded;
     }
     return answer.response;
 }

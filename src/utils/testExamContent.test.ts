@@ -385,6 +385,7 @@ describe('answerSpaceFor', () => {
         'can-do-rating': 'none',
         'two-part': 'grid',
         'vocab-checklist': 'grid',
+        'read-aloud': 'none',
         dictation: 'lines',
         numeric: 'numeric',
         cloze: 'subitems',
@@ -533,6 +534,13 @@ describe('answerSpaceFor', () => {
                 errorPassage: 'He [[go|goes]] to school [[every]] day.',
             }),
             matching: q({ id: 't-mt', type: 'matching', points: 2, prompt: 'p', matchingPairs: twoPairs }),
+            'read-aloud': q({
+                id: 't-ra',
+                type: 'read-aloud',
+                points: 2,
+                prompt: 'Read aloud.',
+                readAloudPassage: 'The cat sat on the mat.',
+            }),
             'vocab-checklist': q({
                 id: 't-vc',
                 type: 'vocab-checklist',

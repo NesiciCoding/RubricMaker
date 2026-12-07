@@ -85,6 +85,12 @@ const RENDERERS: Record<TestQuestionType, Renderer> = {
             cueBullets={question.cueBullets}
         />
     ),
+    'read-aloud': (question) => (
+        <div style={{ display: 'grid', gap: 8 }}>
+            <p style={{ margin: 0, lineHeight: 1.7 }}>{question.readAloudPassage}</p>
+            <AudioResponseAnswer value="" onChange={noop} maxRecordingSeconds={question.readAloudTimeLimit ?? 60} />
+        </div>
+    ),
 };
 
 interface Props {

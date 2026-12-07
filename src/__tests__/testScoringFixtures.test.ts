@@ -9,6 +9,10 @@ import {
     stripTwoPartKey,
     stripVocabChecklistKey,
     vocabChecklistResult,
+    readAloudMeasures,
+    readAloudPoints,
+    readAloudWords,
+    readingLevel,
     stripMatrixKey,
     matrixCellCorrectness,
     matrixRowCorrectness,
@@ -1416,5 +1420,95 @@ describe('vocab-checklist (Yes/No test)', () => {
         expect(JSON.stringify(safe)).not.toMatch(/pseudo|band|A1|A2/);
         expect(safe[0]).toEqual({ id: 'k1', word: 'kitchen' });
         expect(stripVocabChecklistKey('nope')).toEqual([]);
+    });
+});
+
+describe('read-aloud (CBM oral reading fluency)', () => {
+    // 20 words, indices 0–19.
+    const passage =
+        'The old man walked slowly to the market every morning,\nbuying fresh bread and warm milk for his small family.';
+
+    it('splits the passage on any white space', () => {
+        expect(readAloudWords(passage)).toHaveLength(20);
+        expect(readAloudWords('  one\ttwo  ')).toEqual(['one', 'two']);
+    });
+
+    it('reads a clean whole passage as independent at full points', () => {
+        const m = readAloudMeasures(passage, [], { durationSec: 60, timeLimitSec: 60 });
+        expect(m).toEqual({
+            attempted: 20,
+            errors: 0,
+            selfCorrections: 0,
+            correct: 20,
+            accuracy: 1,
+            wcpm: 20,
+            seconds: 60,
+            level: 'independent',
+        });
+        expect(readAloudPoints(4, m)).toBe(4);
+    });
+
+    it('counts substitutions, omissions and insertions as errors but not self-corrections', () => {
+        const m = readAloudMeasures(
+            passage,
+            [
+                { wordIndex: 2, code: 'sub' },
+                { wordIndex: 5, code: 'omit' },
+                { wordIndex: 7, code: 'self-correct' },
+                { wordIndex: 9, code: 'insert' },
+            ],
+            { durationSec: 30, timeLimitSec: 60 }
+        );
+        expect(m).toMatchObject({ attempted: 20, errors: 3, selfCorrections: 1, correct: 17, seconds: 30 });
+        expect(m.accuracy).toBeCloseTo(0.85);
+        expect(m.wcpm).toBe(34);
+        expect(m.level).toBe('frustration');
+        expect(readAloudPoints(4, m)).toBe(0);
+    });
+
+    it('stops at the last word read, caps the time at the limit and keeps an insertion before the first word', () => {
+        const m = readAloudMeasures(
+            passage,
+            [
+                { wordIndex: -1, code: 'insert' },
+                { wordIndex: 9, code: 'insert' },
+                { wordIndex: 12, code: 'sub' },
+            ],
+            { lastWordIndex: 9, durationSec: 90, timeLimitSec: 60 }
+        );
+        expect(m).toMatchObject({ attempted: 10, errors: 1, correct: 9, accuracy: 0.9, seconds: 60, wcpm: 9 });
+        expect(m.level).toBe('instructional');
+        expect(readAloudPoints(4, m)).toBe(2);
+    });
+
+    it('counts one error per word even with two codes on it, and an unknown duration has no rate', () => {
+        const m = readAloudMeasures(passage, [
+            { wordIndex: 3, code: 'sub' },
+            { wordIndex: 3, code: 'omit' },
+        ]);
+        expect(m.errors).toBe(1);
+        expect(m.wcpm).toBeNull();
+        expect(m.seconds).toBe(0);
+    });
+
+    it('gives nothing for an empty passage', () => {
+        const m = readAloudMeasures('', [{ wordIndex: 0, code: 'sub' }], { durationSec: 10 });
+        expect(m).toMatchObject({ attempted: 0, errors: 0, accuracy: 0 });
+        expect(readAloudPoints(3, m)).toBe(0);
+    });
+
+    it('bands accuracy as running records do', () => {
+        expect(readingLevel(0.95)).toBe('independent');
+        expect(readingLevel(0.949)).toBe('instructional');
+        expect(readingLevel(0.9)).toBe('instructional');
+        expect(readingLevel(0.899)).toBe('frustration');
+    });
+
+    it('always leaves the score to the teacher', () => {
+        const question: ScorableQuestion = { type: 'read-aloud', points: 2, prompt: 'Read' };
+        expect(autoGradeVerdict(question, '{"dataUri":"data:audio/webm;base64,AA","durationSec":30}')).toMatchObject({
+            confident: false,
+            reason: 'manual-type',
+        });
     });
 });

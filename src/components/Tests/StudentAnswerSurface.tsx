@@ -16,6 +16,7 @@ import TranslationAnswer from './TranslationAnswer';
 import CanDoRatingAnswer from './CanDoRatingAnswer';
 import TwoPartAnswer from './TwoPartAnswer';
 import VocabChecklistAnswer from './VocabChecklistAnswer';
+import { READ_ALOUD_DEFAULT_SECONDS } from '../../../supabase/functions/_shared/testScoring';
 import type { TestQuestion } from '../../types';
 
 interface Props {
@@ -91,6 +92,34 @@ export default function StudentAnswerSurface({
                     cueBullets={question.cueBullets}
                     onRecordingChange={onRecordingChange}
                 />
+            )}
+            {question.type === 'read-aloud' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <p
+                        lang={lang ?? 'en'}
+                        data-read-aloud-passage
+                        style={{
+                            margin: 0,
+                            padding: '12px 14px',
+                            border: '1px solid var(--border)',
+                            borderRadius: 8,
+                            fontSize: '1.15rem',
+                            lineHeight: 1.8,
+                            whiteSpace: 'pre-wrap',
+                            color: 'var(--text)',
+                        }}
+                    >
+                        {question.readAloudPassage}
+                    </p>
+                    <AudioResponseAnswer
+                        value={value}
+                        lang={lang}
+                        onChange={onChange}
+                        maxRecordingSeconds={question.readAloudTimeLimit ?? READ_ALOUD_DEFAULT_SECONDS}
+                        prepSeconds={question.prepSeconds}
+                        onRecordingChange={onRecordingChange}
+                    />
+                </div>
             )}
         </div>
     );

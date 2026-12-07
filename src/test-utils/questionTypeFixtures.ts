@@ -284,4 +284,13 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
         },
         expectText: ['tests.taking.start_recording', 'tests.taking.max_recording_note'],
     },
+    {
+        type: 'read-aloud',
+        question: {
+            ...base('read-aloud', '<p>Read the text aloud.</p>'),
+            readAloudPassage: 'Every morning Sam walks his dog to the park.',
+            readAloudTimeLimit: 60,
+        },
+        expectText: ['Every morning Sam walks his dog to the park.', 'tests.taking.start_recording'],
+    },
 ];

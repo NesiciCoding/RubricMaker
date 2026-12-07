@@ -709,6 +709,14 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
         case 'vocab-checklist':
             blocks.push(...(await vocabChecklistBlocks(question)));
             break;
+        case 'read-aloud':
+            blocks.push(
+                new Paragraph({
+                    children: [new TextRun({ text: question.readAloudPassage ?? '', size: 28 })],
+                    spacing: { before: 120, line: 360 },
+                })
+            );
+            break;
         case 'paradigm-table':
             blocks.push(...paradigmBlocks(question));
             break;

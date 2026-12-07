@@ -23,6 +23,7 @@ import { TWO_PART_KEYS, twoPartSubQuestion, twoPartSubValue } from './twoPart';
 import { autoScoreResponse, calcStudentTestRawPoints, calcTestMaxPoints, calcTestPercentage } from './testCalc';
 import { estimatePlacement, type PlacementPathStep } from './placementResult';
 import { clamp } from './clamp';
+import { readAloudSummary } from './readAloud';
 import { summarizeProctorFlags } from './proctorAggregator';
 
 /** Shorthand for the test-summary-export string namespace. */
@@ -149,6 +150,14 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
         }
         case 'audio-response':
             return parseAudioResponse(response) ? tx('audio_response') : NO_RESPONSE;
+        case 'read-aloud': {
+            if (!parseAudioResponse(response)) return NO_RESPONSE;
+            const summary = readAloudSummary(question, answer, {
+                accuracy: tx('reading_accuracy'),
+                wcpm: tx('reading_wcpm'),
+            });
+            return summary ? `${tx('audio_response')} · ${summary}` : tx('audio_response');
+        }
         case 'two-part': {
             const parts = TWO_PART_KEYS.map((part) => {
                 const sub = twoPartSubQuestion(question, part);

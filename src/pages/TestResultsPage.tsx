@@ -50,6 +50,7 @@ import RubricTaskScorer from '../components/Tests/RubricTaskScorer';
 import ParadigmResponseTable from '../components/Tests/ParadigmResponseTable';
 import TranslationChunkList from '../components/Tests/TranslationChunkList';
 import VocabProfileTable from '../components/Tests/VocabProfileTable';
+import ReadAloudMarker from '../components/Tests/ReadAloudMarker';
 import MarkingPointsAnswer from '../components/Tests/MarkingPointsAnswer';
 import CanDoCalibrationTable from '../components/Tests/CanDoCalibrationTable';
 import ConfidenceResultsCard from '../components/Tests/ConfidenceResultsCard';
@@ -152,6 +153,16 @@ function formatStudentResponse(
     if (!response) return t('tests.results.no_response');
     if (question.type === 'vocab-checklist')
         return <VocabProfileTable question={question} response={response} showWords />;
+    if (question.type === 'read-aloud') {
+        return (
+            <ReadAloudMarker
+                question={question}
+                response={response}
+                marks={answer?.readingMarks ?? []}
+                lastWordIndex={answer?.lastWordIndex}
+            />
+        );
+    }
     if (question.type === 'multiple-choice') {
         return question.options?.find((o) => o.id === response)?.text ?? t('tests.results.no_response');
     }
@@ -1083,6 +1094,7 @@ export default function TestResultsPage() {
                             question.type === 'hot-text' ||
                             question.type === 'two-part' ||
                             question.type === 'vocab-checklist' ||
+                            question.type === 'read-aloud' ||
                             question.type === 'audio-response';
 
                         return (

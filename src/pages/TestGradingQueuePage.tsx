@@ -67,9 +67,15 @@ import {
 } from '../utils/testAutoConfirm';
 import { clamp } from '../utils/clamp';
 import { stripHtmlTags } from '../utils/exportDataPrep';
+import { readAloudAnswerPoints } from '../utils/readAloud';
 import { useTranslation } from 'react-i18next';
-import type { CommentBankItem, StudentTest, Test, TestAnswer, TestQuestion } from '../types';
+import type { CommentBankItem, ReadingMark, StudentTest, Test, TestAnswer, TestQuestion } from '../types';
 type ViewMode = 'question' | 'student' | 'matrix';
+
+interface ReadingDraft {
+    marks: ReadingMark[];
+    lastWordIndex?: number;
+}
 
 const MATRIX_GREY_BG = 'color-mix(in srgb, var(--text-muted) 18%, transparent)';
 const MATRIX_GREEN_BG = 'color-mix(in srgb, var(--green) 30%, transparent)';
@@ -146,6 +152,7 @@ export default function TestGradingQueuePage() {
     const [draftPoints, setDraftPoints] = useState<Record<string, string>>({});
     const [partChoices, setPartChoices] = useState<Record<string, PartCreditChoices>>({});
     const [feedbackDrafts, setFeedbackDrafts] = useState<Record<string, string>>({});
+    const [readingDrafts, setReadingDrafts] = useState<Record<string, ReadingDraft>>({});
     const [skipped, setSkipped] = useState<Set<string>>(new Set());
     const [commentBankFor, setCommentBankFor] = useState<string | null>(null);
     const [savedCommentFor, setSavedCommentFor] = useState<string | null>(null);
@@ -328,6 +335,13 @@ export default function TestGradingQueuePage() {
 
     const attemptById = useMemo(() => new Map(attempts.map((st) => [st.id, st])), [attempts]);
 
+    function readingFor(step: QueueStep): ReadingDraft {
+        const draft = readingDrafts[step.key];
+        if (draft) return draft;
+        const answer = latestAnswerFor(step);
+        return { marks: answer?.readingMarks ?? [], lastWordIndex: answer?.lastWordIndex };
+    }
+
     function latestAnswerFor(step: QueueStep): TestAnswer | undefined {
         const answers = attemptById.get(step.studentTestId)?.answers;
         if (!answers) return undefined;
@@ -346,7 +360,8 @@ export default function TestGradingQueuePage() {
         const f = feedbackDrafts[s.key];
         return (
             (d !== undefined && d !== String(answer?.pointsEarned ?? '')) ||
-            (f !== undefined && f !== (answer?.feedback ?? ''))
+            (f !== undefined && f !== (answer?.feedback ?? '')) ||
+            readingDrafts[s.key] !== undefined
         );
     }).length;
 
@@ -416,10 +431,14 @@ export default function TestGradingQueuePage() {
             step.question.points
         );
         const feedback = feedbackDrafts[step.key] ?? previous?.feedback ?? '';
+        const readingDraft = readingDrafts[step.key];
+        const reading = readingDraft
+            ? { readingMarks: readingDraft.marks, lastWordIndex: readingDraft.lastWordIndex }
+            : {};
         const updatedAnswer: TestAnswer =
             idx >= 0
-                ? { ...previous!, pointsEarned, feedback }
-                : { questionId: step.questionId, response: step.response, pointsEarned, feedback };
+                ? { ...previous!, pointsEarned, feedback, ...reading }
+                : { questionId: step.questionId, response: step.response, pointsEarned, feedback, ...reading };
         const nextAnswers =
             idx >= 0
                 ? existingAnswers.map((a, i) => (i === idx ? updatedAnswer : a))
@@ -442,6 +461,10 @@ export default function TestGradingQueuePage() {
             return rest;
         });
         setPartChoices((prev) => {
+            const { [step.key]: _omit, ...rest } = prev;
+            return rest;
+        });
+        setReadingDrafts((prev) => {
             const { [step.key]: _omit, ...rest } = prev;
             return rest;
         });
@@ -547,6 +570,17 @@ export default function TestGradingQueuePage() {
             const { [stepKey]: _omit, ...rest } = prev;
             return rest;
         });
+    }
+
+    /** Keeps the teacher's read-aloud marks as a draft and sets the points box to what they give. */
+    function handleReadingChange(marks: ReadingMark[], lastWordIndex: number | undefined) {
+        const step = detailStep;
+        if (!step || readOnly) return;
+        setReadingDrafts((prev) => ({ ...prev, [step.key]: { marks, lastWordIndex } }));
+        setDraftPoints((prev) => ({
+            ...prev,
+            [step.key]: String(readAloudAnswerPoints(step.question, step.response, marks, lastWordIndex)),
+        }));
     }
 
     /** Moves one part the auto-score did not accept to its next credit, and the points box with it. */
@@ -726,6 +760,8 @@ export default function TestGradingQueuePage() {
             // digits) — never queue shortcuts. While the comment bank is open, J/K/S/digits
             // must edit the modal, not the underlying queue. (Escape is handled by Radix.)
             if (e.ctrlKey || e.metaKey || e.altKey || commentBankFor) return;
+            // A control that handled the key itself (the read-aloud marker's arrows and codes) keeps it.
+            if (e.defaultPrevented) return;
             if (blockedCharacterShortcut(e, settings)) return;
             const target = e.target as HTMLElement | null;
             // The points field is auto-focused when the matrix dialog opens, and a number input cannot
@@ -961,6 +997,8 @@ export default function TestGradingQueuePage() {
                             response={detailStep.response}
                             partCredits={partChoices[detailStep.key]}
                             onPartClick={!readOnly && partsDecidable ? handlePartClick : undefined}
+                            reading={readingFor(detailStep)}
+                            onReadingChange={readOnly ? undefined : handleReadingChange}
                         />
                     </div>
                 </div>

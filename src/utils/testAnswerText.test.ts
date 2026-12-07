@@ -500,6 +500,33 @@ describe('error-correction alternatives and bad responses', () => {
     });
 });
 
+describe('read-aloud answer text', () => {
+    beforeAll(async () => {
+        await initTestI18n();
+    });
+    const reading: TestQuestion = {
+        id: 'r',
+        type: 'read-aloud',
+        prompt: 'Read',
+        points: 2,
+        readAloudPassage: 'Sam walks his dog to the park before school starts.',
+    };
+    const response = JSON.stringify({ dataUri: 'data:audio/webm;base64,AA', mimeType: 'audio/webm', durationSec: 30 });
+
+    it('adds accuracy and rate once the recording is marked', () => {
+        expect(formatGivenAnswer(reading, { questionId: 'r', response })).toBe('(audio response)');
+        expect(
+            formatGivenAnswer(reading, {
+                questionId: 'r',
+                response,
+                readingMarks: [{ wordIndex: 0, code: 'sub' }],
+            })
+        ).toBe('(audio response) · accuracy 90% · 18 WCPM');
+        expect(formatGivenAnswer(reading, { questionId: 'r', response: 'not audio' })).toBe('(no response)');
+        expect(formatCorrectAnswer(reading)).toBe('');
+    });
+});
+
 describe('vocab-checklist answer text', () => {
     beforeAll(async () => {
         await initTestI18n();

@@ -400,6 +400,9 @@ function questionBodyHtml(
         case 'vocab-checklist':
             extra += vocabChecklistBookletHtml(question, !!flags.writeIn);
             break;
+        case 'read-aloud':
+            extra += `<p style="margin-top:6px;padding:8px;border:1px solid #94a3b8;font-size:15px;line-height:1.8;white-space:pre-wrap">${escapeHtml(question.readAloudPassage ?? '')}</p>`;
+            break;
         case 'paradigm-table':
             extra += paradigmBookletHtml(question, !!flags.writeIn);
             break;

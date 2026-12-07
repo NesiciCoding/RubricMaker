@@ -272,4 +272,12 @@ export const QUESTION_TYPE_SAMPLES: Record<TestQuestionType, QuestionTypeSample>
         },
         value: '',
     },
+    'read-aloud': {
+        question: {
+            ...base('read-aloud', 'Read the text aloud.'),
+            readAloudPassage: 'Every morning Sam walks his dog to the park before school.',
+            readAloudTimeLimit: 60,
+        },
+        value: '',
+    },
 };

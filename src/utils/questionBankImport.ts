@@ -64,6 +64,8 @@ interface RawQuestion {
     canDoDescriptors?: unknown;
     twoPart?: unknown;
     vocabChecklistItems?: unknown;
+    readAloudPassage?: unknown;
+    readAloudTimeLimit?: unknown;
     vocabFalseAlarmLimit?: unknown;
     wordFormation?: boolean;
     errorPassage?: string;
@@ -159,6 +161,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'can-do-rating',
     'two-part',
     'vocab-checklist',
+    'read-aloud',
 ];
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -356,6 +359,10 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (vocabItems) question.vocabChecklistItems = vocabItems;
     const vocabLimit = importVocabFalseAlarmLimit(raw.vocabFalseAlarmLimit);
     if (vocabLimit !== undefined) question.vocabFalseAlarmLimit = vocabLimit;
+    if (typeof raw.readAloudPassage === 'string' && raw.readAloudPassage.trim())
+        question.readAloudPassage = raw.readAloudPassage;
+    if (typeof raw.readAloudTimeLimit === 'number' && raw.readAloudTimeLimit > 0)
+        question.readAloudTimeLimit = raw.readAloudTimeLimit;
     if (question.type === 'can-do-rating') question.points = 0;
     if (
         typeof raw.answerWordLimit?.min === 'number' &&

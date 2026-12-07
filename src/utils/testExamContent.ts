@@ -769,6 +769,7 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
             return space.kind === 'grid' ? space : { kind: 'subitems', subItemCount: Math.max(1, words.length) };
         }
         case 'audio-response':
+        case 'read-aloud':
         case 'can-do-rating':
             return { kind: 'none' };
         default:
