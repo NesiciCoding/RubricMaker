@@ -126,7 +126,7 @@
     "husky": "^9.1.7",
     "jest-axe": "^11.0.0",
     "jsdom": "^31.0.1",
-    "lint-staged": "^17.6.2",
+    "lint-staged": "^17.6.3",
     "prettier": "^3.10.2",
     "rollup-plugin-visualizer": "^7.3.0",
     "supabase": "^3.5.0",
