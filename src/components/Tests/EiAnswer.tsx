@@ -145,7 +145,7 @@ export default function EiAnswer({ question, value, onChange, lang, onRecordingC
                         {t('tests.taking.ei_help')}
                     </p>
                     {micError && (
-                        <p role="alert" style={{ margin: 0, color: 'var(--red)' }}>
+                        <p role="alert" style={{ margin: 0, color: 'var(--red-text)' }}>
                             {t('tests.taking.ei_mic_error')}
                         </p>
                     )}
@@ -163,7 +163,7 @@ export default function EiAnswer({ question, value, onChange, lang, onRecordingC
             )}
             {phase === 'recording' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <p role="status" data-ei-cue style={{ margin: 0, fontWeight: 700, color: 'var(--red)' }}>
+                    <p role="status" data-ei-cue style={{ margin: 0, fontWeight: 700, color: 'var(--red-text)' }}>
                         <span aria-hidden="true">● </span>
                         {t('tests.taking.ei_recording', { seconds: left })}
                     </p>
