@@ -1855,14 +1855,15 @@ export interface GjtResponse {
 /** Reads a stored judgement answer; anything that is not that shape is an empty answer. */
 export function parseGjtResponse(response: string): GjtResponse {
     const record = parseJsonRecord(response);
-    const judgements: Record<string, boolean | null> = {};
+    // No prototype: an imported sentence id such as `constructor` or `__proto__` is an ordinary key.
+    const judgements: Record<string, boolean | null> = Object.create(null);
     const rawJudgements = record.judgements;
     if (rawJudgements && typeof rawJudgements === 'object' && !Array.isArray(rawJudgements)) {
         for (const [id, value] of Object.entries(rawJudgements)) {
             if (typeof value === 'boolean' || value === null) judgements[id] = value;
         }
     }
-    const corrections: Record<string, string> = {};
+    const corrections: Record<string, string> = Object.create(null);
     const rawCorrections = record.corrections;
     if (rawCorrections && typeof rawCorrections === 'object' && !Array.isArray(rawCorrections)) {
         for (const [id, value] of Object.entries(rawCorrections)) {
@@ -2595,7 +2596,10 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
         const reason = markingPointsDoubt(question, retold ? dictoglossText(response) : response, retold);
         if (reason) return { score, confident: false, reason };
     }
-    if (question.type === 'grammaticality-judgement' && gjtItemMarks(question, response).some((mark) => mark.nearMiss)) {
+    if (
+        question.type === 'grammaticality-judgement' &&
+        gjtItemMarks(question, response).some((mark) => mark.nearMiss)
+    ) {
         return { score, confident: false, reason: 'near-miss' };
     }
     if (question.type === 'number-line' && numberLineMarks(question, response).some((mark) => mark.nearMiss)) {

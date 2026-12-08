@@ -11,9 +11,15 @@ import {
     autoScoreResponse,
     gjtItemMarks,
     parseGjtResponse,
+    scoreGjt,
 } from '../../supabase/functions/_shared/testScoring';
 import { gridAnswerModel } from '../utils/examGridAnswers';
-import { DEFAULT_EXAM_EXPORT_OPTIONS, answerSpaceFor, paperInstructions } from '../utils/testExamContent';
+import {
+    DEFAULT_EXAM_EXPORT_OPTIONS,
+    answerSpaceFor,
+    paperInstructions,
+    partialCreditLadder,
+} from '../utils/testExamContent';
 import { buildExamBookletHtml } from '../utils/testExamExportHtml';
 import { formatCorrectAnswer, formatGivenAnswer } from '../utils/testAnswerText';
 import { importGjtItems } from '../utils/gjtImport';
@@ -110,6 +116,27 @@ describe('GjtAnswer', () => {
         expect(container.querySelector('[data-gjt-sentence]')?.textContent).toBe('He go home.');
     });
 
+    it('records a click after the deadline as a timeout, not as the verdict', () => {
+        const onChange = vi.fn();
+        render(<GjtAnswer question={gjt} value="" onChange={onChange} lang="en" />);
+        fireEvent.click(screen.getByRole('button'));
+        vi.setSystemTime(Date.now() + 6000);
+        fireEvent.click(screen.getAllByRole('button')[0]);
+        expect(parseGjtResponse(onChange.mock.calls.at(-1)![0]).judgements).toEqual({ a: null });
+    });
+
+    it('skips a blank sentence, which scoring ignores as well', () => {
+        const blank = {
+            ...gjt,
+            gjtSecondsPerItem: undefined,
+            gjtItems: [...gjt.gjtItems!, { id: 'z', sentence: '  ' }],
+        };
+        const { container } = render(<Harness question={blank} />);
+        fireEvent.click(screen.getAllByRole('button')[0]);
+        fireEvent.click(screen.getAllByRole('button')[0]);
+        expect(container.querySelector('[data-gjt-phase="done"]')).not.toBeNull();
+    });
+
     it('records a timeout as null and moves on', () => {
         const { container } = render(<Harness question={gjt} />);
         fireEvent.click(screen.getByRole('button'));
@@ -144,8 +171,15 @@ describe('grammaticality judgement around the test', () => {
         expect(update).toHaveBeenLastCalledWith({
             gjtItems: [{ ...gjt.gjtItems![0], grammatical: false }, gjt.gjtItems![1]],
         });
-        fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '8' } });
+        const seconds = screen.getByRole('spinbutton');
+        fireEvent.change(seconds, { target: { value: '1' } });
+        expect(seconds).toHaveValue(1);
+        fireEvent.change(seconds, { target: { value: '8' } });
+        fireEvent.blur(seconds);
         expect(update).toHaveBeenLastCalledWith({ gjtSecondsPerItem: 8 });
+        fireEvent.change(seconds, { target: { value: '1' } });
+        fireEvent.blur(seconds);
+        expect(update).toHaveBeenLastCalledWith({ gjtSecondsPerItem: 2 });
         fireEvent.click(screen.getAllByRole('checkbox')[0]);
         expect(update).toHaveBeenLastCalledWith({ gjtCorrect: undefined });
     });
@@ -234,5 +268,60 @@ describe('grammaticality judgement around the test', () => {
         expect(model.fromResponse(response)).toEqual(['yes', 'no']);
         expect(model.toResponse([null, null])).toBe('');
         expect(autoScoreResponse(gjt, response)).toBe(4);
+    });
+});
+
+describe('review fixes', () => {
+    it('keeps what a teacher types in the rewrites field until it loses focus', () => {
+        const update = vi.fn();
+        render(<GjtFields question={withRewrite} update={update} />);
+        const rewrites = screen
+            .getAllByPlaceholderText(/./)
+            .find(
+                (el) =>
+                    (el as HTMLInputElement).type === 'text' && (el as HTMLInputElement).value.includes('He goes home.')
+            )!;
+        fireEvent.change(rewrites, { target: { value: 'He goes home. | ' } });
+        expect(rewrites).toHaveValue('He goes home. | ');
+        expect(update).not.toHaveBeenCalledWith(expect.objectContaining({ gjtItems: expect.anything() }));
+        fireEvent.blur(rewrites);
+        expect(update).toHaveBeenLastCalledWith({
+            gjtItems: [gjt.gjtItems![0], { ...gjt.gjtItems![1], corrections: ['He goes home.'] }],
+        });
+    });
+
+    it('reads sentence ids like constructor and __proto__ as ordinary answers', () => {
+        const odd = {
+            ...gjt,
+            gjtItems: [
+                { id: 'constructor', sentence: 'One.', grammatical: true },
+                { id: '__proto__', sentence: 'Two.', grammatical: false },
+            ],
+        };
+        const parsed = parseGjtResponse('{"judgements":{"__proto__":false},"corrections":{}}');
+        expect('constructor' in parsed.judgements).toBe(false);
+        expect(parsed.judgements['__proto__']).toBe(false);
+        expect(() => scoreGjt({ ...odd, gjtCorrect: true }, '')).not.toThrow();
+        expect(scoreGjt(odd, resp({ constructor: true, ['__proto__']: false }))).toBe(odd.points);
+    });
+
+    it('is not scannable from paper when students must also rewrite', () => {
+        expect(gridAnswerModel(gjt)).not.toBeNull();
+        expect(gridAnswerModel(withRewrite)).toBeNull();
+    });
+
+    it('prints a proportional marking ladder, and none when rewrites are required', () => {
+        const four = {
+            ...gjt,
+            points: 2,
+            gjtItems: ['a', 'b', 'c', 'd'].map((id) => ({ id, sentence: `Sentence ${id}.`, grammatical: true })),
+        };
+        expect(partialCreditLadder(four)).toEqual([
+            { correct: 4, points: 2 },
+            { correct: 3, points: 1.5 },
+            { correct: 2, points: 1 },
+        ]);
+        expect(scoreGjt(four, resp({ a: true, b: true, c: true, d: false }))).toBe(1.5);
+        expect(partialCreditLadder({ ...four, gjtCorrect: true })).toBeNull();
     });
 });

@@ -105,10 +105,17 @@ export function partialCreditLadder(question: TestQuestion): PartialCreditRow[] 
     if (question.partialCredit === false) return null;
     const n = subItemCount(question);
     if (!n || n <= 1 || question.points <= 1) return null;
+    if (question.type === 'grammaticality-judgement' && question.gjtCorrect) return null;
     const half = Math.ceil(n / 2);
+    const proportional = question.type === 'grammaticality-judgement';
     const ladder: PartialCreditRow[] = [];
     for (let correct = n; correct >= half; correct--) {
-        ladder.push({ correct, points: Math.max(0, question.points - (n - correct)) });
+        ladder.push({
+            correct,
+            points: proportional
+                ? Math.round(((question.points * correct) / n) * 100) / 100
+                : Math.max(0, question.points - (n - correct)),
+        });
     }
     return ladder;
 }

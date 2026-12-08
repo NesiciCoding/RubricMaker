@@ -209,7 +209,7 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
         }
         case 'grammaticality-judgement': {
             const { judgements, corrections } = parseGjtResponse(response);
-            const items = question.gjtItems ?? [];
+            const items = scorableGjtItems(question);
             if (!items.some((item) => item.id in judgements)) return NO_RESPONSE;
             return items
                 .map((item, i) => {

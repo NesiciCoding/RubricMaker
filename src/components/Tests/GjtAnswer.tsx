@@ -31,7 +31,7 @@ const textareaStyle: React.CSSProperties = {
 export default function GjtAnswer({ question, value, onChange, lang }: Props) {
     const { t } = useTranslation();
     const id = useId();
-    const items = question.gjtItems ?? [];
+    const items = (question.gjtItems ?? []).filter((item) => item.sentence.trim() !== '');
     const response = parseGjtResponse(value);
     const seconds = question.gjtSecondsPerItem && question.gjtSecondsPerItem > 0 ? question.gjtSecondsPerItem : 0;
     const index = items.findIndex((item) => !(item.id in response.judgements));
@@ -47,7 +47,8 @@ export default function GjtAnswer({ question, value, onChange, lang }: Props) {
     const judge = (itemId: string, verdict: boolean | null) => {
         const { response: now, onChange: save } = latest.current;
         if (itemId in now.judgements) return;
-        save(encode({ ...now, judgements: { ...now.judgements, [itemId]: verdict } }));
+        const expired = seconds > 0 && started && deadline.current > 0 && Date.now() >= deadline.current;
+        save(encode({ ...now, judgements: { ...now.judgements, [itemId]: expired ? null : verdict } }));
     };
 
     const currentId = current?.id;
@@ -93,6 +94,9 @@ export default function GjtAnswer({ question, value, onChange, lang }: Props) {
                             {t('tests.taking.gjt_time_left', { seconds: left })}
                         </span>
                         <progress max={seconds} value={left} aria-hidden="true" style={{ flex: 1, maxWidth: 200 }} />
+                        <span className="sr-only" aria-live="polite" data-gjt-warning>
+                            {left <= 3 ? t('tests.taking.gjt_time_left', { seconds: left }) : ''}
+                        </span>
                     </div>
                 )}
                 <p lang={lang ?? 'en'} style={{ margin: 0, fontSize: '1.1rem' }} data-gjt-sentence>

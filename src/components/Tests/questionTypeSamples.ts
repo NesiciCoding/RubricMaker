@@ -306,7 +306,6 @@ export const QUESTION_TYPE_SAMPLES: Record<TestQuestionType, QuestionTypeSample>
                 { id: 'a', sentence: 'She has lived here since 2019.', grammatical: true },
                 { id: 'b', sentence: 'He go to school every day.', grammatical: false },
             ],
-            gjtSecondsPerItem: 6,
         },
         value: '',
     },

@@ -139,7 +139,9 @@ export function gridAnswerModel(question: TestQuestion): GridAnswerModel | null 
             };
         }
         case 'grammaticality-judgement': {
-            // A and B per sentence; the timed and rewrite parts have no paper form, so a rewrite stays blank.
+            // A and B per sentence; the timed part has no paper form. A rewrite has none either, and a paper
+            // answer without one would score at most the judgement share, so that variant is not scannable.
+            if (question.gjtCorrect) return null;
             const items = (question.gjtItems ?? []).filter((item) => item.sentence.trim() !== '');
             const choices: GridChoice[] = [
                 { letter: 'A', text: i18n.t('tests.export.exam.gjt_correct'), value: 'yes' },
@@ -153,7 +155,7 @@ export function gridAnswerModel(question: TestQuestion): GridAnswerModel | null 
             return {
                 ...model,
                 toResponse(values) {
-                    const judgements: Record<string, boolean> = {};
+                    const judgements: Record<string, boolean> = Object.create(null);
                     values.forEach((value, i) => {
                         if (value !== null && keys[i] !== undefined) judgements[keys[i]] = value === 'yes';
                     });

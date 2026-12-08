@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GjtItem } from '../../../supabase/functions/_shared/testScoring';
 import type { TestQuestion } from '../../types';
@@ -7,6 +8,20 @@ import HelpPopover from './HelpPopover';
 interface Props {
     question: TestQuestion;
     update: (patch: Partial<TestQuestion>) => void;
+}
+
+/** Text that is only normalised when editing ends, so a space or a trailing separator survives while typing. */
+function CommittedInput({
+    value,
+    onCommit,
+    ...rest
+}: {
+    value: string;
+    onCommit: (text: string) => void;
+} & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'onBlur'>) {
+    const [draft, setDraft] = useState(value);
+    useEffect(() => setDraft(value), [value]);
+    return <input {...rest} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => onCommit(draft)} />;
 }
 
 /** Editor for a grammaticality judgement: the sentences with their verdict, an optional time per sentence and a rewrite step. */
@@ -68,14 +83,14 @@ export default function GjtFields({ question, update }: Props) {
                             </button>
                         </div>
                         {question.gjtCorrect && item.grammatical === false && (
-                            <input
+                            <CommittedInput
                                 type="text"
                                 aria-label={t('tests.gjt_corrections_label', { number: i + 1 })}
                                 placeholder={t('tests.gjt_corrections_placeholder')}
                                 value={(item.corrections ?? []).join(' | ')}
-                                onChange={(e) =>
+                                onCommit={(text) =>
                                     setItem(item.id, {
-                                        corrections: e.target.value
+                                        corrections: text
                                             .split('|')
                                             .map((c) => c.trim())
                                             .filter(Boolean),
@@ -96,19 +111,19 @@ export default function GjtFields({ question, update }: Props) {
             </fieldset>
             <label htmlFor={`gjt-seconds-${id}`} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 {t('tests.gjt_seconds_label')}
-                <input
+                <CommittedInput
                     id={`gjt-seconds-${id}`}
                     type="number"
                     min={2}
                     max={60}
                     style={{ width: 90 }}
-                    value={question.gjtSecondsPerItem ?? ''}
+                    value={question.gjtSecondsPerItem === undefined ? '' : String(question.gjtSecondsPerItem)}
                     placeholder={t('tests.gjt_seconds_placeholder')}
-                    onChange={(e) => {
-                        const n = Math.round(Number(e.target.value));
+                    onCommit={(text) => {
+                        const n = Math.round(Number(text));
                         update({
                             gjtSecondsPerItem:
-                                e.target.value === '' || !Number.isFinite(n) ? undefined : Math.max(2, Math.min(60, n)),
+                                text === '' || !Number.isFinite(n) ? undefined : Math.max(2, Math.min(60, n)),
                         });
                     }}
                 />
