@@ -1860,7 +1860,8 @@ export interface RateSampleResponse {
 
 export function parseRateSampleResponse(response: string): RateSampleResponse {
     const record = parseJsonRecord(response);
-    const ratings: Record<string, string> = {};
+    // No prototype: a criterion id such as `__proto__` is an ordinary key.
+    const ratings: Record<string, string> = Object.create(null);
     const raw = record.ratings;
     if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
         for (const [id, value] of Object.entries(raw)) if (typeof value === 'string') ratings[id] = value;

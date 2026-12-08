@@ -171,7 +171,8 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
         case 'rate-sample': {
             const { ratings, explanation } = parseRateSampleResponse(response);
             const criteria = question.rateSample?.criteria ?? [];
-            if (!criteria.some((c) => ratings[c.id])) return NO_RESPONSE;
+            const explained = !!question.rateSample?.explainCriterionId && explanation.trim() !== '';
+            if (!criteria.some((c) => ratings[c.id]) && !explained) return NO_RESPONSE;
             const text = criteria
                 .map((c) => `${c.title}: ${c.levels.find((l) => l.id === ratings[c.id])?.label ?? '—'}`)
                 .join('; ');

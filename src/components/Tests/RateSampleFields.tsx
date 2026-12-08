@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuthoring } from '../../context/AppContext';
 import { rateSampleForRubric, sampleHtmlToText, sampleTextToHtml } from '../../utils/rateSample';
@@ -15,6 +16,13 @@ export default function RateSampleFields({ question, update }: Props) {
     const { rubrics } = useAuthoring();
     const spec: RateSampleSpec = question.rateSample ?? { criteria: [], reference: [] };
     const set = (patch: Partial<RateSampleSpec>) => update({ rateSample: { ...spec, ...patch } });
+    // The raw text is kept while typing: converting it each keystroke would drop a trailing newline.
+    const [draft, setDraft] = useState(() => sampleHtmlToText(spec.sampleHtml ?? ''));
+    useEffect(() => {
+        setDraft((current) =>
+            sampleTextToHtml(current) === (spec.sampleHtml ?? '') ? current : sampleHtmlToText(spec.sampleHtml ?? '')
+        );
+    }, [spec.sampleHtml]);
     const referenceFor = (criterionId: string) => spec.reference?.find((r) => r.criterionId === criterionId)?.levelId;
     const setReference = (criterionId: string, levelId: string) =>
         set({
@@ -25,7 +33,7 @@ export default function RateSampleFields({ question, update }: Props) {
         });
     const pickRubric = (rubricId: string) => {
         const rubric = rubrics.find((r) => r.id === rubricId);
-        if (rubric) update({ rateSample: rateSampleForRubric(rubric, spec.rubricId === rubricId ? spec : undefined) });
+        if (rubric) update({ rateSample: rateSampleForRubric(rubric, spec) });
     };
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -39,8 +47,11 @@ export default function RateSampleFields({ question, update }: Props) {
                 {t('tests.rate_sample_text_label')}
                 <textarea
                     rows={5}
-                    value={sampleHtmlToText(spec.sampleHtml ?? '')}
-                    onChange={(e) => set({ sampleHtml: sampleTextToHtml(e.target.value) || undefined })}
+                    value={draft}
+                    onChange={(e) => {
+                        setDraft(e.target.value);
+                        set({ sampleHtml: sampleTextToHtml(e.target.value) || undefined });
+                    }}
                 />
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

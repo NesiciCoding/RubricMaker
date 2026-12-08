@@ -115,7 +115,9 @@ export function cellState(question: TestQuestion, answer: TestAnswer | undefined
         return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
     }
     if (question.type === 'rate-sample') {
-        if (Object.keys(parseRateSampleResponse(answer.response).ratings).length === 0) return 'empty';
+        const { ratings, explanation } = parseRateSampleResponse(answer.response);
+        const explained = !!question.rateSample?.explainCriterionId && explanation.trim() !== '';
+        if (Object.keys(ratings).length === 0 && !explained) return 'empty';
         return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
     }
     if (question.type === 'number-line') {

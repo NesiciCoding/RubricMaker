@@ -103,7 +103,7 @@ export interface PartialCreditRow {
  * it may not match a hand-authored CITO ladder exactly.
  */
 export function partialCreditLadder(question: TestQuestion): PartialCreditRow[] | null {
-    if (question.partialCredit === false) return null;
+    if (question.partialCredit === false || question.type === 'rate-sample') return null;
     const n = subItemCount(question);
     if (!n || n <= 1 || question.points <= 1) return null;
     const half = Math.ceil(n / 2);
@@ -333,16 +333,27 @@ export function ratingScaleBookletData(question: TestQuestion): {
 /** A rate-the-sample question as printed: the sample's text and, per criterion, its levels lettered A, B, C...; the reference never prints. */
 export function rateSampleBookletData(question: TestQuestion): {
     sample: string;
-    criteria: { title: string; levels: { letter: string; text: string }[] }[];
+    criteria: { title: string; levels: { letter: string; text: string; description?: string }[] }[];
 } {
     const spec = question.rateSample;
     return {
         sample: sampleHtmlToText(spec?.sampleHtml ?? '').trim(),
         criteria: (spec?.criteria ?? []).map((criterion) => ({
             title: criterion.title,
-            levels: criterion.levels.map((level, i) => ({ letter: optionLetter(i), text: level.label })),
+            levels: criterion.levels.map((level, i) => ({
+                letter: optionLetter(i),
+                text: level.label,
+                ...(level.description ? { description: level.description } : {}),
+            })),
         })),
     };
+}
+
+/** The criterion line of a printed rubric: its title, then each level's letter, label and descriptor. */
+export function rateCriterionLine(criterion: ReturnType<typeof rateSampleBookletData>['criteria'][number]): string {
+    return `${criterion.title} (${criterion.levels
+        .map((l) => `${l.letter} ${l.text}${l.description ? ` – ${l.description}` : ''}`)
+        .join('; ')})`;
 }
 
 export function vocabBookletWords(question: TestQuestion): string[] {

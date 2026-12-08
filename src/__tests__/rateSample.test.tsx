@@ -7,7 +7,7 @@ import RateSampleAnswer from '../components/Tests/RateSampleAnswer';
 import RateSampleResult from '../components/Tests/RateSampleResult';
 import { parseRateSampleResponse } from '../../supabase/functions/_shared/testScoring';
 import { gridAnswerModel } from '../utils/examGridAnswers';
-import { answerSpaceFor } from '../utils/testExamContent';
+import { answerSpaceFor, partialCreditLadder } from '../utils/testExamContent';
 import { buildExamBookletHtml } from '../utils/testExamExportHtml';
 import { DEFAULT_EXAM_EXPORT_OPTIONS } from '../utils/testExamContent';
 import { formatCorrectAnswer, formatGivenAnswer } from '../utils/testAnswerText';
@@ -207,6 +207,79 @@ describe('rate-sample on paper', () => {
         const html = buildExamBookletHtml(test, DEFAULT_EXAM_EXPORT_OPTIONS);
         expect(html).toContain('We goed to the beach.');
         expect(html).toContain('Grammar');
-        expect(html).toContain('A Weak, B Fair, C Strong');
+        expect(html).toContain('A Weak; B Fair; C Strong – Few errors');
+        expect(partialCreditLadder(question)).toBeNull();
+    });
+});
+
+describe('rate-sample review fixes', () => {
+    it('keeps the sample and tolerance when another rubric is chosen, and drops references that no longer fit', () => {
+        const next = {
+            ...rubric,
+            id: 'other',
+            criteria: [{ ...rubric.criteria[0], id: 'x1' }],
+        } as Rubric;
+        const spec = { ...question.rateSample!, tolerance: 2, explainCriterionId: 'c1' };
+        const moved = rateSampleForRubric(next, spec);
+        expect(moved.sampleHtml).toBe(spec.sampleHtml);
+        expect(moved.tolerance).toBe(2);
+        expect(moved.reference).toEqual([]);
+        expect(moved.explainCriterionId).toBeUndefined();
+        expect(moved.rubricId).toBe('other');
+    });
+
+    it('keeps text that sits outside any paragraph, and the break between paragraphs', () => {
+        expect(sampleHtmlToText('We <b>went</b> home')).toBe('We went home');
+        expect(sampleHtmlToText('Intro<p>One</p>tail<p>Two</p>')).toBe('Intro\nOne\ntail\nTwo');
+    });
+
+    it('keeps only the first of a repeated criterion or level id on import', () => {
+        const spec = importRateSample({
+            criteria: [
+                {
+                    id: 'c',
+                    title: 'One',
+                    levels: [
+                        { id: 'l', label: 'A' },
+                        { id: 'l', label: 'B' },
+                    ],
+                },
+                { id: 'c', title: 'Two', levels: [{ id: 'l', label: 'C' }] },
+            ],
+        });
+        expect(spec!.criteria).toHaveLength(1);
+        expect(spec!.criteria[0].levels.map((l) => l.label)).toEqual(['A']);
+    });
+
+    it('reads a rating for a criterion called __proto__', () => {
+        const parsed = parseRateSampleResponse('{"ratings":{"__proto__":"hi"}}');
+        expect(parsed.ratings['__proto__']).toBe('hi');
+    });
+
+    it('counts a written explanation without a rating as an answer', () => {
+        const response = JSON.stringify({ ratings: {}, explanation: 'No evidence.' });
+        const asked = { ...question, rateSample: { ...question.rateSample!, explainCriterionId: 'c1' } };
+        expect(cellState(asked, { questionId: 'rs', response })).not.toBe('empty');
+        expect(cellState(question, { questionId: 'rs', response })).toBe('empty');
+        expect(formatGivenAnswer(asked, { questionId: 'rs', response })).toContain('No evidence.');
+        expect(formatGivenAnswer(question, { questionId: 'rs', response })).not.toContain('No evidence.');
+    });
+
+    it('marks a criterion a scale does not have as unavailable in the printed grid', () => {
+        const test = {
+            id: 't',
+            name: 'T',
+            questions: [question],
+            requireSEB: false,
+            shuffleQuestions: false,
+            createdAt: '2026-01-01',
+        } as unknown as Test;
+        const html = buildExamBookletHtml(test, DEFAULT_EXAM_EXPORT_OPTIONS);
+        expect(html).toContain('color:#64748b">–</td>');
+    });
+
+    it('says in words how much credit a rating earned', () => {
+        render(<RateSampleResult question={question} response={JSON.stringify({ ratings: { c1: 'mid', c2: 'b' } })} />);
+        expect(screen.getAllByText(/Full credit|No credit|Half credit/).length).toBeGreaterThan(0);
     });
 });

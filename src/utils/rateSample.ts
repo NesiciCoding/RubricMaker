@@ -34,14 +34,21 @@ export function rateSampleForRubric(rubric: Rubric, previous?: RateSampleSpec): 
 
 function importCriteria(raw: unknown): RateCriterion[] {
     if (!Array.isArray(raw)) return [];
+    // A repeated id would share one radio group and one answer, so only the first of each is kept.
+    const seenCriteria = new Set<string>();
     return raw.flatMap((entry): RateCriterion[] => {
         if (!entry || typeof entry !== 'object') return [];
         const { id, title, levels } = entry as Record<string, unknown>;
         if (typeof id !== 'string' || typeof title !== 'string' || !Array.isArray(levels)) return [];
+        if (seenCriteria.has(id)) return [];
+        seenCriteria.add(id);
+        const seenLevels = new Set<string>();
         const kept = levels.flatMap((level): RateCriterion['levels'] => {
             if (!level || typeof level !== 'object') return [];
             const record = level as Record<string, unknown>;
             if (typeof record.id !== 'string' || typeof record.label !== 'string') return [];
+            if (seenLevels.has(record.id)) return [];
+            seenLevels.add(record.id);
             return [
                 {
                     id: record.id,
@@ -100,11 +107,41 @@ export function sampleTextToHtml(text: string): string {
         .join('');
 }
 
+const BLOCK_TAGS = new Set([
+    'P',
+    'DIV',
+    'H1',
+    'H2',
+    'H3',
+    'H4',
+    'H5',
+    'H6',
+    'LI',
+    'UL',
+    'OL',
+    'BLOCKQUOTE',
+    'PRE',
+    'TABLE',
+    'SECTION',
+]);
+
 /** The reverse of sampleTextToHtml for the editor's textarea; other markup is flattened to its text by a parser, never by pattern. */
 export function sampleHtmlToText(html: string): string {
     const doc = new DOMParser().parseFromString(html, 'text/html');
     doc.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
-    const blocks = Array.from(doc.body.children);
-    const lines = blocks.length > 0 ? blocks.map((block) => block.textContent ?? '') : [doc.body.textContent ?? ''];
+    const lines: string[] = [];
+    let run = '';
+    const flush = () => {
+        if (run.trim() !== '') lines.push(run);
+        run = '';
+    };
+    doc.body.childNodes.forEach((node) => {
+        const block = node.nodeType === 1 && BLOCK_TAGS.has((node as Element).tagName);
+        if (block) {
+            flush();
+            lines.push(node.textContent ?? '');
+        } else run += node.textContent ?? '';
+    });
+    flush();
     return lines.join('\n');
 }

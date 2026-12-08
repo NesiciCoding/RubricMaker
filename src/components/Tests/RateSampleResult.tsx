@@ -43,6 +43,16 @@ export default function RateSampleResult({ question, response }: Props) {
                                     <span aria-hidden="true">
                                         {mark.credit === 1 ? '✓ ' : mark.credit > 0 ? '~ ' : '✗ '}
                                     </span>
+                                    <span className="sr-only">
+                                        {t(
+                                            mark.credit === 1
+                                                ? 'tests.results.rate_credit_full'
+                                                : mark.credit > 0
+                                                  ? 'tests.results.rate_credit_half'
+                                                  : 'tests.results.rate_credit_none'
+                                        )}
+                                        {': '}
+                                    </span>
                                     {levelLabel(mark.criterionId, ratings[mark.criterionId])}
                                     {direction}
                                 </td>
