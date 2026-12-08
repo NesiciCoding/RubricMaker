@@ -17,6 +17,7 @@ import {
     defaultOrderItems,
     defaultParadigmColumns,
     defaultParadigmRow,
+    questionDefaultsFor,
 } from './questionTypeDefaults';
 
 type OptionalKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? K : never }[keyof T];
@@ -57,6 +58,7 @@ const PAYLOAD = {
     dictogloss: ['markingPoints', 'markingMax', 'answerTolerance', 'dictoglossNotesSeconds'],
     imageLabel: ['imageLabelZones', 'imageLabelDistractors', 'imageLabelMode', 'imageLabelLabels'],
     numberLine: ['numberLine', 'numberLineTargets', 'numberLineBands'],
+    elicitedImitation: ['eiSentences'],
     dictation: ['dictationText'],
     audioResponse: ['maxRecordingSeconds', 'prepSeconds', 'cueBullets'],
 } satisfies Record<string, QuestionPayloadField[]>;
@@ -84,6 +86,7 @@ const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
     dictogloss: PAYLOAD.dictogloss,
     'image-label': PAYLOAD.imageLabel,
     'number-line': PAYLOAD.numberLine,
+    'elicited-imitation': PAYLOAD.elicitedImitation,
     'error-correction': PAYLOAD.errorCorrection,
     'sentence-builder': PAYLOAD.sentenceBuilder,
     matching: PAYLOAD.matching,
@@ -247,6 +250,13 @@ function hydrate(question: TestQuestion, type: TestQuestionType): TestQuestion {
                 ...question,
                 imageLabelZones: question.imageLabelZones ?? [],
                 imageLabelMode: question.imageLabelMode ?? 'labels',
+            };
+        case 'elicited-imitation':
+            return {
+                ...question,
+                eiSentences: question.eiSentences?.length
+                    ? question.eiSentences
+                    : questionDefaultsFor(type).eiSentences,
             };
         case 'audio-response':
             return { ...question, maxRecordingSeconds: question.maxRecordingSeconds ?? DEFAULT_MAX_RECORDING_SECONDS };

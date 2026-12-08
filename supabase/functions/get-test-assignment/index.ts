@@ -24,6 +24,7 @@ import {
     stripTwoPartKey,
     stripImageLabelKey,
     stripNumberLineKey,
+    stripEiKey,
     stripVocabChecklistKey,
     type ScorableQuestion,
 } from '../_shared/testScoring.ts';
@@ -145,6 +146,7 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                 imageLabelLabels: _ill,
                 numberLineTargets,
                 numberLineBands: _nlb,
+                eiSentences,
                 dictationText,
                 transcript,
                 explanation,
@@ -176,6 +178,7 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                     ? { vocabChecklistItems: stripVocabChecklistKey(vocabChecklistItems) }
                     : {}),
                 ...(imageLabelZones !== undefined ? stripImageLabelKey(imageLabelZones, imageLabelDistractors) : {}),
+                ...(eiSentences !== undefined ? { eiSentences: stripEiKey(eiSentences) } : {}),
                 ...(numberLineTargets !== undefined
                     ? { numberLineTargets: stripNumberLineKey(numberLineTargets) }
                     : {}),

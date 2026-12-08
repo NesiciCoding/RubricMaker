@@ -33,6 +33,7 @@ import { importTwoPart } from './twoPart';
 import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
+import { importEiSentences } from './eiImport';
 import { importGapWordLimit } from './gapWordLimit';
 import { isDocumentImportFile } from './import/extractBlocks';
 import { importTestDocument, type DocumentReview } from './import/draftImport';
@@ -85,6 +86,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'dictogloss',
     'image-label',
     'number-line',
+    'elicited-imitation',
 ];
 
 const CLOZE_TYPES: TestQuestionType[] = ['cloze', 'cloze-dropdown', 'cloze-bank'];
@@ -161,6 +163,7 @@ interface RawQuestion {
     numberLine?: unknown;
     numberLineTargets?: unknown;
     numberLineBands?: unknown;
+    eiSentences?: unknown;
     gapWordLimit?: unknown;
     clozeLayout?: unknown;
     vocabFalseAlarmLimit?: unknown;
@@ -734,6 +737,8 @@ function normaliseQuestion(
     if (numberLineTargets) question.numberLineTargets = numberLineTargets;
     const lineBands = importNumberLineBands(q.numberLineBands);
     if (lineBands) question.numberLineBands = lineBands;
+    const eiSentences = importEiSentences(q.eiSentences);
+    if (eiSentences) question.eiSentences = eiSentences;
     const gapWordLimit = importGapWordLimit(q.gapWordLimit);
     if (gapWordLimit) question.gapWordLimit = gapWordLimit;
     if (q.clozeLayout === 'notes' || q.clozeLayout === 'table') question.clozeLayout = q.clozeLayout;

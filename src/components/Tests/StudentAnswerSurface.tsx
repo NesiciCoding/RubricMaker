@@ -20,6 +20,7 @@ import VocabChecklistAnswer from './VocabChecklistAnswer';
 import DictoglossAnswer from './DictoglossAnswer';
 import ImageLabelAnswer from './ImageLabelAnswer';
 import NumberLineAnswer from './NumberLineAnswer';
+import EiAnswer from './EiAnswer';
 import { READ_ALOUD_DEFAULT_SECONDS } from '../../../supabase/functions/_shared/testScoring';
 import type { TestQuestion } from '../../types';
 
@@ -75,6 +76,7 @@ export default function StudentAnswerSurface({
             {question.type === 'hot-text' && <HotTextAnswer {...answer} />}
             {question.type === 'image-label' && <ImageLabelAnswer {...answer} />}
             {question.type === 'number-line' && <NumberLineAnswer {...answer} />}
+            {question.type === 'elicited-imitation' && <EiAnswer {...answer} onRecordingChange={onRecordingChange} />}
             {question.type === 'dictation' && <DictationAnswer value={value} onChange={onChange} lang={lang} />}
             {question.type === 'error-correction' && <ErrorCorrectionAnswer {...answer} />}
             {question.type === 'sentence-builder' && <SentenceBuilderAnswer {...answer} />}

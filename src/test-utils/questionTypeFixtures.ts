@@ -311,6 +311,14 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
         expectText: ['First World War begins', 'tests.taking.number_line_not_placed'],
     },
     {
+        type: 'elicited-imitation',
+        question: {
+            ...base('elicited-imitation', '<p>Listen once, then repeat.</p>'),
+            eiSentences: [{ id: 'a', text: 'I like tea.' }],
+        },
+        expectText: ['tests.taking.ei_listen'],
+    },
+    {
         type: 'image-label',
         question: {
             ...base('image-label', '<p>Label the house.</p>'),

@@ -64,7 +64,7 @@ import {
     type GradeQueueSessionState,
 } from '../utils/gradeQueueSession';
 import { scoreTestAnswer } from '../utils/testCalc';
-import { isScoredType } from '../../supabase/functions/_shared/testScoring';
+import { eiPoints, isScoredType } from '../../supabase/functions/_shared/testScoring';
 import { scoreStudentTest } from '../utils/studentTestScore';
 import {
     answerReviewState,
@@ -82,6 +82,7 @@ type ViewMode = 'question' | 'student' | 'matrix';
 interface ReadingDraft {
     marks: ReadingMark[];
     lastWordIndex?: number;
+    eiMarks?: Record<string, number>;
 }
 
 const MATRIX_GREY_BG = 'color-mix(in srgb, var(--text-muted) 18%, transparent)';
@@ -373,7 +374,7 @@ export default function TestGradingQueuePage() {
         const draft = readingDrafts[step.key];
         if (draft) return draft;
         const answer = latestAnswerFor(step);
-        return { marks: answer?.readingMarks ?? [], lastWordIndex: answer?.lastWordIndex };
+        return { marks: answer?.readingMarks ?? [], lastWordIndex: answer?.lastWordIndex, eiMarks: answer?.eiMarks };
     }
 
     function latestAnswerFor(step: QueueStep): TestAnswer | undefined {
@@ -467,7 +468,11 @@ export default function TestGradingQueuePage() {
         const feedback = feedbackDrafts[step.key] ?? previous?.feedback ?? '';
         const readingDraft = readingDrafts[step.key];
         const reading = readingDraft
-            ? { readingMarks: readingDraft.marks, lastWordIndex: readingDraft.lastWordIndex }
+            ? {
+                  readingMarks: readingDraft.marks,
+                  lastWordIndex: readingDraft.lastWordIndex,
+                  ...(readingDraft.eiMarks ? { eiMarks: readingDraft.eiMarks } : {}),
+              }
             : {};
         const updatedAnswer: TestAnswer =
             idx >= 0
@@ -615,6 +620,14 @@ export default function TestGradingQueuePage() {
             ...prev,
             [step.key]: String(readAloudAnswerPoints(step.question, step.response, marks, lastWordIndex)),
         }));
+    }
+
+    /** Keeps the teacher's 0–4 marks per sentence as a draft and sets the points box to what they give. */
+    function handleEiChange(eiMarks: Record<string, number>) {
+        const step = detailStep;
+        if (!step || readOnly) return;
+        setReadingDrafts((prev) => ({ ...prev, [step.key]: { ...(prev[step.key] ?? readingFor(step)), eiMarks } }));
+        setDraftPoints((prev) => ({ ...prev, [step.key]: String(eiPoints(step.question, eiMarks)) }));
     }
 
     /** Moves one part the auto-score did not accept to its next credit, and the points box with it. */
@@ -1041,6 +1054,7 @@ export default function TestGradingQueuePage() {
                             onPartClick={!readOnly && partsDecidable ? handlePartClick : undefined}
                             reading={readingFor(detailStep)}
                             onReadingChange={readOnly ? undefined : handleReadingChange}
+                            onEiChange={readOnly ? undefined : handleEiChange}
                         />
                     </div>
                 </div>

@@ -136,6 +136,8 @@ export function questionDefaultsFor(type: TestQuestionType): Partial<TestQuestio
             return { imageLabelZones: [], imageLabelMode: 'labels' };
         case 'number-line':
             return defaultNumberLine();
+        case 'elicited-imitation':
+            return { eiSentences: [{ id: nanoid(), text: '' }] };
         case 'audio-response':
             return { maxRecordingSeconds: DEFAULT_MAX_RECORDING_SECONDS };
         default:

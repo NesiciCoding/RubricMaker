@@ -18,6 +18,8 @@ import {
     parseDictoglossResponse,
     parseImageLabelResponse,
     parseNumberLineResponse,
+    parseEiRecordings,
+    scorableEiSentences,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
 import { CONFIDENCE_LABEL_KEYS, canDoText, parseCanDoRatings } from './canDoRating';
@@ -182,6 +184,12 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
                 return picked.length > 0 ? picked.map((zone) => zoneText(question, zone.id)).join(', ') : NO_RESPONSE;
             }
             return zones.map((zone) => `${zoneText(question, zone.id)} → ${labels[zone.id] || '___'}`).join('; ');
+        }
+        case 'elicited-imitation': {
+            const recorded = Object.keys(parseEiRecordings(response)).length;
+            return recorded > 0
+                ? `${tx('audio_response')} (${recorded}/${scorableEiSentences(question).length})`
+                : NO_RESPONSE;
         }
         case 'audio-response':
             return parseAudioResponse(response) ? tx('audio_response') : NO_RESPONSE;

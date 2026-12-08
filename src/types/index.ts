@@ -11,11 +11,13 @@ import type {
     ImageLabelZoneSpec as ImageLabelZone,
     NumberLineBand,
     NumberLineScale,
+    EiSentence,
     NumberLineTargetSpec as NumberLineTarget,
     ReadingMark,
 } from '../../supabase/functions/_shared/testScoring.ts';
 export type { MiscueCode, ReadingMark } from '../../supabase/functions/_shared/testScoring.ts';
 export type {
+    EiSentence,
     GapWordLimit,
     ImageLabelMode,
     ImageLabelRect,
@@ -1555,7 +1557,8 @@ export type TestQuestionType =
     | 'read-aloud'
     | 'dictogloss'
     | 'image-label'
-    | 'number-line';
+    | 'number-line'
+    | 'elicited-imitation';
 
 /** One statement of a rating-scale questionnaire; a reverse-keyed one is flipped in summaries (5 on a 5-point scale reads as 1). */
 export interface RatingScaleStatement {
@@ -1907,6 +1910,8 @@ export interface TestQuestion {
     numberLineTargets?: NumberLineTarget[];
     /** For 'number-line': credit per percent-absolute-error band; unset gives full credit within 5%. */
     numberLineBands?: NumberLineBand[];
+    /** For 'elicited-imitation': the sentences students hear once and repeat, easiest first. */
+    eiSentences?: EiSentence[];
     /** For 'vocab-checklist': the highest share of "yes" on pseudowords whose corrected score is trusted; default 0.25. */
     vocabFalseAlarmLimit?: number;
     /** For cloze questions: gaps are followed by a stem word, e.g. {{happiness}}(HAPPY) — enables the derived-form authoring aid (FCE/CAE Part 3) */
@@ -2102,6 +2107,8 @@ export interface TestAnswer {
     readingMarks?: ReadingMark[];
     /** 'read-aloud': the index of the last word the student read in the time; unset means the whole passage. */
     lastWordIndex?: number;
+    /** 'elicited-imitation': the teacher's 0–4 mark per sentence id; pointsEarned is derived from them. */
+    eiMarks?: Record<string, number>;
 }
 
 /** One question asked during a staircase (roadmap 25.3) or generator (roadmap 27.1) placement run, in order taken. */

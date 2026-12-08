@@ -56,6 +56,7 @@ import ReadAloudMarker from '../components/Tests/ReadAloudMarker';
 import DictoglossResult from '../components/Tests/DictoglossResult';
 import ImageLabelResult from '../components/Tests/ImageLabelResult';
 import NumberLineResult from '../components/Tests/NumberLineResult';
+import EiMarker from '../components/Tests/EiMarker';
 import MarkingPointsAnswer from '../components/Tests/MarkingPointsAnswer';
 import CanDoCalibrationTable from '../components/Tests/CanDoCalibrationTable';
 import ConfidenceResultsCard from '../components/Tests/ConfidenceResultsCard';
@@ -163,6 +164,9 @@ function formatStudentResponse(
     if (question.type === 'rating-scale') return formatGivenAnswer(question, answer);
     if (question.type === 'vocab-checklist')
         return <VocabProfileTable question={question} response={response} showWords />;
+    if (question.type === 'elicited-imitation') {
+        return <EiMarker question={question} response={response} marks={answer?.eiMarks ?? {}} />;
+    }
     if (question.type === 'read-aloud') {
         return (
             <ReadAloudMarker
@@ -1118,6 +1122,7 @@ export default function TestResultsPage() {
                             question.type === 'two-part' ||
                             question.type === 'vocab-checklist' ||
                             question.type === 'read-aloud' ||
+                            question.type === 'elicited-imitation' ||
                             question.type === 'dictogloss' ||
                             question.type === 'audio-response';
 

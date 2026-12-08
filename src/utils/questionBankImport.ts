@@ -26,6 +26,7 @@ import { importTwoPart } from './twoPart';
 import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
+import { importEiSentences } from './eiImport';
 import { importGapWordLimit } from './gapWordLimit';
 
 export type ParsedQuestionBankItem = Omit<QuestionBankItem, 'id' | 'createdAt' | 'updatedAt'>;
@@ -79,6 +80,7 @@ interface RawQuestion {
     numberLine?: unknown;
     numberLineTargets?: unknown;
     numberLineBands?: unknown;
+    eiSentences?: unknown;
     gapWordLimit?: unknown;
     clozeLayout?: unknown;
     vocabFalseAlarmLimit?: unknown;
@@ -181,6 +183,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'dictogloss',
     'image-label',
     'number-line',
+    'elicited-imitation',
 ];
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -400,6 +403,8 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (numberLineTargets) question.numberLineTargets = numberLineTargets;
     const lineBands = importNumberLineBands(raw.numberLineBands);
     if (lineBands) question.numberLineBands = lineBands;
+    const eiSentences = importEiSentences(raw.eiSentences);
+    if (eiSentences) question.eiSentences = eiSentences;
     const gapWordLimit = importGapWordLimit(raw.gapWordLimit);
     if (gapWordLimit) question.gapWordLimit = gapWordLimit;
     if (raw.clozeLayout === 'notes' || raw.clozeLayout === 'table') question.clozeLayout = raw.clozeLayout;
