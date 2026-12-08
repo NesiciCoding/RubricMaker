@@ -566,6 +566,12 @@ export default function StudentProfilePage() {
                         >
                             <TrendingUp size={14} /> {t('learningPath.nav_label')}
                         </button>
+                        <button
+                            className="btn btn-ghost btn-sm no-print"
+                            onClick={() => navigate(`/students/${student.id}/grammar-overview`)}
+                        >
+                            <Languages size={14} /> {t('navigation.grammar_overview')}
+                        </button>
                         <button className="btn btn-ghost btn-sm no-print" onClick={() => window.print()}>
                             <Printer size={14} /> {t('common.print')}
                         </button>
@@ -1105,14 +1111,6 @@ export default function StudentProfilePage() {
                                         >
                                             <TrendingUp size={14} />
                                             {t('learningPath.view_button')}
-                                        </button>
-                                        <button
-                                            className="btn btn-secondary btn-sm"
-                                            onClick={() => navigate(`/students/${student.id}/grammar-overview`)}
-                                            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                                        >
-                                            <Languages size={14} />
-                                            {t('navigation.grammar_overview')}
                                         </button>
                                         <button
                                             className="btn btn-secondary btn-sm"

@@ -243,6 +243,12 @@ export default function StatisticsPage() {
     // ── Student view state ────────────────────────────────────────────────────
     const [selectedStudentId, setSelectedStudentId] = useState<string>('');
     const [studentViewClassId, setStudentViewClassId] = useState<string>('all');
+    // The select only lists the chosen class, so a student from a previously chosen class is not shown.
+    const profileStudentId = students.some(
+        (s) => s.id === selectedStudentId && (studentViewClassId === 'all' || s.classId === studentViewClassId)
+    )
+        ? selectedStudentId
+        : '';
     const [selectedStudentRubricId, setSelectedStudentRubricId] = useState('');
     const [comparedStudentIds, setComparedStudentIds] = useState<string[]>([]);
 
@@ -782,7 +788,7 @@ export default function StatisticsPage() {
                             className="btn btn-ghost btn-sm no-print"
                             onClick={() =>
                                 navigate(
-                                    `/export?rubric=${activeRubricId}${selectedClassId !== 'all' ? `&class=${selectedClassId}` : ''}`
+                                    `/export?rubric=${viewMode === 'compare' ? activeCompareRubricId : activeRubricId}${viewMode === 'rubric' && selectedClassId !== 'all' ? `&class=${selectedClassId}` : ''}`
                                 )
                             }
                         >
@@ -1049,10 +1055,10 @@ export default function StatisticsPage() {
                                         ))}
                                 </select>
                             </div>
-                            {selectedStudentId && (
+                            {profileStudentId && (
                                 <button
                                     className="btn btn-secondary btn-sm no-print"
-                                    onClick={() => navigate(`/students/${selectedStudentId}`)}
+                                    onClick={() => navigate(`/students/${profileStudentId}`)}
                                 >
                                     <Users size={14} /> {t('statistics.view_student_profile')}
                                 </button>
