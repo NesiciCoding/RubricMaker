@@ -100,14 +100,11 @@ export function sampleTextToHtml(text: string): string {
         .join('');
 }
 
-/** The reverse of sampleTextToHtml for the editor's textarea; other markup is flattened to its text. */
+/** The reverse of sampleTextToHtml for the editor's textarea; other markup is flattened to its text by a parser, never by pattern. */
 export function sampleHtmlToText(html: string): string {
-    return html
-        .replace(/<\/p>\s*/gi, '\n')
-        .replace(/<br\s*\/?>/gi, '\n')
-        .replace(/<[^>]*>/g, '')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&amp;/g, '&')
-        .replace(/\n$/, '');
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+    const blocks = Array.from(doc.body.children);
+    const lines = blocks.length > 0 ? blocks.map((block) => block.textContent ?? '') : [doc.body.textContent ?? ''];
+    return lines.join('\n');
 }
