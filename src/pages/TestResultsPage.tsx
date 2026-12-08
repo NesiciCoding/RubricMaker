@@ -61,6 +61,9 @@ import CanDoCalibrationTable from '../components/Tests/CanDoCalibrationTable';
 import ConfidenceResultsCard from '../components/Tests/ConfidenceResultsCard';
 import OpenAnswerInsightsPanel from '../components/Tests/OpenAnswerInsightsPanel';
 import { blankRubricEntries, rubricAnswerPoints } from '../utils/rubricTaskScoring';
+import { deepEqual } from '../utils/deepEqual';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { questionTypeLabelKey } from '../utils/questionTypeKey';
 import { buildReviewDeck } from '../utils/questionsToDeck';
 import CommentBankModal from '../components/Comments/CommentBankModal';
@@ -601,6 +604,9 @@ export default function TestResultsPage() {
     const [drafts, setDrafts] = useState<
         Record<string, { pointsEarned: string; feedback: string; rubricEntries?: ScoreEntry[] }>
     >({});
+    // What the last "Save score" wrote per question: `drafts` keeps its entry after saving, so a
+    // draft only counts as unsaved when it differs from this (or from the stored answer).
+    const [savedDrafts, setSavedDrafts] = useState<typeof drafts>({});
     const [commentBankFor, setCommentBankFor] = useState<string | null>(null);
     const [savedCommentFor, setSavedCommentFor] = useState<string | null>(null);
 
@@ -749,6 +755,22 @@ export default function TestResultsPage() {
         setDrafts((prev) => ({ ...prev, [questionId]: { ...getDraft(questionId, answer), ...patch } }));
     }
 
+    const hasUnsavedEdits = effectiveAnswers.some(({ question, answer }) => {
+        const draft = drafts[question.id];
+        if (!draft) return false;
+        const saved = savedDrafts[question.id];
+        const rubric = rubricFor(question, answer);
+        const baseEntries =
+            saved?.rubricEntries ?? answer?.rubricEntries ?? (rubric ? blankRubricEntries(rubric) : undefined);
+        const baseFeedback = saved?.feedback ?? answer?.feedback ?? '';
+        const basePoints =
+            saved?.pointsEarned ?? (answer?.pointsEarned !== undefined ? String(answer.pointsEarned) : '');
+        if (draft.feedback !== baseFeedback) return true;
+        if (draft.rubricEntries) return !deepEqual(draft.rubricEntries, baseEntries);
+        return Number(draft.pointsEarned || 0) !== Number(basePoints || 0);
+    });
+    const { dialogProps: unsavedDialogProps } = useUnsavedChangesGuard(hasUnsavedEdits && !readOnly);
+
     function handleSaveAsComment(questionId: string, feedback: string) {
         const text = feedback.trim();
         if (!text) return;
@@ -785,6 +807,7 @@ export default function TestResultsPage() {
             }
         }
         const draft = getDraft(question.id, idx >= 0 ? existingAnswers[idx] : undefined);
+        setSavedDrafts((prev) => ({ ...prev, [question.id]: draft }));
         const rubric = rubricFor(question, idx >= 0 ? existingAnswers[idx] : undefined);
         const rubricFields =
             rubric && draft.rubricEntries ? { rubricEntries: draft.rubricEntries, rubricSnapshot: rubric } : {};
@@ -845,6 +868,7 @@ export default function TestResultsPage() {
     return (
         <>
             <PageTour {...tour.tourProps} />
+            <ConfirmDialog {...unsavedDialogProps} />
             <Topbar
                 title={t('tests.results.title')}
                 actions={

@@ -1,7 +1,8 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
+import { MemoryRouter } from '../../test-utils/dataMemoryRouter';
 import { DEFAULT_FORMAT } from '../../types';
 import type { AppSettings, GradeScale, Test as RmTest, StudentTest, Student } from '../../types';
 import type { StoreData } from '../../store/storage';
@@ -369,5 +370,74 @@ describe('TestResultsPage', () => {
         );
 
         expect(screen.getByText('tests.results.not_found')).toBeInTheDocument();
+    });
+});
+
+describe('TestResultsPage unsaved-edits guard', () => {
+    beforeEach(() => {
+        mockSaveStudentTest.mockClear();
+        resetClassRolesCache();
+        resultsDb.isConnected = false;
+        mockUseApp.studentTests = [mockStudentTest];
+        mockUseApp.tests = [mockTest];
+    });
+
+    async function renderResults() {
+        const { default: TestResultsPage } = await import('../TestResultsPage');
+        render(
+            <MemoryRouter initialEntries={['/tests/t1/results/st1']}>
+                <Routes>
+                    <Route path="/tests/:testId/results/:studentTestId" element={<TestResultsPage />} />
+                    <Route path="/tests/:id/scores" element={<div>score sheet page</div>} />
+                </Routes>
+            </MemoryRouter>
+        );
+    }
+
+    it('asks before leaving with an unsaved points edit, and stays when told to', async () => {
+        await renderResults();
+        fireEvent.change(screen.getAllByLabelText('tests.results.manual_points_label')[1], { target: { value: '5' } });
+        fireEvent.click(screen.getByText('tests.scoreSheet.title'));
+
+        expect(await screen.findByText('common.unsaved_title')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('common.unsaved_stay'));
+        expect(screen.queryByText('score sheet page')).not.toBeInTheDocument();
+    });
+
+    it('leaves once the teacher confirms', async () => {
+        await renderResults();
+        fireEvent.change(screen.getAllByLabelText('tests.results.manual_points_label')[1], { target: { value: '5' } });
+        fireEvent.click(screen.getByText('tests.scoreSheet.title'));
+        fireEvent.click(await screen.findByText('common.unsaved_leave'));
+
+        expect(await screen.findByText('score sheet page')).toBeInTheDocument();
+    });
+
+    it('does not ask after the edit was saved', async () => {
+        await renderResults();
+        fireEvent.change(screen.getAllByLabelText('tests.results.manual_points_label')[1], { target: { value: '5' } });
+        fireEvent.click(screen.getAllByText('tests.results.save_score')[1]);
+        fireEvent.click(screen.getByText('tests.scoreSheet.title'));
+
+        expect(await screen.findByText('score sheet page')).toBeInTheDocument();
+        expect(screen.queryByText('common.unsaved_title')).not.toBeInTheDocument();
+    });
+
+    it('does not ask when nothing was edited', async () => {
+        await renderResults();
+        fireEvent.click(screen.getByText('tests.scoreSheet.title'));
+
+        expect(await screen.findByText('score sheet page')).toBeInTheDocument();
+    });
+
+    it('does not ask when an edit is put back to the saved value', async () => {
+        await renderResults();
+        const input = screen.getAllByLabelText('tests.results.manual_points_label')[1];
+        const original = (input as HTMLInputElement).value;
+        fireEvent.change(input, { target: { value: '5' } });
+        fireEvent.change(input, { target: { value: original } });
+        fireEvent.click(screen.getByText('tests.scoreSheet.title'));
+
+        expect(await screen.findByText('score sheet page')).toBeInTheDocument();
     });
 });
