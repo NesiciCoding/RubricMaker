@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import '../i18n';
+import { i18nReady } from '../i18n';
 import type { Test, TestQuestion } from '../types';
 import { DEFAULT_EXAM_EXPORT_OPTIONS, answerSpaceFor, paperInstructions } from '../utils/testExamContent';
 import { buildExamBookletHtml } from '../utils/testExamExportHtml';
@@ -28,7 +28,8 @@ describe('IPA short answer on paper', () => {
         expect(paperInstructions(plain)).toEqual([]);
     });
 
-    it('prints the instruction in the booklet', () => {
+    it('prints the instruction in the booklet', async () => {
+        await i18nReady;
         const html = buildExamBookletHtml(testOf([ipa]), DEFAULT_EXAM_EXPORT_OPTIONS);
         expect(html).toContain('IPA');
     });

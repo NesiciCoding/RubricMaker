@@ -184,6 +184,12 @@ function ipaPrepared(question: Pick<ScorableQuestion, 'ipaInput' | 'ipaTolerance
     return question.ipaInput ? normalizeIpa(text, question.ipaTolerance) : text;
 }
 
+// Prose tolerances would strip diacritics and join words, so an IPA answer is compared on its normalized form only.
+function typedAnswerMatches(question: ScorableQuestion, expected: string, response: string): boolean {
+    if (question.ipaInput) return answersMatch(ipaPrepared(question, expected), ipaPrepared(question, response));
+    return answersMatch(expected, response, question.answerTolerance);
+}
+
 // ── Cloze / hot-text markup ─────────────────────────────────────────────────
 
 export type ClozeOptionRole = 'correct' | 'wrong';
@@ -547,12 +553,7 @@ export function scoreShortAnswerExact(question: ScorableQuestion, response: stri
           ? [question.expectedAnswer]
           : [];
     if (question.type !== 'short-answer') return null;
-    if (
-        answers.some((a) =>
-            answersMatch(ipaPrepared(question, a), ipaPrepared(question, response), question.answerTolerance)
-        )
-    )
-        return question.points;
+    if (answers.some((a) => typedAnswerMatches(question, a, response))) return question.points;
     const recorded = partialAnswerPoints(question, response);
     if (recorded !== null) return recorded;
     return answers.length === 0 ? null : 0;
@@ -560,9 +561,7 @@ export function scoreShortAnswerExact(question: ScorableQuestion, response: stri
 
 /** Points a teacher recorded for this exact answer while grading (less than full marks), or null when none. */
 export function partialAnswerPoints(question: ScorableQuestion, response: string): number | null {
-    const hit = question.partialAnswers?.find((p) =>
-        answersMatch(ipaPrepared(question, p.answer), ipaPrepared(question, response), question.answerTolerance)
-    );
+    const hit = question.partialAnswers?.find((p) => typedAnswerMatches(question, p.answer, response));
     return hit ? Math.min(Math.max(hit.points, 0), question.points) : null;
 }
 
@@ -2360,6 +2359,16 @@ function isNearMiss(accepted: string[], response: string): boolean {
     });
 }
 
+/** A transcription is short, so one symbol off is the near miss; the prose length floors would let /kæt/ for /kɛt/ through. */
+function isIpaNearMiss(accepted: string[], response: string): boolean {
+    const given = response.replace(/\s+/g, '');
+    if (given.length < 2) return false;
+    return accepted.some((answer) => {
+        const target = answer.replace(/\s+/g, '');
+        return target.length >= 2 && levenshtein(given, target) <= 1;
+    });
+}
+
 const OPTION_TYPES = new Set([
     'vocab-checklist',
     'two-part',
@@ -2475,11 +2484,13 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
     if (!hasAnswerModel(question)) return { score, confident: false, reason: 'no-answer-model' };
 
     if (question.type === 'short-answer' && score < question.points) {
-        const prepared = question.ipaInput
-            ? acceptedAnswers(question).map((a) => ipaPrepared(question, a))
-            : acceptedAnswers(question);
-        if (isNearMiss(prepared, ipaPrepared(question, response)))
-            return { score, confident: false, reason: 'near-miss' };
+        const nearMiss = question.ipaInput
+            ? isIpaNearMiss(
+                  acceptedAnswers(question).map((a) => ipaPrepared(question, a)),
+                  ipaPrepared(question, response)
+              )
+            : isNearMiss(acceptedAnswers(question), response);
+        if (nearMiss) return { score, confident: false, reason: 'near-miss' };
     }
     if (question.type === 'cloze') {
         const answers = parseJsonRecord(response);

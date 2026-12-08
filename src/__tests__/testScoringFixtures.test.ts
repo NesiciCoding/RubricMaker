@@ -440,6 +440,31 @@ const fixtures: Fixture[] = [
         expected: 3,
     },
     {
+        name: 'ipa: a combining tilde matches the precomposed letter',
+        question: { type: 'short-answer', points: 1, prompt: '', ipaInput: true, expectedAnswers: ['sã'] },
+        response: 'sa\u0303',
+        expected: 1,
+    },
+    {
+        name: 'ipa: an ASCII apostrophe matches the stress mark',
+        question: { type: 'short-answer', points: 1, prompt: '', ipaInput: true, expectedAnswers: ['ˈkæt'] },
+        response: "'kæt",
+        expected: 1,
+    },
+    {
+        name: 'ipa: prose punctuation tolerance does not drop a nasalization mark',
+        question: {
+            type: 'short-answer',
+            points: 1,
+            prompt: '',
+            ipaInput: true,
+            answerTolerance: { punctuation: true },
+            expectedAnswers: ['bɔ̃n'],
+        },
+        response: 'bɔn',
+        expected: 0,
+    },
+    {
         name: 'ipa: slashes around the answer are ignored',
         question: { type: 'short-answer', points: 1, prompt: '', ipaInput: true, expectedAnswers: ['/əˈbʌndən/'] },
         response: 'əˈbʌndən',
@@ -1266,6 +1291,22 @@ describe('markingPointMarks', () => {
         );
         expect(markingPointMarks(points, 'have worked', { ordered: true, keyWord: 'since' }).earned).toBe(0);
         expect(markingPointMarks(points, 'have worked since', { ordered: true, keyWord: 'since' }).earned).toBe(1);
+    });
+});
+
+describe('ipa short answer verdicts', () => {
+    const ipa: ScorableQuestion = {
+        type: 'short-answer',
+        points: 1,
+        prompt: '',
+        ipaInput: true,
+        expectedAnswers: ['kæt'],
+    };
+
+    it('queues a one-symbol slip in a short transcription and keeps unrelated ones confident', () => {
+        expect(autoGradeVerdict(ipa, 'kɛt')).toMatchObject({ score: 0, confident: false, reason: 'near-miss' });
+        expect(autoGradeVerdict(ipa, 'dɔɡ')).toEqual({ score: 0, confident: true });
+        expect(autoGradeVerdict(ipa, '/kæt/')).toEqual({ score: 1, confident: true });
     });
 });
 
