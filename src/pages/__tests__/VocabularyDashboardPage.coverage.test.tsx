@@ -177,8 +177,8 @@ describe('VocabularyDashboardPage coverage', () => {
 
         // both drill-down links point at the right routes
         const links = screen.getAllByRole('link');
-        expect(links.some((l) => l.getAttribute('href') === '/students/s1/cefr-overview')).toBe(true);
-        expect(links.some((l) => l.getAttribute('href') === '/students/s1/learning-path')).toBe(true);
+        expect(links.some((l) => l.getAttribute('href') === '/students/s1?tab=cefr')).toBe(true);
+        expect(links.some((l) => l.getAttribute('href') === '/students/s1?tab=path')).toBe(true);
     });
 
     it('exports CSV for all bands with the fallback suffix', async () => {

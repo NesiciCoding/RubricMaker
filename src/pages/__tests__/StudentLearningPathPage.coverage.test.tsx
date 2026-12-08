@@ -386,14 +386,14 @@ describe('StudentLearningPathPage coverage', () => {
         expect(screen.getByText('Writing')).toBeInTheDocument();
     });
 
-    it('navigates to the profile, CEFR overview, and vocabulary pages', async () => {
+    it('navigates to the vocabulary page and, from the tab bar, to the profile and CEFR tabs', async () => {
         aggr.overview = { ...overviewWithPlacement, placement: undefined };
         const { default: StudentLearningPathPage } = await import('../StudentLearningPathPage');
         renderWithRouter(<StudentLearningPathPage />);
-        fireEvent.click(screen.getByText('learningPath.back_to_profile'));
+        fireEvent.click(screen.getByText('tooltips.student_profile'));
         expect(mockNavigate).toHaveBeenCalledWith('/students/s1');
-        fireEvent.click(screen.getByText('cefrOverview.view_button'));
-        expect(mockNavigate).toHaveBeenCalledWith('/students/s1/cefr-overview');
+        fireEvent.click(screen.getByText('cefrOverview.page_title'));
+        expect(mockNavigate).toHaveBeenCalledWith('/students/s1?tab=cefr');
         fireEvent.click(screen.getByText('navigation.vocabulary'));
         expect(mockNavigate).toHaveBeenCalledWith('/vocabulary');
         expect(screen.getAllByText('Class A').length).toBeGreaterThan(0);

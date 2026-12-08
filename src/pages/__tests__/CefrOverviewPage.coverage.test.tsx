@@ -234,7 +234,7 @@ describe('CefrOverviewPage coverage', () => {
         expect(screen.getByText('cefr.legend_target_level')).toBeInTheDocument();
         // Detail button navigates to the student's CEFR overview.
         fireEvent.click(screen.getByLabelText('cefrOverview.open_student_detail:{"name":"Alice"}'));
-        expect(mockNavigate).toHaveBeenCalledWith('/students/s1/cefr-overview');
+        expect(mockNavigate).toHaveBeenCalledWith('/students/s1?tab=cefr');
     });
 
     it("shows each student's own VO-track in the class table, not the class lowest track", () => {

@@ -393,16 +393,14 @@ describe('StudentCefrOverviewPage coverage', () => {
         expect(screen.getAllByText('Lezen').length).toBeGreaterThan(0);
     });
 
-    it('navigates to the learning path, vocabulary, and back to the profile', () => {
+    it('navigates to the vocabulary dashboard and, from the tab bar, to the other student tabs', () => {
         renderAt();
-        fireEvent.click(screen.getByText('learningPath.view_button'));
-        expect(mockNavigate).toHaveBeenCalledWith('/students/s1/learning-path');
         fireEvent.click(screen.getByText('navigation.vocabulary'));
         expect(mockNavigate).toHaveBeenCalledWith('/vocabulary');
-        // Topbar back button and bottom back button both go to the profile.
-        fireEvent.click(screen.getAllByText('cefrOverview.back_to_profile')[0]);
-        fireEvent.click(screen.getAllByText('cefrOverview.back_to_profile')[1]);
+        fireEvent.click(screen.getByText('learningPath.nav_label'));
+        expect(mockNavigate).toHaveBeenCalledWith('/students/s1?tab=path');
+        fireEvent.click(screen.getByText('tooltips.student_profile'));
         expect(mockNavigate).toHaveBeenCalledWith('/students/s1');
-        expect(mockNavigate).toHaveBeenCalledTimes(4);
+        expect(mockNavigate).toHaveBeenCalledTimes(3);
     });
 });

@@ -37,6 +37,6 @@ test.describe('CEFR overview (class-wide)', () => {
         await expect(page.heatmap()).not.toContainText('CEFR Student B');
 
         await page.openStudentDetail('CEFR Student A');
-        await expect(appPage).toHaveURL(new RegExp(`/students/${studentA.id}/cefr-overview`));
+        await expect(appPage).toHaveURL(new RegExp(`/students/${studentA.id}\\?tab=cefr`));
     });
 });

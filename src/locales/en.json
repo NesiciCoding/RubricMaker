@@ -4496,6 +4496,9 @@
         "level_usually": "Usually",
         "level_confident": "Confident"
     },
+    "studentTabs": {
+        "label": "Student sections"
+    },
     "statistics": {
         "download_csv": "Download CSV",
         "csv_filename": "statistics",
@@ -5698,7 +5701,7 @@
         "route_students_label": "Students",
         "route_students_desc": "Manage students and classes, view progress, configure VO tracks.",
         "route_student_profile_label": "Student Profile",
-        "route_student_profile_desc": "Individual grades, CEFR levels, essays, and overdue tracking.",
+        "route_student_profile_desc": "Individual grades, CEFR levels, essays, and overdue tracking. Tabs switch to the CEFR overview, learning path and grammar standards.",
         "route_student_cefr_overview_label": "CEFR Overview (Student)",
         "route_student_cefr_overview_desc": "Per-student proficiency dashboard across all CEFR skills.",
         "route_learning_path_label": "Learning Path",

@@ -4496,6 +4496,9 @@
         "level_usually": "Généralement",
         "level_confident": "Confiant"
     },
+    "studentTabs": {
+        "label": "Sections de l'élève"
+    },
     "statistics": {
         "download_csv": "Télécharger CSV",
         "csv_filename": "statistiques",
@@ -5698,7 +5701,7 @@
         "route_students_label": "Élèves",
         "route_students_desc": "Gérer les élèves et les classes, suivre les progrès, configurer les filières VO.",
         "route_student_profile_label": "Profil de l'élève",
-        "route_student_profile_desc": "Notes individuelles, niveaux CECRL, rédactions et suivi des retards.",
+        "route_student_profile_desc": "Notes individuelles, niveaux CECRL, rédactions et suivi des retards. Des onglets mènent à l'aperçu CECRL, au parcours d'apprentissage et aux standards de grammaire.",
         "route_student_cefr_overview_label": "Aperçu CECR (élève)",
         "route_student_cefr_overview_desc": "Tableau de bord de compétence par élève pour toutes les compétences du CECRL.",
         "route_learning_path_label": "Parcours d'apprentissage",

@@ -4,6 +4,7 @@ import { usePageTourState } from '../hooks/usePageTourState';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, TrendingUp, AlertTriangle, Users, ExternalLink, BookOpen, PenSquare } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import StudentTabs from '../components/Students/StudentTabs';
 import Topbar from '../components/Layout/Topbar';
 import Avatar from '../components/ui/Avatar';
 import CefrBadge from '../components/CEFR/CefrBadge';
@@ -182,17 +183,11 @@ export default function StudentLearningPathPage() {
                         <button className="btn btn-ghost btn-sm" onClick={tour.start}>
                             {t('tutorial.page_tour_button')}
                         </button>
-                        <button
-                            className="btn btn-ghost btn-sm"
-                            onClick={() => navigate(`/students/${student.id}`)}
-                            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                        >
-                            <ArrowLeft size={14} /> {t('learningPath.back_to_profile')}
-                        </button>
                     </>
                 }
             />
             <div className="page-content fade-in">
+                <StudentTabs studentId={student.id} active="path" />
                 <div
                     data-tour="slp-header"
                     className="card"
@@ -206,13 +201,6 @@ export default function StudentLearningPathPage() {
                 </div>
 
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
-                    <button
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => navigate(`/students/${student.id}/cefr-overview`)}
-                        style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                    >
-                        <ExternalLink size={14} /> {t('cefrOverview.view_button')}
-                    </button>
                     <button
                         className="btn btn-ghost btn-sm"
                         onClick={() => navigate('/vocabulary')}

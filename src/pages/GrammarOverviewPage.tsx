@@ -19,6 +19,7 @@ import {
     type ClassGrammarOverview,
     type GrammarLevelBand,
 } from '../utils/grammarStandardAggregator';
+import { studentTabPath } from '../utils/studentTabs';
 
 const MAX_RETEACH_ROWS = 8;
 
@@ -176,7 +177,7 @@ export default function GrammarOverviewPage() {
                         <select
                             id="grammar-overview-student"
                             value=""
-                            onChange={(event) => navigate(`/students/${event.target.value}/grammar-overview`)}
+                            onChange={(event) => navigate(studentTabPath(event.target.value, 'grammar'))}
                         >
                             <option value="" disabled>
                                 {t('grammarOverview.select_student_placeholder')}
@@ -285,7 +286,7 @@ export default function GrammarOverviewPage() {
                                 categories={overview.categories}
                                 students={matrixStudents}
                                 lang={lang}
-                                onOpenStudent={(studentId) => navigate(`/students/${studentId}/grammar-overview`)}
+                                onOpenStudent={(studentId) => navigate(studentTabPath(studentId, 'grammar'))}
                             />
                             <div
                                 style={{
@@ -419,9 +420,7 @@ export default function GrammarOverviewPage() {
                                                             className="badge"
                                                             style={{ cursor: 'pointer' }}
                                                             onClick={() =>
-                                                                navigate(
-                                                                    `/students/${entry.studentId}/grammar-overview`
-                                                                )
+                                                                navigate(studentTabPath(entry.studentId, 'grammar'))
                                                             }
                                                         >
                                                             <Avatar name={entry.name} size={16} fontSize="0.55rem" />

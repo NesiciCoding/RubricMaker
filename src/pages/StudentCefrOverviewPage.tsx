@@ -4,6 +4,7 @@ import { usePageTourState } from '../hooks/usePageTourState';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Award, Users, Copy, Check, ExternalLink, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import StudentTabs from '../components/Students/StudentTabs';
 import Topbar from '../components/Layout/Topbar';
 import Avatar from '../components/ui/Avatar';
 import { formatShortDate } from '../utils/dateInput';
@@ -237,17 +238,11 @@ export default function StudentCefrOverviewPage() {
                         <button className="btn btn-ghost btn-sm" onClick={tour.start}>
                             {t('tutorial.page_tour_button')}
                         </button>
-                        <button
-                            className="btn btn-ghost btn-sm"
-                            onClick={() => navigate(`/students/${student.id}`)}
-                            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                        >
-                            <ArrowLeft size={14} /> {t('cefrOverview.back_to_profile')}
-                        </button>
                     </>
                 }
             />
             <div className="page-content fade-in">
+                <StudentTabs studentId={student.id} active="cefr" />
                 {/* Student header card */}
                 <div
                     data-tour="scefr-header"
@@ -308,13 +303,6 @@ export default function StudentCefrOverviewPage() {
                 </div>
 
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
-                    <button
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => navigate(`/students/${student.id}/learning-path`)}
-                        style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                    >
-                        <ExternalLink size={14} /> {t('learningPath.view_button')}
-                    </button>
                     <button
                         className="btn btn-ghost btn-sm"
                         onClick={() => navigate('/vocabulary')}
@@ -583,13 +571,6 @@ export default function StudentCefrOverviewPage() {
                         marginBottom: 8,
                     }}
                 >
-                    <button
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => navigate(`/students/${student.id}`)}
-                        style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                    >
-                        <ArrowLeft size={14} /> {t('cefrOverview.back_to_profile')}
-                    </button>
                     <button
                         className="btn btn-secondary btn-sm"
                         onClick={handleCopyLink}
