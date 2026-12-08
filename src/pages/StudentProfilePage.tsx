@@ -1108,6 +1108,14 @@ export default function StudentProfilePage() {
                                         </button>
                                         <button
                                             className="btn btn-secondary btn-sm"
+                                            onClick={() => navigate(`/students/${student.id}/grammar-overview`)}
+                                            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+                                        >
+                                            <Languages size={14} />
+                                            {t('navigation.grammar_overview')}
+                                        </button>
+                                        <button
+                                            className="btn btn-secondary btn-sm"
                                             onClick={() => navigate('/vocabulary')}
                                             style={{ display: 'flex', alignItems: 'center', gap: 6 }}
                                         >

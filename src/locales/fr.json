@@ -4561,6 +4561,7 @@
         "chart_table_label": "Libellé",
         "class_test_averages": "Moyennes des tests (cette classe)",
         "label_student": "Élève",
+        "view_student_profile": "Ouvrir le profil de l'élève",
         "label_rubric_comparison": "Rubrique (pour comparaison)",
         "select_rubric_placeholder": "Sélectionner une rubrique...",
         "select_student_placeholder": "Sélectionner un élève...",

@@ -12,7 +12,7 @@ import {
     ChevronUp,
     SlidersHorizontal,
 } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BLOOM_LEVELS } from '../data/bloomsTaxonomy';
 import { IB_ATTRIBUTES } from '../data/ibLearnerProfile';
@@ -188,6 +188,7 @@ export default function StatisticsPage() {
     // ── Deep-linked selections ────────────────────────────────────────────────
     // The rubric card, editor and grading queue link here with ?rubric= (and ?class=), so the page
     // opens on the material the teacher was looking at instead of the library's first rubric.
+    const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const rubricParam = searchParams.get('rubric');
     const classParam = searchParams.get('class');
@@ -777,6 +778,16 @@ export default function StatisticsPage() {
                         <button className="btn btn-ghost btn-sm no-print" onClick={() => window.print()}>
                             <Printer size={14} /> {t('common.print')}
                         </button>
+                        <button
+                            className="btn btn-ghost btn-sm no-print"
+                            onClick={() =>
+                                navigate(
+                                    `/export?rubric=${activeRubricId}${selectedClassId !== 'all' ? `&class=${selectedClassId}` : ''}`
+                                )
+                            }
+                        >
+                            <Download size={14} /> {t('navigation.export')}
+                        </button>
                     </>
                 }
             />
@@ -1038,6 +1049,14 @@ export default function StatisticsPage() {
                                         ))}
                                 </select>
                             </div>
+                            {selectedStudentId && (
+                                <button
+                                    className="btn btn-secondary btn-sm no-print"
+                                    onClick={() => navigate(`/students/${selectedStudentId}`)}
+                                >
+                                    <Users size={14} /> {t('statistics.view_student_profile')}
+                                </button>
+                            )}
                             {selectedStudentId && (
                                 <div className="form-group" style={{ flex: 1, maxWidth: 320, marginBottom: 0 }}>
                                     <label htmlFor="stats-student-rubric">

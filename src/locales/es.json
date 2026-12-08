@@ -4566,6 +4566,7 @@
         "chart_table_label": "Etiqueta",
         "class_test_averages": "Promedios de tests (esta clase)",
         "label_student": "Estudiante",
+        "view_student_profile": "Abrir perfil del estudiante",
         "label_rubric_comparison": "Rúbrica (para comparación)",
         "select_rubric_placeholder": "Seleccionar una rúbrica...",
         "select_student_placeholder": "Seleccionar un estudiante...",
