@@ -243,12 +243,6 @@ export default function StatisticsPage() {
     // ── Student view state ────────────────────────────────────────────────────
     const [selectedStudentId, setSelectedStudentId] = useState<string>('');
     const [studentViewClassId, setStudentViewClassId] = useState<string>('all');
-    // The select only lists the chosen class, so a student from a previously chosen class is not shown.
-    const profileStudentId = students.some(
-        (s) => s.id === selectedStudentId && (studentViewClassId === 'all' || s.classId === studentViewClassId)
-    )
-        ? selectedStudentId
-        : '';
     const [selectedStudentRubricId, setSelectedStudentRubricId] = useState('');
     const [comparedStudentIds, setComparedStudentIds] = useState<string[]>([]);
 
@@ -1024,7 +1018,15 @@ export default function StatisticsPage() {
                                 <ClassFilterChips
                                     classes={classes}
                                     selectedClassId={studentViewClassId}
-                                    onChange={setStudentViewClassId}
+                                    onChange={(classId) => {
+                                        setStudentViewClassId(classId);
+                                        const stillListed = students.some(
+                                            (s) =>
+                                                s.id === selectedStudentId &&
+                                                (classId === 'all' || s.classId === classId)
+                                        );
+                                        if (!stillListed) setSelectedStudentId('');
+                                    }}
                                     ariaLabel={t('statistics.label_class_filter')}
                                     allLabel={t('statistics.all_classes')}
                                 />
@@ -1055,10 +1057,10 @@ export default function StatisticsPage() {
                                         ))}
                                 </select>
                             </div>
-                            {profileStudentId && (
+                            {selectedStudentId && (
                                 <button
                                     className="btn btn-secondary btn-sm no-print"
-                                    onClick={() => navigate(`/students/${profileStudentId}`)}
+                                    onClick={() => navigate(`/students/${selectedStudentId}`)}
                                 >
                                     <Users size={14} /> {t('statistics.view_student_profile')}
                                 </button>
