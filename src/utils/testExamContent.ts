@@ -672,7 +672,13 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
 }
 
 /** Whether a question or section is heard: an uploaded clip, or text the browser reads aloud. */
-export function isListening(item: { audioUrl?: string; spokenText?: string; type?: string }): boolean {
+export function isListening(item: {
+    audioUrl?: string;
+    spokenText?: string;
+    type?: string;
+    dictoglossSource?: string;
+}): boolean {
+    if (item.type === 'dictogloss' && item.dictoglossSource === 'text') return false;
     return !!item.audioUrl || !!item.spokenText?.trim() || item.type === 'dictation';
 }
 
