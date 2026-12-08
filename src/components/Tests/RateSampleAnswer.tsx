@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import RichContent from '../Editor/RichContent';
 import { parseRateSampleResponse, type RateSampleResponse } from '../../../supabase/functions/_shared/testScoring';
@@ -16,7 +15,6 @@ const encode = (response: RateSampleResponse) => JSON.stringify(response);
 /** The student reads the sample (the question's clip plays above it), then picks a level for each criterion of the rubric. */
 export default function RateSampleAnswer({ question, value, onChange, lang }: Props) {
     const { t } = useTranslation();
-    const id = useId();
     const spec = question.rateSample;
     const response = parseRateSampleResponse(value);
     if (!spec || spec.criteria.length === 0) return null;
@@ -36,7 +34,7 @@ export default function RateSampleAnswer({ question, value, onChange, lang }: Pr
                             <label key={level.id} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                                 <input
                                     type="radio"
-                                    name={`${id}-${criterion.id}`}
+                                    name={`rate-${question.id}-${criterion.id}`}
                                     checked={response.ratings[criterion.id] === level.id}
                                     onChange={() =>
                                         onChange(
