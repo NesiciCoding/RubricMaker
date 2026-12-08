@@ -1308,6 +1308,14 @@ describe('ipa short answer verdicts', () => {
         expect(autoGradeVerdict(ipa, 'dɔɡ')).toEqual({ score: 0, confident: true });
         expect(autoGradeVerdict(ipa, '/kæt/')).toEqual({ score: 1, confident: true });
     });
+
+    it('also queues single-symbol answers and keys, but never a blank response', () => {
+        const short: ScorableQuestion = { ...ipa, expectedAnswers: ['at'] };
+        expect(autoGradeVerdict(short, 'a')).toMatchObject({ confident: false, reason: 'near-miss' });
+        expect(autoGradeVerdict({ ...ipa, expectedAnswers: ['ə'] }, 'a')).toMatchObject({ reason: 'near-miss' });
+        expect(autoGradeVerdict(short, '  ')).toMatchObject({ score: 0 });
+        expect(autoGradeVerdict(short, '  ')).not.toMatchObject({ reason: 'near-miss' });
+    });
 });
 
 describe('sentence combining', () => {

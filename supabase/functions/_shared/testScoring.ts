@@ -2362,10 +2362,10 @@ function isNearMiss(accepted: string[], response: string): boolean {
 /** A transcription is short, so one symbol off is the near miss; the prose length floors would let /kæt/ for /kɛt/ through. */
 function isIpaNearMiss(accepted: string[], response: string): boolean {
     const given = response.replace(/\s+/g, '');
-    if (given.length < 2) return false;
+    if (given.length === 0) return false;
     return accepted.some((answer) => {
         const target = answer.replace(/\s+/g, '');
-        return target.length >= 2 && levenshtein(given, target) <= 1;
+        return target.length > 0 && levenshtein(given, target) <= 1;
     });
 }
 
