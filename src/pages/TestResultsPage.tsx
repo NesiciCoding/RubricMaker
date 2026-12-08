@@ -61,8 +61,11 @@ import CanDoCalibrationTable from '../components/Tests/CanDoCalibrationTable';
 import ConfidenceResultsCard from '../components/Tests/ConfidenceResultsCard';
 import OpenAnswerInsightsPanel from '../components/Tests/OpenAnswerInsightsPanel';
 import { blankRubricEntries, rubricAnswerPoints } from '../utils/rubricTaskScoring';
+import { resultsDraftChanged } from '../utils/resultsDraft';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { questionTypeLabelKey } from '../utils/questionTypeKey';
 import { buildReviewDeck } from '../utils/questionsToDeck';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import CommentBankModal from '../components/Comments/CommentBankModal';
 import GrammarStandardsPanel from '../components/Grammar/GrammarStandardsPanel';
 import type { TestAnswer, TestQuestion, ProctorEventType, CommentBankItem, Rubric, ScoreEntry } from '../types';
@@ -817,6 +820,12 @@ export default function TestResultsPage() {
         });
     }
 
+    const hasUnsavedEdits = effectiveAnswers.some(({ question, answer }) => {
+        const draft = drafts[question.id];
+        return !!draft && resultsDraftChanged(question, answer, draft, rubricFor(question, answer));
+    });
+    const { dialogProps: unsavedDialogProps } = useUnsavedChangesGuard(hasUnsavedEdits && !readOnly);
+
     if (!test && sharedLoading) {
         return (
             <>
@@ -1401,6 +1410,7 @@ export default function TestResultsPage() {
             {commentBankFor && (
                 <CommentBankModal onClose={() => setCommentBankFor(null)} onSelect={handleInsertComment} />
             )}
+            <ConfirmDialog {...unsavedDialogProps} />
         </>
     );
 }

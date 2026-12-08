@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { DEFAULT_FORMAT } from '../../types';
 import type { AppSettings, GradeScale, Test as RmTest, StudentTest, Student, CommentBankItem } from '../../types';
 import type { StoreData } from '../../store/storage';
@@ -97,11 +97,12 @@ vi.mock('react-i18next', () => ({
 
 function renderPage() {
     return render(
-        <MemoryRouter initialEntries={['/tests/t1/results/st1']}>
-            <Routes>
-                <Route path="/tests/:testId/results/:studentTestId" element={<TestResultsPage />} />
-            </Routes>
-        </MemoryRouter>
+        <RouterProvider
+            router={createMemoryRouter(
+                [{ path: '/tests/:testId/results/:studentTestId', element: <TestResultsPage /> }],
+                { initialEntries: ['/tests/t1/results/st1'] }
+            )}
+        />
     );
 }
 

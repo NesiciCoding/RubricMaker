@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { DEFAULT_FORMAT } from '../../types';
 import type { AppSettings, GradeScale, Rubric, Test as RmTest, StudentTest, Student } from '../../types';
 import type { StoreData } from '../../store/storage';
@@ -141,11 +141,11 @@ const rubricTest: RmTest = {
 
 function renderPage(Page: React.ComponentType) {
     render(
-        <MemoryRouter initialEntries={['/tests/t1/results/st1']}>
-            <Routes>
-                <Route path="/tests/:testId/results/:studentTestId" element={<Page />} />
-            </Routes>
-        </MemoryRouter>
+        <RouterProvider
+            router={createMemoryRouter([{ path: '/tests/:testId/results/:studentTestId', element: <Page /> }], {
+                initialEntries: ['/tests/t1/results/st1'],
+            })}
+        />
     );
 }
 
