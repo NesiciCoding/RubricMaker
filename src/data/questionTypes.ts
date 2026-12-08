@@ -32,6 +32,7 @@ export const QUESTION_TYPES: TestQuestionType[] = [
     'dictogloss',
     'image-label',
     'number-line',
+    'rate-sample',
 ];
 
 export type QuestionTypeGroupId = 'pick' | 'type' | 'gaps' | 'efl' | 'speak' | 'reflect';
@@ -77,7 +78,7 @@ export const QUESTION_TYPE_GROUPS: QuestionTypeGroup[] = [
         ],
     },
     { id: 'speak', types: ['audio-response', 'read-aloud'] },
-    { id: 'reflect', types: ['can-do-rating', 'rating-scale'] },
+    { id: 'reflect', types: ['can-do-rating', 'rating-scale', 'rate-sample'] },
 ];
 
 export const groupForType = (type: TestQuestionType): QuestionTypeGroupId =>

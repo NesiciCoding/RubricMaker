@@ -20,6 +20,7 @@ import {
     dictoglossText,
     imageLabelZoneCorrect,
     numberLineMarks,
+    rateSampleMarks,
     matrixRowCorrectness,
     usableMarkingPoints,
 } from '../../supabase/functions/_shared/testScoring';
@@ -324,6 +325,11 @@ function partCorrectness(question: Test['questions'][number], response: string):
         const text = question.type === 'dictogloss' ? dictoglossText(response) : response;
         return markingPointsMarks(question, text).matches.map((match) => match.found);
     }
+    if (question.type === 'rate-sample') {
+        // A criterion counts as right when the class level is within tolerance; the one most misjudged stands out.
+        const marks = rateSampleMarks(question, response);
+        return marks.length > 0 ? marks.map((mark) => mark.credit >= 1) : null;
+    }
     if (question.type === 'number-line') {
         // A marker counts as right when it earns full credit; the one the class misplaces stands out.
         const marks = numberLineMarks(question, response);
@@ -339,6 +345,12 @@ function partCorrectness(question: Test['questions'][number], response: string):
 
 function partLabels(question: Test['questions'][number]): string[] {
     if (question.type === 'matrix') return (question.matrixRows ?? []).map((r) => r.text);
+    if (question.type === 'rate-sample') {
+        const spec = question.rateSample;
+        return rateSampleMarks(question, '').map((mark, i) =>
+            `#${i + 1} ${spec?.criteria.find((c) => c.id === mark.criterionId)?.title ?? ''}`.trim()
+        );
+    }
     if (question.type === 'number-line') {
         return (question.numberLineTargets ?? [])
             .filter((target) => typeof target.value === 'number' && Number.isFinite(target.value))

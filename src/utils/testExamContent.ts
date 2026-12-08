@@ -4,6 +4,7 @@
  * a future scan-ingestion step can consume `answerSheetGeometry`/`fiducialMarkers` directly
  * instead of reverse-engineering positions from a rendered PDF.
  */
+import { sampleHtmlToText } from './rateSample';
 import type { NumberLineScale, Test, TestQuestion, TestSection } from '../types';
 import {
     imageLabelChoices,
@@ -81,6 +82,8 @@ export function subItemCount(question: TestQuestion): number | null {
             return question.imageLabelZones?.length || null;
         case 'number-line':
             return question.numberLineTargets?.length || null;
+        case 'rate-sample':
+            return question.rateSample?.criteria.length || null;
         default:
             return null;
     }
@@ -324,6 +327,21 @@ export function ratingScaleBookletData(question: TestQuestion): {
     return {
         statements: spec.statements.map((s) => s.text).filter((text) => text.trim()),
         points: Array.from({ length: spec.points }, (_, i) => ({ value: i + 1, anchor: ratingAnchor(spec, i + 1) })),
+    };
+}
+
+/** A rate-the-sample question as printed: the sample's text and, per criterion, its levels lettered A, B, C...; the reference never prints. */
+export function rateSampleBookletData(question: TestQuestion): {
+    sample: string;
+    criteria: { title: string; levels: { letter: string; text: string }[] }[];
+} {
+    const spec = question.rateSample;
+    return {
+        sample: sampleHtmlToText(spec?.sampleHtml ?? '').trim(),
+        criteria: (spec?.criteria ?? []).map((criterion) => ({
+            title: criterion.title,
+            levels: criterion.levels.map((level, i) => ({ letter: optionLetter(i), text: level.label })),
+        })),
     };
 }
 
@@ -642,6 +660,8 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
             ];
         case 'vocab-checklist':
             return [{ key: 'paper_vocab_checklist' }];
+        case 'rate-sample':
+            return [{ key: 'paper_rate_sample' }];
         case 'number-line':
             return [{ key: 'paper_number_line' }];
         case 'image-label':
@@ -877,6 +897,14 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
                 question,
                 Array.from({ length: zones }, () => letters(labels))
             );
+        }
+        case 'rate-sample': {
+            // One row per criterion with its own letters, so rubrics with unequal level counts still grid.
+            const rows = rateSampleBookletData(question).criteria.map((criterion) =>
+                criterion.levels.map((l) => l.letter)
+            );
+            const space = gridSpace(question, rows);
+            return space.kind === 'grid' ? space : { kind: 'subitems', subItemCount: Math.max(1, rows.length) };
         }
         case 'number-line': {
             const scale = question.numberLine;

@@ -54,6 +54,7 @@ import {
     matchingBookletData,
     matrixBookletData,
     vocabBookletWords,
+    rateSampleBookletData,
     ratingScaleBookletData,
     paradigmBookletData,
     optionLetter,
@@ -294,6 +295,24 @@ function matrixBookletHtml(question: TestQuestion, writeIn: boolean): string {
     )}`;
 }
 
+function rateSampleBookletHtml(question: TestQuestion, writeIn: boolean): string {
+    const data = rateSampleBookletData(question);
+    const widest = data.criteria.reduce(
+        (a, b) => (b.levels.length > a.length ? b.levels : a),
+        [] as { letter: string }[]
+    );
+    const sample = data.sample
+        ? `<div style="margin-top:6px;padding:8px;border:1px solid #94a3b8;white-space:pre-wrap">${escapeHtml(data.sample)}</div>`
+        : '';
+    return `${sample}${gridTableHtml(
+        data.criteria.map((criterion) => ({
+            text: `${criterion.title} (${criterion.levels.map((l) => `${l.letter} ${l.text}`).join(', ')})`,
+        })),
+        widest.map((level) => ({ letter: level.letter, text: '' })),
+        writeIn
+    )}`;
+}
+
 function vocabChecklistBookletHtml(question: TestQuestion, writeIn: boolean): string {
     return gridTableHtml(
         vocabBookletWords(question).map((text) => ({ text })),
@@ -493,6 +512,9 @@ function questionBodyHtml(
             break;
         case 'matrix':
             extra += matrixBookletHtml(question, !!flags.writeIn);
+            break;
+        case 'rate-sample':
+            extra += rateSampleBookletHtml(question, !!flags.writeIn);
             break;
         case 'vocab-checklist':
             extra += vocabChecklistBookletHtml(question, !!flags.writeIn);

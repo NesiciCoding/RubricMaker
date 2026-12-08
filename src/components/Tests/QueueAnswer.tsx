@@ -19,6 +19,7 @@ import MarkingPointsAnswer from './MarkingPointsAnswer';
 import DictoglossResult from './DictoglossResult';
 import ImageLabelResult from './ImageLabelResult';
 import NumberLineResult from './NumberLineResult';
+import RateSampleResult from './RateSampleResult';
 import VocabProfileTable from './VocabProfileTable';
 import ReadAloudMarker from './ReadAloudMarker';
 import { PART_TONES, partVerdict } from './partVerdict';
@@ -156,6 +157,10 @@ export default function QueueAnswer({ question, response, partCredits, onPartCli
                 onPartClick={onPartClick}
             />
         );
+    }
+
+    if (question.type === 'rate-sample' && response !== undefined) {
+        return <RateSampleResult question={question} response={response} />;
     }
 
     if (question.type === 'number-line' && response !== undefined) {

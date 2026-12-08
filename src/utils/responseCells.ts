@@ -9,6 +9,7 @@ import {
     dictoglossText,
     parseImageLabelResponse,
     parseNumberLineResponse,
+    parseRateSampleResponse,
 } from '../../supabase/functions/_shared/testScoring.ts';
 
 export type CellState = 'correct' | 'incorrect' | 'ungraded' | 'empty';
@@ -111,6 +112,10 @@ export function cellState(question: TestQuestion, answer: TestAnswer | undefined
             /* ignore malformed response */
         }
         if (order.length === 0) return 'empty';
+        return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
+    }
+    if (question.type === 'rate-sample') {
+        if (Object.keys(parseRateSampleResponse(answer.response).ratings).length === 0) return 'empty';
         return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
     }
     if (question.type === 'number-line') {

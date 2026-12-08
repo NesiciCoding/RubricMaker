@@ -136,6 +136,8 @@ export function questionDefaultsFor(type: TestQuestionType): Partial<TestQuestio
             return { imageLabelZones: [], imageLabelMode: 'labels' };
         case 'number-line':
             return defaultNumberLine();
+        case 'rate-sample':
+            return { rateSample: { criteria: [], reference: [] } };
         case 'audio-response':
             return { maxRecordingSeconds: DEFAULT_MAX_RECORDING_SECONDS };
         default:

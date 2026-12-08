@@ -65,6 +65,7 @@ import {
     matchingBookletData,
     matrixBookletData,
     vocabBookletWords,
+    rateSampleBookletData,
     ratingScaleBookletData,
     paradigmBookletData,
     bankBookletTiles,
@@ -429,6 +430,23 @@ async function matrixBlocks(question: TestQuestion): Promise<(Paragraph | Table)
         await gridTable(
             data.rows.map((text) => ({ text })),
             data.columns
+        ),
+    ];
+}
+
+async function rateSampleBlocks(question: TestQuestion): Promise<(Paragraph | Table)[]> {
+    const data = rateSampleBookletData(question);
+    const widest = data.criteria.reduce(
+        (a, b) => (b.levels.length > a.length ? b.levels : a),
+        [] as { letter: string }[]
+    );
+    return [
+        ...(data.sample ? [new Paragraph({ children: [new TextRun(data.sample)], spacing: { after: 80 } })] : []),
+        await gridTable(
+            data.criteria.map((criterion) => ({
+                text: `${criterion.title} (${criterion.levels.map((l) => `${l.letter} ${l.text}`).join(', ')})`,
+            })),
+            widest.map((level) => ({ letter: level.letter, text: '' }))
         ),
     ];
 }
@@ -814,6 +832,9 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
             break;
         case 'vocab-checklist':
             blocks.push(...(await vocabChecklistBlocks(question)));
+            break;
+        case 'rate-sample':
+            blocks.push(...(await rateSampleBlocks(question)));
             break;
         case 'read-aloud':
             blocks.push(

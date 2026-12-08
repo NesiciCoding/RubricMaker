@@ -130,6 +130,7 @@ export default function StudentQuestionCard({
                     question.type === 'dictogloss' ||
                     question.type === 'image-label' ||
                     question.type === 'number-line' ||
+                    question.type === 'rate-sample' ||
                     isCloze) && (
                     <HelpPopover
                         title={t(

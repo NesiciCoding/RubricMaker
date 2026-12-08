@@ -8,7 +8,12 @@
 
 import type { TestOption, TestQuestion } from '../types';
 import i18n from 'i18next';
-import { imageLabelChoices, parseClozeGaps, parseVocabPicks } from '../../supabase/functions/_shared/testScoring';
+import {
+    imageLabelChoices,
+    parseClozeGaps,
+    parseRateSampleResponse,
+    parseVocabPicks,
+} from '../../supabase/functions/_shared/testScoring';
 import {
     bankBookletTiles,
     clozeDropdownBookletData,
@@ -130,6 +135,38 @@ export function gridAnswerModel(question: TestQuestion): GridAnswerModel | null 
                 fromResponse(response) {
                     const picks = parseVocabPicks(response);
                     return keys.map((id) => (picks.has(id) ? (picks.get(id) ? 'yes' : 'no') : null));
+                },
+            };
+        }
+        case 'rate-sample': {
+            // A letter per criterion for its level; a written explanation has no paper form and stays blank.
+            const criteria = question.rateSample?.criteria ?? [];
+            const rows = criteria.map((criterion) => ({
+                label: criterion.title,
+                choices: criterion.levels.map((level, i) => ({
+                    letter: optionLetter(i),
+                    text: level.label,
+                    value: level.id,
+                })),
+            }));
+            const model = recordModel(
+                rows,
+                criteria.map((criterion) => criterion.id)
+            );
+            return {
+                ...model,
+                toResponse(values) {
+                    const ratings: Record<string, string> = {};
+                    values.forEach((value, i) => {
+                        if (value !== null && criteria[i]) ratings[criteria[i].id] = value;
+                    });
+                    return Object.keys(ratings).length === 0 ? '' : JSON.stringify({ ratings, explanation: '' });
+                },
+                fromResponse(response) {
+                    const { ratings } = parseRateSampleResponse(response);
+                    return rows.map((row, i) =>
+                        row.choices.some((c) => c.value === ratings[criteria[i].id]) ? ratings[criteria[i].id] : null
+                    );
                 },
             };
         }
