@@ -43,7 +43,18 @@ export function speakableQuestionText(question: TestQuestion, blankWord: string)
         : htmlToPlainText(question.prompt);
     const introText = isCloze && question.clozeIntro ? htmlToPlainText(question.clozeIntro) : '';
     const optionsText = (question.options ?? []).map((o) => plainInlineScript(o.text)).join('. ');
-    return [introText, promptText, optionsText].filter(Boolean).join('. ');
+    const dialogueText = question.dialogue
+        ? [
+              question.dialogue.situation.trim(),
+              ...question.dialogue.turns.map((turn) => {
+                  const said = turn.isGap ? blankWord : (turn.text ?? '').trim();
+                  return said ? `${turn.speaker.trim()}: ${said}` : '';
+              }),
+          ]
+              .filter(Boolean)
+              .join('. ')
+        : '';
+    return [introText, promptText, dialogueText, optionsText].filter(Boolean).join('. ');
 }
 
 /**

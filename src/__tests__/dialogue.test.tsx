@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import '../i18n';
 import type { Test, TestQuestion } from '../types';
 import DialogueLayout from '../components/Tests/DialogueLayout';
-import StudentQuestionCard from '../components/Tests/StudentQuestionCard';
+import StudentQuestionCard, { speakableQuestionText } from '../components/Tests/StudentQuestionCard';
 import { autoScoreResponse } from '../../supabase/functions/_shared/testScoring';
 import { DEFAULT_EXAM_EXPORT_OPTIONS } from '../utils/testExamContent';
 import { buildExamBookletHtml } from '../utils/testExamExportHtml';
@@ -101,7 +101,22 @@ describe('dialogue helpers', () => {
         );
         expect(html).toContain('Neighbour:');
         expect(html).toContain('You want your neighbour to turn the music down.');
-        expect(html).toContain('border-bottom:1px solid #000');
+        const youItem = html.match(/<li[^>]*>(?:(?!<\/li>).)*You:(?:(?!<\/li>).)*<\/li>/s)?.[0] ?? '';
+        expect(youItem).toContain('border-bottom:1px solid #000');
+    });
+
+    it('reads the situation and turns aloud with the gap as a blank, never its stored text', () => {
+        const spoken = speakableQuestionText(
+            {
+                ...mc,
+                dialogue: { ...dialogue, turns: dialogue.turns.map((t) => (t.isGap ? { ...t, text: 'SECRET' } : t)) },
+            },
+            'blank'
+        );
+        expect(spoken).toContain('You want your neighbour to turn the music down.');
+        expect(spoken).toContain('Neighbour:');
+        expect(spoken).toContain('You: blank');
+        expect(spoken).not.toContain('SECRET');
     });
 
     it('ships a Pragmatic Appropriateness rubric template', () => {

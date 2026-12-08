@@ -29,6 +29,7 @@ import { useCanGradeStudentWork } from '../hooks/useRosterScope';
 import { SkeletonRow } from '../components/ui/Skeleton';
 import { formatCorrectAnswer, pickLatestAttempt } from '../utils/testAnswerText';
 import QueueAnswer from '../components/Tests/QueueAnswer';
+import DialogueLayout from '../components/Tests/DialogueLayout';
 import QuestionColumnControls from '../components/Tests/QuestionColumnControls';
 import {
     groupQuestionColumns,
@@ -1023,6 +1024,7 @@ export default function TestGradingQueuePage() {
                 <div>
                     <div className="text-muted text-xs">{t('tests.queue.question_label')}</div>
                     <p style={{ margin: '4px 0' }}>{stripHtmlTags(detailStep.question.prompt)}</p>
+                    {detailStep.question.dialogue && <DialogueLayout dialogue={detailStep.question.dialogue} />}
                     {hasExpectedAnswer(detailStep.question) && (
                         <div className="text-muted text-sm" style={{ margin: 0 }}>
                             <span className="text-xs">{t('tests.queue.expected_label')}</span>
