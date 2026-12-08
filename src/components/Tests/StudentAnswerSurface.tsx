@@ -9,6 +9,7 @@ import { MultipleChoiceAnswer, MultipleResponseAnswer } from './ChoiceAnswer';
 import TrueFalseAnswer from './TrueFalseAnswer';
 import { DictationAnswer, NumericInput, OpenAnswer, ShortAnswerInput } from './TextAnswer';
 import AudioResponseAnswer, { DEFAULT_MAX_RECORDING_SECONDS } from './AudioResponseAnswer';
+import ProofreadAnswer from './ProofreadAnswer';
 import ErrorCorrectionAnswer from './ErrorCorrectionAnswer';
 import SentenceBuilderAnswer from './SentenceBuilderAnswer';
 import KeyWordAnswer from './KeyWordAnswer';
@@ -77,6 +78,7 @@ export default function StudentAnswerSurface({
             {question.type === 'number-line' && <NumberLineAnswer {...answer} />}
             {question.type === 'dictation' && <DictationAnswer value={value} onChange={onChange} lang={lang} />}
             {question.type === 'error-correction' && <ErrorCorrectionAnswer {...answer} />}
+            {question.type === 'proofread' && <ProofreadAnswer {...answer} />}
             {question.type === 'sentence-builder' && <SentenceBuilderAnswer {...answer} />}
             {question.type === 'key-word-transformation' && <KeyWordAnswer {...answer} />}
             {question.type === 'translation' && <TranslationAnswer {...answer} readAloud={readAloud} />}

@@ -18,6 +18,8 @@ import {
     parseDictoglossResponse,
     parseImageLabelResponse,
     parseNumberLineResponse,
+    parseProofPassage,
+    parseProofResponse,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
 import { CONFIDENCE_LABEL_KEYS, canDoText, parseCanDoRatings } from './canDoRating';
@@ -101,6 +103,14 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
             return segments
                 .map((s) => (s.type === 'text' ? s.text : `[${(answers[s.gap.index] ?? '').trim() || '___'}]`))
                 .join('');
+        }
+        case 'proofread': {
+            const marks = parseProofResponse(response);
+            if (marks.length === 0) return NO_RESPONSE;
+            const text = parseProofPassage(question.proofPassage ?? '').text;
+            return marks
+                .map((m) => `${text.slice(m.from, m.to)} → ${m.symbolId}${m.text ? ` (${m.text})` : ''}`)
+                .join('; ');
         }
         case 'error-correction': {
             const picks = parseErrorPicks(response);
@@ -286,6 +296,13 @@ export function formatCorrectAnswer(question: TestQuestion): string {
                 .join('');
         case 'dictation':
             return question.dictationText ?? '';
+        case 'proofread':
+            return parseProofPassage(question.proofPassage ?? '')
+                .errors.map(
+                    (e) =>
+                        `${e.fragment} → ${e.symbols.join('/') || '?'}${e.corrections.length ? ` (${e.corrections.join(' / ')})` : ''}`
+                )
+                .join('; ');
         case 'error-correction':
             return parseErrorPassage(question.errorPassage ?? '')
                 .flatMap((s) =>

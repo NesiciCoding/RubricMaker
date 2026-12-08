@@ -13,6 +13,7 @@ import {
     builderTargetText,
     builderUnitOf,
     scoreCloze,
+    adoptProofMarks,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseClozeAnswers, parsePlacedWords } from './answerResponseParsers';
 
@@ -28,6 +29,7 @@ const ADOPTABLE_TYPES: ReadonlySet<TestQuestion['type']> = new Set([
     'cloze',
     'cloze-bank',
     'cloze-dropdown',
+    'proofread',
 ]);
 
 /** A sentence builder with letter or syllable tiles: its answer is one word, so a variant spelling can join the key. */
@@ -210,6 +212,15 @@ export function withAdoptedAnswer(test: Test, questionId: string, response: stri
     const question = test.questions.find((q) => q.id === questionId);
     if (!question) return test;
     if (isSpellingBuilder(question)) return withBuilderSpelling(test, questionId, response);
+    if (question.type === 'proofread') {
+        const proofPassage = adoptProofMarks(question, response);
+        if (proofPassage === question.proofPassage) return test;
+        return {
+            ...test,
+            questions: test.questions.map((q) => (q.id === questionId ? { ...q, proofPassage } : q)),
+            updatedAt: new Date().toISOString(),
+        };
+    }
     return isClozeAnswerKeyType(question)
         ? withClozeAlternatives(test, questionId, response)
         : withAcceptedAnswer(test, questionId, response);

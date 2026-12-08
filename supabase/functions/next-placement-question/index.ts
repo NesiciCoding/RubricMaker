@@ -23,6 +23,7 @@ import {
     isAutoScorable,
     sentenceBuilderTiles,
     stripErrorKey,
+    stripProofKey,
     stripMatrixKey,
     stripParadigmKey,
     stripTwoPartKey,
@@ -105,6 +106,7 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
         transcript: _tr,
         explanation: _ex,
         errorPassage,
+        proofPassage,
         sentenceTargets,
         ...rest
     } = question;
@@ -114,6 +116,7 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
         ...(categorizeItems ? { categorizeItems: categorizeItems.map(({ categoryId: _cid, ...item }) => item) } : {}),
         // A TTS dictation needs its text on the client to be spoken; with an uploaded clip it's a pure answer key.
         ...(typeof errorPassage === 'string' ? { errorPassage: stripErrorKey(errorPassage) } : {}),
+        ...(typeof proofPassage === 'string' ? { proofPassage: stripProofKey(proofPassage) } : {}),
         ...(Array.isArray(sentenceTargets)
             ? { sentenceTiles: sentenceBuilderTiles({ ...question, sentenceTargets }) }
             : {}),

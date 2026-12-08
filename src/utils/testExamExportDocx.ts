@@ -70,6 +70,7 @@ import {
     bankBookletTiles,
     builderBookletTiles,
     errorBookletParts,
+    proofreadBookletText,
     optionLetter,
     orderingBookletItems,
     partialCreditLadder,
@@ -725,6 +726,14 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
                         new TextRun(question.falseLabel?.trim() || tx('false')),
                     ],
                     indent: { left: 360 },
+                })
+            );
+            break;
+        case 'proofread':
+            blocks.push(
+                new Paragraph({
+                    children: [new TextRun({ text: proofreadBookletText(question) })],
+                    spacing: { after: 60 },
                 })
             );
             break;

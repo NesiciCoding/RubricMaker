@@ -46,6 +46,7 @@ export interface ScorableQuestion {
     /** Key word transformation as sentence combining: the sentences the student joins with the key word. */
     combineSources?: string[];
     errorPassage?: string;
+    proofPassage?: string;
     penaliseFalsePicks?: boolean;
     sentenceTargets?: string[];
     sentenceTiles?: string[];
@@ -1447,6 +1448,201 @@ export function scoreErrorCorrection(question: ScorableQuestion, response: strin
     return partialOrAll(question, marks, errors.length * 2);
 }
 
+// ── Proofreading marks ──────────────────────────────────────────────────────
+
+/** One error in a proofreading passage: where it sits in the text the student sees, and what the key accepts. */
+export interface ProofError {
+    index: number;
+    from: number;
+    to: number;
+    fragment: string;
+    /** Accepted corrections; empty when the symbol alone says what to do (a deletion). */
+    corrections: string[];
+    /** Accepted mark symbols; empty accepts any, so only the place is checked. */
+    symbols: string[];
+}
+
+export interface ProofMarkPlaced {
+    from: number;
+    to: number;
+    symbolId: string;
+    text?: string;
+}
+
+/**
+ * Symbols whose mark carries the author's replacement or insertion. The registry (src/data/proofMarks.ts)
+ * derives the same set from `derive`; a test pins the two together because this file cannot import it.
+ */
+export const PROOF_TEXT_SYMBOLS: readonly string[] = ['sp', 'ins'];
+
+const PROOF_ERROR_PATTERN = /\[\[(.*?)\]\](?:\{([^{}]*)\})?/g;
+
+/**
+ * Reads a proofreading passage: `[[their|there]]{sp}` is the fragment as printed, its accepted corrections
+ * and the symbols that mark it. `text` is what the student sees (the key removed), and each error carries
+ * its character range in that text, which is what a student's mark is anchored to.
+ */
+export function parseProofPassage(passage: string): { text: string; errors: ProofError[] } {
+    let text = '';
+    let last = 0;
+    const errors: ProofError[] = [];
+    for (const match of passage.matchAll(PROOF_ERROR_PATTERN)) {
+        text += passage.slice(last, match.index);
+        const [fragment = '', ...corrections] = splitClozeAlternatives(match[1]).map((part) => part.trim());
+        const symbols = (match[2] ?? '')
+            .split(',')
+            .map((symbol) => symbol.trim())
+            .filter(Boolean);
+        errors.push({
+            index: errors.length,
+            from: text.length,
+            to: text.length + fragment.length,
+            fragment,
+            corrections: corrections.filter(Boolean),
+            symbols,
+        });
+        text += fragment;
+        last = (match.index ?? 0) + match[0].length;
+    }
+    text += passage.slice(last);
+    return { text, errors: errors.filter((error) => error.to > error.from) };
+}
+
+/** The passage as students receive it: plain text, so neither the errors nor the key leave the server. */
+export function stripProofKey(passage: string): string {
+    return parseProofPassage(passage).text;
+}
+
+export function parseProofResponse(response: string): ProofMarkPlaced[] {
+    const raw = parseJsonRecord(response).marks;
+    if (!Array.isArray(raw)) return [];
+    return raw.flatMap((entry: unknown): ProofMarkPlaced[] => {
+        if (!entry || typeof entry !== 'object') return [];
+        const { from, to, symbolId, text } = entry as Record<string, unknown>;
+        if (!Number.isInteger(from) || !Number.isInteger(to) || (from as number) < 0 || (to as number) <= (from as number))
+            return [];
+        if (typeof symbolId !== 'string' || symbolId === '' || symbolId.length > 40) return [];
+        return [
+            {
+                from: from as number,
+                to: to as number,
+                symbolId,
+                ...(typeof text === 'string' && text.trim() ? { text: text.trim().slice(0, 200) } : {}),
+            },
+        ];
+    });
+}
+
+/** Share of the error's characters the mark covers, 0 to 1. */
+function proofOverlap(error: ProofError, mark: ProofMarkPlaced): number {
+    const shared = Math.min(error.to, mark.to) - Math.max(error.from, mark.from);
+    return shared > 0 ? shared / (error.to - error.from) : 0;
+}
+
+/** At least this share of the error must lie under the mark for the place to count. */
+export const PROOF_LOCATION_THRESHOLD = 0.5;
+
+function proofTextNeeded(error: ProofError, symbolId: string): boolean {
+    return error.corrections.length > 0 && PROOF_TEXT_SYMBOLS.includes(symbolId);
+}
+
+function proofTextMatches(question: ScorableQuestion, error: ProofError, mark: ProofMarkPlaced): boolean {
+    if (!proofTextNeeded(error, mark.symbolId)) return true;
+    const tol: AnswerTolerance = { ...question.answerTolerance, punctuation: true };
+    return !!mark.text && error.corrections.some((c) => answersMatch(c, mark.text ?? '', tol));
+}
+
+function proofSymbolAccepted(error: ProofError, symbolId: string): boolean {
+    return error.symbols.length === 0 || error.symbols.includes(symbolId);
+}
+
+export interface ProofErrorOutcome {
+    error: ProofError;
+    /** 0 not found, 1 the place is right, 2 the place and the mark are both right. */
+    credit: 0 | 1 | 2;
+    /** A mark covers part of the error, but less than the threshold. */
+    partlyCovered: boolean;
+    /** The correction typed with the best mark is wrong but close to an accepted one. */
+    nearCorrection: boolean;
+    mark?: ProofMarkPlaced;
+}
+
+/** How each error in the key fared, plus the marks that sit on no error at all. */
+export function proofOutcomes(
+    question: ScorableQuestion,
+    response: string
+): { outcomes: ProofErrorOutcome[]; falsePicks: ProofMarkPlaced[] } {
+    const { errors } = parseProofPassage(question.proofPassage ?? '');
+    const marks = parseProofResponse(response);
+    const outcomes = errors.map((error): ProofErrorOutcome => {
+        let best: ProofErrorOutcome = { error, credit: 0, partlyCovered: false, nearCorrection: false };
+        for (const mark of marks) {
+            const overlap = proofOverlap(error, mark);
+            if (overlap === 0) continue;
+            if (overlap < PROOF_LOCATION_THRESHOLD) {
+                best = { ...best, partlyCovered: true };
+                continue;
+            }
+            const symbolOk = proofSymbolAccepted(error, mark.symbolId);
+            const textOk = proofTextMatches(question, error, mark);
+            const credit = symbolOk && textOk ? 2 : 1;
+            const nearCorrection =
+                symbolOk &&
+                !textOk &&
+                !!mark.text &&
+                isNearMiss(error.corrections, mark.text) &&
+                best.credit < 2;
+            if (credit > best.credit || (credit === best.credit && !best.mark)) {
+                best = { ...best, credit, nearCorrection, mark };
+            }
+        }
+        return best;
+    });
+    const falsePicks = marks.filter((mark) => errors.every((error) => proofOverlap(error, mark) === 0));
+    return { outcomes, falsePicks };
+}
+
+/** Auto-score a proofreading task: per error one mark for the place and one for the symbol (and correction when it needs one). */
+export function scoreProofread(question: ScorableQuestion, response: string): number {
+    const { outcomes, falsePicks } = proofOutcomes(question, response);
+    if (outcomes.length === 0) return 0;
+    let marks = outcomes.reduce((sum, outcome) => sum + outcome.credit, 0);
+    if (question.penaliseFalsePicks) marks = Math.max(0, marks - falsePicks.length);
+    return partialOrAll(question, marks, outcomes.length * 2);
+}
+
+/** True when a mark nearly found an error, or a typed correction nearly matches: the teacher decides. */
+export function proofreadNeedsReview(question: ScorableQuestion, response: string): boolean {
+    return proofOutcomes(question, response).outcomes.some(
+        (outcome) => outcome.credit < 2 && (outcome.partlyCovered || outcome.nearCorrection)
+    );
+}
+
+/**
+ * The passage with a response's marks folded into the key: for each error the student located, their
+ * symbol joins the accepted symbols and their correction the accepted corrections.
+ */
+export function adoptProofMarks(question: ScorableQuestion, response: string): string {
+    const passage = question.proofPassage ?? '';
+    const { outcomes } = proofOutcomes(question, response);
+    let at = 0;
+    return passage.replace(PROOF_ERROR_PATTERN, (whole, inner: string, symbols: string | undefined) => {
+        const outcome = outcomes[at++];
+        const mark = outcome?.mark;
+        if (!outcome || !mark || outcome.credit === 2) return whole;
+        const parts = splitClozeAlternatives(inner).map((part) => part.trim());
+        const listed = (symbols ?? '')
+            .split(',')
+            .map((symbol) => symbol.trim())
+            .filter(Boolean);
+        const nextSymbols = listed.length === 0 || listed.includes(mark.symbolId) ? listed : [...listed, mark.symbolId];
+        if (mark.text && PROOF_TEXT_SYMBOLS.includes(mark.symbolId) && !parts.slice(1).includes(mark.text)) {
+            parts.push(mark.text);
+        }
+        return `[[${parts.join('|')}]]${nextSymbols.length > 0 ? `{${nextSymbols.join(',')}}` : ''}`;
+    });
+}
+
 // ── Sentence builder ────────────────────────────────────────────────────────
 
 const SENTENCE_CHUNK_PATTERN = /([^\s[\]]*)\[([^\]]*)\]([^\s[\]]*)|[^\s[\]]+/g;
@@ -2400,6 +2596,8 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
             return !!question.vocabChecklistItems?.some((item) => !item.pseudo && item.word.trim() !== '');
         case 'sentence-builder':
             return !!question.sentenceTargets?.length;
+        case 'proofread':
+            return parseProofPassage(question.proofPassage ?? '').errors.length > 0;
         case 'paradigm-table': {
             const gaps = paradigmGaps(question);
             return gaps.length > 0 && gaps.every((g) => g.accept.length > 0);
@@ -2429,6 +2627,7 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
         'marking-points',
         'dictogloss',
         'number-line',
+        'proofread',
     ].includes(question.type);
     // Tile order is a deterministic check like an option pick, but a partial order is still a wrong sentence.
     const isTileOrder = question.type === 'sentence-builder';
@@ -2463,6 +2662,9 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
             );
         });
         if (unsure) return { score, confident: false, reason: 'near-miss' };
+    }
+    if (question.type === 'proofread' && score < question.points && proofreadNeedsReview(question, response)) {
+        return { score, confident: false, reason: 'near-miss' };
     }
     if (question.type === 'paradigm-table' && paradigmGapStates(question, response).includes('near-miss')) {
         return { score, confident: false, reason: 'near-miss' };
@@ -2589,6 +2791,8 @@ export function autoScoreResponse(question: ScorableQuestion, response: string):
             return scoreParadigmTable(question, response);
         case 'error-correction':
             return scoreErrorCorrection(question, response);
+        case 'proofread':
+            return scoreProofread(question, response);
         case 'sentence-builder':
             return scoreSentenceBuilder(question, response);
         case 'key-word-transformation': {

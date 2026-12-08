@@ -228,6 +228,14 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
         expectText: ['tests.taking.error_correction_instruction'],
     },
     {
+        type: 'proofread',
+        question: {
+            ...base('proofread', '<p>Mark the errors.</p>'),
+            proofPassage: 'I saw [[their|there]]{sp} cat.',
+        },
+        expectText: ['tests.taking.proofread_instruction'],
+    },
+    {
         type: 'sentence-builder',
         question: {
             ...base('sentence-builder', '<p>Build the sentence.</p>'),

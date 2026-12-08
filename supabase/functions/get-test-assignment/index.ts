@@ -19,6 +19,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import {
     sentenceBuilderTiles,
     stripErrorKey,
+    stripProofKey,
     stripMatrixKey,
     stripParadigmKey,
     stripTwoPartKey,
@@ -65,6 +66,7 @@ interface RawQuestion {
     transcript?: unknown;
     explanation?: unknown;
     errorPassage?: unknown;
+    proofPassage?: unknown;
     sentenceTargets?: unknown;
     categorizeItems?: RawCategorizeItem[];
     expectedAnswer?: unknown;
@@ -149,6 +151,7 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                 transcript,
                 explanation,
                 errorPassage,
+                proofPassage,
                 sentenceTargets,
                 ...rest
             } = q;
@@ -168,6 +171,7 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                 ...(practice && explanation !== undefined ? { explanation } : {}),
                 // A TTS dictation needs its text on the client to be spoken; with an uploaded clip it's a pure answer key.
                 ...studentSafeBuilderFields(q, errorPassage, sentenceTargets),
+                ...(typeof proofPassage === 'string' ? { proofPassage: stripProofKey(proofPassage) } : {}),
                 ...(dictationText !== undefined && !rest.audioUrl ? { dictationText } : {}),
                 ...(matrixRows ? { matrixRows: stripMatrixKey(matrixRows) } : {}),
                 ...(paradigmRows !== undefined ? { paradigmRows: stripParadigmKey(paradigmRows) } : {}),

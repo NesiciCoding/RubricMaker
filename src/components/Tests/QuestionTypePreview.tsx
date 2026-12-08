@@ -23,6 +23,7 @@ import VocabChecklistAnswer from './VocabChecklistAnswer';
 import DictoglossAnswer from './DictoglossAnswer';
 import ImageLabelAnswer from './ImageLabelAnswer';
 import NumberLineAnswer from './NumberLineAnswer';
+import ProofreadAnswer from './ProofreadAnswer';
 import type { TestQuestion, TestQuestionType } from '../../types';
 
 /** Width the student surface is designed at; everything is scaled down from here. */
@@ -79,6 +80,7 @@ const RENDERERS: Record<TestQuestionType, Renderer> = {
     'error-correction': (question, value) => (
         <ErrorCorrectionAnswer question={question} value={value} onChange={noop} />
     ),
+    proofread: (question, value) => <ProofreadAnswer question={question} value={value} onChange={noop} />,
     'sentence-builder': (question, value) => (
         <SentenceBuilderAnswer question={question} value={value} onChange={noop} />
     ),
