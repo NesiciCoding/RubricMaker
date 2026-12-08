@@ -64,6 +64,7 @@ import ReadAloudFields from './ReadAloudFields';
 import DictoglossFields from './DictoglossFields';
 import ImageLabelFields from './ImageLabelFields';
 import NumberLineFields from './NumberLineFields';
+import GjtFields from './GjtFields';
 import RatingScaleFields from './RatingScaleFields';
 import CanDoFields from './CanDoFields';
 import TwoPartFields from './TwoPartFields';
@@ -1388,6 +1389,7 @@ export default function QuestionEditor({
             {question.type === 'dictogloss' && <DictoglossFields question={question} update={update} />}
             {question.type === 'image-label' && <ImageLabelFields question={question} update={update} />}
             {question.type === 'number-line' && <NumberLineFields question={question} update={update} />}
+            {question.type === 'grammaticality-judgement' && <GjtFields question={question} update={update} />}
 
             {(question.type === 'marking-points' || question.type === 'dictogloss') && (
                 <MarkingPointsFields

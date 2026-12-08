@@ -440,6 +440,64 @@ const fixtures: Fixture[] = [
         expected: 3,
     },
     {
+        name: 'grammaticality-judgement: both judged right',
+        question: {
+            type: 'grammaticality-judgement',
+            points: 4,
+            prompt: '',
+            gjtItems: [
+                { id: 'a', sentence: 'She runs.', grammatical: true },
+                { id: 'b', sentence: 'She run.', grammatical: false, corrections: ['She runs.'] },
+            ],
+        },
+        response: '{"judgements":{"a":true,"b":false}}',
+        expected: 4,
+    },
+    {
+        name: 'grammaticality-judgement: a timeout is wrong',
+        question: {
+            type: 'grammaticality-judgement',
+            points: 4,
+            prompt: '',
+            gjtItems: [
+                { id: 'a', sentence: 'She runs.', grammatical: true },
+                { id: 'b', sentence: 'She run.', grammatical: false, corrections: ['She runs.'] },
+            ],
+        },
+        response: '{"judgements":{"a":true,"b":null}}',
+        expected: 2,
+    },
+    {
+        name: 'grammaticality-judgement: right rewrite earns its share',
+        question: {
+            type: 'grammaticality-judgement',
+            points: 3,
+            prompt: '',
+            gjtCorrect: true,
+            gjtItems: [
+                { id: 'a', sentence: 'She runs.', grammatical: true },
+                { id: 'b', sentence: 'She run.', grammatical: false, corrections: ['She runs.'] },
+            ],
+        },
+        response: '{"judgements":{"a":true,"b":false},"corrections":{"b":"She runs."}}',
+        expected: 3,
+    },
+    {
+        name: 'grammaticality-judgement: rewrite of a sentence judged correct earns nothing',
+        question: {
+            type: 'grammaticality-judgement',
+            points: 3,
+            prompt: '',
+            gjtCorrect: true,
+            gjtItems: [
+                { id: 'a', sentence: 'She runs.', grammatical: true },
+                { id: 'b', sentence: 'She run.', grammatical: false, corrections: ['She runs.'] },
+            ],
+        },
+        response: '{"judgements":{"a":true,"b":true},"corrections":{"b":"She runs."}}',
+        expected: 1,
+    },
+    {
         name: 'short-answer legacy expectedAnswer',
         question: { type: 'short-answer', points: 1, prompt: '', expectedAnswer: 'went' },
         response: 'goed',

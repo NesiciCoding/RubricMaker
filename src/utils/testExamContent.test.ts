@@ -390,6 +390,7 @@ describe('answerSpaceFor', () => {
         dictogloss: 'long',
         'image-label': 'grid',
         'number-line': 'number-line',
+        'grammaticality-judgement': 'grid',
         dictation: 'lines',
         numeric: 'numeric',
         cloze: 'subitems',
@@ -547,6 +548,16 @@ describe('answerSpaceFor', () => {
                 imageLabelZones: [
                     { id: 'z1', rect: { x: 0, y: 0, w: 10, h: 10 }, correctLabel: 'roof' },
                     { id: 'z2', rect: { x: 50, y: 50, w: 10, h: 10 }, correctLabel: 'door' },
+                ],
+            }),
+            'grammaticality-judgement': q({
+                id: 't-gjt',
+                type: 'grammaticality-judgement',
+                points: 2,
+                prompt: 'p',
+                gjtItems: [
+                    { id: 'a', sentence: 'She runs.', grammatical: true },
+                    { id: 'b', sentence: 'She run.', grammatical: false },
                 ],
             }),
             'number-line': q({

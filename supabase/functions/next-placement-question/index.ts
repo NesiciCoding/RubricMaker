@@ -28,6 +28,7 @@ import {
     stripTwoPartKey,
     stripImageLabelKey,
     stripNumberLineKey,
+    stripGjtKey,
     stripVocabChecklistKey,
     type ScorableQuestion,
 } from '../_shared/testScoring.ts';
@@ -100,6 +101,7 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
         imageLabelLabels: _ill,
         numberLineTargets,
         numberLineBands: _nlb,
+        gjtItems,
         dictationText,
         // Placement runs are never practice mode, so neither is revealed to the student.
         transcript: _tr,
@@ -126,6 +128,7 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
             : {}),
         ...(imageLabelZones !== undefined ? stripImageLabelKey(imageLabelZones, imageLabelDistractors) : {}),
         ...(numberLineTargets !== undefined ? { numberLineTargets: stripNumberLineKey(numberLineTargets) } : {}),
+        ...(gjtItems !== undefined ? { gjtItems: stripGjtKey(gjtItems) } : {}),
     } as MinimalQuestion;
 }
 

@@ -33,6 +33,7 @@ import { importTwoPart } from './twoPart';
 import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
+import { importGjtItems, importGjtSeconds } from './gjtImport';
 import { importGapWordLimit } from './gapWordLimit';
 import { isDocumentImportFile } from './import/extractBlocks';
 import { importTestDocument, type DocumentReview } from './import/draftImport';
@@ -85,6 +86,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'dictogloss',
     'image-label',
     'number-line',
+    'grammaticality-judgement',
 ];
 
 const CLOZE_TYPES: TestQuestionType[] = ['cloze', 'cloze-dropdown', 'cloze-bank'];
@@ -161,6 +163,9 @@ interface RawQuestion {
     numberLine?: unknown;
     numberLineTargets?: unknown;
     numberLineBands?: unknown;
+    gjtItems?: unknown;
+    gjtSecondsPerItem?: unknown;
+    gjtCorrect?: unknown;
     gapWordLimit?: unknown;
     clozeLayout?: unknown;
     vocabFalseAlarmLimit?: unknown;
@@ -734,6 +739,11 @@ function normaliseQuestion(
     if (numberLineTargets) question.numberLineTargets = numberLineTargets;
     const lineBands = importNumberLineBands(q.numberLineBands);
     if (lineBands) question.numberLineBands = lineBands;
+    const gjtItems = importGjtItems(q.gjtItems);
+    if (gjtItems) question.gjtItems = gjtItems;
+    const gjtSeconds = importGjtSeconds(q.gjtSecondsPerItem);
+    if (gjtSeconds !== undefined) question.gjtSecondsPerItem = gjtSeconds;
+    if (q.gjtCorrect === true) question.gjtCorrect = true;
     const gapWordLimit = importGapWordLimit(q.gapWordLimit);
     if (gapWordLimit) question.gapWordLimit = gapWordLimit;
     if (q.clozeLayout === 'notes' || q.clozeLayout === 'table') question.clozeLayout = q.clozeLayout;
