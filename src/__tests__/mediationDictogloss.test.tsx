@@ -10,7 +10,7 @@ import { autoScoreResponse, dictoglossText } from '../../supabase/functions/_sha
 import { convertQuestionType } from '../utils/questionTypeConvert';
 import { parseQuestionBankJson } from '../utils/questionBankImport';
 import { paperInstructions } from '../utils/testExamContent';
-import { testQuestionIssues } from '../utils/testQuestionIssues';
+import { testAssignBlockers, testQuestionIssues } from '../utils/testQuestionIssues';
 
 const mediation: TestQuestion = {
     id: 'm',
@@ -58,6 +58,18 @@ describe('mediation (dictogloss with a text source)', () => {
         expect(testQuestionIssues({ ...mediation, mediationTask: ' ' })).toEqual(['no_mediation_task']);
         expect(testQuestionIssues(mediation)).toEqual([]);
         expect(testQuestionIssues({ ...mediation, dictoglossSource: undefined })).toContain('no_dictogloss_text');
+    });
+
+    it('blocks assigning a mediation question that has no passage to read', () => {
+        const section = { id: 's1', title: 'Text', content: '<p>Dear all, the meeting moved.</p>' };
+        const q = { ...mediation, sectionId: 's1' };
+        const blockers = (sections: (typeof section)[], question = q) =>
+            testAssignBlockers({ questions: [question], sections }).entries[0]?.issues;
+        expect(blockers([section])).toBeUndefined();
+        expect(blockers([])).toEqual(['no_mediation_passage']);
+        expect(blockers([{ ...section, content: '<p> </p>' }])).toEqual(['no_mediation_passage']);
+        expect(blockers([section], { ...q, sectionId: '' })).toEqual(['no_mediation_passage']);
+        expect(blockers([], { ...q, dictoglossSource: undefined, spokenText: 'Hello' })).toBeUndefined();
     });
 
     it('prints the task as the paper instruction', () => {

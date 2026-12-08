@@ -1045,6 +1045,7 @@
         "dictogloss_points_help": "Add the ideas of the text as marking points below: each one found in the student’s text earns its share of the points. Notes are never scored.",
         "issue_no_dictogloss_text": "Add the text to read aloud, or a recording under Media.",
         "issue_no_mediation_task": "Describe the task: who the message is for and what must be passed on.",
+        "issue_no_mediation_passage": "Add the passage to read: this question needs a section with text.",
         "read_aloud": {
             "code_sub": "Substitution",
             "code_omit": "Omission",

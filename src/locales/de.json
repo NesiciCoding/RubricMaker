@@ -1045,6 +1045,7 @@
         "dictogloss_points_help": "Fügen Sie unten die Inhalte des Textes als Bewertungspunkte hinzu: Jeder im Schülertext gefundene Punkt bringt seinen Anteil der Punkte. Notizen werden nie bewertet.",
         "issue_no_dictogloss_text": "Fügen Sie den vorzulesenden Text oder eine Aufnahme unter Medien hinzu.",
         "issue_no_mediation_task": "Beschreiben Sie die Aufgabe: an wen sich die Nachricht richtet und was weitergegeben werden muss.",
+        "issue_no_mediation_passage": "Fügen Sie den Lesetext hinzu: Diese Frage braucht einen Abschnitt mit Text.",
         "read_aloud": {
             "code_sub": "Ersetzung",
             "code_omit": "Auslassung",

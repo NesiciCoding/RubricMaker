@@ -1045,6 +1045,7 @@
         "dictogloss_points_help": "Ajoutez ci-dessous les idées du texte comme points de correction : chaque idée retrouvée dans le texte de l’élève rapporte sa part des points. Les notes ne sont jamais notées.",
         "issue_no_dictogloss_text": "Ajoutez le texte à lire, ou un enregistrement sous Médias.",
         "issue_no_mediation_task": "Décrivez la tâche : à qui s'adresse le message et ce qu'il faut transmettre.",
+        "issue_no_mediation_passage": "Ajoutez le texte à lire : cette question nécessite une section avec un texte.",
         "read_aloud": {
             "code_sub": "Substitution",
             "code_omit": "Omission",

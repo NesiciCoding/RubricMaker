@@ -1045,6 +1045,7 @@
         "dictogloss_points_help": "Añada abajo las ideas del texto como puntos de corrección: cada una que aparezca en el texto del alumno suma su parte de los puntos. Las notas nunca se puntúan.",
         "issue_no_dictogloss_text": "Añada el texto que se leerá, o una grabación en Multimedia.",
         "issue_no_mediation_task": "Describa la tarea: a quién va dirigido el mensaje y qué hay que transmitir.",
+        "issue_no_mediation_passage": "Añada el texto que se debe leer: esta pregunta necesita una sección con texto.",
         "read_aloud": {
             "code_sub": "Sustitución",
             "code_omit": "Omisión",

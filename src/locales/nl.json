@@ -1045,6 +1045,7 @@
         "dictogloss_points_help": "Voeg hieronder de ideeën uit de tekst toe als scoringspunten: elk punt dat in de tekst van de leerling staat, levert zijn deel van de punten op. Aantekeningen tellen nooit mee.",
         "issue_no_dictogloss_text": "Voeg de voor te lezen tekst toe, of een opname onder Media.",
         "issue_no_mediation_task": "Beschrijf de opdracht: voor wie het bericht is en wat doorgegeven moet worden.",
+        "issue_no_mediation_passage": "Voeg de te lezen tekst toe: deze vraag heeft een sectie met tekst nodig.",
         "read_aloud": {
             "code_sub": "Vervanging",
             "code_omit": "Weglating",
