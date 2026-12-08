@@ -1723,6 +1723,19 @@ export interface TestSection {
     };
 }
 
+/** One turn of a dialogue; the gap turn is the one the student fills. */
+export interface DialogueTurn {
+    id: string;
+    speaker: string;
+    text?: string;
+    isGap?: boolean;
+}
+
+export interface DialogueSpec {
+    situation: string;
+    turns: DialogueTurn[];
+}
+
 export interface TestQuestion {
     id: string;
     prompt: string;
@@ -1907,6 +1920,8 @@ export interface TestQuestion {
     numberLineTargets?: NumberLineTarget[];
     /** For 'number-line': credit per percent-absolute-error band; unset gives full credit within 5%. */
     numberLineBands?: NumberLineBand[];
+    /** Discourse completion (multiple-choice and open): a situation and a dialogue with one turn missing. Layout only; the base type scores. */
+    dialogue?: DialogueSpec;
     /** For 'vocab-checklist': the highest share of "yes" on pseudowords whose corrected score is trusted; default 0.25. */
     vocabFalseAlarmLimit?: number;
     /** For cloze questions: gaps are followed by a stem word, e.g. {{happiness}}(HAPPY) — enables the derived-form authoring aid (FCE/CAE Part 3) */

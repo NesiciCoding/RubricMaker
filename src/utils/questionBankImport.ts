@@ -26,6 +26,7 @@ import { importTwoPart } from './twoPart';
 import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
+import { importDialogue } from './dialogue';
 import { importGapWordLimit } from './gapWordLimit';
 
 export type ParsedQuestionBankItem = Omit<QuestionBankItem, 'id' | 'createdAt' | 'updatedAt'>;
@@ -79,6 +80,7 @@ interface RawQuestion {
     numberLine?: unknown;
     numberLineTargets?: unknown;
     numberLineBands?: unknown;
+    dialogue?: unknown;
     gapWordLimit?: unknown;
     clozeLayout?: unknown;
     vocabFalseAlarmLimit?: unknown;
@@ -400,6 +402,10 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (numberLineTargets) question.numberLineTargets = numberLineTargets;
     const lineBands = importNumberLineBands(raw.numberLineBands);
     if (lineBands) question.numberLineBands = lineBands;
+    if (question.type === 'multiple-choice' || question.type === 'open') {
+        const dialogue = importDialogue(raw.dialogue);
+        if (dialogue) question.dialogue = dialogue;
+    }
     const gapWordLimit = importGapWordLimit(raw.gapWordLimit);
     if (gapWordLimit) question.gapWordLimit = gapWordLimit;
     if (raw.clozeLayout === 'notes' || raw.clozeLayout === 'table') question.clozeLayout = raw.clozeLayout;

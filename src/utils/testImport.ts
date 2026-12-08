@@ -33,6 +33,7 @@ import { importTwoPart } from './twoPart';
 import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
+import { importDialogue } from './dialogue';
 import { importGapWordLimit } from './gapWordLimit';
 import { isDocumentImportFile } from './import/extractBlocks';
 import { importTestDocument, type DocumentReview } from './import/draftImport';
@@ -161,6 +162,7 @@ interface RawQuestion {
     numberLine?: unknown;
     numberLineTargets?: unknown;
     numberLineBands?: unknown;
+    dialogue?: unknown;
     gapWordLimit?: unknown;
     clozeLayout?: unknown;
     vocabFalseAlarmLimit?: unknown;
@@ -734,6 +736,10 @@ function normaliseQuestion(
     if (numberLineTargets) question.numberLineTargets = numberLineTargets;
     const lineBands = importNumberLineBands(q.numberLineBands);
     if (lineBands) question.numberLineBands = lineBands;
+    if (question.type === 'multiple-choice' || question.type === 'open') {
+        const dialogue = importDialogue(q.dialogue);
+        if (dialogue) question.dialogue = dialogue;
+    }
     const gapWordLimit = importGapWordLimit(q.gapWordLimit);
     if (gapWordLimit) question.gapWordLimit = gapWordLimit;
     if (q.clozeLayout === 'notes' || q.clozeLayout === 'table') question.clozeLayout = q.clozeLayout;

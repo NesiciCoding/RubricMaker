@@ -4,6 +4,7 @@ import PassageReadAloud from './PassageReadAloud';
 import QuestionStimulus from './QuestionStimulus';
 import StudentAnswerSurface from './StudentAnswerSurface';
 import RichContent from '../Editor/RichContent';
+import DialogueLayout from './DialogueLayout';
 import { renderClozeSegments } from '../../utils/clozeParse';
 import { clozeInstructionKey, questionTypeHelpKey } from '../../utils/questionTypeKey';
 import { htmlToPlainText } from '../../hooks/useTTS';
@@ -151,6 +152,10 @@ export default function StudentQuestionCard({
                 <div style={{ margin: '0 0 16px', color: 'var(--text)' }}>
                     <RichContent html={question.clozeIntro} className="rm-question-prompt" lang={lang ?? 'en'} />
                 </div>
+            )}
+
+            {question.dialogue && question.dialogue.turns.length > 0 && (
+                <DialogueLayout dialogue={question.dialogue} lang={lang} />
             )}
 
             <QuestionStimulus
