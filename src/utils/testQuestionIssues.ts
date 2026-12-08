@@ -55,6 +55,7 @@ export type TestQuestionIssue =
     | 'no_pseudowords'
     | 'no_read_aloud_passage'
     | 'no_dictogloss_text'
+    | 'no_mediation_task'
     | 'no_image_label_image'
     | 'no_image_label_zones'
     | 'image_label_zone_no_alt'
@@ -172,7 +173,9 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
             break;
         case 'marking-points':
         case 'dictogloss':
-            if (q.type === 'dictogloss' && isBlank(q.audioUrl) && isBlank(q.spokenText))
+            if (q.type === 'dictogloss' && q.dictoglossSource === 'text') {
+                if (isBlank(q.mediationTask)) issues.push('no_mediation_task');
+            } else if (q.type === 'dictogloss' && isBlank(q.audioUrl) && isBlank(q.spokenText))
                 issues.push('no_dictogloss_text');
             if (usableMarkingPoints(q).length === 0) issues.push('no_marking_points');
             else if ((q.markingPoints ?? []).some((point) => point.accept.every(isBlank)))

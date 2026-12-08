@@ -625,6 +625,10 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
             return question.numericUnit?.trim()
                 ? [{ key: 'paper_numeric_unit', params: { unit: question.numericUnit.trim() } }]
                 : [];
+        case 'dictogloss':
+            return question.dictoglossSource === 'text' && question.mediationTask?.trim()
+                ? [{ key: 'paper_mediation', params: { task: question.mediationTask.trim() } }]
+                : [];
         case 'translation':
             return [{ key: 'paper_translation' }];
         case 'dictation':
