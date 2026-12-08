@@ -48,6 +48,7 @@ const MAX_ITEMS = 500;
 
 /** Shape of one question inside a question-bank JSON export — loosely typed since it's untrusted file input. */
 interface RawQuestion {
+    contentLanguage?: unknown;
     prompt?: string;
     type?: string;
     points?: number;
@@ -380,6 +381,7 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (vocabItems) question.vocabChecklistItems = vocabItems;
     const vocabLimit = importVocabFalseAlarmLimit(raw.vocabFalseAlarmLimit);
     if (vocabLimit !== undefined) question.vocabFalseAlarmLimit = vocabLimit;
+    if (typeof raw.contentLanguage === 'string' && raw.contentLanguage) question.contentLanguage = raw.contentLanguage;
     if (typeof raw.readAloudPassage === 'string' && raw.readAloudPassage.trim())
         question.readAloudPassage = raw.readAloudPassage;
     if (typeof raw.readAloudTimeLimit === 'number' && raw.readAloudTimeLimit > 0)

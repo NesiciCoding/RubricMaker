@@ -37,6 +37,19 @@ describe('parseQuestionBankJson', () => {
         expect(question!.options?.every((o) => o.id)).toBe(true);
     });
 
+    it('keeps the language a question is written in, and leaves it unset when absent', () => {
+        const result = parseQuestionBankJson(
+            JSON.stringify({
+                items: [
+                    { question: { prompt: 'Réponse', type: 'open', contentLanguage: 'fr' } },
+                    { question: { prompt: 'Inherits', type: 'open', contentLanguage: '' } },
+                    { question: { prompt: 'Plain', type: 'open' } },
+                ],
+            })
+        );
+        expect(result.items.map((i) => i.question!.contentLanguage)).toEqual(['fr', undefined, undefined]);
+    });
+
     it('parses an eloRating and ignores a non-numeric one', () => {
         const result = parseQuestionBankJson(
             JSON.stringify({
