@@ -4561,6 +4561,7 @@
         "chart_table_label": "Bezeichnung",
         "class_test_averages": "Testdurchschnitte (diese Klasse)",
         "label_student": "Schüler",
+        "view_student_profile": "Schülerprofil öffnen",
         "label_rubric_comparison": "Rubrik (zum Vergleich)",
         "select_rubric_placeholder": "Rubrik auswählen...",
         "select_student_placeholder": "Schüler auswählen...",

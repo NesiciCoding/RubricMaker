@@ -4566,6 +4566,7 @@
         "chart_table_label": "Label",
         "class_test_averages": "Test Averages (this class)",
         "label_student": "Student",
+        "view_student_profile": "Open student profile",
         "label_rubric_comparison": "Rubric (for comparison)",
         "select_rubric_placeholder": "Select a rubric...",
         "select_student_placeholder": "Select a student...",
