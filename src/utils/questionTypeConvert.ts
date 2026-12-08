@@ -33,7 +33,7 @@ export type QuestionPayloadField = OptionalKeys<TestQuestion>;
 const PAYLOAD = {
     options: ['options', 'shuffleOptions', 'pinLastOption'],
     boolean: ['correctBoolean', 'trueLabel', 'falseLabel'],
-    typedAnswer: ['expectedAnswer', 'expectedAnswers', 'answerTolerance'],
+    typedAnswer: ['expectedAnswer', 'expectedAnswers', 'answerTolerance', 'ipaInput', 'ipaTolerance'],
     numeric: ['expectedNumericValue', 'numericTolerance', 'numericTolerancePercent', 'numericUnit'],
     matrix: ['matrixColumns', 'matrixRows', 'matrixMultiSelect', 'matrixScoring'],
     paradigm: ['paradigmColumns', 'paradigmRows', 'paradigmScoring', 'answerTolerance'],

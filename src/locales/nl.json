@@ -1724,7 +1724,32 @@
             "dictogloss_confirm": "Je aantekeningen worden verborgen en je kunt niet terug. Beginnen met schrijven?",
             "dictogloss_not_yet": "Nog niet",
             "dictogloss_notes_hidden": "Je aantekeningen zijn nu verborgen. Schrijf de tekst zo volledig en correct mogelijk op.",
-            "dictogloss_text_label": "De tekst, zoals je je hem herinnert"
+            "dictogloss_text_label": "De tekst, zoals je je hem herinnert",
+            "ipa_palette_label": "IPA-symbolen",
+            "ipa_placeholder": "Typ de transcriptie",
+            "ipa_names": {
+                "schwa": "middenvocaal (sjwa)",
+                "nearCloseFront": "bijna gesloten bijna voorste ongeronde klinker",
+                "nearCloseBack": "bijna gesloten bijna achterste geronde klinker",
+                "openMidBackUnrounded": "half open achterste ongeronde klinker",
+                "openBackRounded": "open achterste geronde klinker",
+                "openMidBackRounded": "half open achterste geronde klinker",
+                "nearOpenFront": "bijna open voorste ongeronde klinker",
+                "openMidFront": "half open voorste ongeronde klinker",
+                "openMidCentral": "half open centrale ongeronde klinker",
+                "openBackUnrounded": "open achterste ongeronde klinker",
+                "postalveolarVoiceless": "stemloze postalveolaire fricatief",
+                "postalveolarVoiced": "stemhebbende postalveolaire fricatief",
+                "dentalVoiceless": "stemloze dentale fricatief",
+                "dentalVoiced": "stemhebbende dentale fricatief",
+                "velarNasal": "velaire nasaal",
+                "alveolarApproximant": "alveolaire approximant",
+                "velarPlosive": "stemhebbende velaire plosief",
+                "glottalStop": "glottisslag",
+                "primaryStress": "hoofdklemtoonteken",
+                "secondaryStress": "nevenklemtoonteken",
+                "length": "lengteteken"
+            }
         },
         "monitor": {
             "title": "Live-monitor",
@@ -3094,7 +3119,12 @@
         "option_feedback_placeholder": "Waarom deze optie goed of fout is (alleen oefenmodus)",
         "cloze_gap_pill_label": "Gat bewerken: {{value}}",
         "hot_text_fragment_pill_label": "Fragment bewerken: {{value}}",
-        "error_fragment_pill_label": "Fragment bewerken: {{value}}"
+        "error_fragment_pill_label": "Fragment bewerken: {{value}}",
+        "ipa_input_label": "Antwoord wordt in IPA getypt",
+        "ipa_input_help": "Leerlingen krijgen een symbolenpalet. Antwoorden worden genormaliseerd vergeleken: slashes of haakjes rond het antwoord tellen niet mee en g wordt gelezen als ɡ.",
+        "ipa_ignoreStress": "Negeer klemtoontekens (ˈ ˌ)",
+        "ipa_ignoreLength": "Negeer lengtetekens (ː)",
+        "ipa_rhoticEquivalent": "Beschouw ɹ en r als gelijk"
     },
     "classShare": {
         "menu_item": "Delen met collega's…",
@@ -6100,6 +6130,8 @@
         "gr_read_aloud_body": "Een opgenomen voorleesbeurt van een korte tekst, om decoderen en leesvloeiendheid door het jaar te volgen of voor een plaatsingstoets. Plak de tekst, stel de leestijd in (één minuut is de gebruikelijke curriculumgebonden meting) en eventueel een voorbereidingstijd. Leerlingen zien de tekst en nemen zichzelf op. In de nakijkwachtrij staat de tekst als woorden die je markeert terwijl je terugluistert: S voor een vervanging, O voor een weglating, I voor een woord dat na het gekozen woord is ingevoegd, C voor een zelfcorrectie (geen fout), X om te wissen en E voor waar de leerling stopte. Met de pijltjestoetsen ga je naar een ander woord. De app telt de gelezen woorden, de fouten, de nauwkeurigheid en de correcte woorden per minuut, en zet de punten op basis van het leesniveau: alle bij 95% nauwkeurigheid of meer (zelfstandig), de helft bij 90–94% (instructieniveau) en geen daaronder (frustratieniveau), de running-record-grenzen van Clay. Je kunt de punten voor het opslaan nog aanpassen. Resultaten, het monitorraster en exports tonen nauwkeurigheid en tempo; vergelijk het tempo met normen voor de taal en leeftijd van de leerling, niet met een vast doel. Op papier wordt de tekst afgedrukt om samen met de docent voor te lezen.",
         "gr_dictogloss_title": "Dictogloss (luisteren, noteren, reconstrueren)",
         "gr_dictogloss_body": "Geïntegreerd luisteren en schrijven: leerlingen horen een korte tekst, maken aantekeningen en schrijven hem daarna uit hun hoofd op. Typ de tekst die de browser voorleest, of voeg een eigen opname toe onder Media, en stel in hoe vaak hij mag worden afgespeeld (twee keer is gebruikelijk) en eventueel hoe lang de aantekenfase duurt. Leerlingen gaan één keer over op schrijven, met “Begin met schrijven” of als de tijd voor aantekeningen om is; daarna zijn de aantekeningen verborgen en is het geluid weg, en de overstap komt in het surveillancelogboek. Alleen de geschreven tekst wordt nagekeken, met scoringspunten: voeg elk idee uit de tekst toe met de formuleringen die je goedkeurt, en elk gevonden idee levert zijn deel van de punten op. Een tekst die niet duidelijk alles oplevert gaat naar de nakijkwachtrij, waar je de aantekeningen naast de tekst met de gevonden punten ziet en een anders verwoord idee kunt goedkeuren; die formulering wordt dan onthouden. Resultaten en itemanalyse tonen welke ideeën de klas heeft behouden. Op papier krijgt de vraag een schrijfvak en lees jij de tekst voor.",
+        "gr_ipa_title": "Kort antwoord in IPA",
+        "gr_ipa_body": "Zet bij een kortantwoordvraag “Antwoord wordt in IPA getypt” aan en leerlingen krijgen naast het vak een palet met fonetische symbolen, elke knop benoemd naar zijn klank. Schrijf de sleutel ook in IPA. Antwoorden worden genormaliseerd vergeleken: slashes of haakjes rond het antwoord tellen niet mee en een gewone g geldt als ɡ. Je kunt klemtoontekens of lengtetekens negeren, of ɹ en r als gelijk behandelen. Een exacte match is zeker; een bijna-goed antwoord gaat naar de nakijkwachtrij en je beslissing wordt onthouden.",
         "gr_image_label_title": "Afbeelding labelen / aanwijzen",
         "gr_image_label_body": "Teken genummerde rechthoekige gebieden op een afbeelding: sleep over de afbeelding om te tekenen, sleep een gebied om het te verplaatsen of de hoek om het formaat te wijzigen, of gebruik de getalvelden met het toetsenbord. Met labels kiezen leerlingen voor elk gebied het juiste label (kamers, lichaamsdelen, de onderdelen van een schema) uit één alfabetische lijst met de labels van alle gebieden en de extra labels die je toevoegt; met aanwijzen kiezen ze de gebieden die het antwoord zijn. Elk gebied heeft een korte beschrijving nodig: die geeft het een naam in de genummerde keuzelijst, waarmee leerlingen met het toetsenbord of een schermlezer kunnen antwoorden, en een klik op het nummer in de afbeelding springt naar die lijst. Het nakijken gaat automatisch en per gebied met deelpunten, zoals bij koppelen, en de resultaten tonen elk gebied als goed of fout; de itemanalyse laat zien welk gebied de klas het vaakst miste. Op papier wordt de afbeelding met genummerde markeringen afgedrukt en krijgen de labels een letter: leerlingen schrijven per gebied een letter, of markeren bij aanwijzen de nummers, en beide kan de antwoordbladscanner lezen.",
         "gr_number_line_title": "Getallenlijn / tijdlijn",
