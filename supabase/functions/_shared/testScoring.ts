@@ -73,9 +73,29 @@ export interface ScorableQuestion {
     numberLine?: NumberLineScale;
     numberLineTargets?: NumberLineTargetSpec[];
     numberLineBands?: NumberLineBand[];
+    rateSample?: RateSampleSpec;
     gjtItems?: GjtItem[];
     gjtSecondsPerItem?: number;
     gjtCorrect?: boolean;
+}
+
+/** One criterion of the rubric a student scores a sample with; levels run from weakest to strongest. */
+export interface RateCriterion {
+    id: string;
+    title: string;
+    levels: { id: string; label: string; description?: string }[];
+}
+
+/** A rate-the-sample question: the rubric as frozen when authored and the teacher's scores (`reference`, never sent to a student). */
+export interface RateSampleSpec {
+    rubricId?: string;
+    criteria: RateCriterion[];
+    reference?: { criterionId: string; levelId: string }[];
+    /** Levels away from the reference that still earn full credit; one further earns half. Default 0. */
+    tolerance?: number;
+    /** A criterion the student also explains in writing; that part is marked by a teacher. */
+    explainCriterionId?: string;
+    sampleHtml?: string;
 }
 
 /** One sentence of a grammaticality-judgement test; the key (`grammatical`, `corrections`) never reaches the student. */
@@ -1874,6 +1894,70 @@ export function stripNumberLineKey(targets: unknown): { id: string; label?: stri
     });
 }
 
+// ── Rate the sample (calibrated rubric scoring) ─────────────────────────────
+
+export interface RateSampleResponse {
+    ratings: Record<string, string>;
+    explanation: string;
+}
+
+export function parseRateSampleResponse(response: string): RateSampleResponse {
+    const record = parseJsonRecord(response);
+    // No prototype: a criterion id such as `__proto__` is an ordinary key.
+    const ratings: Record<string, string> = Object.create(null);
+    const raw = record.ratings;
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+        for (const [id, value] of Object.entries(raw)) if (typeof value === 'string') ratings[id] = value;
+    }
+    return { ratings, explanation: typeof record.explanation === 'string' ? record.explanation : '' };
+}
+
+export interface RateSampleMark {
+    criterionId: string;
+    /** 1 within tolerance, 0.5 one level beyond it, 0 otherwise or when not rated. */
+    credit: number;
+    /** Levels above (+) or below (-) the reference; null when the criterion was not rated. */
+    offset: number | null;
+}
+
+function rateTolerance(spec: RateSampleSpec): number {
+    const value = spec.tolerance;
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+/** Credit per criterion that has a reference level on its own scale. Distance counts levels, so rubrics with unequal level counts compare fairly. */
+export function rateSampleMarks(question: ScorableQuestion, response: string): RateSampleMark[] {
+    const spec = question.rateSample;
+    if (!spec) return [];
+    const given = parseRateSampleResponse(response).ratings;
+    const tolerance = rateTolerance(spec);
+    return (spec.criteria ?? []).flatMap((criterion): RateSampleMark[] => {
+        const wanted = spec.reference?.find((ref) => ref.criterionId === criterion.id)?.levelId;
+        const target = criterion.levels.findIndex((level) => level.id === wanted);
+        if (target < 0) return [];
+        const chosen = criterion.levels.findIndex((level) => level.id === given[criterion.id]);
+        if (chosen < 0) return [{ criterionId: criterion.id, credit: 0, offset: null }];
+        const distance = Math.abs(chosen - target);
+        const credit = distance <= tolerance ? 1 : distance === tolerance + 1 ? 0.5 : 0;
+        return [{ criterionId: criterion.id, credit, offset: chosen - target }];
+    });
+}
+
+export function scoreRateSample(question: ScorableQuestion, response: string): number {
+    const marks = rateSampleMarks(question, response);
+    if (marks.length === 0) return 0;
+    const earned = marks.reduce((sum, mark) => sum + mark.credit, 0);
+    if (question.partialCredit === false) return earned === marks.length ? question.points : 0;
+    return question.points * (earned / marks.length);
+}
+
+/** A rate-the-sample spec as a student receives it: the rubric and the sample, with no reference scores. */
+export function stripRateSampleKey(spec: unknown): Omit<RateSampleSpec, 'reference'> | undefined {
+    if (!spec || typeof spec !== 'object') return undefined;
+    const { reference: _reference, ...rest } = spec as RateSampleSpec;
+    return rest;
+}
+
 // ── Timed grammaticality judgement ──────────────────────────────────────────
 
 export interface GjtResponse {
@@ -2515,6 +2599,8 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
             return !!question.categorizeItems?.length;
         case 'hot-text':
             return question.hotTextCorrectIndices !== undefined && !!question.hotTextPassage;
+        case 'rate-sample':
+            return rateSampleMarks(question, '').length > 0;
         case 'grammaticality-judgement':
             return scorableGjtItems(question).length > 0;
         case 'number-line':
@@ -2568,6 +2654,13 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
 export function autoGradeVerdict(question: ScorableQuestion, response: string): AutoGradeVerdict {
     if (!isScoredType(question)) return { score: 0, confident: true };
     const score = autoScoreResponse(question, response);
+    if (question.type === 'rate-sample') {
+        if (!hasAnswerModel(question)) return { score, confident: false, reason: 'no-answer-model' };
+        // The distance part is already scored; a written explanation is for a teacher to read.
+        return question.rateSample?.explainCriterionId && parseRateSampleResponse(response).explanation.trim()
+            ? { score, confident: false, reason: 'manual-type' }
+            : { score, confident: true };
+    }
     const isOption = OPTION_TYPES.has(question.type);
     const typed = [
         'short-answer',
@@ -2782,6 +2875,8 @@ export function autoScoreResponse(question: ScorableQuestion, response: string):
             return scoreImageLabel(question, response);
         case 'number-line':
             return scoreNumberLine(question, response);
+        case 'rate-sample':
+            return scoreRateSample(question, response);
         case 'grammaticality-judgement':
             return scoreGjt(question, response);
         default:

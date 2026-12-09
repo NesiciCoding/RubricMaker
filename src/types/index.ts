@@ -13,11 +13,14 @@ import type {
     NumberLineBand,
     GjtItem,
     NumberLineScale,
+    RateSampleSpec,
     NumberLineTargetSpec as NumberLineTarget,
     ReadingMark,
 } from '../../supabase/functions/_shared/testScoring.ts';
 export type { MiscueCode, ReadingMark } from '../../supabase/functions/_shared/testScoring.ts';
 export type {
+    RateCriterion,
+    RateSampleSpec,
     GjtItem,
     GapWordLimit,
     ImageLabelMode,
@@ -1559,7 +1562,8 @@ export type TestQuestionType =
     | 'dictogloss'
     | 'grammaticality-judgement'
     | 'image-label'
-    | 'number-line';
+    | 'number-line'
+    | 'rate-sample';
 
 /** One statement of a rating-scale questionnaire; a reverse-keyed one is flipped in summaries (5 on a 5-point scale reads as 1). */
 export interface RatingScaleStatement {
@@ -1936,6 +1940,8 @@ export interface TestQuestion {
     numberLineBands?: NumberLineBand[];
     /** Discourse completion (multiple-choice and open): a situation and a dialogue with one turn missing. Layout only; the base type scores. */
     dialogue?: DialogueSpec;
+    /** For 'rate-sample': the sample, the rubric it is scored with (frozen when set) and the teacher's reference scores. */
+    rateSample?: RateSampleSpec;
     /** For 'grammaticality-judgement': the sentences, each with its verdict and (optionally) accepted rewrites. */
     gjtItems?: GjtItem[];
     /** For 'grammaticality-judgement': seconds allowed per sentence; unset means untimed. */

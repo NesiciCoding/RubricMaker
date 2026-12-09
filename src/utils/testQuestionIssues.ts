@@ -67,6 +67,9 @@ export type TestQuestionIssue =
     | 'number_line_no_targets'
     | 'number_line_target_off_scale'
     | 'dialogue_gap_count'
+    | 'rate_sample_no_rubric'
+    | 'rate_sample_no_reference'
+    | 'rate_sample_no_sample'
     | 'gjt_too_few_items'
     | 'gjt_no_verdict'
     | 'gjt_no_correction'
@@ -259,6 +262,14 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
                 issues.push('image_label_zone_no_label');
             }
             if (overlappingZones(zones).length > 0) issues.push('image_label_zones_overlap');
+            break;
+        }
+        case 'rate-sample': {
+            const spec = q.rateSample;
+            if (!spec || spec.criteria.length === 0) issues.push('rate_sample_no_rubric');
+            else if (spec.criteria.some((c) => !spec.reference?.some((r) => r.criterionId === c.id)))
+                issues.push('rate_sample_no_reference');
+            if (isBlankHtml(spec?.sampleHtml) && !q.audioUrl) issues.push('rate_sample_no_sample');
             break;
         }
         case 'grammaticality-judgement': {

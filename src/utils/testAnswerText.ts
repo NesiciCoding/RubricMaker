@@ -18,6 +18,7 @@ import {
     parseDictoglossResponse,
     parseImageLabelResponse,
     parseNumberLineResponse,
+    parseRateSampleResponse,
     parseGjtResponse,
     scorableGjtItems,
 } from '../../supabase/functions/_shared/testScoring';
@@ -168,6 +169,16 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
                 .filter((s) => s.type === 'fragment' && selected.has(s.index))
                 .map((s) => (s.type === 'fragment' ? s.text : ''));
             return picked.length > 0 ? picked.join(', ') : NO_RESPONSE;
+        }
+        case 'rate-sample': {
+            const { ratings, explanation } = parseRateSampleResponse(response);
+            const criteria = question.rateSample?.criteria ?? [];
+            const explained = !!question.rateSample?.explainCriterionId && explanation.trim() !== '';
+            if (!criteria.some((c) => ratings[c.id]) && !explained) return NO_RESPONSE;
+            const text = criteria
+                .map((c) => `${c.title}: ${c.levels.find((l) => l.id === ratings[c.id])?.label ?? '—'}`)
+                .join('; ');
+            return explanation.trim() ? `${text} — ${explanation.trim()}` : text;
         }
         case 'number-line': {
             const placed = parseNumberLineResponse(response);
@@ -352,6 +363,18 @@ export function formatCorrectAnswer(question: TestQuestion): string {
                 .join('; ');
         case 'ordering':
             return (question.orderItems ?? []).map((i) => plainInlineScript(i.text)).join(' → ');
+        case 'rate-sample': {
+            const spec = question.rateSample;
+            return (spec?.criteria ?? [])
+                .map((c) => {
+                    const level = c.levels.find(
+                        (l) => l.id === spec?.reference?.find((r) => r.criterionId === c.id)?.levelId
+                    );
+                    return level ? `${c.title}: ${level.label}` : '';
+                })
+                .filter(Boolean)
+                .join('; ');
+        }
         case 'number-line':
             return (question.numberLineTargets ?? [])
                 .map((target, i) => `${markerText(question, i)}: ${target.value ?? '?'}`)

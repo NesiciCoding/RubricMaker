@@ -34,6 +34,7 @@ import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabCh
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
 import { importDialogue } from './dialogue';
+import { importRateSample } from './rateSample';
 import { importGjtItems, importGjtSeconds } from './gjtImport';
 import { importGapWordLimit } from './gapWordLimit';
 import { isDocumentImportFile } from './import/extractBlocks';
@@ -87,6 +88,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'dictogloss',
     'image-label',
     'number-line',
+    'rate-sample',
     'grammaticality-judgement',
 ];
 
@@ -168,6 +170,7 @@ interface RawQuestion {
     numberLineTargets?: unknown;
     numberLineBands?: unknown;
     dialogue?: unknown;
+    rateSample?: unknown;
     gjtItems?: unknown;
     gjtSecondsPerItem?: unknown;
     gjtCorrect?: unknown;
@@ -753,6 +756,8 @@ function normaliseQuestion(
         const dialogue = importDialogue(q.dialogue);
         if (dialogue) question.dialogue = dialogue;
     }
+    const rateSample = importRateSample(q.rateSample);
+    if (rateSample) question.rateSample = rateSample;
     const gjtItems = importGjtItems(q.gjtItems);
     if (gjtItems) question.gjtItems = gjtItems;
     const gjtSeconds = importGjtSeconds(q.gjtSecondsPerItem);

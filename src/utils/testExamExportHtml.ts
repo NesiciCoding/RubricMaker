@@ -55,6 +55,8 @@ import {
     matchingBookletData,
     matrixBookletData,
     vocabBookletWords,
+    rateCriterionLine,
+    rateSampleBookletData,
     gjtBookletSentences,
     ratingScaleBookletData,
     paradigmBookletData,
@@ -226,7 +228,8 @@ const GRID_TABLE_FIXED_COLUMNS = 6;
 function gridTableHtml(
     rows: { text: string; imageUrl?: string }[],
     columns: { letter: string; text: string }[],
-    writeIn: boolean
+    writeIn: boolean,
+    rowLetters?: string[][]
 ): string {
     const fixed = columns.length <= GRID_TABLE_FIXED_COLUMNS;
     const cell = 'border:1px solid #000;padding:3px 6px';
@@ -242,7 +245,11 @@ function gridTableHtml(
         .map(
             (r, i) =>
                 `<tr><td style="${cell}">${i + 1}.&nbsp;${itemImageHtml(r.imageUrl)}${scriptHtml(r.text)}</td>${columns
-                    .map(() => `<td style="${tick}"></td>`)
+                    .map((c) =>
+                        rowLetters && !rowLetters[i]?.includes(c.letter)
+                            ? `<td style="${cell};text-align:center;color:#64748b">–</td>`
+                            : `<td style="${tick}"></td>`
+                    )
                     .join('')}</tr>`
         )
         .join('');
@@ -308,6 +315,25 @@ function dialogueBookletHtml(question: TestQuestion): string {
         .join('');
     const intro = situation ? `<p style="margin:0 0 4px;font-style:italic">${escapeHtml(situation)}</p>` : '';
     return `<div style="margin:6px 0">${intro}<ol style="list-style:none;margin:0;padding:0">${rows}</ol></div>`;
+}
+
+function rateSampleBookletHtml(question: TestQuestion, writeIn: boolean): string {
+    const data = rateSampleBookletData(question);
+    const widest = data.criteria.reduce(
+        (a, b) => (b.levels.length > a.length ? b.levels : a),
+        [] as { letter: string }[]
+    );
+    const sample = data.sample
+        ? `<div style="margin-top:6px;padding:8px;border:1px solid #94a3b8;white-space:pre-wrap">${escapeHtml(data.sample)}</div>`
+        : '';
+    return `${sample}${gridTableHtml(
+        data.criteria.map((criterion) => ({
+            text: rateCriterionLine(criterion),
+        })),
+        widest.map((level) => ({ letter: level.letter, text: '' })),
+        writeIn,
+        data.criteria.map((criterion) => criterion.levels.map((l) => l.letter))
+    )}`;
 }
 
 function gjtBookletHtml(question: TestQuestion, writeIn: boolean): string {
@@ -521,6 +547,9 @@ function questionBodyHtml(
             break;
         case 'matrix':
             extra += matrixBookletHtml(question, !!flags.writeIn);
+            break;
+        case 'rate-sample':
+            extra += rateSampleBookletHtml(question, !!flags.writeIn);
             break;
         case 'vocab-checklist':
             extra += vocabChecklistBookletHtml(question, !!flags.writeIn);

@@ -390,6 +390,7 @@ describe('answerSpaceFor', () => {
         dictogloss: 'long',
         'image-label': 'grid',
         'number-line': 'number-line',
+        'rate-sample': 'grid',
         'grammaticality-judgement': 'grid',
         dictation: 'lines',
         numeric: 'numeric',
@@ -549,6 +550,34 @@ describe('answerSpaceFor', () => {
                     { id: 'z1', rect: { x: 0, y: 0, w: 10, h: 10 }, correctLabel: 'roof' },
                     { id: 'z2', rect: { x: 50, y: 50, w: 10, h: 10 }, correctLabel: 'door' },
                 ],
+            }),
+            'rate-sample': q({
+                id: 't-rs',
+                type: 'rate-sample',
+                points: 2,
+                prompt: 'p',
+                rateSample: {
+                    criteria: [
+                        {
+                            id: 'c1',
+                            title: 'Grammar',
+                            levels: [
+                                { id: 'a', label: 'Weak' },
+                                { id: 'b', label: 'Strong' },
+                            ],
+                        },
+                        {
+                            id: 'c2',
+                            title: 'Range',
+                            levels: [
+                                { id: 'a', label: 'Low' },
+                                { id: 'b', label: 'Mid' },
+                                { id: 'c', label: 'High' },
+                            ],
+                        },
+                    ],
+                    reference: [],
+                },
             }),
             'grammaticality-judgement': q({
                 id: 't-gjt',
