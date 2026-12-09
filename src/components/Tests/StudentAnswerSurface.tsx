@@ -25,7 +25,7 @@ import EiAnswer from './EiAnswer';
 import RateSampleAnswer from './RateSampleAnswer';
 import GjtAnswer from './GjtAnswer';
 import { READ_ALOUD_DEFAULT_SECONDS } from '../../../supabase/functions/_shared/testScoring';
-import type { TestQuestion } from '../../types';
+import type { TestQuestion, TimeAccommodation } from '../../types';
 
 interface Props {
     question: TestQuestion;
@@ -40,6 +40,8 @@ interface Props {
     readAloud?: boolean;
     /** A dictogloss student moved from notes to writing. */
     onStartWriting?: () => void;
+    /** This student's time accommodation, applied to the question's own timer. */
+    timeAccommodation?: TimeAccommodation;
 }
 
 /**
@@ -55,6 +57,7 @@ export default function StudentAnswerSurface({
     onRecordingChange,
     readAloud,
     onStartWriting,
+    timeAccommodation,
 }: Props) {
     const isCloze = question.type === 'cloze' || question.type === 'cloze-dropdown' || question.type === 'cloze-bank';
     const answer = { question, value, onChange, code: code ?? '', lang };
@@ -81,7 +84,9 @@ export default function StudentAnswerSurface({
             {question.type === 'number-line' && <NumberLineAnswer {...answer} />}
             {question.type === 'elicited-imitation' && <EiAnswer {...answer} onRecordingChange={onRecordingChange} />}
             {question.type === 'rate-sample' && <RateSampleAnswer {...answer} />}
-            {question.type === 'grammaticality-judgement' && <GjtAnswer {...answer} />}
+            {question.type === 'grammaticality-judgement' && (
+                <GjtAnswer {...answer} timeAccommodation={timeAccommodation} />
+            )}
             {question.type === 'dictation' && <DictationAnswer value={value} onChange={onChange} lang={lang} />}
             {question.type === 'error-correction' && <ErrorCorrectionAnswer {...answer} />}
             {question.type === 'proofread' && <ProofreadAnswer {...answer} />}

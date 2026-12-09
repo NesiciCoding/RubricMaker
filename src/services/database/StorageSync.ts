@@ -5,6 +5,7 @@ import { AttachmentSync } from './AttachmentSync';
 import { RecordingSync } from './RecordingSync';
 import { FeedbackAudioSync } from './FeedbackAudioSync';
 import type { DatabaseConfig, SyncStatus, SyncResult, DbUser } from './types';
+import type { TimeAccommodation } from '../../types';
 import type { PriorCommentHit } from '../../utils/commentRecall';
 import type { RosterFetchMode } from '../../utils/rosterScope';
 import type { MyRoster } from './SupabaseAdapter';
@@ -840,6 +841,10 @@ class StorageSyncService {
 
     async fetchMyReadAloudAccommodation(studentId: string): Promise<boolean> {
         return this.adapter.fetchMyReadAloudAccommodation(studentId);
+    }
+
+    async fetchMyTimeAccommodation(studentId: string): Promise<TimeAccommodation | undefined> {
+        return this.adapter.fetchMyTimeAccommodation(studentId);
     }
 
     async fetchTestAssignmentTeacherKeys(testId: string): Promise<Record<string, string>> {

@@ -949,6 +949,19 @@ export default function TestResultsPage() {
                                 <Languages size={12} /> {t('tests.results.read_aloud_used')}
                             </span>
                         )}
+                        {student?.timeAccommodation &&
+                            pathQuestions.some(
+                                (q) => q.type === 'grammaticality-judgement' && (q.gjtSecondsPerItem ?? 0) > 0
+                            ) && (
+                                <span
+                                    className="badge"
+                                    title={t('tests.results.time_accommodation_hint')}
+                                    style={{ marginLeft: 8, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                                >
+                                    <Clock size={12} />{' '}
+                                    {t(`tests.results.time_accommodation_${student.timeAccommodation}`)}
+                                </span>
+                            )}
                     </p>
                     {maxPoints <= 0 && (
                         <p className="text-muted" style={{ margin: 0 }} data-testid="no-score">

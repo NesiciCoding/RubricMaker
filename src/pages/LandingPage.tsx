@@ -249,7 +249,7 @@ const STUDENT_FEATURES = [
         icon: ClipboardCheck,
         key: 'take_a_test',
         title: 'Take a Test',
-        desc: 'Open a test link from your teacher, answer the questions with a countdown timer, flag any to revisit, and jump between them from a colour-coded question map, then submit — your answers save automatically as you go. Practice tests can be retaken and never affect your graded results. If your teacher has enabled the read-aloud accommodation for you, passages, questions and answer options can be read aloud in any test, including graded ones.',
+        desc: 'Open a test link from your teacher, answer the questions with a countdown timer, flag any to revisit, and jump between them from a colour-coded question map, then submit — your answers save automatically as you go. Practice tests can be retaken and never affect your graded results. If your teacher has enabled the read-aloud accommodation for you, passages, questions and answer options can be read aloud in any test, including graded ones. Your teacher can also give you extra time, or no time limit, on timed grammaticality-judgement sentences.',
         color: '#3b82f6',
     },
     {

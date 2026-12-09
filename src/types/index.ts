@@ -914,6 +914,9 @@ export interface PastClassMembership {
     leftAt: string;
 }
 
+/** How a student's per-question timers are adjusted; see Student.timeAccommodation. */
+export type TimeAccommodation = 'extra' | 'untimed';
+
 export interface Student {
     id: string;
     /** Owning teacher's profile id, carried from the row's owner_id. Absent on local/legacy rows. */
@@ -936,6 +939,8 @@ export interface Student {
     schoolYear?: SchoolYear;
     /** Read-aloud accommodation (roadmap Phase 44, §6.2): when true, this student gets TTS read-aloud on passages, question prompts and options in every test mode, including graded ones — separate from the app-wide dyslexiaFriendlyMode preference. */
     readAloudAccommodation?: boolean;
+    /** Time accommodation: 'extra' lengthens a question's own timer (timed grammaticality judgement) by half again, 'untimed' removes it. Unset means the timer applies as authored. */
+    timeAccommodation?: TimeAccommodation;
 }
 
 export type VoTrack = 'vmbo-bb' | 'vmbo-kb' | 'vmbo-tl' | 'havo' | 'vwo';
@@ -2282,6 +2287,8 @@ export interface TestAssignmentPayload {
     test?: Test;
     /** Snapshot of the student's Student.readAloudAccommodation at share-link generation time (roadmap Phase 44, §6.2) — offline links have no live student record to re-check. */
     readAloudAccommodation?: boolean;
+    /** Snapshot of the student's Student.timeAccommodation at share-link generation time, for the same reason as readAloudAccommodation. */
+    timeAccommodation?: TimeAccommodation;
 }
 
 /** Assignment content resolved from the get-test-assignment edge function for a short-code (DB mode) share link */
@@ -2296,6 +2303,8 @@ export interface TestAssignmentContent {
     test: Test;
     /** The assigned student's current Student.readAloudAccommodation, resolved server-side (roadmap Phase 44, §6.2). */
     readAloudAccommodation?: boolean;
+    /** The assigned student's current Student.timeAccommodation, resolved server-side. */
+    timeAccommodation?: TimeAccommodation;
 }
 
 /** A teacher-created test assignment persisted to `test_assignments` so the student portal can list it, mirrors EssayAssignment */

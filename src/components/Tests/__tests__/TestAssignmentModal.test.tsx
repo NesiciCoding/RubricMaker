@@ -131,6 +131,25 @@ describe('TestAssignmentModal', () => {
         expect(teacherKeys.size).toBe(classAStudents.length);
     });
 
+    it("snapshots a student's time accommodation into their own share link only", async () => {
+        const { default: TestAssignmentModal } = await import('../TestAssignmentModal');
+        mockStudents[1].timeAccommodation = 'extra';
+        try {
+            renderWithRouter(<TestAssignmentModal test={mockTest} onClose={vi.fn()} {...modalCallbacks()} />);
+            selectClass('c1');
+            const link = (name: string) =>
+                decodeTestAssignment(
+                    (
+                        screen.getByLabelText(`tests.assignment_link_for:{"name":"${name}"}`) as HTMLInputElement
+                    ).value.split('#/test/')[1]
+                );
+            expect(link('Bob')?.timeAccommodation).toBe('extra');
+            expect(link('Alice')?.timeAccommodation).toBeUndefined();
+        } finally {
+            delete mockStudents[1].timeAccommodation;
+        }
+    });
+
     it('keeps option feedback out of offline links unless the test is practice', async () => {
         const { default: TestAssignmentModal } = await import('../TestAssignmentModal');
         const withFeedback: RmTest = {

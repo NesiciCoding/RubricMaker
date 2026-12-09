@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n';
-import type { Test, TestQuestion } from '../types';
+import type { Test, TestQuestion, TimeAccommodation } from '../types';
 import GjtAnswer from '../components/Tests/GjtAnswer';
 import GjtFields from '../components/Tests/GjtFields';
 import GjtResult from '../components/Tests/GjtResult';
@@ -95,9 +95,17 @@ describe('grammaticality judgement scoring', () => {
     });
 });
 
-function Harness({ question }: { question: TestQuestion }) {
+function Harness({ question, timeAccommodation }: { question: TestQuestion; timeAccommodation?: TimeAccommodation }) {
     const [value, setValue] = useState('');
-    return <GjtAnswer question={question} value={value} onChange={setValue} lang="en" />;
+    return (
+        <GjtAnswer
+            question={question}
+            value={value}
+            onChange={setValue}
+            lang="en"
+            timeAccommodation={timeAccommodation}
+        />
+    );
 }
 
 describe('GjtAnswer', () => {
@@ -148,6 +156,32 @@ describe('GjtAnswer', () => {
             vi.advanceTimersByTime(5500);
         });
         expect(container.querySelector('[data-gjt-phase="done"]')).not.toBeNull();
+    });
+
+    it('gives a student with extra time half as long again per sentence', () => {
+        const { container } = render(<Harness question={gjt} timeAccommodation="extra" />);
+        fireEvent.click(screen.getByRole('button'));
+        expect(screen.getByRole('timer').textContent).toMatch(/8/);
+        act(() => {
+            vi.advanceTimersByTime(5500);
+        });
+        expect(container.querySelector('[data-gjt-sentence]')?.textContent).toBe('She has lived here.');
+        act(() => {
+            vi.advanceTimersByTime(3000);
+        });
+        expect(container.querySelector('[data-gjt-sentence]')?.textContent).toBe('He go home.');
+    });
+
+    it('lets an untimed student judge without Start or a timer', () => {
+        const { container } = render(<Harness question={gjt} timeAccommodation="untimed" />);
+        expect(container.querySelector('[data-gjt-phase="judge"]')).not.toBeNull();
+        expect(screen.queryByRole('timer')).toBeNull();
+        act(() => {
+            vi.advanceTimersByTime(60000);
+        });
+        expect(container.querySelector('[data-gjt-sentence]')?.textContent).toBe('She has lived here.');
+        fireEvent.click(screen.getAllByRole('button')[0]);
+        expect(container.querySelector('[data-gjt-sentence]')?.textContent).toBe('He go home.');
     });
 
     it('an untimed test needs no Start and offers rewrites only for sentences judged incorrect', () => {

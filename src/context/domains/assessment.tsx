@@ -64,6 +64,7 @@ export type AssessmentValue = Pick<
     | 'fetchMyTestAssignments'
     | 'fetchAssignedTestContent'
     | 'fetchMyReadAloudAccommodation'
+    | 'fetchMyTimeAccommodation'
     | 'fetchTestAssignmentTeacherKeys'
     | 'fetchTestAssignmentWindows'
     | 'fetchMyUpcomingAssignments'
@@ -106,6 +107,7 @@ export type AssessmentActions = Pick<
     | 'fetchMyTestAssignments'
     | 'fetchAssignedTestContent'
     | 'fetchMyReadAloudAccommodation'
+    | 'fetchMyTimeAccommodation'
     | 'fetchTestAssignmentTeacherKeys'
     | 'fetchTestAssignmentWindows'
     | 'fetchMyUpcomingAssignments'
@@ -204,6 +206,8 @@ export function createAssessmentActions(ctx: StoreActionsCtx): AssessmentActions
         (await loadDb()).storageSync.fetchAssignedTestContent(testId);
     const fetchMyReadAloudAccommodation = async (studentId: string) =>
         (await loadDb()).storageSync.fetchMyReadAloudAccommodation(studentId);
+    const fetchMyTimeAccommodation = async (studentId: string) =>
+        (await loadDb()).storageSync.fetchMyTimeAccommodation(studentId);
     const fetchTestAssignmentTeacherKeys = async (testId: string) =>
         (await loadDb()).storageSync.fetchTestAssignmentTeacherKeys(testId);
     const fetchTestAssignmentWindows = async (testId: string) =>
@@ -250,6 +254,7 @@ export function createAssessmentActions(ctx: StoreActionsCtx): AssessmentActions
         fetchMyTestAssignments,
         fetchAssignedTestContent,
         fetchMyReadAloudAccommodation,
+        fetchMyTimeAccommodation,
         fetchTestAssignmentTeacherKeys,
         fetchTestAssignmentWindows,
         fetchMyUpcomingAssignments,

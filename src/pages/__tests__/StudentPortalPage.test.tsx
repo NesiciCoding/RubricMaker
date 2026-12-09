@@ -53,6 +53,7 @@ const mockFetchMyUpcomingAssignments = vi.fn().mockResolvedValue([]);
 const mockFetchMyTestAssignments = vi.fn().mockResolvedValue([]);
 const mockFetchAssignedTestContent = vi.fn().mockResolvedValue(null);
 const mockFetchMyReadAloudAccommodation = vi.fn().mockResolvedValue(false);
+const mockFetchMyTimeAccommodation = vi.fn().mockResolvedValue(undefined);
 const mockFetchMyMessages = vi.fn().mockResolvedValue([]);
 const mockSendMessageAsStudent = vi.fn().mockResolvedValue({ success: true });
 const mockMarkMessagesReadByStudent = vi.fn().mockResolvedValue({ success: true });
@@ -202,6 +203,7 @@ const mockAppValue: Record<string, unknown> = {
     fetchMyTestAssignments: mockFetchMyTestAssignments,
     fetchAssignedTestContent: mockFetchAssignedTestContent,
     fetchMyReadAloudAccommodation: mockFetchMyReadAloudAccommodation,
+    fetchMyTimeAccommodation: mockFetchMyTimeAccommodation,
     fetchMyMessages: mockFetchMyMessages,
     sendMessageAsStudent: mockSendMessageAsStudent,
     markMessagesReadByStudent: mockMarkMessagesReadByStudent,

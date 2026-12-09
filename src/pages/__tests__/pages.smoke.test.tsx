@@ -152,6 +152,7 @@ const mockUseApp = {
     fetchMyTestAssignments: vi.fn(() => Promise.resolve([])),
     fetchAssignedTestContent: vi.fn(() => Promise.resolve(null)),
     fetchMyReadAloudAccommodation: vi.fn(() => Promise.resolve(false)),
+    fetchMyTimeAccommodation: vi.fn(() => Promise.resolve(undefined)),
     fetchMyMessages: vi.fn(() => Promise.resolve([])),
     sendMessageAsStudent: vi.fn(() => Promise.resolve()),
     markMessagesReadByStudent: vi.fn(() => Promise.resolve()),

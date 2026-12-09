@@ -170,6 +170,7 @@ vi.mock('../services/database', () => ({
         fetchMyTestAssignments: vi.fn(() => Promise.resolve([])),
         fetchAssignedTestContent: vi.fn(() => Promise.resolve(null)),
         fetchMyReadAloudAccommodation: vi.fn(() => Promise.resolve(false)),
+        fetchMyTimeAccommodation: vi.fn(() => Promise.resolve(undefined)),
         fetchTestAssignmentTeacherKeys: vi.fn(() => Promise.resolve([])),
         setPlacementOverride: vi.fn(() => Promise.resolve()),
         saveEssayAssignment: vi.fn(() => Promise.resolve()),

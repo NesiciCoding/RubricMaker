@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TestQuestion } from '../../types';
+import type { TestQuestion, TimeAccommodation } from '../../types';
+import { accommodatedSeconds } from '../../utils/timeAccommodation';
 import { parseGjtResponse, type GjtResponse } from '../../../supabase/functions/_shared/testScoring';
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
     value: string;
     onChange: (value: string) => void;
     lang?: string;
+    timeAccommodation?: TimeAccommodation;
 }
 
 const encode = (response: GjtResponse) => JSON.stringify(response);
@@ -28,12 +30,12 @@ const textareaStyle: React.CSSProperties = {
  * when there is one (a sentence that runs out is recorded as timed out). With the correction step on, the
  * sentences judged incorrect are then rewritten without a time limit.
  */
-export default function GjtAnswer({ question, value, onChange, lang }: Props) {
+export default function GjtAnswer({ question, value, onChange, lang, timeAccommodation }: Props) {
     const { t } = useTranslation();
     const id = useId();
     const items = (question.gjtItems ?? []).filter((item) => item.sentence.trim() !== '');
     const response = parseGjtResponse(value);
-    const seconds = question.gjtSecondsPerItem && question.gjtSecondsPerItem > 0 ? question.gjtSecondsPerItem : 0;
+    const seconds = accommodatedSeconds(question.gjtSecondsPerItem ?? 0, timeAccommodation);
     const index = items.findIndex((item) => !(item.id in response.judgements));
     const current = index >= 0 ? items[index] : undefined;
     const [started, setStarted] = useState(false);
