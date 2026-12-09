@@ -749,7 +749,9 @@ export default function StudentPortalPage() {
                 // flow, which has no live student record to re-check, so the accommodation (roadmap
                 // Phase 44, §6.2) is snapshotted here. A failed lookup must not block opening the test.
                 fetchMyReadAloudAccommodation(row.studentId).catch(() => false),
-                fetchMyTimeAccommodation(row.studentId).catch(() => undefined),
+                // Unlike read-aloud, a failed lookup must stop the open: silently starting an untimed
+                // student's test with standard timers would cost them answers they were entitled to time for.
+                fetchMyTimeAccommodation(row.studentId),
             ]);
             if (!content) {
                 setTestOpenErrorKey(row.teacherKey);

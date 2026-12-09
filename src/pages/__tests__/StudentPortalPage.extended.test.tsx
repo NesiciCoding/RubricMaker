@@ -760,7 +760,7 @@ describe('StudentPortalPage extended coverage', () => {
         expect(mockEncodeTest).toHaveBeenCalledWith(expect.objectContaining({ timeAccommodation: 'extra' }));
     });
 
-    it('still opens the test when the time accommodation lookup fails', async () => {
+    it('does not open the test when the time accommodation lookup fails', async () => {
         mockFetchMyTestAssignments.mockResolvedValueOnce([mockPendingTest]);
         mockFetchAssignedTestContent.mockResolvedValueOnce({
             id: 't1',
@@ -771,11 +771,14 @@ describe('StudentPortalPage extended coverage', () => {
             createdAt: '2024-01-01T00:00:00Z',
         });
         mockFetchMyTimeAccommodation.mockRejectedValueOnce(new Error('network'));
+        mockEncodeTest.mockClear();
+        window.location.hash = '';
         renderAt('s1');
         switchTab('assignments');
         fireEvent.click(await screen.findByText('studentPortal.test_open'));
-        await waitFor(() => expect(window.location.hash).toBe('#/test/test-code'));
-        expect(mockEncodeTest).toHaveBeenCalledWith(expect.objectContaining({ timeAccommodation: undefined }));
+        expect(await screen.findByText('studentPortal.test_open_error')).toBeInTheDocument();
+        expect(window.location.hash).not.toBe('#/test/test-code');
+        expect(mockEncodeTest).not.toHaveBeenCalled();
     });
 
     it('shows the open error when assigned test content is missing', async () => {

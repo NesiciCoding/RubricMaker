@@ -38,8 +38,8 @@ describe('SupabaseAdapter.fetchMyTimeAccommodation', () => {
         expect(await adapterWithClient(client).fetchMyTimeAccommodation('other-student')).toBeUndefined();
     });
 
-    it('returns undefined when the query errors', async () => {
+    it('throws when the query errors, so a failed lookup is not read as no accommodation', async () => {
         const client = makeClient({ data: null, error: { message: 'boom' } });
-        expect(await adapterWithClient(client).fetchMyTimeAccommodation('s1')).toBeUndefined();
+        await expect(adapterWithClient(client).fetchMyTimeAccommodation('s1')).rejects.toEqual({ message: 'boom' });
     });
 });

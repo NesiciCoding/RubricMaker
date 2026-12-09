@@ -2051,7 +2051,8 @@ export class SupabaseAdapter {
     /** The current portal student's own Student.timeAccommodation; same row scoping and purpose as fetchMyReadAloudAccommodation. */
     async fetchMyTimeAccommodation(studentId: string): Promise<TimeAccommodation | undefined> {
         const { data, error } = await this.db().from('students').select('data').eq('id', studentId).maybeSingle();
-        if (error || !data) return undefined;
+        if (error) throw error;
+        if (!data) return undefined;
         return parseTimeAccommodation((data.data as { timeAccommodation?: unknown } | null)?.timeAccommodation);
     }
 
