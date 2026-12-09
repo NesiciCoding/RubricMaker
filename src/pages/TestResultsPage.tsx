@@ -44,6 +44,7 @@ import {
     usableMarkingPoints,
     matrixRowKey,
     parseMatrixPicks,
+    eiPoints,
 } from '../../supabase/functions/_shared/testScoring';
 import { calcTestTimeOnTask } from '../utils/proctorAggregator';
 import { parseAudioResponse } from '../utils/audioResponseCode';
@@ -56,6 +57,7 @@ import ReadAloudMarker from '../components/Tests/ReadAloudMarker';
 import DictoglossResult from '../components/Tests/DictoglossResult';
 import ImageLabelResult from '../components/Tests/ImageLabelResult';
 import NumberLineResult from '../components/Tests/NumberLineResult';
+import EiMarker from '../components/Tests/EiMarker';
 import RateSampleResult from '../components/Tests/RateSampleResult';
 import GjtResult from '../components/Tests/GjtResult';
 import MarkingPointsAnswer from '../components/Tests/MarkingPointsAnswer';
@@ -168,6 +170,9 @@ function formatStudentResponse(
     if (question.type === 'rating-scale') return formatGivenAnswer(question, answer);
     if (question.type === 'vocab-checklist')
         return <VocabProfileTable question={question} response={response} showWords />;
+    if (question.type === 'elicited-imitation') {
+        return <EiMarker question={question} response={response} marks={answer?.eiMarks ?? {}} />;
+    }
     if (question.type === 'read-aloud') {
         return (
             <ReadAloudMarker
@@ -795,10 +800,14 @@ export default function TestResultsPage() {
         const rubric = rubricFor(question, idx >= 0 ? existingAnswers[idx] : undefined);
         const rubricFields =
             rubric && draft.rubricEntries ? { rubricEntries: draft.rubricEntries, rubricSnapshot: rubric } : {};
+        const eiMarks =
+            question.type === 'elicited-imitation'
+                ? ((idx >= 0 ? existingAnswers[idx].eiMarks : undefined) ?? {})
+                : undefined;
         const pointsEarned =
             rubric && draft.rubricEntries
                 ? rubricAnswerPoints(rubric, draft.rubricEntries, question.points)
-                : clamp(Number(draft.pointsEarned) || 0, 0, question.points);
+                : clamp(eiMarks ? eiPoints(question, eiMarks) : Number(draft.pointsEarned) || 0, 0, question.points);
         const updatedAnswer: TestAnswer =
             idx >= 0
                 ? { ...existingAnswers[idx], pointsEarned, feedback: draft.feedback, ...rubricFields }
@@ -1142,6 +1151,7 @@ export default function TestResultsPage() {
                             question.type === 'two-part' ||
                             question.type === 'vocab-checklist' ||
                             question.type === 'read-aloud' ||
+                            question.type === 'elicited-imitation' ||
                             question.type === 'dictogloss' ||
                             question.type === 'audio-response';
 
@@ -1256,6 +1266,7 @@ export default function TestResultsPage() {
                                                             min={0}
                                                             max={question.points}
                                                             value={draft.pointsEarned}
+                                                            readOnly={question.type === 'elicited-imitation'}
                                                             onChange={(e) =>
                                                                 updateDraft(question.id, answer, {
                                                                     pointsEarned: e.target.value,

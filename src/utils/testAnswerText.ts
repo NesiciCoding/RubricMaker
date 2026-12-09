@@ -21,6 +21,8 @@ import {
     parseProofPassage,
     parseProofResponse,
     proofResponseText,
+    parseEiRecordings,
+    scorableEiSentences,
     parseRateSampleResponse,
     parseGjtResponse,
     scorableGjtItems,
@@ -206,6 +208,14 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
                 return picked.length > 0 ? picked.map((zone) => zoneText(question, zone.id)).join(', ') : NO_RESPONSE;
             }
             return zones.map((zone) => `${zoneText(question, zone.id)} → ${labels[zone.id] || '___'}`).join('; ');
+        }
+        case 'elicited-imitation': {
+            const recordings = parseEiRecordings(response);
+            const scorable = scorableEiSentences(question);
+            const recorded = scorable.filter((sentence) => recordings[sentence.id]).length;
+            return Object.keys(recordings).length > 0
+                ? `${tx('audio_response')} (${recorded}/${scorable.length})`
+                : NO_RESPONSE;
         }
         case 'audio-response':
             return parseAudioResponse(response) ? tx('audio_response') : NO_RESPONSE;

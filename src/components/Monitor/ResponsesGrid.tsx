@@ -198,6 +198,7 @@ function answerDisplayText(
         question.type === 'number-line' ||
         question.type === 'grammaticality-judgement' ||
         question.type === 'rate-sample' ||
+        question.type === 'elicited-imitation' ||
         question.type === 'proofread'
     )
         return formatGivenAnswer(question, answer);

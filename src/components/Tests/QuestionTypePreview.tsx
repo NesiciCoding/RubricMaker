@@ -24,6 +24,7 @@ import DictoglossAnswer from './DictoglossAnswer';
 import ImageLabelAnswer from './ImageLabelAnswer';
 import NumberLineAnswer from './NumberLineAnswer';
 import ProofreadAnswer from './ProofreadAnswer';
+import EiAnswer from './EiAnswer';
 import RateSampleAnswer from './RateSampleAnswer';
 import GjtAnswer from './GjtAnswer';
 import type { TestQuestion, TestQuestionType } from '../../types';
@@ -96,6 +97,7 @@ const RENDERERS: Record<TestQuestionType, Renderer> = {
     ),
     'image-label': (question, value) => <ImageLabelAnswer question={question} value={value} onChange={noop} />,
     'number-line': (question, value) => <NumberLineAnswer question={question} value={value} onChange={noop} />,
+    'elicited-imitation': (question, value) => <EiAnswer question={question} value={value} onChange={noop} />,
     'rate-sample': (question, value) => <RateSampleAnswer question={question} value={value} onChange={noop} />,
     'grammaticality-judgement': (question, value) => <GjtAnswer question={question} value={value} onChange={noop} />,
     dictogloss: (question, value) => (

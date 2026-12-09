@@ -23,6 +23,7 @@ import RateSampleResult from './RateSampleResult';
 import GjtResult from './GjtResult';
 import VocabProfileTable from './VocabProfileTable';
 import ReadAloudMarker from './ReadAloudMarker';
+import EiMarker from './EiMarker';
 import { PART_TONES, partVerdict } from './partVerdict';
 
 const PILL: CSSProperties = {
@@ -55,15 +56,25 @@ interface Props {
     /** Makes answered parts the auto-score did not accept clickable, so the teacher can set their credit. */
     onPartClick?: (partId: string, currentCredit: number) => void;
     /** Read-aloud miscue marks to show; with onReadingChange the teacher can edit them. */
-    reading?: { marks: ReadingMark[]; lastWordIndex?: number };
+    reading?: { marks: ReadingMark[]; lastWordIndex?: number; eiMarks?: Record<string, number> };
     onReadingChange?: (marks: ReadingMark[], lastWordIndex: number | undefined) => void;
+    /** Elicited imitation: the teacher's 0–4 marks per sentence; with onEiChange they can be edited. */
+    onEiChange?: (marks: Record<string, number>) => void;
 }
 
 /**
  * Grading-queue rendering of one answer. Cloze gaps and sentence-builder tiles become inline pills so a
  * stored JSON response never reaches the teacher as raw `{"0":"went"}` / `["The","cat"]` text.
  */
-export default function QueueAnswer({ question, response, partCredits, onPartClick, reading, onReadingChange }: Props) {
+export default function QueueAnswer({
+    question,
+    response,
+    partCredits,
+    onPartClick,
+    reading,
+    onReadingChange,
+    onEiChange,
+}: Props) {
     const { t } = useTranslation();
     if (CLOZE_TYPES.has(question.type)) {
         const segments = renderClozeSegments(stripHtmlTags(question.prompt));
@@ -195,6 +206,12 @@ export default function QueueAnswer({ question, response, partCredits, onPartCli
                 partCredits={partCredits}
                 onPartClick={onPartClick}
             />
+        );
+    }
+
+    if (question.type === 'elicited-imitation') {
+        return (
+            <EiMarker question={question} response={response} marks={reading?.eiMarks ?? {}} onChange={onEiChange} />
         );
     }
 

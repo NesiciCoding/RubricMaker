@@ -69,6 +69,8 @@ export type TestQuestionIssue =
     | 'number_line_no_range'
     | 'number_line_no_targets'
     | 'number_line_target_off_scale'
+    | 'ei_no_sentences'
+    | 'ei_sentence_no_text'
     | 'dialogue_gap_count'
     | 'rate_sample_no_rubric'
     | 'rate_sample_no_reference'
@@ -272,6 +274,12 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
                 issues.push('image_label_zone_no_label');
             }
             if (overlappingZones(zones).length > 0) issues.push('image_label_zones_overlap');
+            break;
+        }
+        case 'elicited-imitation': {
+            const all = q.eiSentences ?? [];
+            if (all.every((s) => isBlank(s.text))) issues.push('ei_no_sentences');
+            else if (all.some((s) => isBlank(s.text))) issues.push('ei_sentence_no_text');
             break;
         }
         case 'rate-sample': {

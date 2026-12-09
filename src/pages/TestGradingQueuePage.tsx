@@ -65,7 +65,7 @@ import {
     type GradeQueueSessionState,
 } from '../utils/gradeQueueSession';
 import { scoreTestAnswer } from '../utils/testCalc';
-import { isScoredType } from '../../supabase/functions/_shared/testScoring';
+import { eiPoints, isScoredType } from '../../supabase/functions/_shared/testScoring';
 import { scoreStudentTest } from '../utils/studentTestScore';
 import {
     answerReviewState,
@@ -83,6 +83,7 @@ type ViewMode = 'question' | 'student' | 'matrix';
 interface ReadingDraft {
     marks: ReadingMark[];
     lastWordIndex?: number;
+    eiMarks?: Record<string, number>;
 }
 
 const MATRIX_GREY_BG = 'color-mix(in srgb, var(--text-muted) 18%, transparent)';
@@ -374,7 +375,7 @@ export default function TestGradingQueuePage() {
         const draft = readingDrafts[step.key];
         if (draft) return draft;
         const answer = latestAnswerFor(step);
-        return { marks: answer?.readingMarks ?? [], lastWordIndex: answer?.lastWordIndex };
+        return { marks: answer?.readingMarks ?? [], lastWordIndex: answer?.lastWordIndex, eiMarks: answer?.eiMarks };
     }
 
     function latestAnswerFor(step: QueueStep): TestAnswer | undefined {
@@ -460,15 +461,25 @@ export default function TestGradingQueuePage() {
             }
         }
         const previous = idx >= 0 ? existingAnswers[idx] : undefined;
+        const readingDraft = readingDrafts[step.key];
+        const eiMarks =
+            step.question.type === 'elicited-imitation'
+                ? (readingDraft?.eiMarks ?? previous?.eiMarks ?? {})
+                : undefined;
         const pointsEarned = clamp(
-            Number(draftPoints[step.key] ?? previous?.pointsEarned ?? step.autoScore ?? 0) || 0,
+            eiMarks
+                ? eiPoints(step.question, eiMarks)
+                : Number(draftPoints[step.key] ?? previous?.pointsEarned ?? step.autoScore ?? 0) || 0,
             0,
             step.question.points
         );
         const feedback = feedbackDrafts[step.key] ?? previous?.feedback ?? '';
-        const readingDraft = readingDrafts[step.key];
         const reading = readingDraft
-            ? { readingMarks: readingDraft.marks, lastWordIndex: readingDraft.lastWordIndex }
+            ? {
+                  readingMarks: readingDraft.marks,
+                  lastWordIndex: readingDraft.lastWordIndex,
+                  ...(readingDraft.eiMarks ? { eiMarks: readingDraft.eiMarks } : {}),
+              }
             : {};
         const updatedAnswer: TestAnswer =
             idx >= 0
@@ -618,6 +629,14 @@ export default function TestGradingQueuePage() {
         }));
     }
 
+    /** Keeps the teacher's 0–4 marks per sentence as a draft and sets the points box to what they give. */
+    function handleEiChange(eiMarks: Record<string, number>) {
+        const step = detailStep;
+        if (!step || readOnly) return;
+        setReadingDrafts((prev) => ({ ...prev, [step.key]: { ...(prev[step.key] ?? readingFor(step)), eiMarks } }));
+        setDraftPoints((prev) => ({ ...prev, [step.key]: String(eiPoints(step.question, eiMarks)) }));
+    }
+
     /** Moves one part the auto-score did not accept to its next credit, and the points box with it. */
     function handlePartClick(partId: string, currentCredit: number) {
         const step = detailStep;
@@ -702,6 +721,11 @@ export default function TestGradingQueuePage() {
         setDraftPoints(stored?.draftPoints ?? {});
         setFeedbackDrafts(stored?.feedbackDrafts ?? {});
         setSkipped(new Set(stored?.skipped ?? []));
+        setReadingDrafts(
+            Object.fromEntries(
+                Object.entries(stored?.eiMarks ?? {}).map(([key, eiMarks]) => [key, { marks: [], eiMarks }])
+            )
+        );
         const restoredWork =
             Object.keys(stored?.draftPoints ?? {}).length > 0 ||
             Object.keys(stored?.feedbackDrafts ?? {}).length > 0 ||
@@ -740,6 +764,9 @@ export default function TestGradingQueuePage() {
             draftPoints,
             feedbackDrafts,
             skipped: [...skipped],
+            eiMarks: Object.fromEntries(
+                Object.entries(readingDrafts).flatMap(([key, draft]) => (draft.eiMarks ? [[key, draft.eiMarks]] : []))
+            ),
         };
         // Every answer settled with no draft or feedback left in the box: nothing to resume.
         const allSettled =
@@ -769,6 +796,7 @@ export default function TestGradingQueuePage() {
         draftPoints,
         feedbackDrafts,
         skipped,
+        readingDrafts,
         steps,
         allSteps,
         inMatrix,
@@ -840,7 +868,12 @@ export default function TestGradingQueuePage() {
                 e.preventDefault();
                 setSkipped((prev) => new Set(prev).add(detailStep.key));
                 detailNext();
-            } else if (!inPointsField && /^[0-9]$/.test(e.key) && detailStep.question.points <= 9) {
+            } else if (
+                !inPointsField &&
+                /^[0-9]$/.test(e.key) &&
+                detailStep.question.points <= 9 &&
+                detailStep.question.type !== 'elicited-imitation'
+            ) {
                 editDraftPoints(detailStep.key, e.key);
             }
         }
@@ -1043,6 +1076,7 @@ export default function TestGradingQueuePage() {
                             onPartClick={!readOnly && partsDecidable ? handlePartClick : undefined}
                             reading={readingFor(detailStep)}
                             onReadingChange={readOnly ? undefined : handleReadingChange}
+                            onEiChange={readOnly ? undefined : handleEiChange}
                         />
                     </div>
                 </div>
@@ -1059,6 +1093,7 @@ export default function TestGradingQueuePage() {
                             max={detailStep.question.points}
                             value={draft}
                             disabled={readOnly}
+                            readOnly={detailStep.question.type === 'elicited-imitation'}
                             onChange={(e) => editDraftPoints(detailStep.key, e.target.value)}
                             style={{ width: 120 }}
                             aria-label={t('tests.queue.points_aria', {

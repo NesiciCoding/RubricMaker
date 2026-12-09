@@ -30,6 +30,7 @@ import {
     stripTwoPartKey,
     stripImageLabelKey,
     stripNumberLineKey,
+    stripEiKey,
     stripRateSampleKey,
     stripGjtKey,
     stripVocabChecklistKey,
@@ -104,6 +105,7 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
         imageLabelLabels: _ill,
         numberLineTargets,
         numberLineBands: _nlb,
+        eiSentences,
         rateSample,
         gjtItems,
         dictationText,
@@ -133,6 +135,7 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
             ? { vocabChecklistItems: stripVocabChecklistKey(vocabChecklistItems) }
             : {}),
         ...(imageLabelZones !== undefined ? stripImageLabelKey(imageLabelZones, imageLabelDistractors) : {}),
+        ...(eiSentences !== undefined ? { eiSentences: stripEiKey(eiSentences) } : {}),
         ...(rateSample !== undefined ? { rateSample: stripRateSampleKey(rateSample) } : {}),
         ...(numberLineTargets !== undefined ? { numberLineTargets: stripNumberLineKey(numberLineTargets) } : {}),
         ...(gjtItems !== undefined ? { gjtItems: stripGjtKey(gjtItems) } : {}),

@@ -33,6 +33,7 @@ export const QUESTION_TYPES: TestQuestionType[] = [
     'dictogloss',
     'image-label',
     'number-line',
+    'elicited-imitation',
     'rate-sample',
     'grammaticality-judgement',
 ];
@@ -81,7 +82,7 @@ export const QUESTION_TYPE_GROUPS: QuestionTypeGroup[] = [
             'dictogloss',
         ],
     },
-    { id: 'speak', types: ['audio-response', 'read-aloud'] },
+    { id: 'speak', types: ['audio-response', 'read-aloud', 'elicited-imitation'] },
     { id: 'reflect', types: ['can-do-rating', 'rating-scale', 'rate-sample'] },
 ];
 

@@ -989,6 +989,7 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
         }
         case 'audio-response':
         case 'read-aloud':
+        case 'elicited-imitation':
         case 'can-do-rating':
         case 'rating-scale':
             return { kind: 'none' };

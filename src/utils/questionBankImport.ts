@@ -26,6 +26,7 @@ import { importTwoPart } from './twoPart';
 import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
+import { importEiSentences } from './eiImport';
 import { importDialogue } from './dialogue';
 import { importRateSample } from './rateSample';
 import { importGjtItems, importGjtSeconds } from './gjtImport';
@@ -85,6 +86,7 @@ interface RawQuestion {
     numberLine?: unknown;
     numberLineTargets?: unknown;
     numberLineBands?: unknown;
+    eiSentences?: unknown;
     dialogue?: unknown;
     rateSample?: unknown;
     gjtItems?: unknown;
@@ -196,6 +198,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'dictogloss',
     'image-label',
     'number-line',
+    'elicited-imitation',
     'rate-sample',
     'grammaticality-judgement',
 ];
@@ -432,6 +435,8 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (numberLineTargets) question.numberLineTargets = numberLineTargets;
     const lineBands = importNumberLineBands(raw.numberLineBands);
     if (lineBands) question.numberLineBands = lineBands;
+    const eiSentences = importEiSentences(raw.eiSentences);
+    if (eiSentences) question.eiSentences = eiSentences;
     if (question.type === 'multiple-choice' || question.type === 'open') {
         const dialogue = importDialogue(raw.dialogue);
         if (dialogue) question.dialogue = dialogue;
