@@ -1,5 +1,6 @@
 import type { Rubric, ScoreEntry, TestAnswer, TestQuestion } from '../types';
 import { clamp } from './clamp';
+import { deepEqual } from './deepEqual';
 import { blankRubricEntries } from './rubricTaskScoring';
 
 export interface ResultsDraft {
@@ -22,7 +23,7 @@ export function resultsDraftChanged(
     if (draft.feedback !== (saved?.feedback ?? '')) return true;
     if (rubric && draft.rubricEntries) {
         const savedEntries = saved?.rubricEntries ?? blankRubricEntries(rubric);
-        return JSON.stringify(draft.rubricEntries) !== JSON.stringify(savedEntries);
+        return !deepEqual(draft.rubricEntries, savedEntries);
     }
     const savedText = saved?.pointsEarned !== undefined ? String(saved.pointsEarned) : '';
     if (draft.pointsEarned === savedText) return false;
