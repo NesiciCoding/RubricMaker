@@ -48,6 +48,7 @@ import type {
     UserRole,
     UserTemplate,
     VocabularyItem,
+    TimeAccommodation,
 } from '../types';
 import type { CommentAnchorPatch, MarkAnchorPatch } from '../utils/documentAnchorMapping';
 import {
@@ -1400,6 +1401,7 @@ export interface AppContextValue extends StoreData {
     fetchMyTestAssignments: () => Promise<Awaited<ReturnType<StorageSyncInstance['fetchMyTestAssignments']>>>;
     fetchAssignedTestContent: (testId: string) => Promise<Test | null>;
     fetchMyReadAloudAccommodation: (studentId: string) => Promise<boolean>;
+    fetchMyTimeAccommodation: (studentId: string) => Promise<TimeAccommodation | undefined>;
     fetchTestAssignmentTeacherKeys: (testId: string) => Promise<Record<string, string>>;
     fetchTestAssignmentWindows: (testId: string) => Promise<Record<string, TestAssignmentWindow>>;
     /** Portal: the student's not-yet-open test and essay assignments (migration 122). */

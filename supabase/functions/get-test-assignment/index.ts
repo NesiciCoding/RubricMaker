@@ -264,6 +264,9 @@ serve(async (req) => {
         .single();
     const readAloudAccommodation = !!(student?.data as { readAloudAccommodation?: boolean } | null)
         ?.readAloudAccommodation;
+    const rawTimeAccommodation = (student?.data as { timeAccommodation?: unknown } | null)?.timeAccommodation;
+    const timeAccommodation =
+        rawTimeAccommodation === 'extra' || rawTimeAccommodation === 'untimed' ? rawTimeAccommodation : undefined;
 
     return json({
         testId: assignment.test_id,
@@ -274,5 +277,6 @@ serve(async (req) => {
         opensAt: assignment.opens_at ?? null,
         test: toStudentSafeTest(test.data),
         readAloudAccommodation,
+        timeAccommodation,
     });
 });

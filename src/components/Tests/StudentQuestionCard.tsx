@@ -9,7 +9,7 @@ import { renderClozeSegments } from '../../utils/clozeParse';
 import { clozeInstructionKey, questionTypeHelpKey } from '../../utils/questionTypeKey';
 import { htmlToPlainText } from '../../hooks/useTTS';
 import { plainInlineScript } from '../../utils/inlineScript';
-import type { TestQuestion } from '../../types';
+import type { TestQuestion, TimeAccommodation } from '../../types';
 import { parseDictoglossResponse } from '../../../supabase/functions/_shared/testScoring';
 
 export interface StudentQuestionCardProps {
@@ -24,6 +24,8 @@ export interface StudentQuestionCardProps {
     hideTotal?: boolean;
     /** Per-student read-aloud accommodation gate (roadmap Phase 44, §6.2) — practice mode is always allowed regardless. */
     readAloudAllowed?: boolean;
+    /** Per-student time accommodation, applied to a question's own timer (timed grammaticality judgement). */
+    timeAccommodation?: TimeAccommodation;
     /** BCP-47 base language code for read-aloud voice selection. */
     lang?: string;
     audioPlays?: number;
@@ -71,6 +73,7 @@ export default function StudentQuestionCard({
     onRecordingChange,
     hideTotal,
     readAloudAllowed,
+    timeAccommodation,
     lang,
     audioPlays = 0,
     onAudioPlay,
@@ -192,6 +195,7 @@ export default function StudentQuestionCard({
                 lang={lang}
                 onRecordingChange={onRecordingChange}
                 readAloud={readAloudAllowed}
+                timeAccommodation={timeAccommodation}
                 onStartWriting={onDictoglossWrite}
             />
         </div>

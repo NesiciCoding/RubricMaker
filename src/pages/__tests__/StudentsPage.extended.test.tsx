@@ -689,6 +689,25 @@ describe('StudentsPage extended', () => {
         expect(mockUpdateStudent).toHaveBeenCalledWith(expect.objectContaining({ name: 'Dana D', email: '' }));
     });
 
+    it('saves the time accommodation chosen for a student, and clears it again', () => {
+        renderPage();
+        const danaRow = screen.getAllByRole('row').find((r) => within(r).queryByText('Dana'))!;
+        chooseRowAction(danaRow, 'studentsPage.action_edit_student');
+        const select = screen.getByLabelText('studentsPage.form_time_accommodation') as HTMLSelectElement;
+        expect(select.value).toBe('');
+        fireEvent.change(select, { target: { value: 'extra' } });
+        fireEvent.click(screen.getByText('studentsPage.action_save_changes'));
+        expect(mockUpdateStudent).toHaveBeenLastCalledWith(expect.objectContaining({ timeAccommodation: 'extra' }));
+
+        chooseRowAction(danaRow, 'studentsPage.action_edit_student');
+        fireEvent.change(screen.getByLabelText('studentsPage.form_time_accommodation'), {
+            target: { value: 'untimed' },
+        });
+        fireEvent.change(screen.getByLabelText('studentsPage.form_time_accommodation'), { target: { value: '' } });
+        fireEvent.click(screen.getByText('studentsPage.action_save_changes'));
+        expect(mockUpdateStudent.mock.calls.at(-1)![0].timeAccommodation).toBeUndefined();
+    });
+
     it('keeps past memberships when editing without a class transfer', () => {
         renderPage();
         // Bob is in class c2 → needs the combined roster.

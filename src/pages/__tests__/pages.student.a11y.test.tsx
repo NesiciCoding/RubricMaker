@@ -192,6 +192,7 @@ const base = {
     fetchMyTestAssignments: vi.fn(() => Promise.resolve([])),
     fetchAssignedTestContent: vi.fn(() => Promise.resolve(null)),
     fetchMyReadAloudAccommodation: vi.fn(() => Promise.resolve(false)),
+    fetchMyTimeAccommodation: vi.fn(() => Promise.resolve(undefined)),
     fetchMyMessages: vi.fn(() => Promise.resolve([])),
     fetchMyFlashcardAssignments: vi.fn(() => Promise.resolve([])),
     fetchMyNewsFlashes: vi.fn(() => Promise.resolve([])),

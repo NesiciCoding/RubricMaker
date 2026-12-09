@@ -262,7 +262,9 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                           };
                 // Offline links have no live student record to re-check at test-taking time, so
                 // the accommodation is snapshotted here; DB-mode links resolve it fresh server-side.
-                base.readAloudAccommodation = students.find((s) => s.id === studentId)?.readAloudAccommodation;
+                const assignedStudent = students.find((s) => s.id === studentId);
+                base.readAloudAccommodation = assignedStudent?.readAloudAccommodation;
+                base.timeAccommodation = assignedStudent?.timeAccommodation;
             }
             return base;
         },

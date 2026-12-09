@@ -57,6 +57,8 @@ import type {
     MaterialAccess,
 } from '../../types';
 import type { DatabaseConfig, DbUser, SyncResult } from './types';
+import type { TimeAccommodation } from '../../types';
+import { parseTimeAccommodation } from '../../utils/timeAccommodation';
 import type { ConvergedPlacementSession } from '../../utils/placementRecovery';
 import { nanoid } from '../../utils/nanoid';
 import { mapLimit } from '../../utils/concurrency';
@@ -2044,6 +2046,13 @@ export class SupabaseAdapter {
         const { data, error } = await this.db().from('students').select('data').eq('id', studentId).maybeSingle();
         if (error || !data) return false;
         return !!(data.data as { readAloudAccommodation?: boolean } | null)?.readAloudAccommodation;
+    }
+
+    /** The current portal student's own Student.timeAccommodation; same row scoping and purpose as fetchMyReadAloudAccommodation. */
+    async fetchMyTimeAccommodation(studentId: string): Promise<TimeAccommodation | undefined> {
+        const { data, error } = await this.db().from('students').select('data').eq('id', studentId).maybeSingle();
+        if (error || !data) return undefined;
+        return parseTimeAccommodation((data.data as { timeAccommodation?: unknown } | null)?.timeAccommodation);
     }
 
     /**

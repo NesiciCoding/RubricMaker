@@ -41,6 +41,7 @@ import Papa from 'papaparse';
 import { staleCohortOverridePatch } from '../utils/cohortOverrides';
 import { CSV_UNPARSE_OPTIONS } from '../utils/csvOptions';
 import { downloadCsv } from '../utils/csvDownload';
+import { parseTimeAccommodation } from '../utils/timeAccommodation';
 import { findDuplicateStudent, isValidEmail, studentExportRows } from '../utils/studentValidation';
 import CsvImportModal from '../components/Students/CsvImportModal';
 import ClassShareModal from '../components/Students/ClassShareModal';
@@ -66,6 +67,7 @@ import type {
     DocumentAnalysisResult,
     Test,
     StudentTest,
+    TimeAccommodation,
 } from '../types';
 import Avatar from '../components/ui/Avatar';
 import DropdownMenu from '../components/ui/DropdownMenu';
@@ -482,6 +484,7 @@ export default function StudentsPage() {
     const [editStudentClassId, setEditStudentClassId] = useState('');
     const [editStudentTrack, setEditStudentTrack] = useState<VoTrack | ''>('');
     const [editStudentReadAloud, setEditStudentReadAloud] = useState(false);
+    const [editStudentTimeAccommodation, setEditStudentTimeAccommodation] = useState<TimeAccommodation | ''>('');
     const rowMenu = useContextMenu();
     const [rowMenuStudentId, setRowMenuStudentId] = useState<string | null>(null);
     const { close: closeRowMenu } = rowMenu;
@@ -889,6 +892,7 @@ export default function StudentsPage() {
                 voTrack: targetTracks.length ? editStudentTrack || undefined : undefined,
                 schoolYear: targetYears.length ? editStudentYear || undefined : undefined,
                 readAloudAccommodation: editStudentReadAloud || undefined,
+                timeAccommodation: editStudentTimeAccommodation || undefined,
                 pastClassMemberships: isTransfer
                     ? [
                           ...(prev.pastClassMemberships ?? []),
@@ -909,6 +913,7 @@ export default function StudentsPage() {
                 voTrack: getClassVoTracks(newStudentClass).length ? editStudentTrack || undefined : undefined,
                 schoolYear: getClassYears(newStudentClass).length ? editStudentYear || undefined : undefined,
                 readAloudAccommodation: editStudentReadAloud || undefined,
+                timeAccommodation: editStudentTimeAccommodation || undefined,
             });
         }
         setName('');
@@ -927,6 +932,7 @@ export default function StudentsPage() {
         setEditStudentTrack('');
         setEditStudentYear('');
         setEditStudentReadAloud(false);
+        setEditStudentTimeAccommodation('');
         setShowAddModal(true);
     }
 
@@ -938,6 +944,7 @@ export default function StudentsPage() {
         setEditStudentTrack(s.voTrack ?? '');
         setEditStudentYear(s.schoolYear ?? '');
         setEditStudentReadAloud(s.readAloudAccommodation ?? false);
+        setEditStudentTimeAccommodation(s.timeAccommodation ?? '');
         setShowAddModal(true);
     }
 
@@ -1873,6 +1880,29 @@ export default function StudentsPage() {
                                     </label>
                                     <p className="text-xs text-muted" style={{ margin: '4px 0 0' }}>
                                         {t('studentsPage.form_read_aloud_accommodation_hint')}
+                                    </p>
+                                </div>
+                                <div className="form-group" style={{ marginTop: 12 }}>
+                                    <label htmlFor="student-time-accommodation">
+                                        {t('studentsPage.form_time_accommodation')}
+                                    </label>
+                                    <select
+                                        id="student-time-accommodation"
+                                        value={editStudentTimeAccommodation}
+                                        onChange={(e) =>
+                                            setEditStudentTimeAccommodation(
+                                                parseTimeAccommodation(e.target.value) ?? ''
+                                            )
+                                        }
+                                    >
+                                        <option value="">{t('studentsPage.form_time_accommodation_none')}</option>
+                                        <option value="extra">{t('studentsPage.form_time_accommodation_extra')}</option>
+                                        <option value="untimed">
+                                            {t('studentsPage.form_time_accommodation_untimed')}
+                                        </option>
+                                    </select>
+                                    <p className="text-xs text-muted" style={{ margin: '4px 0 0' }}>
+                                        {t('studentsPage.form_time_accommodation_hint')}
                                     </p>
                                 </div>
                             </fieldset>

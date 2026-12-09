@@ -408,6 +408,7 @@ const mockFetchMyUpcomingAssignments = vi.fn().mockResolvedValue([]);
 const mockFetchMyTestAssignments = vi.fn().mockResolvedValue([]);
 const mockFetchAssignedTestContent = vi.fn().mockResolvedValue(null);
 const mockFetchMyReadAloudAccommodation = vi.fn().mockResolvedValue(false);
+const mockFetchMyTimeAccommodation = vi.fn().mockResolvedValue(undefined);
 const mockFetchMyMessages = vi.fn().mockResolvedValue([]);
 const mockSendMessageAsStudent = vi.fn().mockResolvedValue({ success: true });
 const mockMarkMessagesReadByStudent = vi.fn().mockResolvedValue({ success: true });
@@ -436,6 +437,7 @@ const mockAppValue: Record<string, unknown> = {
     fetchMyTestAssignments: mockFetchMyTestAssignments,
     fetchAssignedTestContent: mockFetchAssignedTestContent,
     fetchMyReadAloudAccommodation: mockFetchMyReadAloudAccommodation,
+    fetchMyTimeAccommodation: mockFetchMyTimeAccommodation,
     fetchMyMessages: mockFetchMyMessages,
     sendMessageAsStudent: mockSendMessageAsStudent,
     markMessagesReadByStudent: mockMarkMessagesReadByStudent,
@@ -737,6 +739,43 @@ describe('StudentPortalPage extended coverage', () => {
         fireEvent.click(await screen.findByText('studentPortal.test_open'));
         await waitFor(() => expect(window.location.hash).toBe('#/test/test-code'));
         expect(mockEncodeTest).toHaveBeenCalledWith(expect.objectContaining({ readAloudAccommodation: false }));
+    });
+
+    it('embeds the student’s live time accommodation into the opened test payload', async () => {
+        mockFetchMyTestAssignments.mockResolvedValueOnce([mockPendingTest]);
+        mockFetchAssignedTestContent.mockResolvedValueOnce({
+            id: 't1',
+            name: 'Vocabulary Quiz',
+            questions: [],
+            requireSEB: false,
+            shuffleQuestions: false,
+            createdAt: '2024-01-01T00:00:00Z',
+        });
+        mockFetchMyTimeAccommodation.mockResolvedValueOnce('extra');
+        renderAt('s1');
+        switchTab('assignments');
+        fireEvent.click(await screen.findByText('studentPortal.test_open'));
+        await waitFor(() => expect(window.location.hash).toBe('#/test/test-code'));
+        expect(mockFetchMyTimeAccommodation).toHaveBeenCalledWith('s1');
+        expect(mockEncodeTest).toHaveBeenCalledWith(expect.objectContaining({ timeAccommodation: 'extra' }));
+    });
+
+    it('still opens the test when the time accommodation lookup fails', async () => {
+        mockFetchMyTestAssignments.mockResolvedValueOnce([mockPendingTest]);
+        mockFetchAssignedTestContent.mockResolvedValueOnce({
+            id: 't1',
+            name: 'Vocabulary Quiz',
+            questions: [],
+            requireSEB: false,
+            shuffleQuestions: false,
+            createdAt: '2024-01-01T00:00:00Z',
+        });
+        mockFetchMyTimeAccommodation.mockRejectedValueOnce(new Error('network'));
+        renderAt('s1');
+        switchTab('assignments');
+        fireEvent.click(await screen.findByText('studentPortal.test_open'));
+        await waitFor(() => expect(window.location.hash).toBe('#/test/test-code'));
+        expect(mockEncodeTest).toHaveBeenCalledWith(expect.objectContaining({ timeAccommodation: undefined }));
     });
 
     it('shows the open error when assigned test content is missing', async () => {
