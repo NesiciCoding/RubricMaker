@@ -11,12 +11,14 @@ import type {
     ImageLabelMode,
     ImageLabelZoneSpec as ImageLabelZone,
     NumberLineBand,
+    GjtItem,
     NumberLineScale,
     NumberLineTargetSpec as NumberLineTarget,
     ReadingMark,
 } from '../../supabase/functions/_shared/testScoring.ts';
 export type { MiscueCode, ReadingMark } from '../../supabase/functions/_shared/testScoring.ts';
 export type {
+    GjtItem,
     GapWordLimit,
     ImageLabelMode,
     ImageLabelRect,
@@ -1555,6 +1557,7 @@ export type TestQuestionType =
     | 'vocab-checklist'
     | 'read-aloud'
     | 'dictogloss'
+    | 'grammaticality-judgement'
     | 'image-label'
     | 'number-line';
 
@@ -1933,6 +1936,12 @@ export interface TestQuestion {
     numberLineBands?: NumberLineBand[];
     /** Discourse completion (multiple-choice and open): a situation and a dialogue with one turn missing. Layout only; the base type scores. */
     dialogue?: DialogueSpec;
+    /** For 'grammaticality-judgement': the sentences, each with its verdict and (optionally) accepted rewrites. */
+    gjtItems?: GjtItem[];
+    /** For 'grammaticality-judgement': seconds allowed per sentence; unset means untimed. */
+    gjtSecondsPerItem?: number;
+    /** For 'grammaticality-judgement': after the judgements, the student rewrites the sentences judged incorrect (untimed). */
+    gjtCorrect?: boolean;
     /** For 'vocab-checklist': the highest share of "yes" on pseudowords whose corrected score is trusted; default 0.25. */
     vocabFalseAlarmLimit?: number;
     /** For cloze questions: gaps are followed by a stem word, e.g. {{happiness}}(HAPPY) — enables the derived-form authoring aid (FCE/CAE Part 3) */
