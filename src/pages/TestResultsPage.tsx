@@ -793,7 +793,10 @@ export default function TestResultsPage() {
         const rubric = rubricFor(question, idx >= 0 ? existingAnswers[idx] : undefined);
         const rubricFields =
             rubric && draft.rubricEntries ? { rubricEntries: draft.rubricEntries, rubricSnapshot: rubric } : {};
-        const eiMarks = question.type === 'elicited-imitation' && idx >= 0 ? existingAnswers[idx].eiMarks : undefined;
+        const eiMarks =
+            question.type === 'elicited-imitation'
+                ? ((idx >= 0 ? existingAnswers[idx].eiMarks : undefined) ?? {})
+                : undefined;
         const pointsEarned =
             rubric && draft.rubricEntries
                 ? rubricAnswerPoints(rubric, draft.rubricEntries, question.points)
@@ -1239,10 +1242,7 @@ export default function TestResultsPage() {
                                                             min={0}
                                                             max={question.points}
                                                             value={draft.pointsEarned}
-                                                            readOnly={
-                                                                question.type === 'elicited-imitation' &&
-                                                                !!answer?.eiMarks
-                                                            }
+                                                            readOnly={question.type === 'elicited-imitation'}
                                                             onChange={(e) =>
                                                                 updateDraft(question.id, answer, {
                                                                     pointsEarned: e.target.value,

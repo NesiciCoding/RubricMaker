@@ -462,7 +462,9 @@ export default function TestGradingQueuePage() {
         const previous = idx >= 0 ? existingAnswers[idx] : undefined;
         const readingDraft = readingDrafts[step.key];
         const eiMarks =
-            step.question.type === 'elicited-imitation' ? (readingDraft?.eiMarks ?? previous?.eiMarks) : undefined;
+            step.question.type === 'elicited-imitation'
+                ? (readingDraft?.eiMarks ?? previous?.eiMarks ?? {})
+                : undefined;
         const pointsEarned = clamp(
             eiMarks
                 ? eiPoints(step.question, eiMarks)
