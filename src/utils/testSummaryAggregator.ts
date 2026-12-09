@@ -21,6 +21,8 @@ import {
     imageLabelZoneCorrect,
     numberLineMarks,
     rateSampleMarks,
+    gjtItemMarks,
+    scorableGjtItems,
     matrixRowCorrectness,
     usableMarkingPoints,
 } from '../../supabase/functions/_shared/testScoring';
@@ -330,6 +332,11 @@ function partCorrectness(question: Test['questions'][number], response: string):
         const marks = rateSampleMarks(question, response);
         return marks.length > 0 ? marks.map((mark) => mark.credit >= 1) : null;
     }
+    if (question.type === 'grammaticality-judgement') {
+        // An item counts as right only when it is judged right and, with a rewrite step, rewritten right.
+        const marks = gjtItemMarks(question, response);
+        return marks.length > 0 ? marks.map((mark) => mark.judged && mark.corrected !== false) : null;
+    }
     if (question.type === 'number-line') {
         // A marker counts as right when it earns full credit; the one the class misplaces stands out.
         const marks = numberLineMarks(question, response);
@@ -350,6 +357,9 @@ function partLabels(question: Test['questions'][number]): string[] {
         return rateSampleMarks(question, '').map((mark, i) =>
             `#${i + 1} ${spec?.criteria.find((c) => c.id === mark.criterionId)?.title ?? ''}`.trim()
         );
+    }
+    if (question.type === 'grammaticality-judgement') {
+        return scorableGjtItems(question).map((item, i) => `#${i + 1} ${item.sentence}`);
     }
     if (question.type === 'number-line') {
         return (question.numberLineTargets ?? [])

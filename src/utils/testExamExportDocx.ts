@@ -67,6 +67,7 @@ import {
     vocabBookletWords,
     rateCriterionLine,
     rateSampleBookletData,
+    gjtBookletSentences,
     ratingScaleBookletData,
     paradigmBookletData,
     bankBookletTiles,
@@ -458,6 +459,18 @@ async function rateSampleBlocks(question: TestQuestion): Promise<(Paragraph | Ta
     ];
 }
 
+async function gjtBlocks(question: TestQuestion): Promise<(Paragraph | Table)[]> {
+    return [
+        await gridTable(
+            gjtBookletSentences(question).map((text) => ({ text })),
+            [
+                { letter: 'A', text: tx('gjt_correct') },
+                { letter: 'B', text: tx('gjt_incorrect') },
+            ]
+        ),
+    ];
+}
+
 async function vocabChecklistBlocks(question: TestQuestion): Promise<(Paragraph | Table)[]> {
     return [
         await gridTable(
@@ -842,6 +855,9 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
             break;
         case 'rate-sample':
             blocks.push(...(await rateSampleBlocks(question)));
+            break;
+        case 'grammaticality-judgement':
+            blocks.push(...(await gjtBlocks(question)));
             break;
         case 'read-aloud':
             blocks.push(

@@ -10,6 +10,7 @@ import {
     parseImageLabelResponse,
     parseNumberLineResponse,
     parseRateSampleResponse,
+    parseGjtResponse,
 } from '../../supabase/functions/_shared/testScoring.ts';
 
 export type CellState = 'correct' | 'incorrect' | 'ungraded' | 'empty';
@@ -132,6 +133,10 @@ export function cellState(question: TestQuestion, answer: TestAnswer | undefined
     if (question.type === 'dictogloss') {
         // Notes alone are not an answer: only the written text is.
         if (!dictoglossText(answer.response).trim()) return 'empty';
+        return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
+    }
+    if (question.type === 'grammaticality-judgement') {
+        if (Object.keys(parseGjtResponse(answer.response).judgements).length === 0) return 'empty';
         return autoScoreResponse(question, answer.response) >= question.points ? 'correct' : 'incorrect';
     }
     if (question.type === 'vocab-checklist') {

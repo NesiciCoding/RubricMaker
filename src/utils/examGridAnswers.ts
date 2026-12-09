@@ -11,6 +11,7 @@ import i18n from 'i18next';
 import {
     imageLabelChoices,
     parseClozeGaps,
+    parseGjtResponse,
     parseRateSampleResponse,
     parseVocabPicks,
 } from '../../supabase/functions/_shared/testScoring';
@@ -166,6 +167,37 @@ export function gridAnswerModel(question: TestQuestion): GridAnswerModel | null 
                     const { ratings } = parseRateSampleResponse(response);
                     return rows.map((row, i) =>
                         row.choices.some((c) => c.value === ratings[criteria[i].id]) ? ratings[criteria[i].id] : null
+                    );
+                },
+            };
+        }
+        case 'grammaticality-judgement': {
+            // A and B per sentence; the timed part has no paper form. A rewrite has none either, and a paper
+            // answer without one would score at most the judgement share, so that variant is not scannable.
+            if (question.gjtCorrect) return null;
+            const items = (question.gjtItems ?? []).filter((item) => item.sentence.trim() !== '');
+            const choices: GridChoice[] = [
+                { letter: 'A', text: i18n.t('tests.export.exam.gjt_correct'), value: 'yes' },
+                { letter: 'B', text: i18n.t('tests.export.exam.gjt_incorrect'), value: 'no' },
+            ];
+            const keys = items.map((item) => item.id);
+            const model = recordModel(
+                items.map((item) => ({ label: item.sentence, choices })),
+                keys
+            );
+            return {
+                ...model,
+                toResponse(values) {
+                    const judgements: Record<string, boolean> = Object.create(null);
+                    values.forEach((value, i) => {
+                        if (value !== null && keys[i] !== undefined) judgements[keys[i]] = value === 'yes';
+                    });
+                    return Object.keys(judgements).length === 0 ? '' : JSON.stringify({ judgements, corrections: {} });
+                },
+                fromResponse(response) {
+                    const { judgements } = parseGjtResponse(response);
+                    return keys.map((id) =>
+                        typeof judgements[id] === 'boolean' ? (judgements[id] ? 'yes' : 'no') : null
                     );
                 },
             };

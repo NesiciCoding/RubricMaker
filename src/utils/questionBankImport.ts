@@ -27,6 +27,7 @@ import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabCh
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
 import { importRateSample } from './rateSample';
+import { importGjtItems, importGjtSeconds } from './gjtImport';
 import { importGapWordLimit } from './gapWordLimit';
 
 export type ParsedQuestionBankItem = Omit<QuestionBankItem, 'id' | 'createdAt' | 'updatedAt'>;
@@ -83,6 +84,9 @@ interface RawQuestion {
     numberLineTargets?: unknown;
     numberLineBands?: unknown;
     rateSample?: unknown;
+    gjtItems?: unknown;
+    gjtSecondsPerItem?: unknown;
+    gjtCorrect?: unknown;
     gapWordLimit?: unknown;
     clozeLayout?: unknown;
     vocabFalseAlarmLimit?: unknown;
@@ -188,6 +192,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'image-label',
     'number-line',
     'rate-sample',
+    'grammaticality-judgement',
 ];
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -423,6 +428,11 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (lineBands) question.numberLineBands = lineBands;
     const rateSample = importRateSample(raw.rateSample);
     if (rateSample) question.rateSample = rateSample;
+    const gjtItems = importGjtItems(raw.gjtItems);
+    if (gjtItems) question.gjtItems = gjtItems;
+    const gjtSeconds = importGjtSeconds(raw.gjtSecondsPerItem);
+    if (gjtSeconds !== undefined) question.gjtSecondsPerItem = gjtSeconds;
+    if (raw.gjtCorrect === true) question.gjtCorrect = true;
     const gapWordLimit = importGapWordLimit(raw.gapWordLimit);
     if (gapWordLimit) question.gapWordLimit = gapWordLimit;
     if (raw.clozeLayout === 'notes' || raw.clozeLayout === 'table') question.clozeLayout = raw.clozeLayout;

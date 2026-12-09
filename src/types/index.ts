@@ -11,6 +11,7 @@ import type {
     ImageLabelMode,
     ImageLabelZoneSpec as ImageLabelZone,
     NumberLineBand,
+    GjtItem,
     NumberLineScale,
     RateSampleSpec,
     NumberLineTargetSpec as NumberLineTarget,
@@ -20,6 +21,7 @@ export type { MiscueCode, ReadingMark } from '../../supabase/functions/_shared/t
 export type {
     RateCriterion,
     RateSampleSpec,
+    GjtItem,
     GapWordLimit,
     ImageLabelMode,
     ImageLabelRect,
@@ -1558,6 +1560,7 @@ export type TestQuestionType =
     | 'vocab-checklist'
     | 'read-aloud'
     | 'dictogloss'
+    | 'grammaticality-judgement'
     | 'image-label'
     | 'number-line'
     | 'rate-sample';
@@ -1924,6 +1927,12 @@ export interface TestQuestion {
     numberLineBands?: NumberLineBand[];
     /** For 'rate-sample': the sample, the rubric it is scored with (frozen when set) and the teacher's reference scores. */
     rateSample?: RateSampleSpec;
+    /** For 'grammaticality-judgement': the sentences, each with its verdict and (optionally) accepted rewrites. */
+    gjtItems?: GjtItem[];
+    /** For 'grammaticality-judgement': seconds allowed per sentence; unset means untimed. */
+    gjtSecondsPerItem?: number;
+    /** For 'grammaticality-judgement': after the judgements, the student rewrites the sentences judged incorrect (untimed). */
+    gjtCorrect?: boolean;
     /** For 'vocab-checklist': the highest share of "yes" on pseudowords whose corrected score is trusted; default 0.25. */
     vocabFalseAlarmLimit?: number;
     /** For cloze questions: gaps are followed by a stem word, e.g. {{happiness}}(HAPPY) — enables the derived-form authoring aid (FCE/CAE Part 3) */

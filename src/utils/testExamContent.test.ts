@@ -391,6 +391,7 @@ describe('answerSpaceFor', () => {
         'image-label': 'grid',
         'number-line': 'number-line',
         'rate-sample': 'grid',
+        'grammaticality-judgement': 'grid',
         dictation: 'lines',
         numeric: 'numeric',
         cloze: 'subitems',
@@ -577,6 +578,16 @@ describe('answerSpaceFor', () => {
                     ],
                     reference: [],
                 },
+            }),
+            'grammaticality-judgement': q({
+                id: 't-gjt',
+                type: 'grammaticality-judgement',
+                points: 2,
+                prompt: 'p',
+                gjtItems: [
+                    { id: 'a', sentence: 'She runs.', grammatical: true },
+                    { id: 'b', sentence: 'She run.', grammatical: false },
+                ],
             }),
             'number-line': q({
                 id: 't-nl',
