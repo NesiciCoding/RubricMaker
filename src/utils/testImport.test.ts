@@ -10,6 +10,26 @@ function warningKeys(result: { warnings: { key: string }[] }): string[] {
 }
 
 describe('parseTestJson — accepted shapes', () => {
+    it('keeps the language override of a section and a question, and ignores an empty or non-text one', () => {
+        const result = parseTestJson(
+            JSON.stringify({
+                name: 'Mixed languages',
+                contentLanguage: 'nl',
+                sections: [
+                    { id: 's1', title: 'Passage', contentLanguage: 'en' },
+                    { id: 's2', title: 'Other', contentLanguage: 5 },
+                ],
+                questions: [
+                    { ...baseQuestion, sectionId: 's1', contentLanguage: 'fr' },
+                    { ...baseQuestion, sectionId: 's2', contentLanguage: '' },
+                ],
+            })
+        );
+        const test = result.tests[0];
+        expect(test.sections?.map((s) => s.contentLanguage)).toEqual(['en', undefined]);
+        expect(test.questions.map((q) => q.contentLanguage)).toEqual(['fr', undefined]);
+    });
+
     it('parses a single exported test and keeps its questions, sections and points', () => {
         const result = parseTestJson(
             JSON.stringify({

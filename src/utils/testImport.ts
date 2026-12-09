@@ -93,6 +93,7 @@ const CLOZE_TYPES: TestQuestionType[] = ['cloze', 'cloze-dropdown', 'cloze-bank'
 
 /** Untrusted file input: every field is optional and only the shapes this importer reads are typed. */
 interface RawQuestion {
+    contentLanguage?: unknown;
     id?: unknown;
     sectionId?: unknown;
     prompt?: unknown;
@@ -224,6 +225,7 @@ interface RawCategorizeItem {
 
 interface RawSection {
     id?: unknown;
+    contentLanguage?: unknown;
     title?: unknown;
     content?: unknown;
     audioUrl?: unknown;
@@ -465,6 +467,7 @@ function normaliseSection(
     if (typeof raw.id === 'string') sectionIds.set(raw.id, id);
     const section: TestSection = { id, title: asString(raw.title) ?? `Section ${index + 1}` };
     if (typeof raw.content === 'string') section.content = raw.content;
+    if (typeof raw.contentLanguage === 'string' && raw.contentLanguage) section.contentLanguage = raw.contentLanguage;
     if (typeof raw.audioUrl === 'string') section.audioUrl = raw.audioUrl;
     const maxPlays = asFiniteNumber(raw.maxPlays);
     if (maxPlays !== undefined && maxPlays > 0) section.maxPlays = maxPlays;
@@ -671,6 +674,7 @@ function normaliseQuestion(
     const cueBullets = asStringArray(q.cueBullets);
     if (cueBullets) question.cueBullets = cueBullets;
     if (typeof q.spokenText === 'string') question.spokenText = q.spokenText;
+    if (typeof q.contentLanguage === 'string' && q.contentLanguage) question.contentLanguage = q.contentLanguage;
     if (typeof q.transcript === 'string') question.transcript = q.transcript;
     if (typeof q.errorPassage === 'string') question.errorPassage = q.errorPassage;
     if (q.penaliseFalsePicks === true) question.penaliseFalsePicks = true;
