@@ -1,7 +1,7 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { DEFAULT_FORMAT } from '../../types';
 import type { AppSettings, GradeScale, Test as RmTest, StudentTest, Student } from '../../types';
 import type { StoreData } from '../../store/storage';
@@ -151,11 +151,12 @@ describe('TestResultsPage', () => {
     async function renderResults() {
         const { default: TestResultsPage } = await import('../TestResultsPage');
         render(
-            <MemoryRouter initialEntries={['/tests/t1/results/st1']}>
-                <Routes>
-                    <Route path="/tests/:testId/results/:studentTestId" element={<TestResultsPage />} />
-                </Routes>
-            </MemoryRouter>
+            <RouterProvider
+                router={createMemoryRouter(
+                    [{ path: '/tests/:testId/results/:studentTestId', element: <TestResultsPage /> }],
+                    { initialEntries: ['/tests/t1/results/st1'] }
+                )}
+            />
         );
     }
 
@@ -185,11 +186,12 @@ describe('TestResultsPage', () => {
         mockUseApp.studentTests = [{ ...mockStudentTest, lastEditedBy: 'me', updatedAt: '2026-01-02T10:00:00.000Z' }];
         const { default: TestResultsPage } = await import('../TestResultsPage');
         render(
-            <MemoryRouter initialEntries={['/tests/t1/results/st1']}>
-                <Routes>
-                    <Route path="/tests/:testId/results/:studentTestId" element={<TestResultsPage />} />
-                </Routes>
-            </MemoryRouter>
+            <RouterProvider
+                router={createMemoryRouter(
+                    [{ path: '/tests/:testId/results/:studentTestId', element: <TestResultsPage /> }],
+                    { initialEntries: ['/tests/t1/results/st1'] }
+                )}
+            />
         );
         expect(screen.getByTestId('last-edited-note')).toHaveTextContent('gradeStudent.last_edited_you');
 
@@ -204,11 +206,12 @@ describe('TestResultsPage', () => {
         const spy = vi.spyOn(storageSync.adapter, 'fetchMyClassRoles').mockResolvedValue({ c1: 'viewer' });
         const { default: TestResultsPage } = await import('../TestResultsPage');
         render(
-            <MemoryRouter initialEntries={['/tests/t1/results/st1']}>
-                <Routes>
-                    <Route path="/tests/:testId/results/:studentTestId" element={<TestResultsPage />} />
-                </Routes>
-            </MemoryRouter>
+            <RouterProvider
+                router={createMemoryRouter(
+                    [{ path: '/tests/:testId/results/:studentTestId', element: <TestResultsPage /> }],
+                    { initialEntries: ['/tests/t1/results/st1'] }
+                )}
+            />
         );
         expect(await screen.findByText('gradeStudent.view_only_class')).toBeInTheDocument();
         for (const button of screen.getAllByText('tests.results.save_score')) expect(button).toBeDisabled();
@@ -218,11 +221,12 @@ describe('TestResultsPage', () => {
     it('shows no note and does not stamp while offline', async () => {
         const { default: TestResultsPage } = await import('../TestResultsPage');
         render(
-            <MemoryRouter initialEntries={['/tests/t1/results/st1']}>
-                <Routes>
-                    <Route path="/tests/:testId/results/:studentTestId" element={<TestResultsPage />} />
-                </Routes>
-            </MemoryRouter>
+            <RouterProvider
+                router={createMemoryRouter(
+                    [{ path: '/tests/:testId/results/:studentTestId', element: <TestResultsPage /> }],
+                    { initialEntries: ['/tests/t1/results/st1'] }
+                )}
+            />
         );
         expect(screen.queryByTestId('last-edited-note')).not.toBeInTheDocument();
         fireEvent.change(screen.getAllByLabelText('tests.results.manual_points_label')[1], { target: { value: '5' } });
@@ -233,11 +237,12 @@ describe('TestResultsPage', () => {
     it('renders question results, totals, and grade mapping', async () => {
         const { default: TestResultsPage } = await import('../TestResultsPage');
         render(
-            <MemoryRouter initialEntries={['/tests/t1/results/st1']}>
-                <Routes>
-                    <Route path="/tests/:testId/results/:studentTestId" element={<TestResultsPage />} />
-                </Routes>
-            </MemoryRouter>
+            <RouterProvider
+                router={createMemoryRouter(
+                    [{ path: '/tests/:testId/results/:studentTestId', element: <TestResultsPage /> }],
+                    { initialEntries: ['/tests/t1/results/st1'] }
+                )}
+            />
         );
 
         expect(screen.getByText('Vocabulary Quiz')).toBeInTheDocument();
@@ -254,11 +259,12 @@ describe('TestResultsPage', () => {
     it('updates pointsEarned via the save helper when a manual score is entered', async () => {
         const { default: TestResultsPage } = await import('../TestResultsPage');
         render(
-            <MemoryRouter initialEntries={['/tests/t1/results/st1']}>
-                <Routes>
-                    <Route path="/tests/:testId/results/:studentTestId" element={<TestResultsPage />} />
-                </Routes>
-            </MemoryRouter>
+            <RouterProvider
+                router={createMemoryRouter(
+                    [{ path: '/tests/:testId/results/:studentTestId', element: <TestResultsPage /> }],
+                    { initialEntries: ['/tests/t1/results/st1'] }
+                )}
+            />
         );
 
         const pointsInputs = screen.getAllByLabelText('tests.results.manual_points_label');
@@ -278,11 +284,12 @@ describe('TestResultsPage', () => {
     it('explains how an out-of-range manual score is saved (#697)', async () => {
         const { default: TestResultsPage } = await import('../TestResultsPage');
         render(
-            <MemoryRouter initialEntries={['/tests/t1/results/st1']}>
-                <Routes>
-                    <Route path="/tests/:testId/results/:studentTestId" element={<TestResultsPage />} />
-                </Routes>
-            </MemoryRouter>
+            <RouterProvider
+                router={createMemoryRouter(
+                    [{ path: '/tests/:testId/results/:studentTestId', element: <TestResultsPage /> }],
+                    { initialEntries: ['/tests/t1/results/st1'] }
+                )}
+            />
         );
 
         const openPointsInput = screen.getAllByLabelText('tests.results.manual_points_label')[1] as HTMLInputElement;
@@ -302,11 +309,12 @@ describe('TestResultsPage', () => {
         mockUseApp.tests = [{ ...mockTest, dueDate: '2026-01-01T09:15:00.000Z' }];
         const { default: TestResultsPage } = await import('../TestResultsPage');
         render(
-            <MemoryRouter initialEntries={['/tests/t1/results/st1']}>
-                <Routes>
-                    <Route path="/tests/:testId/results/:studentTestId" element={<TestResultsPage />} />
-                </Routes>
-            </MemoryRouter>
+            <RouterProvider
+                router={createMemoryRouter(
+                    [{ path: '/tests/:testId/results/:studentTestId', element: <TestResultsPage /> }],
+                    { initialEntries: ['/tests/t1/results/st1'] }
+                )}
+            />
         );
 
         expect(screen.getByText('tests.results.late_submission')).toBeInTheDocument();
@@ -317,11 +325,12 @@ describe('TestResultsPage', () => {
         mockUseApp.tests = [{ ...mockTest, dueDate: '2026-01-02T00:00:00.000Z' }];
         const { default: TestResultsPage } = await import('../TestResultsPage');
         render(
-            <MemoryRouter initialEntries={['/tests/t1/results/st1']}>
-                <Routes>
-                    <Route path="/tests/:testId/results/:studentTestId" element={<TestResultsPage />} />
-                </Routes>
-            </MemoryRouter>
+            <RouterProvider
+                router={createMemoryRouter(
+                    [{ path: '/tests/:testId/results/:studentTestId', element: <TestResultsPage /> }],
+                    { initialEntries: ['/tests/t1/results/st1'] }
+                )}
+            />
         );
 
         expect(screen.queryByText('tests.results.late_submission')).not.toBeInTheDocument();
@@ -344,11 +353,12 @@ describe('TestResultsPage', () => {
         ];
         const { default: TestResultsPage } = await import('../TestResultsPage');
         const { container } = render(
-            <MemoryRouter initialEntries={['/tests/t1/results/st1']}>
-                <Routes>
-                    <Route path="/tests/:testId/results/:studentTestId" element={<TestResultsPage />} />
-                </Routes>
-            </MemoryRouter>
+            <RouterProvider
+                router={createMemoryRouter(
+                    [{ path: '/tests/:testId/results/:studentTestId', element: <TestResultsPage /> }],
+                    { initialEntries: ['/tests/t1/results/st1'] }
+                )}
+            />
         );
 
         expect(screen.getByText('What is 5 plus 3?')).toBeInTheDocument();
@@ -361,13 +371,71 @@ describe('TestResultsPage', () => {
     it('shows a not-found message for an unknown submission', async () => {
         const { default: TestResultsPage } = await import('../TestResultsPage');
         render(
-            <MemoryRouter initialEntries={['/tests/t1/results/missing']}>
-                <Routes>
-                    <Route path="/tests/:testId/results/:studentTestId" element={<TestResultsPage />} />
-                </Routes>
-            </MemoryRouter>
+            <RouterProvider
+                router={createMemoryRouter(
+                    [{ path: '/tests/:testId/results/:studentTestId', element: <TestResultsPage /> }],
+                    { initialEntries: ['/tests/t1/results/missing'] }
+                )}
+            />
         );
 
         expect(screen.getByText('tests.results.not_found')).toBeInTheDocument();
+    });
+    describe('unsaved-changes guard (#1477)', () => {
+        async function renderWithElsewhere() {
+            const { default: TestResultsPage } = await import('../TestResultsPage');
+            const router = createMemoryRouter(
+                [
+                    { path: '/tests/:testId/results/:studentTestId', element: <TestResultsPage /> },
+                    { path: '/tests', element: <div>tests page</div> },
+                ],
+                { initialEntries: ['/tests/t1/results/st1'] }
+            );
+            render(<RouterProvider router={router} />);
+            return router;
+        }
+
+        it('asks before in-app navigation discards an unsaved mark', async () => {
+            const router = await renderWithElsewhere();
+            fireEvent.change(screen.getAllByLabelText('tests.results.manual_points_label')[1], {
+                target: { value: '5' },
+            });
+            await act(async () => {
+                await router.navigate('/tests');
+            });
+            expect(await screen.findByText('common.unsaved_title')).toBeInTheDocument();
+            expect(router.state.location.pathname).toBe('/tests/t1/results/st1');
+            fireEvent.click(screen.getByText('common.unsaved_stay'));
+            await waitFor(() => expect(screen.queryByText('common.unsaved_title')).not.toBeInTheDocument());
+        });
+
+        it('navigates without a prompt when nothing changed', async () => {
+            const router = await renderWithElsewhere();
+            await act(async () => {
+                await router.navigate('/tests');
+            });
+            expect(await screen.findByText('tests page')).toBeInTheDocument();
+            expect(screen.queryByText('common.unsaved_title')).not.toBeInTheDocument();
+        });
+
+        it('navigates without a prompt after saving', async () => {
+            mockSaveStudentTest.mockImplementation((saved: StudentTest) => {
+                mockUseApp.studentTests = [saved];
+            });
+            const router = await renderWithElsewhere();
+            fireEvent.change(screen.getAllByLabelText('tests.results.manual_points_label')[1], {
+                target: { value: '5' },
+            });
+            fireEvent.click(screen.getAllByText('tests.results.save_score')[1]);
+            // The mocked store does not push the saved answer back, so re-read it the way the context would.
+            fireEvent.change(screen.getAllByLabelText('tests.results.manual_points_label')[1], {
+                target: { value: '5.0' },
+            });
+            await act(async () => {
+                await router.navigate('/tests');
+            });
+            expect(await screen.findByText('tests page')).toBeInTheDocument();
+            mockSaveStudentTest.mockReset();
+        });
     });
 });
