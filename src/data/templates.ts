@@ -1,6 +1,21 @@
 import { Rubric, DEFAULT_FORMAT } from '../types';
 import { nanoid } from '../utils/nanoid';
 
+const pragmaticCriterion = (title: string, description: string, levels: [string, string, string, string]) => ({
+    id: nanoid(),
+    title,
+    description,
+    weight: 25,
+    levels: ['Excellent', 'Good', 'Developing', 'Beginning'].map((label, i) => ({
+        id: nanoid(),
+        label,
+        minPoints: 4 - i,
+        maxPoints: 4 - i,
+        description: levels[i],
+        subItems: [],
+    })),
+});
+
 function mediationLevels(descriptions: [string, string, string, string]) {
     const labels: [string, number, number][] = [
         ['Strong', 4, 4],
@@ -858,6 +873,49 @@ export const QUICK_START_TEMPLATES: Partial<Rubric>[] = [
         ],
         format: { ...DEFAULT_FORMAT, headerColor: '#0369a1' },
     },
+
+    {
+        name: 'Pragmatic Appropriateness (discourse completion)',
+        subject: 'English / Pragmatics',
+        description:
+            'Scores a written reply in a dialogue for how well it fits the situation: directness, politeness, register and whether it does what the situation asks. Use it with a discourse completion question.',
+        criteria: [
+            pragmaticCriterion('Directness', 'How openly the request, refusal or apology is made for this situation.', [
+                'Exactly as direct as the situation calls for.',
+                'Slightly too blunt or too roundabout, but the point is clear.',
+                'Noticeably too blunt or so indirect that the point is hard to find.',
+                'Rude, or the point is missing.',
+            ]),
+            pragmaticCriterion(
+                'Politeness markers',
+                'Softeners and courtesy forms such as please, would you mind, sorry.',
+                [
+                    'Natural, varied politeness markers that suit the speaker and listener.',
+                    'Appropriate markers, with little variety.',
+                    'Markers missing or overused, or used mechanically.',
+                    'No politeness markers where they are needed.',
+                ]
+            ),
+            pragmaticCriterion(
+                'Register',
+                'Formal or informal wording that matches the relationship between the speakers.',
+                [
+                    'Consistently the right register for the speakers.',
+                    'Mostly the right register, with a slip.',
+                    'Mixed register that sounds odd for the situation.',
+                    'Clearly the wrong register.',
+                ]
+            ),
+            pragmaticCriterion('Task fulfilment', 'Whether the reply does what the situation asks.', [
+                'Fully does what the situation asks and fits the dialogue.',
+                'Does what is asked, with a small gap or an awkward fit.',
+                'Only partly does what is asked.',
+                'Does not do what the situation asks.',
+            ]),
+        ],
+        format: { ...DEFAULT_FORMAT, headerColor: '#0e7490' },
+    },
+
     {
         name: 'Mediation: relaying specific information',
         subject: 'Languages / CEFR mediation',

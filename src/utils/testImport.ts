@@ -34,6 +34,7 @@ import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabCh
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
 import { importEiSentences } from './eiImport';
+import { importDialogue } from './dialogue';
 import { importRateSample } from './rateSample';
 import { importGjtItems, importGjtSeconds } from './gjtImport';
 import { importGapWordLimit } from './gapWordLimit';
@@ -171,6 +172,7 @@ interface RawQuestion {
     numberLineTargets?: unknown;
     numberLineBands?: unknown;
     eiSentences?: unknown;
+    dialogue?: unknown;
     rateSample?: unknown;
     gjtItems?: unknown;
     gjtSecondsPerItem?: unknown;
@@ -755,6 +757,10 @@ function normaliseQuestion(
     if (lineBands) question.numberLineBands = lineBands;
     const eiSentences = importEiSentences(q.eiSentences);
     if (eiSentences) question.eiSentences = eiSentences;
+    if (question.type === 'multiple-choice' || question.type === 'open') {
+        const dialogue = importDialogue(q.dialogue);
+        if (dialogue) question.dialogue = dialogue;
+    }
     const rateSample = importRateSample(q.rateSample);
     if (rateSample) question.rateSample = rateSample;
     const gjtItems = importGjtItems(q.gjtItems);
