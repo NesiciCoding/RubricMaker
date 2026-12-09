@@ -1854,7 +1854,7 @@ export interface EiRecording {
 /** The stored answer: one recording per sentence id; anything that is not a recording is left out. */
 export function parseEiRecordings(response: string): Record<string, EiRecording> {
     const record = parseJsonRecord(response);
-    const out: Record<string, EiRecording> = {};
+    const out: Record<string, EiRecording> = Object.create(null);
     for (const [id, value] of Object.entries(record)) {
         if (!value || typeof value !== 'object') continue;
         const { dataUri, mimeType, durationSec } = value as Partial<EiRecording>;
@@ -1874,7 +1874,9 @@ export function scorableEiSentences(question: ScorableQuestion): EiSentence[] {
 }
 
 function eiMark(value: unknown): number {
-    return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(EI_MAX_MARK, Math.round(value))) : 0;
+    return typeof value === 'number' && Number.isFinite(value)
+        ? Math.max(0, Math.min(EI_MAX_MARK, Math.round(value)))
+        : 0;
 }
 
 /** The points the teacher's 0–4 marks give: the share of the top mark over all sentences; an unmarked sentence counts 0. */

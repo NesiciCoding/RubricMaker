@@ -1031,6 +1031,7 @@
         "ei_remove_sentence": "Supprimer la phrase {{number}}",
         "ei_add_sentence": "Ajouter une phrase",
         "issue_ei_no_sentences": "Ajoutez au moins une phrase.",
+        "issue_ei_sentence_no_text": "Donnez un texte à chaque phrase ou supprimez les phrases vides : c’est le texte qui sert à noter.",
         "gap_word_limit_label": "Limite de mots par trou",
         "gap_word_limit_help": "La règle d’examen pour compléter des notes, des phrases ou un tableau : une réponse avec plus de mots que cela vaut 0 pour son trou, même si les bons mots y figurent. Un mot composé avec trait d’union compte pour un mot. L’élève voit la règle au-dessus de l’exercice et un compteur de mots à côté de chaque trou.",
         "gap_word_limit_none": "aucune limite",

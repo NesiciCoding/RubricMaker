@@ -46,6 +46,20 @@ describe('elicited imitation scoring', () => {
         expect(autoGradeVerdict(question, response)).toMatchObject({ confident: false, reason: 'manual-type' });
     });
 
+    it('keeps an id such as toString out of the inherited keys', () => {
+        expect(parseEiRecordings('{}').toString).toBeUndefined();
+        expect(Object.keys(parseEiRecordings(''))).toEqual([]);
+    });
+
+    it('counts only recordings of sentences that still exist', () => {
+        const rec = { dataUri: 'data:audio/webm;base64,AAAA', mimeType: 'audio/webm', durationSec: 1 };
+        const text = formatGivenAnswer(
+            { ...question, eiSentences: [{ id: 'a', text: 'One.' }] },
+            { questionId: 'ei', response: JSON.stringify({ a: rec, b: rec }) }
+        );
+        expect(text).toContain('1/1');
+    });
+
     it('reads only real audio recordings from the answer', () => {
         expect(Object.keys(parseEiRecordings(response))).toEqual(['a', 'b']);
         expect(parseEiRecordings(JSON.stringify({ a: { dataUri: 'https://evil.test/x' }, b: null }))).toEqual({});
@@ -113,6 +127,12 @@ describe('elicited imitation helpers', () => {
     it('needs a sentence, formats the answer, converts and has no paper form', () => {
         expect(testQuestionIssues({ ...question, eiSentences: [{ id: 'a', text: ' ' }] })).toContain('ei_no_sentences');
         expect(testQuestionIssues(question)).toEqual([]);
+        expect(
+            testQuestionIssues({
+                ...question,
+                eiSentences: [...(question.eiSentences ?? []), { id: 'z', text: '', audioUrl: 'https://x/a.mp3' }],
+            })
+        ).toContain('ei_sentence_no_text');
         expect(formatGivenAnswer(question, { questionId: 'ei', response })).toContain('2/2');
         expect(convertQuestionType(question, 'short-answer').question.eiSentences).toBeUndefined();
         expect(

@@ -1031,6 +1031,7 @@
         "ei_remove_sentence": "Satz {{number}} entfernen",
         "ei_add_sentence": "Satz hinzufügen",
         "issue_ei_no_sentences": "Fügen Sie mindestens einen Satz hinzu.",
+        "issue_ei_sentence_no_text": "Geben Sie jedem Satz seinen Text oder entfernen Sie die leeren Sätze: Der Text ist der Bewertungsmaßstab.",
         "gap_word_limit_label": "Wortgrenze pro Lücke",
         "gap_word_limit_help": "Die Prüfungsregel für Notiz-, Satz- und Tabellenergänzung: Eine Antwort mit mehr Wörtern als hier angegeben erhält für ihre Lücke 0, auch wenn die richtigen Wörter darin stehen. Wörter mit Bindestrich zählen als ein Wort. Schüler sehen die Regel über der Aufgabe und neben jeder Lücke einen Wortzähler.",
         "gap_word_limit_none": "keine Grenze",

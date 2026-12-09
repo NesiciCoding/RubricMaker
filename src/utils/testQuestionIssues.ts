@@ -65,6 +65,7 @@ export type TestQuestionIssue =
     | 'number_line_no_targets'
     | 'number_line_target_off_scale'
     | 'ei_no_sentences'
+    | 'ei_sentence_no_text'
     | 'gap_answer_over_limit'
     | 'duplicate_vocab_word';
 
@@ -253,8 +254,9 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
             break;
         }
         case 'elicited-imitation': {
-            const sentences = (q.eiSentences ?? []).filter((s) => !isBlank(s.text));
-            if (sentences.length === 0) issues.push('ei_no_sentences');
+            const all = q.eiSentences ?? [];
+            if (all.every((s) => isBlank(s.text))) issues.push('ei_no_sentences');
+            else if (all.some((s) => isBlank(s.text))) issues.push('ei_sentence_no_text');
             break;
         }
         case 'vocab-checklist': {

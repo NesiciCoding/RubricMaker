@@ -1031,6 +1031,7 @@
         "ei_remove_sentence": "Zin {{number}} verwijderen",
         "ei_add_sentence": "Zin toevoegen",
         "issue_ei_no_sentences": "Voeg minstens één zin toe.",
+        "issue_ei_sentence_no_text": "Geef elke zin zijn tekst of verwijder de lege zinnen: je beoordeelt aan de hand van de tekst.",
         "gap_word_limit_label": "Woordlimiet per open plek",
         "gap_word_limit_help": "De examenregel voor notitie-, zin- en tabelaanvulling: een antwoord met meer woorden dan dit krijgt 0 voor die open plek, ook als de juiste woorden erin staan. Woorden met een koppelteken tellen als één woord. Leerlingen zien de regel boven de opdracht en een woordteller naast elke open plek.",
         "gap_word_limit_none": "geen limiet",

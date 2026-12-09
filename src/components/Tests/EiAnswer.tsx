@@ -26,7 +26,7 @@ type Phase = 'ready' | 'listening' | 'recording' | 'saving';
  */
 export default function EiAnswer({ question, value, onChange, lang, onRecordingChange }: Props) {
     const { t } = useTranslation();
-    const sentences = question.eiSentences ?? [];
+    const sentences = (question.eiSentences ?? []).filter((sentence) => sentence.audioUrl || sentence.text);
     const recordings = parseEiRecordings(value);
     const index = sentences.findIndex((sentence) => !recordings[sentence.id]);
     const current = index >= 0 ? sentences[index] : undefined;
@@ -42,9 +42,28 @@ export default function EiAnswer({ question, value, onChange, lang, onRecordingC
     useEffect(() => {
         latest.current = { recordings, onChange, current };
     });
+    const clipRef = useRef<HTMLAudioElement | null>(null);
+    const disposed = useRef(false);
     useEffect(() => {
         onRecordingChange?.(phase !== 'ready');
     }, [phase, onRecordingChange]);
+    const releaseRecordingFlag = useRef(onRecordingChange);
+    useEffect(() => {
+        releaseRecordingFlag.current = onRecordingChange;
+    });
+    useEffect(() => {
+        disposed.current = false;
+        return () => {
+            disposed.current = true;
+            const clip = clipRef.current;
+            if (clip) {
+                clip.pause();
+                clip.onended = null;
+                clip.onerror = null;
+            }
+            releaseRecordingFlag.current?.(false);
+        };
+    }, []);
 
     const finish = useCallback(async () => {
         if (timer.current) clearInterval(timer.current);
@@ -73,8 +92,12 @@ export default function EiAnswer({ question, value, onChange, lang, onRecordingC
 
     const record = useCallback(async () => {
         const target = latest.current.current;
-        if (!target) return;
+        if (!target || disposed.current) return;
         const ok = await recorder.start();
+        if (disposed.current) {
+            await recorder.stop();
+            return;
+        }
         if (!ok) {
             setMicError(true);
             setPhase('ready');
@@ -115,9 +138,16 @@ export default function EiAnswer({ question, value, onChange, lang, onRecordingC
         setPhase('listening');
         if (clip) {
             const audio = new Audio(clip);
-            audio.onended = () => void record();
-            audio.onerror = () => void record();
-            void audio.play().catch(() => void record());
+            clipRef.current = audio;
+            let started = false;
+            const startOnce = () => {
+                if (started || disposed.current) return;
+                started = true;
+                void record();
+            };
+            audio.onended = startOnce;
+            audio.onerror = startOnce;
+            void audio.play().catch(startOnce);
         } else if (tts.status === 'unsupported' || !current.text) {
             void record();
         } else {

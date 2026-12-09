@@ -1031,6 +1031,7 @@
         "ei_remove_sentence": "Remove sentence {{number}}",
         "ei_add_sentence": "Add sentence",
         "issue_ei_no_sentences": "Add at least one sentence.",
+        "issue_ei_sentence_no_text": "Give every sentence its text, or remove the empty ones: the text is what you mark against.",
         "gap_word_limit_label": "Word limit per gap",
         "gap_word_limit_help": "The exam rule for note, sentence and table completion: an answer with more words than this scores 0 for its gap, even if the right words are in it. Hyphenated words count as one word. Students see the rule above the task and a word count beside each gap.",
         "gap_word_limit_none": "no limit",

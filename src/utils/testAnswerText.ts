@@ -186,9 +186,11 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
             return zones.map((zone) => `${zoneText(question, zone.id)} → ${labels[zone.id] || '___'}`).join('; ');
         }
         case 'elicited-imitation': {
-            const recorded = Object.keys(parseEiRecordings(response)).length;
-            return recorded > 0
-                ? `${tx('audio_response')} (${recorded}/${scorableEiSentences(question).length})`
+            const recordings = parseEiRecordings(response);
+            const scorable = scorableEiSentences(question);
+            const recorded = scorable.filter((sentence) => recordings[sentence.id]).length;
+            return Object.keys(recordings).length > 0
+                ? `${tx('audio_response')} (${recorded}/${scorable.length})`
                 : NO_RESPONSE;
         }
         case 'audio-response':

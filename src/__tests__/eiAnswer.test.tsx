@@ -70,6 +70,60 @@ describe('EiAnswer', () => {
         expect(Object.keys(parseEiRecordings(value))).toEqual(['a']);
     });
 
+    it('skips an unused blank row but keeps a clip-only one', () => {
+        const q = {
+            ...question,
+            eiSentences: [
+                { id: 'a', text: 'I like tea.' },
+                { id: 'x', text: '' },
+                { id: 'c', text: '', audioUrl: 'https://x/c.mp3' },
+            ],
+        };
+        render(<EiAnswer question={q} value="" onChange={() => {}} />);
+        expect(screen.getByText(/1.*2/)).toBeTruthy();
+    });
+
+    it('releases the recording flag when it unmounts mid-recording', () => {
+        const flag = vi.fn();
+        const { unmount } = render(
+            <EiAnswer question={question} value="" onChange={() => {}} onRecordingChange={flag} />
+        );
+        unmount();
+        expect(flag).toHaveBeenLastCalledWith(false);
+    });
+
+    it('starts only one recording when a clip fails twice and none after unmount', async () => {
+        const created: { onended?: () => void; onerror?: () => void; pause: () => void; play: () => Promise<void> }[] =
+            [];
+        vi.stubGlobal(
+            'Audio',
+            class {
+                onended?: () => void;
+                onerror?: () => void;
+                pause = vi.fn();
+                play = () => Promise.reject(new Error('blocked'));
+                constructor() {
+                    created.push(this);
+                }
+            }
+        );
+        const clipQuestion = { ...question, eiSentences: [{ id: 'a', text: 'x', audioUrl: 'https://x/a.mp3' }] };
+        const { unmount } = render(<EiAnswer question={clipQuestion} value="" onChange={() => {}} />);
+        fireEvent.click(screen.getByRole('button', { name: /^listen$/i }));
+        await act(async () => {
+            created[0].onerror?.();
+            await Promise.resolve();
+        });
+        expect(recorder.start).toHaveBeenCalledTimes(1);
+        unmount();
+        recorder.start.mockClear();
+        await act(async () => {
+            created[0].onended?.();
+        });
+        expect(recorder.start).not.toHaveBeenCalled();
+        vi.unstubAllGlobals();
+    });
+
     it('moves to the next sentence once one has a recording and ends when all do', () => {
         const rec = { dataUri: 'data:audio/webm;base64,AAAA', mimeType: 'audio/webm', durationSec: 2 };
         const { rerender } = render(

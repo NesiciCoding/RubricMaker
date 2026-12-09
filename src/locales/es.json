@@ -1031,6 +1031,7 @@
         "ei_remove_sentence": "Quitar la frase {{number}}",
         "ei_add_sentence": "Añadir frase",
         "issue_ei_no_sentences": "Añada al menos una frase.",
+        "issue_ei_sentence_no_text": "Dé a cada frase su texto o elimine las vacías: el texto es lo que se usa para calificar.",
         "gap_word_limit_label": "Límite de palabras por hueco",
         "gap_word_limit_help": "La regla de examen para completar notas, frases o tablas: una respuesta con más palabras que esto obtiene 0 en su hueco, aunque contenga las palabras correctas. Las palabras con guion cuentan como una. El alumnado ve la regla sobre la tarea y un contador de palabras junto a cada hueco.",
         "gap_word_limit_none": "sin límite",

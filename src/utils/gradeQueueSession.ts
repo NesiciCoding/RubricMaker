@@ -12,6 +12,8 @@ export interface GradeQueueSession {
     draftPoints: Record<string, string>;
     feedbackDrafts: Record<string, string>;
     skipped: string[];
+    /** Sentence marks chosen for elicited-imitation answers, by answer key: the points draft is derived from them. */
+    eiMarks?: Record<string, Record<string, number>>;
 }
 
 export type GradeQueueSessionState = Omit<GradeQueueSession, 'version' | 'savedAt'>;
@@ -39,6 +41,19 @@ function stringMap(value: unknown): Record<string, string> | null {
     return Object.fromEntries(entries);
 }
 
+function parseEiMarks(value: unknown): Record<string, Record<string, number>> | undefined {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined;
+    const out: Record<string, Record<string, number>> = {};
+    for (const [key, marks] of Object.entries(value)) {
+        if (marks === null || typeof marks !== 'object' || Array.isArray(marks)) continue;
+        const clean = Object.fromEntries(
+            Object.entries(marks).filter(([, mark]) => typeof mark === 'number' && Number.isFinite(mark))
+        ) as Record<string, number>;
+        out[key] = clean;
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /** Reads a stored session, rejecting malformed, stale or unknown-version payloads instead of trusting them. */
 export function parseGradeQueueSession(raw: string | null, now = Date.now()): GradeQueueSession | null {
     if (!raw) return null;
@@ -59,6 +74,7 @@ export function parseGradeQueueSession(raw: string | null, now = Date.now()): Gr
     if (!draftPoints || !feedbackDrafts) return null;
     if (!Array.isArray(session.skipped) || !session.skipped.every((key) => typeof key === 'string')) return null;
     if (session.selectedKey !== undefined && typeof session.selectedKey !== 'string') return null;
+    const eiMarks = parseEiMarks(session.eiMarks);
     return {
         version: GRADE_QUEUE_SESSION_VERSION,
         savedAt: session.savedAt,
@@ -70,6 +86,7 @@ export function parseGradeQueueSession(raw: string | null, now = Date.now()): Gr
         draftPoints,
         feedbackDrafts,
         skipped: session.skipped,
+        ...(eiMarks ? { eiMarks } : {}),
     };
 }
 
@@ -87,6 +104,7 @@ export function hasSessionContent(state: GradeQueueSessionState): boolean {
         Object.keys(state.draftPoints).length > 0 ||
         Object.keys(state.feedbackDrafts).length > 0 ||
         state.skipped.length > 0 ||
+        Object.keys(state.eiMarks ?? {}).length > 0 ||
         state.groupIndex > 0 ||
         state.stepIndex > 0 ||
         state.selectedIdx > 0
