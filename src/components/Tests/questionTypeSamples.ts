@@ -309,6 +309,16 @@ export const QUESTION_TYPE_SAMPLES: Record<TestQuestionType, QuestionTypeSample>
         },
         value: '',
     },
+    'grammaticality-judgement': {
+        question: {
+            ...base('grammaticality-judgement', 'Is the sentence correct?'),
+            gjtItems: [
+                { id: 'a', sentence: 'She has lived here since 2019.', grammatical: true },
+                { id: 'b', sentence: 'He go to school every day.', grammatical: false },
+            ],
+        },
+        value: '',
+    },
     'image-label': {
         question: {
             ...base('image-label', 'Label the parts of the house.'),

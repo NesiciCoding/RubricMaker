@@ -74,6 +74,9 @@ export interface ScorableQuestion {
     numberLineTargets?: NumberLineTargetSpec[];
     numberLineBands?: NumberLineBand[];
     eiSentences?: EiSentence[];
+    gjtItems?: GjtItem[];
+    gjtSecondsPerItem?: number;
+    gjtCorrect?: boolean;
 }
 
 /** One sentence of an elicited-imitation question: heard once, then repeated. With an uploaded clip the text is never sent to a student. */
@@ -82,6 +85,16 @@ export interface EiSentence {
     text: string;
     audioUrl?: string;
     syllables?: number;
+}
+
+/** One sentence of a grammaticality-judgement test; the key (`grammatical`, `corrections`) never reaches the student. */
+export interface GjtItem {
+    id: string;
+    sentence: string;
+    grammatical?: boolean;
+    /** Accepted rewrites of an ungrammatical sentence, for the optional correction step. */
+    corrections?: string[];
+    grammarItemId?: string;
 }
 
 /** A number line or timeline: its ends, the step a marker moves by, and labels at points along it. */
@@ -1935,6 +1948,101 @@ export function stripEiKey(sentences: unknown): { id: string; audioUrl?: string;
     });
 }
 
+// ── Timed grammaticality judgement ──────────────────────────────────────────
+
+export interface GjtResponse {
+    /** true = judged correct, false = judged incorrect, null = the time ran out; absent = not reached yet. */
+    judgements: Record<string, boolean | null>;
+    corrections: Record<string, string>;
+}
+
+/** Reads a stored judgement answer; anything that is not that shape is an empty answer. */
+export function parseGjtResponse(response: string): GjtResponse {
+    const record = parseJsonRecord(response);
+    // No prototype: an imported sentence id such as `constructor` or `__proto__` is an ordinary key.
+    const judgements: Record<string, boolean | null> = Object.create(null);
+    const rawJudgements = record.judgements;
+    if (rawJudgements && typeof rawJudgements === 'object' && !Array.isArray(rawJudgements)) {
+        for (const [id, value] of Object.entries(rawJudgements)) {
+            if (typeof value === 'boolean' || value === null) judgements[id] = value;
+        }
+    }
+    const corrections: Record<string, string> = Object.create(null);
+    const rawCorrections = record.corrections;
+    if (rawCorrections && typeof rawCorrections === 'object' && !Array.isArray(rawCorrections)) {
+        for (const [id, value] of Object.entries(rawCorrections)) {
+            if (typeof value === 'string') corrections[id] = value;
+        }
+    }
+    return { judgements, corrections };
+}
+
+/** Items that can be scored: a sentence and a known verdict. */
+export function scorableGjtItems(question: ScorableQuestion): (GjtItem & { grammatical: boolean })[] {
+    return (question.gjtItems ?? []).filter(
+        (item): item is GjtItem & { grammatical: boolean } =>
+            typeof item.grammatical === 'boolean' && item.sentence.trim() !== ''
+    );
+}
+
+/** The accepted rewrites that count for an item, empty for a sentence that needs none. */
+function gjtCorrectionsFor(question: ScorableQuestion, item: GjtItem & { grammatical: boolean }): string[] {
+    if (!question.gjtCorrect || item.grammatical) return [];
+    return (item.corrections ?? []).filter((c) => c.trim() !== '');
+}
+
+export interface GjtItemMark {
+    itemId: string;
+    /** The judgement was right; a timeout or a skipped item is wrong, the usual timed-GJT convention. */
+    judged: boolean;
+    timedOut: boolean;
+    /** null when the item has no correction step; otherwise whether the rewrite matched. */
+    corrected: boolean | null;
+    /** The rewrite failed the exact match but is close to one of the accepted rewrites. */
+    nearMiss: boolean;
+}
+
+/** Judgement and correction per item. A rewrite only counts when the item was also judged incorrect. */
+export function gjtItemMarks(question: ScorableQuestion, response: string): GjtItemMark[] {
+    const { judgements, corrections } = parseGjtResponse(response);
+    return scorableGjtItems(question).map((item) => {
+        const given = judgements[item.id];
+        const accepted = gjtCorrectionsFor(question, item);
+        const text = (corrections[item.id] ?? '').trim();
+        const wanted = accepted.length > 0;
+        const corrected = wanted
+            ? given === false && accepted.some((a) => answersMatch(a, text, question.answerTolerance))
+            : null;
+        return {
+            itemId: item.id,
+            judged: given === item.grammatical,
+            timedOut: given === null,
+            corrected,
+            nearMiss: wanted && given === false && text !== '' && !corrected && isNearMiss(accepted, text),
+        };
+    });
+}
+
+/** Each item earns one share for the judgement and, with a correction step, one more for rewriting an ungrammatical sentence. */
+export function scoreGjt(question: ScorableQuestion, response: string): number {
+    const marks = gjtItemMarks(question, response);
+    if (marks.length === 0) return 0;
+    const total = marks.reduce((sum, mark) => sum + 1 + (mark.corrected === null ? 0 : 1), 0);
+    const earned = marks.reduce((sum, mark) => sum + (mark.judged ? 1 : 0) + (mark.corrected ? 1 : 0), 0);
+    if (question.partialCredit === false) return earned === total ? question.points : 0;
+    return question.points * (earned / total);
+}
+
+/** A judgement test as a student receives it: the sentences alone, with no verdicts, rewrites or tags. */
+export function stripGjtKey(items: unknown): { id: string; sentence: string }[] {
+    if (!Array.isArray(items)) return [];
+    return items.flatMap((item) => {
+        if (!item || typeof item !== 'object') return [];
+        const { id, sentence } = item as { id?: unknown; sentence?: unknown };
+        return typeof id === 'string' && typeof sentence === 'string' ? [{ id, sentence }] : [];
+    });
+}
+
 // ── Two-part (evidence-based selected response, two-tier) ────────────────────
 
 /** The keys of a composite answer, in order: one JSON object with these fixed keys, never nested. */
@@ -2481,6 +2589,8 @@ function hasAnswerModel(question: ScorableQuestion): boolean {
             return !!question.categorizeItems?.length;
         case 'hot-text':
             return question.hotTextCorrectIndices !== undefined && !!question.hotTextPassage;
+        case 'grammaticality-judgement':
+            return scorableGjtItems(question).length > 0;
         case 'number-line':
             return numberLineLength(question) > 0 && scorableNumberLineTargets(question).length > 0;
         case 'image-label': {
@@ -2543,6 +2653,7 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
         'marking-points',
         'dictogloss',
         'number-line',
+        'grammaticality-judgement',
     ].includes(question.type);
     // Tile order is a deterministic check like an option pick, but a partial order is still a wrong sentence.
     const isTileOrder = question.type === 'sentence-builder';
@@ -2604,6 +2715,12 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
         const retold = question.type === 'dictogloss';
         const reason = markingPointsDoubt(question, retold ? dictoglossText(response) : response, retold);
         if (reason) return { score, confident: false, reason };
+    }
+    if (
+        question.type === 'grammaticality-judgement' &&
+        gjtItemMarks(question, response).some((mark) => mark.nearMiss)
+    ) {
+        return { score, confident: false, reason: 'near-miss' };
     }
     if (question.type === 'number-line' && numberLineMarks(question, response).some((mark) => mark.nearMiss)) {
         return { score, confident: false, reason: 'near-miss' };
@@ -2739,6 +2856,8 @@ export function autoScoreResponse(question: ScorableQuestion, response: string):
             return scoreImageLabel(question, response);
         case 'number-line':
             return scoreNumberLine(question, response);
+        case 'grammaticality-judgement':
+            return scoreGjt(question, response);
         default:
             return 0;
     }

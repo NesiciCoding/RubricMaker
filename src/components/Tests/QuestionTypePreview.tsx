@@ -24,6 +24,7 @@ import DictoglossAnswer from './DictoglossAnswer';
 import ImageLabelAnswer from './ImageLabelAnswer';
 import NumberLineAnswer from './NumberLineAnswer';
 import EiAnswer from './EiAnswer';
+import GjtAnswer from './GjtAnswer';
 import type { TestQuestion, TestQuestionType } from '../../types';
 
 /** Width the student surface is designed at; everything is scaled down from here. */
@@ -94,6 +95,7 @@ const RENDERERS: Record<TestQuestionType, Renderer> = {
     'image-label': (question, value) => <ImageLabelAnswer question={question} value={value} onChange={noop} />,
     'number-line': (question, value) => <NumberLineAnswer question={question} value={value} onChange={noop} />,
     'elicited-imitation': (question, value) => <EiAnswer question={question} value={value} onChange={noop} />,
+    'grammaticality-judgement': (question, value) => <GjtAnswer question={question} value={value} onChange={noop} />,
     dictogloss: (question, value) => (
         <DictoglossAnswer question={question} value={value} onChange={noop} code="preview" />
     ),

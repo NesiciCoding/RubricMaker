@@ -131,6 +131,7 @@ export default function StudentQuestionCard({
                     question.type === 'image-label' ||
                     question.type === 'number-line' ||
                     question.type === 'elicited-imitation' ||
+                    question.type === 'grammaticality-judgement' ||
                     isCloze) && (
                     <HelpPopover
                         title={t(

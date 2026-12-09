@@ -65,6 +65,7 @@ import {
     matchingBookletData,
     matrixBookletData,
     vocabBookletWords,
+    gjtBookletSentences,
     ratingScaleBookletData,
     paradigmBookletData,
     bankBookletTiles,
@@ -429,6 +430,18 @@ async function matrixBlocks(question: TestQuestion): Promise<(Paragraph | Table)
         await gridTable(
             data.rows.map((text) => ({ text })),
             data.columns
+        ),
+    ];
+}
+
+async function gjtBlocks(question: TestQuestion): Promise<(Paragraph | Table)[]> {
+    return [
+        await gridTable(
+            gjtBookletSentences(question).map((text) => ({ text })),
+            [
+                { letter: 'A', text: tx('gjt_correct') },
+                { letter: 'B', text: tx('gjt_incorrect') },
+            ]
         ),
     ];
 }
@@ -814,6 +827,9 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
             break;
         case 'vocab-checklist':
             blocks.push(...(await vocabChecklistBlocks(question)));
+            break;
+        case 'grammaticality-judgement':
+            blocks.push(...(await gjtBlocks(question)));
             break;
         case 'read-aloud':
             blocks.push(

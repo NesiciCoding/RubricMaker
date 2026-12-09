@@ -19,6 +19,7 @@ import MarkingPointsAnswer from './MarkingPointsAnswer';
 import DictoglossResult from './DictoglossResult';
 import ImageLabelResult from './ImageLabelResult';
 import NumberLineResult from './NumberLineResult';
+import GjtResult from './GjtResult';
 import VocabProfileTable from './VocabProfileTable';
 import ReadAloudMarker from './ReadAloudMarker';
 import EiMarker from './EiMarker';
@@ -167,6 +168,10 @@ export default function QueueAnswer({
                 onPartClick={onPartClick}
             />
         );
+    }
+
+    if (question.type === 'grammaticality-judgement' && response !== undefined) {
+        return <GjtResult question={question} response={response} />;
     }
 
     if (question.type === 'number-line' && response !== undefined) {

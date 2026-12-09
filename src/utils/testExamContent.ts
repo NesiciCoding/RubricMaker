@@ -81,6 +81,8 @@ export function subItemCount(question: TestQuestion): number | null {
             return question.imageLabelZones?.length || null;
         case 'number-line':
             return question.numberLineTargets?.length || null;
+        case 'grammaticality-judgement':
+            return gjtBookletSentences(question).length || null;
         default:
             return null;
     }
@@ -103,10 +105,17 @@ export function partialCreditLadder(question: TestQuestion): PartialCreditRow[] 
     if (question.partialCredit === false) return null;
     const n = subItemCount(question);
     if (!n || n <= 1 || question.points <= 1) return null;
+    if (question.type === 'grammaticality-judgement' && question.gjtCorrect) return null;
     const half = Math.ceil(n / 2);
+    const proportional = question.type === 'grammaticality-judgement';
     const ladder: PartialCreditRow[] = [];
     for (let correct = n; correct >= half; correct--) {
-        ladder.push({ correct, points: Math.max(0, question.points - (n - correct)) });
+        ladder.push({
+            correct,
+            points: proportional
+                ? Math.round(((question.points * correct) / n) * 100) / 100
+                : Math.max(0, question.points - (n - correct)),
+        });
     }
     return ladder;
 }
@@ -325,6 +334,11 @@ export function ratingScaleBookletData(question: TestQuestion): {
         statements: spec.statements.map((s) => s.text).filter((text) => text.trim()),
         points: Array.from({ length: spec.points }, (_, i) => ({ value: i + 1, anchor: ratingAnchor(spec, i + 1) })),
     };
+}
+
+/** The sentences of a grammaticality judgement as printed, one numbered row each; blank ones are left out. */
+export function gjtBookletSentences(question: TestQuestion): string[] {
+    return (question.gjtItems ?? []).map((item) => item.sentence.trim()).filter(Boolean);
 }
 
 export function vocabBookletWords(question: TestQuestion): string[] {
@@ -648,6 +662,8 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
             ];
         case 'vocab-checklist':
             return [{ key: 'paper_vocab_checklist' }];
+        case 'grammaticality-judgement':
+            return [{ key: 'paper_gjt' }];
         case 'number-line':
             return [{ key: 'paper_number_line' }];
         case 'image-label':
@@ -913,6 +929,15 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
                 words.map(() => ['A', 'B'])
             );
             return space.kind === 'grid' ? space : { kind: 'subitems', subItemCount: Math.max(1, words.length) };
+        }
+        case 'grammaticality-judgement': {
+            // A and B per sentence, like the vocabulary checklist; the timed and rewrite parts have no paper form.
+            const sentences = gjtBookletSentences(question);
+            const space = gridSpace(
+                question,
+                sentences.map(() => ['A', 'B'])
+            );
+            return space.kind === 'grid' ? space : { kind: 'subitems', subItemCount: Math.max(1, sentences.length) };
         }
         case 'audio-response':
         case 'read-aloud':

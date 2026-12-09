@@ -25,6 +25,7 @@ import {
     stripImageLabelKey,
     stripNumberLineKey,
     stripEiKey,
+    stripGjtKey,
     stripVocabChecklistKey,
     type ScorableQuestion,
 } from '../_shared/testScoring.ts';
@@ -147,6 +148,7 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                 numberLineTargets,
                 numberLineBands: _nlb,
                 eiSentences,
+                gjtItems,
                 dictationText,
                 transcript,
                 explanation,
@@ -182,6 +184,7 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                 ...(numberLineTargets !== undefined
                     ? { numberLineTargets: stripNumberLineKey(numberLineTargets) }
                     : {}),
+                ...(gjtItems !== undefined ? { gjtItems: stripGjtKey(gjtItems) } : {}),
             };
         }),
     };

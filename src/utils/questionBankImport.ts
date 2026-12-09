@@ -27,6 +27,7 @@ import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabCh
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
 import { importEiSentences } from './eiImport';
+import { importGjtItems, importGjtSeconds } from './gjtImport';
 import { importGapWordLimit } from './gapWordLimit';
 
 export type ParsedQuestionBankItem = Omit<QuestionBankItem, 'id' | 'createdAt' | 'updatedAt'>;
@@ -49,6 +50,7 @@ const MAX_ITEMS = 500;
 
 /** Shape of one question inside a question-bank JSON export — loosely typed since it's untrusted file input. */
 interface RawQuestion {
+    contentLanguage?: unknown;
     prompt?: string;
     type?: string;
     points?: number;
@@ -83,6 +85,9 @@ interface RawQuestion {
     numberLineTargets?: unknown;
     numberLineBands?: unknown;
     eiSentences?: unknown;
+    gjtItems?: unknown;
+    gjtSecondsPerItem?: unknown;
+    gjtCorrect?: unknown;
     gapWordLimit?: unknown;
     clozeLayout?: unknown;
     vocabFalseAlarmLimit?: unknown;
@@ -188,6 +193,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'image-label',
     'number-line',
     'elicited-imitation',
+    'grammaticality-judgement',
 ];
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -399,6 +405,7 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (vocabItems) question.vocabChecklistItems = vocabItems;
     const vocabLimit = importVocabFalseAlarmLimit(raw.vocabFalseAlarmLimit);
     if (vocabLimit !== undefined) question.vocabFalseAlarmLimit = vocabLimit;
+    if (typeof raw.contentLanguage === 'string' && raw.contentLanguage) question.contentLanguage = raw.contentLanguage;
     if (typeof raw.readAloudPassage === 'string' && raw.readAloudPassage.trim())
         question.readAloudPassage = raw.readAloudPassage;
     if (typeof raw.readAloudTimeLimit === 'number' && raw.readAloudTimeLimit > 0)
@@ -423,6 +430,11 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (lineBands) question.numberLineBands = lineBands;
     const eiSentences = importEiSentences(raw.eiSentences);
     if (eiSentences) question.eiSentences = eiSentences;
+    const gjtItems = importGjtItems(raw.gjtItems);
+    if (gjtItems) question.gjtItems = gjtItems;
+    const gjtSeconds = importGjtSeconds(raw.gjtSecondsPerItem);
+    if (gjtSeconds !== undefined) question.gjtSecondsPerItem = gjtSeconds;
+    if (raw.gjtCorrect === true) question.gjtCorrect = true;
     const gapWordLimit = importGapWordLimit(raw.gapWordLimit);
     if (gapWordLimit) question.gapWordLimit = gapWordLimit;
     if (raw.clozeLayout === 'notes' || raw.clozeLayout === 'table') question.clozeLayout = raw.clozeLayout;

@@ -68,6 +68,9 @@ export type TestQuestionIssue =
     | 'number_line_target_off_scale'
     | 'ei_no_sentences'
     | 'ei_sentence_no_text'
+    | 'gjt_too_few_items'
+    | 'gjt_no_verdict'
+    | 'gjt_no_correction'
     | 'gap_answer_over_limit'
     | 'duplicate_vocab_word';
 
@@ -261,6 +264,17 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
             const all = q.eiSentences ?? [];
             if (all.every((s) => isBlank(s.text))) issues.push('ei_no_sentences');
             else if (all.some((s) => isBlank(s.text))) issues.push('ei_sentence_no_text');
+            break;
+        }
+        case 'grammaticality-judgement': {
+            const items = (q.gjtItems ?? []).filter((item) => !isBlank(item.sentence));
+            if (items.length < 2) issues.push('gjt_too_few_items');
+            if (items.some((item) => item.grammatical === undefined)) issues.push('gjt_no_verdict');
+            if (
+                q.gjtCorrect &&
+                items.some((item) => item.grammatical === false && !(item.corrections ?? []).some((c) => !isBlank(c)))
+            )
+                issues.push('gjt_no_correction');
             break;
         }
         case 'vocab-checklist': {

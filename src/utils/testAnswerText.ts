@@ -20,6 +20,8 @@ import {
     parseNumberLineResponse,
     parseEiRecordings,
     scorableEiSentences,
+    parseGjtResponse,
+    scorableGjtItems,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
 import { CONFIDENCE_LABEL_KEYS, canDoText, parseCanDoRatings } from './canDoRating';
@@ -215,6 +217,24 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
             });
             return parts.join(' · ');
         }
+        case 'grammaticality-judgement': {
+            const { judgements, corrections } = parseGjtResponse(response);
+            const items = scorableGjtItems(question);
+            if (!items.some((item) => item.id in judgements)) return NO_RESPONSE;
+            return items
+                .map((item, i) => {
+                    const given = judgements[item.id];
+                    const verdict =
+                        given === undefined
+                            ? '—'
+                            : given === null
+                              ? tx('gjt_timed_out')
+                              : tx(given ? 'gjt_correct' : 'gjt_incorrect');
+                    const rewrite = corrections[item.id]?.trim();
+                    return `${i + 1}: ${verdict}${rewrite ? ` → ${rewrite}` : ''}`;
+                })
+                .join('; ');
+        }
         case 'vocab-checklist': {
             const picks = parseVocabPicks(response);
             const items = question.vocabChecklistItems ?? [];
@@ -370,6 +390,14 @@ export function formatCorrectAnswer(question: TestQuestion): string {
                 .map((s) => (s.type === 'fragment' ? s.text : ''))
                 .join(', ');
         }
+        case 'grammaticality-judgement':
+            return scorableGjtItems(question)
+                .map((item, i) => {
+                    const rewrites =
+                        question.gjtCorrect && !item.grammatical ? (item.corrections ?? []).join(' | ') : '';
+                    return `${i + 1}: ${tx(item.grammatical ? 'gjt_correct' : 'gjt_incorrect')}${rewrites ? ` → ${rewrites}` : ''}`;
+                })
+                .join('; ');
         case 'vocab-checklist': {
             const pseudo = (question.vocabChecklistItems ?? []).filter((item) => item.pseudo).map((item) => item.word);
             return pseudo.length > 0 ? `${tx('vocab_pseudowords')}: ${pseudo.join(', ')}` : '';
