@@ -631,6 +631,8 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
             return question.numericUnit?.trim()
                 ? [{ key: 'paper_numeric_unit', params: { unit: question.numericUnit.trim() } }]
                 : [];
+        case 'short-answer':
+            return question.ipaInput ? [{ key: 'paper_ipa' }] : [];
         case 'translation':
             return [{ key: 'paper_translation' }];
         case 'dictation':

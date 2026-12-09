@@ -461,6 +461,106 @@ const fixtures: Fixture[] = [
         expected: 3,
     },
     {
+        name: 'ipa: a combining tilde matches the precomposed letter',
+        question: { type: 'short-answer', points: 1, prompt: '', ipaInput: true, expectedAnswers: ['sã'] },
+        response: 'sa\u0303',
+        expected: 1,
+    },
+    {
+        name: 'ipa: an ASCII apostrophe matches the stress mark',
+        question: { type: 'short-answer', points: 1, prompt: '', ipaInput: true, expectedAnswers: ['ˈkæt'] },
+        response: "'kæt",
+        expected: 1,
+    },
+    {
+        name: 'ipa: prose punctuation tolerance does not drop a nasalization mark',
+        question: {
+            type: 'short-answer',
+            points: 1,
+            prompt: '',
+            ipaInput: true,
+            answerTolerance: { punctuation: true },
+            expectedAnswers: ['bɔ̃n'],
+        },
+        response: 'bɔn',
+        expected: 0,
+    },
+    {
+        name: 'ipa: slashes around the answer are ignored',
+        question: { type: 'short-answer', points: 1, prompt: '', ipaInput: true, expectedAnswers: ['/əˈbʌndən/'] },
+        response: 'əˈbʌndən',
+        expected: 1,
+    },
+    {
+        name: 'ipa: brackets in the key and ASCII g match ɡ',
+        question: { type: 'short-answer', points: 1, prompt: '', ipaInput: true, expectedAnswers: ['[ɡʊd]'] },
+        response: '/gʊd/',
+        expected: 1,
+    },
+    {
+        name: 'ipa: stress counts unless ignored',
+        question: { type: 'short-answer', points: 1, prompt: '', ipaInput: true, expectedAnswers: ['ˈtiːtʃə'] },
+        response: 'tiːtʃə',
+        expected: 0,
+    },
+    {
+        name: 'ipa: ignoreStress',
+        question: {
+            type: 'short-answer',
+            points: 1,
+            prompt: '',
+            ipaInput: true,
+            ipaTolerance: { ignoreStress: true },
+            expectedAnswers: ['ˈtiːtʃə'],
+        },
+        response: 'tiːtʃə',
+        expected: 1,
+    },
+    {
+        name: 'ipa: length counts unless ignored',
+        question: { type: 'short-answer', points: 1, prompt: '', ipaInput: true, expectedAnswers: ['biːt'] },
+        response: 'bit',
+        expected: 0,
+    },
+    {
+        name: 'ipa: ignoreLength',
+        question: {
+            type: 'short-answer',
+            points: 1,
+            prompt: '',
+            ipaInput: true,
+            ipaTolerance: { ignoreLength: true },
+            expectedAnswers: ['biːt'],
+        },
+        response: 'bit',
+        expected: 1,
+    },
+    {
+        name: 'ipa: ɹ differs from r unless rhoticEquivalent',
+        question: { type: 'short-answer', points: 1, prompt: '', ipaInput: true, expectedAnswers: ['ɹed'] },
+        response: 'red',
+        expected: 0,
+    },
+    {
+        name: 'ipa: rhoticEquivalent',
+        question: {
+            type: 'short-answer',
+            points: 1,
+            prompt: '',
+            ipaInput: true,
+            ipaTolerance: { rhoticEquivalent: true },
+            expectedAnswers: ['ɹed'],
+        },
+        response: 'red',
+        expected: 1,
+    },
+    {
+        name: 'ipa off: slashes are not stripped',
+        question: { type: 'short-answer', points: 1, prompt: '', expectedAnswers: ['gʊd'] },
+        response: '/gʊd/',
+        expected: 0,
+    },
+    {
         name: 'short-answer legacy expectedAnswer',
         question: { type: 'short-answer', points: 1, prompt: '', expectedAnswer: 'went' },
         response: 'goed',
@@ -1294,6 +1394,30 @@ describe('markingPointMarks', () => {
         );
         expect(markingPointMarks(points, 'have worked', { ordered: true, keyWord: 'since' }).earned).toBe(0);
         expect(markingPointMarks(points, 'have worked since', { ordered: true, keyWord: 'since' }).earned).toBe(1);
+    });
+});
+
+describe('ipa short answer verdicts', () => {
+    const ipa: ScorableQuestion = {
+        type: 'short-answer',
+        points: 1,
+        prompt: '',
+        ipaInput: true,
+        expectedAnswers: ['kæt'],
+    };
+
+    it('queues a one-symbol slip in a short transcription and keeps unrelated ones confident', () => {
+        expect(autoGradeVerdict(ipa, 'kɛt')).toMatchObject({ score: 0, confident: false, reason: 'near-miss' });
+        expect(autoGradeVerdict(ipa, 'dɔɡ')).toEqual({ score: 0, confident: true });
+        expect(autoGradeVerdict(ipa, '/kæt/')).toEqual({ score: 1, confident: true });
+    });
+
+    it('also queues single-symbol answers and keys, but never a blank response', () => {
+        const short: ScorableQuestion = { ...ipa, expectedAnswers: ['at'] };
+        expect(autoGradeVerdict(short, 'a')).toMatchObject({ confident: false, reason: 'near-miss' });
+        expect(autoGradeVerdict({ ...ipa, expectedAnswers: ['ə'] }, 'a')).toMatchObject({ reason: 'near-miss' });
+        expect(autoGradeVerdict(short, '  ')).toMatchObject({ score: 0 });
+        expect(autoGradeVerdict(short, '  ')).not.toMatchObject({ reason: 'near-miss' });
     });
 });
 

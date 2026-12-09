@@ -39,6 +39,8 @@ export interface ScorableQuestion {
     gapWeights?: number[];
     correctBoolean?: boolean;
     answerTolerance?: AnswerTolerance;
+    ipaInput?: boolean;
+    ipaTolerance?: IpaTolerance;
     dictationText?: string;
     answerWordLimit?: { min: number; max: number };
     gapWordLimit?: GapWordLimit;
@@ -159,6 +161,34 @@ export interface AnswerTolerance {
     spelling?: boolean;
     /** Edit distance ≤ 1 per word, for words of 5+ letters */
     slips?: boolean;
+}
+
+/** Opt-in equivalences for an IPA short answer: stress marks, length marks, and ɹ ≡ r. */
+export interface IpaTolerance {
+    ignoreStress?: boolean;
+    ignoreLength?: boolean;
+    rhoticEquivalent?: boolean;
+}
+
+/** Brings an IPA string to one comparable form: NFC, ASCII g to ɡ, wrapping slashes or brackets removed. */
+export function normalizeIpa(text: string, tol?: IpaTolerance): string {
+    let t = text.normalize('NFC').trim();
+    t = t.replace(/^[/[]\s*([\s\S]*?)\s*[/\]]$/, '$1');
+    t = t.replace(/g/g, '\u0261').replace(/\u0027/g, '\u02c8');
+    if (tol?.ignoreStress) t = t.replace(/[\u02c8\u02cc]/g, '');
+    if (tol?.ignoreLength) t = t.replace(/[\u02d0\u02d1]/g, '');
+    if (tol?.rhoticEquivalent) t = t.replace(/\u0279/g, 'r');
+    return t.replace(/\s+/g, ' ').trim();
+}
+
+function ipaPrepared(question: Pick<ScorableQuestion, 'ipaInput' | 'ipaTolerance'>, text: string): string {
+    return question.ipaInput ? normalizeIpa(text, question.ipaTolerance) : text;
+}
+
+// Prose tolerances would strip diacritics and join words, so an IPA answer is compared on its normalized form only.
+function typedAnswerMatches(question: ScorableQuestion, expected: string, response: string): boolean {
+    if (question.ipaInput) return answersMatch(ipaPrepared(question, expected), ipaPrepared(question, response));
+    return answersMatch(expected, response, question.answerTolerance);
 }
 
 // ── Cloze / hot-text markup ─────────────────────────────────────────────────
@@ -524,7 +554,7 @@ export function scoreShortAnswerExact(question: ScorableQuestion, response: stri
           ? [question.expectedAnswer]
           : [];
     if (question.type !== 'short-answer') return null;
-    if (answers.some((a) => answersMatch(a, response, question.answerTolerance))) return question.points;
+    if (answers.some((a) => typedAnswerMatches(question, a, response))) return question.points;
     const recorded = partialAnswerPoints(question, response);
     if (recorded !== null) return recorded;
     return answers.length === 0 ? null : 0;
@@ -532,7 +562,7 @@ export function scoreShortAnswerExact(question: ScorableQuestion, response: stri
 
 /** Points a teacher recorded for this exact answer while grading (less than full marks), or null when none. */
 export function partialAnswerPoints(question: ScorableQuestion, response: string): number | null {
-    const hit = question.partialAnswers?.find((p) => answersMatch(p.answer, response, question.answerTolerance));
+    const hit = question.partialAnswers?.find((p) => typedAnswerMatches(question, p.answer, response));
     return hit ? Math.min(Math.max(hit.points, 0), question.points) : null;
 }
 
@@ -2562,6 +2592,16 @@ function isNearMiss(accepted: string[], response: string): boolean {
     });
 }
 
+/** A transcription is short, so one symbol off is the near miss; the prose length floors would let /kæt/ for /kɛt/ through. */
+function isIpaNearMiss(accepted: string[], response: string): boolean {
+    const given = response.replace(/\s+/g, '');
+    if (given.length === 0) return false;
+    return accepted.some((answer) => {
+        const target = answer.replace(/\s+/g, '');
+        return target.length > 0 && levenshtein(given, target) <= 1;
+    });
+}
+
 const OPTION_TYPES = new Set([
     'vocab-checklist',
     'two-part',
@@ -2680,7 +2720,13 @@ export function autoGradeVerdict(question: ScorableQuestion, response: string): 
     if (!hasAnswerModel(question)) return { score, confident: false, reason: 'no-answer-model' };
 
     if (question.type === 'short-answer' && score < question.points) {
-        if (isNearMiss(acceptedAnswers(question), response)) return { score, confident: false, reason: 'near-miss' };
+        const nearMiss = question.ipaInput
+            ? isIpaNearMiss(
+                  acceptedAnswers(question).map((a) => ipaPrepared(question, a)),
+                  ipaPrepared(question, response)
+              )
+            : isNearMiss(acceptedAnswers(question), response);
+        if (nearMiss) return { score, confident: false, reason: 'near-miss' };
     }
     if (question.type === 'cloze') {
         const answers = parseJsonRecord(response);
