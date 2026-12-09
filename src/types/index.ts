@@ -1908,6 +1908,13 @@ export interface TestQuestion {
      */
     dictoglossNotesSeconds?: number;
     /**
+     * For 'dictogloss': 'text' turns it into a mediation task: the source stays visible (the section passage,
+     * which can be in another language) and there is no notes phase. Absent means 'audio'.
+     */
+    dictoglossSource?: 'audio' | 'text';
+    /** For a mediation dictogloss: the communicative situation and what must be passed on. */
+    mediationTask?: string;
+    /**
      * For 'image-label': the zones on the question image (`imageUrl`), in the order they are numbered. The
      * response is a JSON Record<zoneId, label> in labels mode, a JSON array of zone ids in hotspot mode.
      */

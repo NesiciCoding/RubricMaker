@@ -46,9 +46,12 @@ export default function DictoglossAnswer({ question, value, onChange, code, lang
     const { t } = useTranslation();
     const id = useId();
     const response = parseDictoglossResponse(value);
+    const mediation = question.dictoglossSource === 'text';
     const [confirming, setConfirming] = useState(false);
     const limit =
-        question.dictoglossNotesSeconds && question.dictoglossNotesSeconds > 0 ? question.dictoglossNotesSeconds : 0;
+        !mediation && question.dictoglossNotesSeconds && question.dictoglossNotesSeconds > 0
+            ? question.dictoglossNotesSeconds
+            : 0;
     const timerKey = `${code ?? ''}:${question.id}`;
     const [now, setNow] = useState(() => Date.now());
 
@@ -71,6 +74,29 @@ export default function DictoglossAnswer({ question, value, onChange, code, lang
     useEffect(() => {
         if (remaining !== null && remaining <= 0 && !response.writing) startWriting();
     });
+
+    if (mediation) {
+        return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }} data-dictogloss-phase="mediation">
+                {question.mediationTask?.trim() && (
+                    <p style={{ margin: 0 }} data-mediation-task>
+                        {question.mediationTask}
+                    </p>
+                )}
+                <label htmlFor={`${id}-text`} style={{ fontWeight: 600 }}>
+                    {t('tests.taking.mediation_text_label')}
+                </label>
+                <textarea
+                    id={`${id}-text`}
+                    value={response.text}
+                    onChange={(e) => onChange(encodeDictogloss({ notes: '', text: e.target.value, writing: true }))}
+                    lang={lang ?? 'en'}
+                    rows={8}
+                    style={textareaStyle}
+                />
+            </div>
+        );
+    }
 
     if (response.writing) {
         return (

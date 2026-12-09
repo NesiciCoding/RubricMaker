@@ -765,10 +765,10 @@ function TestBuilderEditor({
     // matters once the test exists, otherwise a blank builder would open with a warning. Numbered in
     // display order (sections grouped), the same numbers the question cards show and saving uses.
     const draftBlockers = React.useMemo(() => {
-        const blockers = testAssignBlockers({ questions: displayOrderedQuestions, mode, placementEngine });
+        const blockers = testAssignBlockers({ questions: displayOrderedQuestions, mode, placementEngine, sections });
         const noQuestions = blockers.noQuestions && !!existing;
         return noQuestions || blockers.entries.length > 0 ? { noQuestions, entries: blockers.entries } : null;
-    }, [displayOrderedQuestions, mode, placementEngine, existing]);
+    }, [displayOrderedQuestions, mode, placementEngine, sections, existing]);
     const issuesByQuestion = React.useMemo(
         () => new Map((draftBlockers?.entries ?? []).map((entry) => [entry.questionId, entry.issues])),
         [draftBlockers]

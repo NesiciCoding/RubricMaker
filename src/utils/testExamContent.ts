@@ -625,6 +625,10 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
             return question.numericUnit?.trim()
                 ? [{ key: 'paper_numeric_unit', params: { unit: question.numericUnit.trim() } }]
                 : [];
+        case 'dictogloss':
+            return question.dictoglossSource === 'text' && question.mediationTask?.trim()
+                ? [{ key: 'paper_mediation', params: { task: question.mediationTask.trim() } }]
+                : [];
         case 'short-answer':
             return question.ipaInput ? [{ key: 'paper_ipa' }] : [];
         case 'translation':
@@ -670,7 +674,13 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
 }
 
 /** Whether a question or section is heard: an uploaded clip, or text the browser reads aloud. */
-export function isListening(item: { audioUrl?: string; spokenText?: string; type?: string }): boolean {
+export function isListening(item: {
+    audioUrl?: string;
+    spokenText?: string;
+    type?: string;
+    dictoglossSource?: string;
+}): boolean {
+    if (item.type === 'dictogloss' && item.dictoglossSource === 'text') return false;
     return !!item.audioUrl || !!item.spokenText?.trim() || item.type === 'dictation';
 }
 

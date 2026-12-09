@@ -1,4 +1,4 @@
-import type { Test, TestQuestion } from '../types';
+import type { Test, TestQuestion, TestSection } from '../types';
 import { overlappingZones } from './imageLabelZones';
 import {
     activeGapWordLimit,
@@ -55,6 +55,8 @@ export type TestQuestionIssue =
     | 'no_pseudowords'
     | 'no_read_aloud_passage'
     | 'no_dictogloss_text'
+    | 'no_mediation_task'
+    | 'no_mediation_passage'
     | 'no_image_label_image'
     | 'no_image_label_zones'
     | 'image_label_zone_no_alt'
@@ -175,7 +177,9 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
             break;
         case 'marking-points':
         case 'dictogloss':
-            if (q.type === 'dictogloss' && isBlank(q.audioUrl) && isBlank(q.spokenText))
+            if (q.type === 'dictogloss' && q.dictoglossSource === 'text') {
+                if (isBlank(q.mediationTask)) issues.push('no_mediation_task');
+            } else if (q.type === 'dictogloss' && isBlank(q.audioUrl) && isBlank(q.spokenText))
                 issues.push('no_dictogloss_text');
             if (usableMarkingPoints(q).length === 0) issues.push('no_marking_points');
             else if ((q.markingPoints ?? []).some((point) => point.accept.every(isBlank)))
@@ -278,19 +282,29 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
     return issues;
 }
 
+/** A text-source dictogloss (mediation) is read from its section's passage, so it needs a section with text. */
+function lacksMediationPassage(q: TestQuestion, sections: TestSection[]): boolean {
+    if (q.type !== 'dictogloss' || q.dictoglossSource !== 'text') return false;
+    const section = sections.find((s) => s.id === q.sectionId);
+    return !section || isBlankHtml(section.content);
+}
+
 /** Every incomplete question of a test, numbered in the order given. */
-export function testIssues(questions: TestQuestion[]): TestIssueEntry[] {
+export function testIssues(questions: TestQuestion[], sections: TestSection[] = []): TestIssueEntry[] {
     return questions.flatMap((q, i) => {
         const issues = testQuestionIssues(q);
+        if (lacksMediationPassage(q, sections)) issues.push('no_mediation_passage');
         return issues.length > 0 ? [{ number: i + 1, questionId: q.id, issues }] : [];
     });
 }
 
 /** Why a test can't be handed out yet; a placement generator test draws its questions from the bank, so only its own questions are checked otherwise. */
-export function testAssignBlockers(test: Pick<Test, 'questions' | 'mode' | 'placementEngine'>): {
+export function testAssignBlockers(
+    test: Pick<Test, 'questions' | 'mode' | 'placementEngine'> & { sections?: TestSection[] }
+): {
     noQuestions: boolean;
     entries: TestIssueEntry[];
 } {
     if (test.mode === 'placement' && test.placementEngine === 'generator') return { noQuestions: false, entries: [] };
-    return { noQuestions: test.questions.length === 0, entries: testIssues(test.questions) };
+    return { noQuestions: test.questions.length === 0, entries: testIssues(test.questions, test.sections) };
 }
