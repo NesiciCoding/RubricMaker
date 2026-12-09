@@ -65,6 +65,7 @@ import DictoglossFields from './DictoglossFields';
 import ImageLabelFields from './ImageLabelFields';
 import NumberLineFields from './NumberLineFields';
 import EiFields from './EiFields';
+import RateSampleFields from './RateSampleFields';
 import GjtFields from './GjtFields';
 import RatingScaleFields from './RatingScaleFields';
 import CanDoFields from './CanDoFields';
@@ -1392,6 +1393,7 @@ export default function QuestionEditor({
             {question.type === 'image-label' && <ImageLabelFields question={question} update={update} />}
             {question.type === 'number-line' && <NumberLineFields question={question} update={update} />}
             {question.type === 'elicited-imitation' && <EiFields question={question} update={update} />}
+            {question.type === 'rate-sample' && <RateSampleFields question={question} update={update} />}
             {question.type === 'grammaticality-judgement' && <GjtFields question={question} update={update} />}
 
             {(question.type === 'marking-points' || question.type === 'dictogloss') && (

@@ -67,6 +67,7 @@ const PAYLOAD = {
     imageLabel: ['imageLabelZones', 'imageLabelDistractors', 'imageLabelMode', 'imageLabelLabels'],
     numberLine: ['numberLine', 'numberLineTargets', 'numberLineBands'],
     elicitedImitation: ['eiSentences'],
+    rateSample: ['rateSample'],
     gjt: ['gjtItems', 'gjtSecondsPerItem', 'gjtCorrect', 'answerTolerance'],
     dictation: ['dictationText'],
     audioResponse: ['maxRecordingSeconds', 'prepSeconds', 'cueBullets'],
@@ -96,6 +97,7 @@ const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
     'image-label': PAYLOAD.imageLabel,
     'number-line': PAYLOAD.numberLine,
     'elicited-imitation': PAYLOAD.elicitedImitation,
+    'rate-sample': PAYLOAD.rateSample,
     'grammaticality-judgement': PAYLOAD.gjt,
     'error-correction': PAYLOAD.errorCorrection,
     'sentence-builder': PAYLOAD.sentenceBuilder,
@@ -273,6 +275,8 @@ function hydrate(question: TestQuestion, type: TestQuestionType): TestQuestion {
                     ? question.eiSentences
                     : questionDefaultsFor(type).eiSentences,
             };
+        case 'rate-sample':
+            return { ...question, rateSample: question.rateSample ?? { criteria: [], reference: [] } };
         case 'audio-response':
             return { ...question, maxRecordingSeconds: question.maxRecordingSeconds ?? DEFAULT_MAX_RECORDING_SECONDS };
         default:

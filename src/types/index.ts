@@ -14,12 +14,15 @@ import type {
     GjtItem,
     NumberLineScale,
     EiSentence,
+    RateSampleSpec,
     NumberLineTargetSpec as NumberLineTarget,
     ReadingMark,
 } from '../../supabase/functions/_shared/testScoring.ts';
 export type { MiscueCode, ReadingMark } from '../../supabase/functions/_shared/testScoring.ts';
 export type {
     EiSentence,
+    RateCriterion,
+    RateSampleSpec,
     GjtItem,
     GapWordLimit,
     ImageLabelMode,
@@ -1562,6 +1565,7 @@ export type TestQuestionType =
     | 'grammaticality-judgement'
     | 'image-label'
     | 'number-line'
+    | 'rate-sample'
     | 'elicited-imitation';
 
 /** One statement of a rating-scale questionnaire; a reverse-keyed one is flipped in summaries (5 on a 5-point scale reads as 1). */
@@ -1926,6 +1930,8 @@ export interface TestQuestion {
     numberLineBands?: NumberLineBand[];
     /** For 'elicited-imitation': the sentences students hear once and repeat, easiest first. */
     eiSentences?: EiSentence[];
+    /** For 'rate-sample': the sample, the rubric it is scored with (frozen when set) and the teacher's reference scores. */
+    rateSample?: RateSampleSpec;
     /** For 'grammaticality-judgement': the sentences, each with its verdict and (optionally) accepted rewrites. */
     gjtItems?: GjtItem[];
     /** For 'grammaticality-judgement': seconds allowed per sentence; unset means untimed. */

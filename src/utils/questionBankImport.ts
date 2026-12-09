@@ -27,6 +27,7 @@ import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabCh
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
 import { importEiSentences } from './eiImport';
+import { importRateSample } from './rateSample';
 import { importGjtItems, importGjtSeconds } from './gjtImport';
 import { importGapWordLimit } from './gapWordLimit';
 
@@ -85,6 +86,7 @@ interface RawQuestion {
     numberLineTargets?: unknown;
     numberLineBands?: unknown;
     eiSentences?: unknown;
+    rateSample?: unknown;
     gjtItems?: unknown;
     gjtSecondsPerItem?: unknown;
     gjtCorrect?: unknown;
@@ -193,6 +195,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'image-label',
     'number-line',
     'elicited-imitation',
+    'rate-sample',
     'grammaticality-judgement',
 ];
 
@@ -430,6 +433,8 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (lineBands) question.numberLineBands = lineBands;
     const eiSentences = importEiSentences(raw.eiSentences);
     if (eiSentences) question.eiSentences = eiSentences;
+    const rateSample = importRateSample(raw.rateSample);
+    if (rateSample) question.rateSample = rateSample;
     const gjtItems = importGjtItems(raw.gjtItems);
     if (gjtItems) question.gjtItems = gjtItems;
     const gjtSeconds = importGjtSeconds(raw.gjtSecondsPerItem);

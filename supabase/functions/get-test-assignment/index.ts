@@ -25,6 +25,7 @@ import {
     stripImageLabelKey,
     stripNumberLineKey,
     stripEiKey,
+    stripRateSampleKey,
     stripGjtKey,
     stripVocabChecklistKey,
     type ScorableQuestion,
@@ -148,6 +149,7 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                 numberLineTargets,
                 numberLineBands: _nlb,
                 eiSentences,
+                rateSample,
                 gjtItems,
                 dictationText,
                 transcript,
@@ -181,6 +183,7 @@ function toStudentSafeTest(test: { questions?: RawQuestion[]; [key: string]: unk
                     : {}),
                 ...(imageLabelZones !== undefined ? stripImageLabelKey(imageLabelZones, imageLabelDistractors) : {}),
                 ...(eiSentences !== undefined ? { eiSentences: stripEiKey(eiSentences) } : {}),
+                ...(rateSample !== undefined ? { rateSample: stripRateSampleKey(rateSample) } : {}),
                 ...(numberLineTargets !== undefined
                     ? { numberLineTargets: stripNumberLineKey(numberLineTargets) }
                     : {}),

@@ -391,6 +391,7 @@ describe('answerSpaceFor', () => {
         'image-label': 'grid',
         'number-line': 'number-line',
         'elicited-imitation': 'none',
+        'rate-sample': 'grid',
         'grammaticality-judgement': 'grid',
         dictation: 'lines',
         numeric: 'numeric',
@@ -557,6 +558,34 @@ describe('answerSpaceFor', () => {
                 points: 4,
                 prompt: 'p',
                 eiSentences: [{ id: 'a', text: 'I like tea.' }],
+            }),
+            'rate-sample': q({
+                id: 't-rs',
+                type: 'rate-sample',
+                points: 2,
+                prompt: 'p',
+                rateSample: {
+                    criteria: [
+                        {
+                            id: 'c1',
+                            title: 'Grammar',
+                            levels: [
+                                { id: 'a', label: 'Weak' },
+                                { id: 'b', label: 'Strong' },
+                            ],
+                        },
+                        {
+                            id: 'c2',
+                            title: 'Range',
+                            levels: [
+                                { id: 'a', label: 'Low' },
+                                { id: 'b', label: 'Mid' },
+                                { id: 'c', label: 'High' },
+                            ],
+                        },
+                    ],
+                    reference: [],
+                },
             }),
             'grammaticality-judgement': q({
                 id: 't-gjt',

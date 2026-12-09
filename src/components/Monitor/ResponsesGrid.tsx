@@ -197,6 +197,7 @@ function answerDisplayText(
         question.type === 'image-label' ||
         question.type === 'number-line' ||
         question.type === 'grammaticality-judgement' ||
+        question.type === 'rate-sample' ||
         question.type === 'elicited-imitation'
     )
         return formatGivenAnswer(question, answer);

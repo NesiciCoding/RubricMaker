@@ -138,6 +138,8 @@ export function questionDefaultsFor(type: TestQuestionType): Partial<TestQuestio
             return defaultNumberLine();
         case 'elicited-imitation':
             return { eiSentences: [{ id: nanoid(), text: '' }] };
+        case 'rate-sample':
+            return { rateSample: { criteria: [], reference: [] } };
         case 'grammaticality-judgement':
             return { gjtItems: [{ id: nanoid(), sentence: '' }] };
         case 'audio-response':

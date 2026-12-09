@@ -68,6 +68,9 @@ export type TestQuestionIssue =
     | 'number_line_target_off_scale'
     | 'ei_no_sentences'
     | 'ei_sentence_no_text'
+    | 'rate_sample_no_rubric'
+    | 'rate_sample_no_reference'
+    | 'rate_sample_no_sample'
     | 'gjt_too_few_items'
     | 'gjt_no_verdict'
     | 'gjt_no_correction'
@@ -264,6 +267,14 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
             const all = q.eiSentences ?? [];
             if (all.every((s) => isBlank(s.text))) issues.push('ei_no_sentences');
             else if (all.some((s) => isBlank(s.text))) issues.push('ei_sentence_no_text');
+            break;
+        }
+        case 'rate-sample': {
+            const spec = q.rateSample;
+            if (!spec || spec.criteria.length === 0) issues.push('rate_sample_no_rubric');
+            else if (spec.criteria.some((c) => !spec.reference?.some((r) => r.criterionId === c.id)))
+                issues.push('rate_sample_no_reference');
+            if (isBlankHtml(spec?.sampleHtml) && !q.audioUrl) issues.push('rate_sample_no_sample');
             break;
         }
         case 'grammaticality-judgement': {
