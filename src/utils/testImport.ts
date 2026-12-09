@@ -157,6 +157,8 @@ interface RawQuestion {
     readAloudPassage?: unknown;
     readAloudTimeLimit?: unknown;
     dictoglossNotesSeconds?: unknown;
+    dictoglossSource?: unknown;
+    mediationTask?: unknown;
     imageLabelZones?: unknown;
     imageLabelDistractors?: unknown;
     imageLabelMode?: unknown;
@@ -727,6 +729,8 @@ function normaliseQuestion(
     if (readAloudTimeLimit !== undefined && readAloudTimeLimit > 0) question.readAloudTimeLimit = readAloudTimeLimit;
     const notesSeconds = asFiniteNumber(q.dictoglossNotesSeconds);
     if (notesSeconds !== undefined && notesSeconds > 0) question.dictoglossNotesSeconds = Math.round(notesSeconds);
+    if (q.dictoglossSource === 'text') question.dictoglossSource = 'text';
+    if (typeof q.mediationTask === 'string' && q.mediationTask.trim()) question.mediationTask = q.mediationTask;
     const imageLabelZones = importImageLabelZones(q.imageLabelZones);
     if (imageLabelZones) question.imageLabelZones = imageLabelZones;
     const imageLabelDistractors = asStringArray(q.imageLabelDistractors);
