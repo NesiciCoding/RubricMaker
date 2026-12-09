@@ -82,14 +82,24 @@ export const ROUTE_SKELETON_RULES: ReadonlyArray<readonly [RegExp, SkeletonShape
     [/^\/privacy/, DocumentSkeleton],
 ];
 
-export function getRouteSkeleton(pathname: string): SkeletonShape {
+const STUDENT_TAB_SKELETONS: Record<string, SkeletonShape> = { path: ListPageSkeleton };
+
+export function getRouteSkeleton(pathname: string, search = ''): SkeletonShape {
+    if (/^\/students\/[^/]+\/?$/.test(pathname)) {
+        const tab = new URLSearchParams(search).get('tab') ?? '';
+        const shape = STUDENT_TAB_SKELETONS[tab];
+        if (shape) return shape;
+    }
     const match = ROUTE_SKELETON_RULES.find(([re]) => re.test(pathname));
     return match ? match[1] : ListPageSkeleton;
 }
 
 export default function RouteSkeleton() {
-    const { pathname } = useLocation();
+    const { pathname, search } = useLocation();
+    const tabShape = /^\/students\/[^/]+\/?$/.test(pathname)
+        ? STUDENT_TAB_SKELETONS[new URLSearchParams(search).get('tab') ?? '']
+        : undefined;
     const match = ROUTE_SKELETON_RULES.find(([re]) => re.test(pathname));
-    const Shape = match ? match[1] : ListPageSkeleton;
+    const Shape = tabShape ?? (match ? match[1] : ListPageSkeleton);
     return <Shape />;
 }

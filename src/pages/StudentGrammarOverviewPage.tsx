@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Users } from 'lucide-react';
+import StudentTabs from '../components/Students/StudentTabs';
 import Topbar from '../components/Layout/Topbar';
 import Avatar from '../components/ui/Avatar';
 import GrammarBandFilter from '../components/Grammar/GrammarBandFilter';
@@ -105,16 +106,11 @@ export default function StudentGrammarOverviewPage() {
                         <button className="btn btn-ghost btn-sm" onClick={() => navigate('/grammar-overview')}>
                             <ArrowLeft size={14} /> {t('grammarOverview.back_to_class')}
                         </button>
-                        <button
-                            className="btn btn-ghost btn-sm"
-                            onClick={() => navigate(`/students/${student.id}/cefr-overview`)}
-                        >
-                            {t('grammarOverview.open_cefr')}
-                        </button>
                     </div>
                 }
             />
             <div className="page-content fade-in">
+                <StudentTabs studentId={student.id} active="grammar" />
                 <div className="card" style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
                     <Avatar name={student.name} size={44} />
                     <div style={{ flex: 1, minWidth: 180 }}>

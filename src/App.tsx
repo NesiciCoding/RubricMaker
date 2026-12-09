@@ -12,6 +12,7 @@ import LandingPage from './pages/LandingPage';
 import MigrationPrompt from './components/auth/MigrationPrompt';
 import { OwnPortalGuard } from './components/auth/OwnPortalGuard';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
+import StudentTabRedirect from './components/Students/StudentTabRedirect';
 import NotFoundPage from './pages/NotFoundPage';
 import RouteSkeleton from './components/ui/RouteSkeleton';
 import { AppShellSkeleton } from './components/ui/AppShellSkeleton';
@@ -42,18 +43,15 @@ const StatisticsPage = lazy(() => import('./pages/StatisticsPage'));
 const CommentBankPage = lazy(() => import('./pages/CommentBankPage'));
 const QuestionBankPage = lazy(() => import('./pages/QuestionBankPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
-const StudentProfilePage = lazy(() => import('./pages/StudentProfilePage'));
+const StudentWorkspacePage = lazy(() => import('./pages/StudentWorkspacePage'));
 const ComparativeGrading = lazy(() => import('./pages/ComparativeGrading'));
 const PeerReviewView = lazy(() => import('./pages/PeerReviewView'));
 const PeerReviewAnalyticsPage = lazy(() => import('./pages/PeerReviewAnalyticsPage'));
 const SelfAssessPage = lazy(() => import('./pages/SelfAssessPage'));
 const SpeakingSession = lazy(() => import('./pages/SpeakingSession'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
-const StudentCefrOverviewPage = lazy(() => import('./pages/StudentCefrOverviewPage'));
-const StudentLearningPathPage = lazy(() => import('./pages/StudentLearningPathPage'));
 const CefrOverviewPage = lazy(() => import('./pages/CefrOverviewPage'));
 const GrammarOverviewPage = lazy(() => import('./pages/GrammarOverviewPage'));
-const StudentGrammarOverviewPage = lazy(() => import('./pages/StudentGrammarOverviewPage'));
 const VocabularyDashboardPage = lazy(() => import('./pages/VocabularyDashboardPage'));
 const TestListPage = lazy(() => import('./pages/TestListPage'));
 const TestBuilderPage = lazy(() => import('./pages/TestBuilderPage'));
@@ -325,13 +323,19 @@ export default function App() {
                                         element={<ComparativeGrading />}
                                     />
                                     <Route path="/students" element={<StudentsPage />} />
-                                    <Route path="/students/:id" element={<StudentProfilePage />} />
-                                    <Route path="/students/:id/cefr-overview" element={<StudentCefrOverviewPage />} />
-                                    <Route path="/students/:id/learning-path" element={<StudentLearningPathPage />} />
+                                    <Route path="/students/:id" element={<StudentWorkspacePage />} />
+                                    <Route
+                                        path="/students/:id/cefr-overview"
+                                        element={<StudentTabRedirect tab="cefr" />}
+                                    />
+                                    <Route
+                                        path="/students/:id/learning-path"
+                                        element={<StudentTabRedirect tab="path" />}
+                                    />
                                     <Route path="/cefr-overview" element={<CefrOverviewPage />} />
                                     <Route
                                         path="/students/:id/grammar-overview"
-                                        element={<StudentGrammarOverviewPage />}
+                                        element={<StudentTabRedirect tab="grammar" />}
                                     />
                                     <Route path="/grammar-overview" element={<GrammarOverviewPage />} />
                                     <Route path="/vocabulary" element={<VocabularyDashboardPage />} />

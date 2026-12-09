@@ -4690,6 +4690,9 @@
         "level_usually": "Meestal",
         "level_confident": "Zeker"
     },
+    "studentTabs": {
+        "label": "Onderdelen van de leerling"
+    },
     "statistics": {
         "download_csv": "Download CSV",
         "csv_filename": "statistieken",
@@ -5892,7 +5895,7 @@
         "route_students_label": "Leerlingen",
         "route_students_desc": "Beheer leerlingen en klassen, bekijk voortgang, configureer VO-niveaus.",
         "route_student_profile_label": "Leerlingprofiel",
-        "route_student_profile_desc": "Individuele cijfers, ERK-niveaus, essays en achterstandsregistratie.",
+        "route_student_profile_desc": "Individuele cijfers, ERK-niveaus, essays en achterstandsregistratie. Tabbladen voor het ERK-overzicht, het leerpad en de grammaticastandaarden.",
         "route_student_cefr_overview_label": "ERK-overzicht (leerling)",
         "route_student_cefr_overview_desc": "Vaardigheidsdashboard per leerling over alle ERK-vaardigheden.",
         "route_learning_path_label": "Leerpad",

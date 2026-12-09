@@ -351,10 +351,10 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `/tests/:testId/monitor`                           | Live test monitor                                                    |
 | `/tests/:id/scores`                                | Score sheet & test quality analysis                                  |
 | `/students`                                        | Students list                                                        |
-| `/students/:id`                                    | Student profile                                                      |
-| `/students/:id/cefr-overview`                      | Per-student CEFR overview                                            |
-| `/students/:id/grammar-overview`                   | Per-student grammar standards overview                               |
-| `/students/:id/learning-path`                      | Per-student learning path                                            |
+| `/students/:id`                                    | Student profile (tabs: `?tab=cefr`, `?tab=path`, `?tab=grammar`)     |
+| `/students/:id/cefr-overview`                      | Redirects to `?tab=cefr` (per-student CEFR overview)                 |
+| `/students/:id/grammar-overview`                   | Redirects to `?tab=grammar` (grammar standards overview)             |
+| `/students/:id/learning-path`                      | Redirects to `?tab=path` (per-student learning path)                 |
 | `/cefr-overview`                                   | Whole-class CEFR overview                                            |
 | `/grammar-overview`                                | Whole-class grammar standards overview                               |
 | `/vocabulary`                                      | Vocabulary Insights hub                                              |

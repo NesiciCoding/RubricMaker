@@ -37,7 +37,7 @@ test.describe('Student CEFR detail', () => {
 
         await expect(appPage.getByRole('button', { name: /copied/i }).first()).toBeVisible();
         const clipboardText = await appPage.evaluate(() => navigator.clipboard.readText());
-        expect(clipboardText).toContain(`/students/${student.id}/cefr-overview`);
+        expect(clipboardText).toContain(`/students/${student.id}?tab=cefr`);
     });
 
     test('navigates to learning path and vocabulary dashboard', async ({ appPage, seedStorage }) => {
@@ -49,7 +49,7 @@ test.describe('Student CEFR detail', () => {
         await page.goto(student.id);
 
         await page.goToLearningPath();
-        await expect(appPage).toHaveURL(new RegExp(`/students/${student.id}/learning-path`));
+        await expect(appPage).toHaveURL(new RegExp(`/students/${student.id}\\?tab=path`));
 
         await appPage.goBack();
         await page.goToVocabulary();

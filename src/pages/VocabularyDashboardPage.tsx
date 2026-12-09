@@ -28,6 +28,7 @@ import { getAllClassVocabProfiles, collectVocabExportRows, poolLevelCounts } fro
 import { computeTargetVerdictFromCounts } from '../utils/textLevelVerdict';
 import { nanoid } from '../utils/nanoid';
 import type { CefrLevel } from '../types';
+import { studentTabPath } from '../utils/studentTabs';
 
 export default function VocabularyDashboardPage() {
     const { students } = useStudents();
@@ -398,7 +399,7 @@ export default function VocabularyDashboardPage() {
                                                                 }}
                                                             >
                                                                 <Link
-                                                                    to={`/students/${sp.studentId}/cefr-overview`}
+                                                                    to={studentTabPath(sp.studentId, 'cefr')}
                                                                     className="btn btn-ghost btn-icon btn-sm"
                                                                     title={t('vocabProfile.link_cefr_overview')}
                                                                     aria-label={t('vocabProfile.link_cefr_overview')}
@@ -406,7 +407,7 @@ export default function VocabularyDashboardPage() {
                                                                     <Gauge size={14} />
                                                                 </Link>
                                                                 <Link
-                                                                    to={`/students/${sp.studentId}/learning-path`}
+                                                                    to={studentTabPath(sp.studentId, 'path')}
                                                                     className="btn btn-ghost btn-icon btn-sm"
                                                                     title={t('vocabProfile.link_learning_path')}
                                                                     aria-label={t('vocabProfile.link_learning_path')}

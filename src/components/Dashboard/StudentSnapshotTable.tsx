@@ -23,6 +23,7 @@ import type {
     GradeRange,
 } from '../../types';
 import { EmptyState } from '../ui/EmptyState';
+import { studentTabPath } from '../../utils/studentTabs';
 
 interface Props {
     students: Student[];
@@ -266,7 +267,7 @@ export default function StudentSnapshotTable({
                                     <button
                                         type="button"
                                         style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0 }}
-                                        onClick={() => navigate(`/students/${s.id}/cefr-overview`)}
+                                        onClick={() => navigate(studentTabPath(s.id, 'cefr'))}
                                         aria-label={t('dashboard.snapshot_open_cefr', {
                                             name: s.name,
                                             level: cefrLevel.level,
@@ -303,7 +304,7 @@ export default function StudentSnapshotTable({
                                                 type="button"
                                                 title={t('dashboard.snapshot_open_grammar', { name: s.name })}
                                                 aria-label={t('dashboard.snapshot_open_grammar', { name: s.name })}
-                                                onClick={() => navigate(`/students/${s.id}/learning-path`)}
+                                                onClick={() => navigate(studentTabPath(s.id, 'path'))}
                                                 style={{
                                                     cursor: 'pointer',
                                                     border: 'none',
@@ -363,7 +364,7 @@ export default function StudentSnapshotTable({
                                         aria-label={t('dashboard.snapshot_needs_attention_tooltip', {
                                             count: flagCount,
                                         })}
-                                        onClick={() => navigate(`/students/${s.id}/learning-path`)}
+                                        onClick={() => navigate(studentTabPath(s.id, 'path'))}
                                         style={{
                                             display: 'inline-flex',
                                             alignItems: 'center',

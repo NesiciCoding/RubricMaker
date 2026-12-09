@@ -4690,6 +4690,9 @@
         "level_usually": "Generalmente",
         "level_confident": "Seguro"
     },
+    "studentTabs": {
+        "label": "Secciones del estudiante"
+    },
     "statistics": {
         "download_csv": "Descargar CSV",
         "csv_filename": "estadísticas",
@@ -5892,7 +5895,7 @@
         "route_students_label": "Alumnos",
         "route_students_desc": "Gestionar alumnos y clases, ver el progreso, configurar itinerarios VO.",
         "route_student_profile_label": "Perfil del alumno",
-        "route_student_profile_desc": "Notas individuales, niveles MCER, redacciones y seguimiento de tareas pendientes.",
+        "route_student_profile_desc": "Notas individuales, niveles MCER, redacciones y seguimiento de tareas pendientes. Las pestañas cambian a la vista MCER, la ruta de aprendizaje y los estándares de gramática.",
         "route_student_cefr_overview_label": "Resumen MCER (alumno)",
         "route_student_cefr_overview_desc": "Panel de competencia por alumno en todas las destrezas del MCER.",
         "route_learning_path_label": "Ruta de aprendizaje",

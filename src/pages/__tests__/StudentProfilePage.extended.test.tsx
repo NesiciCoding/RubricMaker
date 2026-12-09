@@ -540,14 +540,20 @@ describe('StudentProfilePage extended coverage', () => {
     it('renders the placement estimate card and the navigation buttons', () => {
         renderAt('s1');
         expect(screen.getByText(/Placement Test/)).toBeInTheDocument();
-        fireEvent.click(findButtonByText('learningPath.view_button'));
-        expect(mockNavigate).toHaveBeenCalledWith('/students/s1/learning-path');
         fireEvent.click(findButtonByText('vocabProfile.view_button'));
         expect(mockNavigate).toHaveBeenCalledWith('/vocabulary');
         fireEvent.click(findButtonByText('flashcards.view_button'));
         expect(mockNavigate).toHaveBeenCalledWith('/flashcards');
-        fireEvent.click(findButtonByText('cefrOverview.view_button'));
-        expect(mockNavigate).toHaveBeenCalledWith('/students/s1/cefr-overview');
+    });
+
+    it('switches to the other student tabs from the tab bar', () => {
+        renderAt('s1');
+        fireEvent.click(findButtonByText('cefrOverview.page_title'));
+        expect(mockNavigate).toHaveBeenCalledWith('/students/s1?tab=cefr');
+        fireEvent.click(findButtonByText('learningPath.nav_label'));
+        expect(mockNavigate).toHaveBeenCalledWith('/students/s1?tab=path');
+        fireEvent.click(findButtonByText('navigation.grammar_overview'));
+        expect(mockNavigate).toHaveBeenCalledWith('/students/s1?tab=grammar');
     });
 
     it('renders the self-assessment comparison with mismatch flag and reflection', () => {
@@ -720,8 +726,6 @@ describe('StudentProfilePage extended coverage', () => {
 
     it('navigates from the topbar buttons and prints', () => {
         renderAt('s1');
-        fireEvent.click(findButtonByText('learningPath.nav_label'));
-        expect(mockNavigate).toHaveBeenCalledWith('/students/s1/learning-path');
         fireEvent.click(findButtonByText('studentPortal.view_portal_btn'));
         expect(mockNavigate).toHaveBeenCalledWith('/portal/s1');
         fireEvent.click(findButtonByText('common.print'));

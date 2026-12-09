@@ -26,6 +26,7 @@ import { getEffectiveSchoolYear } from '../data/schoolYears';
 import { groupByStudentId } from '../utils/groupByStudentId';
 import type { CefrSkill } from '../types';
 import { EmptyState } from '../components/ui/EmptyState';
+import { studentTabPath } from '../utils/studentTabs';
 
 export default function CefrOverviewPage() {
     const { students } = useStudents();
@@ -574,9 +575,7 @@ export default function CefrOverviewPage() {
                                                         >
                                                             <button
                                                                 className="btn btn-ghost btn-icon btn-sm"
-                                                                onClick={() =>
-                                                                    navigate(`/students/${s.id}/cefr-overview`)
-                                                                }
+                                                                onClick={() => navigate(studentTabPath(s.id, 'cefr'))}
                                                                 aria-label={t('cefrOverview.open_student_detail', {
                                                                     name: s.name,
                                                                 })}

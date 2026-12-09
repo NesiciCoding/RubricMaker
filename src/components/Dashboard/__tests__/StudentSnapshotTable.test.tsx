@@ -103,7 +103,7 @@ describe('StudentSnapshotTable', () => {
         );
         const cell = screen.getByText('100%');
         fireEvent.click(cell);
-        expect(mockNavigate).toHaveBeenCalledWith('/students/s1/learning-path');
+        expect(mockNavigate).toHaveBeenCalledWith('/students/s1?tab=path');
     });
 
     it('picks dark text for a light custom mastery band color, not just for a high score', () => {
@@ -195,6 +195,6 @@ describe('StudentSnapshotTable', () => {
         const flagButton = screen.getByRole('button', { name: /snapshot_needs_attention_tooltip/ });
         expect(flagButton.textContent).toContain('1');
         fireEvent.click(flagButton);
-        expect(mockNavigate).toHaveBeenCalledWith('/students/s1/learning-path');
+        expect(mockNavigate).toHaveBeenCalledWith('/students/s1?tab=path');
     });
 });

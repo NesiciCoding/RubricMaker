@@ -30,7 +30,7 @@ test.describe('Student learning path', () => {
         await page.goto(student.id);
 
         await page.goToCefrOverview();
-        await expect(appPage).toHaveURL(new RegExp(`/students/${student.id}/cefr-overview`));
+        await expect(appPage).toHaveURL(new RegExp(`/students/${student.id}\\?tab=cefr`));
 
         await appPage.goBack();
         await page.goToVocabulary();

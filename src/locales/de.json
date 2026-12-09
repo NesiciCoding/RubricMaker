@@ -4690,6 +4690,9 @@
         "level_usually": "Meistens",
         "level_confident": "Sicher"
     },
+    "studentTabs": {
+        "label": "Schülerbereiche"
+    },
     "statistics": {
         "download_csv": "CSV herunterladen",
         "csv_filename": "statistiken",
@@ -5892,7 +5895,7 @@
         "route_students_label": "Schüler",
         "route_students_desc": "Schüler und Klassen verwalten, Fortschritt einsehen, VO-Profile konfigurieren.",
         "route_student_profile_label": "Schülerprofil",
-        "route_student_profile_desc": "Individuelle Noten, GER-Niveaus, Aufsätze und Überfälligkeitsverfolgung.",
+        "route_student_profile_desc": "Individuelle Noten, GER-Niveaus, Aufsätze und Überfälligkeitsverfolgung. Reiter wechseln zur GER-Übersicht, zum Lernpfad und zu den Grammatikstandards.",
         "route_student_cefr_overview_label": "GER-Übersicht (Schüler)",
         "route_student_cefr_overview_desc": "Kompetenz-Dashboard pro Schüler über alle GER-Fertigkeiten.",
         "route_learning_path_label": "Lernpfad",

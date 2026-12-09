@@ -22,6 +22,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import PageTour from '../components/Tour/PageTour';
 import { getStudentProfileTourSteps } from '../data/TutorialSteps';
+import StudentTabs from '../components/Students/StudentTabs';
 import Topbar from '../components/Layout/Topbar';
 import Avatar from '../components/ui/Avatar';
 import DropdownMenu from '../components/ui/DropdownMenu';
@@ -560,18 +561,6 @@ export default function StudentProfilePage() {
                                 </button>
                             ))}
                         </DropdownMenu>
-                        <button
-                            className="btn btn-ghost btn-sm no-print"
-                            onClick={() => navigate(`/students/${student.id}/learning-path`)}
-                        >
-                            <TrendingUp size={14} /> {t('learningPath.nav_label')}
-                        </button>
-                        <button
-                            className="btn btn-ghost btn-sm no-print"
-                            onClick={() => navigate(`/students/${student.id}/grammar-overview`)}
-                        >
-                            <Languages size={14} /> {t('navigation.grammar_overview')}
-                        </button>
                         <button className="btn btn-ghost btn-sm no-print" onClick={() => window.print()}>
                             <Printer size={14} /> {t('common.print')}
                         </button>
@@ -588,6 +577,7 @@ export default function StudentProfilePage() {
                 }
             />
             <div className="page-content fade-in">
+                <StudentTabs studentId={student.id} active="profile" />
                 {/* Header Profile Area */}
                 <div
                     className="card"
@@ -1106,14 +1096,6 @@ export default function StudentProfilePage() {
                                     >
                                         <button
                                             className="btn btn-secondary btn-sm"
-                                            onClick={() => navigate(`/students/${student.id}/learning-path`)}
-                                            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                                        >
-                                            <TrendingUp size={14} />
-                                            {t('learningPath.view_button')}
-                                        </button>
-                                        <button
-                                            className="btn btn-secondary btn-sm"
                                             onClick={() => navigate('/vocabulary')}
                                             style={{ display: 'flex', alignItems: 'center', gap: 6 }}
                                         >
@@ -1127,14 +1109,6 @@ export default function StudentProfilePage() {
                                         >
                                             <Layers size={14} />
                                             {t('flashcards.view_button')}
-                                        </button>
-                                        <button
-                                            className="btn btn-primary btn-sm"
-                                            onClick={() => navigate(`/students/${student.id}/cefr-overview`)}
-                                            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                                        >
-                                            <ExternalLink size={14} />
-                                            {t('cefrOverview.view_button')}
                                         </button>
                                     </div>
                                 </div>
