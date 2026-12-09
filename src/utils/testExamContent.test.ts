@@ -1058,6 +1058,8 @@ describe('paper instructions', () => {
         expect(isListening({ spokenText: 'Hello' })).toBe(true);
         expect(isListening({ spokenText: '  ' })).toBe(false);
         expect(isListening({ type: 'dictation' })).toBe(true);
+        expect(isListening({ type: 'dictogloss', dictoglossSource: 'text', spokenText: 'Old' })).toBe(false);
+        expect(isListening({ type: 'dictogloss', spokenText: 'Old' })).toBe(true);
         expect(listeningNote(undefined)).toEqual({ key: 'audio_note' });
         expect(listeningNote(2)).toEqual({ key: 'audio_note_plays', params: { count: 2 } });
     });
