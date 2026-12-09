@@ -865,6 +865,20 @@ export default function TestResultsPage() {
                         >
                             {t('tests.scoreSheet.grade_queue_action')}
                         </button>
+                        <button
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => navigate(`/tests/${testId}/scores`)}
+                        >
+                            {t('tests.scoreSheet.title')}
+                        </button>
+                        {student && (
+                            <button
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => navigate(`/students/${student.id}`)}
+                            >
+                                {student.name}
+                            </button>
+                        )}
                         <button className="btn btn-secondary btn-sm" onClick={() => navigate('/tests')}>
                             <ArrowLeft size={14} /> {t('tests.back_to_list')}
                         </button>
