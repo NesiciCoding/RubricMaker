@@ -73,10 +73,19 @@ export interface ScorableQuestion {
     numberLine?: NumberLineScale;
     numberLineTargets?: NumberLineTargetSpec[];
     numberLineBands?: NumberLineBand[];
+    eiSentences?: EiSentence[];
     rateSample?: RateSampleSpec;
     gjtItems?: GjtItem[];
     gjtSecondsPerItem?: number;
     gjtCorrect?: boolean;
+}
+
+/** One sentence of an elicited-imitation question: heard once, then repeated. With an uploaded clip the text is never sent to a student. */
+export interface EiSentence {
+    id: string;
+    text: string;
+    audioUrl?: string;
+    syllables?: number;
 }
 
 /** One criterion of the rubric a student scores a sample with; levels run from weakest to strongest. */
@@ -1891,6 +1900,71 @@ export function stripNumberLineKey(targets: unknown): { id: string; label?: stri
         const { id, label } = target as { id?: unknown; label?: unknown };
         if (typeof id !== 'string') return [];
         return [{ id, ...(typeof label === 'string' ? { label } : {}) }];
+    });
+}
+
+// ── Elicited imitation (listen once, repeat) ────────────────────────────────
+
+/** The top of Ortega's 0–4 scale, which a teacher gives each repeated sentence. */
+export const EI_MAX_MARK = 4;
+
+export interface EiRecording {
+    dataUri: string;
+    mimeType: string;
+    durationSec: number;
+}
+
+/** The stored answer: one recording per sentence id; anything that is not a recording is left out. */
+export function parseEiRecordings(response: string): Record<string, EiRecording> {
+    const record = parseJsonRecord(response);
+    const out: Record<string, EiRecording> = Object.create(null);
+    for (const [id, value] of Object.entries(record)) {
+        if (!value || typeof value !== 'object') continue;
+        const { dataUri, mimeType, durationSec } = value as Partial<EiRecording>;
+        if (typeof dataUri !== 'string' || !/^data:audio\//i.test(dataUri)) continue;
+        out[id] = {
+            dataUri,
+            mimeType: typeof mimeType === 'string' ? mimeType : 'audio/webm',
+            durationSec: typeof durationSec === 'number' ? durationSec : 0,
+        };
+    }
+    return out;
+}
+
+/** Sentences that can be marked: those with text. */
+export function scorableEiSentences(question: ScorableQuestion): EiSentence[] {
+    return (question.eiSentences ?? []).filter((sentence) => sentence.text.trim() !== '');
+}
+
+function eiMark(value: unknown): number {
+    return typeof value === 'number' && Number.isFinite(value)
+        ? Math.max(0, Math.min(EI_MAX_MARK, Math.round(value)))
+        : 0;
+}
+
+/** The points the teacher's 0–4 marks give: the share of the top mark over all sentences; an unmarked sentence counts 0. */
+export function eiPoints(question: ScorableQuestion, marks: Record<string, number> | undefined): number {
+    const sentences = scorableEiSentences(question);
+    if (sentences.length === 0) return 0;
+    const earned = sentences.reduce((sum, sentence) => sum + eiMark(marks?.[sentence.id]), 0);
+    return Math.round(((question.points * earned) / (EI_MAX_MARK * sentences.length)) * 100) / 100;
+}
+
+/** Sentences as a student receives them: the text only when there is no clip to play (it is then spoken aloud), never both. */
+export function stripEiKey(sentences: unknown): { id: string; audioUrl?: string; text?: string; syllables?: number }[] {
+    if (!Array.isArray(sentences)) return [];
+    return sentences.flatMap((entry) => {
+        if (!entry || typeof entry !== 'object') return [];
+        const { id, text, audioUrl, syllables } = entry as Partial<EiSentence>;
+        if (typeof id !== 'string') return [];
+        const clip = typeof audioUrl === 'string' && audioUrl !== '' ? audioUrl : undefined;
+        return [
+            {
+                id,
+                ...(clip ? { audioUrl: clip } : typeof text === 'string' ? { text } : {}),
+                ...(typeof syllables === 'number' ? { syllables } : {}),
+            },
+        ];
     });
 }
 

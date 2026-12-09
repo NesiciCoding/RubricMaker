@@ -66,6 +66,7 @@ const PAYLOAD = {
     ],
     imageLabel: ['imageLabelZones', 'imageLabelDistractors', 'imageLabelMode', 'imageLabelLabels'],
     numberLine: ['numberLine', 'numberLineTargets', 'numberLineBands'],
+    elicitedImitation: ['eiSentences'],
     rateSample: ['rateSample'],
     gjt: ['gjtItems', 'gjtSecondsPerItem', 'gjtCorrect', 'answerTolerance'],
     dictation: ['dictationText'],
@@ -96,6 +97,7 @@ const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
     dictogloss: PAYLOAD.dictogloss,
     'image-label': PAYLOAD.imageLabel,
     'number-line': PAYLOAD.numberLine,
+    'elicited-imitation': PAYLOAD.elicitedImitation,
     'rate-sample': PAYLOAD.rateSample,
     'grammaticality-judgement': PAYLOAD.gjt,
     'error-correction': PAYLOAD.errorCorrection,
@@ -266,6 +268,13 @@ function hydrate(question: TestQuestion, type: TestQuestionType): TestQuestion {
                 ...question,
                 imageLabelZones: question.imageLabelZones ?? [],
                 imageLabelMode: question.imageLabelMode ?? 'labels',
+            };
+        case 'elicited-imitation':
+            return {
+                ...question,
+                eiSentences: question.eiSentences?.length
+                    ? question.eiSentences
+                    : questionDefaultsFor(type).eiSentences,
             };
         case 'rate-sample':
             return { ...question, rateSample: question.rateSample ?? { criteria: [], reference: [] } };

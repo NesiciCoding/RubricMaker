@@ -299,6 +299,16 @@ export const QUESTION_TYPE_SAMPLES: Record<TestQuestionType, QuestionTypeSample>
         },
         value: '{"q":0.7}',
     },
+    'elicited-imitation': {
+        question: {
+            ...base('elicited-imitation', 'Listen to each sentence once, then repeat it.'),
+            eiSentences: [
+                { id: 'a', text: 'I like tea.', syllables: 4 },
+                { id: 'b', text: 'She has lived in Utrecht since last summer.', syllables: 12 },
+            ],
+        },
+        value: '',
+    },
     'rate-sample': {
         question: {
             ...base('rate-sample', 'Score this answer with the rubric.'),

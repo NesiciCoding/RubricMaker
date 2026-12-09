@@ -65,6 +65,17 @@ describe('parseGradeQueueSession', () => {
         expect(parseGradeQueueSession(JSON.stringify({ ...state, skipped: [1] }), NOW)).toBeNull();
     });
 
+    it('round-trips elicited-imitation sentence marks and drops malformed ones', () => {
+        const withMarks = { ...pristine, eiMarks: { 'st1:q1': { a: 4, b: 0 } } };
+        expect(hasSessionContent(withMarks)).toBe(true);
+        expect(parseGradeQueueSession(serialiseGradeQueueSession(withMarks))?.eiMarks).toEqual({
+            'st1:q1': { a: 4, b: 0 },
+        });
+        const raw = JSON.parse(serialiseGradeQueueSession(withMarks));
+        raw.eiMarks = { 'st1:q1': { a: 'x', b: 2 }, bad: 'no' };
+        expect(parseGradeQueueSession(JSON.stringify(raw))?.eiMarks).toEqual({ 'st1:q1': { b: 2 } });
+    });
+
     it('keeps the selected cell key when there is one', () => {
         const withKey = { ...state, selectedKey: 'st1:q2' };
         expect(parseGradeQueueSession(serialiseGradeQueueSession(withKey, NOW), NOW)?.selectedKey).toBe('st1:q2');

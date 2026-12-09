@@ -390,6 +390,7 @@ describe('answerSpaceFor', () => {
         dictogloss: 'long',
         'image-label': 'grid',
         'number-line': 'number-line',
+        'elicited-imitation': 'none',
         'rate-sample': 'grid',
         'grammaticality-judgement': 'grid',
         dictation: 'lines',
@@ -550,6 +551,13 @@ describe('answerSpaceFor', () => {
                     { id: 'z1', rect: { x: 0, y: 0, w: 10, h: 10 }, correctLabel: 'roof' },
                     { id: 'z2', rect: { x: 50, y: 50, w: 10, h: 10 }, correctLabel: 'door' },
                 ],
+            }),
+            'elicited-imitation': q({
+                id: 't-ei',
+                type: 'elicited-imitation',
+                points: 4,
+                prompt: 'p',
+                eiSentences: [{ id: 'a', text: 'I like tea.' }],
             }),
             'rate-sample': q({
                 id: 't-rs',
