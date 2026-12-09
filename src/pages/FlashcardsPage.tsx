@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Layers, Edit2, Trash2 } from 'lucide-react';
+import { Plus, Layers, Edit2, Trash2, Languages } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import { useTranslation } from 'react-i18next';
 import Topbar from '../components/Layout/Topbar';
@@ -157,6 +157,9 @@ export default function FlashcardsPage() {
                     <>
                         <button className="btn btn-ghost btn-sm" onClick={tour.start}>
                             {t('tutorial.page_tour_button')}
+                        </button>
+                        <button className="btn btn-ghost btn-sm" onClick={() => navigate('/vocabulary')}>
+                            <Languages size={15} /> {t('navigation.vocabulary')}
                         </button>
                         <button data-tour="fc-new" className="btn btn-primary btn-sm" onClick={handleCreate}>
                             <Plus size={15} /> {t('flashcards.new_deck')}

@@ -168,6 +168,18 @@ export async function detectScannedAnswers(
             continue;
         }
 
+        // OCR garbles phonetic symbols, so an IPA answer is never read: the crop goes to review to be entered.
+        if (question.type === 'short-answer' && question.ipaInput) {
+            results.push({
+                questionId: block.questionId,
+                number: block.number,
+                response: '',
+                source: 'unscanned',
+                imageDataUrl: blockImage(pageImage, block),
+            });
+            continue;
+        }
+
         if (
             block.space.kind === 'short' ||
             block.space.kind === 'lines' ||

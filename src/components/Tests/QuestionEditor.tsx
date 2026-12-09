@@ -76,6 +76,7 @@ import ParadigmTableEditor from './ParadigmTableEditor';
 import { DEFAULT_MAX_RECORDING_SECONDS } from '../../utils/questionTypeDefaults';
 import { isAnonymousQuestion, questionHasResponses } from '../../utils/ratingScale';
 import { convertQuestionType } from '../../utils/questionTypeConvert';
+import IpaInputFields from './IpaInputFields';
 import AnswerToleranceFields from './AnswerToleranceFields';
 import ClozeLimitFields from './ClozeLimitFields';
 import DistractorSuggestions from './DistractorSuggestions';
@@ -1766,6 +1767,11 @@ export default function QuestionEditor({
                     <AnswerToleranceFields
                         value={question.answerTolerance}
                         onChange={(answerTolerance) => update({ answerTolerance })}
+                    />
+                    <IpaInputFields
+                        enabled={!!question.ipaInput}
+                        tolerance={question.ipaTolerance}
+                        onChange={(ipaInput, ipaTolerance) => update({ ipaInput, ipaTolerance })}
                     />
                 </div>
             )}

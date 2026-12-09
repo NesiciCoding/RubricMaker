@@ -142,9 +142,14 @@ export default function VocabularyDashboardPage() {
             <Topbar
                 title={t('vocabProfile.page_title')}
                 actions={
-                    <button className="btn btn-ghost btn-sm" onClick={tour.start}>
-                        {t('tutorial.page_tour_button')}
-                    </button>
+                    <>
+                        <button className="btn btn-ghost btn-sm" onClick={tour.start}>
+                            {t('tutorial.page_tour_button')}
+                        </button>
+                        <button className="btn btn-secondary btn-sm" onClick={() => navigate('/flashcards')}>
+                            <Layers size={15} /> {t('navigation.flashcards')}
+                        </button>
+                    </>
                 }
             />
             <div className="page-content fade-in">

@@ -29,6 +29,7 @@ import { parseMatrixPicks } from '../../../supabase/functions/_shared/testScorin
 import ImageLabelAnswer from './ImageLabelAnswer';
 import NumberLineValueFields from './NumberLineValueFields';
 import MatrixAnswer from './MatrixAnswer';
+import { ShortAnswerInput } from './TextAnswer';
 import { writtenPartsModel, type WrittenPartsModel } from '../../utils/examWrittenAnswers';
 import { TWO_PART_KEYS, twoPartSubQuestion, twoPartSubValue, withTwoPartSubValue } from '../../utils/twoPart';
 import { deliveredQuestions, deliveredTest, deliveredVariantIds } from '../../utils/variantDelivery';
@@ -352,6 +353,10 @@ function AnswerEditor({
                 ))}
             </div>
         );
+    }
+
+    if (question.type === 'short-answer' && question.ipaInput) {
+        return <ShortAnswerInput value={response} onChange={onChange} ipa />;
     }
 
     return (

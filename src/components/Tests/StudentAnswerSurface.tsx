@@ -82,7 +82,9 @@ export default function StudentAnswerSurface({
             {question.type === 'sentence-builder' && <SentenceBuilderAnswer {...answer} />}
             {question.type === 'key-word-transformation' && <KeyWordAnswer {...answer} />}
             {question.type === 'translation' && <TranslationAnswer {...answer} readAloud={readAloud} />}
-            {question.type === 'short-answer' && <ShortAnswerInput value={value} onChange={onChange} lang={lang} />}
+            {question.type === 'short-answer' && (
+                <ShortAnswerInput value={value} onChange={onChange} lang={lang} ipa={question.ipaInput} />
+            )}
             {question.type === 'numeric' && (
                 <NumericInput value={value} onChange={onChange} lang={lang} unit={question.numericUnit} />
             )}
