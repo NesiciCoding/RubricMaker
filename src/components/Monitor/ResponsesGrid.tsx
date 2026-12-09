@@ -196,7 +196,8 @@ function answerDisplayText(
         question.type === 'dictogloss' ||
         question.type === 'image-label' ||
         question.type === 'number-line' ||
-        question.type === 'grammaticality-judgement'
+        question.type === 'grammaticality-judgement' ||
+        question.type === 'rate-sample'
     )
         return formatGivenAnswer(question, answer);
     if (question.type === 'audio-response' || question.type === 'read-aloud') {

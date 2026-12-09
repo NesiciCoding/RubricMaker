@@ -20,6 +20,7 @@ import {
     dictoglossText,
     imageLabelZoneCorrect,
     numberLineMarks,
+    rateSampleMarks,
     gjtItemMarks,
     scorableGjtItems,
     matrixRowCorrectness,
@@ -326,6 +327,11 @@ function partCorrectness(question: Test['questions'][number], response: string):
         const text = question.type === 'dictogloss' ? dictoglossText(response) : response;
         return markingPointsMarks(question, text).matches.map((match) => match.found);
     }
+    if (question.type === 'rate-sample') {
+        // A criterion counts as right when the class level is within tolerance; the one most misjudged stands out.
+        const marks = rateSampleMarks(question, response);
+        return marks.length > 0 ? marks.map((mark) => mark.credit >= 1) : null;
+    }
     if (question.type === 'grammaticality-judgement') {
         // An item counts as right only when it is judged right and, with a rewrite step, rewritten right.
         const marks = gjtItemMarks(question, response);
@@ -346,6 +352,12 @@ function partCorrectness(question: Test['questions'][number], response: string):
 
 function partLabels(question: Test['questions'][number]): string[] {
     if (question.type === 'matrix') return (question.matrixRows ?? []).map((r) => r.text);
+    if (question.type === 'rate-sample') {
+        const spec = question.rateSample;
+        return rateSampleMarks(question, '').map((mark, i) =>
+            `#${i + 1} ${spec?.criteria.find((c) => c.id === mark.criterionId)?.title ?? ''}`.trim()
+        );
+    }
     if (question.type === 'grammaticality-judgement') {
         return scorableGjtItems(question).map((item, i) => `#${i + 1} ${item.sentence}`);
     }
