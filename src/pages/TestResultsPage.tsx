@@ -56,6 +56,7 @@ import ReadAloudMarker from '../components/Tests/ReadAloudMarker';
 import DictoglossResult from '../components/Tests/DictoglossResult';
 import ImageLabelResult from '../components/Tests/ImageLabelResult';
 import NumberLineResult from '../components/Tests/NumberLineResult';
+import RateSampleResult from '../components/Tests/RateSampleResult';
 import GjtResult from '../components/Tests/GjtResult';
 import MarkingPointsAnswer from '../components/Tests/MarkingPointsAnswer';
 import CanDoCalibrationTable from '../components/Tests/CanDoCalibrationTable';
@@ -123,6 +124,7 @@ function isAutoScored(question: TestQuestion, answer: TestAnswer | undefined): b
         question.type === 'hot-text' ||
         question.type === 'image-label' ||
         question.type === 'number-line' ||
+        question.type === 'rate-sample' ||
         question.type === 'grammaticality-judgement' ||
         question.type === 'two-part' ||
         question.type === 'vocab-checklist' ||
@@ -245,6 +247,7 @@ function formatStudentResponse(
     if (question.type === 'dictogloss') return <DictoglossResult question={question} response={response} />;
     if (question.type === 'image-label') return <ImageLabelResult question={question} response={response} />;
     if (question.type === 'number-line') return <NumberLineResult question={question} response={response} />;
+    if (question.type === 'rate-sample') return <RateSampleResult question={question} response={response} />;
     if (question.type === 'grammaticality-judgement') return <GjtResult question={question} response={response} />;
     if (question.type === 'matrix') {
         const rows = question.matrixRows ?? [];
@@ -1134,6 +1137,7 @@ export default function TestResultsPage() {
                             question.type === 'hot-text' ||
                             question.type === 'image-label' ||
                             question.type === 'number-line' ||
+                            question.type === 'rate-sample' ||
                             question.type === 'grammaticality-judgement' ||
                             question.type === 'two-part' ||
                             question.type === 'vocab-checklist' ||

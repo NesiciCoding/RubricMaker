@@ -306,6 +306,27 @@ export const QUESTION_TYPE_SAMPLES: Record<TestQuestionType, QuestionTypeSample>
         },
         value: '{"q":0.7}',
     },
+    'rate-sample': {
+        question: {
+            ...base('rate-sample', 'Score this answer with the rubric.'),
+            rateSample: {
+                sampleHtml: '<p>My holiday was good. We went to the beach and I swim every day.</p>',
+                criteria: [
+                    {
+                        id: 'c1',
+                        title: 'Grammar',
+                        levels: [
+                            { id: 'l1', label: 'Weak' },
+                            { id: 'l2', label: 'Good' },
+                            { id: 'l3', label: 'Strong' },
+                        ],
+                    },
+                ],
+                reference: [{ criterionId: 'c1', levelId: 'l2' }],
+            },
+        },
+        value: '{"ratings":{"c1":"l2"},"explanation":""}',
+    },
     'grammaticality-judgement': {
         question: {
             ...base('grammaticality-judgement', 'Is the sentence correct?'),

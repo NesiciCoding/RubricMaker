@@ -319,6 +319,27 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
         expectText: ['First World War begins', 'tests.taking.number_line_not_placed'],
     },
     {
+        type: 'rate-sample',
+        question: {
+            ...base('rate-sample', '<p>Score the sample.</p>'),
+            rateSample: {
+                sampleHtml: '<p>We went to the beach yesterday.</p>',
+                criteria: [
+                    {
+                        id: 'c1',
+                        title: 'Accuracy',
+                        levels: [
+                            { id: 'l1', label: 'Weak' },
+                            { id: 'l2', label: 'Strong' },
+                        ],
+                    },
+                ],
+                reference: [{ criterionId: 'c1', levelId: 'l2' }],
+            },
+        },
+        expectText: ['We went to the beach yesterday.', 'Accuracy', 'Weak'],
+    },
+    {
         type: 'grammaticality-judgement',
         question: {
             ...base('grammaticality-judgement', '<p>Decide whether each sentence is correct.</p>'),

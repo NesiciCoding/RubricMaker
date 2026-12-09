@@ -32,6 +32,8 @@ import {
     parseClozeGaps,
     answerSentenceCount,
     numberLineBands,
+    rateSampleMarks,
+    stripRateSampleKey,
     numberLineMarks,
     gapAnswerCounts,
     gapAnswerOverLimit,
@@ -454,6 +456,261 @@ const fixtures: Fixture[] = [
         expected: 1,
     },
 
+    {
+        name: 'rate-sample: exact match on both criteria',
+        question: {
+            type: 'rate-sample',
+            points: 4,
+            prompt: '',
+            rateSample: {
+                criteria: [
+                    {
+                        id: 'g',
+                        title: 'Grammar',
+                        levels: [
+                            { id: 'g1', label: '1' },
+                            { id: 'g2', label: '2' },
+                            { id: 'g3', label: '3' },
+                            { id: 'g4', label: '4' },
+                        ],
+                    },
+                    {
+                        id: 'r',
+                        title: 'Range',
+                        levels: [
+                            { id: 'r1', label: 'Low' },
+                            { id: 'r2', label: 'High' },
+                        ],
+                    },
+                ],
+                reference: [
+                    { criterionId: 'g', levelId: 'g3' },
+                    { criterionId: 'r', levelId: 'r2' },
+                ],
+            },
+        },
+        response: '{"ratings":{"g":"g3","r":"r2"}}',
+        expected: 4,
+    },
+    {
+        name: 'rate-sample: tolerance 0, one off earns half',
+        question: {
+            type: 'rate-sample',
+            points: 4,
+            prompt: '',
+            rateSample: {
+                criteria: [
+                    {
+                        id: 'g',
+                        title: 'Grammar',
+                        levels: [
+                            { id: 'g1', label: '1' },
+                            { id: 'g2', label: '2' },
+                            { id: 'g3', label: '3' },
+                            { id: 'g4', label: '4' },
+                        ],
+                    },
+                    {
+                        id: 'r',
+                        title: 'Range',
+                        levels: [
+                            { id: 'r1', label: 'Low' },
+                            { id: 'r2', label: 'High' },
+                        ],
+                    },
+                ],
+                reference: [
+                    { criterionId: 'g', levelId: 'g3' },
+                    { criterionId: 'r', levelId: 'r2' },
+                ],
+            },
+        },
+        response: '{"ratings":{"g":"g4","r":"r2"}}',
+        expected: 3,
+    },
+    {
+        name: 'rate-sample: tolerance 0, two off earns nothing',
+        question: {
+            type: 'rate-sample',
+            points: 4,
+            prompt: '',
+            rateSample: {
+                criteria: [
+                    {
+                        id: 'g',
+                        title: 'Grammar',
+                        levels: [
+                            { id: 'g1', label: '1' },
+                            { id: 'g2', label: '2' },
+                            { id: 'g3', label: '3' },
+                            { id: 'g4', label: '4' },
+                        ],
+                    },
+                    {
+                        id: 'r',
+                        title: 'Range',
+                        levels: [
+                            { id: 'r1', label: 'Low' },
+                            { id: 'r2', label: 'High' },
+                        ],
+                    },
+                ],
+                reference: [
+                    { criterionId: 'g', levelId: 'g3' },
+                    { criterionId: 'r', levelId: 'r2' },
+                ],
+            },
+        },
+        response: '{"ratings":{"g":"g1","r":"r2"}}',
+        expected: 2,
+    },
+    {
+        name: 'rate-sample: tolerance 1, adjacent earns full credit',
+        question: {
+            type: 'rate-sample',
+            points: 4,
+            prompt: '',
+            rateSample: {
+                criteria: [
+                    {
+                        id: 'g',
+                        title: 'Grammar',
+                        levels: [
+                            { id: 'g1', label: '1' },
+                            { id: 'g2', label: '2' },
+                            { id: 'g3', label: '3' },
+                            { id: 'g4', label: '4' },
+                        ],
+                    },
+                    {
+                        id: 'r',
+                        title: 'Range',
+                        levels: [
+                            { id: 'r1', label: 'Low' },
+                            { id: 'r2', label: 'High' },
+                        ],
+                    },
+                ],
+                reference: [
+                    { criterionId: 'g', levelId: 'g3' },
+                    { criterionId: 'r', levelId: 'r2' },
+                ],
+                tolerance: 1,
+            },
+        },
+        response: '{"ratings":{"g":"g4","r":"r1"}}',
+        expected: 4,
+    },
+    {
+        name: 'rate-sample: tolerance 1, two off earns half',
+        question: {
+            type: 'rate-sample',
+            points: 4,
+            prompt: '',
+            rateSample: {
+                criteria: [
+                    {
+                        id: 'g',
+                        title: 'Grammar',
+                        levels: [
+                            { id: 'g1', label: '1' },
+                            { id: 'g2', label: '2' },
+                            { id: 'g3', label: '3' },
+                            { id: 'g4', label: '4' },
+                        ],
+                    },
+                    {
+                        id: 'r',
+                        title: 'Range',
+                        levels: [
+                            { id: 'r1', label: 'Low' },
+                            { id: 'r2', label: 'High' },
+                        ],
+                    },
+                ],
+                reference: [
+                    { criterionId: 'g', levelId: 'g3' },
+                    { criterionId: 'r', levelId: 'r2' },
+                ],
+                tolerance: 1,
+            },
+        },
+        response: '{"ratings":{"g":"g1","r":"r2"}}',
+        expected: 3,
+    },
+    {
+        name: 'rate-sample: an unrated criterion earns nothing',
+        question: {
+            type: 'rate-sample',
+            points: 4,
+            prompt: '',
+            rateSample: {
+                criteria: [
+                    {
+                        id: 'g',
+                        title: 'Grammar',
+                        levels: [
+                            { id: 'g1', label: '1' },
+                            { id: 'g2', label: '2' },
+                            { id: 'g3', label: '3' },
+                            { id: 'g4', label: '4' },
+                        ],
+                    },
+                    {
+                        id: 'r',
+                        title: 'Range',
+                        levels: [
+                            { id: 'r1', label: 'Low' },
+                            { id: 'r2', label: 'High' },
+                        ],
+                    },
+                ],
+                reference: [
+                    { criterionId: 'g', levelId: 'g3' },
+                    { criterionId: 'r', levelId: 'r2' },
+                ],
+            },
+        },
+        response: '{"ratings":{"g":"g3"}}',
+        expected: 2,
+    },
+    {
+        name: 'rate-sample: all-or-nothing needs every criterion in tolerance',
+        question: {
+            type: 'rate-sample',
+            points: 4,
+            prompt: '',
+            partialCredit: false,
+            rateSample: {
+                criteria: [
+                    {
+                        id: 'g',
+                        title: 'Grammar',
+                        levels: [
+                            { id: 'g1', label: '1' },
+                            { id: 'g2', label: '2' },
+                            { id: 'g3', label: '3' },
+                            { id: 'g4', label: '4' },
+                        ],
+                    },
+                    {
+                        id: 'r',
+                        title: 'Range',
+                        levels: [
+                            { id: 'r1', label: 'Low' },
+                            { id: 'r2', label: 'High' },
+                        ],
+                    },
+                ],
+                reference: [
+                    { criterionId: 'g', levelId: 'g3' },
+                    { criterionId: 'r', levelId: 'r2' },
+                ],
+            },
+        },
+        response: '{"ratings":{"g":"g4","r":"r2"}}',
+        expected: 0,
+    },
     {
         name: 'short-answer case/whitespace-insensitive alternative',
         question: { type: 'short-answer', points: 3, prompt: '', expectedAnswers: ['colour', 'color'] },
@@ -2238,5 +2495,61 @@ describe('cloze gap word limit', () => {
         expect(activeGapWordLimit({ ...notes, gapWordLimit: { maxWords: 1.5 } })).toBeNull();
         const loose = { ...notes, gapWordLimit: undefined };
         expect(autoScoreResponse(loose, JSON.stringify({ 1: 'a packed lunch' }))).toBe(1);
+    });
+});
+
+describe('rate-sample verdict and key', () => {
+    const question = {
+        type: 'rate-sample',
+        points: 2,
+        prompt: '',
+        rateSample: {
+            criteria: [
+                {
+                    id: 'g',
+                    title: 'Grammar',
+                    levels: [
+                        { id: 'g1', label: 'Weak' },
+                        { id: 'g2', label: 'Strong' },
+                    ],
+                },
+            ],
+            reference: [{ criterionId: 'g', levelId: 'g2' }],
+        },
+    };
+
+    it('is confident when no explanation is asked for', () => {
+        expect(autoGradeVerdict(question, '{"ratings":{"g":"g2"}}')).toEqual({ score: 2, confident: true });
+    });
+
+    it('queues a written explanation but keeps the distance score', () => {
+        const asked = { ...question, rateSample: { ...question.rateSample, explainCriterionId: 'g' } };
+        expect(autoGradeVerdict(asked, '{"ratings":{"g":"g2"},"explanation":"Few errors."}')).toEqual({
+            score: 2,
+            confident: false,
+            reason: 'manual-type',
+        });
+        expect(autoGradeVerdict(asked, '{"ratings":{"g":"g2"},"explanation":""}').confident).toBe(true);
+    });
+
+    it('has no answer model without reference scores', () => {
+        const bare = { ...question, rateSample: { ...question.rateSample, reference: [] } };
+        expect(autoGradeVerdict(bare, '{"ratings":{"g":"g2"}}')).toMatchObject({
+            confident: false,
+            reason: 'no-answer-model',
+        });
+    });
+
+    it('reports which way a miss went', () => {
+        expect(rateSampleMarks(question, '{"ratings":{"g":"g1"}}')[0]).toEqual({
+            criterionId: 'g',
+            credit: 0.5,
+            offset: -1,
+        });
+    });
+
+    it('drops the reference scores from the student copy', () => {
+        expect(stripRateSampleKey(question.rateSample)).toEqual({ criteria: question.rateSample.criteria });
+        expect(stripRateSampleKey(undefined)).toBeUndefined();
     });
 });

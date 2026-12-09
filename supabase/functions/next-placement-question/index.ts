@@ -30,6 +30,7 @@ import {
     stripTwoPartKey,
     stripImageLabelKey,
     stripNumberLineKey,
+    stripRateSampleKey,
     stripGjtKey,
     stripVocabChecklistKey,
     type ScorableQuestion,
@@ -103,6 +104,7 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
         imageLabelLabels: _ill,
         numberLineTargets,
         numberLineBands: _nlb,
+        rateSample,
         gjtItems,
         dictationText,
         // Placement runs are never practice mode, so neither is revealed to the student.
@@ -131,6 +133,7 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
             ? { vocabChecklistItems: stripVocabChecklistKey(vocabChecklistItems) }
             : {}),
         ...(imageLabelZones !== undefined ? stripImageLabelKey(imageLabelZones, imageLabelDistractors) : {}),
+        ...(rateSample !== undefined ? { rateSample: stripRateSampleKey(rateSample) } : {}),
         ...(numberLineTargets !== undefined ? { numberLineTargets: stripNumberLineKey(numberLineTargets) } : {}),
         ...(gjtItems !== undefined ? { gjtItems: stripGjtKey(gjtItems) } : {}),
     } as MinimalQuestion;

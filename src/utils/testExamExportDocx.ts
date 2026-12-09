@@ -65,6 +65,8 @@ import {
     matchingBookletData,
     matrixBookletData,
     vocabBookletWords,
+    rateCriterionLine,
+    rateSampleBookletData,
     gjtBookletSentences,
     ratingScaleBookletData,
     paradigmBookletData,
@@ -360,7 +362,8 @@ function instructionParagraph(text: string): Paragraph {
 /** Mirrors gridTableHtml: items as rows, lettered answer columns as headers, shaded cells (answers go on the answer sheet). */
 async function gridTable(
     rows: { text: string; imageUrl?: string }[],
-    columns: { letter: string; text: string }[]
+    columns: { letter: string; text: string }[],
+    rowLetters?: string[][]
 ): Promise<Table> {
     const header = new TableRow({
         tableHeader: true,
@@ -400,12 +403,16 @@ async function gridTable(
                             ],
                         }),
                         ...columns.map(
-                            () =>
+                            (c) =>
                                 new TableCell({
                                     borders: CELL_BORDER,
-                                    shading: { fill: 'f1f5f9' },
+                                    ...(rowLetters && !rowLetters[i]?.includes(c.letter)
+                                        ? {}
+                                        : { shading: { fill: 'f1f5f9' } }),
                                     width: { size: Math.round(18 * MM_TO_TWIPS), type: WidthType.DXA },
-                                    children: [new Paragraph('')],
+                                    children: [
+                                        new Paragraph(rowLetters && !rowLetters[i]?.includes(c.letter) ? '–' : ''),
+                                    ],
                                 })
                         ),
                     ],
@@ -431,6 +438,24 @@ async function matrixBlocks(question: TestQuestion): Promise<(Paragraph | Table)
         await gridTable(
             data.rows.map((text) => ({ text })),
             data.columns
+        ),
+    ];
+}
+
+async function rateSampleBlocks(question: TestQuestion): Promise<(Paragraph | Table)[]> {
+    const data = rateSampleBookletData(question);
+    const widest = data.criteria.reduce(
+        (a, b) => (b.levels.length > a.length ? b.levels : a),
+        [] as { letter: string }[]
+    );
+    return [
+        ...(data.sample ? [new Paragraph({ children: [new TextRun(data.sample)], spacing: { after: 80 } })] : []),
+        await gridTable(
+            data.criteria.map((criterion) => ({
+                text: rateCriterionLine(criterion),
+            })),
+            widest.map((level) => ({ letter: level.letter, text: '' })),
+            data.criteria.map((criterion) => criterion.levels.map((l) => l.letter))
         ),
     ];
 }
@@ -838,6 +863,9 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
             break;
         case 'vocab-checklist':
             blocks.push(...(await vocabChecklistBlocks(question)));
+            break;
+        case 'rate-sample':
+            blocks.push(...(await rateSampleBlocks(question)));
             break;
         case 'grammaticality-judgement':
             blocks.push(...(await gjtBlocks(question)));

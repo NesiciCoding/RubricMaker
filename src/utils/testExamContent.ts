@@ -4,6 +4,7 @@
  * a future scan-ingestion step can consume `answerSheetGeometry`/`fiducialMarkers` directly
  * instead of reverse-engineering positions from a rendered PDF.
  */
+import { sampleHtmlToText } from './rateSample';
 import type { NumberLineScale, Test, TestQuestion, TestSection } from '../types';
 import {
     imageLabelChoices,
@@ -82,6 +83,8 @@ export function subItemCount(question: TestQuestion): number | null {
             return question.imageLabelZones?.length || null;
         case 'number-line':
             return question.numberLineTargets?.length || null;
+        case 'rate-sample':
+            return question.rateSample?.criteria.length || null;
         case 'grammaticality-judgement':
             return gjtBookletSentences(question).length || null;
         default:
@@ -103,7 +106,7 @@ export interface PartialCreditRow {
  * it may not match a hand-authored CITO ladder exactly.
  */
 export function partialCreditLadder(question: TestQuestion): PartialCreditRow[] | null {
-    if (question.partialCredit === false) return null;
+    if (question.partialCredit === false || question.type === 'rate-sample') return null;
     const n = subItemCount(question);
     if (!n || n <= 1 || question.points <= 1) return null;
     if (question.type === 'grammaticality-judgement' && question.gjtCorrect) return null;
@@ -340,6 +343,32 @@ export function ratingScaleBookletData(question: TestQuestion): {
         statements: spec.statements.map((s) => s.text).filter((text) => text.trim()),
         points: Array.from({ length: spec.points }, (_, i) => ({ value: i + 1, anchor: ratingAnchor(spec, i + 1) })),
     };
+}
+
+/** A rate-the-sample question as printed: the sample's text and, per criterion, its levels lettered A, B, C...; the reference never prints. */
+export function rateSampleBookletData(question: TestQuestion): {
+    sample: string;
+    criteria: { title: string; levels: { letter: string; text: string; description?: string }[] }[];
+} {
+    const spec = question.rateSample;
+    return {
+        sample: sampleHtmlToText(spec?.sampleHtml ?? '').trim(),
+        criteria: (spec?.criteria ?? []).map((criterion) => ({
+            title: criterion.title,
+            levels: criterion.levels.map((level, i) => ({
+                letter: optionLetter(i),
+                text: level.label,
+                ...(level.description ? { description: level.description } : {}),
+            })),
+        })),
+    };
+}
+
+/** The criterion line of a printed rubric: its title, then each level's letter, label and descriptor. */
+export function rateCriterionLine(criterion: ReturnType<typeof rateSampleBookletData>['criteria'][number]): string {
+    return `${criterion.title} (${criterion.levels
+        .map((l) => `${l.letter} ${l.text}${l.description ? ` – ${l.description}` : ''}`)
+        .join('; ')})`;
 }
 
 /** The sentences of a grammaticality judgement as printed, one numbered row each; blank ones are left out. */
@@ -670,6 +699,8 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
             ];
         case 'vocab-checklist':
             return [{ key: 'paper_vocab_checklist' }];
+        case 'rate-sample':
+            return [{ key: 'paper_rate_sample' }];
         case 'grammaticality-judgement':
             return [{ key: 'paper_gjt' }];
         case 'number-line':
@@ -914,6 +945,14 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
                 question,
                 Array.from({ length: zones }, () => letters(labels))
             );
+        }
+        case 'rate-sample': {
+            // One row per criterion with its own letters, so rubrics with unequal level counts still grid.
+            const rows = rateSampleBookletData(question).criteria.map((criterion) =>
+                criterion.levels.map((l) => l.letter)
+            );
+            const space = gridSpace(question, rows);
+            return space.kind === 'grid' ? space : { kind: 'subitems', subItemCount: Math.max(1, rows.length) };
         }
         case 'number-line': {
             const scale = question.numberLine;

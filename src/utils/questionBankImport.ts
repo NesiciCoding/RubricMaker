@@ -26,6 +26,7 @@ import { importTwoPart } from './twoPart';
 import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabChecklist';
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
+import { importRateSample } from './rateSample';
 import { importGjtItems, importGjtSeconds } from './gjtImport';
 import { importGapWordLimit } from './gapWordLimit';
 
@@ -83,6 +84,7 @@ interface RawQuestion {
     numberLine?: unknown;
     numberLineTargets?: unknown;
     numberLineBands?: unknown;
+    rateSample?: unknown;
     gjtItems?: unknown;
     gjtSecondsPerItem?: unknown;
     gjtCorrect?: unknown;
@@ -192,6 +194,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'dictogloss',
     'image-label',
     'number-line',
+    'rate-sample',
     'grammaticality-judgement',
 ];
 
@@ -427,6 +430,8 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (numberLineTargets) question.numberLineTargets = numberLineTargets;
     const lineBands = importNumberLineBands(raw.numberLineBands);
     if (lineBands) question.numberLineBands = lineBands;
+    const rateSample = importRateSample(raw.rateSample);
+    if (rateSample) question.rateSample = rateSample;
     const gjtItems = importGjtItems(raw.gjtItems);
     if (gjtItems) question.gjtItems = gjtItems;
     const gjtSeconds = importGjtSeconds(raw.gjtSecondsPerItem);

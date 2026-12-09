@@ -19,6 +19,7 @@ import MarkingPointsAnswer from './MarkingPointsAnswer';
 import DictoglossResult from './DictoglossResult';
 import ImageLabelResult from './ImageLabelResult';
 import NumberLineResult from './NumberLineResult';
+import RateSampleResult from './RateSampleResult';
 import GjtResult from './GjtResult';
 import VocabProfileTable from './VocabProfileTable';
 import ReadAloudMarker from './ReadAloudMarker';
@@ -157,6 +158,10 @@ export default function QueueAnswer({ question, response, partCredits, onPartCli
                 onPartClick={onPartClick}
             />
         );
+    }
+
+    if (question.type === 'rate-sample' && response !== undefined) {
+        return <RateSampleResult question={question} response={response} />;
     }
 
     if (question.type === 'grammaticality-judgement' && response !== undefined) {
