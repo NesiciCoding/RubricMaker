@@ -93,6 +93,11 @@ describe('getRouteSkeleton', () => {
         expect(getRouteSkeleton(path)).toBe(shape);
     });
 
+    it('selects the student tab skeleton from the query string', () => {
+        expect(getRouteSkeleton('/students/s1', '?tab=path')).toBe(ListPageSkeleton);
+        expect(getRouteSkeleton('/students/s1', '?tab=bogus')).toBe(getRouteSkeleton('/students/s1'));
+    });
+
     it('falls back to the list shape for an unknown route', () => {
         expect(getRouteSkeleton('/unknown-route')).toBe(ListPageSkeleton);
     });
