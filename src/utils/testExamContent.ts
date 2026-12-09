@@ -710,15 +710,7 @@ export function paperWordingHints(question: TestQuestion): PaperWordingHint[] {
 
 /** How a question's answer space should be laid out on the answer sheet. */
 export type AnswerSpaceKind =
-    | 'choice'
-    | 'grid'
-    | 'short'
-    | 'lines'
-    | 'long'
-    | 'numeric'
-    | 'subitems'
-    | 'number-line'
-    | 'none';
+    'choice' | 'grid' | 'short' | 'lines' | 'long' | 'numeric' | 'subitems' | 'number-line' | 'none';
 
 export interface AnswerSpaceSpec {
     kind: AnswerSpaceKind;
