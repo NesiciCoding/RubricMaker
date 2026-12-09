@@ -136,6 +136,8 @@ export function questionDefaultsFor(type: TestQuestionType): Partial<TestQuestio
             return { imageLabelZones: [], imageLabelMode: 'labels' };
         case 'number-line':
             return defaultNumberLine();
+        case 'grammaticality-judgement':
+            return { gjtItems: [{ id: nanoid(), sentence: '' }] };
         case 'audio-response':
             return { maxRecordingSeconds: DEFAULT_MAX_RECORDING_SECONDS };
         default:

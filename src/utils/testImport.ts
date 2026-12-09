@@ -34,6 +34,7 @@ import { importVocabChecklistItems, importVocabFalseAlarmLimit } from './vocabCh
 import { importImageLabelMode, importImageLabelZones } from './imageLabelZones';
 import { importNumberLine, importNumberLineBands, importNumberLineTargets } from './numberLineImport';
 import { importDialogue } from './dialogue';
+import { importGjtItems, importGjtSeconds } from './gjtImport';
 import { importGapWordLimit } from './gapWordLimit';
 import { isDocumentImportFile } from './import/extractBlocks';
 import { importTestDocument, type DocumentReview } from './import/draftImport';
@@ -86,12 +87,14 @@ const VALID_TYPES: TestQuestionType[] = [
     'dictogloss',
     'image-label',
     'number-line',
+    'grammaticality-judgement',
 ];
 
 const CLOZE_TYPES: TestQuestionType[] = ['cloze', 'cloze-dropdown', 'cloze-bank'];
 
 /** Untrusted file input: every field is optional and only the shapes this importer reads are typed. */
 interface RawQuestion {
+    contentLanguage?: unknown;
     id?: unknown;
     sectionId?: unknown;
     prompt?: unknown;
@@ -165,6 +168,9 @@ interface RawQuestion {
     numberLineTargets?: unknown;
     numberLineBands?: unknown;
     dialogue?: unknown;
+    gjtItems?: unknown;
+    gjtSecondsPerItem?: unknown;
+    gjtCorrect?: unknown;
     gapWordLimit?: unknown;
     clozeLayout?: unknown;
     vocabFalseAlarmLimit?: unknown;
@@ -221,6 +227,7 @@ interface RawCategorizeItem {
 
 interface RawSection {
     id?: unknown;
+    contentLanguage?: unknown;
     title?: unknown;
     content?: unknown;
     audioUrl?: unknown;
@@ -462,6 +469,7 @@ function normaliseSection(
     if (typeof raw.id === 'string') sectionIds.set(raw.id, id);
     const section: TestSection = { id, title: asString(raw.title) ?? `Section ${index + 1}` };
     if (typeof raw.content === 'string') section.content = raw.content;
+    if (typeof raw.contentLanguage === 'string' && raw.contentLanguage) section.contentLanguage = raw.contentLanguage;
     if (typeof raw.audioUrl === 'string') section.audioUrl = raw.audioUrl;
     const maxPlays = asFiniteNumber(raw.maxPlays);
     if (maxPlays !== undefined && maxPlays > 0) section.maxPlays = maxPlays;
@@ -668,6 +676,7 @@ function normaliseQuestion(
     const cueBullets = asStringArray(q.cueBullets);
     if (cueBullets) question.cueBullets = cueBullets;
     if (typeof q.spokenText === 'string') question.spokenText = q.spokenText;
+    if (typeof q.contentLanguage === 'string' && q.contentLanguage) question.contentLanguage = q.contentLanguage;
     if (typeof q.transcript === 'string') question.transcript = q.transcript;
     if (typeof q.errorPassage === 'string') question.errorPassage = q.errorPassage;
     if (q.penaliseFalsePicks === true) question.penaliseFalsePicks = true;
@@ -744,6 +753,11 @@ function normaliseQuestion(
         const dialogue = importDialogue(q.dialogue);
         if (dialogue) question.dialogue = dialogue;
     }
+    const gjtItems = importGjtItems(q.gjtItems);
+    if (gjtItems) question.gjtItems = gjtItems;
+    const gjtSeconds = importGjtSeconds(q.gjtSecondsPerItem);
+    if (gjtSeconds !== undefined) question.gjtSecondsPerItem = gjtSeconds;
+    if (q.gjtCorrect === true) question.gjtCorrect = true;
     const gapWordLimit = importGapWordLimit(q.gapWordLimit);
     if (gapWordLimit) question.gapWordLimit = gapWordLimit;
     if (q.clozeLayout === 'notes' || q.clozeLayout === 'table') question.clozeLayout = q.clozeLayout;

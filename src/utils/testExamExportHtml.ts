@@ -55,6 +55,7 @@ import {
     matchingBookletData,
     matrixBookletData,
     vocabBookletWords,
+    gjtBookletSentences,
     ratingScaleBookletData,
     paradigmBookletData,
     optionLetter,
@@ -309,6 +310,17 @@ function dialogueBookletHtml(question: TestQuestion): string {
     return `<div style="margin:6px 0">${intro}<ol style="list-style:none;margin:0;padding:0">${rows}</ol></div>`;
 }
 
+function gjtBookletHtml(question: TestQuestion, writeIn: boolean): string {
+    return gridTableHtml(
+        gjtBookletSentences(question).map((text) => ({ text })),
+        [
+            { letter: 'A', text: tx('gjt_correct') },
+            { letter: 'B', text: tx('gjt_incorrect') },
+        ],
+        writeIn
+    );
+}
+
 function vocabChecklistBookletHtml(question: TestQuestion, writeIn: boolean): string {
     return gridTableHtml(
         vocabBookletWords(question).map((text) => ({ text })),
@@ -512,6 +524,9 @@ function questionBodyHtml(
             break;
         case 'vocab-checklist':
             extra += vocabChecklistBookletHtml(question, !!flags.writeIn);
+            break;
+        case 'grammaticality-judgement':
+            extra += gjtBookletHtml(question, !!flags.writeIn);
             break;
         case 'read-aloud':
             extra += `<p style="margin-top:6px;padding:8px;border:1px solid #94a3b8;font-size:15px;line-height:1.8;white-space:pre-wrap">${escapeHtml(question.readAloudPassage ?? '')}</p>`;

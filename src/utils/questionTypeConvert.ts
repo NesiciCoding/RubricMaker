@@ -17,6 +17,7 @@ import {
     defaultOrderItems,
     defaultParadigmColumns,
     defaultParadigmRow,
+    questionDefaultsFor,
 } from './questionTypeDefaults';
 
 type OptionalKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? K : never }[keyof T];
@@ -65,6 +66,7 @@ const PAYLOAD = {
     ],
     imageLabel: ['imageLabelZones', 'imageLabelDistractors', 'imageLabelMode', 'imageLabelLabels'],
     numberLine: ['numberLine', 'numberLineTargets', 'numberLineBands'],
+    gjt: ['gjtItems', 'gjtSecondsPerItem', 'gjtCorrect', 'answerTolerance'],
     dictation: ['dictationText'],
     dialogue: ['dialogue'],
     audioResponse: ['maxRecordingSeconds', 'prepSeconds', 'cueBullets'],
@@ -93,6 +95,7 @@ const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
     dictogloss: PAYLOAD.dictogloss,
     'image-label': PAYLOAD.imageLabel,
     'number-line': PAYLOAD.numberLine,
+    'grammaticality-judgement': PAYLOAD.gjt,
     'error-correction': PAYLOAD.errorCorrection,
     'sentence-builder': PAYLOAD.sentenceBuilder,
     matching: PAYLOAD.matching,
@@ -246,6 +249,11 @@ function hydrate(question: TestQuestion, type: TestQuestionType): TestQuestion {
             return {
                 ...question,
                 markingPoints: question.markingPoints?.length ? question.markingPoints : defaultMarkingPoints(),
+            };
+        case 'grammaticality-judgement':
+            return {
+                ...question,
+                gjtItems: question.gjtItems?.length ? question.gjtItems : questionDefaultsFor(type).gjtItems,
             };
         case 'number-line':
             return question.numberLine && question.numberLineTargets?.length

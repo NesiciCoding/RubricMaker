@@ -311,6 +311,17 @@ export const QUESTION_TYPE_FIXTURES: QuestionTypeFixture[] = [
         expectText: ['First World War begins', 'tests.taking.number_line_not_placed'],
     },
     {
+        type: 'grammaticality-judgement',
+        question: {
+            ...base('grammaticality-judgement', '<p>Decide whether each sentence is correct.</p>'),
+            gjtItems: [
+                { id: 'a', sentence: 'She has lived here since 2019.', grammatical: true },
+                { id: 'b', sentence: 'He go to school.', grammatical: false },
+            ],
+        },
+        expectText: ['She has lived here since 2019.', 'tests.taking.gjt_correct', 'tests.taking.gjt_incorrect'],
+    },
+    {
         type: 'image-label',
         question: {
             ...base('image-label', '<p>Label the house.</p>'),
