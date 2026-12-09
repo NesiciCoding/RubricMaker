@@ -4,6 +4,7 @@ import PassageReadAloud from './PassageReadAloud';
 import QuestionStimulus from './QuestionStimulus';
 import StudentAnswerSurface from './StudentAnswerSurface';
 import RichContent from '../Editor/RichContent';
+import DialogueLayout from './DialogueLayout';
 import { renderClozeSegments } from '../../utils/clozeParse';
 import { clozeInstructionKey, questionTypeHelpKey } from '../../utils/questionTypeKey';
 import { htmlToPlainText } from '../../hooks/useTTS';
@@ -42,7 +43,18 @@ export function speakableQuestionText(question: TestQuestion, blankWord: string)
         : htmlToPlainText(question.prompt);
     const introText = isCloze && question.clozeIntro ? htmlToPlainText(question.clozeIntro) : '';
     const optionsText = (question.options ?? []).map((o) => plainInlineScript(o.text)).join('. ');
-    return [introText, promptText, optionsText].filter(Boolean).join('. ');
+    const dialogueText = question.dialogue
+        ? [
+              question.dialogue.situation.trim(),
+              ...question.dialogue.turns.map((turn) => {
+                  const said = turn.isGap ? blankWord : (turn.text ?? '').trim();
+                  return said ? `${turn.speaker.trim()}: ${said}` : '';
+              }),
+          ]
+              .filter(Boolean)
+              .join('. ')
+        : '';
+    return [introText, promptText, dialogueText, optionsText].filter(Boolean).join('. ');
 }
 
 /**
@@ -153,6 +165,10 @@ export default function StudentQuestionCard({
                 <div style={{ margin: '0 0 16px', color: 'var(--text)' }}>
                     <RichContent html={question.clozeIntro} className="rm-question-prompt" lang={lang ?? 'en'} />
                 </div>
+            )}
+
+            {question.dialogue && question.dialogue.turns.length > 0 && (
+                <DialogueLayout dialogue={question.dialogue} lang={lang} />
             )}
 
             <QuestionStimulus

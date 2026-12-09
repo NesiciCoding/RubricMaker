@@ -69,15 +69,16 @@ const PAYLOAD = {
     rateSample: ['rateSample'],
     gjt: ['gjtItems', 'gjtSecondsPerItem', 'gjtCorrect', 'answerTolerance'],
     dictation: ['dictationText'],
+    dialogue: ['dialogue'],
     audioResponse: ['maxRecordingSeconds', 'prepSeconds', 'cueBullets'],
 } satisfies Record<string, QuestionPayloadField[]>;
 
 const OWNED: Record<TestQuestionType, QuestionPayloadField[]> = {
-    'multiple-choice': PAYLOAD.options,
+    'multiple-choice': [...PAYLOAD.options, ...PAYLOAD.dialogue],
     'multiple-response': PAYLOAD.options,
     'true-false': PAYLOAD.boolean,
     'short-answer': [...PAYLOAD.typedAnswer, ...PAYLOAD.ipa],
-    open: [],
+    open: PAYLOAD.dialogue,
     cloze: [...PAYLOAD.typedAnswer, ...PAYLOAD.cloze, ...PAYLOAD.clozeOpen],
     'cloze-dropdown': [...PAYLOAD.typedAnswer, ...PAYLOAD.cloze],
     'cloze-bank': [...PAYLOAD.typedAnswer, ...PAYLOAD.cloze, ...PAYLOAD.clozeBank],

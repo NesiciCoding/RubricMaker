@@ -64,6 +64,7 @@ import ReadAloudFields from './ReadAloudFields';
 import DictoglossFields from './DictoglossFields';
 import ImageLabelFields from './ImageLabelFields';
 import NumberLineFields from './NumberLineFields';
+import DialogueFields from './DialogueFields';
 import RateSampleFields from './RateSampleFields';
 import GjtFields from './GjtFields';
 import RatingScaleFields from './RatingScaleFields';
@@ -878,6 +879,10 @@ export default function QuestionEditor({
                     />
                 )}
             </div>
+
+            {(question.type === 'multiple-choice' || question.type === 'open') && (
+                <DialogueFields question={question} update={update} />
+            )}
 
             {(question.type === 'multiple-choice' || question.type === 'multiple-response') && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
