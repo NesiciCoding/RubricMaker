@@ -196,6 +196,7 @@ function answerDisplayText(
         question.type === 'dictogloss' ||
         question.type === 'image-label' ||
         question.type === 'number-line' ||
+        question.type === 'grammaticality-judgement' ||
         question.type === 'proofread'
     )
         return formatGivenAnswer(question, answer);
