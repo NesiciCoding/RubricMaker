@@ -191,6 +191,25 @@ describe('detectScannedAnswers', () => {
         ]);
     });
 
+    it('does not OCR an IPA short answer: the crop goes to review unscanned', async () => {
+        const test = makeTest({
+            questions: [
+                q({ id: 'q1', type: 'short-answer', points: 1, prompt: 'P', ipaInput: true, expectedAnswer: 'ɡʊd' }),
+            ],
+        });
+        const results = await detectScannedAnswers(solidImage(PAGE_WIDTH, PAGE_HEIGHT, 255), test);
+        expect(results).toEqual([
+            {
+                questionId: 'q1',
+                number: 1,
+                response: '',
+                source: 'unscanned',
+                imageDataUrl: 'data:image/png;base64,region',
+            },
+        ]);
+        expect(recognizeImage).not.toHaveBeenCalled();
+    });
+
     it('leaves multi-part written questions as unscanned for manual review', async () => {
         const test = makeTest({
             questions: [q({ id: 'q1', type: 'cloze', points: 2, prompt: 'I {{go}} home and {{eat}}.' })],

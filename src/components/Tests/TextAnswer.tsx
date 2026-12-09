@@ -1,5 +1,6 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import IpaPalette from './IpaPalette';
 
 interface Props {
     value: string;
@@ -8,9 +9,48 @@ interface Props {
     lang?: string;
 }
 
-/** A one-line text answer, auto-scored against the model answer when there is one. */
-export function ShortAnswerInput({ value, onChange, lang }: Props) {
+/** Short answer typed in IPA: the same box with a symbol palette that inserts at the caret. */
+function IpaShortAnswer({ value, onChange }: Props) {
     const { t } = useTranslation();
+    const ref = useRef<HTMLInputElement>(null);
+    const insert = (symbol: string) => {
+        const input = ref.current;
+        const start = input?.selectionStart ?? value.length;
+        const end = input?.selectionEnd ?? value.length;
+        onChange(value.slice(0, start) + symbol + value.slice(end));
+        requestAnimationFrame(() => {
+            input?.focus();
+            input?.setSelectionRange(start + symbol.length, start + symbol.length);
+        });
+    };
+    return (
+        <div style={{ display: 'grid', gap: 8 }}>
+            <input
+                ref={ref}
+                type="text"
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                placeholder={t('tests.taking.ipa_placeholder')}
+                lang="und-fonipa"
+                style={{
+                    width: '100%',
+                    padding: '10px 14px',
+                    borderRadius: 8,
+                    border: '1px solid var(--border)',
+                    fontSize: '0.95rem',
+                    background: 'var(--bg)',
+                    color: 'var(--text)',
+                }}
+            />
+            <IpaPalette onInsert={insert} />
+        </div>
+    );
+}
+
+/** A one-line text answer, auto-scored against the model answer when there is one. */
+export function ShortAnswerInput({ value, onChange, lang, ipa }: Props & { ipa?: boolean }) {
+    const { t } = useTranslation();
+    if (ipa) return <IpaShortAnswer value={value} onChange={onChange} />;
     return (
         <input
             type="text"

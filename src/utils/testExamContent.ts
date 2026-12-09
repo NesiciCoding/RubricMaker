@@ -629,6 +629,8 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
             return question.dictoglossSource === 'text' && question.mediationTask?.trim()
                 ? [{ key: 'paper_mediation', params: { task: question.mediationTask.trim() } }]
                 : [];
+        case 'short-answer':
+            return question.ipaInput ? [{ key: 'paper_ipa' }] : [];
         case 'translation':
             return [{ key: 'paper_translation' }];
         case 'dictation':
