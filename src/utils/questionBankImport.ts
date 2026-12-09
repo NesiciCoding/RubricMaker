@@ -73,6 +73,8 @@ interface RawQuestion {
     readAloudPassage?: unknown;
     readAloudTimeLimit?: unknown;
     dictoglossNotesSeconds?: unknown;
+    dictoglossSource?: unknown;
+    mediationTask?: unknown;
     imageLabelZones?: unknown;
     imageLabelDistractors?: unknown;
     imageLabelMode?: unknown;
@@ -400,6 +402,8 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
         question.readAloudTimeLimit = raw.readAloudTimeLimit;
     if (typeof raw.dictoglossNotesSeconds === 'number' && raw.dictoglossNotesSeconds > 0)
         question.dictoglossNotesSeconds = Math.round(raw.dictoglossNotesSeconds);
+    if (raw.dictoglossSource === 'text') question.dictoglossSource = 'text';
+    if (typeof raw.mediationTask === 'string' && raw.mediationTask.trim()) question.mediationTask = raw.mediationTask;
     const imageLabelZones = importImageLabelZones(raw.imageLabelZones);
     if (imageLabelZones) question.imageLabelZones = imageLabelZones;
     if (Array.isArray(raw.imageLabelDistractors)) {

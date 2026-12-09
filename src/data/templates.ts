@@ -1,6 +1,23 @@
 import { Rubric, DEFAULT_FORMAT } from '../types';
 import { nanoid } from '../utils/nanoid';
 
+function mediationLevels(descriptions: [string, string, string, string]) {
+    const labels: [string, number, number][] = [
+        ['Strong', 4, 4],
+        ['Secure', 3, 3],
+        ['Developing', 2, 2],
+        ['Limited', 0, 1],
+    ];
+    return labels.map(([label, minPoints, maxPoints], i) => ({
+        id: nanoid(),
+        label,
+        minPoints,
+        maxPoints,
+        description: descriptions[i],
+        subItems: [],
+    }));
+}
+
 export const QUICK_START_TEMPLATES: Partial<Rubric>[] = [
     {
         name: 'Analytical Essay Rubric',
@@ -840,5 +857,62 @@ export const QUICK_START_TEMPLATES: Partial<Rubric>[] = [
             },
         ],
         format: { ...DEFAULT_FORMAT, headerColor: '#0369a1' },
+    },
+    {
+        name: 'Mediation: relaying specific information',
+        subject: 'Languages / CEFR mediation',
+        description:
+            'For a written mediation task: the student reads a text in one language and passes on the information asked for in another. Based on the CEFR Companion Volume (2020) scales for relaying specific information and processing text in writing.',
+        criteria: [
+            {
+                id: nanoid(),
+                title: 'Selecting the relevant information',
+                description: 'Passes on what the task asks for and leaves out what it does not.',
+                weight: 30,
+                levels: mediationLevels([
+                    'Finds and passes on all the information the task asks for; nothing irrelevant is included.',
+                    'Passes on most of the information asked for; a little irrelevant detail.',
+                    'Passes on some of the information asked for; relevant and irrelevant detail are mixed.',
+                    'Little of the requested information is passed on, or the source is copied without selecting.',
+                ]),
+            },
+            {
+                id: nanoid(),
+                title: 'Accuracy of the relayed information',
+                description: 'Facts, numbers and names are conveyed faithfully, without adding or distorting.',
+                weight: 25,
+                levels: mediationLevels([
+                    'All details are conveyed accurately; nothing is added or distorted.',
+                    'Details are accurate apart from a minor slip that does not mislead.',
+                    'Some details are wrong or missing, which could mislead the reader.',
+                    'Many details are wrong, invented or missing.',
+                ]),
+            },
+            {
+                id: nanoid(),
+                title: 'Own wording instead of translation',
+                description: 'Reformulates the content in the target language instead of translating word for word.',
+                weight: 20,
+                levels: mediationLevels([
+                    'Reformulates naturally in own words; the message reads as written in the target language.',
+                    'Mostly own wording; some phrases follow the source closely.',
+                    'Often follows the source wording or structure, so the text reads like a translation.',
+                    'Mostly word-for-word translation, or fragments of the source language remain.',
+                ]),
+            },
+            {
+                id: nanoid(),
+                title: 'Suiting the reader and purpose',
+                description: 'Register, layout and tone suit the person the message is for.',
+                weight: 25,
+                levels: mediationLevels([
+                    'Register, tone and layout suit the reader and purpose throughout.',
+                    'Mostly suitable for the reader; a few lapses in register or layout.',
+                    'Some awareness of the reader, but register or layout is often unsuitable.',
+                    'Little or no awareness of the reader or the purpose of the message.',
+                ]),
+            },
+        ],
+        format: { ...DEFAULT_FORMAT, headerColor: '#0f766e' },
     },
 ];

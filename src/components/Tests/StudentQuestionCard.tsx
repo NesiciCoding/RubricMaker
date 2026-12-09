@@ -158,7 +158,10 @@ export default function StudentQuestionCard({
                 lang={lang}
                 plays={audioPlays}
                 onPlay={onAudioPlay}
-                hideAudio={question.type === 'dictogloss' && parseDictoglossResponse(value).writing}
+                hideAudio={
+                    question.type === 'dictogloss' &&
+                    (question.dictoglossSource === 'text' || parseDictoglossResponse(value).writing)
+                }
             />
 
             <StudentAnswerSurface
