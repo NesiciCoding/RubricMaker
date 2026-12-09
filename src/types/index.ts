@@ -1732,6 +1732,19 @@ export interface TestSection {
     };
 }
 
+/** One turn of a dialogue; the gap turn is the one the student fills. */
+export interface DialogueTurn {
+    id: string;
+    speaker: string;
+    text?: string;
+    isGap?: boolean;
+}
+
+export interface DialogueSpec {
+    situation: string;
+    turns: DialogueTurn[];
+}
+
 export interface TestQuestion {
     id: string;
     prompt: string;
@@ -1928,6 +1941,8 @@ export interface TestQuestion {
     numberLineTargets?: NumberLineTarget[];
     /** For 'number-line': credit per percent-absolute-error band; unset gives full credit within 5%. */
     numberLineBands?: NumberLineBand[];
+    /** Discourse completion (multiple-choice and open): a situation and a dialogue with one turn missing. Layout only; the base type scores. */
+    dialogue?: DialogueSpec;
     /** For 'rate-sample': the sample, the rubric it is scored with (frozen when set) and the teacher's reference scores. */
     rateSample?: RateSampleSpec;
     /** For 'grammaticality-judgement': the sentences, each with its verdict and (optionally) accepted rewrites. */

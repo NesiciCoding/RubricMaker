@@ -69,6 +69,7 @@ export type TestQuestionIssue =
     | 'number_line_no_range'
     | 'number_line_no_targets'
     | 'number_line_target_off_scale'
+    | 'dialogue_gap_count'
     | 'rate_sample_no_rubric'
     | 'rate_sample_no_reference'
     | 'rate_sample_no_sample'
@@ -108,6 +109,8 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
     // In sentence combining the sentences to join stand where the prompt's first sentence would be.
     const promptOptional = PROMPT_OPTIONAL.has(q.type) || isSentenceCombining(q);
     if (!promptOptional && isBlankHtml(q.prompt)) issues.push('empty_prompt');
+
+    if (q.dialogue && q.dialogue.turns.filter((turn) => turn.isGap).length !== 1) issues.push('dialogue_gap_count');
 
     switch (q.type) {
         case 'multiple-choice':

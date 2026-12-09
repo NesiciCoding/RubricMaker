@@ -1,5 +1,6 @@
 /** CITO-style exam document rendering (HTML -> browser print-to-PDF), mirroring pdfExport.ts's pattern. */
 import i18n from 'i18next';
+import { dialogueBookletLines } from './dialogue';
 import { numberLineTicks } from './numberLineScale';
 import { isScoredType, isSentenceCombining } from '../../supabase/functions/_shared/testScoring';
 import { CONFIDENCE_LABEL_KEYS, CONFIDENCE_LEVELS, canDoText } from './canDoRating';
@@ -303,6 +304,20 @@ function matrixBookletHtml(question: TestQuestion, writeIn: boolean): string {
     )}`;
 }
 
+function dialogueBookletHtml(question: TestQuestion): string {
+    const { situation, lines } = dialogueBookletLines(question.dialogue);
+    if (lines.length === 0) return '';
+    const gap = '<span style="display:inline-block;min-width:60%;border-bottom:1px solid #000">&nbsp;</span>';
+    const rows = lines
+        .map(
+            (line) =>
+                `<li style="margin:2px 0"><strong>${escapeHtml(line.speaker)}:</strong> ${line.gap ? gap : escapeHtml(line.text)}</li>`
+        )
+        .join('');
+    const intro = situation ? `<p style="margin:0 0 4px;font-style:italic">${escapeHtml(situation)}</p>` : '';
+    return `<div style="margin:6px 0">${intro}<ol style="list-style:none;margin:0;padding:0">${rows}</ol></div>`;
+}
+
 function rateSampleBookletHtml(question: TestQuestion, writeIn: boolean): string {
     const data = rateSampleBookletData(question);
     const widest = data.criteria.reduce(
@@ -456,6 +471,7 @@ function questionBodyHtml(
     let extra = '';
 
     if (isListening(question)) extra += audioNoteHtml(listeningNote(question.maxPlays));
+    extra += dialogueBookletHtml(question);
     extra += paperInstructionsHtml(question);
     if (question.imageUrl && question.type !== 'image-label') {
         extra += `<div style="margin:8px 0"><img src="${escapeHtml(question.imageUrl)}" alt="${escapeHtml(tx('question_image_alt'))}" style="max-width:100%;max-height:220px" /></div>`;

@@ -1,4 +1,5 @@
 /** CITO-style exam document rendering (DOCX), mirroring docxExport.ts's pattern. */
+import { dialogueBookletLines } from './dialogue';
 import { isScoredType, isSentenceCombining } from '../../supabase/functions/_shared/testScoring';
 import { CONFIDENCE_LABEL_KEYS, CONFIDENCE_LEVELS, canDoText } from './canDoRating';
 import { TWO_PART_KEYS, twoPartSubQuestion } from './twoPart';
@@ -676,6 +677,26 @@ export async function richPromptToDocx(html: string): Promise<ReturnType<typeof 
     return htmlToDocxLead(normalized, await loadDocxImages(normalized));
 }
 
+function dialogueParagraphs(question: TestQuestion): Paragraph[] {
+    const { situation, lines } = dialogueBookletLines(question.dialogue);
+    if (lines.length === 0) return [];
+    return [
+        ...(situation
+            ? [new Paragraph({ children: [new TextRun({ text: situation, italics: true })], spacing: { after: 60 } })]
+            : []),
+        ...lines.map(
+            (line) =>
+                new Paragraph({
+                    children: [
+                        new TextRun({ text: `${line.speaker}: `, bold: true }),
+                        new TextRun(line.gap ? '_'.repeat(40) : line.text),
+                    ],
+                    spacing: { after: 40 },
+                })
+        ),
+    ];
+}
+
 async function questionParagraphs(question: TestQuestion, number: number): Promise<(Paragraph | Table)[]> {
     const isCloze = question.type === 'cloze' || question.type === 'cloze-dropdown' || question.type === 'cloze-bank';
     const intro = isCloze && question.clozeIntro ? await richPromptToDocx(question.clozeIntro) : null;
@@ -708,6 +729,7 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
             spacing: { ...rich?.leadSpacing, after: 60 },
         }),
         ...(rich?.rest ?? []),
+        ...dialogueParagraphs(question),
         ...(table && !intro ? [table] : []),
         ...(intro
             ? richCloze
