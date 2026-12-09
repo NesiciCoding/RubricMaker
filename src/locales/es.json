@@ -1285,7 +1285,7 @@
             "read_aloud_used_hint": "Este estudiante tiene activada la adaptación de lectura en voz alta, disponible durante este examen.",
             "time_accommodation_extra": "Adaptación: tiempo extra",
             "time_accommodation_untimed": "Adaptación: sin límite de tiempo",
-            "time_accommodation_hint": "Este estudiante tiene una adaptación de tiempo, que se aplicó a las preguntas cronometradas de esta prueba.",
+            "time_accommodation_hint": "Este estudiante tiene una adaptación de tiempo, que se aplicó a las oraciones cronometradas de juicio de gramaticalidad de esta prueba.",
             "total_points": "Puntos totales",
             "raw_points": "Puntos brutos",
             "adjustment_label": "ajuste",

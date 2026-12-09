@@ -950,7 +950,7 @@ export default function TestResultsPage() {
                             </span>
                         )}
                         {student?.timeAccommodation &&
-                            test?.questions.some(
+                            pathQuestions.some(
                                 (q) => q.type === 'grammaticality-judgement' && (q.gjtSecondsPerItem ?? 0) > 0
                             ) && (
                                 <span

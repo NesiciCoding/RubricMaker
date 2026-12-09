@@ -1285,7 +1285,7 @@
             "read_aloud_used_hint": "Dieser Schüler/diese Schülerin hat den Vorlese-Nachteilsausgleich aktiviert, der während dieses Tests verfügbar war.",
             "time_accommodation_extra": "Anpassung: Zusatzzeit",
             "time_accommodation_untimed": "Anpassung: ohne Zeitlimit",
-            "time_accommodation_hint": "Dieser Schüler/diese Schülerin hat eine Zeitanpassung, die für die zeitgesteuerten Fragen in diesem Test galt.",
+            "time_accommodation_hint": "Dieser Schüler/diese Schülerin hat eine Zeitanpassung, die für die zeitgesteuerten Grammatikalitätsurteile in diesem Test galt.",
             "total_points": "Gesamtpunkte",
             "raw_points": "Rohpunkte",
             "adjustment_label": "Korrektur",

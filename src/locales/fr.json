@@ -1285,7 +1285,7 @@
             "read_aloud_used_hint": "Cet élève a l’aménagement de lecture à voix haute activé, qui était disponible pendant ce test.",
             "time_accommodation_extra": "Aménagement : temps supplémentaire",
             "time_accommodation_untimed": "Aménagement : sans limite de temps",
-            "time_accommodation_hint": "Cet élève a un aménagement du temps, appliqué aux questions chronométrées de ce test.",
+            "time_accommodation_hint": "Cet élève a un aménagement du temps, appliqué aux phrases chronométrées de jugement de grammaticalité de ce test.",
             "total_points": "Total des points",
             "raw_points": "Points bruts",
             "adjustment_label": "ajustement",

@@ -1285,7 +1285,7 @@
             "read_aloud_used_hint": "This student has the read-aloud accommodation enabled, which was available during this test.",
             "time_accommodation_extra": "Extra-time accommodation",
             "time_accommodation_untimed": "Untimed accommodation",
-            "time_accommodation_hint": "This student has a time accommodation, which applied to the timed questions in this test.",
+            "time_accommodation_hint": "This student has a time accommodation, which applied to the timed grammaticality-judgement sentences in this test.",
             "total_points": "Total points",
             "raw_points": "Raw points",
             "adjustment_label": "adjustment",
