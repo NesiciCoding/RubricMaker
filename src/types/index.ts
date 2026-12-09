@@ -4,6 +4,7 @@ import type { PeriodReportEntry } from '../utils/periodReportExport';
 import type { LearningGoalAggregate } from '../utils/learningGoalsAggregator';
 import type {
     AnswerTolerance,
+    IpaTolerance,
     CertaintyLevel,
     ConfidenceMode,
     GapWordLimit,
@@ -1804,6 +1805,9 @@ export interface TestQuestion {
     partialCredit?: boolean;
     /** Opt-in leniencies for typed answers on short-answer and cloze (see AnswerTolerance in testScoring.ts) */
     answerTolerance?: AnswerTolerance;
+    /** Short answer typed in IPA through a symbol palette; both sides are normalised before matching. */
+    ipaInput?: boolean;
+    ipaTolerance?: IpaTolerance;
     /** Set on an auto-generated easier copy of another question (e.g. a cloze variant), so the builder can trace it back */
     variantOfQuestionId?: string;
     linkedStandards?: LinkedStandard[];

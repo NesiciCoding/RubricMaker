@@ -5,6 +5,29 @@ import { parseQuestionBankJson, exportQuestionBankJson, parseQuestionBankFile } 
 import type { QuestionBankItem } from '../types';
 
 describe('parseQuestionBankJson', () => {
+    it('keeps the IPA settings of a short-answer item', () => {
+        const result = parseQuestionBankJson(
+            JSON.stringify({
+                items: [
+                    {
+                        tags: [],
+                        question: {
+                            prompt: 'Transcribe cat',
+                            type: 'short-answer',
+                            points: 1,
+                            expectedAnswers: ['kæt'],
+                            ipaInput: true,
+                            ipaTolerance: { ignoreStress: true, bogus: true },
+                        },
+                    },
+                ],
+            })
+        );
+        const q = result.items[0].question!;
+        expect(q.ipaInput).toBe(true);
+        expect(q.ipaTolerance).toEqual({ ignoreStress: true });
+    });
+
     it('parses a well-formed multiple-choice item', () => {
         const result = parseQuestionBankJson(
             JSON.stringify({
