@@ -115,6 +115,8 @@ interface RawQuestion {
     hotTextPassage?: string;
     hotTextCorrectIndices?: number[];
     partialCredit?: boolean;
+    ipaInput?: boolean;
+    ipaTolerance?: unknown;
     linkedStandards?: Partial<LinkedStandard>[];
     linkedCefrDescriptors?: Partial<LinkedCefrDescriptor>[];
     imageUrl?: string;
@@ -311,6 +313,18 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     if (raw.hotTextPassage) question.hotTextPassage = raw.hotTextPassage;
     if (raw.hotTextCorrectIndices?.length) question.hotTextCorrectIndices = raw.hotTextCorrectIndices;
     if (typeof raw.partialCredit === 'boolean') question.partialCredit = raw.partialCredit;
+    if (type === 'short-answer' && raw.ipaInput === true) {
+        question.ipaInput = true;
+        const tol = raw.ipaTolerance;
+        if (tol && typeof tol === 'object') {
+            const t = tol as Record<string, unknown>;
+            const kept: NonNullable<typeof question.ipaTolerance> = {};
+            if (t.ignoreStress === true) kept.ignoreStress = true;
+            if (t.ignoreLength === true) kept.ignoreLength = true;
+            if (t.rhoticEquivalent === true) kept.rhoticEquivalent = true;
+            if (Object.keys(kept).length) question.ipaTolerance = kept;
+        }
+    }
 
     if (Array.isArray(raw.linkedStandards) && raw.linkedStandards.length) {
         question.linkedStandards = raw.linkedStandards.map((s) => ({
