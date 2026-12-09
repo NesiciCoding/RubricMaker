@@ -41,4 +41,13 @@ describe('StudentTabs focus', () => {
         renderWorkspace();
         expect(document.body).toHaveFocus();
     });
+
+    it('does not leave a pending focus after clicking the already-active tab', () => {
+        const { unmount } = renderWorkspace();
+        fireEvent.click(screen.getAllByRole('button')[0]);
+        unmount();
+
+        renderWorkspace();
+        expect(document.body).toHaveFocus();
+    });
 });

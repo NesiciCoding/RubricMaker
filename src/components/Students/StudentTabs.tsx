@@ -23,6 +23,7 @@ export default function StudentTabs({ studentId, active }: { studentId: string; 
                 ariaLabel={t('studentTabs.label')}
                 value={active}
                 onChange={(tab) => {
+                    if (tab === active) return;
                     restoreFocus = true;
                     navigate(studentTabPath(studentId, tab));
                 }}
