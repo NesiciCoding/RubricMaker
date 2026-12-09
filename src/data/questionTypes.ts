@@ -32,6 +32,7 @@ export const QUESTION_TYPES: TestQuestionType[] = [
     'dictogloss',
     'image-label',
     'number-line',
+    'grammaticality-judgement',
 ];
 
 export type QuestionTypeGroupId = 'pick' | 'type' | 'gaps' | 'efl' | 'speak' | 'reflect';
@@ -59,6 +60,7 @@ export const QUESTION_TYPE_GROUPS: QuestionTypeGroup[] = [
             'hot-text',
             'image-label',
             'number-line',
+            'grammaticality-judgement',
             'matrix',
             'two-part',
         ],
