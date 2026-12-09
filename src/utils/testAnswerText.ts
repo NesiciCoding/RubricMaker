@@ -20,6 +20,7 @@ import {
     parseNumberLineResponse,
     parseProofPassage,
     parseProofResponse,
+    proofResponseText,
 } from '../../supabase/functions/_shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
 import { CONFIDENCE_LABEL_KEYS, canDoText, parseCanDoRatings } from './canDoRating';
@@ -107,9 +108,9 @@ export function formatGivenAnswer(question: TestQuestion, answer: TestAnswer | u
         case 'proofread': {
             const marks = parseProofResponse(response);
             if (marks.length === 0) return NO_RESPONSE;
-            const text = parseProofPassage(question.proofPassage ?? '').text;
+            const text = proofResponseText(response) ?? parseProofPassage(question.proofPassage ?? '').text;
             return marks
-                .map((m) => `${text.slice(m.from, m.to)} → ${m.symbolId}${m.text ? ` (${m.text})` : ''}`)
+                .map((m) => `${text.slice(m.from, m.to)} → ${m.symbolId}${m.text ? ` (${m.text.trim()})` : ''}`)
                 .join('; ');
         }
         case 'error-correction': {

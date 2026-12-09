@@ -1475,7 +1475,7 @@ export interface ProofMarkPlaced {
  */
 export const PROOF_TEXT_SYMBOLS: readonly string[] = ['sp', 'ins'];
 
-const PROOF_ERROR_PATTERN = /\[\[(.*?)\]\](?:\{([^{}]*)\})?/g;
+const PROOF_ERROR_PATTERN = /\[\[([\s\S]*?)\]\](?:\{([^{}]*)\})?/g;
 
 /**
  * Reads a proofreading passage: `[[their|there]]{sp}` is the fragment as printed, its accepted corrections
@@ -1513,13 +1513,30 @@ export function stripProofKey(passage: string): string {
     return parseProofPassage(passage).text;
 }
 
+/** The passage text the student answered against, kept with their marks because the marks are character offsets into it. */
+export function proofResponseText(response: string): string | undefined {
+    const text = parseJsonRecord(response).text;
+    return typeof text === 'string' ? text : undefined;
+}
+
+/** True when the key's passage text has changed since the answer was given, so its offsets no longer line up. */
+export function proofResponseStale(question: ScorableQuestion, response: string): boolean {
+    const answered = proofResponseText(response);
+    return answered !== undefined && answered !== parseProofPassage(question.proofPassage ?? '').text;
+}
+
 export function parseProofResponse(response: string): ProofMarkPlaced[] {
     const raw = parseJsonRecord(response).marks;
     if (!Array.isArray(raw)) return [];
     return raw.flatMap((entry: unknown): ProofMarkPlaced[] => {
         if (!entry || typeof entry !== 'object') return [];
         const { from, to, symbolId, text } = entry as Record<string, unknown>;
-        if (!Number.isInteger(from) || !Number.isInteger(to) || (from as number) < 0 || (to as number) <= (from as number))
+        if (
+            !Number.isInteger(from) ||
+            !Number.isInteger(to) ||
+            (from as number) < 0 ||
+            (to as number) <= (from as number)
+        )
             return [];
         if (typeof symbolId !== 'string' || symbolId === '' || symbolId.length > 40) return [];
         return [
@@ -1527,7 +1544,7 @@ export function parseProofResponse(response: string): ProofMarkPlaced[] {
                 from: from as number,
                 to: to as number,
                 symbolId,
-                ...(typeof text === 'string' && text.trim() ? { text: text.trim().slice(0, 200) } : {}),
+                ...(typeof text === 'string' && text.trim() ? { text: text.slice(0, 200) } : {}),
             },
         ];
     });
@@ -1548,8 +1565,16 @@ function proofTextNeeded(error: ProofError, symbolId: string): boolean {
 
 function proofTextMatches(question: ScorableQuestion, error: ProofError, mark: ProofMarkPlaced): boolean {
     if (!proofTextNeeded(error, mark.symbolId)) return true;
-    const tol: AnswerTolerance = { ...question.answerTolerance, punctuation: true };
-    return !!mark.text && error.corrections.some((c) => answersMatch(c, mark.text ?? '', tol));
+    // Only the edges are forgiven (There. = there): an apostrophe or hyphen inside the word is part of the answer.
+    const edge = (text: string) =>
+        text
+            .trim()
+            .replace(/[\u2018\u2019\u02bc`]/g, "'")
+            .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+    return (
+        !!mark.text &&
+        error.corrections.some((c) => answersMatch(edge(c), edge(mark.text ?? ''), question.answerTolerance))
+    );
 }
 
 function proofSymbolAccepted(error: ProofError, symbolId: string): boolean {
@@ -1590,10 +1615,11 @@ export function proofOutcomes(
                 symbolOk &&
                 !textOk &&
                 !!mark.text &&
-                isNearMiss(error.corrections, mark.text) &&
+                isNearMiss(error.corrections, mark.text.trim()) &&
                 best.credit < 2;
-            if (credit > best.credit || (credit === best.credit && !best.mark)) {
-                best = { ...best, credit, nearCorrection, mark };
+            if (credit > best.credit) best = { ...best, credit, nearCorrection, mark };
+            else if (credit === best.credit) {
+                best = { ...best, mark: best.mark ?? mark, nearCorrection: best.nearCorrection || nearCorrection };
             }
         }
         return best;
@@ -1604,6 +1630,7 @@ export function proofOutcomes(
 
 /** Auto-score a proofreading task: per error one mark for the place and one for the symbol (and correction when it needs one). */
 export function scoreProofread(question: ScorableQuestion, response: string): number {
+    if (proofResponseStale(question, response)) return 0;
     const { outcomes, falsePicks } = proofOutcomes(question, response);
     if (outcomes.length === 0) return 0;
     let marks = outcomes.reduce((sum, outcome) => sum + outcome.credit, 0);
@@ -1613,6 +1640,7 @@ export function scoreProofread(question: ScorableQuestion, response: string): nu
 
 /** True when a mark nearly found an error, or a typed correction nearly matches: the teacher decides. */
 export function proofreadNeedsReview(question: ScorableQuestion, response: string): boolean {
+    if (proofResponseStale(question, response) && parseProofResponse(response).length > 0) return true;
     return proofOutcomes(question, response).outcomes.some(
         (outcome) => outcome.credit < 2 && (outcome.partlyCovered || outcome.nearCorrection)
     );
@@ -1625,9 +1653,11 @@ export function proofreadNeedsReview(question: ScorableQuestion, response: strin
 export function adoptProofMarks(question: ScorableQuestion, response: string): string {
     const passage = question.proofPassage ?? '';
     const { outcomes } = proofOutcomes(question, response);
+    // Outcomes skip markers with an empty fragment, so they are matched by the marker's own position.
+    const byMarker = new Map(outcomes.map((outcome) => [outcome.error.index, outcome]));
     let at = 0;
     return passage.replace(PROOF_ERROR_PATTERN, (whole, inner: string, symbols: string | undefined) => {
-        const outcome = outcomes[at++];
+        const outcome = byMarker.get(at++);
         const mark = outcome?.mark;
         if (!outcome || !mark || outcome.credit === 2) return whole;
         const parts = splitClozeAlternatives(inner).map((part) => part.trim());
@@ -1636,8 +1666,15 @@ export function adoptProofMarks(question: ScorableQuestion, response: string): s
             .map((symbol) => symbol.trim())
             .filter(Boolean);
         const nextSymbols = listed.length === 0 || listed.includes(mark.symbolId) ? listed : [...listed, mark.symbolId];
-        if (mark.text && PROOF_TEXT_SYMBOLS.includes(mark.symbolId) && !parts.slice(1).includes(mark.text)) {
-            parts.push(mark.text);
+        const correction = mark.text?.trim();
+        // A correction holding passage syntax would rewrite the key, so only the symbol is learnt then.
+        if (
+            correction &&
+            !/[[\]|{}]/.test(correction) &&
+            PROOF_TEXT_SYMBOLS.includes(mark.symbolId) &&
+            !parts.slice(1).includes(correction)
+        ) {
+            parts.push(correction);
         }
         return `[[${parts.join('|')}]]${nextSymbols.length > 0 ? `{${nextSymbols.join(',')}}` : ''}`;
     });

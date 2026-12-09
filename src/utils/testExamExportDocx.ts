@@ -732,7 +732,9 @@ async function questionParagraphs(question: TestQuestion, number: number): Promi
         case 'proofread':
             blocks.push(
                 new Paragraph({
-                    children: [new TextRun({ text: proofreadBookletText(question) })],
+                    children: proofreadBookletText(question)
+                        .split('\n')
+                        .map((line, i) => new TextRun({ text: line, break: i > 0 ? 1 : undefined })),
                     spacing: { after: 60 },
                 })
             );

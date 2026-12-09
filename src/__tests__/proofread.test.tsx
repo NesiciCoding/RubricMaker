@@ -7,7 +7,9 @@ import {
     PROOF_TEXT_SYMBOLS,
     adoptProofMarks,
     autoGradeVerdict,
+    proofreadNeedsReview,
     parseProofPassage,
+    parseProofResponse,
     scoreProofread,
     stripProofKey,
     type ScorableQuestion,
@@ -108,6 +110,55 @@ describe('proofreading verdicts', () => {
             reason: 'no-answer-model',
         });
         expect(scoreProofread({ ...scorable, proofPassage: 'Nothing marked.' }, good)).toBe(0);
+    });
+});
+
+describe('proofreading edge cases', () => {
+    const make = (proofPassage: string): ScorableQuestion =>
+        ({ id: 'q', type: 'proofread', points: 2, prompt: '', proofPassage }) as ScorableQuestion;
+
+    it('keeps an apostrophe inside a correction, so the error itself is not its own correction', () => {
+        const q = make("[[dont|don't]]{sp}");
+        const wrong = '{"marks":[{"from":0,"to":4,"symbolId":"sp","text":"dont"}]}';
+        const right = '{"marks":[{"from":0,"to":4,"symbolId":"sp","text":"Don\'t."}]}';
+        expect(scoreProofread(q, wrong)).toBe(1);
+        expect(scoreProofread(q, right)).toBe(2);
+    });
+
+    it('strips a key whose error spans a newline', () => {
+        expect(stripProofKey('[[bad\nword|good]]{sp} and')).toBe('bad\nword and');
+    });
+
+    it('keeps the whitespace a student types in a correction', () => {
+        const input = '{"marks":[{"from":0,"to":4,"symbolId":"sp","text":"in "}]}';
+        expect(parseProofResponse(input)[0].text).toBe('in ');
+    });
+
+    it('queues a response whose later mark is a near miss, whatever the mark order', () => {
+        const q = make('[[their|there]]{sp}');
+        const near =
+            '{"marks":[{"from":0,"to":5,"symbolId":"sp","text":"xyz"},{"from":0,"to":5,"symbolId":"sp","text":"thier"}]}';
+        expect(proofreadNeedsReview(q, near)).toBe(true);
+    });
+
+    it('matches adoption to the marker, not to the kept errors, when one marker is empty', () => {
+        const q = make('[[]]{sp} [[bad|good]]{sp}');
+        const response = '{"marks":[{"from":0,"to":3,"symbolId":"sp","text":"better"}]}';
+        expect(adoptProofMarks(q, response)).toBe('[[]]{sp} [[bad|good|better]]{sp}');
+    });
+
+    it('never lets a correction rewrite the key when adopted', () => {
+        const q = make('[[bad|good]]{sp}');
+        const response = '{"marks":[{"from":0,"to":3,"symbolId":"sp","text":"x]]{del} [[cat|dog"}]}';
+        expect(adoptProofMarks(q, response)).toBe('[[bad|good]]{sp}');
+    });
+
+    it('sends an answer given against another passage to the teacher instead of scoring it', () => {
+        const q = make('Yesterday I saw [[their|there]]{sp} cat.');
+        const old = '{"marks":[{"from":6,"to":11,"symbolId":"sp","text":"there"}],"text":"I saw their cat."}';
+        expect(scoreProofread(q, old)).toBe(0);
+        expect(proofreadNeedsReview(q, old)).toBe(true);
+        expect(formatGivenAnswer(q as TestQuestion, { questionId: 'q', response: old })).toContain('their → sp');
     });
 });
 
@@ -212,6 +263,17 @@ describe('ProofreadAnswer', () => {
         const buttons = screen.getAllByRole('button', { name: 'the' });
         fireEvent.click(buttons[0]);
         fireEvent.click(buttons[1], { shiftKey: true });
+        fireEvent.click(screen.getByRole('button', { name: PROOF_MARKS.del.labelKey }));
+        const stored = JSON.parse(screen.getByTestId('value').textContent ?? '{}');
+        expect(stored.marks).toEqual([{ from: 24, to: 31, symbolId: 'del' }]);
+    });
+
+    it('selects a stretch without a keyboard through the range toggle', () => {
+        render(<Harness />);
+        fireEvent.click(screen.getByRole('button', { name: 'tests.taking.proofread_range_mode' }));
+        const buttons = screen.getAllByRole('button', { name: 'the' });
+        fireEvent.click(buttons[0]);
+        fireEvent.click(buttons[1]);
         fireEvent.click(screen.getByRole('button', { name: PROOF_MARKS.del.labelKey }));
         const stored = JSON.parse(screen.getByTestId('value').textContent ?? '{}');
         expect(stored.marks).toEqual([{ from: 24, to: 31, symbolId: 'del' }]);

@@ -43,11 +43,12 @@ export default function ProofreadAnswer({ question, value, onChange, lang }: Pro
     const marks = useMemo(() => parseProofResponse(value), [value]);
     const [anchor, setAnchor] = useState<number | null>(null);
     const [focus, setFocus] = useState<number | null>(null);
+    const [rangeMode, setRangeMode] = useState(false);
 
     const selected = anchor === null || focus === null ? null : [Math.min(anchor, focus), Math.max(anchor, focus)];
 
     function save(next: ProofMarkPlaced[]) {
-        onChange(next.length > 0 ? JSON.stringify({ marks: next }) : '');
+        onChange(next.length > 0 ? JSON.stringify({ marks: next, text }) : '');
     }
 
     function pick(index: number, extend: boolean) {
@@ -85,7 +86,7 @@ export default function ProofreadAnswer({ question, value, onChange, lang }: Pro
                 aria-pressed={isSelected}
                 data-proof-token={index}
                 data-marked={count > 0 ? '' : undefined}
-                onClick={(event) => pick(index, event.shiftKey)}
+                onClick={(event) => pick(index, event.shiftKey || rangeMode)}
                 style={{
                     padding: '1px 1px',
                     margin: 0,
@@ -115,6 +116,16 @@ export default function ProofreadAnswer({ question, value, onChange, lang }: Pro
             >
                 {body}
             </p>
+            <div style={{ margin: '0 0 8px' }}>
+                <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    aria-pressed={rangeMode}
+                    onClick={() => setRangeMode((on) => !on)}
+                >
+                    {t('tests.taking.proofread_range_mode')}
+                </button>
+            </div>
             <ProofMarkPalette
                 onPlaceMark={place}
                 enabled={selected !== null}

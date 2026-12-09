@@ -104,8 +104,13 @@ export function withAcceptedAnswer(test: Test, questionId: string, answer: strin
 
 /** A below-full grade can be remembered for every adoptable type; cloze marks it per gap, the others per whole answer. */
 export function canAdoptPartial(question: TestQuestion): boolean {
-    // The builder scorer reads no recorded partials, so a spelling is only adopted as fully right.
-    return canAdoptAnswer(question) && question.partialCredit !== false && !isSpellingBuilder(question);
+    // The builder and proofreading scorers read no recorded partials, so those are only adopted as fully right.
+    return (
+        canAdoptAnswer(question) &&
+        question.partialCredit !== false &&
+        !isSpellingBuilder(question) &&
+        question.type !== 'proofread'
+    );
 }
 
 const EPSILON = 1e-6;
