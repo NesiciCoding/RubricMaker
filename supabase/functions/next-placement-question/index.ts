@@ -21,8 +21,10 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
     autoScoreResponse,
     isAutoScorable,
+    proofResponseStale,
     sentenceBuilderTiles,
     stripErrorKey,
+    stripProofKey,
     stripMatrixKey,
     stripParadigmKey,
     stripTwoPartKey,
@@ -111,6 +113,7 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
         transcript: _tr,
         explanation: _ex,
         errorPassage,
+        proofPassage,
         sentenceTargets,
         ...rest
     } = question;
@@ -120,6 +123,7 @@ function toStudentSafeQuestion(question: MinimalQuestion): MinimalQuestion {
         ...(categorizeItems ? { categorizeItems: categorizeItems.map(({ categoryId: _cid, ...item }) => item) } : {}),
         // A TTS dictation needs its text on the client to be spoken; with an uploaded clip it's a pure answer key.
         ...(typeof errorPassage === 'string' ? { errorPassage: stripErrorKey(errorPassage) } : {}),
+        ...(typeof proofPassage === 'string' ? { proofPassage: stripProofKey(proofPassage) } : {}),
         ...(Array.isArray(sentenceTargets)
             ? { sentenceTiles: sentenceBuilderTiles({ ...question, sentenceTargets }) }
             : {}),
@@ -545,6 +549,9 @@ serve(async (req) => {
 
     const earned = autoScoreResponse(question, previousResponse ?? '');
     const correct = earned >= question.points;
+    // A proofreading answer whose passage was edited mid-session scores 0 for a reason that says nothing
+    // about the student, so it must not drag the item's rating down.
+    const unreliable = question.type === 'proofread' && proofResponseStale(question, previousResponse ?? '');
 
     // Elo self-calibration (roadmap 25.4 pattern) — updates the item's OWN row only, so
     // (unlike submit-test's whole-tests.data-blob overwrite) concurrent updates to different
@@ -564,6 +571,7 @@ serve(async (req) => {
     // here would let a losing duplicate request (same previousQuestionId, rejected by the CAS)
     // still mutate the item's rating, double-applying the Elo delta for one real answer.
     async function applyEloWriteBack(): Promise<void> {
+        if (unreliable) return;
         const { error: eloErr } = await admin
             .from('question_bank_items')
             .update({ data: updatedItemBody })

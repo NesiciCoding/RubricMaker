@@ -97,6 +97,7 @@ interface RawQuestion {
     vocabFalseAlarmLimit?: unknown;
     wordFormation?: boolean;
     errorPassage?: string;
+    proofPassage?: string;
     penaliseFalsePicks?: boolean;
     sentenceTargets?: string[];
     builderScoring?: string;
@@ -181,6 +182,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'translation',
     'marking-points',
     'error-correction',
+    'proofread',
     'sentence-builder',
     'matching',
     'ordering',
@@ -464,6 +466,7 @@ function parseQuestion(q: unknown, label: string, warnings: ImportWarning[]): Te
     }
     if (raw.wordFormation === true) question.wordFormation = true;
     if (typeof raw.errorPassage === 'string' && raw.errorPassage) question.errorPassage = raw.errorPassage;
+    if (typeof raw.proofPassage === 'string' && raw.proofPassage) question.proofPassage = raw.proofPassage;
     if (raw.penaliseFalsePicks === true) question.penaliseFalsePicks = true;
     if (Array.isArray(raw.sentenceTargets)) {
         const targets = raw.sentenceTargets.filter((t): t is string => typeof t === 'string' && !!t.trim());

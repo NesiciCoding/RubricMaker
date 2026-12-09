@@ -337,6 +337,27 @@ const errors: ScorableQuestion = {
     errorPassage: 'He [[go|goes]] to school [[every]] day and [[play|plays|is playing]] [[football]].',
 };
 
+const proof: ScorableQuestion = {
+    type: 'proofread',
+    points: 4,
+    prompt: '',
+    proofPassage: 'I saw [[their|there]]{sp} cat. It was [[the the|the]]{del} biggest cat.',
+};
+
+const proofHalf: ScorableQuestion = {
+    type: 'proofread',
+    points: 2,
+    prompt: '',
+    proofPassage: 'x [[abcd|ab]]{del} y',
+};
+
+const proofEither: ScorableQuestion = {
+    type: 'proofread',
+    points: 2,
+    prompt: '',
+    proofPassage: 'Add [[comma|comma,]]{comma,ins} here',
+};
+
 const builder: ScorableQuestion = {
     type: 'sentence-builder',
     points: 4,
@@ -1325,6 +1346,88 @@ const fixtures: Fixture[] = [
         expected: 0,
     },
 
+    {
+        name: 'proofread every error found with its symbol and correction',
+        question: proof,
+        response: '{"marks":[{"from":6,"to":11,"symbolId":"sp","text":"there"},{"from":24,"to":31,"symbolId":"del"}]}',
+        expected: 4,
+    },
+    {
+        name: 'proofread correction ignores case and a closing full stop',
+        question: proof,
+        response: '{"marks":[{"from":6,"to":11,"symbolId":"sp","text":"There."},{"from":24,"to":31,"symbolId":"del"}]}',
+        expected: 4,
+    },
+    {
+        name: 'proofread right place, wrong symbol keeps the place credit',
+        question: proof,
+        response: '{"marks":[{"from":6,"to":11,"symbolId":"caps"},{"from":24,"to":31,"symbolId":"del"}]}',
+        expected: 3,
+    },
+    {
+        name: 'proofread a replace symbol without its correction is only located',
+        question: proof,
+        response: '{"marks":[{"from":6,"to":11,"symbolId":"sp"},{"from":24,"to":31,"symbolId":"del"}]}',
+        expected: 3,
+    },
+    {
+        name: 'proofread a wrong correction is only located',
+        question: proof,
+        response: '{"marks":[{"from":6,"to":11,"symbolId":"sp","text":"thair"},{"from":24,"to":31,"symbolId":"del"}]}',
+        expected: 3,
+    },
+    { name: 'proofread nothing marked', question: proof, response: '', expected: 0 },
+    { name: 'proofread garbage response', question: proof, response: '{"marks":"no"}', expected: 0 },
+    {
+        name: 'proofread a mark over half the error counts',
+        question: proofHalf,
+        response: '{"marks":[{"from":2,"to":4,"symbolId":"del"}]}',
+        expected: 2,
+    },
+    {
+        name: 'proofread a mark over less than half the error does not',
+        question: proofHalf,
+        response: '{"marks":[{"from":2,"to":3,"symbolId":"del"}]}',
+        expected: 0,
+    },
+    {
+        name: 'proofread a wider mark still finds the error',
+        question: proofHalf,
+        response: '{"marks":[{"from":0,"to":8,"symbolId":"del"}]}',
+        expected: 2,
+    },
+    {
+        name: 'proofread either listed symbol is accepted',
+        question: proofEither,
+        response: '{"marks":[{"from":4,"to":9,"symbolId":"ins","text":"comma,"}]}',
+        expected: 2,
+    },
+    {
+        name: 'proofread the first listed symbol is accepted without a correction',
+        question: proofEither,
+        response: '{"marks":[{"from":4,"to":9,"symbolId":"comma"}]}',
+        expected: 2,
+    },
+    {
+        name: 'proofread a symbol that is not listed keeps only the place credit',
+        question: proofEither,
+        response: '{"marks":[{"from":4,"to":9,"symbolId":"del"}]}',
+        expected: 1,
+    },
+    {
+        name: 'proofread marks on correct text are free by default',
+        question: proof,
+        response:
+            '{"marks":[{"from":0,"to":1,"symbolId":"del"},{"from":6,"to":11,"symbolId":"sp","text":"there"},{"from":24,"to":31,"symbolId":"del"}]}',
+        expected: 4,
+    },
+    {
+        name: 'proofread each mark on correct text costs a point when penalised',
+        question: { ...proof, penaliseFalsePicks: true },
+        response:
+            '{"marks":[{"from":0,"to":1,"symbolId":"del"},{"from":6,"to":11,"symbolId":"sp","text":"there"},{"from":24,"to":31,"symbolId":"del"}]}',
+        expected: 3,
+    },
     {
         name: 'error-correction all found and fixed',
         question: errors,

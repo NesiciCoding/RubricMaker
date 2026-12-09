@@ -55,6 +55,7 @@ import { gapStems, suggestDerivedForms } from '../../utils/wordFormation';
 import { isBlankHtml } from '../../utils/isBlankHtml';
 import { promptToHtml } from '../../utils/exportDataPrep';
 import ErrorCorrectionFields from './ErrorCorrectionFields';
+import ProofreadFields from './ProofreadFields';
 import SentenceBuilderFields from './SentenceBuilderFields';
 import KeyWordTransformationFields from './KeyWordTransformationFields';
 import TranslationFields from './TranslationFields';
@@ -1365,6 +1366,8 @@ export default function QuestionEditor({
                     </label>
                 </div>
             )}
+
+            {question.type === 'proofread' && <ProofreadFields question={question} update={update} />}
 
             {question.type === 'error-correction' && (
                 <ErrorCorrectionFields

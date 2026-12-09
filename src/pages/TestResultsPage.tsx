@@ -118,6 +118,7 @@ function isAutoScored(question: TestQuestion, answer: TestAnswer | undefined): b
         question.type === 'paradigm-table' ||
         question.type === 'dictation' ||
         question.type === 'error-correction' ||
+        question.type === 'proofread' ||
         question.type === 'sentence-builder' ||
         question.type === 'matching' ||
         question.type === 'ordering' ||
@@ -1137,6 +1138,7 @@ export default function TestResultsPage() {
                             question.type === 'paradigm-table' ||
                             question.type === 'dictation' ||
                             question.type === 'error-correction' ||
+                            question.type === 'proofread' ||
                             question.type === 'sentence-builder' ||
                             question.type === 'matching' ||
                             question.type === 'ordering' ||

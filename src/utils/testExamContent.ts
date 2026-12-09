@@ -11,6 +11,7 @@ import {
     matrixRowKey,
     paradigmGaps,
     parseErrorPassage,
+    parseProofPassage,
     sentenceBuilderTiles,
     activeGapWordLimit,
     KEY_WORD_DEFAULT_LIMIT,
@@ -147,6 +148,11 @@ export function errorBookletParts(question: TestQuestion): ErrorBookletPart[] {
     return parseErrorPassage(question.errorPassage ?? '').map((s) =>
         s.type === 'fragment' ? { text: s.text, number: s.index + 1 } : { text: s.text }
     );
+}
+
+/** The proofreading passage as printed: plain text, with neither the errors nor the key in it. */
+export function proofreadBookletText(question: TestQuestion): string {
+    return parseProofPassage(question.proofPassage ?? '').text;
 }
 
 /** Sentence-builder word tiles, lettered, for the booklet. */
@@ -680,6 +686,8 @@ export function paperInstructions(question: TestQuestion): PaperInstruction[] {
             return [{ key: 'paper_dictation' }];
         case 'error-correction':
             return [{ key: 'error_correction_instruction' }];
+        case 'proofread':
+            return [{ key: 'paper_proofread' }];
         case 'hot-text':
             return [{ key: 'paper_hot_text', params: { count: question.hotTextCorrectIndices?.length ?? 0 } }];
         case 'categorize':
@@ -861,6 +869,7 @@ export function answerSpaceFor(question: TestQuestion): AnswerSpaceSpec {
         case 'open':
         case 'marking-points':
         case 'dictogloss':
+        case 'proofread':
             return { kind: 'long' };
         case 'dictation':
             return { kind: 'lines', lineCount: DICTATION_LINES };

@@ -198,7 +198,8 @@ function answerDisplayText(
         question.type === 'number-line' ||
         question.type === 'grammaticality-judgement' ||
         question.type === 'rate-sample' ||
-        question.type === 'elicited-imitation'
+        question.type === 'elicited-imitation' ||
+        question.type === 'proofread'
     )
         return formatGivenAnswer(question, answer);
     if (question.type === 'audio-response' || question.type === 'read-aloud') {

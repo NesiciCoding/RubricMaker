@@ -74,6 +74,7 @@ const VALID_TYPES: TestQuestionType[] = [
     'translation',
     'marking-points',
     'error-correction',
+    'proofread',
     'sentence-builder',
     'matching',
     'ordering',
@@ -139,6 +140,7 @@ interface RawQuestion {
     spokenText?: unknown;
     transcript?: unknown;
     errorPassage?: unknown;
+    proofPassage?: unknown;
     penaliseFalsePicks?: unknown;
     sentenceTargets?: unknown;
     builderScoring?: unknown;
@@ -685,6 +687,7 @@ function normaliseQuestion(
     if (typeof q.contentLanguage === 'string' && q.contentLanguage) question.contentLanguage = q.contentLanguage;
     if (typeof q.transcript === 'string') question.transcript = q.transcript;
     if (typeof q.errorPassage === 'string') question.errorPassage = q.errorPassage;
+    if (typeof q.proofPassage === 'string') question.proofPassage = q.proofPassage;
     if (q.penaliseFalsePicks === true) question.penaliseFalsePicks = true;
     const sentenceTargets = asStringArray(q.sentenceTargets);
     if (sentenceTargets) question.sentenceTargets = sentenceTargets;

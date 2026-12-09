@@ -45,6 +45,7 @@ import {
     bankBookletTiles,
     builderBookletTiles,
     errorBookletParts,
+    proofreadBookletText,
     clozeBookletParts,
     clozeDropdownBookletData,
     DEFAULT_EXAM_EXPORT_OPTIONS,
@@ -492,6 +493,9 @@ function questionBodyHtml(
             break;
         case 'true-false':
             extra += `<div style="margin-top:6px"><div><strong>A</strong>&nbsp;&nbsp;${escapeHtml(question.trueLabel?.trim() || tx('true'))}</div><div><strong>B</strong>&nbsp;&nbsp;${escapeHtml(question.falseLabel?.trim() || tx('false'))}</div></div>`;
+            break;
+        case 'proofread':
+            extra += `<div style="margin-top:6px;padding:8px;background:#f8fafc;border-left:3px solid #94a3b8;line-height:1.8;white-space:pre-line">${escapeHtml(proofreadBookletText(question))}</div>`;
             break;
         case 'error-correction':
             extra += `<div style="margin-top:6px;padding:8px;background:#f8fafc;border-left:3px solid #94a3b8;line-height:1.8;white-space:pre-line">${errorBookletParts(

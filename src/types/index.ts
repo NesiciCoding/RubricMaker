@@ -1549,6 +1549,7 @@ export type TestQuestionType =
     | 'translation'
     | 'marking-points'
     | 'error-correction'
+    | 'proofread'
     | 'sentence-builder'
     | 'matching'
     | 'ordering'
@@ -1867,8 +1868,10 @@ export interface TestQuestion {
     transcript?: string;
     /** For 'error-correction': passage where each selectable fragment is `[[text]]` (not an error) or `[[wrong|right|other right…]]` (an error and its accepted corrections) */
     errorPassage?: string;
-    /** For 'error-correction': each fragment picked that is not an error costs one mark (off by default) */
+    /** For 'error-correction' and 'proofread': each fragment picked or mark placed that is not on an error costs one mark (off by default) */
     penaliseFalsePicks?: boolean;
+    /** For 'proofread': a passage where each error is `[[printed|correction|other correction]]{sp,del}` — the symbols that mark it. Students receive plain text. */
+    proofPassage?: string;
     /** For 'sentence-builder': accepted sentences; the first is split into word tiles */
     sentenceTargets?: string[];
     /** For 'sentence-builder': the shuffled tiles shown to the student — set by the server in place of sentenceTargets so the answer isn't shipped */

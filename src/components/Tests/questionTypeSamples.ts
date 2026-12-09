@@ -276,6 +276,13 @@ export const QUESTION_TYPE_SAMPLES: Record<TestQuestionType, QuestionTypeSample>
         },
         value: '{"0":"saw"}',
     },
+    proofread: {
+        question: {
+            ...base('proofread', 'Mark the errors with proofreading symbols.'),
+            proofPassage: 'I saw [[their|there]]{sp} cat. It was [[the the|the]]{del} biggest cat I have seen.',
+        },
+        value: '{"marks":[{"from":6,"to":11,"symbolId":"sp","text":"there"}]}',
+    },
     'sentence-builder': {
         question: {
             ...base('sentence-builder', 'Put the words in the correct order.'),

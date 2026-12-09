@@ -401,6 +401,7 @@ describe('answerSpaceFor', () => {
         matrix: 'grid',
         'paradigm-table': 'subitems',
         'error-correction': 'subitems',
+        proofread: 'long',
         matching: 'grid',
         ordering: 'grid',
         categorize: 'grid',
@@ -540,6 +541,13 @@ describe('answerSpaceFor', () => {
                 points: 4,
                 prompt: '',
                 errorPassage: 'He [[go|goes]] to school [[every]] day.',
+            }),
+            proofread: q({
+                id: 't-pr',
+                type: 'proofread',
+                points: 2,
+                prompt: 'p',
+                proofPassage: 'I saw [[their|there]]{sp} cat.',
             }),
             matching: q({ id: 't-mt', type: 'matching', points: 2, prompt: 'p', matchingPairs: twoPairs }),
             'image-label': q({

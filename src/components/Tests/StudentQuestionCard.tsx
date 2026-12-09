@@ -142,6 +142,7 @@ export default function StudentQuestionCard({
                     question.type === 'dictogloss' ||
                     question.type === 'image-label' ||
                     question.type === 'number-line' ||
+                    question.type === 'proofread' ||
                     question.type === 'elicited-imitation' ||
                     question.type === 'rate-sample' ||
                     question.type === 'grammaticality-judgement' ||

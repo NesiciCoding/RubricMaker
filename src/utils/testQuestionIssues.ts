@@ -8,6 +8,7 @@ import {
     parseClozeGaps,
     parseHotTextFragments,
     parseErrorPassage,
+    parseProofPassage,
     builderTargetTiles,
     matrixRowKey,
     paradigmGaps,
@@ -31,6 +32,8 @@ export type TestQuestionIssue =
     | 'no_table_gaps'
     | 'empty_table_gap'
     | 'no_errors'
+    | 'no_proofread_errors'
+    | 'proofread_no_symbols'
     | 'no_fragments'
     | 'no_correct_fragment'
     | 'no_target_sentence'
@@ -94,6 +97,7 @@ const PROMPT_OPTIONAL = new Set<TestQuestion['type']>([
     'cloze-dropdown',
     'cloze-bank',
     'error-correction',
+    'proofread',
     'hot-text',
     'dictation',
     'can-do-rating',
@@ -159,6 +163,12 @@ export function testQuestionIssues(q: TestQuestion): TestQuestionIssue[] {
         case 'error-correction': {
             const fragments = parseErrorPassage(q.errorPassage ?? '').filter((s) => s.type === 'fragment');
             if (!fragments.some((f) => f.type === 'fragment' && f.corrections.length > 0)) issues.push('no_errors');
+            break;
+        }
+        case 'proofread': {
+            const { errors } = parseProofPassage(q.proofPassage ?? '');
+            if (errors.length === 0) issues.push('no_proofread_errors');
+            else if (errors.some((e) => e.symbols.length === 0)) issues.push('proofread_no_symbols');
             break;
         }
         case 'hot-text': {
