@@ -60,7 +60,7 @@ const adminHeaders = {
     Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
 };
 
-// Mirror DEFAULT_SETTINGS + DEFAULT_FORMAT from src/store/storage.ts and src/types/index.ts.
+// Mirror DEFAULT_SETTINGS + DEFAULT_FORMAT from src/store/storage.ts and src/types/rubric.ts.
 // A partial settings object (missing defaultFormat) crashes the rubric builder/list on hydration.
 const FULL_TEST_SETTINGS = {
     defaultGradeScaleId: 'letter-10',

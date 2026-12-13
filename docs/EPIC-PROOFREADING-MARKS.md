@@ -618,7 +618,7 @@ PM-16 was added to M4 after that milestone had already started, so the same tria
 - **No AI generation:** deterministic checks only. Auto-marking is out of scope (AGENTS.md).
 - **RTL:** the rail mirrors; caret glyphs must flip; never hardcode `right: 0`.
 - **Documentation maintenance:** every user-facing change updates `DocsPage`, `README` and the `LandingPage` cards in the same task.
-- **Types:** all domain types in `src/types/index.ts`; no inline shapes for persisted data.
+- **Types:** all domain types in `src/types/` (barrel `index.ts`); no inline shapes for persisted data.
 - **Tests:** new logic needs unit tests; new routes need an axe entry; quarantine rules apply to flaky specs.
 
 ---
