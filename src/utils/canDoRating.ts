@@ -1,6 +1,6 @@
 import type { CefrLevel, CefrSkill, ConfidenceLevel, LinkedCefrDescriptor, StudentTest, Test } from '../types';
 import { CEFR_LEVELS, CEFR_SKILLS } from '../data/cefrDescriptors';
-import { isScoredType } from '../../supabase/functions/_shared/testScoring.ts';
+import { isScoredType } from '@shared/testScoring.ts';
 import { scoreTestAnswer } from './testCalc';
 
 export const CONFIDENCE_LEVELS: ConfidenceLevel[] = [1, 2, 3, 4];

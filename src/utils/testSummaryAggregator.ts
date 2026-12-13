@@ -25,7 +25,7 @@ import {
     scorableGjtItems,
     matrixRowCorrectness,
     usableMarkingPoints,
-} from '../../supabase/functions/_shared/testScoring';
+} from '@shared/testScoring';
 import { parseClozeGaps } from './clozeParse';
 import { clamp } from './clamp';
 import { paradigmRates } from './paradigmTable';

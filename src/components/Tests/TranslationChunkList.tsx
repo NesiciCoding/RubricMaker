@@ -1,6 +1,6 @@
 import { Check, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { translationChunkSpans } from '../../../supabase/functions/_shared/testScoring';
+import { translationChunkSpans } from '@shared/testScoring';
 import type { TestQuestion } from '../../types';
 import type { PartCreditChoices } from '../../utils/answerKeyParts';
 import PartCreditButton from './PartCreditButton';

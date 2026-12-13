@@ -5,7 +5,7 @@
  */
 
 import type { ParadigmCell, ParadigmColumn, ParadigmRow, TestQuestion } from '../types';
-import { paradigmCellCorrectness, paradigmCellKey, paradigmGaps } from '../../supabase/functions/_shared/testScoring';
+import { paradigmCellCorrectness, paradigmCellKey, paradigmGaps } from '@shared/testScoring';
 import { importGrammarTag } from './grammarLinks';
 import { nanoid } from './nanoid';
 

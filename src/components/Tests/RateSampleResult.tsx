@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { parseRateSampleResponse, rateSampleMarks } from '../../../supabase/functions/_shared/testScoring';
+import { parseRateSampleResponse, rateSampleMarks } from '@shared/testScoring';
 import type { TestQuestion } from '../../types';
 
 interface Props {

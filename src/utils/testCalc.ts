@@ -1,10 +1,5 @@
 import type { Test, TestQuestion, TestAnswer, StudentTest } from '../types';
-import {
-    autoScoreResponse,
-    cbmScore,
-    isScoredType,
-    supportsConfidence,
-} from '../../supabase/functions/_shared/testScoring.ts';
+import { autoScoreResponse, cbmScore, isScoredType, supportsConfidence } from '@shared/testScoring.ts';
 import { clamp } from './clamp';
 
 export {
@@ -20,7 +15,7 @@ export {
     cbmScore,
     supportsConfidence,
     CBM_MARKS,
-} from '../../supabase/functions/_shared/testScoring.ts';
+} from '@shared/testScoring.ts';
 import { deliveredMaxPoints } from './variantDelivery';
 
 /** Maximum points one student can earn: a variant family counts once, via the member that student is given. */

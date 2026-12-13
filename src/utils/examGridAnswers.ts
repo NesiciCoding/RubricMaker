@@ -14,7 +14,7 @@ import {
     parseGjtResponse,
     parseRateSampleResponse,
     parseVocabPicks,
-} from '../../supabase/functions/_shared/testScoring';
+} from '@shared/testScoring';
 import {
     bankBookletTiles,
     clozeDropdownBookletData,

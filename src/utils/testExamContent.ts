@@ -17,7 +17,7 @@ import {
     KEY_WORD_DEFAULT_LIMIT,
     isSentenceCombining,
     keyWordLimit,
-} from '../../supabase/functions/_shared/testScoring';
+} from '@shared/testScoring';
 import { gapCorrectAnswers, renderClozeSegments, parseHotTextFragments } from './clozeParse';
 import { stripHtmlKeepLineBreaks, stripHtmlTags } from './exportDataPrep';
 import { seededShuffle } from './seededShuffle';

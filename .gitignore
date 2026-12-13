@@ -67,8 +67,9 @@ pnpm-debug.log*
 *.sw?
 .claude/scheduled_tasks.lock
 
-# Codegraph daemon runtime files
+# Local agent/tool state
 .codegraph/
+.freebuff/
 daemon.pid
 
 # Supabase CLI local runtime artifacts

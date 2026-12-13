@@ -1,1 +1,1 @@
-export { seededShuffle } from '../../supabase/functions/_shared/seededShuffle.ts';
+export { seededShuffle } from '@shared/seededShuffle.ts';

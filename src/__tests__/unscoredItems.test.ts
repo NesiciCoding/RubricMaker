@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import '../i18n';
 import type { StudentTest, Test, TestQuestion } from '../types';
-import { autoGradeVerdict, isAutoScorable, isScoredType } from '../../supabase/functions/_shared/testScoring.ts';
-import { sectionMaxPoints } from '../../supabase/functions/_shared/placementRouting.ts';
+import { autoGradeVerdict, isAutoScorable, isScoredType } from '@shared/testScoring.ts';
+import { sectionMaxPoints } from '@shared/placementRouting.ts';
 import { calcTestMaxPoints, scoreTestAnswer } from '../utils/testCalc';
 import { answerReviewState, attemptNeedsReview } from '../utils/testAutoConfirm';
 import { calcTestQuality } from '../utils/testQualityMetrics';

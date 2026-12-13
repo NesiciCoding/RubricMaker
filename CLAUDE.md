@@ -211,6 +211,8 @@ Non-exhaustive — pointers to the modules most likely to matter across files. F
 
 Strict mode is on. All domain types live in `src/types/index.ts`. Do not create ad-hoc inline types for data shapes already defined there.
 
+Path aliases (tsconfig `paths` + `resolve.alias` in `vite.config.ts`): `@/…` is `src/…` and `@shared/…` is `supabase/functions/_shared/…`. Import the edge-shared modules through `@shared/`, never a `../../../supabase/…` chain.
+
 ### i18n
 
 All user-visible strings must use the `useTranslation` hook and a key from `src/locales/en.json`. Never hardcode English text in JSX. When adding features, add translation keys to **all** locale files (en, nl, fr, de, es).

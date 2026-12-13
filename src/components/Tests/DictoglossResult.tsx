@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { TestQuestion } from '../../types';
-import { parseDictoglossResponse } from '../../../supabase/functions/_shared/testScoring';
+import { parseDictoglossResponse } from '@shared/testScoring';
 import type { PartCreditChoices } from '../../utils/answerKeyParts';
 import MarkingPointsAnswer from './MarkingPointsAnswer';
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { isSentenceCombining, keyWordChunks, keyWordLimit } from '../../../supabase/functions/_shared/testScoring';
+import { isSentenceCombining, keyWordChunks, keyWordLimit } from '@shared/testScoring';
 import type { TestQuestion } from '../../types';
 import AnswerToleranceFields from './AnswerToleranceFields';
 import ChipListEditor from './ChipListEditor';

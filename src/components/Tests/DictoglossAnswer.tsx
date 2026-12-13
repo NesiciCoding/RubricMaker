@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TestQuestion } from '../../types';
-import { parseDictoglossResponse, type DictoglossResponse } from '../../../supabase/functions/_shared/testScoring';
+import { parseDictoglossResponse, type DictoglossResponse } from '@shared/testScoring';
 
 interface Props {
     question: TestQuestion;

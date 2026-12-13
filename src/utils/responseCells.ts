@@ -11,7 +11,7 @@ import {
     parseNumberLineResponse,
     parseRateSampleResponse,
     parseGjtResponse,
-} from '../../supabase/functions/_shared/testScoring.ts';
+} from '@shared/testScoring.ts';
 
 export type CellState = 'correct' | 'incorrect' | 'ungraded' | 'empty';
 

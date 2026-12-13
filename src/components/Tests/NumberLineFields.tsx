@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
 import { nanoid } from '../../utils/nanoid';
-import { NUMBER_LINE_DEFAULT_BANDS } from '../../../supabase/functions/_shared/testScoring';
+import { NUMBER_LINE_DEFAULT_BANDS } from '@shared/testScoring';
 import HelpPopover from './HelpPopover';
 import NumberLineScaleView from './NumberLineScaleView';
 import type { NumberLineBand, NumberLineScale, NumberLineTarget, TestQuestion } from '../../types';

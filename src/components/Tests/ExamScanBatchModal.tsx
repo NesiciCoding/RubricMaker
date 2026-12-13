@@ -25,7 +25,7 @@ import { preprocessScan } from '../../utils/preprocessScan';
 import { ANSWER_SHEET_LAYOUT, EXAM_PAGE_MM, hotTextMirrorParts, optionLetter } from '../../utils/testExamContent';
 import { versionLabels, versionedTest } from '../../utils/testVersions';
 import { gridAnswerModel, isMultiSelectGrid, type GridAnswerModel } from '../../utils/examGridAnswers';
-import { parseMatrixPicks } from '../../../supabase/functions/_shared/testScoring';
+import { parseMatrixPicks } from '@shared/testScoring';
 import ImageLabelAnswer from './ImageLabelAnswer';
 import NumberLineValueFields from './NumberLineValueFields';
 import MatrixAnswer from './MatrixAnswer';

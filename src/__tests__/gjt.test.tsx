@@ -6,13 +6,7 @@ import type { Test, TestQuestion, TimeAccommodation } from '../types';
 import GjtAnswer from '../components/Tests/GjtAnswer';
 import GjtFields from '../components/Tests/GjtFields';
 import GjtResult from '../components/Tests/GjtResult';
-import {
-    autoGradeVerdict,
-    autoScoreResponse,
-    gjtItemMarks,
-    parseGjtResponse,
-    scoreGjt,
-} from '../../supabase/functions/_shared/testScoring';
+import { autoGradeVerdict, autoScoreResponse, gjtItemMarks, parseGjtResponse, scoreGjt } from '@shared/testScoring';
 import { gridAnswerModel } from '../utils/examGridAnswers';
 import {
     DEFAULT_EXAM_EXPORT_OPTIONS,

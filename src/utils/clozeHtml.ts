@@ -1,5 +1,5 @@
 import DOMPurify from 'dompurify';
-import { isRichClozePrompt, matchClozeGaps, type ClozeGap } from '../../supabase/functions/_shared/testScoring.ts';
+import { isRichClozePrompt, matchClozeGaps, type ClozeGap } from '@shared/testScoring.ts';
 
 export { isRichClozePrompt };
 

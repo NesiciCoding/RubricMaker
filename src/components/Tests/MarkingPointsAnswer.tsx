@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { Check, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { markingPointSpans, usableMarkingPoints } from '../../../supabase/functions/_shared/testScoring';
+import { markingPointSpans, usableMarkingPoints } from '@shared/testScoring';
 import type { TestQuestion } from '../../types';
 import { markingPhrasePartId, markingPointChoice, type PartCreditChoices } from '../../utils/answerKeyParts';
 import PartCreditButton from './PartCreditButton';

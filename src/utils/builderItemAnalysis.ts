@@ -1,7 +1,7 @@
 import type { Class, Student, StudentTest, Test } from '../types';
 import { calcTestQuality, MIN_STUDENTS_FOR_CORRELATION, scoredSubmissions } from './testQualityMetrics';
 import { variantFamilies } from './variantDelivery';
-import { isScoredType } from '../../supabase/functions/_shared/testScoring.ts';
+import { isScoredType } from '@shared/testScoring.ts';
 
 /** Difficulty below this reads as an item almost nobody could do. */
 export const INSIGHT_TOO_HARD = 0.3;

@@ -20,7 +20,9 @@
         "ignoreDeprecations": "6.0",
         "baseUrl": ".",
         "paths": {
-          "@tiptap/pm/*": ["node_modules/prosemirror-*"]
+          "@tiptap/pm/*": ["node_modules/prosemirror-*"],
+          "@/*": ["src/*"],
+          "@shared/*": ["supabase/functions/_shared/*"]
         },
         "strict": true,
         "noUnusedLocals": false,
@@ -28,8 +30,7 @@
         "noFallthroughCasesInSwitch": true
     },
     "include": [
-        "src",
-        "vitest.setup.ts"
+        "src"
     ],
     "exclude": [
         "node_modules"

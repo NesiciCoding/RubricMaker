@@ -1,5 +1,5 @@
 import type { Test } from '../types';
-import { isScoredType } from '../../supabase/functions/_shared/testScoring.ts';
+import { isScoredType } from '@shared/testScoring.ts';
 import {
     chosenMemberId,
     deliveredQuestions,
@@ -8,7 +8,7 @@ import {
     isQuestionDelivered,
     undeliveredQuestionIds,
     variantFamilies,
-} from '../../supabase/functions/_shared/variantDelivery.ts';
+} from '@shared/variantDelivery.ts';
 
 export {
     chosenMemberId,

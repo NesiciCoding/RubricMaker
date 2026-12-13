@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link2, Plus, Trash2, Unlink } from 'lucide-react';
-import { builderTargetTiles, builderUnitOf } from '../../../supabase/functions/_shared/testScoring';
+import { builderTargetTiles, builderUnitOf } from '@shared/testScoring';
 import type { TestQuestion } from '../../types';
 import {
     canBuildFromTiles,

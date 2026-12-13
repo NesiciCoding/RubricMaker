@@ -5,7 +5,7 @@ import {
     escapeLikePattern,
     normalizeStudentEmail,
     validatePassword,
-} from '../../supabase/functions/_shared/studentPasswordGuard';
+} from '@shared/studentPasswordGuard';
 
 describe('authorizeCaller', () => {
     it('allows teachers and admins', () => {

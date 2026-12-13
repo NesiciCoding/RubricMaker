@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { translationChunkSets } from '../../../supabase/functions/_shared/testScoring';
+import { translationChunkSets } from '@shared/testScoring';
 import type { TestQuestion } from '../../types';
 import { CONTENT_LANGUAGES } from '../../utils/contentLanguage';
 import AnswerToleranceFields from './AnswerToleranceFields';

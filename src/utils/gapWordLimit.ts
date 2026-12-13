@@ -1,4 +1,4 @@
-import { gapAnswerCounts } from '../../supabase/functions/_shared/testScoring';
+import { gapAnswerCounts } from '@shared/testScoring';
 import type { GapWordLimit } from '../types';
 
 /** The id the rule line carries, so every gap input can point at it with aria-describedby. */

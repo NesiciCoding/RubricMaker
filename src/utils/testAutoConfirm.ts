@@ -1,5 +1,5 @@
 import type { StudentTest, Test, TestAnswer, TestQuestion } from '../types';
-import { autoGradeVerdict, isScoredType, type AutoGradeReason } from '../../supabase/functions/_shared/testScoring.ts';
+import { autoGradeVerdict, isScoredType, type AutoGradeReason } from '@shared/testScoring.ts';
 
 export type AnswerReviewState =
     | { state: 'decided' }

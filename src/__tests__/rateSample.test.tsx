@@ -5,7 +5,7 @@ import '../i18n';
 import type { Rubric, TestQuestion } from '../types';
 import RateSampleAnswer from '../components/Tests/RateSampleAnswer';
 import RateSampleResult from '../components/Tests/RateSampleResult';
-import { parseRateSampleResponse } from '../../supabase/functions/_shared/testScoring';
+import { parseRateSampleResponse } from '@shared/testScoring';
 import { gridAnswerModel } from '../utils/examGridAnswers';
 import { answerSpaceFor, partialCreditLadder } from '../utils/testExamContent';
 import { buildExamBookletHtml } from '../utils/testExamExportHtml';

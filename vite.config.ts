@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { VitePWA } from 'vite-plugin-pwa';
+import { fileURLToPath } from 'node:url';
 import { checkoutStamp } from './e2e/appUrl.ts';
 
 // The build identifier written into client_logs.app_version, so an error row maps to the source map
@@ -11,6 +12,13 @@ const appRelease = (process.env.VITE_APP_RELEASE || process.env.GITHUB_SHA || 'd
 
 export default defineConfig({
     define: { __APP_RELEASE__: JSON.stringify(appRelease) },
+    resolve: {
+        alias: {
+            // Rollup's alias matches a key followed by '/', so '@' never captures '@tiptap/…'.
+            '@': fileURLToPath(new URL('./src', import.meta.url)),
+            '@shared': fileURLToPath(new URL('./supabase/functions/_shared', import.meta.url)),
+        },
+    },
     plugins: [
         react(),
         // Only emit the bundle-analysis page when explicitly requested (npm run build:analyze,

@@ -10,7 +10,7 @@ import {
     sentenceBuilderText,
     sentenceBuilderTiles,
     stripErrorKey,
-} from '../../supabase/functions/_shared/testScoring.ts';
+} from '@shared/testScoring.ts';
 
 describe('error-correction helpers', () => {
     it('parses errors with all accepted corrections and plain decoys', () => {

@@ -3,11 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { isRichClozePrompt, renderClozeSegments } from '../../utils/clozeParse';
 import ClozeRichAnswer from './ClozeRichAnswer';
 import { seededShuffle } from '../../utils/seededShuffle';
-import {
-    activeGapWordLimit,
-    clozeGapsOverLimit,
-    gapAnswerOverLimit,
-} from '../../../supabase/functions/_shared/testScoring';
+import { activeGapWordLimit, clozeGapsOverLimit, gapAnswerOverLimit } from '@shared/testScoring';
 import { clozeLines, clozeTableRows, effectiveClozeLayout } from '../../utils/clozeLayout';
 import type { ClozeSegment } from '../../utils/clozeParse';
 import { GapWordCount, GapWordLimitAnnouncer, GapWordLimitRule } from './GapWordLimit';

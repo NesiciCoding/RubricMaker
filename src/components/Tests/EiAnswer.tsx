@@ -6,7 +6,7 @@ import { encodeAudioResponse } from '../../utils/audioResponseCode';
 import { fileToDataUrl } from '../../utils/fileToDataUrl';
 import { eiRecordSeconds } from '../../utils/eiImport';
 import { safeAudioSrc } from '../../utils/safeMediaSrc';
-import { parseEiRecordings } from '../../../supabase/functions/_shared/testScoring';
+import { parseEiRecordings } from '@shared/testScoring';
 import type { TestQuestion } from '../../types';
 
 interface Props {

@@ -1,11 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-    PROOF_TEXT_SYMBOLS,
-    parseProofPassage,
-    parseProofResponse,
-    type ProofMarkPlaced,
-} from '../../../supabase/functions/_shared/testScoring';
+import { PROOF_TEXT_SYMBOLS, parseProofPassage, parseProofResponse, type ProofMarkPlaced } from '@shared/testScoring';
 import { getSymbol, type ProofMarkId } from '../../data/proofMarks';
 import MarkGlyph from '../Editor/MarkGlyph';
 import ProofMarkPalette from '../Editor/ProofMarkPalette';

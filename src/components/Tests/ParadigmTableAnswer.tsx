@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { paradigmCellKey } from '../../../supabase/functions/_shared/testScoring';
+import { paradigmCellKey } from '@shared/testScoring';
 import { withAnswer } from '../../utils/answerMap';
 import { paradigmRowLabel } from '../../utils/paradigmTable';
 import type { TestQuestion } from '../../types';

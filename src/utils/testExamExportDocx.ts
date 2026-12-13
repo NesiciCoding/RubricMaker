@@ -1,6 +1,6 @@
 /** CITO-style exam document rendering (DOCX), mirroring docxExport.ts's pattern. */
 import { dialogueBookletLines } from './dialogue';
-import { isScoredType, isSentenceCombining } from '../../supabase/functions/_shared/testScoring';
+import { isScoredType, isSentenceCombining } from '@shared/testScoring';
 import { CONFIDENCE_LABEL_KEYS, CONFIDENCE_LEVELS, canDoText } from './canDoRating';
 import { TWO_PART_KEYS, twoPartSubQuestion } from './twoPart';
 import {

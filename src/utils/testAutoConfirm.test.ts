@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StudentTest, Test, TestQuestion } from '../types';
-import { autoGradeVerdict, type ScorableQuestion } from '../../supabase/functions/_shared/testScoring.ts';
+import { autoGradeVerdict, type ScorableQuestion } from '@shared/testScoring.ts';
 import { answerReviewState, attemptNeedsReview } from './testAutoConfirm';
 
 const mc: TestQuestion = {

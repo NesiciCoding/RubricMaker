@@ -1,6 +1,6 @@
 import type { CefrLevel, StudentTest, TestQuestion, TestSection } from '../types';
 import { stripHtmlTags } from './exportDataPrep';
-import { UNSCORED_TYPES } from '../../supabase/functions/_shared/testScoring.ts';
+import { UNSCORED_TYPES } from '@shared/testScoring.ts';
 
 export type TestQualityCheckId =
     | 'time_over'

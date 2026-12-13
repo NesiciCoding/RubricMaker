@@ -6,7 +6,7 @@ import type { TestQuestion } from '../types';
 import DictoglossAnswer from '../components/Tests/DictoglossAnswer';
 import DictoglossFields from '../components/Tests/DictoglossFields';
 import { QUICK_START_TEMPLATES } from '../data/templates';
-import { autoScoreResponse, dictoglossText } from '../../supabase/functions/_shared/testScoring';
+import { autoScoreResponse, dictoglossText } from '@shared/testScoring';
 import { convertQuestionType } from '../utils/questionTypeConvert';
 import { parseQuestionBankJson } from '../utils/questionBankImport';
 import { paperInstructions } from '../utils/testExamContent';

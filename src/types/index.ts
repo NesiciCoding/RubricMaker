@@ -17,8 +17,8 @@ import type {
     RateSampleSpec,
     NumberLineTargetSpec as NumberLineTarget,
     ReadingMark,
-} from '../../supabase/functions/_shared/testScoring.ts';
-export type { MiscueCode, ReadingMark } from '../../supabase/functions/_shared/testScoring.ts';
+} from '@shared/testScoring.ts';
+export type { MiscueCode, ReadingMark } from '@shared/testScoring.ts';
 export type {
     EiSentence,
     RateCriterion,
@@ -31,7 +31,7 @@ export type {
     NumberLineBand,
     NumberLineScale,
     NumberLineTargetSpec as NumberLineTarget,
-} from '../../supabase/functions/_shared/testScoring.ts';
+} from '@shared/testScoring.ts';
 import type { StandardSetGroup, CefrStudentOverview } from '../utils/cefrStudentAggregator';
 
 export type { CertaintyLevel, ConfidenceMode };

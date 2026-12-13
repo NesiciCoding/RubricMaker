@@ -4,7 +4,7 @@ import '../i18n';
 import type { Test, TestQuestion } from '../types';
 import DialogueLayout from '../components/Tests/DialogueLayout';
 import StudentQuestionCard, { speakableQuestionText } from '../components/Tests/StudentQuestionCard';
-import { autoScoreResponse } from '../../supabase/functions/_shared/testScoring';
+import { autoScoreResponse } from '@shared/testScoring';
 import { DEFAULT_EXAM_EXPORT_OPTIONS } from '../utils/testExamContent';
 import { buildExamBookletHtml } from '../utils/testExamExportHtml';
 import { defaultDialogue, dialogueBookletLines, importDialogue } from '../utils/dialogue';

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { builderUnitOf, sentenceBuilderTiles } from '../../../supabase/functions/_shared/testScoring';
+import { builderUnitOf, sentenceBuilderTiles } from '@shared/testScoring';
 import type { TestQuestion } from '../../types';
 
 interface Props {

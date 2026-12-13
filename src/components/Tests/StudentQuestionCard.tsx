@@ -10,7 +10,7 @@ import { clozeInstructionKey, questionTypeHelpKey } from '../../utils/questionTy
 import { htmlToPlainText } from '../../hooks/useTTS';
 import { plainInlineScript } from '../../utils/inlineScript';
 import type { TestQuestion, TimeAccommodation } from '../../types';
-import { parseDictoglossResponse } from '../../../supabase/functions/_shared/testScoring';
+import { parseDictoglossResponse } from '@shared/testScoring';
 
 export interface StudentQuestionCardProps {
     question: TestQuestion;

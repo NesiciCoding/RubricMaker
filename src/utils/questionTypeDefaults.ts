@@ -1,6 +1,6 @@
 import { nanoid } from './nanoid';
 import { defaultRatingScale } from './ratingScale';
-import { READ_ALOUD_DEFAULT_SECONDS } from '../../supabase/functions/_shared/testScoring';
+import { READ_ALOUD_DEFAULT_SECONDS } from '@shared/testScoring';
 import type {
     CategorizeItem,
     MarkingPointSpec,

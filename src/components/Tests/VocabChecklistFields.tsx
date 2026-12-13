@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CefrLevel, TestQuestion } from '../../types';
 import { CEFR_LEVELS } from '../../data/cefrDescriptors';
-import { VOCAB_FALSE_ALARM_LIMIT } from '../../../supabase/functions/_shared/testScoring';
+import { VOCAB_FALSE_ALARM_LIMIT } from '@shared/testScoring';
 import { buildVocabChecklist, parseVocabWordLines, vocabWordLines, withVocabWords } from '../../utils/vocabChecklist';
 import HelpPopover from './HelpPopover';
 

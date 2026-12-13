@@ -7,7 +7,7 @@ import {
     type SmtpConfig,
     type SmtpDialer,
     type SmtpSocket,
-} from '../../supabase/functions/_shared/smtp.ts';
+} from '@shared/smtp.ts';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

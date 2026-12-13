@@ -1,6 +1,6 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 import type { Editor, JSONContent } from '@tiptap/core';
-import { parseErrorPassage } from '../../../supabase/functions/_shared/testScoring';
+import { parseErrorPassage } from '@shared/testScoring';
 import { makePillAccessible, openPillPopover } from './pillPopover';
 
 // `[`, `]` and `|` are the passage grammar, so none of them may survive inside a fragment or its

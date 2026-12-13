@@ -1,7 +1,7 @@
 import type { CefrLevel, TestQuestion, VocabChecklistItem } from '../types';
 import { CEFR_LEVELS } from '../data/cefrDescriptors';
 import { L1_TRANSPARENT_WORDS, PSEUDOWORDS } from '../data/pseudowords';
-import type { VocabChecklistResult } from '../../supabase/functions/_shared/testScoring';
+import type { VocabChecklistResult } from '@shared/testScoring';
 import { nanoid } from './nanoid';
 import { seededShuffle } from './seededShuffle';
 

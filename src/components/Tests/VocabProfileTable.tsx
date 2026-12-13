@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { TestQuestion } from '../../types';
-import { parseVocabPicks, vocabChecklistResult } from '../../../supabase/functions/_shared/testScoring';
+import { parseVocabPicks, vocabChecklistResult } from '@shared/testScoring';
 import { PART_TONES } from './partVerdict';
 
 const pct = (value: number) => `${Math.round(value * 100)}%`;

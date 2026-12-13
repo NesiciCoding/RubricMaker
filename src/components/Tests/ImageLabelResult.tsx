@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { imageLabelZoneCorrect, parseImageLabelResponse } from '../../../supabase/functions/_shared/testScoring';
+import { imageLabelZoneCorrect, parseImageLabelResponse } from '@shared/testScoring';
 import ImageLabelOverlay, { ZoneNumber, zoneName } from './ImageLabelOverlay';
 import type { TestQuestion } from '../../types';
 

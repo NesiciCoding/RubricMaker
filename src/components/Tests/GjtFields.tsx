@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { GjtItem } from '../../../supabase/functions/_shared/testScoring';
+import type { GjtItem } from '@shared/testScoring';
 import type { TestQuestion } from '../../types';
 import { nanoid } from '../../utils/nanoid';
 import HelpPopover from './HelpPopover';

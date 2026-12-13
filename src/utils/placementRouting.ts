@@ -8,5 +8,5 @@ export {
     recomputeSectionPath,
     maxPointsForPath,
     hasRoutingCycle,
-} from '../../supabase/functions/_shared/placementRouting.ts';
-export { isAutoScorable } from '../../supabase/functions/_shared/testScoring.ts';
+} from '@shared/placementRouting.ts';
+export { isAutoScorable } from '@shared/testScoring.ts';

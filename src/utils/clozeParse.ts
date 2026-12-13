@@ -8,7 +8,7 @@ import {
     parseClozeGaps,
     type ClozeGap,
     type ClozeOptionRole,
-} from '../../supabase/functions/_shared/testScoring.ts';
+} from '@shared/testScoring.ts';
 
 export {
     effectiveGapWeights,
@@ -18,8 +18,8 @@ export {
     gapCorrectAnswers,
     clozeGapToSyntax,
     splitClozeOptions,
-} from '../../supabase/functions/_shared/testScoring.ts';
-export type { ClozeGapMatch } from '../../supabase/functions/_shared/testScoring.ts';
+} from '@shared/testScoring.ts';
+export type { ClozeGapMatch } from '@shared/testScoring.ts';
 export { isRichClozePrompt } from './clozeHtml';
 export type {
     ClozeGap,
@@ -27,7 +27,7 @@ export type {
     HotTextSegment,
     HotTextTextSegment,
     HotTextFragmentSegment,
-} from '../../supabase/functions/_shared/testScoring.ts';
+} from '@shared/testScoring.ts';
 
 /** What each gap earns of the question's points, in gap order. Scaled by the largest weight so huge authored weights cannot overflow the sum. */
 export function gapPointShares(points: number, weights: number[]): number[] {

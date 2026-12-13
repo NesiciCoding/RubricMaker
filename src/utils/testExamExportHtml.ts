@@ -2,7 +2,7 @@
 import i18n from 'i18next';
 import { dialogueBookletLines } from './dialogue';
 import { numberLineTicks } from './numberLineScale';
-import { isScoredType, isSentenceCombining } from '../../supabase/functions/_shared/testScoring';
+import { isScoredType, isSentenceCombining } from '@shared/testScoring';
 import { CONFIDENCE_LABEL_KEYS, CONFIDENCE_LEVELS, canDoText } from './canDoRating';
 import { TWO_PART_KEYS, twoPartSubQuestion } from './twoPart';
 import DOMPurify from 'dompurify';

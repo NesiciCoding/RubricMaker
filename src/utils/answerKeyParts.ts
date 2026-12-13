@@ -20,7 +20,7 @@ import {
     dictoglossText,
     translationChunkSpans,
     usableMarkingPoints,
-} from '../../supabase/functions/_shared/testScoring';
+} from '@shared/testScoring';
 import { parseClozeGaps } from './clozeParse';
 import { parseClozeAnswers } from './answerResponseParsers';
 import {

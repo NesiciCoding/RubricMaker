@@ -24,7 +24,7 @@ import NumberLineAnswer from './NumberLineAnswer';
 import EiAnswer from './EiAnswer';
 import RateSampleAnswer from './RateSampleAnswer';
 import GjtAnswer from './GjtAnswer';
-import { READ_ALOUD_DEFAULT_SECONDS } from '../../../supabase/functions/_shared/testScoring';
+import { READ_ALOUD_DEFAULT_SECONDS } from '@shared/testScoring';
 import type { TestQuestion, TimeAccommodation } from '../../types';
 
 interface Props {

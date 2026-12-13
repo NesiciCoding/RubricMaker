@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    carryTeacherAuthoredTestFields,
-    TEACHER_AUTHORED_TEST_FIELDS,
-} from '../../supabase/functions/_shared/teacherAuthoredTestFields';
+import { carryTeacherAuthoredTestFields, TEACHER_AUTHORED_TEST_FIELDS } from '@shared/teacherAuthoredTestFields';
 
 describe('carryTeacherAuthoredTestFields', () => {
     it('keeps the teacher fields a rebuilt submission does not know about', () => {

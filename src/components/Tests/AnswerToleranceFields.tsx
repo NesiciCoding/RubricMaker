@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { AnswerTolerance } from '../../../supabase/functions/_shared/testScoring';
+import type { AnswerTolerance } from '@shared/testScoring';
 import HelpPopover from './HelpPopover';
 
 const FLAGS = ['punctuation', 'contractions', 'spelling', 'slips'] as const;
