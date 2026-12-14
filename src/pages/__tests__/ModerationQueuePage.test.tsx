@@ -92,26 +92,8 @@ const makeAppContextMock = () => ({
     updateSettings: mockUpdateSettings,
     fetchSchoolMembers: mockFetchSchoolMembers,
     ...appOverrides,
-});
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+}); // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../test-utils/suiteMocks')).createSuiteMocks());
 
 const mocks = vi.hoisted(() => ({
     getModerationQueue: vi.fn(),
@@ -131,7 +113,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('../../context/AppContext', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useRoster: () => makeAppContextMock(),
@@ -145,51 +127,57 @@ vi.mock('../../context/AppContext', (importOriginal) =>
             useSettings: () => makeAppContextMock(),
             usePlatform: () => makeAppContextMock(),
         }),
-        () => ({
-            useRoster: () => makeAppContextMock2(),
-            useStudents: () => makeAppContextMock2(),
-            useClasses: () => makeAppContextMock2(),
-            useGrading: () => makeAppContextMock2(),
-            useAuthoring: () => makeAppContextMock2(),
-            useAssessment: () => makeAppContextMock2(),
-            useEssays: () => makeAppContextMock2(),
-            useFlashcards: () => makeAppContextMock2(),
-            useSettings: () => makeAppContextMock2(),
-            usePlatform: () => makeAppContextMock2(),
-        })
+        {
+            1: () => ({
+                useRoster: () => makeAppContextMock2(),
+                useStudents: () => makeAppContextMock2(),
+                useClasses: () => makeAppContextMock2(),
+                useGrading: () => makeAppContextMock2(),
+                useAuthoring: () => makeAppContextMock2(),
+                useAssessment: () => makeAppContextMock2(),
+                useEssays: () => makeAppContextMock2(),
+                useFlashcards: () => makeAppContextMock2(),
+                useSettings: () => makeAppContextMock2(),
+                usePlatform: () => makeAppContextMock2(),
+            }),
+        }
     )
 );
 
 vi.mock('../../context/useStore', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useStoreSelector: (selector: (state: never) => unknown) => selector(makeAppContextMock() as never),
             useStoreActions: () => makeAppContextMock(),
         }),
-        () => ({
-            useStoreSelector: (selector: (state: Record<string, unknown>) => unknown) =>
-                selector(makeAppContextMock2()),
-            useStoreActions: () => makeAppContextMock2(),
-        })
+        {
+            1: () => ({
+                useStoreSelector: (selector: (state: Record<string, unknown>) => unknown) =>
+                    selector(makeAppContextMock2()),
+                useStoreActions: () => makeAppContextMock2(),
+            }),
+        }
     )
 );
 
 const mockDbStatus = vi.hoisted(() => ({ isConnected: false }));
 vi.mock('../../hooks/useDbStatus', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useDbStatus: () => mockDbStatus,
         }),
-        () => ({
-            useDbStatus: () => ({ isConnected: state.isConnected }),
-        })
+        {
+            1: () => ({
+                useDbStatus: () => ({ isConnected: state.isConnected }),
+            }),
+        }
     )
 );
 
 vi.mock('react-i18next', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useTranslation: () => ({
@@ -197,19 +185,19 @@ vi.mock('react-i18next', (importOriginal) =>
                 i18n: { language: 'en' },
             }),
         }),
-        () => ({
-            useTranslation: () => ({
-                t: (key: string, opts?: Record<string, unknown>) => (opts ? `${key}:${JSON.stringify(opts)}` : key),
+        {
+            1: () => ({
+                useTranslation: () => ({
+                    t: (key: string, opts?: Record<string, unknown>) => (opts ? `${key}:${JSON.stringify(opts)}` : key),
+                }),
             }),
-        })
+        }
     )
 );
 
 vi.mock('../../utils/coGradingModerationQueue', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({
             getModerationQueue: mocks.getModerationQueue,
             buildReconciledEntries: mocks.buildReconciledEntries,
             markModerationResolved: (entry: StudentRubric, resolution: string) => ({
@@ -218,12 +206,12 @@ vi.mock('../../utils/coGradingModerationQueue', (importOriginal) =>
                 moderationResolvedAt: 'resolved-at',
             }),
             DEFAULT_MODERATION_THRESHOLD_PERCENT: 3,
-        })
-    )
+        }),
+    })
 );
 
 beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 describe('ModerationQueuePage', () => {
@@ -475,10 +463,10 @@ const item = (id: string, secondMarkerId: string, gradedAt: string | undefined, 
 });
 
 describe('ModerationQueuePage', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     beforeEach(() => {

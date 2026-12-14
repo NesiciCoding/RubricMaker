@@ -13,34 +13,15 @@ import {
 } from '../../types';
 
 const mockNavigate = vi.fn();
-let mockLocationKey = 'default';
-
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+let mockLocationKey = 'default'; // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../test-utils/suiteMocks')).createSuiteMocks());
 
 // ─── Hoisted mock refs ────────────────────────────────────────────────────────
 
 const mockEnterLocalMode = vi.hoisted(() => vi.fn());
 
 vi.mock('react-router-dom', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         async (importOriginal) => {
             const actual = await importOriginal<typeof import('react-router-dom')>();
@@ -50,39 +31,39 @@ vi.mock('react-router-dom', (importOriginal) =>
                 useLocation: () => ({ pathname: '/nowhere/stale-link', key: mockLocationKey }),
             };
         },
-        (importOriginal) => importOriginal()
+        {
+            1: (importOriginal) => importOriginal(),
+        }
     )
 );
 
 vi.mock('react-i18next', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
         }),
-        () => ({
-            useTranslation: () => ({
-                t: (key: string) => key,
-                i18n: { language: 'en' },
+        {
+            1: () => ({
+                useTranslation: () => ({
+                    t: (key: string) => key,
+                    i18n: { language: 'en' },
+                }),
+                Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
             }),
-            Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
-        })
+        }
     )
 );
 
 vi.mock('../../components/Layout/Topbar', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        () => ({ default: () => null }),
-        (importOriginal) => importOriginal()
-    )
+    suiteMocks.pick(importOriginal, () => ({ default: () => null }), {
+        1: (importOriginal) => importOriginal(),
+    })
 );
 
 vi.mock('../../context/AppContext', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({
             useRoster: () => makeAppContextMock(),
             useStudents: () => makeAppContextMock(),
             useClasses: () => makeAppContextMock(),
@@ -93,15 +74,13 @@ vi.mock('../../context/AppContext', (importOriginal) =>
             useFlashcards: () => makeAppContextMock(),
             useSettings: () => makeAppContextMock(),
             usePlatform: () => makeAppContextMock(),
-        })
-    )
+        }),
+    })
 );
 
 vi.mock('../../data/voTracks', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({
             VO_TRACKS: [],
             VO_TRACK_LABELS: {},
             VO_TRACK_COLORS: {},
@@ -112,12 +91,12 @@ vi.mock('../../data/voTracks', (importOriginal) =>
             classHasVoTrack: vi.fn((c, t) =>
                 (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : []).includes(t)
             ),
-        })
-    )
+        }),
+    })
 );
 
 beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 function renderPage() {
@@ -162,7 +141,7 @@ describe('NotFoundPage', () => {
     });
 });
 
-mockSide.extra = true;
+suiteMocks.active = 1;
 
 // ─── Shared mock data ──────────────────────────────────────────────────────────
 
@@ -222,13 +201,13 @@ function renderPage2(element: React.ReactElement, route = '/', path = '/') {
     );
 }
 
-mockSide.extra = false;
+suiteMocks.active = 0;
 
 describe('NotFoundPage', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     it('renders without crash', async () => {

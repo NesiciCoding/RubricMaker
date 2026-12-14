@@ -100,27 +100,8 @@ const mockUseApp = {
         return mockQuestionBank;
     },
     addSectionBankItem: noop,
-};
-
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+}; // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../test-utils/suiteMocks')).createSuiteMocks());
 
 // ---- Hoisted mocks ----
 const mockLangState = vi.hoisted(() => ({ value: 'en' }));
@@ -128,19 +109,21 @@ const mockLangState = vi.hoisted(() => ({ value: 'en' }));
 const joyrideState = vi.hoisted(() => ({ onEvent: null as null | ((d: { status: string }) => void) }));
 
 vi.mock('../../components/Tests/TestA4Preview', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             default: ({ test }: { test: RmTest }) => (
                 <div data-testid="a4-printHeader" dangerouslySetInnerHTML={{ __html: test.printHeader ?? '' }} />
             ),
         }),
-        (importOriginal) => importOriginal()
+        {
+            1: (importOriginal) => importOriginal(),
+        }
     )
 );
 
 vi.mock('../../context/AppContext', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useRoster: () => mockUseApp,
@@ -154,18 +137,20 @@ vi.mock('../../context/AppContext', (importOriginal) =>
             useSettings: () => mockUseApp,
             usePlatform: () => mockUseApp,
         }),
-        () => ({
-            useRoster: () => mockUseApp2,
-            useStudents: () => mockUseApp2,
-            useClasses: () => mockUseApp2,
-            useGrading: () => mockUseApp2,
-            useAuthoring: () => mockUseApp2,
-            useAssessment: () => mockUseApp2,
-            useEssays: () => mockUseApp2,
-            useFlashcards: () => mockUseApp2,
-            useSettings: () => mockUseApp2,
-            usePlatform: () => mockUseApp2,
-        })
+        {
+            1: () => ({
+                useRoster: () => mockUseApp2,
+                useStudents: () => mockUseApp2,
+                useClasses: () => mockUseApp2,
+                useGrading: () => mockUseApp2,
+                useAuthoring: () => mockUseApp2,
+                useAssessment: () => mockUseApp2,
+                useEssays: () => mockUseApp2,
+                useFlashcards: () => mockUseApp2,
+                useSettings: () => mockUseApp2,
+                usePlatform: () => mockUseApp2,
+            }),
+        }
     )
 );
 
@@ -186,7 +171,7 @@ vi.mock('../../context/useStore', async () => {
 });
 
 vi.mock('react-i18next', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useTranslation: () => ({
@@ -197,20 +182,22 @@ vi.mock('react-i18next', (importOriginal) =>
                 i18n: { language: 'en', changeLanguage: vi.fn() },
             }),
         }),
-        () => ({
-            useTranslation: () => ({
-                t: (key: string, params?: Record<string, unknown>) => {
-                    if (params) return `${key}:${JSON.stringify(params)}`;
-                    return key;
-                },
-                i18n: {
-                    get language() {
-                        return mockLangState.value;
+        {
+            1: () => ({
+                useTranslation: () => ({
+                    t: (key: string, params?: Record<string, unknown>) => {
+                        if (params) return `${key}:${JSON.stringify(params)}`;
+                        return key;
                     },
-                    changeLanguage: vi.fn(),
-                },
+                    i18n: {
+                        get language() {
+                            return mockLangState.value;
+                        },
+                        changeLanguage: vi.fn(),
+                    },
+                }),
             }),
-        })
+        }
     )
 );
 
@@ -253,10 +240,8 @@ vi.mock('../../components/Editor/EssayEditor', () => ({
 }));
 
 vi.mock('react-joyride', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => {
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => {
             const STATUS = { FINISHED: 'finished', SKIPPED: 'skipped', RUNNING: 'running' };
             return {
                 STATUS,
@@ -265,12 +250,12 @@ vi.mock('react-joyride', (importOriginal) =>
                     return React.createElement('div', { 'data-testid': 'joyride-mock' });
                 },
             };
-        }
-    )
+        },
+    })
 );
 
 beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 const mockBankItem: QuestionBankItem = {
@@ -720,10 +705,10 @@ const q2: TestQuestion = {
 };
 
 describe('TestBuilderPage, more cases', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     describe('TestBuilderPage', () => {

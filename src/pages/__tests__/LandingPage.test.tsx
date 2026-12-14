@@ -13,34 +13,15 @@ import {
 
 const mockEnterLocalMode = vi.fn();
 const mockConnectForOAuth = vi.fn();
-const mockLoadSupabaseConfig = vi.fn();
-
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+const mockLoadSupabaseConfig = vi.fn(); // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../test-utils/suiteMocks')).createSuiteMocks());
 
 // ─── Hoisted mock refs ────────────────────────────────────────────────────────
 
 const mockEnterLocalMode2 = vi.hoisted(() => vi.fn());
 
 vi.mock('../../context/AppContext', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             usePlatform: () => ({
@@ -48,33 +29,37 @@ vi.mock('../../context/AppContext', (importOriginal) =>
                 connectForOAuth: mockConnectForOAuth,
             }),
         }),
-        () => ({
-            useRoster: () => makeAppContextMock(),
-            useStudents: () => makeAppContextMock(),
-            useClasses: () => makeAppContextMock(),
-            useGrading: () => makeAppContextMock(),
-            useAuthoring: () => makeAppContextMock(),
-            useAssessment: () => makeAppContextMock(),
-            useEssays: () => makeAppContextMock(),
-            useFlashcards: () => makeAppContextMock(),
-            useSettings: () => makeAppContextMock(),
-            usePlatform: () => makeAppContextMock(),
-        })
+        {
+            1: () => ({
+                useRoster: () => makeAppContextMock(),
+                useStudents: () => makeAppContextMock(),
+                useClasses: () => makeAppContextMock(),
+                useGrading: () => makeAppContextMock(),
+                useAuthoring: () => makeAppContextMock(),
+                useAssessment: () => makeAppContextMock(),
+                useEssays: () => makeAppContextMock(),
+                useFlashcards: () => makeAppContextMock(),
+                useSettings: () => makeAppContextMock(),
+                usePlatform: () => makeAppContextMock(),
+            }),
+        }
     )
 );
 
 vi.mock('../../services/database/supabaseConfig', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             loadSupabaseConfig: mockLoadSupabaseConfig,
         }),
-        (importOriginal) => importOriginal()
+        {
+            1: (importOriginal) => importOriginal(),
+        }
     )
 );
 
 vi.mock('../../components/auth/LoginButtons', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             default: ({ onNeedConfig }: { onNeedConfig: () => void }) =>
@@ -84,26 +69,26 @@ vi.mock('../../components/auth/LoginButtons', (importOriginal) =>
                     'login-buttons'
                 ),
         }),
-        (importOriginal) => importOriginal()
+        {
+            1: (importOriginal) => importOriginal(),
+        }
     )
 );
 
 vi.mock('react-i18next', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({
             useTranslation: () => ({
                 t: (key: string) => key,
                 i18n: { language: 'en' },
             }),
             Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
-        })
-    )
+        }),
+    })
 );
 
 beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 let PageComp: React.ComponentType;
@@ -215,10 +200,10 @@ function renderPage(element: React.ReactElement, route = '/', path = '/') {
 }
 
 describe('LandingPage', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     beforeEach(() => vi.clearAllMocks());

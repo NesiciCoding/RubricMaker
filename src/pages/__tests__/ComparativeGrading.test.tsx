@@ -72,110 +72,71 @@ const mockAppValue = {
     updateRubric: mockUpdateRubric,
     gradeScales: [],
     settings: mockSettings,
-};
-
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide2.extra` names.
-const mockSide2 = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
-
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+}; // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../test-utils/suiteMocks')).createSuiteMocks());
 
 // ---- Hoisted mock state ----
 const joyrideState = vi.hoisted(() => ({ onEvent: null as null | ((d: { status: string }) => void) }));
 
 vi.mock('../../context/AppContext', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                () => ({
-                    useRoster: () => mockAppValue,
-                    useStudents: () => mockAppValue,
-                    useClasses: () => mockAppValue,
-                    useGrading: () => mockAppValue,
-                    useAuthoring: () => mockAppValue,
-                    useAssessment: () => mockAppValue,
-                    useEssays: () => mockAppValue,
-                    useFlashcards: () => mockAppValue,
-                    useSettings: () => mockAppValue,
-                    usePlatform: () => mockAppValue,
-                }),
-                () => ({
-                    useRoster: () => makeAppValue(),
-                    useStudents: () => makeAppValue(),
-                    useClasses: () => makeAppValue(),
-                    useGrading: () => makeAppValue(),
-                    useAuthoring: () => makeAppValue(),
-                    useAssessment: () => makeAppValue(),
-                    useEssays: () => makeAppValue(),
-                    useFlashcards: () => makeAppValue(),
-                    useSettings: () => makeAppValue(),
-                    usePlatform: () => makeAppValue(),
-                })
-            ),
         () => ({
-            useRoster: () => currentApp,
-            useStudents: () => currentApp,
-            useClasses: () => currentApp,
-            useGrading: () => currentApp,
-            useAuthoring: () => currentApp,
-            useAssessment: () => currentApp,
-            useEssays: () => currentApp,
-            useFlashcards: () => currentApp,
-            useSettings: () => currentApp,
-            usePlatform: () => currentApp,
-        })
+            useRoster: () => mockAppValue,
+            useStudents: () => mockAppValue,
+            useClasses: () => mockAppValue,
+            useGrading: () => mockAppValue,
+            useAuthoring: () => mockAppValue,
+            useAssessment: () => mockAppValue,
+            useEssays: () => mockAppValue,
+            useFlashcards: () => mockAppValue,
+            useSettings: () => mockAppValue,
+            usePlatform: () => mockAppValue,
+        }),
+        {
+            1: () => ({
+                useRoster: () => makeAppValue(),
+                useStudents: () => makeAppValue(),
+                useClasses: () => makeAppValue(),
+                useGrading: () => makeAppValue(),
+                useAuthoring: () => makeAppValue(),
+                useAssessment: () => makeAppValue(),
+                useEssays: () => makeAppValue(),
+                useFlashcards: () => makeAppValue(),
+                useSettings: () => makeAppValue(),
+                usePlatform: () => makeAppValue(),
+            }),
+            2: () => ({
+                useRoster: () => currentApp,
+                useStudents: () => currentApp,
+                useClasses: () => currentApp,
+                useGrading: () => currentApp,
+                useAuthoring: () => currentApp,
+                useAssessment: () => currentApp,
+                useEssays: () => currentApp,
+                useFlashcards: () => currentApp,
+                useSettings: () => currentApp,
+                usePlatform: () => currentApp,
+            }),
+        }
     )
 );
 
 vi.mock('react-router-dom', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
         async () => {
             const actual = await vi.importActual('react-router-dom');
             return { ...actual, useNavigate: () => mockNavigate };
         },
-        (importOriginal) => importOriginal()
+        {
+            2: (importOriginal) => importOriginal(),
+        }
     )
 );
 
 vi.mock('react-i18next', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useTranslation: () => ({
@@ -187,58 +148,46 @@ vi.mock('react-i18next', (importOriginal) =>
                 i18n: { language: 'en' },
             }),
         }),
-        () => ({
-            useTranslation: () => ({
-                t: (key: string) => key,
-                i18n: { language: 'en', changeLanguage: vi.fn() },
+        {
+            2: () => ({
+                useTranslation: () => ({
+                    t: (key: string) => key,
+                    i18n: { language: 'en', changeLanguage: vi.fn() },
+                }),
+                Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
             }),
-            Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
-        })
+        }
     )
 );
 
 vi.mock('react-joyride', (importOriginal) =>
-    mockSide2.pick(
-        importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                (importOriginal) => importOriginal(),
-                () => {
-                    const STATUS = { FINISHED: 'finished', SKIPPED: 'skipped', RUNNING: 'running' };
-                    return {
-                        STATUS,
-                        Joyride: ({ onEvent }: { onEvent: (d: { status: string }) => void }) => {
-                            joyrideState.onEvent = onEvent;
-                            return React.createElement('div', { 'data-testid': 'joyride-mock' });
-                        },
-                    };
-                }
-            ),
-        (importOriginal) => importOriginal()
-    )
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => {
+            const STATUS = { FINISHED: 'finished', SKIPPED: 'skipped', RUNNING: 'running' };
+            return {
+                STATUS,
+                Joyride: ({ onEvent }: { onEvent: (d: { status: string }) => void }) => {
+                    joyrideState.onEvent = onEvent;
+                    return React.createElement('div', { 'data-testid': 'joyride-mock' });
+                },
+            };
+        },
+        2: (importOriginal) => importOriginal(),
+    })
 );
 
 vi.mock('../../components/Attachments/AttachmentViewer', (importOriginal) =>
-    mockSide2.pick(
-        importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                (importOriginal) => importOriginal(),
-                () => ({
-                    default: () => React.createElement('div', null, 'attachment-mock'),
-                })
-            ),
-        (importOriginal) => importOriginal()
-    )
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({
+            default: () => React.createElement('div', null, 'attachment-mock'),
+        }),
+        2: (importOriginal) => importOriginal(),
+    })
 );
 
 vi.mock('../../context/useStore', (importOriginal) =>
-    mockSide2.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        2: () => ({
             useStoreSelector: (selector: (state: never) => unknown) =>
                 selector({
                     studentTests: [],
@@ -251,15 +200,13 @@ vi.mock('../../context/useStore', (importOriginal) =>
                     ...currentApp,
                 } as never),
             useStoreActions: () => currentApp,
-        })
-    )
+        }),
+    })
 );
 
 vi.mock('../../data/voTracks', (importOriginal) =>
-    mockSide2.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        2: () => ({
             VO_TRACKS: ['havo'],
             VO_TRACK_LABELS: { havo: { en: 'HAVO' } },
             VO_TRACK_COLORS: { havo: '#blue' },
@@ -270,27 +217,21 @@ vi.mock('../../data/voTracks', (importOriginal) =>
             classHasVoTrack: vi.fn((c, t) =>
                 (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : []).includes(t)
             ),
-        })
-    )
+        }),
+    })
 );
 
 vi.mock('../../store/storage', (importOriginal) =>
-    mockSide2.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        2: () => ({
             exportFullBackup: vi.fn(() => '{}'),
             importFullBackup: vi.fn(() => true),
-        })
-    )
+        }),
+    })
 );
 
 beforeEach(() => {
-    mockSide2.extra = false;
-});
-
-beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 function renderAt(path: string) {
@@ -716,10 +657,10 @@ const mockUpdateRubric2 = vi.fn((r: Rubric) => {
 });
 
 describe('ComparativeGrading', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     let mathRandomSpy: ReturnType<typeof vi.spyOn>;
@@ -1122,7 +1063,7 @@ describe('ComparativeGrading', () => {
     });
 });
 
-mockSide2.extra = true;
+suiteMocks.active = 2;
 
 // ─── Shared data ──────────────────────────────────────────────────────────────
 
@@ -1294,13 +1235,13 @@ function renderPage(el: React.ReactElement, route = '/', path = '/') {
     return render(<RouterProvider router={router} />);
 }
 
-mockSide2.extra = false;
+suiteMocks.active = 0;
 
 describe('ComparativeGrading — basic handlers', () => {
-    mockSide2.extra = true;
+    suiteMocks.active = 2;
 
     beforeEach(() => {
-        mockSide2.extra = true;
+        suiteMocks.active = 2;
     });
 
     let ComparativeGrading: React.ComponentType;

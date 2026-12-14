@@ -43,27 +43,8 @@ const makeAppValue = () => ({
     fetchAssignedFlashcardDeck: vi.fn().mockResolvedValue(null),
     fetchMyFlashcardReview: vi.fn().mockResolvedValue(null),
     saveFlashcardReviewAsStudent: mockSaveFlashcardReviewAsStudent,
-});
-
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+}); // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../test-utils/suiteMocks')).createSuiteMocks());
 
 const mocks = vi.hoisted(() => ({
     fetchAssignedFlashcardDeck: vi.fn(),
@@ -81,7 +62,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('../../context/AppContext', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useApp: () => makeAppValue(),
@@ -96,42 +77,46 @@ vi.mock('../../context/AppContext', (importOriginal) =>
             useSettings: () => makeAppValue(),
             usePlatform: () => makeAppValue(),
         }),
-        () => ({
-            useRoster: () => ({}),
-            useStudents: () => ({ students: [{ id: 's1', name: 'Alice', classId: 'c1' }] }),
-            useClasses: () => ({ classes: [] }),
-            useGrading: () => ({}),
-            useAuthoring: () => ({}),
-            useAssessment: () => ({}),
-            useEssays: () => ({}),
-            useFlashcards: () => ({
-                flashcardDecks: state.deck ? [state.deck] : [],
-                flashcardReviews: state.review ? [state.review] : [],
-                saveFlashcardReview: mocks.saveFlashcardReview,
-                fetchAssignedFlashcardDeck: mocks.fetchAssignedFlashcardDeck,
-                fetchMyFlashcardReview: mocks.fetchMyFlashcardReview,
-                saveFlashcardReviewAsStudent: mocks.saveFlashcardReviewAsStudent,
+        {
+            1: () => ({
+                useRoster: () => ({}),
+                useStudents: () => ({ students: [{ id: 's1', name: 'Alice', classId: 'c1' }] }),
+                useClasses: () => ({ classes: [] }),
+                useGrading: () => ({}),
+                useAuthoring: () => ({}),
+                useAssessment: () => ({}),
+                useEssays: () => ({}),
+                useFlashcards: () => ({
+                    flashcardDecks: state.deck ? [state.deck] : [],
+                    flashcardReviews: state.review ? [state.review] : [],
+                    saveFlashcardReview: mocks.saveFlashcardReview,
+                    fetchAssignedFlashcardDeck: mocks.fetchAssignedFlashcardDeck,
+                    fetchMyFlashcardReview: mocks.fetchMyFlashcardReview,
+                    saveFlashcardReviewAsStudent: mocks.saveFlashcardReviewAsStudent,
+                }),
+                useSettings: () => ({ settings: { userRole: state.userRole } }),
+                usePlatform: () => ({}),
             }),
-            useSettings: () => ({ settings: { userRole: state.userRole } }),
-            usePlatform: () => ({}),
-        })
+        }
     )
 );
 
 vi.mock('../../hooks/useDbStatus', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useDbStatus: () => ({ isConnected: mockIsConnected }),
         }),
-        () => ({
-            useDbStatus: () => ({ isConnected: state.isConnected }),
-        })
+        {
+            1: () => ({
+                useDbStatus: () => ({ isConnected: state.isConnected }),
+            }),
+        }
     )
 );
 
 vi.mock('../../components/Flashcards/FlashcardStudySession', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             default: ({ onStatesChange }: { onStatesChange: (states: Record<string, FlashcardCardState>) => void }) =>
@@ -157,26 +142,30 @@ vi.mock('../../components/Flashcards/FlashcardStudySession', (importOriginal) =>
                     'session'
                 ),
         }),
-        (importOriginal) => importOriginal()
+        {
+            1: (importOriginal) => importOriginal(),
+        }
     )
 );
 
 vi.mock('../../components/Flashcards/FlashcardInsightsPanel', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             default: () => null,
         }),
-        () => ({
-            default: () => <div data-testid="insights-panel" />,
-        })
+        {
+            1: () => ({
+                default: () => <div data-testid="insights-panel" />,
+            }),
+        }
     )
 );
 
 const tourState: { run: boolean; onFinish: () => void } = { run: false, onFinish: () => {} };
 
 vi.mock('../../components/Tour/PageTour', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             default: (props: { run: boolean; onFinish: () => void }) => {
@@ -185,12 +174,14 @@ vi.mock('../../components/Tour/PageTour', (importOriginal) =>
                 return null;
             },
         }),
-        (importOriginal) => importOriginal()
+        {
+            1: (importOriginal) => importOriginal(),
+        }
     )
 );
 
 vi.mock('react-i18next', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useTranslation: () => ({
@@ -198,26 +189,26 @@ vi.mock('react-i18next', (importOriginal) =>
                 i18n: { language: 'en' },
             }),
         }),
-        () => ({
-            useTranslation: () => ({
-                t: (key: string, opts?: Record<string, unknown>) => (opts ? `${key}:${JSON.stringify(opts)}` : key),
+        {
+            1: () => ({
+                useTranslation: () => ({
+                    t: (key: string, opts?: Record<string, unknown>) => (opts ? `${key}:${JSON.stringify(opts)}` : key),
+                }),
             }),
-        })
+        }
     )
 );
 
 vi.mock('../../utils/flashcardInsights', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({
             computeDeckInsights: mocks.computeDeckInsights,
-        })
-    )
+        }),
+    })
 );
 
 beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 function renderPage() {
@@ -343,10 +334,10 @@ function renderPage2() {
 let StudentFlashcardStudyPage: React.ComponentType;
 
 describe('StudentFlashcardStudyPage', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     beforeEach(async () => {

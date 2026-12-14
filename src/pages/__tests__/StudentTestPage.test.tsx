@@ -4,27 +4,8 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { encodeTestAssignment } from '../../utils/shareCode';
 import { decodeTestSubmission } from '../../utils/shareCode';
 import { encodeAudioResponse } from '../../utils/audioResponseCode';
-import type { Test, TestAssignmentPayload, TestQuestion } from '../../types';
-
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+import type { Test, TestAssignmentPayload, TestQuestion } from '../../types'; // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../test-utils/suiteMocks')).createSuiteMocks());
 
 const mockChannelHandlers = vi.hoisted(() => [] as ((payload: unknown) => void)[]);
 
@@ -65,7 +46,7 @@ const mockFetchAssignmentContent = vi.fn();
 const mockSubmitTest = vi.fn();
 
 vi.mock('../../services/database/TestAdapter', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             TestAdapter: class {
@@ -75,15 +56,17 @@ vi.mock('../../services/database/TestAdapter', (importOriginal) =>
                 getClient = () => ({});
             },
         }),
-        () => ({
-            TestAdapter: class {
-                ensureSession = mockEnsureSession;
-                fetchAssignmentContent = mockFetchAssignmentContent;
-                submitTest = mockSubmitTest;
-                nextPlacementQuestion = mockNextPlacementQuestion;
-                getClient = () => ({});
-            },
-        })
+        {
+            1: () => ({
+                TestAdapter: class {
+                    ensureSession = mockEnsureSession;
+                    fetchAssignmentContent = mockFetchAssignmentContent;
+                    submitTest = mockSubmitTest;
+                    nextPlacementQuestion = mockNextPlacementQuestion;
+                    getClient = () => ({});
+                },
+            }),
+        }
     )
 );
 
@@ -91,13 +74,15 @@ vi.mock('../../services/database/TestAdapter', (importOriginal) =>
 // genuinely stubbed navigator.userAgent below) while letting tests observe/stub the actual
 // window navigation.
 vi.mock('../../utils/sebConfig', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         async (importOriginal) => {
             const actual = await importOriginal<typeof import('../../utils/sebConfig')>();
             return { ...actual, quitSafeExamBrowser: vi.fn() };
         },
-        (importOriginal) => importOriginal()
+        {
+            1: (importOriginal) => importOriginal(),
+        }
     )
 );
 
@@ -105,17 +90,15 @@ import StudentTestPage from '../StudentTestPage';
 import { buildSebQuitUrl, quitSafeExamBrowser } from '../../utils/sebConfig';
 
 vi.mock('../../utils/fileToDataUrl', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({
             fileToDataUrl: (...args: unknown[]) => mockFileToDataUrl(...args),
-        })
-    )
+        }),
+    })
 );
 
 beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 function stubInSeb() {
@@ -1186,10 +1169,10 @@ async function flushAsync() {
 }
 
 describe('StudentTestPage, more cases', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     beforeEach(() => {

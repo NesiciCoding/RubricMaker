@@ -60,30 +60,11 @@ const mockAppValue = {
     peerReviews: [] as StudentRubric[],
     settings: mockSettings,
     savePeerReview: mockSavePeerReview,
-};
-
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+}; // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../test-utils/suiteMocks')).createSuiteMocks());
 
 vi.mock('../../context/AppContext', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useRoster: () => mockAppValue,
@@ -97,34 +78,38 @@ vi.mock('../../context/AppContext', (importOriginal) =>
             useSettings: () => mockAppValue,
             usePlatform: () => mockAppValue,
         }),
-        () => ({
-            useRoster: () => currentApp,
-            useStudents: () => currentApp,
-            useClasses: () => currentApp,
-            useGrading: () => currentApp,
-            useAuthoring: () => currentApp,
-            useAssessment: () => currentApp,
-            useEssays: () => currentApp,
-            useFlashcards: () => currentApp,
-            useSettings: () => currentApp,
-            usePlatform: () => currentApp,
-        })
+        {
+            1: () => ({
+                useRoster: () => currentApp,
+                useStudents: () => currentApp,
+                useClasses: () => currentApp,
+                useGrading: () => currentApp,
+                useAuthoring: () => currentApp,
+                useAssessment: () => currentApp,
+                useEssays: () => currentApp,
+                useFlashcards: () => currentApp,
+                useSettings: () => currentApp,
+                usePlatform: () => currentApp,
+            }),
+        }
     )
 );
 
 vi.mock('react-router-dom', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         async () => {
             const actual = await vi.importActual('react-router-dom');
             return { ...actual, useNavigate: () => mockNavigate };
         },
-        (importOriginal) => importOriginal()
+        {
+            1: (importOriginal) => importOriginal(),
+        }
     )
 );
 
 vi.mock('../../components/Editor/TiptapEditor', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             default: ({ content, onChange }: { content: string; onChange: (html: string) => void }) =>
@@ -134,19 +119,21 @@ vi.mock('../../components/Editor/TiptapEditor', (importOriginal) =>
                     onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value),
                 }),
         }),
-        () => ({
-            default: ({ value, onChange }: { value: string; onChange?: (v: string) => void }) =>
-                React.createElement('textarea', {
-                    'data-testid': 'tiptap',
-                    value: value || '',
-                    onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange?.(e.target.value),
-                }),
-        })
+        {
+            1: () => ({
+                default: ({ value, onChange }: { value: string; onChange?: (v: string) => void }) =>
+                    React.createElement('textarea', {
+                        'data-testid': 'tiptap',
+                        value: value || '',
+                        onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange?.(e.target.value),
+                    }),
+            }),
+        }
     )
 );
 
 vi.mock('react-i18next', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useTranslation: () => ({
@@ -158,13 +145,15 @@ vi.mock('react-i18next', (importOriginal) =>
                 i18n: { language: 'en' },
             }),
         }),
-        () => ({
-            useTranslation: () => ({
-                t: (key: string) => key,
-                i18n: { language: 'en', changeLanguage: vi.fn() },
+        {
+            1: () => ({
+                useTranslation: () => ({
+                    t: (key: string) => key,
+                    i18n: { language: 'en', changeLanguage: vi.fn() },
+                }),
+                Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
             }),
-            Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
-        })
+        }
     )
 );
 
@@ -267,20 +256,22 @@ const mockUseApp = {
 // StudentFeedbackPage's read-aloud controls (#886) depend on window.speechSynthesis, which jsdom
 // doesn't implement — force an 'idle' status so those controls render instead of silently bailing.
 vi.mock('../../hooks/useTTS', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         async (importOriginal) => {
             const actual = await importOriginal<typeof import('../../hooks/useTTS')>();
             return { ...actual, useTTS: vi.fn() };
         },
-        (importOriginal) => importOriginal()
+        {
+            1: (importOriginal) => importOriginal(),
+        }
     )
 );
 
 // Dashboard/StatisticsPage read data via the selector store; route selectors to the
 // same mocked app value, with array defaults for slices this file's mock omits.
 vi.mock('../../context/useStore', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useStoreSelector: (selector: (state: never) => unknown) =>
@@ -295,20 +286,22 @@ vi.mock('../../context/useStore', (importOriginal) =>
                 } as never),
             useStoreActions: () => mockUseApp,
         }),
-        () => ({
-            useStoreSelector: (selector: (state: never) => unknown) =>
-                selector({
-                    studentTests: [],
-                    tests: [],
-                    essayTemplates: [],
-                    flashcardAssignments: [],
-                    flashcardDecks: [],
-                    flashcardReviews: [],
-                    userTemplates: [],
-                    ...currentApp,
-                } as never),
-            useStoreActions: () => currentApp,
-        })
+        {
+            1: () => ({
+                useStoreSelector: (selector: (state: never) => unknown) =>
+                    selector({
+                        studentTests: [],
+                        tests: [],
+                        essayTemplates: [],
+                        flashcardAssignments: [],
+                        flashcardDecks: [],
+                        flashcardReviews: [],
+                        userTemplates: [],
+                        ...currentApp,
+                    } as never),
+                useStoreActions: () => currentApp,
+            }),
+        }
     )
 );
 
@@ -324,7 +317,7 @@ vi.mock('../../data/voTracks', () => ({
 }));
 
 beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 let PeerReviewViewComp: React.ComponentType;
@@ -690,7 +683,7 @@ describe('PeerReviewView', () => {
     });
 });
 
-mockSide.extra = true;
+suiteMocks.active = 1;
 
 const mockRubric3: Rubric = {
     id: 'r1',
@@ -848,13 +841,13 @@ function renderPage(el: React.ReactElement, route = '/', path = '/') {
     return render(<RouterProvider router={router} />);
 }
 
-mockSide.extra = false;
+suiteMocks.active = 0;
 
 describe('PeerReviewView — save handler', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     let PeerReviewView: React.ComponentType;

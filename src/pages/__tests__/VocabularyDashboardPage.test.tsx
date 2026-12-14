@@ -64,26 +64,8 @@ const makeAppContextMock = () => ({
     settings: mockSettings,
     analysisResults: mockAnalysisResults,
     updateSettings: vi.fn(),
-});
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+}); // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../test-utils/suiteMocks')).createSuiteMocks());
 
 const mocks = vi.hoisted(() => ({
     getAllClassVocabProfiles: vi.fn(),
@@ -93,7 +75,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../../context/AppContext', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useRoster: () => makeAppContextMock(),
@@ -107,29 +89,31 @@ vi.mock('../../context/AppContext', (importOriginal) =>
             useSettings: () => makeAppContextMock(),
             usePlatform: () => makeAppContextMock(),
         }),
-        () => {
-            const makeAppContextMock = () => ({
-                rubrics: [mockRubric2],
-                students: mockStudents,
-                classes: mockClasses,
-                studentRubrics: [],
-                settings: mockSettings,
-                analysisResults: mockAnalysisResults2,
-                updateSettings: vi.fn(),
-                addFlashcardDeck: mocks.addFlashcardDeck,
-            });
-            return {
-                useRoster: () => makeAppContextMock(),
-                useStudents: () => makeAppContextMock(),
-                useClasses: () => makeAppContextMock(),
-                useGrading: () => makeAppContextMock(),
-                useAuthoring: () => makeAppContextMock(),
-                useAssessment: () => makeAppContextMock(),
-                useEssays: () => makeAppContextMock(),
-                useFlashcards: () => makeAppContextMock(),
-                useSettings: () => makeAppContextMock(),
-                usePlatform: () => makeAppContextMock(),
-            };
+        {
+            1: () => {
+                const makeAppContextMock = () => ({
+                    rubrics: [mockRubric2],
+                    students: mockStudents,
+                    classes: mockClasses,
+                    studentRubrics: [],
+                    settings: mockSettings,
+                    analysisResults: mockAnalysisResults2,
+                    updateSettings: vi.fn(),
+                    addFlashcardDeck: mocks.addFlashcardDeck,
+                });
+                return {
+                    useRoster: () => makeAppContextMock(),
+                    useStudents: () => makeAppContextMock(),
+                    useClasses: () => makeAppContextMock(),
+                    useGrading: () => makeAppContextMock(),
+                    useAuthoring: () => makeAppContextMock(),
+                    useAssessment: () => makeAppContextMock(),
+                    useEssays: () => makeAppContextMock(),
+                    useFlashcards: () => makeAppContextMock(),
+                    useSettings: () => makeAppContextMock(),
+                    usePlatform: () => makeAppContextMock(),
+                };
+            },
         }
     )
 );
@@ -158,10 +142,8 @@ vi.mock('react-i18next', () => ({
 }));
 
 vi.mock('../../utils/vocabProfileAggregator', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({
             getAllClassVocabProfiles: mocks.getAllClassVocabProfiles,
             collectVocabExportRows: mocks.collectVocabExportRows,
             poolLevelCounts: (profiles: { levelCounts: Record<CefrLevel, number> }[]) => {
@@ -170,20 +152,18 @@ vi.mock('../../utils/vocabProfileAggregator', (importOriginal) =>
                     for (const lvl of Object.keys(acc) as CefrLevel[]) acc[lvl] += p.levelCounts[lvl];
                 return acc;
             },
-        })
-    )
+        }),
+    })
 );
 
 vi.mock('file-saver', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({ saveAs: mocks.saveAs })
-    )
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({ saveAs: mocks.saveAs }),
+    })
 );
 
 beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 describe('VocabularyDashboardPage', () => {
@@ -211,7 +191,7 @@ describe('VocabularyDashboardPage', () => {
     });
 });
 
-mockSide.extra = true;
+suiteMocks.active = 1;
 
 type ClassVocabProfile = ReturnType<typeof getClassVocabProfile>;
 
@@ -287,13 +267,13 @@ const classProfiles: ClassVocabProfile[] = [
     },
 ];
 
-mockSide.extra = false;
+suiteMocks.active = 0;
 
 describe('VocabularyDashboardPage', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     beforeEach(() => {

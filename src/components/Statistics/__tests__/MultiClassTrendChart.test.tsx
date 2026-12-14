@@ -2,30 +2,11 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import MultiClassTrendChart from '../MultiClassTrendChart';
-import type { MultiTrendPoint } from '../../../utils/classComparisonAggregator';
-
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+import type { MultiTrendPoint } from '../../../utils/classComparisonAggregator'; // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../../test-utils/suiteMocks')).createSuiteMocks());
 
 vi.mock('react-i18next', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useTranslation: () => ({
@@ -33,23 +14,25 @@ vi.mock('react-i18next', (importOriginal) =>
                 i18n: { language: 'en' },
             }),
         }),
-        () => ({
-            useTranslation: () => ({
-                t: (key: string, opts?: string | Record<string, unknown>) => {
-                    if (typeof opts === 'string') return opts;
-                    if (opts && typeof opts === 'object') return `${key}:${JSON.stringify(opts)}`;
-                    return key;
-                },
-                i18n: { language: 'en' },
+        {
+            1: () => ({
+                useTranslation: () => ({
+                    t: (key: string, opts?: string | Record<string, unknown>) => {
+                        if (typeof opts === 'string') return opts;
+                        if (opts && typeof opts === 'object') return `${key}:${JSON.stringify(opts)}`;
+                        return key;
+                    },
+                    i18n: { language: 'en' },
+                }),
             }),
-        })
+        }
     )
 );
 
 // Tooltips only render on real pointer hover, which jsdom can't produce — invoke
 // the formatters directly so the component's own formatting code is exercised.
 vi.mock('recharts', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         async (importOriginal) => {
             const mod = await importOriginal<typeof import('recharts')>();
@@ -86,22 +69,24 @@ vi.mock('recharts', (importOriginal) =>
                 ),
             };
         },
-        async (importOriginal) => {
-            const mod = await importOriginal<typeof import('recharts')>();
-            return {
-                ...mod,
-                ResponsiveContainer: ({
-                    children,
-                }: {
-                    children: React.ReactElement<{ width?: number; height?: number }>;
-                }) => React.cloneElement(children, { width: 600, height: 260 }),
-            };
+        {
+            1: async (importOriginal) => {
+                const mod = await importOriginal<typeof import('recharts')>();
+                return {
+                    ...mod,
+                    ResponsiveContainer: ({
+                        children,
+                    }: {
+                        children: React.ReactElement<{ width?: number; height?: number }>;
+                    }) => React.cloneElement(children, { width: 600, height: 260 }),
+                };
+            },
         }
     )
 );
 
 beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 const makePoint = (name: string, clsA: number | null, clsB: number | null): MultiTrendPoint =>
@@ -190,10 +175,10 @@ const trendData: MultiTrendPoint[] = [
 ];
 
 describe('MultiClassTrendChart', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     it('returns null when data has fewer than 2 points', () => {

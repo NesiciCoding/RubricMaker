@@ -63,47 +63,8 @@ const mockAppValue = {
     addGradingTasks: mockAddGradingTasks,
     deleteGradingTask: mockDeleteGradingTask,
     updateSettings: mockUpdateSettings,
-};
-
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide2.extra` names.
-const mockSide2 = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
-
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+}; // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../test-utils/suiteMocks')).createSuiteMocks());
 
 const {
     mockNavigate,
@@ -126,170 +87,159 @@ const {
 }));
 
 vi.mock('../../context/AppContext', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                () => ({
-                    useRoster: () => mockAppValue,
-                    useStudents: () => mockAppValue,
-                    useClasses: () => mockAppValue,
-                    useGrading: () => mockAppValue,
-                    useAuthoring: () => mockAppValue,
-                    useAssessment: () => mockAppValue,
-                    useEssays: () => mockAppValue,
-                    useFlashcards: () => mockAppValue,
-                    useSettings: () => mockAppValue,
-                    usePlatform: () => mockAppValue,
-                }),
-                () => ({
-                    useApp: () => mockAppValue2,
-                    useRoster: () => mockAppValue2,
-                    useStudents: () => mockAppValue2,
-                    useClasses: () => mockAppValue2,
-                    useGrading: () => mockAppValue2,
-                    useAuthoring: () => mockAppValue2,
-                    useAssessment: () => mockAppValue2,
-                    useEssays: () => mockAppValue2,
-                    useFlashcards: () => mockAppValue2,
-                    useSettings: () => mockAppValue2,
-                    usePlatform: () => mockAppValue2,
-                })
-            ),
         () => ({
-            useApp: () => mockAppValue3,
-            useRoster: () => mockAppValue3,
-            useStudents: () => mockAppValue3,
-            useClasses: () => mockAppValue3,
-            useGrading: () => mockAppValue3,
-            useAuthoring: () => mockAppValue3,
-            useAssessment: () => mockAppValue3,
-            useEssays: () => mockAppValue3,
-            useFlashcards: () => mockAppValue3,
-            useSettings: () => mockAppValue3,
-            usePlatform: () => mockAppValue3,
-        })
+            useRoster: () => mockAppValue,
+            useStudents: () => mockAppValue,
+            useClasses: () => mockAppValue,
+            useGrading: () => mockAppValue,
+            useAuthoring: () => mockAppValue,
+            useAssessment: () => mockAppValue,
+            useEssays: () => mockAppValue,
+            useFlashcards: () => mockAppValue,
+            useSettings: () => mockAppValue,
+            usePlatform: () => mockAppValue,
+        }),
+        {
+            1: () => ({
+                useApp: () => mockAppValue2,
+                useRoster: () => mockAppValue2,
+                useStudents: () => mockAppValue2,
+                useClasses: () => mockAppValue2,
+                useGrading: () => mockAppValue2,
+                useAuthoring: () => mockAppValue2,
+                useAssessment: () => mockAppValue2,
+                useEssays: () => mockAppValue2,
+                useFlashcards: () => mockAppValue2,
+                useSettings: () => mockAppValue2,
+                usePlatform: () => mockAppValue2,
+            }),
+            2: () => ({
+                useApp: () => mockAppValue3,
+                useRoster: () => mockAppValue3,
+                useStudents: () => mockAppValue3,
+                useClasses: () => mockAppValue3,
+                useGrading: () => mockAppValue3,
+                useAuthoring: () => mockAppValue3,
+                useAssessment: () => mockAppValue3,
+                useEssays: () => mockAppValue3,
+                useFlashcards: () => mockAppValue3,
+                useSettings: () => mockAppValue3,
+                usePlatform: () => mockAppValue3,
+            }),
+        }
     )
 );
 
 vi.mock('../../context/useStore', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                () => ({
-                    useStoreSelector: (selector: (state: never) => unknown) => selector(mockAppValue as never),
-                    useStoreActions: () => mockAppValue,
-                }),
-                () => ({
-                    useStoreSelector: (selector: (state: Record<string, unknown>) => unknown) =>
-                        selector(mockAppValue2),
-                    useStoreActions: () => mockAppValue2,
-                })
-            ),
         () => ({
-            useStoreSelector: (selector: (state: never) => unknown) => selector(mockAppValue3 as never),
-            useStoreActions: () => mockAppValue3,
-        })
+            useStoreSelector: (selector: (state: never) => unknown) => selector(mockAppValue as never),
+            useStoreActions: () => mockAppValue,
+        }),
+        {
+            1: () => ({
+                useStoreSelector: (selector: (state: Record<string, unknown>) => unknown) => selector(mockAppValue2),
+                useStoreActions: () => mockAppValue2,
+            }),
+            2: () => ({
+                useStoreSelector: (selector: (state: never) => unknown) => selector(mockAppValue3 as never),
+                useStoreActions: () => mockAppValue3,
+            }),
+        }
     )
 );
 
 vi.mock('react-router-dom', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                async () => {
-                    const actual = await vi.importActual('react-router-dom');
-                    return { ...actual, useNavigate: () => vi.fn() };
-                },
-                async () => {
-                    const actual = await vi.importActual('react-router-dom');
-                    return { ...actual, useNavigate: () => mockNavigate };
-                }
-            ),
         async () => {
             const actual = await vi.importActual('react-router-dom');
             return { ...actual, useNavigate: () => vi.fn() };
+        },
+        {
+            1: async () => {
+                const actual = await vi.importActual('react-router-dom');
+                return { ...actual, useNavigate: () => mockNavigate };
+            },
+            2: async () => {
+                const actual = await vi.importActual('react-router-dom');
+                return { ...actual, useNavigate: () => vi.fn() };
+            },
         }
     )
 );
 
 vi.mock('@hello-pangea/dnd', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                () => ({
-                    DragDropContext: ({ children }: { children: React.ReactNode }) =>
-                        React.createElement(React.Fragment, null, children),
-                    Droppable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
-                        children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }),
-                    Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
-                        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
-                }),
-                () => ({
-                    DragDropContext: ({
-                        children,
-                        onDragEnd,
-                    }: {
-                        children: React.ReactNode;
-                        onDragEnd: (result: unknown) => void;
-                    }) => {
-                        capturedOnDragEnd = onDragEnd;
-                        return React.createElement(React.Fragment, null, children);
-                    },
-                    Droppable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
-                        children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }),
-                    Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
-                        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
-                })
-            ),
         () => ({
-            DragDropContext: ({
-                children,
-                onDragEnd,
-            }: {
-                children: React.ReactNode;
-                onDragEnd: (result: unknown) => void;
-            }) => {
-                capturedOnDragEnd = onDragEnd;
-                return React.createElement(React.Fragment, null, children);
-            },
+            DragDropContext: ({ children }: { children: React.ReactNode }) =>
+                React.createElement(React.Fragment, null, children),
             Droppable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
                 children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }),
             Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
                 children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
-        })
+        }),
+        {
+            1: () => ({
+                DragDropContext: ({
+                    children,
+                    onDragEnd,
+                }: {
+                    children: React.ReactNode;
+                    onDragEnd: (result: unknown) => void;
+                }) => {
+                    capturedOnDragEnd = onDragEnd;
+                    return React.createElement(React.Fragment, null, children);
+                },
+                Droppable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
+                    children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }),
+                Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
+                    children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
+            }),
+            2: () => ({
+                DragDropContext: ({
+                    children,
+                    onDragEnd,
+                }: {
+                    children: React.ReactNode;
+                    onDragEnd: (result: unknown) => void;
+                }) => {
+                    capturedOnDragEnd = onDragEnd;
+                    return React.createElement(React.Fragment, null, children);
+                },
+                Droppable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
+                    children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }),
+                Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
+                    children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
+            }),
+        }
     )
 );
 
 vi.mock('react-joyride', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                () => ({
-                    Joyride: () => null,
-                    STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
-                }),
-                () => ({
-                    Joyride: ({ onEvent }: { onEvent: (data: { status: string }) => void }) => {
-                        capturedTourEvent = onEvent;
-                        return null;
-                    },
-                    STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
-                })
-            ),
         () => ({
             Joyride: () => null,
             STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
-        })
+        }),
+        {
+            1: () => ({
+                Joyride: ({ onEvent }: { onEvent: (data: { status: string }) => void }) => {
+                    capturedTourEvent = onEvent;
+                    return null;
+                },
+                STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
+            }),
+            2: () => ({
+                Joyride: () => null,
+                STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
+            }),
+        }
     )
 );
 
@@ -305,11 +255,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 beforeEach(() => {
-    mockSide2.extra = false;
-});
-
-beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 let ActivityDashboardPageComp: React.ComponentType;
@@ -485,10 +431,10 @@ const mockAppValue2: Record<string, unknown> = {
 };
 
 describe('ActivityDashboardPage', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     beforeEach(async () => {
@@ -734,10 +680,10 @@ const mockAppValue3: Record<string, unknown> = {
 };
 
 describe('ActivityDashboardPage', () => {
-    mockSide2.extra = true;
+    suiteMocks.active = 2;
 
     beforeEach(() => {
-        mockSide2.extra = true;
+        suiteMocks.active = 2;
     });
 
     beforeEach(async () => {

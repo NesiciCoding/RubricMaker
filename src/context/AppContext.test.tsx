@@ -16,48 +16,33 @@ import { storageSync } from '../services/database';
 import type { Rubric, GradeScale, RubricVersion, SpeakingSession } from '../types';
 import { DEFAULT_FORMAT } from '../types';
 
-// vi.hoisted so this spy can be created before vi.mock('../hooks/useToast', ...) runs
-// (vi.mock factories are hoisted above regular imports/consts) and still be referenced
-// from inside tests below.
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+// The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../test-utils/suiteMocks')).createSuiteMocks());
 
 // Stateful so saveRubricVersion/fetchRubricVersions round-trip like the real
 // per-rubric localStorage cache in storage.ts. vi.hoisted so the vi.mock
 // factory below (itself hoisted above imports) can reference it safely.
 const versionStore = vi.hoisted(() => new Map<string, RubricVersion[]>());
 
+// vi.hoisted so this spy can be created before vi.mock('../hooks/useToast', ...) runs
+// (vi.mock factories are hoisted above regular imports/consts) and still be referenced
+// from inside tests below.
 const mockShowToast = vi.hoisted(() => vi.fn());
 vi.mock('../hooks/useToast', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useToast: () => ({ showToast: mockShowToast }),
         }),
-        (importOriginal) => importOriginal()
+        {
+            1: (importOriginal) => importOriginal(),
+        }
     )
 );
 
 // Mock storage functions so we don't actually write to localStorage/IndexedDB during tests
 vi.mock('../store/storage', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             loadCachedStudentRubrics: vi.fn(async () => []),
@@ -113,66 +98,68 @@ vi.mock('../store/storage', (importOriginal) =>
             upsertRubricVersion: vi.fn(() => ({ versions: [], evictedIds: [] })),
             deleteRubricVersions: vi.fn(),
         }),
-        () => ({
-            loadCachedStudentRubrics: vi.fn(async () => []),
-            isMigrationDone: vi.fn(() => false),
-            markMigrationDone: vi.fn(),
-            loadStore: vi.fn(() => ({
-                rubrics: [],
-                students: [],
-                classes: [],
-                studentRubrics: [],
-                attachments: [],
-                gradeScales: [{ id: 'gs1', name: 'Default', type: 'letter', ranges: [] }],
-                settings: {
-                    defaultGradeScaleId: 'gs1',
-                    theme: 'dark',
-                    language: 'en',
-                    accentColor: '#3b82f6',
-                    defaultFormat: DEFAULT_FORMAT,
-                },
-                favoriteStandards: [],
-                commentBank: [],
-                exportTemplates: [],
-                peerReviews: [],
-                selfAssessments: [],
-                speakingSessions: [],
-                analysisResults: [],
-            })),
-            saveRubrics: vi.fn(),
-            saveStudents: vi.fn(),
-            saveClasses: vi.fn(),
-            saveStudentRubrics: vi.fn(),
-            saveAttachments: vi.fn(),
-            saveGradeScales: vi.fn(),
-            saveCommentSnippets: vi.fn(),
-            saveSettings: vi.fn(),
-            saveFavoriteStandards: vi.fn(),
-            saveCommentBank: vi.fn(),
-            saveExportTemplates: vi.fn(),
-            savePeerReviews: vi.fn(),
-            onStorageQuotaExceeded: vi.fn(),
-            onVoiceFeedbackDropped: vi.fn(),
-            saveSelfAssessments: vi.fn(),
-            saveSpeakingSessions: vi.fn(),
-            saveAnalysisResults: vi.fn(),
-            exportStore: vi.fn((s) => s),
-            importFullBackup: vi.fn(() => true),
-            loadRubricVersions: vi.fn((rubricId: string) => versionStore.get(rubricId) ?? []),
-            upsertRubricVersion: vi.fn((rubricId: string, version: RubricVersion) => {
-                const next = [...(versionStore.get(rubricId) ?? []), version];
-                versionStore.set(rubricId, next);
-                return { versions: next, evictedIds: [] };
+        {
+            1: () => ({
+                loadCachedStudentRubrics: vi.fn(async () => []),
+                isMigrationDone: vi.fn(() => false),
+                markMigrationDone: vi.fn(),
+                loadStore: vi.fn(() => ({
+                    rubrics: [],
+                    students: [],
+                    classes: [],
+                    studentRubrics: [],
+                    attachments: [],
+                    gradeScales: [{ id: 'gs1', name: 'Default', type: 'letter', ranges: [] }],
+                    settings: {
+                        defaultGradeScaleId: 'gs1',
+                        theme: 'dark',
+                        language: 'en',
+                        accentColor: '#3b82f6',
+                        defaultFormat: DEFAULT_FORMAT,
+                    },
+                    favoriteStandards: [],
+                    commentBank: [],
+                    exportTemplates: [],
+                    peerReviews: [],
+                    selfAssessments: [],
+                    speakingSessions: [],
+                    analysisResults: [],
+                })),
+                saveRubrics: vi.fn(),
+                saveStudents: vi.fn(),
+                saveClasses: vi.fn(),
+                saveStudentRubrics: vi.fn(),
+                saveAttachments: vi.fn(),
+                saveGradeScales: vi.fn(),
+                saveCommentSnippets: vi.fn(),
+                saveSettings: vi.fn(),
+                saveFavoriteStandards: vi.fn(),
+                saveCommentBank: vi.fn(),
+                saveExportTemplates: vi.fn(),
+                savePeerReviews: vi.fn(),
+                onStorageQuotaExceeded: vi.fn(),
+                onVoiceFeedbackDropped: vi.fn(),
+                saveSelfAssessments: vi.fn(),
+                saveSpeakingSessions: vi.fn(),
+                saveAnalysisResults: vi.fn(),
+                exportStore: vi.fn((s) => s),
+                importFullBackup: vi.fn(() => true),
+                loadRubricVersions: vi.fn((rubricId: string) => versionStore.get(rubricId) ?? []),
+                upsertRubricVersion: vi.fn((rubricId: string, version: RubricVersion) => {
+                    const next = [...(versionStore.get(rubricId) ?? []), version];
+                    versionStore.set(rubricId, next);
+                    return { versions: next, evictedIds: [] };
+                }),
+                deleteRubricVersions: vi.fn((rubricId: string) => versionStore.delete(rubricId)),
             }),
-            deleteRubricVersions: vi.fn((rubricId: string) => versionStore.delete(rubricId)),
-        })
+        }
     )
 );
 
 // AppContext's DB-reconnect/OTP effects always dynamically import this module — mocked so
 // tests don't pull in real @supabase/supabase-js and leave dangling imports past teardown.
 vi.mock('../services/database', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             storageSync: {
@@ -189,46 +176,44 @@ vi.mock('../services/database', (importOriginal) =>
                 pushMany: vi.fn(),
             },
         }),
-        () => ({
-            storageSync: {
-                isConnected: () => false,
-                getCurrentUserId: () => null,
-                adapter: { getClient: () => null },
-                onNetworkReconnect: () => () => {},
-                onAuthChange: () => () => {},
-                configure: () => Promise.resolve(false),
-                setToastFn: () => {},
-                hydrate: () => Promise.resolve({ data: null, error: null }),
-                didWipeLocalData: () => false,
-            },
-        })
+        {
+            1: () => ({
+                storageSync: {
+                    isConnected: () => false,
+                    getCurrentUserId: () => null,
+                    adapter: { getClient: () => null },
+                    onNetworkReconnect: () => () => {},
+                    onAuthChange: () => () => {},
+                    configure: () => Promise.resolve(false),
+                    setToastFn: () => {},
+                    hydrate: () => Promise.resolve({ data: null, error: null }),
+                    didWipeLocalData: () => false,
+                },
+            }),
+        }
     )
 );
 
 vi.mock('@azure/msal-react', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({
             useMsal: vi.fn(() => ({ instance: {}, accounts: [] })),
             useIsAuthenticated: vi.fn(() => false),
-        })
-    )
+        }),
+    })
 );
 
 vi.mock('../services/msalConfig', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({
             msalInstance: { getActiveAccount: vi.fn() },
             loginRequest: {},
-        })
-    )
+        }),
+    })
 );
 
 beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 describe('AppContext', () => {
@@ -1158,10 +1143,10 @@ const makeRubric = (): Omit<Rubric, 'id' | 'createdAt' | 'updatedAt'> => ({
 });
 
 describe('AppContext', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     const wrapper = ({ children }: { children: ReactNode }) => <AppProvider>{children}</AppProvider>;

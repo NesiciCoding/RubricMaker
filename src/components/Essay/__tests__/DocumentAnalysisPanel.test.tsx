@@ -16,27 +16,8 @@ import { extractText, UnsupportedFormatError as UnsupportedFormatError2 } from '
 import { analyseVocabulary } from '../../../utils/vocabularyAnalyser';
 import { checkGrammar, profileGrammar } from '../../../utils/grammarChecker';
 import { profileText } from '../../../utils/cefrVocabularyProfiler';
-import { computeTargetVerdict } from '../../../utils/textLevelVerdict';
-
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+import { computeTargetVerdict } from '../../../utils/textLevelVerdict'; // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../../test-utils/suiteMocks')).createSuiteMocks());
 
 const { UnsupportedFormatError } = vi.hoisted(() => ({
     UnsupportedFormatError: class UnsupportedFormatError extends Error {},
@@ -66,76 +47,84 @@ const langState = vi.hoisted(() => ({ lang: 'en' }));
 
 vi.mock('../../../hooks/useUdGrammarProfile', () => ({ useUdGrammarProfile: () => ({ status: 'unavailable' }) }));
 vi.mock('../../../utils/textExtraction', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             UnsupportedFormatError,
             extractText: mocks.extractText,
         }),
-        () => ({
-            extractText: vi.fn(async () => 'sample text'),
-            UnsupportedFormatError: class UnsupportedFormatError2 extends Error {},
-        })
+        {
+            1: () => ({
+                extractText: vi.fn(async () => 'sample text'),
+                UnsupportedFormatError: class UnsupportedFormatError2 extends Error {},
+            }),
+        }
     )
 );
 vi.mock('../../../utils/vocabularyAnalyser', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        () => ({ analyseVocabulary: mocks.analyseVocabulary }),
-        () => ({
+    suiteMocks.pick(importOriginal, () => ({ analyseVocabulary: mocks.analyseVocabulary }), {
+        1: () => ({
             analyseVocabulary: vi.fn(() => [
                 { vocabularyItemId: 'vi1', found: true, occurrences: 2, contexts: ['good morning everyone'] },
                 { vocabularyItemId: 'vi2', found: false, occurrences: 0, contexts: [] },
             ]),
-        })
-    )
+        }),
+    })
 );
 vi.mock('../../../utils/grammarChecker', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             checkGrammar: mocks.checkGrammar,
             profileGrammar: mocks.profileGrammar,
             LT_ATTRIBUTION_URL: 'https://languagetool.org',
         }),
-        () => ({
-            checkGrammar: vi.fn(async () => ({ errors: [], source: 'compromise' as const, textWasTruncated: false })),
-            profileGrammar: vi.fn(() => ({ detectedStructures: [], estimatedLevel: 'A1' as const })),
-            LT_ATTRIBUTION_URL: 'https://languagetool.org',
-        })
+        {
+            1: () => ({
+                checkGrammar: vi.fn(async () => ({
+                    errors: [],
+                    source: 'compromise' as const,
+                    textWasTruncated: false,
+                })),
+                profileGrammar: vi.fn(() => ({ detectedStructures: [], estimatedLevel: 'A1' as const })),
+                LT_ATTRIBUTION_URL: 'https://languagetool.org',
+            }),
+        }
     )
 );
 vi.mock('../../../utils/cefrVocabularyProfiler', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             profileText: mocks.profileText,
             buildPersistedVocabProfile: mocks.buildPersistedVocabProfile,
             estimateLevelFromCounts: mocks.estimateLevelFromCounts,
         }),
-        () => ({
-            profileText: vi.fn(() => ({
-                levelCounts: { A1: 5, A2: 0, B1: 0, B2: 0, C1: 0, C2: 0 },
-                highlightWords: [],
-                estimatedLevel: 'A1' as const,
-                offListPercent: 0,
-                academic: { awlPercent: 0, nawlPercent: 0, academicWords: [] },
-            })),
-            buildPersistedVocabProfile: vi.fn(() => ({
-                levelCounts: { A1: 5, A2: 0, B1: 0, B2: 0, C1: 0, C2: 0 },
-                contentTokenCount: 5,
-                offListCount: 0,
-                awlCount: 0,
-                nawlCount: 0,
-                highlightWords: [],
-                academicWords: [],
-            })),
-            estimateLevelFromCounts: vi.fn(() => 'A1' as const),
-        })
+        {
+            1: () => ({
+                profileText: vi.fn(() => ({
+                    levelCounts: { A1: 5, A2: 0, B1: 0, B2: 0, C1: 0, C2: 0 },
+                    highlightWords: [],
+                    estimatedLevel: 'A1' as const,
+                    offListPercent: 0,
+                    academic: { awlPercent: 0, nawlPercent: 0, academicWords: [] },
+                })),
+                buildPersistedVocabProfile: vi.fn(() => ({
+                    levelCounts: { A1: 5, A2: 0, B1: 0, B2: 0, C1: 0, C2: 0 },
+                    contentTokenCount: 5,
+                    offListCount: 0,
+                    awlCount: 0,
+                    nawlCount: 0,
+                    highlightWords: [],
+                    academicWords: [],
+                })),
+                estimateLevelFromCounts: vi.fn(() => 'A1' as const),
+            }),
+        }
     )
 );
 vi.mock('../../../utils/textLevelVerdict', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             computeTargetVerdict: vi.fn(() => ({
@@ -145,18 +134,20 @@ vi.mock('../../../utils/textLevelVerdict', (importOriginal) =>
                 verdict: 'suitable',
             })),
         }),
-        () => ({
-            computeTargetVerdict: vi.fn(() => ({
-                targetLevel: 'B1' as const,
-                coveragePercent: 100,
-                aboveTargetWords: [],
-                verdict: 'suitable' as const,
-            })),
-        })
+        {
+            1: () => ({
+                computeTargetVerdict: vi.fn(() => ({
+                    targetLevel: 'B1' as const,
+                    coveragePercent: 100,
+                    aboveTargetWords: [],
+                    verdict: 'suitable' as const,
+                })),
+            }),
+        }
     )
 );
 vi.mock('../../../utils/grammarQualification', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             evaluateGrammar: mocks.evaluateGrammar,
@@ -164,12 +155,14 @@ vi.mock('../../../utils/grammarQualification', (importOriginal) =>
             mechanicsSummary: (item: { occurrences: number; mistakes?: number }) =>
                 item.mistakes === undefined ? undefined : `${item.occurrences} used, ${item.mistakes} mistakes`,
         }),
-        (importOriginal) => importOriginal()
+        {
+            1: (importOriginal) => importOriginal(),
+        }
     )
 );
 
 vi.mock('react-i18next', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useTranslation: () => ({
@@ -181,30 +174,28 @@ vi.mock('react-i18next', (importOriginal) =>
                 i18n: { language: langState.lang },
             }),
         }),
-        () => ({
-            useTranslation: () => ({ t: (k: string, fb?: string) => fb ?? k }),
-        })
+        {
+            1: () => ({
+                useTranslation: () => ({ t: (k: string, fb?: string) => fb ?? k }),
+            }),
+        }
     )
 );
 
 vi.mock('../EssayStatsPanel', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({ default: () => null })
-    )
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({ default: () => null }),
+    })
 );
 
 vi.mock('../UdGrammarPanel', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({ default: () => null })
-    )
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({ default: () => null }),
+    })
 );
 
 beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 const attachmentDoc: Attachment = {
@@ -785,7 +776,7 @@ describe('DocumentAnalysisPanel — analysing a submission', () => {
     });
 });
 
-mockSide.extra = true;
+suiteMocks.active = 1;
 
 const mockExtractText = vi.mocked(extractText);
 
@@ -873,13 +864,13 @@ async function runAnalysis() {
     await waitFor(() => expect(screen.getByText(/items found/i)).toBeInTheDocument());
 }
 
-mockSide.extra = false;
+suiteMocks.active = 0;
 
 describe('DocumentAnalysisPanel', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     beforeEach(() => {

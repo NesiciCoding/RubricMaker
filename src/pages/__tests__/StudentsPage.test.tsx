@@ -113,29 +113,8 @@ const mockAppValue = {
     mergeClasses: mockMergeClasses,
     updateSettings: mockUpdateSettings,
     setStudentPassword: vi.fn(),
-};
-
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide2.extra` names.
-const mockSide2 = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+}; // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../test-utils/suiteMocks')).createSuiteMocks());
 
 const h = vi.hoisted(() => {
     const defaultT = (key: string, opts?: string | Record<string, unknown>) => {
@@ -168,144 +147,118 @@ const h = vi.hoisted(() => {
 
 const sharedRubricState = vi.hoisted(() => ({ items: [] as unknown[] }));
 
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
-
 vi.mock('../../context/AppContext', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                () => ({
-                    useRoster: () => mockAppValue,
-                    useStudents: () => mockAppValue,
-                    useClasses: () => mockAppValue,
-                    useGrading: () => mockAppValue,
-                    useAuthoring: () => mockAppValue,
-                    useAssessment: () => mockAppValue,
-                    useEssays: () => mockAppValue,
-                    useFlashcards: () => mockAppValue,
-                    useSettings: () => mockAppValue,
-                    usePlatform: () => mockAppValue,
-                }),
-                () => ({
-                    useRoster: () => mockUseApp,
-                    useStudents: () => mockUseApp,
-                    useClasses: () => mockUseApp,
-                    useGrading: () => mockUseApp,
-                    useAuthoring: () => mockUseApp,
-                    useAssessment: () => mockUseApp,
-                    useEssays: () => mockUseApp,
-                    useFlashcards: () => mockUseApp,
-                    useSettings: () => mockUseApp,
-                    usePlatform: () => mockUseApp,
-                })
-            ),
         () => ({
-            useRoster: () => mockAppValue2,
-            useStudents: () => mockAppValue2,
-            useClasses: () => mockAppValue2,
-            useGrading: () => mockAppValue2,
-            useAuthoring: () => mockAppValue2,
-            useAssessment: () => mockAppValue2,
-            useEssays: () => mockAppValue2,
-            useFlashcards: () => mockAppValue2,
-            useSettings: () => mockAppValue2,
-            usePlatform: () => mockAppValue2,
-        })
+            useRoster: () => mockAppValue,
+            useStudents: () => mockAppValue,
+            useClasses: () => mockAppValue,
+            useGrading: () => mockAppValue,
+            useAuthoring: () => mockAppValue,
+            useAssessment: () => mockAppValue,
+            useEssays: () => mockAppValue,
+            useFlashcards: () => mockAppValue,
+            useSettings: () => mockAppValue,
+            usePlatform: () => mockAppValue,
+        }),
+        {
+            1: () => ({
+                useRoster: () => mockUseApp,
+                useStudents: () => mockUseApp,
+                useClasses: () => mockUseApp,
+                useGrading: () => mockUseApp,
+                useAuthoring: () => mockUseApp,
+                useAssessment: () => mockUseApp,
+                useEssays: () => mockUseApp,
+                useFlashcards: () => mockUseApp,
+                useSettings: () => mockUseApp,
+                usePlatform: () => mockUseApp,
+            }),
+            2: () => ({
+                useRoster: () => mockAppValue2,
+                useStudents: () => mockAppValue2,
+                useClasses: () => mockAppValue2,
+                useGrading: () => mockAppValue2,
+                useAuthoring: () => mockAppValue2,
+                useAssessment: () => mockAppValue2,
+                useEssays: () => mockAppValue2,
+                useFlashcards: () => mockAppValue2,
+                useSettings: () => mockAppValue2,
+                usePlatform: () => mockAppValue2,
+            }),
+        }
     )
 );
 
 vi.mock('../../context/useStore', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                () => ({
-                    useStoreSelector: (selector: (state: never) => unknown) => selector(mockAppValue as never),
-                    useStoreActions: () => mockAppValue,
-                }),
-                () => ({
-                    useStoreSelector: (selector: (state: never) => unknown) => selector(mockUseApp as never),
-                    useStoreActions: () => mockUseApp,
-                })
-            ),
         () => ({
-            useStoreSelector: (selector: (state: Record<string, unknown>) => unknown) => selector(mockAppValue2),
-            useStoreActions: () => mockAppValue2,
-        })
+            useStoreSelector: (selector: (state: never) => unknown) => selector(mockAppValue as never),
+            useStoreActions: () => mockAppValue,
+        }),
+        {
+            1: () => ({
+                useStoreSelector: (selector: (state: never) => unknown) => selector(mockUseApp as never),
+                useStoreActions: () => mockUseApp,
+            }),
+            2: () => ({
+                useStoreSelector: (selector: (state: Record<string, unknown>) => unknown) => selector(mockAppValue2),
+                useStoreActions: () => mockAppValue2,
+            }),
+        }
     )
 );
 
 vi.mock('../../utils/cefrStudentAggregator', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                () => ({
-                    getCefrStudentOverview: vi.fn(
-                        () =>
-                            ({
-                                cells: [],
-                                cellMap: new Map(),
-                                standardSets: [],
-                                skillsWithRubricData: 0,
-                                gradedRubricCount: 0,
-                                overallConfidenceRate: 0,
-                                standardsCovered: 0,
-                                practiceCefrProgress: [],
-                            }) satisfies CefrStudentOverview
-                    ),
-                    skillLevelStatus: vi.fn(() => null),
-                }),
-                (importOriginal) => importOriginal()
-            ),
         () => ({
-            getCefrStudentOverview: h.getCefrStudentOverview,
-            skillLevelStatus: h.skillLevelStatus,
-        })
+            getCefrStudentOverview: vi.fn(
+                () =>
+                    ({
+                        cells: [],
+                        cellMap: new Map(),
+                        standardSets: [],
+                        skillsWithRubricData: 0,
+                        gradedRubricCount: 0,
+                        overallConfidenceRate: 0,
+                        standardsCovered: 0,
+                        practiceCefrProgress: [],
+                    }) satisfies CefrStudentOverview
+            ),
+            skillLevelStatus: vi.fn(() => null),
+        }),
+        {
+            1: (importOriginal) => importOriginal(),
+            2: () => ({
+                getCefrStudentOverview: h.getCefrStudentOverview,
+                skillLevelStatus: h.skillLevelStatus,
+            }),
+        }
     )
 );
 
 vi.mock('react-router-dom', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                async () => {
-                    const actual = await vi.importActual('react-router-dom');
-                    return { ...actual, useNavigate: () => mockNavigate };
-                },
-                (importOriginal) => importOriginal()
-            ),
         async () => {
             const actual = await vi.importActual('react-router-dom');
             return { ...actual, useNavigate: () => mockNavigate };
+        },
+        {
+            1: (importOriginal) => importOriginal(),
+            2: async () => {
+                const actual = await vi.importActual('react-router-dom');
+                return { ...actual, useNavigate: () => mockNavigate };
+            },
         }
     )
 );
 
 vi.mock('@hello-pangea/dnd', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             DragDropContext: ({ children }: { children: React.ReactNode }) =>
@@ -315,49 +268,49 @@ vi.mock('@hello-pangea/dnd', (importOriginal) =>
             Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
                 children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
         }),
-        () => ({
-            DragDropContext: ({
-                children,
-                onDragEnd,
-            }: {
-                children: React.ReactNode;
-                onDragEnd: (r: unknown) => void;
-            }) => {
-                h.dragEnd = onDragEnd;
-                return React.createElement(React.Fragment, null, children);
-            },
-            Droppable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
-                children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }),
-            Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
-                children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
-        })
+        {
+            2: () => ({
+                DragDropContext: ({
+                    children,
+                    onDragEnd,
+                }: {
+                    children: React.ReactNode;
+                    onDragEnd: (r: unknown) => void;
+                }) => {
+                    h.dragEnd = onDragEnd;
+                    return React.createElement(React.Fragment, null, children);
+                },
+                Droppable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
+                    children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }),
+                Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
+                    children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
+            }),
+        }
     )
 );
 
 vi.mock('react-joyride', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                () => ({
-                    Joyride: () => null,
-                    STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
-                }),
-                (importOriginal) => importOriginal()
-            ),
         () => ({
-            Joyride: ({ onEvent }: { onEvent: (d: unknown) => void }) => {
-                h.joyrideEvent = onEvent;
-                return null;
-            },
+            Joyride: () => null,
             STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
-        })
+        }),
+        {
+            1: (importOriginal) => importOriginal(),
+            2: () => ({
+                Joyride: ({ onEvent }: { onEvent: (d: unknown) => void }) => {
+                    h.joyrideEvent = onEvent;
+                    return null;
+                },
+                STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
+            }),
+        }
     )
 );
 
 vi.mock('../../components/Students/CsvImportModal', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             default: ({ onClose }: { onClose: () => void }) =>
@@ -367,217 +320,191 @@ vi.mock('../../components/Students/CsvImportModal', (importOriginal) =>
                     React.createElement('button', { onClick: onClose }, 'Close CSV')
                 ),
         }),
-        () => ({
-            default: ({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) =>
-                React.createElement(
-                    'div',
-                    { 'data-testid': 'csv-import-modal' },
-                    React.createElement('button', { onClick: onClose }, 'Close CSV'),
-                    React.createElement('button', { onClick: onSuccess }, 'Done CSV')
-                ),
-        })
+        {
+            2: () => ({
+                default: ({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) =>
+                    React.createElement(
+                        'div',
+                        { 'data-testid': 'csv-import-modal' },
+                        React.createElement('button', { onClick: onClose }, 'Close CSV'),
+                        React.createElement('button', { onClick: onSuccess }, 'Done CSV')
+                    ),
+            }),
+        }
     )
 );
 
 vi.mock('react-i18next', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                () => ({
-                    useTranslation: () => ({
-                        t: (key: string, opts?: string | Record<string, unknown>) => {
-                            if (typeof opts === 'string') return opts;
-                            if (opts && typeof opts === 'object') return `${key}:${JSON.stringify(opts)}`;
-                            return key;
-                        },
-                        i18n: { language: 'en' },
-                    }),
-                    Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
-                }),
-                () => ({
-                    useTranslation: () => ({
-                        t: (key: string) => key,
-                        i18n: { language: 'en', changeLanguage: vi.fn() },
-                    }),
-                    Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
-                })
-            ),
         () => ({
             useTranslation: () => ({
-                t: h.t,
+                t: (key: string, opts?: string | Record<string, unknown>) => {
+                    if (typeof opts === 'string') return opts;
+                    if (opts && typeof opts === 'object') return `${key}:${JSON.stringify(opts)}`;
+                    return key;
+                },
                 i18n: { language: 'en' },
             }),
             Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
-        })
+        }),
+        {
+            1: () => ({
+                useTranslation: () => ({
+                    t: (key: string) => key,
+                    i18n: { language: 'en', changeLanguage: vi.fn() },
+                }),
+                Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
+            }),
+            2: () => ({
+                useTranslation: () => ({
+                    t: h.t,
+                    i18n: { language: 'en' },
+                }),
+                Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
+            }),
+        }
     )
 );
 
 // StudentFeedbackPage's read-aloud controls (#886) depend on window.speechSynthesis, which jsdom
 // doesn't implement — force an 'idle' status so those controls render instead of silently bailing.
 vi.mock('../../hooks/useTTS', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                async (importOriginal) => {
-                    const actual = await importOriginal<typeof import('../../hooks/useTTS')>();
-                    return { ...actual, useTTS: vi.fn() };
-                },
-                (importOriginal) => importOriginal()
-            ),
-        (importOriginal) => importOriginal()
+        async (importOriginal) => {
+            const actual = await importOriginal<typeof import('../../hooks/useTTS')>();
+            return { ...actual, useTTS: vi.fn() };
+        },
+        {
+            1: (importOriginal) => importOriginal(),
+            2: (importOriginal) => importOriginal(),
+        }
     )
 );
 
 vi.mock('../../data/cefrDescriptors', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                () => ({
-                    CEFR_LEVELS: ['A1', 'B1'],
-                    CEFR_SKILLS: ['reading', 'writing'],
-                    CEFR_SKILL_LABELS: {
-                        reading: { en: 'Reading', nl: 'Lezen' },
-                        writing: { en: 'Writing', nl: 'Schrijven' },
-                    },
-                    CEFR_LEVEL_COLORS: { A1: '#green', B1: '#blue' },
-                    CEFR_LEVEL_DESCRIPTORS: {},
-                    CEFR_DESCRIPTORS: [],
-                    getCefrDescriptors: vi.fn(() => []),
-                }),
-                () => ({
-                    CEFR_LEVELS: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
-                    CEFR_SKILLS: ['reading', 'writing'],
-                    CEFR_SKILL_LABELS: { reading: { en: 'Reading' }, writing: { en: 'Writing' } },
-                    CEFR_LEVEL_COLORS: { A1: '#green', B1: '#blue' },
-                    CEFR_LEVEL_DESCRIPTORS: {},
-                    CEFR_DESCRIPTORS: [],
-                    getCefrDescriptors: vi.fn(() => []),
-                })
-            ),
-        (importOriginal) => importOriginal()
+        () => ({
+            CEFR_LEVELS: ['A1', 'B1'],
+            CEFR_SKILLS: ['reading', 'writing'],
+            CEFR_SKILL_LABELS: {
+                reading: { en: 'Reading', nl: 'Lezen' },
+                writing: { en: 'Writing', nl: 'Schrijven' },
+            },
+            CEFR_LEVEL_COLORS: { A1: '#green', B1: '#blue' },
+            CEFR_LEVEL_DESCRIPTORS: {},
+            CEFR_DESCRIPTORS: [],
+            getCefrDescriptors: vi.fn(() => []),
+        }),
+        {
+            1: () => ({
+                CEFR_LEVELS: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
+                CEFR_SKILLS: ['reading', 'writing'],
+                CEFR_SKILL_LABELS: { reading: { en: 'Reading' }, writing: { en: 'Writing' } },
+                CEFR_LEVEL_COLORS: { A1: '#green', B1: '#blue' },
+                CEFR_LEVEL_DESCRIPTORS: {},
+                CEFR_DESCRIPTORS: [],
+                getCefrDescriptors: vi.fn(() => []),
+            }),
+            2: (importOriginal) => importOriginal(),
+        }
     )
 );
 
 vi.mock('../../data/voTracks', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                () => ({
-                    VO_TRACKS: ['havo'],
-                    VO_TRACK_LABELS: { havo: { en: 'HAVO' } },
-                    VO_TRACK_COLORS: { havo: '#blue' },
-                    VO_TRACK_DEFAULT_CEFR: { havo: 'B1' },
-                    getEffectiveVoTrack: vi.fn((s, c) => s?.voTrack ?? c?.voTrack),
-                    getClassVoTracks: vi.fn((c) => (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : [])),
-                    getTrackBadgeColor: vi.fn((e) => e?.color ?? (e?.voTrack ? '#000' : undefined)),
-                    classHasVoTrack: vi.fn((c, t) =>
-                        (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : []).includes(t)
-                    ),
-                }),
-                () => ({
-                    VO_TRACKS: ['havo', 'vwo'],
-                    VO_TRACK_LABELS: { havo: { en: 'HAVO' }, vwo: { en: 'VWO' } },
-                    VO_TRACK_COLORS: { havo: '#blue', vwo: '#purple' },
-                    VO_TRACK_DEFAULT_CEFR: { havo: 'B1', vwo: 'B2' },
-                    getEffectiveVoTrack: vi.fn((s, c) => s?.voTrack ?? c?.voTrack),
-                    getClassVoTracks: vi.fn((c) => (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : [])),
-                    getTrackBadgeColor: vi.fn((e) => e?.color ?? (e?.voTrack ? '#000' : undefined)),
-                    classHasVoTrack: vi.fn((c, t) =>
-                        (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : []).includes(t)
-                    ),
-                })
+        () => ({
+            VO_TRACKS: ['havo'],
+            VO_TRACK_LABELS: { havo: { en: 'HAVO' } },
+            VO_TRACK_COLORS: { havo: '#blue' },
+            VO_TRACK_DEFAULT_CEFR: { havo: 'B1' },
+            getEffectiveVoTrack: vi.fn((s, c) => s?.voTrack ?? c?.voTrack),
+            getClassVoTracks: vi.fn((c) => (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : [])),
+            getTrackBadgeColor: vi.fn((e) => e?.color ?? (e?.voTrack ? '#000' : undefined)),
+            classHasVoTrack: vi.fn((c, t) =>
+                (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : []).includes(t)
             ),
-        (importOriginal) => importOriginal()
+        }),
+        {
+            1: () => ({
+                VO_TRACKS: ['havo', 'vwo'],
+                VO_TRACK_LABELS: { havo: { en: 'HAVO' }, vwo: { en: 'VWO' } },
+                VO_TRACK_COLORS: { havo: '#blue', vwo: '#purple' },
+                VO_TRACK_DEFAULT_CEFR: { havo: 'B1', vwo: 'B2' },
+                getEffectiveVoTrack: vi.fn((s, c) => s?.voTrack ?? c?.voTrack),
+                getClassVoTracks: vi.fn((c) => (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : [])),
+                getTrackBadgeColor: vi.fn((e) => e?.color ?? (e?.voTrack ? '#000' : undefined)),
+                classHasVoTrack: vi.fn((c, t) =>
+                    (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : []).includes(t)
+                ),
+            }),
+            2: (importOriginal) => importOriginal(),
+        }
     )
 );
 
 vi.mock('../../store/storage', (importOriginal) =>
-    mockSide2.pick(
+    suiteMocks.pick(
         importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                () => ({
-                    exportFullBackup: vi.fn(() => '{}'),
-                    importFullBackup: vi.fn(() => true),
-                }),
-                () => ({
-                    exportFullBackup: vi.fn(() => '{"data":"backup"}'),
-                    importFullBackup: vi.fn(),
-                })
-            ),
-        (importOriginal) => importOriginal()
+        () => ({
+            exportFullBackup: vi.fn(() => '{}'),
+            importFullBackup: vi.fn(() => true),
+        }),
+        {
+            1: () => ({
+                exportFullBackup: vi.fn(() => '{"data":"backup"}'),
+                importFullBackup: vi.fn(),
+            }),
+            2: (importOriginal) => importOriginal(),
+        }
     )
 );
 
 vi.mock('../../hooks/useToast', (importOriginal) =>
-    mockSide2.pick(
-        importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                (importOriginal) => importOriginal(),
-                () => ({ useToast: () => ({ showToast: vi.fn(), dismissToast: vi.fn() }) })
-            ),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({ useToast: () => ({ showToast: vi.fn(), dismissToast: vi.fn() }) }),
+        2: () => ({
             useToast: () => ({ showToast: h.showToast }),
-        })
-    )
+        }),
+    })
 );
 
 vi.mock('papaparse', (importOriginal) =>
-    mockSide2.pick(
-        importOriginal,
-        (importOriginal) =>
-            mockSide.pick(
-                importOriginal,
-                (importOriginal) => importOriginal(),
-                () => ({
-                    default: { unparse: vi.fn(() => 'csv') },
-                })
-            ),
-        (importOriginal) => importOriginal()
-    )
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({
+            default: { unparse: vi.fn(() => 'csv') },
+        }),
+        2: (importOriginal) => importOriginal(),
+    })
 );
 
 vi.mock('../../hooks/useSharedMaterials', (importOriginal) =>
-    mockSide2.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        2: () => ({
             useSharedMaterials: () => ({
                 items: sharedRubricState.items,
                 folders: [],
                 status: 'ready',
                 connected: true,
             }),
-        })
-    )
+        }),
+    })
 );
 
 vi.mock('../../hooks/useClassRoles', (importOriginal) =>
-    mockSide2.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        2: () => ({
             useCanEditRoster: () => (classId: string | undefined) => !classId || !coTaughtClassIds.has(classId),
-        })
-    )
+        }),
+    })
 );
 
 vi.mock('../../hooks/useDbStatus', (importOriginal) =>
-    mockSide2.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        2: () => ({
             useDbStatus: () => ({
                 isConnected: true,
                 status: 'idle',
@@ -585,15 +512,13 @@ vi.mock('../../hooks/useDbStatus', (importOriginal) =>
                 userId: null,
                 currentUser: null,
             }),
-        })
-    )
+        }),
+    })
 );
 
 vi.mock('../../hooks/useNotificationFeed', (importOriginal) =>
-    mockSide2.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        2: () => ({
             useNotificationFeed: () => ({
                 overdueItems: [],
                 messageItems: [],
@@ -602,41 +527,33 @@ vi.mock('../../hooks/useNotificationFeed', (importOriginal) =>
                 threshold: 5,
                 dismissAll: vi.fn(),
             }),
-        })
-    )
+        }),
+    })
 );
 
 vi.mock('file-saver', (importOriginal) =>
-    mockSide2.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        2: () => ({
             saveAs: (...args: unknown[]) => h.saveAs(...args),
-        })
-    )
+        }),
+    })
 );
 
 vi.mock('../../components/Students/StudentPasswordSlipSheet', (importOriginal) =>
-    mockSide2.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        2: () => ({
             default: ({ onClose }: { onClose: () => void }) =>
                 React.createElement(
                     'div',
                     { 'data-testid': 'password-slip-sheet' },
                     React.createElement('button', { onClick: onClose }, 'Close slips')
                 ),
-        })
-    )
+        }),
+    })
 );
 
 beforeEach(() => {
-    mockSide2.extra = false;
-});
-
-beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 let StudentsPageComp: React.ComponentType;
@@ -859,7 +776,7 @@ describe('StudentsPage — class navigation', () => {
     });
 });
 
-mockSide.extra = true;
+suiteMocks.active = 1;
 
 // ─── Mock data ────────────────────────────────────────────────────────────────
 
@@ -1035,13 +952,13 @@ function renderPage2(element: React.ReactElement, route = '/', path = '/') {
     );
 }
 
-mockSide.extra = false;
+suiteMocks.active = 0;
 
 describe('StudentsPage', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     let StudentsPage: React.ComponentType;
@@ -1456,10 +1373,10 @@ function resetFixtures() {
 }
 
 describe('StudentsPage', () => {
-    mockSide2.extra = true;
+    suiteMocks.active = 2;
 
     beforeEach(() => {
-        mockSide2.extra = true;
+        suiteMocks.active = 2;
     });
 
     beforeEach(async () => {

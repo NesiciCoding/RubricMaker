@@ -225,30 +225,11 @@ const mockAppValue: Record<string, unknown> = {
     markNewsFlashRead: mockMarkNewsFlashRead,
     markNewsFlashReadAsStudent: mockMarkNewsFlashReadAsStudent,
     updateSettings: mockUpdateSettings,
-};
-
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+}; // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../test-utils/suiteMocks')).createSuiteMocks());
 
 vi.mock('../../context/AppContext', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useRoster: () => mockAppValue,
@@ -262,37 +243,41 @@ vi.mock('../../context/AppContext', (importOriginal) =>
             useSettings: () => mockAppValue,
             usePlatform: () => mockAppValue,
         }),
-        () => ({
-            useRoster: () => mockAppValue2,
-            useStudents: () => mockAppValue2,
-            useClasses: () => mockAppValue2,
-            useGrading: () => mockAppValue2,
-            useAuthoring: () => mockAppValue2,
-            useAssessment: () => mockAppValue2,
-            useEssays: () => mockAppValue2,
-            useFlashcards: () => mockAppValue2,
-            useSettings: () => mockAppValue2,
-            usePlatform: () => mockAppValue2,
-        })
+        {
+            1: () => ({
+                useRoster: () => mockAppValue2,
+                useStudents: () => mockAppValue2,
+                useClasses: () => mockAppValue2,
+                useGrading: () => mockAppValue2,
+                useAuthoring: () => mockAppValue2,
+                useAssessment: () => mockAppValue2,
+                useEssays: () => mockAppValue2,
+                useFlashcards: () => mockAppValue2,
+                useSettings: () => mockAppValue2,
+                usePlatform: () => mockAppValue2,
+            }),
+        }
     )
 );
 
 vi.mock('../../context/useStore', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useStoreSelector: (selector: (state: never) => unknown) => selector(mockAppValue as never),
             useStoreActions: () => mockAppValue,
         }),
-        () => ({
-            useStoreSelector: (selector: (state: Record<string, unknown>) => unknown) => selector(mockAppValue2),
-            useStoreActions: () => mockAppValue2,
-        })
+        {
+            1: () => ({
+                useStoreSelector: (selector: (state: Record<string, unknown>) => unknown) => selector(mockAppValue2),
+                useStoreActions: () => mockAppValue2,
+            }),
+        }
     )
 );
 
 vi.mock('recharts', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         async (importOriginal) => {
             const mod = await importOriginal<typeof import('recharts')>();
@@ -305,31 +290,35 @@ vi.mock('recharts', (importOriginal) =>
                 }) => React.cloneElement(children, { width: 600, height: 300 }),
             };
         },
-        (importOriginal) => importOriginal()
+        {
+            1: (importOriginal) => importOriginal(),
+        }
     )
 );
 
 vi.mock('react-joyride', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             Joyride: () => null,
             STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
         }),
-        () => ({
-            Joyride: (props: { onEvent: (data: { status: string }) => void }) => {
-                joyrideOnEvent = props.onEvent;
-                return null;
-            },
-            STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
-        })
+        {
+            1: () => ({
+                Joyride: (props: { onEvent: (data: { status: string }) => void }) => {
+                    joyrideOnEvent = props.onEvent;
+                    return null;
+                },
+                STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
+            }),
+        }
     )
 );
 
 const mockDbState = vi.hoisted(() => ({ connected: false, userId: null as string | null }));
 
 vi.mock('../../services/database', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             loadSupabaseConfig: () => null,
@@ -343,32 +332,36 @@ vi.mock('../../services/database', (importOriginal) =>
                 getCurrentUserId: () => mockDbState.userId,
             },
         }),
-        () => ({
-            loadSupabaseConfig: () => ({ supabaseUrl: 'https://example.supabase.co', supabaseAnonKey: 'anon' }),
-            storageSync: {
-                adapter: {},
-                subscribe: () => () => {},
-                onAuthChange: () => () => {},
-                isConnected: () => false,
-                getStatus: () => 'disconnected',
-                getLastSyncAt: () => null,
-                getCurrentUserId: () => null,
-            },
-        })
+        {
+            1: () => ({
+                loadSupabaseConfig: () => ({ supabaseUrl: 'https://example.supabase.co', supabaseAnonKey: 'anon' }),
+                storageSync: {
+                    adapter: {},
+                    subscribe: () => () => {},
+                    onAuthChange: () => () => {},
+                    isConnected: () => false,
+                    getStatus: () => 'disconnected',
+                    getLastSyncAt: () => null,
+                    getCurrentUserId: () => null,
+                },
+            }),
+        }
     )
 );
 
 vi.mock('../../utils/shareCode', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             encodeEssayAssignment: vi.fn(() => 'test-code'),
             encodeTestAssignment: vi.fn(() => 'test-code'),
         }),
-        () => ({
-            encodeEssayAssignment: (...args: unknown[]) => mockEncodeEssay(...args),
-            encodeTestAssignment: (...args: unknown[]) => mockEncodeTest(...args),
-        })
+        {
+            1: () => ({
+                encodeEssayAssignment: (...args: unknown[]) => mockEncodeEssay(...args),
+                encodeTestAssignment: (...args: unknown[]) => mockEncodeTest(...args),
+            }),
+        }
     )
 );
 
@@ -377,17 +370,15 @@ vi.mock('../../components/Students/StudentDecksSection', () => ({
 }));
 vi.mock('../../components/Statistics/CefrProgressChart', () => ({ default: () => null }));
 vi.mock('../../components/Students/RubricSelfAssessPanel', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        () => ({ default: () => null }),
-        () => ({
+    suiteMocks.pick(importOriginal, () => ({ default: () => null }), {
+        1: () => ({
             default: (props: { onSave: (levels: never[], reflection: string) => void }) => (
                 <button type="button" onClick={() => props.onSave([], 'My reflection')}>
                     save-self-assess
                 </button>
             ),
-        })
-    )
+        }),
+    })
 );
 vi.mock('../../components/Statistics/CriterionRadarChart', () => ({
     default: ({ data }: { data: { name: string; avg: number }[] }) => (
@@ -396,7 +387,7 @@ vi.mock('../../components/Statistics/CriterionRadarChart', () => ({
 }));
 
 vi.mock('react-i18next', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useTranslation: () => ({
@@ -408,31 +399,31 @@ vi.mock('react-i18next', (importOriginal) =>
                 i18n: { language: 'en' },
             }),
         }),
-        () => ({
-            useTranslation: () => ({
-                t: (key: string, opts?: string | Record<string, unknown>) => {
-                    if (typeof opts === 'string') return opts;
-                    if (opts && typeof opts === 'object') return `${key}:${JSON.stringify(opts)}`;
-                    return key;
-                },
-                i18n: { language: mockLang },
+        {
+            1: () => ({
+                useTranslation: () => ({
+                    t: (key: string, opts?: string | Record<string, unknown>) => {
+                        if (typeof opts === 'string') return opts;
+                        if (opts && typeof opts === 'object') return `${key}:${JSON.stringify(opts)}`;
+                        return key;
+                    },
+                    i18n: { language: mockLang },
+                }),
             }),
-        })
+        }
     )
 );
 
 vi.mock('../../hooks/useToast', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({
             useToast: () => ({ showToast: mockShowToast }),
-        })
-    )
+        }),
+    })
 );
 
 beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 let StudentPortalPageComp: React.ComponentType;
@@ -1725,10 +1716,10 @@ const studentReply: Message = {
 };
 
 describe('StudentPortalPage', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     beforeEach(async () => {

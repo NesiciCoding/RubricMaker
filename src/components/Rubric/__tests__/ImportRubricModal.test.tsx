@@ -7,26 +7,8 @@ import type { ParsedRubric } from '../../../utils/rubricImport';
 import enJson from '../../../locales/en.json';
 const trGet = (path: string): string | undefined =>
     path.split('.').reduce<unknown>((o, k) => (o == null ? undefined : (o as Record<string, unknown>)[k]), enJson) as
-        string | undefined;
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+        string | undefined; // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../../test-utils/suiteMocks')).createSuiteMocks());
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -53,23 +35,25 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../../../utils/rubricImport', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             parseDocxToRubric: mocks.parseDocxToRubric,
             parsePdfToRubric: mocks.parsePdfToRubric,
             parseJsonToRubric: mocks.parseJsonToRubric,
         }),
-        () => ({
-            parseJsonToRubric: (...args: unknown[]) => mockParseJson(...args),
-            parseDocxToRubric: (...args: unknown[]) => mockParseDocx(...args),
-            parsePdfToRubric: (...args: unknown[]) => mockParsePdf(...args),
-        })
+        {
+            1: () => ({
+                parseJsonToRubric: (...args: unknown[]) => mockParseJson(...args),
+                parseDocxToRubric: (...args: unknown[]) => mockParseDocx(...args),
+                parsePdfToRubric: (...args: unknown[]) => mockParsePdf(...args),
+            }),
+        }
     )
 );
 
 beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 const level = (id: string, label: string, description: string) => ({
@@ -387,10 +371,10 @@ const parsedRubric = {
 };
 
 describe('ImportRubricModal', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     beforeEach(() => {

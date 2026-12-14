@@ -16,27 +16,8 @@ const mockClasses: Class[] = [{ id: 'c1', name: 'Class A' }];
 const mockStudents: Student[] = [{ id: 's1', name: 'Alice', classId: 'c1' }];
 
 const mockNavigate = vi.fn();
-let routeParams: Record<string, string | undefined> = { id: 's1' };
-
-// The two suites in this file mock some modules differently: each such mock reads its exports from the
-// suite that is running, which `mockSide.extra` names.
-const mockSide = vi.hoisted(() => {
-    const side = {
-        extra: false,
-        async pick(
-            importOriginal: <T = unknown>() => Promise<T>,
-            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
-            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
-        ) {
-            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
-            const out: Record<string, unknown> = {};
-            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
-                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
-            return out;
-        },
-    };
-    return side;
-});
+let routeParams: Record<string, string | undefined> = { id: 's1' }; // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../test-utils/suiteMocks')).createSuiteMocks());
 
 const {
     aggr,
@@ -69,15 +50,17 @@ const mockState = vi.hoisted(() => ({
 }));
 
 vi.mock('react-router-dom', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         async () => {
             const actual = await vi.importActual('react-router-dom');
             return { ...actual, useNavigate: () => mockNavigate, useParams: () => routeParams };
         },
-        async () => {
-            const actual = await vi.importActual('react-router-dom');
-            return { ...actual, useNavigate: () => mockNavigate2, useParams: () => routeParams2 };
+        {
+            1: async () => {
+                const actual = await vi.importActual('react-router-dom');
+                return { ...actual, useNavigate: () => mockNavigate2, useParams: () => routeParams2 };
+            },
         }
     )
 );
@@ -95,7 +78,7 @@ const makeAppContextMock = () => ({
     flashcardDecks: [],
 });
 vi.mock('../../context/AppContext', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useRoster: () => makeAppContextMock(),
@@ -109,54 +92,58 @@ vi.mock('../../context/AppContext', (importOriginal) =>
             useSettings: () => makeAppContextMock(),
             usePlatform: () => makeAppContextMock(),
         }),
-        () => ({
-            useRoster: () => ({}),
-            useStudents: () => ({ students: mockState.students }),
-            useClasses: () => ({ classes: mockState.classes }),
-            useGrading: () => ({ studentRubrics: mockState.studentRubrics }),
-            useAuthoring: () => ({ rubrics: mockState.rubrics }),
-            useAssessment: () => ({
-                selfAssessments: mockState.selfAssessments,
-                analysisResults: mockState.analysisResults,
-                tests: mockState.tests,
-                studentTests: mockState.studentTests,
-                peerReviews: [],
+        {
+            1: () => ({
+                useRoster: () => ({}),
+                useStudents: () => ({ students: mockState.students }),
+                useClasses: () => ({ classes: mockState.classes }),
+                useGrading: () => ({ studentRubrics: mockState.studentRubrics }),
+                useAuthoring: () => ({ rubrics: mockState.rubrics }),
+                useAssessment: () => ({
+                    selfAssessments: mockState.selfAssessments,
+                    analysisResults: mockState.analysisResults,
+                    tests: mockState.tests,
+                    studentTests: mockState.studentTests,
+                    peerReviews: [],
+                }),
+                useEssays: () => ({ messages: [], notificationDismissals: [] }),
+                useFlashcards: () => ({ flashcardDecks: mockState.flashcardDecks }),
+                useSettings: () => ({ settings: mockSettings2 }),
+                usePlatform: () => ({}),
             }),
-            useEssays: () => ({ messages: [], notificationDismissals: [] }),
-            useFlashcards: () => ({ flashcardDecks: mockState.flashcardDecks }),
-            useSettings: () => ({ settings: mockSettings2 }),
-            usePlatform: () => ({}),
-        })
+        }
     )
 );
 
 vi.mock('../../context/useStore', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useStoreSelector: (selector: (state: never) => unknown) => selector(makeAppContextMock() as never),
             useStoreActions: () => makeAppContextMock(),
         }),
-        () => ({
-            useStoreSelector: (selector: (state: Record<string, unknown>) => unknown) =>
-                selector({
-                    students: mockState.students,
-                    classes: mockState.classes,
-                    rubrics: mockState.rubrics,
-                    studentRubrics: mockState.studentRubrics,
-                    selfAssessments: mockState.selfAssessments,
-                    analysisResults: mockState.analysisResults,
-                    tests: mockState.tests,
-                    studentTests: mockState.studentTests,
-                    flashcardDecks: mockState.flashcardDecks,
-                    settings: mockSettings2,
-                }),
-        })
+        {
+            1: () => ({
+                useStoreSelector: (selector: (state: Record<string, unknown>) => unknown) =>
+                    selector({
+                        students: mockState.students,
+                        classes: mockState.classes,
+                        rubrics: mockState.rubrics,
+                        studentRubrics: mockState.studentRubrics,
+                        selfAssessments: mockState.selfAssessments,
+                        analysisResults: mockState.analysisResults,
+                        tests: mockState.tests,
+                        studentTests: mockState.studentTests,
+                        flashcardDecks: mockState.flashcardDecks,
+                        settings: mockSettings2,
+                    }),
+            }),
+        }
     )
 );
 
 vi.mock('react-i18next', (importOriginal) =>
-    mockSide.pick(
+    suiteMocks.pick(
         importOriginal,
         () => ({
             useTranslation: () => ({
@@ -164,41 +151,39 @@ vi.mock('react-i18next', (importOriginal) =>
                 i18n: { language: 'en' },
             }),
         }),
-        () => ({
-            useTranslation: () => ({
-                t: (key: string, opts?: Record<string, unknown>) => (opts ? `${key}:${JSON.stringify(opts)}` : key),
-                i18n: { language: langState.value },
+        {
+            1: () => ({
+                useTranslation: () => ({
+                    t: (key: string, opts?: Record<string, unknown>) => (opts ? `${key}:${JSON.stringify(opts)}` : key),
+                    i18n: { language: langState.value },
+                }),
             }),
-        })
+        }
     )
 );
 
 vi.mock('../../utils/cefrStudentAggregator', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({
             getCefrStudentOverview: () => aggr.overview,
-        })
-    )
+        }),
+    })
 );
 
 vi.mock('../../utils/learningPathAggregator', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        (importOriginal) => importOriginal(),
-        () => ({
+    suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
+        1: () => ({
             getLearningPathRecommendations: () => aggr.recommendations,
             buildCohortAverages: () => new Map(),
             getCriterionInterventionFlags: () => aggr.criterionFlags,
             getCefrSkillInterventionFlags: () => aggr.cefrSkillFlags,
             getGrammarRecommendations: () => aggr.grammarRecommendations,
-        })
-    )
+        }),
+    })
 );
 
 beforeEach(() => {
-    mockSide.extra = false;
+    suiteMocks.active = 0;
 });
 
 describe('StudentLearningPathPage', () => {
@@ -246,10 +231,10 @@ const overviewWithPlacement = {
 };
 
 describe('StudentLearningPathPage', () => {
-    mockSide.extra = true;
+    suiteMocks.active = 1;
 
     beforeEach(() => {
-        mockSide.extra = true;
+        suiteMocks.active = 1;
     });
 
     beforeEach(() => {
