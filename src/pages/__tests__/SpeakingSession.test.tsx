@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { DEFAULT_FORMAT, type SpeakingSession as SpeakingSessionType } from '../../types';
+import { DEFAULT_FORMAT, type SpeakingSession as SpeakingSessionType, type StudentRubric } from '../../types';
 import type { AppSettings, Class, GradeScale, Rubric, Student } from '../../types';
 import type { StoreData } from '../../store/storage';
 import { useTTS } from '../../hooks/useTTS';
@@ -73,6 +73,26 @@ const mockAppValue: Partial<StoreData> = {
 
 // The two suites in this file mock some modules differently: each such mock reads its exports from the
 // suite that is running, which `mockSide.extra` names.
+// The two suites in this file mock some modules differently: each such mock reads its exports from the
+// suite that is running, which `mockSide2.extra` names.
+const mockSide2 = vi.hoisted(() => {
+    const side = {
+        extra: false,
+        async pick(
+            importOriginal: <T = unknown>() => Promise<T>,
+            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
+            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
+        ) {
+            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
+            const out: Record<string, unknown> = {};
+            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
+                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
+            return out;
+        },
+    };
+    return side;
+});
+
 const mockSide = vi.hoisted(() => {
     const side = {
         extra: false,
@@ -96,139 +116,232 @@ const { joyride } = vi.hoisted(() => ({
 }));
 
 vi.mock('../../context/AppContext', (importOriginal) =>
-    mockSide.pick(
+    mockSide2.pick(
         importOriginal,
+        (importOriginal) =>
+            mockSide.pick(
+                importOriginal,
+                () => ({
+                    useApp: () => mockAppValue,
+                    useRoster: () => mockAppValue,
+                    useStudents: () => mockAppValue,
+                    useClasses: () => mockAppValue,
+                    useGrading: () => mockAppValue,
+                    useAuthoring: () => mockAppValue,
+                    useAssessment: () => mockAppValue,
+                    useEssays: () => mockAppValue,
+                    useFlashcards: () => mockAppValue,
+                    useSettings: () => mockAppValue,
+                    usePlatform: () => mockAppValue,
+                }),
+                () => ({
+                    useRoster: () => mockAppValue2,
+                    useStudents: () => mockAppValue2,
+                    useClasses: () => mockAppValue2,
+                    useGrading: () => mockAppValue2,
+                    useAuthoring: () => mockAppValue2,
+                    useAssessment: () => mockAppValue2,
+                    useEssays: () => mockAppValue2,
+                    useFlashcards: () => mockAppValue2,
+                    useSettings: () => mockAppValue2,
+                    usePlatform: () => mockAppValue2,
+                })
+            ),
         () => ({
-            useApp: () => mockAppValue,
-            useRoster: () => mockAppValue,
-            useStudents: () => mockAppValue,
-            useClasses: () => mockAppValue,
-            useGrading: () => mockAppValue,
-            useAuthoring: () => mockAppValue,
-            useAssessment: () => mockAppValue,
-            useEssays: () => mockAppValue,
-            useFlashcards: () => mockAppValue,
-            useSettings: () => mockAppValue,
-            usePlatform: () => mockAppValue,
-        }),
-        () => ({
-            useRoster: () => mockAppValue2,
-            useStudents: () => mockAppValue2,
-            useClasses: () => mockAppValue2,
-            useGrading: () => mockAppValue2,
-            useAuthoring: () => mockAppValue2,
-            useAssessment: () => mockAppValue2,
-            useEssays: () => mockAppValue2,
-            useFlashcards: () => mockAppValue2,
-            useSettings: () => mockAppValue2,
-            usePlatform: () => mockAppValue2,
+            useRoster: () => currentApp,
+            useStudents: () => currentApp,
+            useClasses: () => currentApp,
+            useGrading: () => currentApp,
+            useAuthoring: () => currentApp,
+            useAssessment: () => currentApp,
+            useEssays: () => currentApp,
+            useFlashcards: () => currentApp,
+            useSettings: () => currentApp,
+            usePlatform: () => currentApp,
         })
     )
 );
 
 vi.mock('../../context/useStore', (importOriginal) =>
-    mockSide.pick(
+    mockSide2.pick(
         importOriginal,
+        (importOriginal) =>
+            mockSide.pick(
+                importOriginal,
+                () => ({
+                    useStoreSelector: <T,>(selector: (state: StoreData) => T): T => selector(mockAppValue as StoreData),
+                    // SpeakingSession only triggers saveSpeakingSession; keep the action mock narrow.
+                    useStoreActions: () => ({ saveSpeakingSession: mockSaveSpeakingSession }),
+                }),
+                () => ({
+                    useStoreSelector: (selector: (state: Record<string, unknown>) => unknown) =>
+                        selector(mockAppValue2),
+                    useStoreActions: () => mockAppValue2,
+                })
+            ),
         () => ({
-            useStoreSelector: <T,>(selector: (state: StoreData) => T): T => selector(mockAppValue as StoreData),
-            // SpeakingSession only triggers saveSpeakingSession; keep the action mock narrow.
-            useStoreActions: () => ({ saveSpeakingSession: mockSaveSpeakingSession }),
-        }),
-        () => ({
-            useStoreSelector: (selector: (state: Record<string, unknown>) => unknown) => selector(mockAppValue2),
-            useStoreActions: () => mockAppValue2,
+            useStoreSelector: (selector: (state: never) => unknown) =>
+                selector({
+                    studentTests: [],
+                    tests: [],
+                    essayTemplates: [],
+                    flashcardAssignments: [],
+                    flashcardDecks: [],
+                    flashcardReviews: [],
+                    userTemplates: [],
+                    ...currentApp,
+                } as never),
+            useStoreActions: () => currentApp,
         })
     )
 );
 
-vi.mock('react-router-dom', async () => {
-    const actual = await vi.importActual('react-router-dom');
-    return { ...actual, useNavigate: () => mockNavigate };
-});
-
-vi.mock('react-joyride', (importOriginal) =>
-    mockSide.pick(
+vi.mock('react-router-dom', (importOriginal) =>
+    mockSide2.pick(
         importOriginal,
-        () => ({
-            Joyride: () => null,
-            STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
-        }),
-        () => ({
-            Joyride: (props: { onEvent: (data: { status: string }) => void }) => {
-                joyride.onEvent = props.onEvent;
-                return null;
-            },
-            STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
-        })
-    )
-);
-
-vi.mock('../../services/database', () => ({
-    loadSupabaseConfig: () => null,
-}));
-
-vi.mock('../../components/Recordings/RecordingControls', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        () => ({
-            default: ({
-                onChange,
-            }: {
-                onChange: (recs: { id: string; url: string; durationSeconds: number; createdAt: string }[]) => void;
-            }) =>
-                React.createElement(
-                    'div',
-                    { 'data-testid': 'recording-controls' },
-                    React.createElement(
-                        'button',
-                        {
-                            onClick: () =>
-                                onChange([
-                                    {
-                                        id: 'rec1',
-                                        url: 'blob://test',
-                                        durationSeconds: 10,
-                                        createdAt: new Date().toISOString(),
-                                    },
-                                ]),
-                        },
-                        'Add Recording'
-                    )
-                ),
-        }),
-        () => ({
-            default: () => React.createElement('div', { 'data-testid': 'recording-controls' }),
-        })
-    )
-);
-
-vi.mock('react-i18next', () => ({
-    useTranslation: () => ({
-        t: (key: string, opts?: string | Record<string, unknown>) => {
-            if (typeof opts === 'string') return opts;
-            if (opts && typeof opts === 'object') return `${key}:${JSON.stringify(opts)}`;
-            return key;
-        },
-        i18n: { language: 'en' },
-    }),
-}));
-
-// StudentFeedbackPage's read-aloud controls (#886) depend on window.speechSynthesis, which jsdom
-// doesn't implement — force an 'idle' status so those controls render instead of silently bailing.
-vi.mock('../../hooks/useTTS', (importOriginal) =>
-    mockSide.pick(
-        importOriginal,
-        async (importOriginal) => {
-            const actual = await importOriginal<typeof import('../../hooks/useTTS')>();
-            return { ...actual, useTTS: vi.fn() };
+        async () => {
+            const actual = await vi.importActual('react-router-dom');
+            return { ...actual, useNavigate: () => mockNavigate };
         },
         (importOriginal) => importOriginal()
     )
 );
 
-vi.mock('../../data/voTracks', (importOriginal) =>
-    mockSide.pick(
+vi.mock('react-joyride', (importOriginal) =>
+    mockSide2.pick(
         importOriginal,
+        (importOriginal) =>
+            mockSide.pick(
+                importOriginal,
+                () => ({
+                    Joyride: () => null,
+                    STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
+                }),
+                () => ({
+                    Joyride: (props: { onEvent: (data: { status: string }) => void }) => {
+                        joyride.onEvent = props.onEvent;
+                        return null;
+                    },
+                    STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
+                })
+            ),
+        (importOriginal) => importOriginal()
+    )
+);
+
+vi.mock('../../services/database', (importOriginal) =>
+    mockSide2.pick(
+        importOriginal,
+        () => ({
+            loadSupabaseConfig: () => null,
+        }),
+        (importOriginal) => importOriginal()
+    )
+);
+
+vi.mock('../../components/Recordings/RecordingControls', (importOriginal) =>
+    mockSide2.pick(
+        importOriginal,
+        (importOriginal) =>
+            mockSide.pick(
+                importOriginal,
+                () => ({
+                    default: ({
+                        onChange,
+                    }: {
+                        onChange: (
+                            recs: { id: string; url: string; durationSeconds: number; createdAt: string }[]
+                        ) => void;
+                    }) =>
+                        React.createElement(
+                            'div',
+                            { 'data-testid': 'recording-controls' },
+                            React.createElement(
+                                'button',
+                                {
+                                    onClick: () =>
+                                        onChange([
+                                            {
+                                                id: 'rec1',
+                                                url: 'blob://test',
+                                                durationSeconds: 10,
+                                                createdAt: new Date().toISOString(),
+                                            },
+                                        ]),
+                                },
+                                'Add Recording'
+                            )
+                        ),
+                }),
+                () => ({
+                    default: () => React.createElement('div', { 'data-testid': 'recording-controls' }),
+                })
+            ),
+        (importOriginal) => importOriginal()
+    )
+);
+
+vi.mock('react-i18next', (importOriginal) =>
+    mockSide2.pick(
+        importOriginal,
+        () => ({
+            useTranslation: () => ({
+                t: (key: string, opts?: string | Record<string, unknown>) => {
+                    if (typeof opts === 'string') return opts;
+                    if (opts && typeof opts === 'object') return `${key}:${JSON.stringify(opts)}`;
+                    return key;
+                },
+                i18n: { language: 'en' },
+            }),
+        }),
+        () => ({
+            useTranslation: () => ({
+                t: (key: string) => key,
+                i18n: { language: 'en', changeLanguage: vi.fn() },
+            }),
+            Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
+        })
+    )
+);
+
+// StudentFeedbackPage's read-aloud controls (#886) depend on window.speechSynthesis, which jsdom
+// doesn't implement — force an 'idle' status so those controls render instead of silently bailing.
+vi.mock('../../hooks/useTTS', (importOriginal) =>
+    mockSide2.pick(
+        importOriginal,
+        (importOriginal) =>
+            mockSide.pick(
+                importOriginal,
+                async (importOriginal) => {
+                    const actual = await importOriginal<typeof import('../../hooks/useTTS')>();
+                    return { ...actual, useTTS: vi.fn() };
+                },
+                (importOriginal) => importOriginal()
+            ),
+        (importOriginal) => importOriginal()
+    )
+);
+
+vi.mock('../../data/voTracks', (importOriginal) =>
+    mockSide2.pick(
+        importOriginal,
+        (importOriginal) =>
+            mockSide.pick(
+                importOriginal,
+                () => ({
+                    VO_TRACKS: ['havo'],
+                    VO_TRACK_LABELS: { havo: { en: 'HAVO' } },
+                    VO_TRACK_COLORS: { havo: '#blue' },
+                    VO_TRACK_DEFAULT_CEFR: { havo: 'B1' },
+                    getEffectiveVoTrack: vi.fn((s, c) => s?.voTrack ?? c?.voTrack),
+                    getClassVoTracks: vi.fn((c) => (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : [])),
+                    getTrackBadgeColor: vi.fn((e) => e?.color ?? (e?.voTrack ? '#000' : undefined)),
+                    classHasVoTrack: vi.fn((c, t) =>
+                        (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : []).includes(t)
+                    ),
+                }),
+                (importOriginal) => importOriginal()
+            ),
         () => ({
             VO_TRACKS: ['havo'],
             VO_TRACK_LABELS: { havo: { en: 'HAVO' } },
@@ -240,21 +353,32 @@ vi.mock('../../data/voTracks', (importOriginal) =>
             classHasVoTrack: vi.fn((c, t) =>
                 (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : []).includes(t)
             ),
-        }),
-        (importOriginal) => importOriginal()
+        })
     )
 );
 
 vi.mock('../../store/storage', (importOriginal) =>
-    mockSide.pick(
+    mockSide2.pick(
         importOriginal,
+        (importOriginal) =>
+            mockSide.pick(
+                importOriginal,
+                () => ({
+                    exportFullBackup: vi.fn(() => '{}'),
+                    importFullBackup: vi.fn(() => true),
+                }),
+                (importOriginal) => importOriginal()
+            ),
         () => ({
             exportFullBackup: vi.fn(() => '{}'),
             importFullBackup: vi.fn(() => true),
-        }),
-        (importOriginal) => importOriginal()
+        })
     )
 );
+
+beforeEach(() => {
+    mockSide2.extra = false;
+});
 
 beforeEach(() => {
     mockSide.extra = false;
@@ -873,5 +997,215 @@ describe('SpeakingSession', () => {
             joyride.onEvent!({ status: 'tooltip:close' });
         });
         expect(screen.getByText('tutorial.sp_tour_button')).toBeInTheDocument();
+    });
+});
+
+mockSide2.extra = true;
+
+// ─── Shared data ──────────────────────────────────────────────────────────────
+
+const mockGradeScale2: GradeScale = {
+    id: 'gs1',
+    name: 'Letter',
+    type: 'letter',
+    ranges: [
+        { min: 90, max: 100, label: 'A', color: '#22c55e' },
+        { min: 0, max: 89, label: 'B', color: '#84cc16' },
+    ],
+};
+
+const mockRubric3: Rubric = {
+    id: 'r1',
+    name: 'Essay Rubric',
+    subject: 'English',
+    description: '',
+    criteria: [
+        {
+            id: 'c1',
+            title: 'Criterion 1',
+            description: '',
+            weight: 60,
+            levels: [
+                { id: 'l1', label: 'Excellent', minPoints: 90, maxPoints: 100, description: '', subItems: [] },
+                { id: 'l2', label: 'Good', minPoints: 70, maxPoints: 89, description: '', subItems: [] },
+            ],
+        },
+        {
+            id: 'c2',
+            title: 'Criterion 2',
+            description: '',
+            weight: 40,
+            levels: [{ id: 'l3', label: 'Excellent', minPoints: 90, maxPoints: 100, description: '', subItems: [] }],
+        },
+    ],
+    gradeScaleId: 'gs1',
+    format: DEFAULT_FORMAT,
+    attachmentIds: [],
+    createdAt: '2024-01-01T00:00:00Z',
+    updatedAt: '2024-01-01T00:00:00Z',
+    totalMaxPoints: 100,
+    scoringMode: 'weighted-percentage',
+};
+
+const mockRubric2: Rubric = { ...mockRubric3, id: 'r2', name: 'Math Rubric', subject: 'Math' };
+
+const mockStudent1: Student = { id: 's1', name: 'Alice', classId: 'c1' };
+
+const mockStudent2: Student = { id: 's2', name: 'Bob', classId: 'c1' };
+
+const mockSr1: StudentRubric = {
+    id: 'sr1',
+    rubricId: 'r1',
+    studentId: 's1',
+    entries: [
+        { criterionId: 'c1', levelId: 'l1', checkedSubItems: [], comment: '' },
+        { criterionId: 'c2', levelId: 'l3', checkedSubItems: [], comment: '' },
+    ],
+    overallComment: '',
+    isPeerReview: false,
+    gradedAt: '2024-01-01T00:00:00Z',
+};
+
+const mockSr2: StudentRubric = {
+    id: 'sr2',
+    rubricId: 'r1',
+    studentId: 's2',
+    entries: [{ criterionId: 'c1', levelId: 'l2', checkedSubItems: [], comment: '' }],
+    overallComment: '',
+    isPeerReview: false,
+    gradedAt: '2024-01-02T00:00:00Z',
+};
+
+const mockSaveStudentRubric = vi.fn();
+
+const mockUpdateSettings = vi.fn();
+
+const mockAddGradeScale = vi.fn(() => mockGradeScale2);
+
+const mockUpdateGradeScale = vi.fn();
+
+const mockDeleteGradeScale = vi.fn();
+
+const mockDeleteRubric = vi.fn();
+
+const noop = vi.fn();
+
+function makeApp(overrides = {}) {
+    return {
+        rubrics: [mockRubric3, mockRubric2],
+        students: [mockStudent1, mockStudent2],
+        classes: [mockClass],
+        studentRubrics: [mockSr1, mockSr2],
+        comparativeMatchups: [],
+        attachments: [],
+        gradeScales: [mockGradeScale2],
+        commentBank: [],
+        settings: mockSettings,
+        favoriteStandards: [],
+        exportTemplates: [],
+        peerReviews: [],
+        selfAssessments: [],
+        speakingSessions: [],
+        analysisResults: [],
+        essayAssignments: [],
+        essaySubmissions: [],
+        dispatch: noop,
+        addRubric: vi.fn(() => mockRubric3),
+        updateRubric: noop,
+        deleteRubric: mockDeleteRubric,
+        addStudent: vi.fn(() => mockStudent1),
+        updateStudent: noop,
+        deleteStudent: noop,
+        addClass: vi.fn(() => mockClass),
+        updateClass: noop,
+        deleteClass: noop,
+        mergeClasses: noop,
+        saveStudentRubric: mockSaveStudentRubric,
+        addComparativeMatchup: noop,
+        createStudentRubric: vi.fn(() => mockSr1),
+        deleteStudentRubric: noop,
+        restoreStudentRubric: noop,
+        deletedStudentRubrics: [],
+        standardMasteryTargets: [],
+        addStandardMasteryTarget: vi.fn(),
+        updateStandardMasteryTarget: noop,
+        deleteStandardMasteryTarget: noop,
+        addAttachment: vi.fn(),
+        deleteAttachment: noop,
+        addGradeScale: mockAddGradeScale,
+        updateGradeScale: mockUpdateGradeScale,
+        deleteGradeScale: mockDeleteGradeScale,
+        updateSettings: mockUpdateSettings,
+        getActiveGradeScale: vi.fn(() => mockGradeScale2),
+        addFavoriteStandard: noop,
+        removeFavoriteStandard: noop,
+        isFavoriteStandard: vi.fn(() => false),
+        addCommentBankItem: vi.fn(),
+        updateCommentBankItem: noop,
+        deleteCommentBankItem: noop,
+        addExportTemplate: vi.fn(),
+        deleteExportTemplate: noop,
+        savePeerReview: noop,
+        deletePeerReview: noop,
+        saveSelfAssessment: noop,
+        deleteSelfAssessment: noop,
+        saveSpeakingSession: noop,
+        deleteSpeakingSession: noop,
+        syncRubricSnapshot: noop,
+        fetchRubricVersions: () => Promise.resolve([]),
+        saveRubricVersion: noop,
+        restoreRubricVersion: noop,
+        addVocabularyItem: vi.fn(),
+        updateVocabularyItem: noop,
+        deleteVocabularyItem: noop,
+        saveAnalysisResult: noop,
+        deleteAnalysisResult: noop,
+        ...overrides,
+    };
+}
+
+let currentApp = makeApp();
+
+// A data router, so pages using useBlocker (unsaved-changes guard) can render.
+function renderPage(el: React.ReactElement, route = '/', path = '/') {
+    const router = createMemoryRouter([{ path, element: el }], { initialEntries: [route] });
+    return render(<RouterProvider router={router} />);
+}
+
+mockSide2.extra = false;
+
+describe('SpeakingSession — save handler', () => {
+    mockSide2.extra = true;
+
+    beforeEach(() => {
+        mockSide2.extra = true;
+    });
+
+    let SpeakingSession: React.ComponentType;
+
+    beforeEach(async () => {
+        const mod = await import('../SpeakingSession');
+        SpeakingSession = mod.default;
+        currentApp = makeApp();
+        vi.clearAllMocks();
+    });
+
+    it('save button exists and does not crash', () => {
+        renderPage(<SpeakingSession />, '/speaking/r1/s1', '/speaking/:rubricId/:studentId');
+        const saveBtn = screen.queryAllByRole('button').find((b) => b.textContent?.match(/save/i));
+        if (saveBtn) {
+            fireEvent.click(saveBtn);
+        }
+        expect(true).toBe(true);
+    });
+
+    it('criterion level buttons work', () => {
+        renderPage(<SpeakingSession />, '/speaking/r1/s1', '/speaking/:rubricId/:studentId');
+        const btns = screen.getAllByRole('button');
+        const levelBtn = btns.find((b) => b.textContent?.includes('Excellent') || b.textContent?.includes('Good'));
+        if (levelBtn) {
+            fireEvent.click(levelBtn);
+        }
+        expect(btns.length).toBeGreaterThan(0);
     });
 });

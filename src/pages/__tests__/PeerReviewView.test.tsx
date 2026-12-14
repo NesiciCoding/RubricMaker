@@ -62,43 +62,111 @@ const mockAppValue = {
     savePeerReview: mockSavePeerReview,
 };
 
-vi.mock('../../context/AppContext', () => ({
-    useRoster: () => mockAppValue,
-    useStudents: () => mockAppValue,
-    useClasses: () => mockAppValue,
-    useGrading: () => mockAppValue,
-    useAuthoring: () => mockAppValue,
-    useAssessment: () => mockAppValue,
-    useEssays: () => mockAppValue,
-    useFlashcards: () => mockAppValue,
-    useSettings: () => mockAppValue,
-    usePlatform: () => mockAppValue,
-}));
-
-vi.mock('react-router-dom', async () => {
-    const actual = await vi.importActual('react-router-dom');
-    return { ...actual, useNavigate: () => mockNavigate };
+// The two suites in this file mock some modules differently: each such mock reads its exports from the
+// suite that is running, which `mockSide.extra` names.
+const mockSide = vi.hoisted(() => {
+    const side = {
+        extra: false,
+        async pick(
+            importOriginal: <T = unknown>() => Promise<T>,
+            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
+            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
+        ) {
+            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
+            const out: Record<string, unknown> = {};
+            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
+                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
+            return out;
+        },
+    };
+    return side;
 });
 
-vi.mock('../../components/Editor/TiptapEditor', () => ({
-    default: ({ content, onChange }: { content: string; onChange: (html: string) => void }) =>
-        React.createElement('textarea', {
-            'data-testid': 'tiptap-mock',
-            value: content,
-            onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value),
+vi.mock('../../context/AppContext', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        () => ({
+            useRoster: () => mockAppValue,
+            useStudents: () => mockAppValue,
+            useClasses: () => mockAppValue,
+            useGrading: () => mockAppValue,
+            useAuthoring: () => mockAppValue,
+            useAssessment: () => mockAppValue,
+            useEssays: () => mockAppValue,
+            useFlashcards: () => mockAppValue,
+            useSettings: () => mockAppValue,
+            usePlatform: () => mockAppValue,
         }),
-}));
+        () => ({
+            useRoster: () => currentApp,
+            useStudents: () => currentApp,
+            useClasses: () => currentApp,
+            useGrading: () => currentApp,
+            useAuthoring: () => currentApp,
+            useAssessment: () => currentApp,
+            useEssays: () => currentApp,
+            useFlashcards: () => currentApp,
+            useSettings: () => currentApp,
+            usePlatform: () => currentApp,
+        })
+    )
+);
 
-vi.mock('react-i18next', () => ({
-    useTranslation: () => ({
-        t: (key: string, opts?: string | Record<string, unknown>) => {
-            if (typeof opts === 'string') return opts;
-            if (opts && typeof opts === 'object') return `${key}:${JSON.stringify(opts)}`;
-            return key;
+vi.mock('react-router-dom', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        async () => {
+            const actual = await vi.importActual('react-router-dom');
+            return { ...actual, useNavigate: () => mockNavigate };
         },
-        i18n: { language: 'en' },
-    }),
-}));
+        (importOriginal) => importOriginal()
+    )
+);
+
+vi.mock('../../components/Editor/TiptapEditor', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        () => ({
+            default: ({ content, onChange }: { content: string; onChange: (html: string) => void }) =>
+                React.createElement('textarea', {
+                    'data-testid': 'tiptap-mock',
+                    value: content,
+                    onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value),
+                }),
+        }),
+        () => ({
+            default: ({ value, onChange }: { value: string; onChange?: (v: string) => void }) =>
+                React.createElement('textarea', {
+                    'data-testid': 'tiptap',
+                    value: value || '',
+                    onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange?.(e.target.value),
+                }),
+        })
+    )
+);
+
+vi.mock('react-i18next', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        () => ({
+            useTranslation: () => ({
+                t: (key: string, opts?: string | Record<string, unknown>) => {
+                    if (typeof opts === 'string') return opts;
+                    if (opts && typeof opts === 'object') return `${key}:${JSON.stringify(opts)}`;
+                    return key;
+                },
+                i18n: { language: 'en' },
+            }),
+        }),
+        () => ({
+            useTranslation: () => ({
+                t: (key: string) => key,
+                i18n: { language: 'en', changeLanguage: vi.fn() },
+            }),
+            Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
+        })
+    )
+);
 
 // ─── Test data ───────────────────────────────────────────────────────────────
 
@@ -198,26 +266,51 @@ const mockUseApp = {
 
 // StudentFeedbackPage's read-aloud controls (#886) depend on window.speechSynthesis, which jsdom
 // doesn't implement — force an 'idle' status so those controls render instead of silently bailing.
-vi.mock('../../hooks/useTTS', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../hooks/useTTS')>();
-    return { ...actual, useTTS: vi.fn() };
-});
+vi.mock('../../hooks/useTTS', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        async (importOriginal) => {
+            const actual = await importOriginal<typeof import('../../hooks/useTTS')>();
+            return { ...actual, useTTS: vi.fn() };
+        },
+        (importOriginal) => importOriginal()
+    )
+);
 
 // Dashboard/StatisticsPage read data via the selector store; route selectors to the
 // same mocked app value, with array defaults for slices this file's mock omits.
-vi.mock('../../context/useStore', () => ({
-    useStoreSelector: (selector: (state: never) => unknown) =>
-        selector({
-            studentTests: [],
-            tests: [],
-            flashcardDecks: [],
-            essayTemplates: [],
-            flashcardAssignments: [],
-            flashcardReviews: [],
-            ...mockUseApp,
-        } as never),
-    useStoreActions: () => mockUseApp,
-}));
+vi.mock('../../context/useStore', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        () => ({
+            useStoreSelector: (selector: (state: never) => unknown) =>
+                selector({
+                    studentTests: [],
+                    tests: [],
+                    flashcardDecks: [],
+                    essayTemplates: [],
+                    flashcardAssignments: [],
+                    flashcardReviews: [],
+                    ...mockUseApp,
+                } as never),
+            useStoreActions: () => mockUseApp,
+        }),
+        () => ({
+            useStoreSelector: (selector: (state: never) => unknown) =>
+                selector({
+                    studentTests: [],
+                    tests: [],
+                    essayTemplates: [],
+                    flashcardAssignments: [],
+                    flashcardDecks: [],
+                    flashcardReviews: [],
+                    userTemplates: [],
+                    ...currentApp,
+                } as never),
+            useStoreActions: () => currentApp,
+        })
+    )
+);
 
 vi.mock('../../data/voTracks', () => ({
     VO_TRACKS: ['havo'],
@@ -229,6 +322,10 @@ vi.mock('../../data/voTracks', () => ({
     getTrackBadgeColor: vi.fn((e) => e?.color ?? (e?.voTrack ? '#000' : undefined)),
     classHasVoTrack: vi.fn((c, t) => (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : []).includes(t)),
 }));
+
+beforeEach(() => {
+    mockSide.extra = false;
+});
 
 let PeerReviewViewComp: React.ComponentType;
 
@@ -590,5 +687,220 @@ describe('PeerReviewView', () => {
             fireEvent.click(excellentBtn);
             expect(excellentBtn).toBeInTheDocument();
         }
+    });
+});
+
+mockSide.extra = true;
+
+const mockRubric3: Rubric = {
+    id: 'r1',
+    name: 'Essay Rubric',
+    subject: 'English',
+    description: '',
+    criteria: [
+        {
+            id: 'c1',
+            title: 'Criterion 1',
+            description: '',
+            weight: 60,
+            levels: [
+                { id: 'l1', label: 'Excellent', minPoints: 90, maxPoints: 100, description: '', subItems: [] },
+                { id: 'l2', label: 'Good', minPoints: 70, maxPoints: 89, description: '', subItems: [] },
+            ],
+        },
+        {
+            id: 'c2',
+            title: 'Criterion 2',
+            description: '',
+            weight: 40,
+            levels: [{ id: 'l3', label: 'Excellent', minPoints: 90, maxPoints: 100, description: '', subItems: [] }],
+        },
+    ],
+    gradeScaleId: 'gs1',
+    format: DEFAULT_FORMAT,
+    attachmentIds: [],
+    createdAt: '2024-01-01T00:00:00Z',
+    updatedAt: '2024-01-01T00:00:00Z',
+    totalMaxPoints: 100,
+    scoringMode: 'weighted-percentage',
+};
+
+const mockRubric2: Rubric = { ...mockRubric3, id: 'r2', name: 'Math Rubric', subject: 'Math' };
+
+const mockStudent1: Student = { id: 's1', name: 'Alice', classId: 'c1' };
+
+const mockStudent2: Student = { id: 's2', name: 'Bob', classId: 'c1' };
+
+const mockSr1: StudentRubric = {
+    id: 'sr1',
+    rubricId: 'r1',
+    studentId: 's1',
+    entries: [
+        { criterionId: 'c1', levelId: 'l1', checkedSubItems: [], comment: '' },
+        { criterionId: 'c2', levelId: 'l3', checkedSubItems: [], comment: '' },
+    ],
+    overallComment: '',
+    isPeerReview: false,
+    gradedAt: '2024-01-01T00:00:00Z',
+};
+
+const mockSr2: StudentRubric = {
+    id: 'sr2',
+    rubricId: 'r1',
+    studentId: 's2',
+    entries: [{ criterionId: 'c1', levelId: 'l2', checkedSubItems: [], comment: '' }],
+    overallComment: '',
+    isPeerReview: false,
+    gradedAt: '2024-01-02T00:00:00Z',
+};
+
+const mockSaveStudentRubric = vi.fn();
+
+const mockUpdateSettings = vi.fn();
+
+const mockAddGradeScale = vi.fn(() => mockGradeScale);
+
+const mockUpdateGradeScale = vi.fn();
+
+const mockDeleteGradeScale = vi.fn();
+
+const mockDeleteRubric = vi.fn();
+
+function makeApp(overrides = {}) {
+    return {
+        rubrics: [mockRubric3, mockRubric2],
+        students: [mockStudent1, mockStudent2],
+        classes: [mockClass],
+        studentRubrics: [mockSr1, mockSr2],
+        comparativeMatchups: [],
+        attachments: [],
+        gradeScales: [mockGradeScale],
+        commentBank: [],
+        settings: mockSettings,
+        favoriteStandards: [],
+        exportTemplates: [],
+        peerReviews: [],
+        selfAssessments: [],
+        speakingSessions: [],
+        analysisResults: [],
+        essayAssignments: [],
+        essaySubmissions: [],
+        dispatch: noop,
+        addRubric: vi.fn(() => mockRubric3),
+        updateRubric: noop,
+        deleteRubric: mockDeleteRubric,
+        addStudent: vi.fn(() => mockStudent1),
+        updateStudent: noop,
+        deleteStudent: noop,
+        addClass: vi.fn(() => mockClass),
+        updateClass: noop,
+        deleteClass: noop,
+        mergeClasses: noop,
+        saveStudentRubric: mockSaveStudentRubric,
+        addComparativeMatchup: noop,
+        createStudentRubric: vi.fn(() => mockSr1),
+        deleteStudentRubric: noop,
+        restoreStudentRubric: noop,
+        deletedStudentRubrics: [],
+        standardMasteryTargets: [],
+        addStandardMasteryTarget: vi.fn(),
+        updateStandardMasteryTarget: noop,
+        deleteStandardMasteryTarget: noop,
+        addAttachment: vi.fn(),
+        deleteAttachment: noop,
+        addGradeScale: mockAddGradeScale,
+        updateGradeScale: mockUpdateGradeScale,
+        deleteGradeScale: mockDeleteGradeScale,
+        updateSettings: mockUpdateSettings,
+        getActiveGradeScale: vi.fn(() => mockGradeScale),
+        addFavoriteStandard: noop,
+        removeFavoriteStandard: noop,
+        isFavoriteStandard: vi.fn(() => false),
+        addCommentBankItem: vi.fn(),
+        updateCommentBankItem: noop,
+        deleteCommentBankItem: noop,
+        addExportTemplate: vi.fn(),
+        deleteExportTemplate: noop,
+        savePeerReview: noop,
+        deletePeerReview: noop,
+        saveSelfAssessment: noop,
+        deleteSelfAssessment: noop,
+        saveSpeakingSession: noop,
+        deleteSpeakingSession: noop,
+        syncRubricSnapshot: noop,
+        fetchRubricVersions: () => Promise.resolve([]),
+        saveRubricVersion: noop,
+        restoreRubricVersion: noop,
+        addVocabularyItem: vi.fn(),
+        updateVocabularyItem: noop,
+        deleteVocabularyItem: noop,
+        saveAnalysisResult: noop,
+        deleteAnalysisResult: noop,
+        ...overrides,
+    };
+}
+
+let currentApp = makeApp();
+
+// A data router, so pages using useBlocker (unsaved-changes guard) can render.
+function renderPage(el: React.ReactElement, route = '/', path = '/') {
+    const router = createMemoryRouter([{ path, element: el }], { initialEntries: [route] });
+    return render(<RouterProvider router={router} />);
+}
+
+mockSide.extra = false;
+
+describe('PeerReviewView — save handler', () => {
+    mockSide.extra = true;
+
+    beforeEach(() => {
+        mockSide.extra = true;
+    });
+
+    let PeerReviewView: React.ComponentType;
+
+    beforeEach(async () => {
+        const mod = await import('../PeerReviewView');
+        PeerReviewView = mod.default;
+        currentApp = makeApp();
+        vi.clearAllMocks();
+    });
+
+    it('level click and submit flow', () => {
+        renderPage(<PeerReviewView />, '/peer-review/r1/s1', '/peer-review/:rubricId/:studentId');
+        const btns = screen.getAllByRole('button');
+        const levelBtn = btns.find((b) => b.textContent?.includes('Excellent'));
+        if (levelBtn) fireEvent.click(levelBtn);
+        const submitBtn = btns.find((b) => b.textContent?.match(/submit|save/i));
+        if (submitBtn) fireEvent.click(submitBtn);
+        expect(true).toBe(true);
+    });
+
+    it('saving sets gradedBy from the reviewerId query param', () => {
+        const savePeerReview = vi.fn();
+        currentApp = makeApp({ savePeerReview });
+        renderPage(<PeerReviewView />, '/peer-review/r1/s1?reviewerId=s2', '/peer-review/:rubricId/:studentId');
+        const saveBtn = screen.getAllByRole('button').find((b) => b.textContent?.includes('gradeStudent.action_save'));
+        fireEvent.click(saveBtn!);
+        expect(savePeerReview).toHaveBeenCalledTimes(1);
+        expect(savePeerReview.mock.calls[0][0]).toMatchObject({
+            studentId: 's1',
+            isPeerReview: true,
+            gradedBy: 's2',
+        });
+    });
+
+    it('saving without reviewerId records a self-review (gradedBy = route student)', () => {
+        const savePeerReview = vi.fn();
+        currentApp = makeApp({ savePeerReview });
+        renderPage(<PeerReviewView />, '/peer-review/r1/s1', '/peer-review/:rubricId/:studentId');
+        const saveBtn = screen.getAllByRole('button').find((b) => b.textContent?.includes('gradeStudent.action_save'));
+        fireEvent.click(saveBtn!);
+        expect(savePeerReview).toHaveBeenCalledTimes(1);
+        expect(savePeerReview.mock.calls[0][0]).toMatchObject({
+            studentId: 's1',
+            isPeerReview: true,
+            gradedBy: 's1',
+        });
     });
 });
