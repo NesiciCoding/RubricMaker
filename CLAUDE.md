@@ -34,8 +34,9 @@ Key domains:
 npm run dev          # Vite dev server at http://localhost:5173
 npm run build        # tsc && vite build → dist/
 npm run typecheck    # tsc --noEmit (run before commits; also runs in the pre-push hook)
-npm run check        # Full pre-push gate: typecheck + lint + format:check + unit tests
+npm run check        # Full pre-push gate: typecheck + lint + format:check + knip + unit tests
 npm run lint         # ESLint check (src only); fails on any warning or unused eslint-disable
+npm run knip         # Unused files, exports, types and dependencies; fails on any finding
 npm run format       # Prettier write
 npm test             # Vitest, single run (NOT watch mode — use `npx vitest` for watch)
 npm run coverage     # Coverage report (thresholds: 65% lines/statements, 60% functions, 58% branches)
@@ -215,6 +216,8 @@ Strict mode is on. All domain types live in `src/types/`, one file per domain (`
 
 `noUnusedLocals` and `noUnusedParameters` are on, so an unused import, local or parameter fails `npm run typecheck` (prefix a parameter kept only for its position with `_`). JSX uses the automatic runtime: do not `import React from 'react'` just to write JSX (import named hooks and types instead).
 
+`npm run knip` (part of `check` and CI) fails on an unused file, export, exported type or dependency. Delete what is unused, or drop the `export` when only its own module uses it. A deliberate exception goes in `knip.jsonc` with a comment saying why. A second name kept on purpose for the same export carries an `@alias` JSDoc tag (`legibleFillFor`, `stripCommentHtml`).
+
 Path aliases (tsconfig `paths` + `resolve.alias` in `vite.config.ts`): `@/…` is `src/…` and `@shared/…` is `supabase/functions/_shared/…`. Import the edge-shared modules through `@shared/`, never a `../../../supabase/…` chain.
 
 ### i18n
@@ -249,7 +252,7 @@ Write no comments unless the _why_ is non-obvious. Never describe what the code 
 
 ## CI/CD
 
-- `ci.yml` is the single gate: typecheck/lint/format, unit tests + coverage, sharded e2e (chromium/firefox/webkit/fake-media/mobile, merged reports), Supabase e2e, the axe accessibility gate, and bundle analysis. It runs on PRs, main pushes, a weekly schedule, manual dispatch, and the merge queue (`merge_group` event).
+- `ci.yml` is the single gate: typecheck/lint/format/knip, unit tests + coverage, sharded e2e (chromium/firefox/webkit/fake-media/mobile, merged reports), Supabase e2e, the axe accessibility gate, and bundle analysis. It runs on PRs, main pushes, a weekly schedule, manual dispatch, and the merge queue (`merge_group` event).
 - **E2E runs without apt**: the `E2E (n/2)` shards run inside the official `mcr.microsoft.com/playwright:v<version>-noble` container (browsers + OS deps preinstalled); the tag is read from `package-lock.json` by the `playwright-version` job, so a Playwright bump needs no workflow edit. `E2E — Supabase Integration` can't be containerised (`supabase start` needs host Docker), so it runs `playwright install chromium` without `--with-deps`, relying on the runner image's preinstalled Chrome libs. Don't reintroduce `--with-deps` — a slow Ubuntu mirror used to eat the whole 30-minute shard budget.
 - **Deploys are gated on CI**: the `deploy-pages` / `deploy-hestiacp` jobs live inside `ci.yml` and only run when every verification job passed on a push to `main` — and only when the push changed app files (docs/CI-only pushes skip them via a `compare` of the pushed range). The standalone `deploy-*.yml` workflows are manual-only (`workflow_dispatch`) — use them to deploy without waiting on CI.
 - Production-VPS deploys run in the `production` GitHub environment; add protection rules (e.g. required reviewers) there in Settings → Environments if manual approval is wanted.

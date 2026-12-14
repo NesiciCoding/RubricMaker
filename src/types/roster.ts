@@ -138,13 +138,6 @@ export interface School {
     createdAt: string;
 }
 
-export interface SchoolMember {
-    id: string;
-    schoolId: string;
-    profileId: string;
-    createdAt: string;
-}
-
 export interface ClassMember {
     userId: string;
     email?: string;

@@ -128,7 +128,10 @@ export function promptToHtml(prompt: string): string {
         .join('');
 }
 
-/** Plain-text rendering of a comment that may contain pasted or TipTap-authored HTML. */
+/**
+ * Plain-text rendering of a comment that may contain pasted or TipTap-authored HTML.
+ * @alias
+ */
 export const stripCommentHtml = stripHtmlTags;
 
 /** Escape untrusted text for safe interpolation into export HTML (e.g. student free-text answers). */

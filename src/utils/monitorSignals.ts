@@ -62,7 +62,7 @@ export interface WordSample {
     words: number;
 }
 
-export const WRITING_PACE_WINDOW_MS = 3 * 60_000;
+const WRITING_PACE_WINDOW_MS = 3 * 60_000;
 // The spotlight timeline reads this same list, so it must reach back over the whole timeline window.
 const SAMPLE_RETENTION_MS = Math.max(2 * WRITING_PACE_WINDOW_MS, TIMELINE_WINDOW_MS) + 60_000;
 

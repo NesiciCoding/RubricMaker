@@ -177,9 +177,10 @@ To run the project locally:
 **Other useful commands:**
 
 ```bash
-npm run check        # Full pre-push gate: typecheck + lint + format + unit tests
+npm run check        # Full pre-push gate: typecheck + lint + format + knip + unit tests
 npm run typecheck    # TypeScript check (run before commits)
 npm run lint         # ESLint
+npm run knip         # Unused files, exports, types and dependencies (config: knip.jsonc)
 npm run test         # Vitest unit tests
 npm run coverage     # Coverage report
 npm run e2e          # Playwright end-to-end tests (starts its own dev server, see below)

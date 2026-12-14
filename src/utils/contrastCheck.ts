@@ -179,5 +179,6 @@ export function accentFillFor(accent: string, min: number = AAA_NORMAL): string 
 /**
  * A data colour (a CEFR level, a school's own grade) painted as a filled chip with its label on
  * top. Same rule as an accent fill: darken it until the label it would carry clears AAA (#533).
+ * @alias
  */
 export const legibleFillFor = accentFillFor;
