@@ -11,7 +11,6 @@ export {
     DEFAULT_ELO_RATING,
     ELO_K_FACTOR,
     LEVEL_TO_ELO,
-    CEFR_ELO_BAND_HALF_WIDTH,
     cefrEloRange,
     eloExpectedScore,
     updateItemElo,

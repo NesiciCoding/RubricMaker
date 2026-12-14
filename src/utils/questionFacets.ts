@@ -1,13 +1,13 @@
 import { grammarItemToFrameworkDescriptor, resolveGrammarItemId } from '../data/grammarStandards';
 import type { CefrLevel, Test, TestQuestion } from '../types';
-import { getQuestionGrammarIds } from './grammarLinks';
+import { getLinkedGrammarIds } from './grammarLinks';
 import { questionCefrLevel } from './responseGridOrder';
 import { CEFR_LEVELS } from '../data/cefrDescriptors';
 
 /** What a results matrix can group or filter its question columns by. */
 export type QuestionFacetKind = 'section' | 'grammar' | 'standard' | 'descriptor' | 'cefr';
 
-export const QUESTION_FACET_KINDS: QuestionFacetKind[] = ['section', 'grammar', 'standard', 'descriptor', 'cefr'];
+const QUESTION_FACET_KINDS: QuestionFacetKind[] = ['section', 'grammar', 'standard', 'descriptor', 'cefr'];
 
 export type FacetLang = 'en' | 'nl';
 
@@ -70,7 +70,7 @@ function rawFacetValues(
             return [{ kind, key: section.id, label: section.title.trim() || `${index + 1}` }];
         }
         case 'grammar': {
-            const ids = getQuestionGrammarIds(question).map(resolveGrammarItemId);
+            const ids = getLinkedGrammarIds(question).map(resolveGrammarItemId);
             return ids.map((id) => ({ kind, key: id, label: grammarLabel(question, id, lang) }));
         }
         case 'standard':

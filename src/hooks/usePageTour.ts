@@ -10,7 +10,7 @@ export function isMobileViewport(): boolean {
 }
 
 /** Targets that are conditionally rendered would stall the tour, so only steps present in the DOM when it starts are kept. */
-export function selectAvailableSteps(steps: Step[], autoPlacement: boolean): Step[] {
+function selectAvailableSteps(steps: Step[], autoPlacement: boolean): Step[] {
     return steps
         .filter((s) => typeof s.target !== 'string' || document.querySelector(s.target) !== null)
         .map((s) => (autoPlacement && s.placement && s.placement !== 'center' ? { ...s, placement: 'auto' } : s));

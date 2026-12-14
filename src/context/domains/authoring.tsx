@@ -367,7 +367,7 @@ export function createAuthoringActions(ctx: StoreActionsCtx): AuthoringActions {
     };
 }
 
-export function useAuthoringValue(state: StoreData, actions: AuthoringActions): AuthoringValue {
+function useAuthoringValue(state: StoreData, actions: AuthoringActions): AuthoringValue {
     return useMemo(
         () => ({
             rubrics: state.rubrics,

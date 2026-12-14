@@ -11,14 +11,7 @@ import type { Student, Test, TestQuestion } from '../types';
 import { PRINT_MARGIN_MM, printHtml, withoutBrowserPrintChrome } from './pdfExport';
 import { safeImgSrc } from './safeMediaSrc';
 import { inlineScriptHtml } from './inlineScript';
-import {
-    escapeHtml,
-    hasRichContent,
-    promptToHtml,
-    sanitizeFilename,
-    stripHtmlKeepLineBreaks,
-    stripHtmlTags,
-} from './exportDataPrep';
+import { escapeHtml, hasRichContent, promptToHtml, stripHtmlKeepLineBreaks, stripHtmlTags } from './exportDataPrep';
 import { isRichClozePrompt, plainQuestionPromptText, renderClozeSegments, type ClozeSegment } from './clozeParse';
 import { clozeLines, clozeTableRows, effectiveClozeLayout } from './clozeLayout';
 import { richClozeHtmlWithBlanks } from './clozeHtml';
@@ -810,11 +803,7 @@ export function buildTestPreviewSections(
  * Header, title/name box, intro, questions and footer without the page wrapper — the exact flow the
  * print document is built from, also usable to measure how tall the printed content will be.
  */
-export function buildTestPreviewBodyHtml(
-    test: Test,
-    preview: TestPreviewOptions,
-    focus: TestPreviewFocus = {}
-): string {
+function buildTestPreviewBodyHtml(test: Test, preview: TestPreviewOptions, focus: TestPreviewFocus = {}): string {
     const { top, questions } = buildTestPreviewSections(test, preview, focus);
     const intro = richBlockHtml(test.printIntro);
     return `${richBlockHtml(test.printHeader)}${top}${
@@ -826,7 +815,7 @@ export function buildTestPreviewBodyHtml(
 export const TEST_PREVIEW_BASE_MARGIN_MM = PRINT_MARGIN_MM;
 
 /** Extra side padding the margin control adds on top of printHtml's base margin. */
-export function testPreviewExtraMarginMm(preview: TestPreviewOptions): number {
+function testPreviewExtraMarginMm(preview: TestPreviewOptions): number {
     return Math.max(0, preview.marginMm - TEST_PREVIEW_BASE_MARGIN_MM);
 }
 
@@ -1135,8 +1124,4 @@ function examBase(options: TestExamExportOptions) {
         fontSize: options.fontSize ?? EXAM_BASE_FONT_PT,
         lineSpacing: options.lineSpacing ?? EXAM_BASE_LINE_SPACING,
     };
-}
-
-export function examExportFilename(test: Test, doc: 'booklet' | 'attachment' | 'answer-sheet' | 'grading-sheet') {
-    return `${sanitizeFilename(test.name)}-${doc}`;
 }

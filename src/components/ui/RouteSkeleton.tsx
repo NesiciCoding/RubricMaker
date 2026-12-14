@@ -22,7 +22,7 @@ export type SkeletonShape = React.ComponentType;
 
 // Ordered most-specific-first; the first match wins. Every route in App.tsx has an
 // explicit entry so nothing silently falls back to the list shape; add new routes here.
-export const ROUTE_SKELETON_RULES: ReadonlyArray<readonly [RegExp, SkeletonShape]> = [
+const ROUTE_SKELETON_RULES: ReadonlyArray<readonly [RegExp, SkeletonShape]> = [
     [/^\/$/, DashboardSkeleton],
 
     [/^\/rubrics$/, TablePageSkeleton],

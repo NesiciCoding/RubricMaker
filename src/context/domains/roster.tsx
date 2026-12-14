@@ -389,7 +389,7 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
     };
 }
 
-export function useRosterValue(
+function useRosterValue(
     state: StoreData,
     actions: RosterActions
 ): {

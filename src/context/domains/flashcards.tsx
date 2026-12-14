@@ -122,7 +122,7 @@ export function createFlashcardsActions(ctx: StoreActionsCtx): FlashcardsActions
     };
 }
 
-export function useFlashcardsValue(state: StoreData, actions: FlashcardsActions): FlashcardsValue {
+function useFlashcardsValue(state: StoreData, actions: FlashcardsActions): FlashcardsValue {
     return useMemo(
         () => ({
             flashcardDecks: state.flashcardDecks,

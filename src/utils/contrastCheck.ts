@@ -31,7 +31,7 @@ function channelLuminance(value: number): number {
     return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
 }
 
-export function relativeLuminance(color: string | Rgb): number {
+function relativeLuminance(color: string | Rgb): number {
     const { r, g, b } = typeof color === 'string' ? parseHex(color) : color;
     return 0.2126 * channelLuminance(r) + 0.7152 * channelLuminance(g) + 0.0722 * channelLuminance(b);
 }
@@ -54,8 +54,6 @@ export function meetsAAA(fg: string | Rgb, bg: string | Rgb, large = false): boo
 export const AA_NORMAL = 4.5;
 /** AAA for normal text: the target for body copy. */
 export const AAA_NORMAL = 7;
-/** AA for large text and for non-text UI such as icons and meaningful borders. */
-export const AA_LARGE = 3;
 
 export type { ThemeName, Surface };
 
@@ -78,7 +76,7 @@ function mix(a: string, b: string, weightB: number): string {
  * `color` pushed toward white or black until it clears `min` on every background, or returned
  * untouched when it already passes. Steps of 4% keep the result recognisably the same hue.
  */
-export function ensureContrast(
+function ensureContrast(
     color: string,
     backgrounds: readonly string[],
     min: number = AA_NORMAL,
@@ -143,7 +141,7 @@ export function accentLabelFor(accent: string): string {
  * Accent-coloured text is routinely set on that tint (active nav rows, chips), so it belongs in the
  * background list the text variant is derived against (#533).
  */
-export function accentTintSurfaces(accent: string, theme: ThemeName): string[] {
+function accentTintSurfaces(accent: string, theme: ThemeName): string[] {
     const { r, g, b } = parseHex(accent);
     const alpha = 0x26 / 0xff;
     return themeSurfaces(theme).map((background) => {

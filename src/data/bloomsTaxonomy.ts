@@ -217,14 +217,3 @@ export const BLOOM_LEVELS: BloomLevel[] = [
         ],
     },
 ];
-
-export function getBloomDescriptors(levelId?: string): BloomDescriptor[] {
-    if (!levelId) {
-        return BLOOM_LEVELS.flatMap((l) => l.descriptors);
-    }
-    return BLOOM_LEVELS.find((l) => l.id === levelId)?.descriptors ?? [];
-}
-
-export function getBloomLevel(id: string): BloomLevel | undefined {
-    return BLOOM_LEVELS.find((l) => l.id === id);
-}

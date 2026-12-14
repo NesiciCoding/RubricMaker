@@ -54,7 +54,7 @@ export function bandPreset(count: number): RubricBand[] {
 }
 
 /** The default columns of the sample sheet: jaar 1 Mavo / Havo / VWO. */
-export function defaultTiers(): RubricTier[] {
+function defaultTiers(): RubricTier[] {
     return [
         { id: nanoid(), year: 'jaar-1', track: 'vmbo-tl', label: 'Mavo' },
         { id: nanoid(), year: 'jaar-1', track: 'havo', label: 'Havo' },

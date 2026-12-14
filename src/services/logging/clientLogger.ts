@@ -27,7 +27,7 @@ export interface LogRow {
 /** Everything: actions, page views, metrics and errors. For a stress-test window. */
 export const STRESS_TEST_LOGGING_ENABLED = import.meta.env.VITE_STRESS_TEST_LOGGING === 'true';
 /** Production default: only `category: 'error'` rows, with a sanitised payload (#870). */
-export const ERROR_REPORTING_ENABLED = import.meta.env.VITE_ERROR_REPORTING === 'true';
+const ERROR_REPORTING_ENABLED = import.meta.env.VITE_ERROR_REPORTING === 'true';
 /** True when either mode is on; the logger is otherwise a no-op. */
 export const CLIENT_LOGGING_ENABLED = STRESS_TEST_LOGGING_ENABLED || ERROR_REPORTING_ENABLED;
 

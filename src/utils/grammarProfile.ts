@@ -540,7 +540,7 @@ function subjunctive(s: UdSentence): Hit[] {
 }
 
 /** Constructions found in one sentence, in detection order. */
-export function analyzeSentence(s: UdSentence): Hit[] {
+function analyzeSentence(s: UdSentence): Hit[] {
     const raw: Hit[] = [];
     const covered = new Set<number>();
     raw.push(...multiwordVerbs(s, covered));

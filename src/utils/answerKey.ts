@@ -33,7 +33,7 @@ const ADOPTABLE_TYPES: ReadonlySet<TestQuestion['type']> = new Set([
 ]);
 
 /** A sentence builder with letter or syllable tiles: its answer is one word, so a variant spelling can join the key. */
-export function isSpellingBuilder(question: TestQuestion): boolean {
+function isSpellingBuilder(question: TestQuestion): boolean {
     return question.type === 'sentence-builder' && builderUnitOf(question) !== 'word';
 }
 
@@ -127,7 +127,7 @@ function scaledGapWeights(question: TestQuestion, gapCount: number): number[] {
  * did not already give are spread over the gaps it counted wrong (each filled-in, not yet recorded gap gets
  * the same share of its own worth). Awarding exactly the auto-score records those answers as plain wrong.
  */
-export function withClozeGapPartials(test: Test, questionId: string, response: string, points: number): Test {
+function withClozeGapPartials(test: Test, questionId: string, response: string, points: number): Test {
     const question = test.questions.find((q) => q.id === questionId);
     if (!question || !isClozeAnswerKeyType(question) || !canAdoptPartial(question)) return test;
     const gaps = parseClozeGaps(question.prompt);
@@ -164,7 +164,7 @@ export function withClozeGapPartials(test: Test, questionId: string, response: s
 }
 
 /** Records `answer` as worth `points` (below full marks); returns the input test unchanged when nothing changes. */
-export function withPartialAnswer(test: Test, questionId: string, answer: string, points: number): Test {
+function withPartialAnswer(test: Test, questionId: string, answer: string, points: number): Test {
     const text = answer.trim();
     const question = test.questions.find((q) => q.id === questionId);
     if (!text || !question || !canAdoptPartial(question) || isClozeAnswerKeyType(question)) return test;
@@ -186,7 +186,7 @@ export function withPartialAnswer(test: Test, questionId: string, answer: string
  * Cloze equivalent of withAcceptedAnswer: each gap the student answered gains that answer as one more
  * accepted answer — a dropdown gap gets it as another `=option`, a typed gap as another `|alternative`.
  */
-export function withClozeAlternatives(test: Test, questionId: string, response: string): Test {
+function withClozeAlternatives(test: Test, questionId: string, response: string): Test {
     const question = test.questions.find((q) => q.id === questionId);
     if (!question) return test;
     const dropdown = question.type === 'cloze-dropdown';
@@ -299,7 +299,7 @@ export function markMatchingAnswersCorrect(
  * Marks cloze answers whose gaps all match the adopted gaps — each gap compared on its own against the
  * updated answer model, so an answer that was already accepted for that gap also counts.
  */
-export function markClozeAnswersCorrect(
+function markClozeAnswersCorrect(
     test: Test,
     questionId: string,
     response: string,

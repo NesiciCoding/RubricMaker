@@ -36,15 +36,6 @@ export function liveWritingSelfRatingKey(rating: LiveWritingSelfRating): string 
     return `liveWriting.student_selfcheck_${rating}`;
 }
 
-export const LIVE_WRITING_STATUSES: LiveWritingSessionStatus[] = [
-    'draft',
-    'lobby',
-    'writing',
-    'voting',
-    'finals',
-    'closed',
-];
-
 /** Translation key for a session status pill. */
 export function liveWritingStatusKey(status: LiveWritingSessionStatus): string {
     return `liveWriting.status_${status}`;
@@ -74,7 +65,7 @@ export interface StoredLiveWritingJoin {
 const LIVE_WRITING_JOIN_STORAGE_PREFIX = 'rm_live_write_join:';
 
 /** Per-code, per-tab storage key for a joined participant. */
-export function liveWritingJoinStorageKey(code: string): string {
+function liveWritingJoinStorageKey(code: string): string {
     return `${LIVE_WRITING_JOIN_STORAGE_PREFIX}${normalizeJoinCode(code)}`;
 }
 

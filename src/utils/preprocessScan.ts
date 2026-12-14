@@ -28,7 +28,7 @@ export interface PreprocessOptions {
     maxSkewDegrees?: number;
 }
 
-export const DEFAULT_PREPROCESS_OPTIONS: Required<Omit<PreprocessOptions, 'upscaleMinDimension'>> & {
+const DEFAULT_PREPROCESS_OPTIONS: Required<Omit<PreprocessOptions, 'upscaleMinDimension'>> & {
     upscaleMinDimension: number;
 } = {
     grayscale: true,

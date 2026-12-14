@@ -52,7 +52,7 @@ interface RouteNode {
 
 // ── Route tree ─────────────────────────────────────────────────────────────────
 
-export function getRouteTree(t: TFunction): RouteNode[] {
+function getRouteTree(t: TFunction): RouteNode[] {
     return [
         {
             path: '/',
@@ -482,7 +482,7 @@ export function getRouteTree(t: TFunction): RouteNode[] {
 
 // ── Docs sections ──────────────────────────────────────────────────────────────
 
-export function getDocsTabs(t: TFunction): { id: TabId; label: string; icon: React.ElementType }[] {
+function getDocsTabs(t: TFunction): { id: TabId; label: string; icon: React.ElementType }[] {
     return [
         { id: 'route-map', label: t('docs.tab_route_map'), icon: Map },
         { id: 'getting-started', label: t('docs.tab_getting_started'), icon: CheckCircle },

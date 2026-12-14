@@ -796,7 +796,7 @@ export const CHOICE_MAX_OPTIONS = 12;
 /** Writing lines for a dictation: one sentence, written out by hand. */
 export const DICTATION_LINES = 3;
 /** Writing lines for a translation: one sentence, with room for a longer rendering. */
-export const TRANSLATION_LINES = 2;
+const TRANSLATION_LINES = 2;
 export const COMBINE_LINES = 2;
 
 /**

@@ -1,5 +1,5 @@
 import { grammarItemToFrameworkDescriptor } from '../data/grammarStandards';
-import { getQuestionGrammarIds, withGrammarIds } from './grammarLinks';
+import { getLinkedGrammarIds, withGrammarIds } from './grammarLinks';
 import { duplicateQuestion } from './testQuestionClone';
 import type { LinkedFrameworkDescriptor, TestQuestion } from '../types';
 
@@ -42,7 +42,7 @@ export function describeSelection(
 }
 
 /**
- * The source's grammar as framework chips, for exactly the ids `getQuestionGrammarIds` reads from it: the
+ * The source's grammar as framework chips, for exactly the ids `getLinkedGrammarIds` reads from it: the
  * id fields take precedence over the chips, so a chip the ids no longer name is stale and is not copied,
  * and an id with no chip gets one built from the grammar data.
  */
@@ -50,7 +50,7 @@ function effectiveGrammarChips(source: TestQuestion): LinkedFrameworkDescriptor[
     const chips = new Map(
         (source.frameworkDescriptors ?? []).filter((d) => d.framework === 'grammar').map((d) => [d.descriptorId, d])
     );
-    return getQuestionGrammarIds(source).flatMap((id) => {
+    return getLinkedGrammarIds(source).flatMap((id) => {
         const chip = chips.get(id) ?? grammarItemToFrameworkDescriptor(id);
         return chip ? [chip] : [];
     });

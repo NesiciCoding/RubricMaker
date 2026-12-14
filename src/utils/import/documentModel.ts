@@ -87,13 +87,8 @@ export function cleanDocumentText(text: string): string {
         .trim();
 }
 
-/** The paragraphs of a model, in reading order — tables are skipped because they are parsed separately. */
-export function documentParagraphs(model: DocumentModel): DocumentParagraph[] {
-    return model.blocks.filter((b): b is DocumentParagraph => b.kind === 'paragraph');
-}
-
 /** The whole document as plain text, one block per line, for summaries and fuzzy matching. */
-export function plainDocumentText(model: DocumentModel): string {
+function plainDocumentText(model: DocumentModel): string {
     return model.blocks
         .map((block) =>
             block.kind === 'table'

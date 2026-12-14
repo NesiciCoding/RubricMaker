@@ -24,7 +24,7 @@ const require = createRequire(path.resolve('package.json'));
 const AXE_SOURCE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
 /** Fail the gate on these axe impact levels. `moderate`/`minor` are reported, not gated. */
-export const GATED_IMPACTS: readonly ImpactValue[] = ['serious', 'critical'];
+const GATED_IMPACTS: readonly ImpactValue[] = ['serious', 'critical'];
 
 /**
  * Extra node allowance for rules measured from rendered geometry. Button hit
@@ -42,16 +42,7 @@ const LAYOUT_RULE_TOLERANCE: Record<string, number> = { 'target-size': 4 };
  * `identical-links-same-purpose` (2.4.9) and `meta-refresh-no-exceptions` (2.2.4). Most AAA criteria
  * (sign language, reading level, focus appearance) have no automated rule and stay manual.
  */
-export const AXE_TAGS = [
-    'wcag2a',
-    'wcag2aa',
-    'wcag2aaa',
-    'wcag21a',
-    'wcag21aa',
-    'wcag22a',
-    'wcag22aa',
-    'best-practice',
-];
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag2aaa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa', 'best-practice'];
 
 export const A11Y_THEMES = ['light', 'dark'] as const;
 export type A11yTheme = (typeof A11Y_THEMES)[number];
@@ -150,7 +141,7 @@ const rubric2 = {
  * depend on Supabase or on a user's own data. Keep this in sync with
  * docs/a11y/fixtures.mjs (the offline audit harness uses the same shape).
  */
-export function buildA11ySeed(theme: A11yTheme) {
+function buildA11ySeed(theme: A11yTheme) {
     return {
         rm_local_mode: true,
         rm_settings: {
@@ -447,7 +438,7 @@ export type A11yScan = {
     violations: A11yViolation[];
 };
 
-export const BASELINE_PATH = path.resolve('e2e/a11y-baseline.json');
+const BASELINE_PATH = path.resolve('e2e/a11y-baseline.json');
 
 /** Short, non-cryptographic hash for filename uniqueness — not a security boundary. */
 function shortHash(input: string): string {

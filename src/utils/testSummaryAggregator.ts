@@ -299,7 +299,7 @@ export interface TwoPartTable {
     neither: number;
 }
 
-export function twoPartTableOf(question: Test['questions'][number], responses: string[]): TwoPartTable {
+function twoPartTableOf(question: Test['questions'][number], responses: string[]): TwoPartTable {
     const table: TwoPartTable = { both: 0, aOnly: 0, bOnly: 0, neither: 0 };
     for (const response of responses) {
         const { a, b } = compositePartCorrectness(question, response);

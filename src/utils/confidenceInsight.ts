@@ -49,7 +49,7 @@ export function confidenceRows(test: Test, studentTest: Pick<StudentTest, 'answe
  * The share of answers right at each certainty level, against the band where that level pays best
  * under certainty-based marking (Gardner-Medwin): below 67% for 1, 67–80% for 2, above 80% for 3.
  */
-export const CALIBRATION_BANDS: Readonly<Record<CertaintyLevel, [number, number]>> = {
+const CALIBRATION_BANDS: Readonly<Record<CertaintyLevel, [number, number]>> = {
     1: [0, 2 / 3],
     2: [2 / 3, 0.8],
     3: [0.8, 1],

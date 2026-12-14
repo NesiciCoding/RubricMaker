@@ -4,7 +4,7 @@ import { variantFamilies } from './variantDelivery';
 import { isScoredType } from '@shared/testScoring.ts';
 
 /** Difficulty below this reads as an item almost nobody could do. */
-export const INSIGHT_TOO_HARD = 0.3;
+const INSIGHT_TOO_HARD = 0.3;
 /** Difficulty above this reads as an item that told you nothing. */
 export const INSIGHT_TOO_EASY = 0.9;
 /** Upper-minus-lower-27% gap below which an item barely separates strong from weak students. */

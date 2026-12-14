@@ -23,7 +23,7 @@ export const MIN_CEFR_CALIBRATION_STUDENTS = 10;
 export const CEFR_CALIBRATION_AGREEMENT = 0.6;
 
 /** A cohort may only nudge the expectation by one sub-level — up or down. */
-export const CEFR_CALIBRATION_MAX_SHIFT = 1;
+const CEFR_CALIBRATION_MAX_SHIFT = 1;
 
 export interface CefrSkillObservation {
     studentId: string;

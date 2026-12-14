@@ -3,7 +3,7 @@ import type { PaceTrend } from './monitorSignals';
 export type TriageKey = 'flagged' | 'stalled' | 'not_writing' | 'behind';
 
 /** Same threshold the grid's red edge uses, so the strip and the rows agree. */
-export const TAB_SWITCH_FLAG_MIN = 3;
+const TAB_SWITCH_FLAG_MIN = 3;
 
 export interface TriageRow {
     finished: boolean;
@@ -19,19 +19,19 @@ export interface TriageRow {
 
 export const TRIAGE_KEYS: readonly TriageKey[] = ['flagged', 'stalled', 'not_writing', 'behind'];
 
-export function isFlagged(row: TriageRow): boolean {
+function isFlagged(row: TriageRow): boolean {
     return !row.finished && (row.tabSwitchCount >= TAB_SWITCH_FLAG_MIN || row.stalledMinutes !== null);
 }
 
-export function isStalled(row: TriageRow): boolean {
+function isStalled(row: TriageRow): boolean {
     return !row.finished && row.stalledMinutes !== null;
 }
 
-export function isNotWriting(row: TriageRow): boolean {
+function isNotWriting(row: TriageRow): boolean {
     return !row.finished && row.started && (row.progress ?? 0) === 0;
 }
 
-export function isBehind(row: TriageRow): boolean {
+function isBehind(row: TriageRow): boolean {
     return !row.finished && row.pace === 'behind';
 }
 

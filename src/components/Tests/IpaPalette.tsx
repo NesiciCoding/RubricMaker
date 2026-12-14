@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-export const IPA_SYMBOLS = [
+const IPA_SYMBOLS = [
     ['schwa', 'ə'],
     ['nearCloseFront', 'ɪ'],
     ['nearCloseBack', 'ʊ'],

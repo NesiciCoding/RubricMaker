@@ -2,7 +2,7 @@
 // language under. Lives in its own module (no 'i18next'/'react-i18next' import) so both
 // i18n.ts (boot-time) and UI code that resets it can share the same key and clearing logic
 // without pulling in i18next's own module-eval-time init() as an import side effect.
-export const LANGUAGE_DETECTOR_CACHE_KEY = 'i18nextLng';
+const LANGUAGE_DETECTOR_CACHE_KEY = 'i18nextLng';
 
 export function resetLanguageDetectorCache(): void {
     try {

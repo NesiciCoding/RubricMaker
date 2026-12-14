@@ -10,7 +10,7 @@ export function normalizeVersionCount(count: number | undefined): number {
     return Math.min(MAX_TEST_VERSIONS, Math.max(1, Math.floor(count)));
 }
 
-export function versionLabel(index: number): string {
+function versionLabel(index: number): string {
     return String.fromCharCode(65 + index);
 }
 
@@ -21,7 +21,7 @@ export function versionLabels(count: number | undefined): string[] {
 }
 
 /** Seed key for a question's order inside one version, so two versions never share a shuffle. */
-export function versionSeed(version: string, questionId: string): string {
+function versionSeed(version: string, questionId: string): string {
     return `v${version}:${questionId}`;
 }
 

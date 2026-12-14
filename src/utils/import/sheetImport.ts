@@ -31,7 +31,7 @@ const BAND_MARKER = /^\s*([A-Z][A-Z0-9+-]{0,3})\s*:\s*$/;
 const REQUIREMENTS_HEADING = /\b(verplicht\w*|eisen|voorwaarden|requirements?|vereisten)\b/i;
 const CHECKBOX_GLYPHS = /^[\s☐☑☒□■▢◻◼⬜•▪·-]+/u;
 
-export const cleanText = (s: string) => s.replace(/\s+/g, ' ').trim();
+const cleanText = (s: string) => s.replace(/\s+/g, ' ').trim();
 const cleanStatement = (s: string) => cleanText(s.replace(CHECKBOX_GLYPHS, ''));
 const isPipeHeader = (s: string) => (s.match(/\|/g) ?? []).length >= 2;
 

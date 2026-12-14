@@ -11,7 +11,7 @@ import type {
 import { GRAMMAR_CATEGORIES } from '../data/grammarStandards';
 import { criterionMaxPoints, criterionPercentage } from './gradeCalc';
 import { autoScoreResponse } from './testCalc';
-import { getLinkedGrammarIds, getQuestionGrammarIds } from './grammarLinks';
+import { getLinkedGrammarIds } from './grammarLinks';
 import { isMastered } from './flashcardScheduler';
 import { addPartSource, evidenceCount, questionGrammarEvidence, type PartSource } from './partEvidence';
 import { State } from 'ts-fsrs';
@@ -77,7 +77,7 @@ function testEvidenceByItem(
         const test = testsById.get(st.testId);
         if (!test) continue;
         for (const question of test.questions) {
-            if (getQuestionGrammarIds(question).length === 0) continue;
+            if (getLinkedGrammarIds(question).length === 0) continue;
             const answer = st.answers.find((a) => a.questionId === question.id);
             if (!answer) continue;
             const earned = answer.pointsEarned ?? autoScoreResponse(question, answer.response);

@@ -109,7 +109,7 @@ export function addGapAlternative(prompt: string, gapIndex: number, word: string
  * (`gapCorrectAnswers` accepts them); only a fully unmarked legacy gap uses position — first correct,
  * the rest wrong.
  */
-export function resolvedGapRoles(gap: ClozeGap): ClozeOptionRole[] {
+function resolvedGapRoles(gap: ClozeGap): ClozeOptionRole[] {
     const marked = gap.roles?.some((role) => role !== null) ?? false;
     return gap.alternatives.map((_, i) => gap.roles?.[i] ?? (marked || i === 0 ? 'correct' : 'wrong'));
 }

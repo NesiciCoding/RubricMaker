@@ -21,9 +21,6 @@ export interface GrammarEvidenceWeights {
     flashcards: number;
 }
 
-/** Fixed order — every sum and every rounding step uses it so results cannot depend on input order. */
-export const GRAMMAR_EVIDENCE_STREAMS: readonly GrammarEvidenceStream[] = ['writing', 'test', 'flashcards'];
-
 /**
  * The standard blend: a graded writing instance is the strongest proof of production, an
  * auto-scored test answer next, flashcard recall (recognition, not production) weakest.

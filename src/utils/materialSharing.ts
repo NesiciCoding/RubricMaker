@@ -4,7 +4,7 @@ import { folderPath } from './folders';
 export const PRIVATE_SHARING: MaterialSharing = { visibility: 'private', access: 'view' };
 
 export const MATERIAL_VISIBILITIES: MaterialVisibility[] = ['private', 'coteachers', 'school'];
-export const MATERIAL_ACCESSES: MaterialAccess[] = ['view', 'edit'];
+const MATERIAL_ACCESSES: MaterialAccess[] = ['view', 'edit'];
 
 export type SharingSource = 'own' | 'folder' | 'default' | 'none';
 

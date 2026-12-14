@@ -31,7 +31,7 @@ export interface PaceInput {
 }
 
 /** Fewer students than this and a "class median" is just one other student's position. */
-export const MIN_PACE_COHORT = 3;
+const MIN_PACE_COHORT = 3;
 
 function median(values: number[]): number {
     const sorted = [...values].sort((a, b) => a - b);

@@ -7,7 +7,7 @@ import { useToast } from '../../hooks/useToast';
 import { useConfirm } from '../../hooks/useConfirm';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { CEFR_LEVELS, QUESTION_BANK_SKILLS } from '../../data/cefrDescriptors';
-import { getQuestionGrammarIds } from '../../utils/grammarLinks';
+import { getLinkedGrammarIds } from '../../utils/grammarLinks';
 import { getGrammarItemById } from '../../data/grammarStandards';
 import { stripHtmlTags } from '../../utils/exportDataPrep';
 import { plainQuestionPromptText } from '../../utils/clozeParse';
@@ -46,7 +46,7 @@ function questionSearchText(q: Omit<TestQuestion, 'sectionId'>): string {
         (q.linkedStandards ?? []).map((s) => `${s.statementNotation ?? ''} ${s.description}`).join(' '),
         (q.linkedCefrDescriptors ?? []).map((d) => `${d.descriptionEn} ${d.descriptionNl}`).join(' '),
     ];
-    for (const gid of getQuestionGrammarIds(q)) {
+    for (const gid of getLinkedGrammarIds(q)) {
         const grammarItem = getGrammarItemById(gid);
         if (grammarItem) parts.push(grammarItem.labelEn, grammarItem.labelNl);
     }

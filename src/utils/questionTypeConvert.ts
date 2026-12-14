@@ -1,6 +1,6 @@
 import type { LinkedFrameworkDescriptor, TestQuestion, TestQuestionType } from '../types';
 import { grammarItemToFrameworkDescriptor } from '../data/grammarStandards';
-import { getQuestionGrammarIds, withGrammarIds } from './grammarLinks';
+import { getLinkedGrammarIds, withGrammarIds } from './grammarLinks';
 import { READ_ALOUD_DEFAULT_SECONDS } from '@shared/testScoring';
 import { defaultRatingScale } from './ratingScale';
 import {
@@ -169,7 +169,7 @@ function withLegacyGrammarDescriptors(question: TestQuestion): LinkedFrameworkDe
     const known = new Set(
         descriptors.filter((descriptor) => descriptor.framework === 'grammar').map((d) => d.descriptorId)
     );
-    const missing = getQuestionGrammarIds(question).filter((id) => !known.has(id));
+    const missing = getLinkedGrammarIds(question).filter((id) => !known.has(id));
     const restored = missing.flatMap((id) => {
         const descriptor = grammarItemToFrameworkDescriptor(id);
         return descriptor ? [descriptor] : [];

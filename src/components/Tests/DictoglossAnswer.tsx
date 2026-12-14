@@ -17,7 +17,7 @@ interface Props {
 // Survives leaving the question and coming back within the page; a reload restarts it, like the play limit.
 const notesStartedAt = new Map<string, number>();
 
-export function encodeDictogloss(response: DictoglossResponse): string {
+function encodeDictogloss(response: DictoglossResponse): string {
     return JSON.stringify(response);
 }
 

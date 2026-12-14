@@ -263,7 +263,7 @@ export function createAssessmentActions(ctx: StoreActionsCtx): AssessmentActions
     };
 }
 
-export function useAssessmentValue(state: StoreData, actions: AssessmentActions): AssessmentValue {
+function useAssessmentValue(state: StoreData, actions: AssessmentActions): AssessmentValue {
     return useMemo(
         () => ({
             tests: state.tests,

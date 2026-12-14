@@ -7,7 +7,7 @@ import { chosenMemberId, variantFamilies } from './variantDelivery';
 /** Below this many complete score rows, correlations and α are too noisy to show. */
 export const MIN_STUDENTS_FOR_CORRELATION = 5;
 /** Below this many complete rows the upper/lower-27% split is too small to read. */
-export const MIN_STUDENTS_FOR_DISCRIMINATION = 8;
+const MIN_STUDENTS_FOR_DISCRIMINATION = 8;
 const DISCRIMINATION_GROUP_RATIO = 0.27;
 
 export type ItemQualityFlag = 'too_hard' | 'too_easy' | 'weak_rir' | 'negative_rir' | 'alpha_rises';
@@ -70,7 +70,7 @@ export interface ItemQualityReport {
     totals: { studentId: string; points: number }[];
 }
 
-export function mean(values: number[]): number | null {
+function mean(values: number[]): number | null {
     if (values.length === 0) return null;
     return values.reduce((sum, v) => sum + v, 0) / values.length;
 }

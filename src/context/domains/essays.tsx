@@ -216,7 +216,7 @@ export function createEssaysActions(ctx: StoreActionsCtx): EssaysActions {
     };
 }
 
-export function useEssaysValue(state: StoreData, actions: EssaysActions): EssaysValue {
+function useEssaysValue(state: StoreData, actions: EssaysActions): EssaysValue {
     return useMemo(
         () => ({
             essayAssignments: state.essayAssignments,

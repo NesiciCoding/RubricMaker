@@ -10,7 +10,7 @@
  */
 
 /** Tesseract traineddata codes the app ships and supports for scan OCR. */
-export const SUPPORTED_OCR_LANGUAGES = ['eng', 'nld', 'fra', 'deu', 'spa'] as const;
+const SUPPORTED_OCR_LANGUAGES = ['eng', 'nld', 'fra', 'deu', 'spa'] as const;
 export type OcrLanguage = (typeof SUPPORTED_OCR_LANGUAGES)[number];
 
 export const DEFAULT_OCR_LANGUAGE: OcrLanguage = 'eng';

@@ -31,7 +31,7 @@ export function isNumericNorm(norm: TestGradingNorm): boolean {
     return norm.type !== 'scale';
 }
 
-export function roundGrade(grade: number, decimals: number = DEFAULT_GRADE_DECIMALS): number {
+function roundGrade(grade: number, decimals: number = DEFAULT_GRADE_DECIMALS): number {
     const factor = 10 ** decimals;
     return Math.round(grade * factor) / factor;
 }
@@ -183,10 +183,6 @@ export interface TestGradeContext {
     scale: GradeScale | null;
     student?: Pick<Student, 'voTrack' | 'schoolYear'>;
     cls?: Pick<Class, 'year' | 'years' | 'voTrack' | 'voTracks'>;
-}
-
-export function formatGrade(grade: number, decimals: number): string {
-    return roundGrade(grade, decimals).toFixed(decimals);
 }
 
 function numericResult(grade: number, test: Pick<Test, 'gradeDecimals' | 'passGrade'>): TestGradeResult {

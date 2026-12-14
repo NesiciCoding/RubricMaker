@@ -33,11 +33,11 @@ export interface TestQualityInput {
 }
 
 /** How far the duration may drift from the configured limit before it is flagged, as a fraction. */
-export const QUALITY_TIME_TOLERANCE = 0.2;
+const QUALITY_TIME_TOLERANCE = 0.2;
 /** Reading speed the rough estimate assumes for a section passage. */
-export const ROUGH_WORDS_PER_MINUTE = 120;
+const ROUGH_WORDS_PER_MINUTE = 120;
 /** Answering time the rough estimate assumes per question, in minutes. */
-export const ROUGH_MINUTES_PER_QUESTION = 1;
+const ROUGH_MINUTES_PER_QUESTION = 1;
 
 // A sitting left open overnight is not a duration anyone can learn from.
 const MAX_ATTEMPT_MINUTES = 24 * 60;

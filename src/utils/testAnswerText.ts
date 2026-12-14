@@ -453,7 +453,7 @@ export function formatCorrectAnswer(question: TestQuestion): string {
 }
 
 /** Default achieve threshold when no AppSettings.cefrAchieveThreshold is configured. */
-export const DEFAULT_CEFR_ACHIEVE_THRESHOLD = 70;
+const DEFAULT_CEFR_ACHIEVE_THRESHOLD = 70;
 
 /** One-line CEFR estimate for a summary export, or null when the test carries no CEFR data. */
 export function describeTestCefr(

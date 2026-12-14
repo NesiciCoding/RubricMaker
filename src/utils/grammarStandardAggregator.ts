@@ -2,13 +2,13 @@ import type { CefrLevel, Rubric, StudentRubric, StudentTest, Test, VoTrack } fro
 import { GRAMMAR_CATEGORIES, grammarItemToFrameworkDescriptor, resolveGrammarItemId } from '../data/grammarStandards';
 import { criterionMaxPoints, criterionPercentage } from './gradeCalc';
 import { autoScoreResponse } from './testCalc';
-import { getQuestionGrammarIds } from './grammarLinks';
+import { getLinkedGrammarIds } from './grammarLinks';
 import { addPartSource, evidenceCount, questionGrammarEvidence, type PartSource } from './partEvidence';
 import { groupByStudentId } from './groupByStudentId';
 
 /** At or above this percentage a standard counts as secure; below the developing floor it needs work. */
 export const GRAMMAR_SECURE_PCT = 70;
-export const GRAMMAR_DEVELOPING_PCT = 50;
+const GRAMMAR_DEVELOPING_PCT = 50;
 
 export type GrammarStatus = 'secure' | 'developing' | 'needs-work' | 'no-evidence';
 
@@ -269,7 +269,7 @@ function collectEvidence(studentIds: readonly string[], deps: GrammarEvidenceDep
             if (!test) continue;
             const answers = new Map(studentTest.answers.map((answer) => [answer.questionId, answer]));
             for (const question of test.questions) {
-                if (getQuestionGrammarIds(question).length === 0) continue;
+                if (getLinkedGrammarIds(question).length === 0) continue;
                 const answer = answers.get(question.id);
                 if (!answer) continue;
                 const earned = answer.pointsEarned ?? autoScoreResponse(question, answer.response);
@@ -536,7 +536,7 @@ export function getTestGrammarBreakdown(test: Test, studentTests: StudentTest[])
     let taggedQuestionCount = 0;
 
     test.questions.forEach((question, index) => {
-        if (getQuestionGrammarIds(question).length === 0) return;
+        if (getLinkedGrammarIds(question).length === 0) return;
         taggedQuestionCount += 1;
 
         for (const studentTest of studentTests) {

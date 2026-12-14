@@ -28,7 +28,7 @@ export function countsTowardsProgress(test: Test): boolean {
     return !test.mode || test.mode === 'assessment';
 }
 
-export function isScoredTestResult(studentTest: StudentTest): boolean {
+function isScoredTestResult(studentTest: StudentTest): boolean {
     return (studentTest.status === 'submitted' || studentTest.status === 'graded') && !studentTest.absent;
 }
 

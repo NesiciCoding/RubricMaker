@@ -4,7 +4,7 @@ import type { AcademicYear } from '../types';
  * Month (1-indexed) a new academic year begins on. August matches the Dutch/EU
  * convention: dates on or after 1 August belong to the year that starts then.
  */
-export const ACADEMIC_YEAR_CUTOVER_MONTH = 8;
+const ACADEMIC_YEAR_CUTOVER_MONTH = 8;
 
 /** The academic year a date falls in, as `YYYY-YYYY` (e.g. `'2026-2027'`). */
 export function getAcademicYear(date: Date = new Date(), cutoverMonth = ACADEMIC_YEAR_CUTOVER_MONTH): AcademicYear {

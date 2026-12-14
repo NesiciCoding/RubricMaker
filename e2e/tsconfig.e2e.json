@@ -9,6 +9,10 @@
         "noEmit": true,
         "jsx": "react-jsx",
         "baseUrl": "..",
+        "paths": {
+            "@/*": ["src/*"],
+            "@shared/*": ["supabase/functions/_shared/*"]
+        },
         "ignoreDeprecations": "6.0"
     },
     "include": ["**/*.ts"],

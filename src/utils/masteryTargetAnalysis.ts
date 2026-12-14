@@ -20,7 +20,6 @@ import { GRAMMAR_EVIDENCE_WEIGHTS, calibrateGrammarWeights, grammarStreamPcts } 
 import type { GrammarEvidenceWeights, GrammarWeightCalibration } from './grammarWeightCalibration';
 import type { CefrExpectationCalibration } from './cefrExpectationCalibration';
 
-export { GRAMMAR_EVIDENCE_WEIGHTS };
 export type { GrammarEvidenceWeights, GrammarWeightCalibration };
 
 // ─── Target lookup ────────────────────────────────────────────────────────────
@@ -40,7 +39,7 @@ export function targetMatchesYearTrack(
 }
 
 /** Legacy rows have no `scope`; everything else is discriminated by its own literal scope. */
-export function isStandardTarget(t: MasteryTarget): t is StandardMasteryTarget {
+function isStandardTarget(t: MasteryTarget): t is StandardMasteryTarget {
     return (t.scope ?? 'standard') === 'standard';
 }
 

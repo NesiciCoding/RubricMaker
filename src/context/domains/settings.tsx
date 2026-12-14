@@ -23,7 +23,7 @@ export function createSettingsActions(ctx: StoreActionsCtx): SettingsActions {
     };
 }
 
-export function useSettingsValue(state: StoreData, actions: SettingsActions): SettingsValue {
+function useSettingsValue(state: StoreData, actions: SettingsActions): SettingsValue {
     return useMemo(
         () => ({
             settings: state.settings,
