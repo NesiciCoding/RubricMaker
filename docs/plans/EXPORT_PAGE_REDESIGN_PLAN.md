@@ -1,7 +1,7 @@
 # Export page redesign
 
 **Status:** Mockup for review. Nothing wired up yet.
-**Mockup:** the exploratory HTML mockup (self-contained, light/dark, desktop and phone) was used for review and is not committed — `docs/mockups/` is gitignored apart from the test-creator spec.
+**Mockup:** the exploratory HTML mockup (self-contained, light/dark, desktop and phone) was used for review and is not committed — `docs/plans/mockups/` is gitignored apart from the test-creator spec.
 **Route:** `/export` (`src/pages/ExportPage.tsx`)
 
 ## Why

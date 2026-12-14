@@ -2,7 +2,7 @@
 
 **Status:** Proposed. This is the concrete implementation plan for the first,
 self-contained slice of Phase 42 as scoped in
-`docs/OPTION_B_PHASE_36-42_PLAN.md` → _"Phase 42 — Vocabulary insights
+`docs/plans/OPTION_B_PHASE_36-42_PLAN.md` → _"Phase 42 — Vocabulary insights
 consolidation"_ and its "Forward-looking: integrate the VocabKitchen-CLI
 analysis tools" table.
 

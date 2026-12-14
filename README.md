@@ -144,7 +144,7 @@ More illustrated walkthroughs — including manual captures of live-service feat
 
 **User documentation (wiki):** [Home](https://github.com/NesiciCoding/RubricMaker/wiki) · [Getting started](https://github.com/NesiciCoding/RubricMaker/wiki/Getting-started) · [Features](https://github.com/NesiciCoding/RubricMaker/wiki/Features) · [Tests & Practice](https://github.com/NesiciCoding/RubricMaker/wiki/Tests-and-Practice) · [Flashcards](https://github.com/NesiciCoding/RubricMaker/wiki/Flashcards) · [Student Portal](https://github.com/NesiciCoding/RubricMaker/wiki/Student-Portal) · [Supabase Sync](https://github.com/NesiciCoding/RubricMaker/wiki/Supabase-Sync) · [FAQ](https://github.com/NesiciCoding/RubricMaker/wiki/FAQ)
 
-**Deployment & operations (repo `docs/`):**
+**Deployment & operations (repo `docs/`, indexed in [docs/README.md](docs/README.md) with the engineering reference, audits and design plans):**
 
 - [HestiaCP setup](docs/HESTIACP_SETUP.md) — shared hosting / cPanel-style VPS
 - [Virtualmin setup](docs/VIRTUALMIN_SETUP.md) — Virtualmin VPS deployment

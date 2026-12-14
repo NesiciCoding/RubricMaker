@@ -183,6 +183,8 @@ e2e/
   specs/          Playwright test specs
   pages/          Page Object Model classes
   fixtures/       Shared fixtures, data factories, storage helpers
+docs/             Ops guides, engineering reference and audits, indexed in docs/README.md
+  plans/          Design plans and research — built, partly built or draft; docs/README.md gives each one's status
 ```
 
 ## Key utility modules

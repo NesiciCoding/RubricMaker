@@ -1,7 +1,7 @@
 # Test creator redesign — implementation plan
 
 Follow-up to [#1210](https://github.com/NesiciCoding/RubricMaker/pull/1210). The design itself lives in
-[`docs/mockups/test-creator.html`](mockups/test-creator.html): a three-zone shell (outline rail, focus
+[`docs/plans/mockups/test-creator.html`](mockups/test-creator.html): a three-zone shell (outline rail, focus
 pane, preview inspector), one editor on screen at a time, and a progressive-disclosure ladder so new
 capabilities cost nothing in the basic view.
 
@@ -261,7 +261,7 @@ the rail's tree suite, the builder's keyboard suite and the narrow e2e spec.
 
 Only captures of the shipped UI are committed. The exploratory screenshots taken while building the phases
 went stale within hours (two of them show the checks screen before it was reworded), so they are gone.
-`docs/mockups/` is gitignored apart from the spec and the five captures below, so a new mockup or a
+`docs/plans/mockups/` is gitignored apart from the spec and the five captures below, so a new mockup or a
 throwaway capture now stays on the machine that made it — the allowlist lives in `.gitignore`. Re-capture
 in place rather than adding another file, and keep the table in step.
 
