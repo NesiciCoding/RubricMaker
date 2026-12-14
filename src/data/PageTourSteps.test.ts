@@ -11,14 +11,18 @@ import es from '../locales/es.json';
 const locales: Record<string, { tutorial: Record<string, string> }> = { en, nl, fr, de, es } as never;
 const ids = Object.keys(PAGE_TOURS) as PageTourId[];
 
-const pagesDir = path.resolve(__dirname, '../pages');
-const pageSources = readdirSync(pagesDir)
-    .filter((f) => f.endsWith('.tsx'))
-    .map((f) => readFileSync(path.join(pagesDir, f), 'utf8'))
+// Pages render some tour targets through their own cards, e.g. SettingsPage's DisplaySettingsCard.
+const sourceDirs = ['../pages', '../components'].map((d) => path.resolve(__dirname, d));
+const pageSources = sourceDirs
+    .flatMap((dir) =>
+        readdirSync(dir, { recursive: true, encoding: 'utf8' })
+            .filter((f) => f.endsWith('.tsx') && !f.includes('.test.'))
+            .map((f) => readFileSync(path.join(dir, f), 'utf8'))
+    )
     .join('\n');
 
 describe('PAGE_TOURS', () => {
-    it('every target is declared as a data-tour attribute in a page', () => {
+    it('every target is declared as a data-tour attribute in a page or component', () => {
         for (const id of ids) {
             for (const { target } of PAGE_TOURS[id]) {
                 expect(pageSources, `${id}: ${target}`).toContain(`data-tour="${target}"`);
