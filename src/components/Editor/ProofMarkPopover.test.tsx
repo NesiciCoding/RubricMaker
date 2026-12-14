@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import ProofMarkPopover from './ProofMarkPopover';
 import type { ProofRailRow } from './useProofRail';
@@ -131,12 +131,13 @@ describe('ProofMarkPopover', () => {
         );
 
         // Radix attaches the outside listener a tick after opening (so the click that opened the
-        // panel cannot immediately close it again) and confirms the click after its pointer down.
+        // panel cannot immediately close it again) and confirms the click after its pointer down —
+        // a synthetic (untrusted) click only in a following microtask.
         await new Promise((resolve) => setTimeout(resolve, 0));
         const elsewhere = screen.getByRole('button', { name: 'elsewhere' });
         fireEvent.pointerDown(elsewhere);
         fireEvent.click(elsewhere);
-        expect(onClose).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
         expect(onClose).toHaveBeenCalledWith({ restoreFocus: false });
     });
 
