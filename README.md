@@ -456,6 +456,7 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `src/utils/rgbaImageCanvas.ts` | Canvas glue between a captured photo (Blob/data URL) and the pure `RgbaImage` pixel pipeline |
 | `src/utils/essayShareCode.ts` | Shareable codes for essay access (no auth needed) |
 | `src/utils/pinHash.ts` | PIN hashing for student self-assessment locks |
+| `src/utils/pointerCapture.ts` | `setPointerCapture` that tolerates the `NotFoundError` thrown for a pointer that is no longer active, so a drag keeps working without capture |
 | `src/utils/clozeParse.ts` | Cloze/hot-text rendering helpers; re-exports the gap and fragment parsers from `supabase/functions/_shared/testScoring.ts` |
 | `src/utils/questionTypeKey.ts` | i18n keys for a question type's label and help popover (every hyphen in the type becomes `_`) |
 | `src/utils/userRole.ts` | `resolveUserRole`: the one role the Settings badge, sidebar and route guards act on (legacy `user` → teacher, unset → local owner/admin) |

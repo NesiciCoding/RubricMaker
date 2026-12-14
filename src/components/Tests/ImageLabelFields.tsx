@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
 import { nanoid } from '../../utils/nanoid';
 import { safeImgSrc } from '../../utils/safeMediaSrc';
+import { capturePointer } from '../../utils/pointerCapture';
 import {
     centredZone,
     clampRect,
@@ -65,7 +66,7 @@ export default function ImageLabelFields({ question, update }: Props) {
         if (e.button > 0) return;
         e.preventDefault();
         e.stopPropagation();
-        surface.current?.setPointerCapture?.(e.pointerId);
+        capturePointer(surface.current, e.pointerId);
         const from = point(e);
         if (zone) {
             setSelected(zone.id);
