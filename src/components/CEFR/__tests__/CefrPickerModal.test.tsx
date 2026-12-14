@@ -437,25 +437,25 @@ describe('CefrPickerModal', () => {
 });
 
 describe('CefrPickerModal grammar tab', () => {
-const onAddFramework = vi.fn();
+    const onAddFramework = vi.fn();
 
-const onRemoveFramework = vi.fn();
+    const onRemoveFramework = vi.fn();
 
-const onClose = vi.fn();
+    const onClose = vi.fn();
 
-const baseProps = {
-    linkedDescriptors: [] as LinkedCefrDescriptor[],
-    onAdd: vi.fn(),
-    onRemove: vi.fn(),
-    linkedFrameworkDescriptors: [] as LinkedFrameworkDescriptor[],
-    onAddFramework,
-    onRemoveFramework,
-    onClose,
-};
+    const baseProps = {
+        linkedDescriptors: [] as LinkedCefrDescriptor[],
+        onAdd: vi.fn(),
+        onRemove: vi.fn(),
+        linkedFrameworkDescriptors: [] as LinkedFrameworkDescriptor[],
+        onAddFramework,
+        onRemoveFramework,
+        onClose,
+    };
 
-function openGrammarTab() {
-    fireEvent.click(screen.getByText('framework.grammar_short'));
-}
+    function openGrammarTab() {
+        fireEvent.click(screen.getByText('framework.grammar_short'));
+    }
 
     beforeEach(() => {
         vi.clearAllMocks();
