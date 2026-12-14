@@ -6,16 +6,7 @@ import NormConfig from './ScoreSheet/NormConfig';
 import TiptapEditor from '../Editor/TiptapEditor';
 import type { Test, CefrLevel, CefrSkill, ConfidenceMode, GradeScale } from '../../types';
 import { CEFR_LEVELS, CEFR_SKILLS, CEFR_SKILL_LABELS } from '../../data/cefrDescriptors';
-
-export type TestSettingsTab = 'basics' | 'delivery' | 'scoring' | 'placement' | 'print';
-
-export const TEST_SETTINGS_TABS: { id: TestSettingsTab; labelKey: string }[] = [
-    { id: 'basics', labelKey: 'tests.settings_tab_basics' },
-    { id: 'delivery', labelKey: 'tests.settings_tab_delivery' },
-    { id: 'scoring', labelKey: 'tests.settings_tab_scoring' },
-    { id: 'placement', labelKey: 'tests.settings_tab_placement' },
-    { id: 'print', labelKey: 'tests.settings_tab_print' },
-];
+import { TEST_SETTINGS_TABS, type TestSettingsTab } from './testSettingsTabs';
 
 /** Everything the drawer edits. The page owns it; the drawer only renders it and reports patches. */
 export interface TestSettingsValues {

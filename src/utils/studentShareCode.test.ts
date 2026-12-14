@@ -55,15 +55,10 @@ describe('encodeFeedbackCode', () => {
     });
 
     it('returns empty string on unencodable input', () => {
-        const feedback = {
-            sr: { circular: null as any },
-            rubric: null as any,
-            student: null as any,
-            scale: null,
-        };
+        const sr: { circular?: unknown } = {};
         // Create a circular reference to force JSON.stringify to throw
-        feedback.sr.circular = feedback.sr as any;
-        const code = encodeFeedbackCode(feedback as any);
+        sr.circular = sr;
+        const code = encodeFeedbackCode({ sr, rubric: null, student: null, scale: null } as never);
         expect(code).toBe('');
     });
 

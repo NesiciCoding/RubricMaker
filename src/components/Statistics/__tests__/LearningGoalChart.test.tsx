@@ -1,7 +1,8 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import LearningGoalChart, { barColor } from '../LearningGoalChart';
+import LearningGoalChart from '../LearningGoalChart';
+import { barColor } from '../../../utils/learningGoalsAggregator';
 import type { LearningGoalAggregate } from '../../../utils/learningGoalsAggregator';
 
 // Tooltips only render on real pointer hover, which jsdom can't produce — invoke

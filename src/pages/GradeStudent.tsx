@@ -50,7 +50,8 @@ import { remapEntriesToRubric, sameGradeScale } from '../utils/gradeSnapshot';
 import SegmentedToggle from '../components/ui/SegmentedToggle';
 import GradingActionsMenu, { type GradingAction } from '../components/Grading/GradingActionsMenu';
 import GradingGrid from '../components/Grading/GradingGrid';
-import ContextMenu, { useContextMenu } from '../components/ui/ContextMenu';
+import ContextMenu from '../components/ui/ContextMenu';
+import { useContextMenu } from '../hooks/useContextMenu';
 import MenuButton from '../components/ui/MenuButton';
 import { criterionMenuItems } from '../components/Grading/criterionMenuItems';
 import { FeedbackAudioPlayer } from '../components/Grading/FeedbackAudioPlayer';
@@ -356,11 +357,12 @@ function GradeStudentEditor() {
 
     // Ensure that if we loaded this student, the global active class defaults to their class
     // This perfectly handles the user going back and expecting to see this student's class
+    const studentClassId = student?.classId;
     React.useEffect(() => {
-        if (student && student.classId && student.classId !== settings.activeClassId) {
-            updateSettings({ activeClassId: student.classId });
+        if (studentClassId && studentClassId !== settings.activeClassId) {
+            updateSettings({ activeClassId: studentClassId });
         }
-    }, [student?.classId, settings.activeClassId, updateSettings]);
+    }, [studentClassId, settings.activeClassId, updateSettings]);
 
     // Stable identity (functional setState guards on prev, so no `sr` dep needed) — a changing
     // updateEntry identity would defeat React.memo on any extracted criterion card and forces the
@@ -478,18 +480,7 @@ function GradeStudentEditor() {
             hasOtherUngraded: next?.reason === 'work',
             nextReason: next?.reason ?? null,
         };
-    }, [
-        student,
-        students,
-        classes,
-        studentId,
-        studentRubrics,
-        rubricId,
-        navScope,
-        existingSR,
-        queueCtx,
-        queueCtx.totalCriteria,
-    ]);
+    }, [student, students, classes, studentId, studentRubrics, rubricId, navScope, queueCtx]);
     const queueSearch = queueCtx.fromQueue ? gradeLinkSearch(queueCtx.filterQuery()) : '';
     const queueBackPath = `/rubrics/${rubricId}/grade${queueCtx.fromQueue ? `?${queueCtx.filterQuery()}` : ''}`;
 

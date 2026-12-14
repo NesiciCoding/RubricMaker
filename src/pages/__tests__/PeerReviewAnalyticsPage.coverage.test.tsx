@@ -53,7 +53,7 @@ const oneRoundAnalytics = {
     rounds: [{ round: 1, consistency: 0.7, leniencyBias: 0 }],
 };
 
-let mockUseApp: any;
+let mockUseApp: Record<string, unknown> & { settings?: Record<string, unknown> };
 const mockNavigate = vi.fn();
 
 vi.mock('../../context/AppContext', () => ({

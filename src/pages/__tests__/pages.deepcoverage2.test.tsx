@@ -180,7 +180,7 @@ vi.mock('../../context/AppContext', () => ({
     usePlatform: () => mockUseApp,
 }));
 vi.mock('../../context/useStore', () => ({
-    useStoreSelector: (selector: (state: any) => any) => selector(mockUseApp),
+    useStoreSelector: (selector: (state: never) => unknown) => selector(mockUseApp as never),
     useStoreActions: () => mockUseApp,
 }));
 vi.mock('../../hooks/useToast', () => ({ useToast: () => ({ showToast: vi.fn(), dismissToast: vi.fn() }) }));
@@ -204,10 +204,10 @@ vi.mock('../../components/Editor/TiptapEditor', () => ({
 vi.mock('@hello-pangea/dnd', () => ({
     DragDropContext: ({ children }: { children: React.ReactNode }) =>
         React.createElement(React.Fragment, null, children),
-    Droppable: ({ children }: { children: (p: any) => React.ReactNode }) =>
-        children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null } as any),
-    Draggable: ({ children }: { children: (p: any) => React.ReactNode }) =>
-        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} } as any),
+    Droppable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
+        children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }),
+    Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
+        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
 }));
 
 vi.mock('../../data/templates', () => ({ QUICK_START_TEMPLATES: [] }));
@@ -266,7 +266,7 @@ vi.mock('../../components/Comments/CommentBankModal', () => ({
 }));
 
 vi.mock('../../components/Rubric/TemplateUploadModal', () => ({
-    default: ({ onClose, onSave }: { onClose: () => void; onSave: (t: any) => void }) =>
+    default: ({ onClose, onSave }: { onClose: () => void; onSave: (t: unknown) => void }) =>
         React.createElement(
             'div',
             { 'data-testid': 'template-upload-modal' },

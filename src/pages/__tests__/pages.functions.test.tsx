@@ -190,7 +190,7 @@ vi.mock('../../context/AppContext', () => ({
 // StatisticsPage reads data via the selector store; route selectors to the same
 // mocked app value, with array defaults for slices this file's mock omits.
 vi.mock('../../context/useStore', () => ({
-    useStoreSelector: (selector: (state: any) => any) =>
+    useStoreSelector: (selector: (state: never) => unknown) =>
         selector({
             studentTests: [],
             tests: [],
@@ -200,7 +200,7 @@ vi.mock('../../context/useStore', () => ({
             flashcardReviews: [],
             userTemplates: [],
             ...currentApp,
-        }),
+        } as never),
     useStoreActions: () => currentApp,
 }));
 
@@ -221,17 +221,17 @@ vi.mock('../../components/Editor/TiptapEditor', () => ({
         React.createElement('textarea', {
             'data-testid': 'tiptap',
             value: value || '',
-            onChange: (e: any) => onChange?.(e.target.value),
+            onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange?.(e.target.value),
         }),
 }));
 
 vi.mock('@hello-pangea/dnd', () => ({
     DragDropContext: ({ children }: { children: React.ReactNode }) =>
         React.createElement(React.Fragment, null, children),
-    Droppable: ({ children }: { children: (p: any) => React.ReactNode }) =>
-        children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null } as any),
-    Draggable: ({ children }: { children: (p: any) => React.ReactNode }) =>
-        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} } as any),
+    Droppable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
+        children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }),
+    Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
+        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
 }));
 
 vi.mock('../../data/templates', () => ({ QUICK_START_TEMPLATES: [] }));
@@ -288,7 +288,7 @@ vi.mock('papaparse', () => ({
 }));
 
 vi.mock('../../components/Comments/CommentBankModal', () => ({
-    default: ({ onClose }: any) =>
+    default: ({ onClose }: { onClose: () => void }) =>
         React.createElement(
             'div',
             { 'data-testid': 'comment-bank-modal' },
@@ -296,7 +296,7 @@ vi.mock('../../components/Comments/CommentBankModal', () => ({
         ),
 }));
 vi.mock('../../components/Rubric/TemplateUploadModal', () => ({
-    default: ({ onClose }: any) =>
+    default: ({ onClose }: { onClose: () => void }) =>
         React.createElement(
             'div',
             { 'data-testid': 'template-modal' },
@@ -304,7 +304,7 @@ vi.mock('../../components/Rubric/TemplateUploadModal', () => ({
         ),
 }));
 vi.mock('../../components/Rubric/ImportRubricModal', () => ({
-    default: ({ onClose, onImport }: any) =>
+    default: ({ onClose, onImport }: { onClose: () => void; onImport: (value: unknown) => void }) =>
         React.createElement(
             'div',
             { 'data-testid': 'import-modal' },
@@ -319,7 +319,7 @@ vi.mock('../../components/Rubric/ImportRubricModal', () => ({
         ),
 }));
 vi.mock('../../components/Students/CsvImportModal', () => ({
-    default: ({ onClose }: any) =>
+    default: ({ onClose }: { onClose: () => void }) =>
         React.createElement(
             'div',
             { 'data-testid': 'csv-modal' },

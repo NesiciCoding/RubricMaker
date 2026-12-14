@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useEditor, EditorContent } from '@tiptap/react';
 import { Plus } from 'lucide-react';
 import { HotTextFragment, passageToHotTextContent, hotTextContentToPassage } from '../Editor/HotTextFragmentExtension';
-import { FLAT_PILL_STARTER_KIT, FlatPillEditorFrame } from '../Editor/flatPillEditor';
+import { FlatPillEditorFrame } from '../Editor/flatPillEditor';
+import { FLAT_PILL_STARTER_KIT } from '../Editor/flatPillStarterKit';
 
 interface Props {
     passage: string;

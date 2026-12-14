@@ -11,7 +11,7 @@ describe('learningGoalsAggregator', () => {
                 subject: 'Math',
                 description: '',
                 gradeScaleId: '1',
-                format: {} as any,
+                format: {} as Rubric['format'],
                 attachmentIds: [],
                 createdAt: '',
                 updatedAt: '',
@@ -85,7 +85,7 @@ describe('learningGoalsAggregator', () => {
                 subject: 'Math',
                 description: '',
                 gradeScaleId: '1',
-                format: {} as any,
+                format: {} as Rubric['format'],
                 attachmentIds: [],
                 createdAt: '',
                 updatedAt: '',
@@ -165,7 +165,7 @@ describe('learningGoalsAggregator', () => {
     });
 
     it('handles point overrides', () => {
-        const rubrics: any[] = [
+        const rubrics = [
             {
                 id: 'r1',
                 name: 'Rubric',
@@ -183,9 +183,9 @@ describe('learningGoalsAggregator', () => {
                     },
                 ],
             },
-        ];
+        ] as unknown as Rubric[];
 
-        const studentRubrics: any[] = [
+        const studentRubrics = [
             {
                 id: 'sr1',
                 rubricId: 'r1',
@@ -195,7 +195,7 @@ describe('learningGoalsAggregator', () => {
                 isPeerReview: false,
                 entries: [{ criterionId: 'c1', levelId: 'l1', overridePoints: 7, checkedSubItems: [], comment: '' }],
             },
-        ];
+        ] as unknown as StudentRubric[];
 
         const results = getStudentGoalScores('s1', studentRubrics, rubrics);
         expect(results[0].history[0].earnedPoints).toBe(7);
@@ -203,7 +203,7 @@ describe('learningGoalsAggregator', () => {
     });
 
     it('handles granular sub-item scores', () => {
-        const rubrics: any[] = [
+        const rubrics = [
             {
                 id: 'r1',
                 name: 'Rubric',
@@ -236,9 +236,9 @@ describe('learningGoalsAggregator', () => {
                     },
                 ],
             },
-        ];
+        ] as unknown as Rubric[];
 
-        const studentRubrics: any[] = [
+        const studentRubrics = [
             {
                 id: 'sr1',
                 rubricId: 'r1',
@@ -250,7 +250,7 @@ describe('learningGoalsAggregator', () => {
                     { criterionId: 'c1', levelId: 'l1', checkedSubItems: [], subItemScores: { si1: 4 }, comment: '' },
                 ],
             },
-        ];
+        ] as unknown as StudentRubric[];
 
         const results = getStudentGoalScores('s1', studentRubrics, rubrics);
         expect(results[0].totalEarned).toBe(4);
@@ -274,7 +274,7 @@ describe('learningGoalsAggregator', () => {
             gradeScaleId: '1',
             criteria: [{ id: 'c1', title: 'Crit 1', description: '', weight: 100, levels: [level], subItemMode }],
         });
-        const studentRubrics: any[] = [
+        const studentRubrics = [
             {
                 id: 'sr1',
                 rubricId: 'r1',
@@ -287,15 +287,15 @@ describe('learningGoalsAggregator', () => {
                     { criterionId: 'c1', levelId: 'l1', checkedSubItems: [], subItemScores: { si1: 4 }, comment: '' },
                 ],
             },
-        ];
+        ] as unknown as StudentRubric[];
 
-        const results = getStudentGoalScores('s1', studentRubrics, [rubric('checklist')] as any[]);
+        const results = getStudentGoalScores('s1', studentRubrics, [rubric('checklist')] as unknown as Rubric[]);
         expect(results[0].totalEarned).toBe(4);
         expect(results[0].totalMax).toBe(5);
     });
 
     it('handles sub-item inheriting criterion standards', () => {
-        const rubrics: any[] = [
+        const rubrics = [
             {
                 id: 'r1',
                 name: 'Rubric',
@@ -322,9 +322,9 @@ describe('learningGoalsAggregator', () => {
                     },
                 ],
             },
-        ];
+        ] as unknown as Rubric[];
 
-        const studentRubrics: any[] = [
+        const studentRubrics = [
             {
                 id: 'sr1',
                 rubricId: 'r1',
@@ -334,7 +334,7 @@ describe('learningGoalsAggregator', () => {
                 isPeerReview: false,
                 entries: [{ criterionId: 'c1', levelId: 'l1', checkedSubItems: ['si1'], comment: '' }],
             },
-        ];
+        ] as unknown as StudentRubric[];
 
         const results = getStudentGoalScores('s1', studentRubrics, rubrics);
         expect(results[0].guid).toBe('std1');
@@ -342,7 +342,7 @@ describe('learningGoalsAggregator', () => {
     });
 
     it('aggregates scores for an entire class', () => {
-        const rubrics: any[] = [
+        const rubrics = [
             {
                 id: 'r1',
                 name: 'Rubric',
@@ -360,14 +360,14 @@ describe('learningGoalsAggregator', () => {
                     },
                 ],
             },
-        ];
+        ] as unknown as Rubric[];
 
         const students = [
             { id: 's1', classId: 'cls1' },
             { id: 's2', classId: 'cls1' },
         ];
 
-        const studentRubrics: any[] = [
+        const studentRubrics = [
             {
                 id: 'sr1',
                 rubricId: 'r1',
@@ -386,7 +386,7 @@ describe('learningGoalsAggregator', () => {
                 isPeerReview: false,
                 entries: [{ criterionId: 'c1', levelId: 'l1', checkedSubItems: [], comment: '' }],
             },
-        ];
+        ] as unknown as StudentRubric[];
 
         const results = getClassGoalScores('cls1', students, studentRubrics, rubrics);
         expect(results).toHaveLength(1);
@@ -400,7 +400,7 @@ describe('learningGoalsAggregator', () => {
 
 describe('getStudentGoalScores — uncovered branches', () => {
     it('falls back to selectedLevel.minPoints when selectedPoints is undefined (level-based scoring)', () => {
-        const rubrics: any[] = [
+        const rubrics = [
             {
                 id: 'r1',
                 name: 'Rubric',
@@ -428,8 +428,8 @@ describe('getStudentGoalScores — uncovered branches', () => {
                     },
                 ],
             },
-        ];
-        const studentRubrics: any[] = [
+        ] as unknown as Rubric[];
+        const studentRubrics = [
             {
                 id: 'sr1',
                 rubricId: 'r1',
@@ -440,7 +440,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
                 // No selectedPoints — should fall back to selectedLevel.minPoints (7)
                 entries: [{ criterionId: 'c1', levelId: 'l1', checkedSubItems: [], comment: '' }],
             },
-        ];
+        ] as unknown as StudentRubric[];
         const results = getStudentGoalScores('s1', studentRubrics, rubrics);
         expect(results).toHaveLength(1);
         expect(results[0].guid).toBe('std1');
@@ -450,7 +450,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
     });
 
     it('skips a submission whose rubric cannot be found', () => {
-        const rubrics: any[] = [
+        const rubrics = [
             {
                 id: 'r1',
                 name: 'Rubric',
@@ -470,8 +470,8 @@ describe('getStudentGoalScores — uncovered branches', () => {
                     },
                 ],
             },
-        ];
-        const studentRubrics: any[] = [
+        ] as unknown as Rubric[];
+        const studentRubrics = [
             {
                 id: 'sr1',
                 rubricId: 'missing-rubric',
@@ -481,13 +481,13 @@ describe('getStudentGoalScores — uncovered branches', () => {
                 isPeerReview: false,
                 entries: [{ criterionId: 'c1', levelId: 'l1', checkedSubItems: [], comment: '' }],
             },
-        ];
+        ] as unknown as StudentRubric[];
         const results = getStudentGoalScores('s1', studentRubrics, rubrics);
         expect(results).toHaveLength(0);
     });
 
     it('skips entries whose criterion cannot be found in the rubric', () => {
-        const rubrics: any[] = [
+        const rubrics = [
             {
                 id: 'r1',
                 name: 'Rubric',
@@ -507,8 +507,8 @@ describe('getStudentGoalScores — uncovered branches', () => {
                     },
                 ],
             },
-        ];
-        const studentRubrics: any[] = [
+        ] as unknown as Rubric[];
+        const studentRubrics = [
             {
                 id: 'sr1',
                 rubricId: 'r1',
@@ -521,7 +521,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
                     { criterionId: 'c1', levelId: 'l1', selectedPoints: 8, checkedSubItems: [], comment: '' },
                 ],
             },
-        ];
+        ] as unknown as StudentRubric[];
         const results = getStudentGoalScores('s1', studentRubrics, rubrics);
         expect(results).toHaveLength(1);
         expect(results[0].guid).toBe('std1');
@@ -529,7 +529,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
     });
 
     it('skips an entry whose level cannot be found in the rubric (stale levelId)', () => {
-        const rubrics: any[] = [
+        const rubrics = [
             {
                 id: 'r1',
                 name: 'Rubric',
@@ -549,8 +549,8 @@ describe('getStudentGoalScores — uncovered branches', () => {
                     },
                 ],
             },
-        ];
-        const studentRubrics: any[] = [
+        ] as unknown as Rubric[];
+        const studentRubrics = [
             {
                 id: 'sr1',
                 rubricId: 'r1',
@@ -563,7 +563,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
                     { criterionId: 'c1', levelId: 'l1', selectedPoints: 8, checkedSubItems: [], comment: '' },
                 ],
             },
-        ];
+        ] as unknown as StudentRubric[];
         const results = getStudentGoalScores('s1', studentRubrics, rubrics);
         // Only the valid entry contributes points; the stale-level entry is skipped silently.
         expect(results).toHaveLength(1);
@@ -574,7 +574,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
     it('falls back through the sub-item max chain and the minPoints fallback when neither maxPoints nor points are set', () => {
         // Sub-item declares only minPoints: max resolves to 0 via `si.maxPoints ?? si.points ?? 0`
         // and then the `max === 0 && si.minPoints !== undefined` fallback (which also ends at 0).
-        const rubrics: any[] = [
+        const rubrics = [
             {
                 id: 'r1',
                 name: 'Rubric',
@@ -601,8 +601,8 @@ describe('getStudentGoalScores — uncovered branches', () => {
                     },
                 ],
             },
-        ];
-        const studentRubrics: any[] = [
+        ] as unknown as Rubric[];
+        const studentRubrics = [
             {
                 id: 'sr1',
                 rubricId: 'r1',
@@ -612,14 +612,14 @@ describe('getStudentGoalScores — uncovered branches', () => {
                 isPeerReview: false,
                 entries: [{ criterionId: 'c1', levelId: 'l1', checkedSubItems: ['si1'], comment: '' }],
             },
-        ];
+        ] as unknown as StudentRubric[];
         // The sub-item max resolves to 0, so the standard is excluded by the division-by-zero guard.
         const results = getStudentGoalScores('s1', studentRubrics, rubrics);
         expect(results).toHaveLength(0);
     });
 
     it('uses the sub-item max as earned when a checked sub-item has maxPoints but no points', () => {
-        const rubrics: any[] = [
+        const rubrics = [
             {
                 id: 'r1',
                 name: 'Rubric',
@@ -646,8 +646,8 @@ describe('getStudentGoalScores — uncovered branches', () => {
                     },
                 ],
             },
-        ];
-        const studentRubrics: any[] = [
+        ] as unknown as Rubric[];
+        const studentRubrics = [
             {
                 id: 'sr1',
                 rubricId: 'r1',
@@ -657,7 +657,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
                 isPeerReview: false,
                 entries: [{ criterionId: 'c1', levelId: 'l1', checkedSubItems: ['si1'], comment: '' }],
             },
-        ];
+        ] as unknown as StudentRubric[];
         const results = getStudentGoalScores('s1', studentRubrics, rubrics);
         expect(results).toHaveLength(1);
         expect(results[0].history[0].earnedPoints).toBe(5);
@@ -665,7 +665,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
     });
 
     it('applies mastery targets with ahead/behind/on-track status and voTrack/year matching', () => {
-        const rubrics: any[] = [
+        const rubrics = [
             {
                 id: 'r1',
                 name: 'Rubric',
@@ -685,7 +685,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
                     },
                 ],
             },
-        ];
+        ] as unknown as Rubric[];
         const srFor = (earned: number) => ({
             id: 'sr1',
             rubricId: 'r1',
@@ -720,7 +720,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
     });
 
     it('walks past non-matching mastery targets (wrong guid, year, or voTrack) before finding the match', () => {
-        const rubrics: any[] = [
+        const rubrics = [
             {
                 id: 'r1',
                 name: 'Rubric',
@@ -740,8 +740,8 @@ describe('getStudentGoalScores — uncovered branches', () => {
                     },
                 ],
             },
-        ];
-        const studentRubrics: any[] = [
+        ] as unknown as Rubric[];
+        const studentRubrics = [
             {
                 id: 'sr1',
                 rubricId: 'r1',
@@ -751,7 +751,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
                 isPeerReview: false,
                 entries: [{ criterionId: 'c1', levelId: 'l1', selectedPoints: 9, checkedSubItems: [], comment: '' }],
             },
-        ];
+        ] as unknown as StudentRubric[];
         const base: Omit<StandardMasteryTarget, 'standardGuid' | 'year' | 'voTrack' | 'targetPercentage'> = {
             id: 'x',
             standardDescription: 'desc',
@@ -769,7 +769,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
     });
 
     it('matches a voTrack-less target when no voTrack is requested (uniform track years)', () => {
-        const rubrics: any[] = [
+        const rubrics = [
             {
                 id: 'r1',
                 name: 'Rubric',
@@ -789,8 +789,8 @@ describe('getStudentGoalScores — uncovered branches', () => {
                     },
                 ],
             },
-        ];
-        const studentRubrics: any[] = [
+        ] as unknown as Rubric[];
+        const studentRubrics = [
             {
                 id: 'sr1',
                 rubricId: 'r1',
@@ -800,7 +800,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
                 isPeerReview: false,
                 entries: [{ criterionId: 'c1', levelId: 'l1', selectedPoints: 8, checkedSubItems: [], comment: '' }],
             },
-        ];
+        ] as unknown as StudentRubric[];
         const target: StandardMasteryTarget = {
             id: 'mt1',
             standardGuid: 'std1',
@@ -815,7 +815,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
     });
 
     it('returns no mastery target when masteryTargets are supplied without a schoolYear', () => {
-        const rubrics: any[] = [
+        const rubrics = [
             {
                 id: 'r1',
                 name: 'Rubric',
@@ -835,8 +835,8 @@ describe('getStudentGoalScores — uncovered branches', () => {
                     },
                 ],
             },
-        ];
-        const studentRubrics: any[] = [
+        ] as unknown as Rubric[];
+        const studentRubrics = [
             {
                 id: 'sr1',
                 rubricId: 'r1',
@@ -846,7 +846,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
                 isPeerReview: false,
                 entries: [{ criterionId: 'c1', levelId: 'l1', selectedPoints: 9, checkedSubItems: [], comment: '' }],
             },
-        ];
+        ] as unknown as StudentRubric[];
         const target: StandardMasteryTarget = {
             id: 'mt1',
             standardGuid: 'std1',
@@ -864,7 +864,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
     it('skips standard aggregation when maxPointsPerStandard is 0 (division-by-zero guard)', () => {
         // Sub-item with points=0 and maxPoints=0, linked to a standard.
         // Both earned and max end up 0 → the guard at line ~139 fires and result is excluded.
-        const rubrics: any[] = [
+        const rubrics = [
             {
                 id: 'r1',
                 name: 'Rubric',
@@ -905,8 +905,8 @@ describe('getStudentGoalScores — uncovered branches', () => {
                     },
                 ],
             },
-        ];
-        const studentRubrics: any[] = [
+        ] as unknown as Rubric[];
+        const studentRubrics = [
             {
                 id: 'sr1',
                 rubricId: 'r1',
@@ -916,7 +916,7 @@ describe('getStudentGoalScores — uncovered branches', () => {
                 isPeerReview: false,
                 entries: [{ criterionId: 'c1', levelId: 'l1', checkedSubItems: ['si1'], comment: '' }],
             },
-        ];
+        ] as unknown as StudentRubric[];
         // std-zero has max=0 so the guard returns early — result array is empty
         const results = getStudentGoalScores('s1', studentRubrics, rubrics);
         expect(results.find((r) => r.guid === 'std-zero')).toBeUndefined();

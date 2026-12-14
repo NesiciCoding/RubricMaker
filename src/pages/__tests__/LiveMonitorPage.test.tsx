@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 import { MemoryRouter, Routes, Route, createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { createClient } from '@supabase/supabase-js';
 import type { Student, Test } from '../../types';
@@ -70,7 +70,7 @@ vi.mock('../../services/database', () => ({
     loadSupabaseConfig: () => mockSupabaseConfig,
 }));
 
-let mockUseApp: any;
+let mockUseApp: Record<string, unknown> & { settings?: Record<string, unknown>; updateSettings?: Mock };
 
 vi.mock('../../context/AppContext', () => ({
     useRoster: () => mockUseApp,
@@ -380,7 +380,7 @@ describe('LiveMonitorPage', () => {
                 expect(input).toHaveValue(4);
                 fireEvent.change(input, { target: { value: '90' } });
                 expect(mockUseApp.updateSettings).toHaveBeenCalledWith({ monitorStallMinutes: 30 });
-                mockUseApp.updateSettings.mockClear();
+                mockUseApp.updateSettings?.mockClear();
                 fireEvent.change(input, { target: { value: '' } });
                 expect(mockUseApp.updateSettings).not.toHaveBeenCalled();
             });

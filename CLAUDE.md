@@ -35,7 +35,7 @@ npm run dev          # Vite dev server at http://localhost:5173
 npm run build        # tsc && vite build → dist/
 npm run typecheck    # tsc --noEmit (run before commits; also runs in the pre-push hook)
 npm run check        # Full pre-push gate: typecheck + lint + format:check + unit tests
-npm run lint         # ESLint check (src only)
+npm run lint         # ESLint check (src only); fails on any warning or unused eslint-disable
 npm run format       # Prettier write
 npm test             # Vitest, single run (NOT watch mode — use `npx vitest` for watch)
 npm run coverage     # Coverage report (thresholds: 65% lines/statements, 60% functions, 58% branches)
@@ -137,7 +137,7 @@ All app state lives in `AppContext` (`src/context/AppContext.tsx`). Do not intro
 - `useSettings()` — settings, `updateSettings`, `getActiveGradeScale`
 - `usePlatform()` — auth, landing/session, database connection, schools, backup
 
-**Consume the domain hook for the data you read.** The old `useApp()` merged view — which spread every domain into one value and re-rendered on any change — is deleted, and a surface test (`src/context/AppContext.surface.test.tsx`) pins that it must not come back. Components that need several domains call each hook, e.g. `const { students } = useRoster(); const { rubrics } = useAuthoring();`. Pages and tests that need slices from many domains should subscribe via `useStoreSelector` (`src/context/useStore`) so they re-render only when one of the selected slices changes; tests composing domain hooks inside a single `renderHook` are capped at three by the `max-domains-in-render-hook` lint rule.
+**Consume the domain hook for the data you read.** The old `useApp()` merged view — which spread every domain into one value and re-rendered on any change — is deleted, and a surface test (`src/context/AppContext.surface.test.tsx`) pins that it must not come back. Components that need several domains call each hook, e.g. `const { students } = useRoster(); const { rubrics } = useAuthoring();`. Pages and tests that need slices from many domains should subscribe via `useStoreSelector` (`src/context/useStore`) so they re-render only when one of the selected slices changes; a component that calls more than three domain hooks fails the `max-domains-in-component` lint rule, and tests composing domain hooks inside a single `renderHook` are capped at three by `max-domains-in-render-hook`.
 
 Secondary contexts: `ToastContext` (notifications), `MobileMenuContext` (nav state).
 
@@ -291,7 +291,7 @@ When you add, change, or remove any user-facing functionality, you **must** upda
 The docs page is the primary user-facing reference. For any feature change:
 
 - **New feature** — add it to the relevant tab (`RubricsTab`, `GradingTab`, `CefrTab`, `EssaysTab`, `AnalyticsTab`, `DataTab`, or `GettingStartedTab`). Include what the feature does, how to reach it, and any relevant notes for teachers or students.
-- **New route** — add an entry to the `ROUTE_TREE` array in `RouteMapTab` with the correct `path`, `label`, `description`, `color`, and optional `badge` (`'Public'`, `'Student'`, `'Admin only'`). Nest it under its parent node if applicable.
+- **New route** — add an entry to `getRouteTree` in `src/data/docsRouteTree.ts` (the map `RouteMapTab` renders) with the correct `path`, translated `label` and `description`, `color`, and optional `badge` (`'public'`, `'student'`, `'admin'`). Nest it under its parent node if applicable. `DocsPage.routes.test.ts` fails when `App.tsx` and the map disagree.
 - **Removed feature** — delete or update the corresponding entry.
 
 ### 2. `README.md` (developer/deployment reference)

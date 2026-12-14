@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { pctToColor } from '../../utils/masteryColorScale';
 
 interface Props {
     students: { id: string; name: string }[];
@@ -11,26 +12,6 @@ interface Props {
     onToggleExpand?: (studentId: string) => void;
     /** Renders the expanded detail row's content for a given student. */
     renderDetail?: (studentId: string) => React.ReactNode;
-}
-
-/** Interpolates red→yellow→green based on 0–100 percentage. */
-export function pctToColor(pct: number): string {
-    const clamped = Math.max(0, Math.min(100, pct));
-    if (clamped <= 50) {
-        // red (#ef4444) → yellow (#eab308)
-        const t = clamped / 50;
-        const r = Math.round(239 + (234 - 239) * t);
-        const g = Math.round(68 + (179 - 68) * t);
-        const b = Math.round(68 + (8 - 68) * t);
-        return `rgb(${r},${g},${b})`;
-    } else {
-        // yellow (#eab308) → green (#22c55e)
-        const t = (clamped - 50) / 50;
-        const r = Math.round(234 + (34 - 234) * t);
-        const g = Math.round(179 + (197 - 179) * t);
-        const b = Math.round(8 + (94 - 8) * t);
-        return `rgb(${r},${g},${b})`;
-    }
 }
 
 /** Returns 'white' for dark backgrounds, '#1e293b' for light ones. */

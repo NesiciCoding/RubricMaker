@@ -31,9 +31,7 @@ export default tseslint.config(
       'react-hooks/purity': 'off',
       // Components subscribing to more than three domains re-render on unrelated changes —
       // data reads belong in useStoreSelector, action-only reads in useStoreActions.
-      // Warn (not error): ~14 components still violate; migrate them incrementally, then
-      // flip to error once the codebase is compliant.
-      'local/max-domains-in-component': 'warn',
+      'local/max-domains-in-component': 'error',
     },
   },
   {
@@ -44,6 +42,15 @@ export default tseslint.config(
     rules: {
       'no-empty-pattern': 'off',
       'react-hooks/rules-of-hooks': 'off',
+    },
+  },
+  {
+    // A context module exports its provider together with the hooks that read it; that pairing is
+    // the pattern here, and fast refresh simply reloads the page when one of these files changes.
+    // main.tsx is the entry point and is never hot-swapped.
+    files: ['src/context/**/*.{ts,tsx}', 'src/main.tsx'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
     },
   },
   {

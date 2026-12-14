@@ -33,11 +33,11 @@ export function useClassAccess(): {
 export function useCanGradeStudentWork(): (classId: string | undefined) => boolean {
     const { scope, isAdmin, userId } = useRosterScopeValue();
     const roles = useMyClassRoles();
-    const classes = useStoreSelector((s) => s.classes) ?? [];
+    const classes = useStoreSelector((s) => s.classes);
     return useCallback(
         (classId: string | undefined) => {
             if (!classId) return true;
-            const cls = classes.find((c) => c.id === classId);
+            const cls = classes?.find((c) => c.id === classId);
             // A class missing from the roster carries no ownership to check, so fall back to the
             // share role alone — exactly the rule that applied before ownership was carried.
             if (!cls) return !roles || roles[classId] !== 'viewer';

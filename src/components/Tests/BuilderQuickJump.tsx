@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Modal from '../ui/Modal';
-import type { TestSettingsTab } from './TestSettingsDrawer';
+import type { TestSettingsTab } from './testSettingsTabs';
 
 interface QuickJumpQuestion {
     id: string;

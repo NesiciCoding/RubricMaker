@@ -78,7 +78,7 @@ export default function TemplateUploadModal({ onClose, onSave }: Props) {
                 setParsing(false);
             }
         },
-        [name, kind]
+        [name, kind, t]
     );
 
     const onDrop = useCallback(

@@ -103,6 +103,9 @@ export default function SelfAssessPage() {
             setConfidence(m);
             setReflection(existing.reflection ?? '');
         }
+        // Re-seed only when a different record loads: a realtime update to this one must not
+        // overwrite ratings the student is still editing.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [existing?.id]);
 
     function setLevel(descriptorId: string, level: ConfidenceLevel) {

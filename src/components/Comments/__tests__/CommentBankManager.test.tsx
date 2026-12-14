@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import CommentBankManager, { humaniseTag, displayTag } from '../CommentBankManager';
+import CommentBankManager from '../CommentBankManager';
+import { humaniseTag, displayTag } from '../../../utils/commentTags';
 import type { CommentBankItem } from '../../../types';
 
 const commentBank: CommentBankItem[] = [

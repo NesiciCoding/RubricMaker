@@ -20,7 +20,7 @@ function makeRubric(overrides: Partial<Rubric> = {}): Rubric {
         subject: 'English',
         description: '',
         gradeScaleId: 'gs1',
-        format: {} as any,
+        format: {} as Rubric['format'],
         attachmentIds: [],
         createdAt: '',
         updatedAt: '',

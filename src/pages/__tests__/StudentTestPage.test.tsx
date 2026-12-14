@@ -261,6 +261,18 @@ describe('StudentTestPage — answering and offline submission', () => {
         ]);
     });
 
+    it('hands in a rating given after the answer', async () => {
+        const test = makeTest({ mode: 'practice', confidenceMode: 'cbm' });
+        renderPage(makeAssignment({}, { ...test, questions: test.questions.slice(0, 1) }));
+        fireEvent.click(screen.getByRole('radio', { name: '4' }));
+        fireEvent.click(screen.getByRole('radio', { name: /tests\.taking\.confidence_1/ }));
+        await act(async () => {
+            fireEvent.click(screen.getByText('tests.taking.submit_btn'));
+        });
+        const decoded = decodeTestSubmission((screen.getByDisplayValue(/.+/) as HTMLTextAreaElement).value);
+        expect(decoded!.answers[0]).toEqual({ questionId: 'q1', response: 'b', confidence: 1 });
+    });
+
     it('never asks how sure on a placement test', () => {
         renderPage(makeAssignment({}, makeTest({ mode: 'placement', confidenceMode: 'cbm' })));
         expect(screen.queryByTestId('cbm-rules')).not.toBeInTheDocument();

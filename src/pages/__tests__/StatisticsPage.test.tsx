@@ -124,12 +124,12 @@ vi.mock('../../context/AppContext', () => ({
 // StatisticsPage reads data via the selector store; route selectors to the same
 // mocked app value, with array defaults for slices this file's mock omits.
 vi.mock('../../context/useStore', () => ({
-    useStoreSelector: (selector: (state: any) => any) =>
+    useStoreSelector: (selector: (state: never) => unknown) =>
         selector({
             standardMasteryTargets: [],
             essayAssignments: [],
             ...mockAppValue,
-        }),
+        } as never),
 }));
 
 vi.mock('recharts', async (importOriginal) => {

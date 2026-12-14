@@ -14,7 +14,8 @@ import { plainQuestionPromptText } from '../../utils/clozeParse';
 import { htmlToPlainText } from '../../utils/essayUtils';
 import { questionTypeLabelKey } from '../../utils/questionTypeKey';
 import type { TestQuestion, TestSection } from '../../types';
-import ContextMenu, { useContextMenu, type ContextMenuItem } from '../ui/ContextMenu';
+import ContextMenu from '../ui/ContextMenu';
+import { useContextMenu, type ContextMenuItem } from '../../hooks/useContextMenu';
 import MenuButton from '../ui/MenuButton';
 import type { BuilderInsights } from '../../utils/builderItemAnalysis';
 

@@ -1,7 +1,8 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { createEvent, fireEvent, render, screen } from '@testing-library/react';
-import ContextMenu, { contextMenuPoint, keepsNativeMenu, useContextMenu } from '../ContextMenu';
+import ContextMenu from '../ContextMenu';
+import { contextMenuPoint, keepsNativeMenu, useContextMenu } from '../../../hooks/useContextMenu';
 import type { ContextMenuItem } from '../ContextMenu';
 
 function Harness({ onSelect }: { onSelect: () => void }) {

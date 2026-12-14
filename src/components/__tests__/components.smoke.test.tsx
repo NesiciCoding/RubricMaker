@@ -90,7 +90,7 @@ vi.mock('../Editor/CommentableDocumentView', () => ({
 
 vi.mock('papaparse', () => ({
     default: {
-        parse: vi.fn((_file: File, opts: any) => {
+        parse: vi.fn((_file: File, opts: { complete: (result: { data: Record<string, string>[] }) => void }) => {
             opts.complete({ data: [{ Name: 'Alice', Class: 'A' }] });
         }),
     },

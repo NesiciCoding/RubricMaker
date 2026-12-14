@@ -547,7 +547,7 @@ export function useLiveSessionTelemetry({
             if (channel) void client.removeChannel(channel);
             setIsBroadcasting(false);
         };
-    }, [enabled, hasDb, kind, assignmentKey, supabaseUrl, supabaseAnonKey, applySpotlight]);
+    }, [enabled, hasDb, kind, assignmentKey, supabaseUrl, supabaseAnonKey, applySpotlight, pushEvent]);
 
     // ── tab_switch: visibilitychange + window blur ───────────────────────────
     useEffect(() => {

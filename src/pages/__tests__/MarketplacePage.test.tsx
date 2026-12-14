@@ -558,7 +558,7 @@ describe('MarketplacePage', () => {
 // Test the exported pure functions directly.
 describe('filterAndSortListings', () => {
     it('filters by subject and kind', async () => {
-        const { filterAndSortListings } = await import('../MarketplacePage');
+        const { filterAndSortListings } = await import('../../utils/marketplaceListings');
         const listings = [
             { id: '1', subject: 'English', upvoteCount: 0, createdAt: '2024-01-01', kind: 'rubric' },
             { id: '2', subject: 'Math', upvoteCount: 0, createdAt: '2024-01-02', kind: 'rubric' },
@@ -569,7 +569,7 @@ describe('filterAndSortListings', () => {
     });
 
     it('sorts by upvotes', async () => {
-        const { filterAndSortListings } = await import('../MarketplacePage');
+        const { filterAndSortListings } = await import('../../utils/marketplaceListings');
         const listings = [
             { id: '1', subject: 'English', upvoteCount: 2, createdAt: '2024-01-01' },
             { id: '2', subject: 'English', upvoteCount: 10, createdAt: '2024-01-02' },
@@ -578,7 +578,7 @@ describe('filterAndSortListings', () => {
     });
 
     it('filters by CEFR band', async () => {
-        const { filterAndSortListings } = await import('../MarketplacePage');
+        const { filterAndSortListings } = await import('../../utils/marketplaceListings');
         const listings = [
             { id: '1', cefrLevels: ['A2', 'B1'], upvoteCount: 0, createdAt: '2024-01-01' },
             { id: '2', cefrLevels: ['C1'], upvoteCount: 0, createdAt: '2024-01-02' },
@@ -590,7 +590,7 @@ describe('filterAndSortListings', () => {
     });
 
     it('sorts by newest when sortBy is newest', async () => {
-        const { filterAndSortListings } = await import('../MarketplacePage');
+        const { filterAndSortListings } = await import('../../utils/marketplaceListings');
         const listings = [
             { id: '1', subject: 'English', upvoteCount: 0, createdAt: '2024-01-01' },
             { id: '2', subject: 'English', upvoteCount: 0, createdAt: '2024-01-05' },

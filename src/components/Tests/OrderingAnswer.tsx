@@ -18,7 +18,7 @@ interface Props {
 /** Reorder items with the up/down buttons; the starting order is a seeded shuffle. */
 export default function OrderingAnswer({ question, value, onChange, code, lang }: Props) {
     const { t } = useTranslation();
-    const items = question.orderItems ?? [];
+    const items = useMemo(() => question.orderItems ?? [], [question.orderItems]);
     const itemsById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
     const shuffledIds = useMemo(
         () =>

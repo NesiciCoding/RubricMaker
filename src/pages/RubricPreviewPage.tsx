@@ -6,7 +6,8 @@ import { decodeRubricShareCode } from '../utils/rubricImport';
 import { orderedLevels } from '../utils/gradeCalc';
 import TieredSheetView from '../components/Rubric/TieredSheetView';
 import { buildTieredSheet } from '../utils/tieredSheet';
-import { SharedPageInvalid, SharedPageShell, sharedCardStyle } from '../components/ui/SharedPageShell';
+import { SharedPageInvalid, SharedPageShell } from '../components/ui/SharedPageShell';
+import { sharedCardStyle } from '../components/ui/sharedCardStyle';
 
 export default function RubricPreviewPage() {
     const { code } = useParams<{ code: string }>();

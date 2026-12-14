@@ -69,7 +69,8 @@ import type {
 } from '../types';
 import Avatar from '../components/ui/Avatar';
 import DropdownMenu from '../components/ui/DropdownMenu';
-import ContextMenu, { useContextMenu } from '../components/ui/ContextMenu';
+import ContextMenu from '../components/ui/ContextMenu';
+import { useContextMenu } from '../hooks/useContextMenu';
 import MenuButton from '../components/ui/MenuButton';
 import { studentRowMenuItems } from '../components/Students/studentRowMenuItems';
 import ToggleChipGroup from '../components/ui/ToggleChipGroup';

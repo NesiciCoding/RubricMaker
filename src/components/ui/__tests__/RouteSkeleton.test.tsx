@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, it, expect } from 'vitest';
-import RouteSkeleton, { getRouteSkeleton, type SkeletonShape } from '../RouteSkeleton';
+import RouteSkeleton from '../RouteSkeleton';
+import { getRouteSkeleton, type SkeletonShape } from '../routeSkeletonRules';
 import {
     ListPageSkeleton,
     BuilderPageSkeleton,

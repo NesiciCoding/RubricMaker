@@ -20,7 +20,7 @@ interface Props {
 export default function MatchingAnswer({ question, value, onChange, code, lang }: Props) {
     const { t } = useTranslation();
     const labelBase = useId();
-    const pairs = question.matchingPairs ?? [];
+    const pairs = useMemo(() => question.matchingPairs ?? [], [question.matchingPairs]);
     const distractors = question.matchingDistractors;
     const choices = useMemo(
         () =>

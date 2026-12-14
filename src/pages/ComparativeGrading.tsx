@@ -340,6 +340,9 @@ function ComparativeGradingSession({ classId, rubricId }: { classId: string; rub
         if (!studentA && !studentB) {
             pickNextMatchup(startStudentId);
         }
+        // Seeds the first matchup when the class or rubric loads; later matchups come from the
+        // judge buttons, so reacting to studentA/studentB here would pick a pair unasked.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [classStudents, rubric]);
 
     // Older sessions appended a second record per matchup (#618); flag those and let the teacher keep

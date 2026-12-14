@@ -26,35 +26,38 @@ export default function ImportRubricModal({ onClose, onImport }: Props) {
     const [dragging, setDragging] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
 
-    const handleFile = useCallback(async (file: File) => {
-        const ext = file.name.split('.').pop()?.toLowerCase();
-        if (ext !== 'docx' && ext !== 'pdf' && ext !== 'json') {
-            setError(t('importRubric.err_filetype'));
-            return;
-        }
-        setError(null);
-        setStage('parsing');
-
-        try {
-            let result: ParsedRubric;
-            if (ext === 'docx') {
-                result = await parseDocxToRubric(file);
-            } else if (ext === 'pdf') {
-                result = await parsePdfToRubric(file);
-            } else {
-                result = await parseJsonToRubric(file);
+    const handleFile = useCallback(
+        async (file: File) => {
+            const ext = file.name.split('.').pop()?.toLowerCase();
+            if (ext !== 'docx' && ext !== 'pdf' && ext !== 'json') {
+                setError(t('importRubric.err_filetype'));
+                return;
             }
+            setError(null);
+            setStage('parsing');
 
-            setParsed(result);
-            setName(result.name || file.name.replace(/\.[^.]+$/, ''));
-            setSubject(result.subject || '');
-            setStage('preview');
-        } catch (err) {
-            const message = err instanceof Error ? err.message : t('importRubric.err_unknown');
-            setError(t('importRubric.err_parse', { message }));
-            setStage('upload');
-        }
-    }, []);
+            try {
+                let result: ParsedRubric;
+                if (ext === 'docx') {
+                    result = await parseDocxToRubric(file);
+                } else if (ext === 'pdf') {
+                    result = await parsePdfToRubric(file);
+                } else {
+                    result = await parseJsonToRubric(file);
+                }
+
+                setParsed(result);
+                setName(result.name || file.name.replace(/\.[^.]+$/, ''));
+                setSubject(result.subject || '');
+                setStage('preview');
+            } catch (err) {
+                const message = err instanceof Error ? err.message : t('importRubric.err_unknown');
+                setError(t('importRubric.err_parse', { message }));
+                setStage('upload');
+            }
+        },
+        [t]
+    );
 
     const onDrop = useCallback(
         (e: React.DragEvent) => {

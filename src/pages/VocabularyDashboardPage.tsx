@@ -14,14 +14,8 @@ import SegmentedToggle from '../components/ui/SegmentedToggle';
 import FlashcardOverviewPanel from '../components/Vocabulary/FlashcardOverviewPanel';
 import TextScreeningPanel from '../components/Vocabulary/TextScreeningPanel';
 import VocabCefrDistributionChart from '../components/Statistics/VocabCefrDistributionChart';
-import {
-    useAssessment,
-    useAuthoring,
-    useClasses,
-    useFlashcards,
-    useSettings,
-    useStudents,
-} from '../context/AppContext';
+import { useClasses, useStudents } from '../context/AppContext';
+import { useStoreActions, useStoreSelector } from '../context/useStore';
 import { useToast } from '../hooks/useToast';
 import { CEFR_LEVELS } from '../data/cefrDescriptors';
 import { getAllClassVocabProfiles, collectVocabExportRows, poolLevelCounts } from '../utils/vocabProfileAggregator';
@@ -34,16 +28,17 @@ export default function VocabularyDashboardPage() {
     const { students } = useStudents();
     const { classes } = useClasses();
 
-    const { rubrics } = useAuthoring();
-    const { analysisResults } = useAssessment();
-    const { addFlashcardDeck } = useFlashcards();
+    const { rubrics, analysisResults, settings } = useStoreSelector((s) => ({
+        rubrics: s.rubrics,
+        analysisResults: s.analysisResults,
+        settings: s.settings,
+    }));
+    const { addFlashcardDeck } = useStoreActions();
 
     const { t } = useTranslation();
     const tour = usePageTourState('vocab');
     const { showToast } = useToast();
     const navigate = useNavigate();
-
-    const { settings } = useSettings();
 
     const [view, setView] = useState<'reading' | 'flashcards' | 'screen'>('reading');
     // F15: follow the global Topbar class selector like the other insight pages.

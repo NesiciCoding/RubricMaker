@@ -104,7 +104,7 @@ vi.mock('../../context/AppContext', () => ({
     usePlatform: () => mockAppValue,
 }));
 vi.mock('../../context/useStore', () => ({
-    useStoreSelector: (selector: (state: any) => any) => selector(mockAppValue),
+    useStoreSelector: (selector: (state: never) => unknown) => selector(mockAppValue as never),
     useStoreActions: () => mockAppValue,
 }));
 

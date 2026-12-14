@@ -13,7 +13,7 @@ const rubric: Rubric = {
     subject: 'English',
     description: '',
     gradeScaleId: '1',
-    format: {} as any,
+    format: {} as Rubric['format'],
     attachmentIds: [],
     createdAt: '',
     updatedAt: '',

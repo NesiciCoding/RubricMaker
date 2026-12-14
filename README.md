@@ -502,7 +502,7 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `src/utils/sentenceBuilderGroups.ts` | Sentence-builder tiles in the editor: join/split word groups in the target sentence, check that an alternative word order can be built from its tiles, and that a variant spelling only uses a letter/syllable builder's tiles |
 | `src/utils/masteryProfileAggregator.ts` | Merges per-student test accuracy, flashcard FSRS state, and graded-writing scores into one row per grammar item, plus a blended 0–100 grammar mastery score for the Dashboard's Student Snapshot |
 | `src/utils/grammarStandardAggregator.ts` | Class, student and per-test grammar-standard scores from tagged test questions and rubric-writing criteria |
-| `src/utils/masteryColorScale.ts` | Grammar-mastery cell color for the Dashboard Student Snapshot: teacher-configured `Settings.masteryColorBands`, falling back to `CriterionHeatmap`'s red→yellow→green `pctToColor` |
+| `src/utils/masteryColorScale.ts` | Grammar-mastery cell color for the Dashboard Student Snapshot: teacher-configured `Settings.masteryColorBands`, falling back to the continuous red→yellow→green `pctToColor` |
 | `src/utils/learningPathAggregator.ts` | Rule-based rubric recommendations, intervention flagging, and grammar practice recommendations |
 | `src/utils/grammarLanguage.ts` | Picks the LanguageTool language for a document: detects English/Dutch/French/German/Spanish from function words, and uses the teacher's English spelling variant for English |
 | `src/utils/writingTrendAggregator.ts` | Rule-based weak/declining rubric-criterion trends across a student’s graded essays, per student and per class |
@@ -552,6 +552,14 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `src/utils/eraseStudent.ts` | Right to erasure: removes a student and every record keyed to them from local state (the client side of `erase_student()`, migration 084) |
 | `src/utils/backupSettings.ts` | Settings → Backup: keeps role, account email, admin PIN, school and API keys out of exports and restores, and diffs the settings a restore would change |
 | `src/utils/roleChangeError.ts` | Recognises the last-admin error raised by `protect_role_changes()` so Admin → Users and Onboarding can show a translated message |
+| `src/utils/commentTags.ts` | Comment bank tag labels: `humaniseTag` turns a hand-typed tag into its readable form, `displayTag` adds the raw tag when two would read the same |
+| `src/utils/dateGroupLabel.ts` | Today / Yesterday / short-date group heading for the dashboard's activity feed |
+| `src/utils/gradeRangeWarnings.ts` | Overlap, gap, min-above-max and coverage problems in a grade scale's ranges, as translation keys for Settings |
+| `src/utils/marketplaceListings.ts` | Marketplace filter (kind, subject, CEFR level) and sort (newest, upvotes) |
+| `src/utils/scoreHistogram.ts` | Buckets percentage scores into the ten 10-point bins of the statistics histogram |
+| `src/utils/speakableQuestionText.ts` | Read-aloud text for a test question; cloze gaps and dialogue gaps are spoken as a blank, never as the answer |
+| `src/hooks/useContextMenu.ts` | Right-click menu state for one surface (`useContextMenu`), plus `keepsNativeMenu` (text entry keeps the browser menu) and the Shift+F10 anchor point |
+| `src/data/docsRouteTree.ts` | The in-app docs route map (`getRouteTree`); `DocsPage.routes.test.ts` checks it against the routes in `App.tsx` |
 | `src/services/standardsApi.ts` | Common Standards Project API (CCSS, NGSS) |
 | `src/services/wordnetPack.ts` | Optional offline definitions: downloads the Open English WordNet pack (`public/wordnet/`, built by `scripts/build-wordnet-pack.mjs`, CC BY 4.0) after confirmation and stores it in IndexedDB |
 | `src/services/wordLookup.ts` | Definition lookup chain (Free Dictionary → offline WordNet) plus keyless MyMemory word translation, used to fill decks seeded from Text screening |

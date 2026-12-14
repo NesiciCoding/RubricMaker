@@ -578,6 +578,7 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
     }, []);
 
     const channelsRef = useRef<Map<string, RealtimeChannel>>(new Map());
+    const monitorStudentIds = monitorStudents.map((r) => r.studentId).join(',');
     useEffect(() => {
         if (!hasDb || monitorStudents.length === 0) return;
         // Shared singleton: re-creating a GoTrueClient per roster change logs
@@ -692,15 +693,7 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
             flushLiveStates();
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
-        hasDb,
-        kind,
-        params.testId,
-        params.assignmentId,
-        monitorStudents.map((r) => r.studentId).join(','),
-        testTeacherKeys,
-        essayTeacherKeys,
-    ]);
+    }, [hasDb, kind, params.testId, params.assignmentId, monitorStudentIds, testTeacherKeys, essayTeacherKeys]);
 
     // ── Essay spotlight: ask one student for the 5s cadence while their live view is open ──
     // Re-sent every 10s rather than once: the student's channel may not have joined when the

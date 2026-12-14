@@ -313,7 +313,7 @@ const mockT = vi.hoisted(() =>
 );
 
 vi.mock('../../context/useStore', () => ({
-    useStoreSelector: (selector: (state: any) => any) => selector(makeAppContextMock()),
+    useStoreSelector: (selector: (state: never) => unknown) => selector(makeAppContextMock() as never),
     useStoreActions: () => makeAppContextMock(),
 }));
 vi.mock('react-i18next', () => ({

@@ -374,14 +374,14 @@ vi.mock('../../context/useStore', async () => {
     let cacheVersion = -1;
     let cached: unknown;
     return {
-        useStoreSelector: (selector: (state: any) => any) => {
+        useStoreSelector: (selector: (state: never) => unknown) => {
             const getSnapshot = () => {
                 if (h.version !== cacheVersion) {
                     cached = selector({
                         standardMasteryTargets: [],
                         essayAssignments: [],
                         ...mockAppValue,
-                    });
+                    } as never);
                     cacheVersion = h.version;
                 }
                 return cached;

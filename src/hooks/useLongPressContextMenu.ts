@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { keepsNativeMenu } from '../components/ui/ContextMenu';
+import { keepsNativeMenu } from './useContextMenu';
 
 const DELAY_MS = 450;
 const MOVE_TOLERANCE_PX = 10;

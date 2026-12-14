@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { numberLineMarks } from '@shared/testScoring';
 import { formatScaleValue } from '../../utils/numberLineScale';
 import NumberLineScaleView, { type ScaleMarker } from './NumberLineScaleView';
-import { numberLineTargetName } from './NumberLineAnswer';
+import { numberLineTargetName } from './answerTargetNames';
 import type { TestQuestion } from '../../types';
 
 interface Props {

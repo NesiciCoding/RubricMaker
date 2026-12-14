@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { dateGroupLabel } from './Dashboard';
+import { dateGroupLabel } from '../utils/dateGroupLabel';
 
 const t = ((key: string, fallback?: string) => fallback ?? key) as unknown as Parameters<typeof dateGroupLabel>[1];
 

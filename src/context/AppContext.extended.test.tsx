@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AppProvider, useRoster, useAuthoring, useAssessment } from './AppContext';
-import type { Rubric, RubricVersion } from '../types';
+import type { Rubric, RubricVersion, SpeakingSession } from '../types';
 import { DEFAULT_FORMAT } from '../types';
 
 // Stateful so saveRubricVersion/fetchRubricVersions round-trip like the real
@@ -195,7 +195,7 @@ describe('AppContext — extended actions', () => {
             criteria: [],
             overallComment: '',
             gradedAt: '2024-01-01',
-        } as any;
+        } as unknown as SpeakingSession;
         act(() => {
             result.current.saveSpeakingSession(session);
         });
@@ -215,7 +215,7 @@ describe('AppContext — extended actions', () => {
             criteria: [],
             overallComment: '',
             gradedAt: '2024-01-01',
-        } as any;
+        } as unknown as SpeakingSession;
         act(() => {
             result.current.saveSpeakingSession(session);
         });

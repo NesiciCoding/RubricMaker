@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Send } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-
-/** Ordered as a teacher needs them: mid-question first, then the time warning, then saving. */
-export const NUDGE_PRESETS = ['check', 'time', 'save'] as const;
+import { NUDGE_PRESETS } from './nudgePresets';
 
 export interface NudgeMenuProps {
     /** Receives the chosen preset's message, already translated. */

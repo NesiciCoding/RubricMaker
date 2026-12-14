@@ -188,7 +188,7 @@ vi.mock('../../context/AppContext', () => ({
 // Dashboard/StatisticsPage read data via the selector store; route selectors to the
 // same mocked app value, with array defaults for slices this file's mock omits.
 vi.mock('../../context/useStore', () => ({
-    useStoreSelector: (selector: (state: any) => any) =>
+    useStoreSelector: (selector: (state: never) => unknown) =>
         selector({
             studentTests: [],
             tests: [],
@@ -197,7 +197,7 @@ vi.mock('../../context/useStore', () => ({
             flashcardAssignments: [],
             flashcardReviews: [],
             ...mockUseApp,
-        }),
+        } as never),
     useStoreActions: () => mockUseApp,
 }));
 
@@ -220,10 +220,10 @@ vi.mock('../../hooks/useVoiceGrading', () => ({
 vi.mock('@hello-pangea/dnd', () => ({
     DragDropContext: ({ children }: { children: React.ReactNode }) =>
         React.createElement(React.Fragment, null, children),
-    Droppable: ({ children }: { children: (p: any) => React.ReactNode }) =>
-        children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null } as any),
-    Draggable: ({ children }: { children: (p: any) => React.ReactNode }) =>
-        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} } as any),
+    Droppable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
+        children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }),
+    Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
+        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
 }));
 
 vi.mock('../../data/templates', () => ({ QUICK_START_TEMPLATES: [] }));

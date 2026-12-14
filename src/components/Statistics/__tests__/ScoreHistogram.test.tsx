@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
-import ScoreHistogram, { buildHistogramData } from '../ScoreHistogram';
+import ScoreHistogram from '../ScoreHistogram';
+import { buildHistogramData } from '../../../utils/scoreHistogram';
 
 // ResponsiveContainer uses ResizeObserver and reports 0-size in jsdom; mock it
 // to render children directly with a fixed size so Recharts renders the SVG.

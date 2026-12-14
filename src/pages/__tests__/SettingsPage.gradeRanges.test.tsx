@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { gradeRangeWarnings } from '../SettingsPage';
+import { gradeRangeWarnings } from '../../utils/gradeRangeWarnings';
 import type { GradeRange } from '../../types';
 
 const range = (min: number, max: number, label = `${min}-${max}`): GradeRange => ({

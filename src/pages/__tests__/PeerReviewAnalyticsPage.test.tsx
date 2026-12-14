@@ -70,7 +70,7 @@ const peerReview: StudentRubric = {
     ],
 };
 
-let mockUseApp: any;
+let mockUseApp: Record<string, unknown> & { settings?: Record<string, unknown> };
 
 vi.mock('../../context/AppContext', () => ({
     useRoster: () => mockUseApp,

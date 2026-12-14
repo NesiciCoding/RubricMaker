@@ -21,7 +21,7 @@ describe('encodeEssaySubmission', () => {
     });
 
     it('returns empty string on circular reference', () => {
-        const s = makeSubmission() as any;
+        const s: ReturnType<typeof makeSubmission> & { circular?: unknown } = makeSubmission();
         s.circular = s;
         expect(encodeEssaySubmission(s)).toBe('');
     });

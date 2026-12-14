@@ -167,6 +167,9 @@ export default function CsvImportModal({ file, onClose, onSuccess }: Props) {
         return () => {
             cancelled = true;
         };
+        // Parse once per file: t only words the error messages, and re-parsing on a language switch
+        // would throw away the column mapping the teacher has adjusted.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [file]);
 
     const getPreviewRows = () => {

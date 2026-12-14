@@ -37,21 +37,21 @@ const mockParseDocx = vi.fn();
 const mockParsePdf = vi.fn();
 
 vi.mock('../../utils/rubricImport', () => ({
-    parseJsonToRubric: (...args: any[]) => mockParseJson(...args),
-    parseDocxToRubric: (...args: any[]) => mockParseDocx(...args),
-    parsePdfToRubric: (...args: any[]) => mockParsePdf(...args),
+    parseJsonToRubric: (...args: unknown[]) => mockParseJson(...args),
+    parseDocxToRubric: (...args: unknown[]) => mockParseDocx(...args),
+    parsePdfToRubric: (...args: unknown[]) => mockParsePdf(...args),
 }));
 
 const mockParseTemplateHeaders = vi.fn();
 
 vi.mock('../../utils/docxTemplateExport', () => ({
-    parseTemplateHeaders: (...args: any[]) => mockParseTemplateHeaders(...args),
+    parseTemplateHeaders: (...args: unknown[]) => mockParseTemplateHeaders(...args),
 }));
 
 // FileReader mock used by TemplateUploadModal (reads file as data URL)
 class MockFileReader {
-    onload: ((e: any) => void) | null = null;
-    onerror: ((e: any) => void) | null = null;
+    onload: ((e: { target: { result: string } }) => void) | null = null;
+    onerror: ((e: unknown) => void) | null = null;
     readAsDataURL(_file: File) {
         setTimeout(() => {
             this.onload?.({ target: { result: 'data:application/octet-stream;base64,dGVzdA==' } });

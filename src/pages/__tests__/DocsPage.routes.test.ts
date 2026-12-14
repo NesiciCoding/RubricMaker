@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { getDocsRoutePaths } from '../DocsPage';
+import { getDocsRoutePaths } from '../../data/docsRouteTree';
 
 // F13: fail CI when App.tsx / main.tsx gain a route that DocsPage's route map
 // doesn't document (or vice versa for documented-but-removed routes).
-// Automation note: DocsPage exports getRouteTree/getDocsRoutePaths as the single
+// Automation note: src/data/docsRouteTree.ts (getRouteTree/getDocsRoutePaths) is the single
 // source of truth for the map, and this test runs inside the default `npm test`
 // (vitest) suite, so no extra CI job is needed — any route change that doesn't
 // update the map breaks the build.
