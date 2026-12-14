@@ -19,15 +19,8 @@ export {
     clozeGapToSyntax,
     splitClozeOptions,
 } from '@shared/testScoring.ts';
-export type { ClozeGapMatch } from '@shared/testScoring.ts';
 export { isRichClozePrompt } from './clozeHtml';
-export type {
-    ClozeGap,
-    ClozeOptionRole,
-    HotTextSegment,
-    HotTextTextSegment,
-    HotTextFragmentSegment,
-} from '@shared/testScoring.ts';
+export type { ClozeGap, ClozeOptionRole } from '@shared/testScoring.ts';
 
 /** What each gap earns of the question's points, in gap order. Scaled by the largest weight so huge authored weights cannot overflow the sum. */
 export function gapPointShares(points: number, weights: number[]): number[] {
@@ -37,12 +30,12 @@ export function gapPointShares(points: number, weights: number[]): number[] {
     return scaled.map((weight) => Math.round(((points * weight) / total) * 100) / 100);
 }
 
-export interface ClozeTextSegment {
+interface ClozeTextSegment {
     type: 'text';
     text: string;
 }
 
-export interface ClozeGapSegment {
+interface ClozeGapSegment {
     type: 'gap';
     gap: ClozeGap;
 }

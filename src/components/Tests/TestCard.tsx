@@ -29,7 +29,7 @@ import SharingBadge from '../Sharing/SharingBadge';
 import { isGeneratorTest } from '../../utils/placementGenerator';
 import { folderTreeEntries } from '../../utils/folders';
 
-export interface TestCardProps {
+interface TestCardProps {
     test: Test;
     totalPoints: number;
     submittedCount: number;

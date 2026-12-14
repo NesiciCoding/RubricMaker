@@ -16,7 +16,7 @@ import type { ImportWarning } from '../questionBankImport';
 import type { DocumentBlock, DocumentModel, DocumentTable } from './documentModel';
 import type { DraftItem, TestDraft } from './testStructure';
 
-export interface KeyEntry {
+interface KeyEntry {
     /** The item number as printed in the key. */
     number?: string;
     /** Every accepted answer, in the key's order. */
@@ -28,7 +28,7 @@ export interface KeyEntry {
     note?: string;
 }
 
-export interface KeySection {
+interface KeySection {
     /** The key's own title for the block ("ASSIGNMENT 1 (7p total)"), when the table carries one. */
     title?: string;
     entries: KeyEntry[];

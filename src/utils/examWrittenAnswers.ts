@@ -9,7 +9,7 @@ import type { TestQuestion } from '../types';
 import { paradigmGaps, parseClozeGaps, parseErrorPassage } from '@shared/testScoring';
 import { paradigmRowLabel } from './paradigmTable';
 
-export interface WrittenPart {
+interface WrittenPart {
     /** The part's printed number. */
     number: number;
     /** What the booklet shows for the part, when it shows text (an error-correction fragment). */

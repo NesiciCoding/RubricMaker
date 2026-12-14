@@ -13,7 +13,7 @@ function isGraded(entry: ScoreEntry | undefined): entry is ScoreEntry {
     return !!entry && (!!entry.levelId || entry.overridePoints !== undefined || entry.singlePointOutcome !== undefined);
 }
 
-export interface RubricTierCount {
+interface RubricTierCount {
     id: string;
     count: number;
 }

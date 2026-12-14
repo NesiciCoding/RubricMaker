@@ -158,7 +158,7 @@ export function resolveNormTier(
     );
 }
 
-export interface TestGradeAlternative {
+interface TestGradeAlternative {
     tier: TestNormTier;
     grade: number | string | null;
 }

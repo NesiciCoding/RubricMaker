@@ -154,7 +154,6 @@ describe('QuestionEditor a11y', () => {
             <QuestionEditor
                 question={makeQuestion(type)}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}

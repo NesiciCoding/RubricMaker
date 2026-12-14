@@ -25,7 +25,7 @@ import { ratingAnchor } from './ratingScale';
 import { formatCorrectAnswer } from './testAnswerText';
 import type { DocxStyleTemplateOverrides } from './docxExport';
 
-export interface NumberedQuestion {
+interface NumberedQuestion {
     question: TestQuestion;
     /** 1-based, continuous across the whole test — matches CITO's running question numbering. */
     number: number;
@@ -1283,7 +1283,7 @@ export function answerSheetPageCount(test: Test): number {
  */
 export const ANSWER_SHEET_LAYOUT = 2;
 
-export interface AnswerSheetQrPayload {
+interface AnswerSheetQrPayload {
     testId: string;
     /** ANSWER_SHEET_LAYOUT at print time. */
     layout?: number;

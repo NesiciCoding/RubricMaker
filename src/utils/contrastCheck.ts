@@ -1,4 +1,4 @@
-import { themeSurfaces, type ThemeName, type Surface } from '../data/themeSurfaces';
+import { themeSurfaces, type ThemeName } from '../data/themeSurfaces';
 
 export interface Rgb {
     r: number;
@@ -55,7 +55,7 @@ export const AA_NORMAL = 4.5;
 /** AAA for normal text: the target for body copy. */
 export const AAA_NORMAL = 7;
 
-export type { ThemeName, Surface };
+export type { ThemeName };
 
 /** The lowest ratio `color` has against any of `backgrounds`. */
 export function worstContrast(color: string, backgrounds: readonly string[]): number {

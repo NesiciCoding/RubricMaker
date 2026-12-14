@@ -246,7 +246,7 @@ export type Action =
     | { type: 'DISMISS_NOTIFICATION'; payload: NotificationDismissal }
     | { type: 'ADD_COMPARATIVE_MATCHUP'; payload: ComparativeMatchup };
 
-export type StorageSyncInstance = Awaited<ReturnType<typeof loadDb>>['storageSync'];
+type StorageSyncInstance = Awaited<ReturnType<typeof loadDb>>['storageSync'];
 
 export function isOffline(): boolean {
     return !navigator.onLine || !(getDb()?.storageSync.isConnected() ?? false);

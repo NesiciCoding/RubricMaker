@@ -57,7 +57,7 @@ export interface ModerationPendingNotification extends StudentNotificationItem {
 export type NotificationFeedItem =
     OverdueGradingNotification | UnreadMessageNotification | ModerationPendingNotification;
 
-export type DismissibleNotification = OverdueGradingNotification | ModerationPendingNotification;
+type DismissibleNotification = OverdueGradingNotification | ModerationPendingNotification;
 
 export interface UseNotificationFeedResult {
     items: NotificationFeedItem[];

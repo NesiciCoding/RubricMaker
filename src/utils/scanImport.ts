@@ -16,7 +16,7 @@ export interface ScanImage {
     pageIndex?: number;
 }
 
-export interface SkippedFile {
+interface SkippedFile {
     name: string;
     reason: string;
 }

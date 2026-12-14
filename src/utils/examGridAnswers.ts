@@ -24,14 +24,14 @@ import {
     twoPartGridRows,
 } from './testExamContent';
 
-export interface GridChoice {
+interface GridChoice {
     letter: string;
     text: string;
     /** What the response stores when this choice is picked: an id, or a word for a gap. */
     value: string;
 }
 
-export interface GridRow {
+interface GridRow {
     /** The part as printed: an item, a statement, or a gap or position number. */
     label: string;
     choices: GridChoice[];

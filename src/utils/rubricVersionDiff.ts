@@ -1,7 +1,7 @@
 import type { Rubric, RubricCriterion, RubricLevel } from '../types';
 import { subItemMode } from './subItems';
 
-export type DiffStatus = 'added' | 'removed' | 'changed';
+type DiffStatus = 'added' | 'removed' | 'changed';
 
 export interface FieldChange {
     field: 'title' | 'weight' | 'description' | 'label' | 'points' | 'subItems' | 'subItemMode';
@@ -9,7 +9,7 @@ export interface FieldChange {
     to: string;
 }
 
-export interface LevelDiff {
+interface LevelDiff {
     status: DiffStatus;
     id: string;
     label: string;

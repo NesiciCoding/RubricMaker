@@ -548,7 +548,7 @@ export function htmlToDocxChildren(html: string, spacingAfter?: number, images?:
     return children;
 }
 
-function essayHeaderLine(assignment: EssayLike, student: Student, submission: EssaySubmission): string {
+function essayHeaderLine(student: Student, submission: EssaySubmission): string {
     return `${student.name} · ${new Date(submission.submittedAt).toLocaleDateString()} · ${submission.wordCount} words`;
 }
 
@@ -556,9 +556,7 @@ function essayDocxHeader(assignment: EssayLike, student: Student, submission: Es
     return [
         new Paragraph({ text: assignment.title, heading: HeadingLevel.HEADING_1, spacing: { after: 80 } }),
         new Paragraph({
-            children: [
-                new TextRun({ text: essayHeaderLine(assignment, student, submission), color: '6b7280', size: 20 }),
-            ],
+            children: [new TextRun({ text: essayHeaderLine(student, submission), color: '6b7280', size: 20 })],
             spacing: { after: 240 },
         }),
     ];
@@ -646,7 +644,7 @@ function essayHtmlHeader(
     return `
   <div class="print-page" style="page-break-after: always; color: #1e293b; background: #fff;">
     <h1 style="margin:0 0 4px;font-size:20px">${escapeHtml(assignment.title)}</h1>
-    <div style="color:#6b7280;font-size:13px;margin-bottom:18px">${escapeHtml(essayHeaderLine(assignment, student, submission))}</div>
+    <div style="color:#6b7280;font-size:13px;margin-bottom:18px">${escapeHtml(essayHeaderLine(student, submission))}</div>
     ${DOMPurify.sanitize(marked.html)}${markListHtml(marked.listByParagraph)}
   </div>`;
 }
@@ -658,7 +656,7 @@ function buildEssayMarkdown(
     marks: readonly DocumentMark[] = []
 ) {
     const list = markListMarkdown(markedEssay(submission, marks).listByParagraph);
-    const md = `# ${assignment.title}\n\n_${essayHeaderLine(assignment, student, submission)}_\n\n${htmlToMarkdown(submission.contentHtml)}${list}\n`;
+    const md = `# ${assignment.title}\n\n_${essayHeaderLine(student, submission)}_\n\n${htmlToMarkdown(submission.contentHtml)}${list}\n`;
     return {
         name: `${sanitizeFilename(student.name)}_${sanitizeFilename(assignment.title)}.md`,
         blob: new Blob([md], { type: 'text/markdown' }),
@@ -769,7 +767,7 @@ export async function exportEssaysBatch(
         const md = entries
             .map(
                 ({ assignment, student, submission, marks }) =>
-                    `# ${assignment.title}\n\n_${essayHeaderLine(assignment, student, submission)}_\n\n${htmlToMarkdown(submission.contentHtml)}${markListMarkdown(markedEssay(submission, marks ?? []).listByParagraph)}`
+                    `# ${assignment.title}\n\n_${essayHeaderLine(student, submission)}_\n\n${htmlToMarkdown(submission.contentHtml)}${markListMarkdown(markedEssay(submission, marks ?? []).listByParagraph)}`
             )
             .join('\n\n---\n\n');
         saveAs(new Blob([md], { type: 'text/markdown' }), `${scope}_batch.md`);

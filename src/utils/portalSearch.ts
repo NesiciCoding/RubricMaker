@@ -1,6 +1,6 @@
 import { normalize } from './globalSearch';
 
-export type PortalSearchResultType = 'grade' | 'work' | 'flashcard';
+type PortalSearchResultType = 'grade' | 'work' | 'flashcard';
 
 export interface PortalSearchResult {
     type: PortalSearchResultType;

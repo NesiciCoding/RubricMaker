@@ -227,7 +227,6 @@ function renderEditor(
         <QuestionEditor
             question={question}
             index={0}
-            total={1}
             sections={opts.sections ?? noSections}
             onChange={onChange}
             onRemove={vi.fn()}
@@ -552,7 +551,6 @@ describe('QuestionEditor coverage', () => {
             <QuestionEditor
                 question={question}
                 index={0}
-                total={1}
                 sections={noSections}
                 onChange={onChange}
                 onRemove={vi.fn()}
@@ -572,7 +570,6 @@ describe('QuestionEditor coverage', () => {
             <QuestionEditor
                 question={question}
                 index={0}
-                total={1}
                 sections={noSections}
                 onChange={onChange}
                 onRemove={vi.fn()}

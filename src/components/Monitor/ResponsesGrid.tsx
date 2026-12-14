@@ -40,7 +40,7 @@ import type { ProctorEvent, Test, TestAnswer, TestQuestion } from '../../types';
 import type { TFunction } from 'i18next';
 
 /** Live proctoring state folded into a matrix row instead of a separate list of cards. */
-export interface ResponsesGridProctor {
+interface ResponsesGridProctor {
     presence: PresenceState;
     status?: 'submitted' | 'opened' | 'late';
     flags: ProctorFlagSummary;

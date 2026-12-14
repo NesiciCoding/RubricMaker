@@ -1,7 +1,7 @@
 import nlp from 'compromise';
 import { CEFR_WORD_LEVELS } from '../data/cefrLevels';
 
-export type DistractorSource = 'morphological' | 'confusable' | 'sameLevel';
+type DistractorSource = 'morphological' | 'confusable' | 'sameLevel';
 
 export interface DistractorSuggestion {
     word: string;

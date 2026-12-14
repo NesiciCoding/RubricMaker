@@ -213,7 +213,7 @@ Non-exhaustive — pointers to the modules most likely to matter across files. F
 
 Strict mode is on. All domain types live in `src/types/`, one file per domain (`rubric.ts`, `roster.ts`, `tests.ts`, `cefr.ts`, …), re-exported by the `src/types/index.ts` barrel. Import from the barrel (`'../types'`), add a new type to the file of its domain, and do not create ad-hoc inline types for data shapes already defined there.
 
-`noUnusedLocals` is on, so an unused import or local fails `npm run typecheck`. JSX uses the automatic runtime: do not `import React from 'react'` just to write JSX (import named hooks and types instead).
+`noUnusedLocals` and `noUnusedParameters` are on, so an unused import, local or parameter fails `npm run typecheck` (prefix a parameter kept only for its position with `_`). JSX uses the automatic runtime: do not `import React from 'react'` just to write JSX (import named hooks and types instead).
 
 Path aliases (tsconfig `paths` + `resolve.alias` in `vite.config.ts`): `@/…` is `src/…` and `@shared/…` is `supabase/functions/_shared/…`. Import the edge-shared modules through `@shared/`, never a `../../../supabase/…` chain.
 

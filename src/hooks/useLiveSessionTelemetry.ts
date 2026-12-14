@@ -160,7 +160,7 @@ interface NavigatorWithBattery extends Navigator {
     getBattery?: () => Promise<BatteryManagerLike>;
 }
 
-export interface LiveSessionSnapshot {
+interface LiveSessionSnapshot {
     text?: string;
     answers?: unknown;
     wordCount?: number;

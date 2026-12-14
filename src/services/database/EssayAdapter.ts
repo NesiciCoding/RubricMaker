@@ -25,16 +25,6 @@ export type FetchContentResult =
     | { ok: false; reason: 'not_open'; opensAt: string | null }
     | { ok: false; reason: 'unauthenticated' | 'not_found' | 'expired' | 'network' | 'invalid_response' };
 
-export interface EssaySubmissionPayload {
-    id: string;
-    assignmentId: string; // = assignment.teacherKey (the essay_assignments PK)
-    studentEmail: string;
-    studentUserId: string;
-    wordCount: number;
-    submittedAt: string;
-    storagePath: string;
-}
-
 export class EssayAdapter {
     /** Isolated client used for anonymous/email-gate auth (storageKey: rm_student_auth:<assignmentKey>) */
     private client: SupabaseClient;

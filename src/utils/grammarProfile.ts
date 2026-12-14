@@ -568,7 +568,7 @@ function analyzeSentence(s: UdSentence): Hit[] {
     return raw;
 }
 
-export interface GrammarConstructionResult {
+interface GrammarConstructionResult {
     id: string;
     name: string;
     category: string;

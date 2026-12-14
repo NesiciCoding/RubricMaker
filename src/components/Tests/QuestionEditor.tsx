@@ -111,7 +111,6 @@ type MorePanelId = 'media' | 'hint' | 'tags' | 'scoring' | 'tuning';
 interface Props {
     question: TestQuestion;
     index: number;
-    total: number;
     sections: TestSection[];
     dragHandleProps?: DraggableProvidedDragHandleProps | null;
     onChange: (question: TestQuestion) => void;
@@ -153,7 +152,6 @@ const CLOZE_STRATEGY_HELP: Record<ClozeStrategy, string> = {
 export default function QuestionEditor({
     question,
     index,
-    total,
     sections,
     dragHandleProps,
     onChange,

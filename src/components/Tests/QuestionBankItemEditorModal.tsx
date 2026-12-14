@@ -113,7 +113,6 @@ export default function QuestionBankItemEditorModal({ item, onSave, onClose, tit
                         <QuestionEditor
                             question={local.question as TestQuestion}
                             index={0}
-                            total={1}
                             sections={[]}
                             showRemove={false}
                             showSaveToBank={false}

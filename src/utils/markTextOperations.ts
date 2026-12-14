@@ -30,7 +30,7 @@ export type ApplyTextMarkResult =
     | { ok: false; reason: 'not-text-operation' | 'stale-anchor' }
     | { ok: false; reason: 'advisory'; advisory: TextOperationAdvisory };
 
-export interface TextOperationPlan {
+interface TextOperationPlan {
     kind: 'deleteRange' | 'replaceRange' | 'insertText' | 'transposeRanges' | 'splitBlock' | 'setBlockAttr';
     from: number;
     to: number;

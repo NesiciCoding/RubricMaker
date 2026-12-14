@@ -6,7 +6,7 @@ export interface IBAttribute {
     descriptors: IBDescriptor[];
 }
 
-export interface IBDescriptor {
+interface IBDescriptor {
     id: string;
     attributeId: string;
     descriptionEn: string;

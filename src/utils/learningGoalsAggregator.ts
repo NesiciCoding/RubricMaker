@@ -1,4 +1,4 @@
-export interface GoalScoreInfo {
+interface GoalScoreInfo {
     studentId: string;
     rubricId: string;
     rubricName: string;

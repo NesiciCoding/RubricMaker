@@ -656,7 +656,7 @@ function buildTestSummaryHTML(
         na: '#6b7280',
     };
     const answerRows = studentTest
-        ? buildAnswerRows(test, studentTest, answerQuestions)
+        ? buildAnswerRows(studentTest, answerQuestions)
               .map((row, i) => {
                   const color = STATUS_COLOR[row.status];
                   const mark = ANSWER_STATUS_MARK[row.status];

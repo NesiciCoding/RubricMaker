@@ -80,7 +80,7 @@ export function ratingAnchor(spec: Pick<RatingScaleSpec, 'points' | 'anchors'>, 
     return '';
 }
 
-export interface RatingStatementSummary {
+interface RatingStatementSummary {
     statement: RatingScaleStatement;
     /** Students per scale point, as answered (index 0 is point 1); not flipped. */
     counts: number[];

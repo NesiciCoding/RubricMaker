@@ -2,7 +2,7 @@ import type { CefrLevel, StudentTest, TestQuestion, TestSection } from '../types
 import { stripHtmlTags } from './exportDataPrep';
 import { UNSCORED_TYPES } from '@shared/testScoring.ts';
 
-export type TestQualityCheckId =
+type TestQualityCheckId =
     | 'time_over'
     | 'time_short'
     | 'time_rough_over'

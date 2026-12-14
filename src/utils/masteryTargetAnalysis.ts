@@ -20,7 +20,7 @@ import { GRAMMAR_EVIDENCE_WEIGHTS, calibrateGrammarWeights, grammarStreamPcts } 
 import type { GrammarEvidenceWeights, GrammarWeightCalibration } from './grammarWeightCalibration';
 import type { CefrExpectationCalibration } from './cefrExpectationCalibration';
 
-export type { GrammarEvidenceWeights, GrammarWeightCalibration };
+export type { GrammarEvidenceWeights };
 
 // ─── Target lookup ────────────────────────────────────────────────────────────
 

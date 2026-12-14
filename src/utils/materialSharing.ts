@@ -6,7 +6,7 @@ export const PRIVATE_SHARING: MaterialSharing = { visibility: 'private', access:
 export const MATERIAL_VISIBILITIES: MaterialVisibility[] = ['private', 'coteachers', 'school'];
 const MATERIAL_ACCESSES: MaterialAccess[] = ['view', 'edit'];
 
-export type SharingSource = 'own' | 'folder' | 'default' | 'none';
+type SharingSource = 'own' | 'folder' | 'default' | 'none';
 
 export interface ResolvedSharing {
     sharing: MaterialSharing;

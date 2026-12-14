@@ -9,7 +9,7 @@ export interface BloomLevel {
     descriptors: BloomDescriptor[];
 }
 
-export interface BloomDescriptor {
+interface BloomDescriptor {
     id: string;
     levelId: string;
     descriptionEn: string;

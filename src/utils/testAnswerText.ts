@@ -508,7 +508,7 @@ export interface TestAnswerRow {
     feedback?: string;
 }
 
-export function buildAnswerRows(test: Test, studentTest: StudentTest, questions: TestQuestion[]): TestAnswerRow[] {
+export function buildAnswerRows(studentTest: StudentTest, questions: TestQuestion[]): TestAnswerRow[] {
     const byId = new Map(studentTest.answers.map((a) => [a.questionId, a]));
     return questions.map((q) => {
         const answer = byId.get(q.id);
@@ -631,7 +631,7 @@ export function buildTestStudentSummary(
     if (options.level) lines.push(`${tx('level')}: ${options.level}`);
     if (maxPoints > 0) lines.push(`${tx('score')}: ${tx('score_correct', { pct: pct.toFixed(0) })}`);
 
-    const linked = calcLinkedItemAccuracies(questions, buildAnswerRows(test, studentTest, questions));
+    const linked = calcLinkedItemAccuracies(questions, buildAnswerRows(studentTest, questions));
     if (linked.length > 0) {
         lines.push('', tx('frameworks_grammar'));
         for (const item of linked) lines.push(`  ${item.accuracyPct.toFixed(0).padStart(3)}%  ${item.label}`);

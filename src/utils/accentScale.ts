@@ -1,6 +1,6 @@
 export const ACCENT_SCALE_STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
 
-export type AccentScaleStep = (typeof ACCENT_SCALE_STEPS)[number];
+type AccentScaleStep = (typeof ACCENT_SCALE_STEPS)[number];
 
 export type AccentScale = Record<AccentScaleStep, string>;
 

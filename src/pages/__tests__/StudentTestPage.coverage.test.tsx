@@ -105,7 +105,7 @@ function renderPage(assignment: TestAssignmentPayload & { test?: Test }) {
     return code;
 }
 
-function renderDbPage(test: Test) {
+function renderDbPage() {
     localStorage.setItem(
         'rm_supabase_config',
         JSON.stringify({ supabaseUrl: 'https://x.supabase.co', supabaseAnonKey: 'anon-key' })
@@ -875,7 +875,7 @@ describe('StudentTestPage — generator-engine (DB mode)', () => {
             })
             .mockResolvedValueOnce({ ok: true, data: { done: true, finalLevel: 'B1', questionsAsked: 2 } });
 
-        renderDbPage(generatorTest());
+        renderDbPage();
         await waitFor(() => expect(screen.getByText('Generator question one')).toBeInTheDocument());
 
         // Passage rendered as the current "section" + live-disclosure banner (subscribed channel).
@@ -909,7 +909,7 @@ describe('StudentTestPage — generator-engine (DB mode)', () => {
             })
         );
 
-        renderDbPage(makeTest({ questions: [mc('q1', 'What is 2 + 2?')] }));
+        renderDbPage();
 
         await waitFor(() => expect(screen.getByRole('status')).toHaveAttribute('aria-label', 'a11y.loading'));
         expect(document.querySelector('.lucide-loader-circle')).toBeNull();
@@ -927,7 +927,7 @@ describe('StudentTestPage — generator-engine (DB mode)', () => {
             code: 'anonymous_provider_disabled',
         });
 
-        renderDbPage(makeTest({ questions: [mc('q1', 'What is 2 + 2?')] }));
+        renderDbPage();
         await waitFor(() => expect(screen.getByText('tests.taking.load_error_title')).toBeInTheDocument());
         expect(screen.getByText('auth.errors.anonymous_disabled')).toBeInTheDocument();
         expect(mockFetchAssignmentContent).not.toHaveBeenCalled();
@@ -936,7 +936,7 @@ describe('StudentTestPage — generator-engine (DB mode)', () => {
     it('falls back to the generic load error for an unrecognised sign-in failure', async () => {
         mockEnsureSession.mockResolvedValue({ ok: false, error: 'boom' });
 
-        renderDbPage(makeTest({ questions: [mc('q1', 'What is 2 + 2?')] }));
+        renderDbPage();
         await waitFor(() => expect(screen.getByText('tests.taking.load_error')).toBeInTheDocument());
     });
 
@@ -945,7 +945,7 @@ describe('StudentTestPage — generator-engine (DB mode)', () => {
         mockFetchAssignmentContent.mockResolvedValue({ ok: true, data: dbContent(generatorTest()) });
         mockNextPlacementQuestion.mockResolvedValue({ ok: false, reason: 'bank_empty' });
 
-        renderDbPage(generatorTest());
+        renderDbPage();
         await waitFor(() => expect(screen.getByText('tests.taking.load_error_title')).toBeInTheDocument());
         expect(screen.getByText('tests.taking.generator_load_error')).toBeInTheDocument();
     });
@@ -959,7 +959,7 @@ describe('StudentTestPage — generator-engine (DB mode)', () => {
                 resolveFirst = resolve;
             })
         );
-        renderDbPage(generatorTest());
+        renderDbPage();
         await waitFor(() => expect(screen.getByText('Sample Test')).toBeInTheDocument());
 
         // Content loaded; the generator effect is awaiting its question → task skeleton.
@@ -997,7 +997,7 @@ describe('StudentTestPage — generator-engine (DB mode)', () => {
                 })
             );
 
-        renderDbPage(generatorTest());
+        renderDbPage();
         await waitFor(() => expect(screen.getByText('Generator question one')).toBeInTheDocument());
 
         fireEvent.click(screen.getByText('tests.taking.continue_section'));
@@ -1025,7 +1025,7 @@ describe('StudentTestPage — generator-engine (DB mode)', () => {
                     data: { done: true, finalLevel: 'B1', questionsAsked: 2 },
                 });
 
-            renderDbPage(generatorTest());
+            renderDbPage();
             await act(async () => {
                 await vi.advanceTimersByTimeAsync(10);
             });
@@ -1061,7 +1061,7 @@ describe('StudentTestPage — generator-engine (DB mode)', () => {
                 })
                 .mockResolvedValueOnce({ ok: false, reason: 'flush_failed' });
 
-            renderDbPage(generatorTest());
+            renderDbPage();
             await act(async () => {
                 await vi.advanceTimersByTimeAsync(10);
             });
@@ -1121,7 +1121,7 @@ describe('StudentTestPage — generator-engine (DB mode)', () => {
             data: { done: true, finalLevel: 'B1', questionsAsked: 1 },
         });
 
-        renderDbPage(generatorTest());
+        renderDbPage();
         await waitFor(() => expect(screen.getByText('Sample Test')).toBeInTheDocument());
         // The monitor channel's nudge handler is registered by the channel setup effect.
         expect(mockChannelHandlers.length).toBeGreaterThan(0);
@@ -1154,7 +1154,7 @@ describe('StudentTestPage — generator-engine (DB mode)', () => {
                 },
             });
 
-            renderDbPage(makeTest());
+            renderDbPage();
             await act(async () => {
                 await vi.advanceTimersByTimeAsync(10);
             });

@@ -4,7 +4,7 @@ import { CEFR_LEVELS, CEFR_LEVEL_COLORS } from '../../data/cefrDescriptors';
 import type { CefrLevel } from '../../types';
 import { EmptyState } from '../ui/EmptyState';
 
-export interface VocabDistributionEntry {
+interface VocabDistributionEntry {
     /** Display label for this row (student or class name) */
     name: string;
     levelCounts: Record<CefrLevel, number>;

@@ -98,7 +98,7 @@ export function seedDemoData(): void {
         };
     }
 
-    const cefrLevelTiers = (skill: CefrSkill, levels: [CefrLevel, CefrLevel, CefrLevel, CefrLevel]) => [
+    const cefrLevelTiers = (levels: [CefrLevel, CefrLevel, CefrLevel, CefrLevel]) => [
         mkLevel('Excellent', 90, 100, 'Consistently exceeds expectations', levels[0]),
         mkLevel('Good', 75, 89, 'Meets expectations with minor gaps', levels[1]),
         mkLevel('Adequate', 60, 74, 'Meets basic requirements', levels[2]),
@@ -112,9 +112,9 @@ export function seedDemoData(): void {
             cefrTargetLevel: 'B1',
             cefrSkill: 'writing',
             criteria: [
-                mkCriterion('Task Response', 30, cefrLevelTiers('writing', ['B2', 'B1', 'A2', 'A1']), 'writing'),
-                mkCriterion('Coherence & Cohesion', 30, cefrLevelTiers('writing', ['B2', 'B1', 'A2', 'A1']), 'writing'),
-                mkCriterion('Grammar & Vocabulary', 40, cefrLevelTiers('writing', ['B2', 'B1', 'A2', 'A1']), 'writing'),
+                mkCriterion('Task Response', 30, cefrLevelTiers(['B2', 'B1', 'A2', 'A1']), 'writing'),
+                mkCriterion('Coherence & Cohesion', 30, cefrLevelTiers(['B2', 'B1', 'A2', 'A1']), 'writing'),
+                mkCriterion('Grammar & Vocabulary', 40, cefrLevelTiers(['B2', 'B1', 'A2', 'A1']), 'writing'),
             ],
         }),
         mkRubric({
@@ -123,13 +123,8 @@ export function seedDemoData(): void {
             cefrTargetLevel: 'A2',
             cefrSkill: 'reading',
             criteria: [
-                mkCriterion(
-                    'Main idea identification',
-                    50,
-                    cefrLevelTiers('reading', ['B1', 'A2', 'A1', 'A1']),
-                    'reading'
-                ),
-                mkCriterion('Detail extraction', 50, cefrLevelTiers('reading', ['B1', 'A2', 'A1', 'A1']), 'reading'),
+                mkCriterion('Main idea identification', 50, cefrLevelTiers(['B1', 'A2', 'A1', 'A1']), 'reading'),
+                mkCriterion('Detail extraction', 50, cefrLevelTiers(['B1', 'A2', 'A1', 'A1']), 'reading'),
             ],
         }),
         mkRubric({
@@ -191,13 +186,8 @@ export function seedDemoData(): void {
             cefrTargetLevel: 'B2',
             cefrSkill: 'listening',
             criteria: [
-                mkCriterion(
-                    'Gist understanding',
-                    50,
-                    cefrLevelTiers('listening', ['C1', 'B2', 'B1', 'A2']),
-                    'listening'
-                ),
-                mkCriterion('Specific detail', 50, cefrLevelTiers('listening', ['C1', 'B2', 'B1', 'A2']), 'listening'),
+                mkCriterion('Gist understanding', 50, cefrLevelTiers(['C1', 'B2', 'B1', 'A2']), 'listening'),
+                mkCriterion('Specific detail', 50, cefrLevelTiers(['C1', 'B2', 'B1', 'A2']), 'listening'),
             ],
         }),
     ];

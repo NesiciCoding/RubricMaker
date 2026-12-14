@@ -133,7 +133,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion({ type: 'cloze' })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -150,7 +149,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion()}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={onRemove}
@@ -166,7 +164,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion({ type: 'cloze' })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={onChange}
                 onRemove={vi.fn()}
@@ -181,7 +178,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion()}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -197,7 +193,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion({ type: 'true-false', correctBoolean: true })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -211,7 +206,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion({ type: 'short-answer', expectedAnswer: 'Paris' })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -231,7 +225,6 @@ describe('QuestionEditor', () => {
                     ],
                 })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -252,7 +245,6 @@ describe('QuestionEditor', () => {
                     ],
                 })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -272,7 +264,6 @@ describe('QuestionEditor', () => {
                     categorizeItems: [{ id: 'ci1', text: 'Dog', categoryId: 'cat1' }],
                 })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -287,7 +278,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion({ type: 'cloze', prompt: 'Fill in {{blank}}' })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -301,7 +291,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion({ type: 'open' })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -317,7 +306,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion()}
                 index={0}
-                total={1}
                 sections={withSections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -332,7 +320,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion()}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={onChange}
                 onRemove={vi.fn()}
@@ -349,7 +336,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion()}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={onChange}
                 onRemove={vi.fn()}
@@ -366,7 +352,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion({ type: 'matching', linkedGrammarItemId: 'gr-past-simple-irregular' })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={onChange}
                 onRemove={vi.fn()}
@@ -384,7 +369,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion({ type: 'matching', linkedGrammarItemId: 'gr-past-simple-irregular' })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={onChange}
                 onRemove={vi.fn()}
@@ -401,7 +385,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion()}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -417,7 +400,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion()}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -445,7 +427,6 @@ describe('QuestionEditor', () => {
                     ],
                 })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={onChange}
                 onRemove={vi.fn()}
@@ -461,7 +442,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion()}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -481,7 +461,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion({ type: 'multiple-response', partialCredit: true })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -495,7 +474,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion({ type: 'hot-text', hotTextPassage: '', hotTextCorrectIndices: [] })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -516,7 +494,6 @@ describe('QuestionEditor', () => {
                     hotTextCorrectIndices: [0],
                 })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={onChange}
                 onRemove={vi.fn()}
@@ -536,7 +513,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion({ type: 'cloze-dropdown', prompt: '' })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -550,7 +526,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion({ type: 'cloze-dropdown', prompt: '' })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -564,7 +539,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion({ type: 'cloze', prompt: '' })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -578,7 +552,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion({ type: 'cloze', prompt: 'The {{sun}} is {{hot}}' })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -593,7 +566,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion()}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -609,7 +581,6 @@ describe('QuestionEditor', () => {
             <QuestionEditor
                 question={makeQuestion()}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -635,7 +606,6 @@ describe('QuestionEditor', () => {
                     ],
                 })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}
@@ -661,7 +631,6 @@ describe('QuestionEditor', () => {
                     ],
                 })}
                 index={0}
-                total={1}
                 sections={sections}
                 onChange={vi.fn()}
                 onRemove={vi.fn()}

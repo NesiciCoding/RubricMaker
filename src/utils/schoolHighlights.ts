@@ -21,9 +21,9 @@ import { liveStudentRubrics } from './liveStudentRubrics';
 /** Bounds the work of one snapshot; a teacher with more students than this contributes the first slice by id. */
 export const MAX_SNAPSHOT_STUDENTS = 600;
 
-export type LevelCounts = Record<CefrLevel, number>;
+type LevelCounts = Record<CefrLevel, number>;
 
-export interface SchoolHighlightGrammarItem {
+interface SchoolHighlightGrammarItem {
     id: string;
     /** English / Dutch item label, category label and the item's CEFR level — static text, no student data. */
     l: string;

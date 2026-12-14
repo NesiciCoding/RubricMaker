@@ -16,12 +16,12 @@ export type ItemQualityFlag = 'too_hard' | 'too_easy' | 'weak_rir' | 'negative_r
  * The engine is generic over "items": a test's questions, or a rubric's criteria. Each adapter
  * builds the same students × items matrix, so the maths lives in exactly one place.
  */
-export interface ItemMatrixItem {
+interface ItemMatrixItem {
     id: string;
     maxPoints: number;
 }
 
-export interface ItemMatrixRow {
+interface ItemMatrixRow {
     studentId: string;
     /** `null` for a cell that was not scored; a row with any `null` is left out of the correlations. */
     scores: (number | null)[];
@@ -49,7 +49,7 @@ export interface ItemQuality {
     flags: ItemQualityFlag[];
 }
 
-export interface ItemQualitySummary {
+interface ItemQualitySummary {
     n: number;
     maxPoints: number;
     mean: number | null;

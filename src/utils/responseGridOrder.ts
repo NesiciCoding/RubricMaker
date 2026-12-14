@@ -3,7 +3,7 @@ import type { CefrLevel, Test, TestQuestion } from '../types';
 import { getLinkedGrammarIds } from './grammarLinks';
 
 export type ColumnSortKey = 'original' | 'section' | 'cefr' | 'type' | 'grammar' | 'score';
-export type SortDir = 'asc' | 'desc';
+type SortDir = 'asc' | 'desc';
 export interface ColumnSortRule {
     key: ColumnSortKey;
     dir: SortDir;

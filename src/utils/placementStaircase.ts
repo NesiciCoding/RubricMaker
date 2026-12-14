@@ -18,7 +18,7 @@ export {
     computeStaircaseState,
     pickNearestEloItem,
 } from '@shared/placementStaircase.ts';
-export type { StaircaseState, StaircaseRunConfig } from '@shared/placementStaircase.ts';
+export type { StaircaseRunConfig } from '@shared/placementStaircase.ts';
 
 /** Shape needed by the staircase helpers below — narrower than `Test` so builder-in-progress state can reuse them directly. */
 type SectionedTest = Pick<Test, 'questions' | 'sections'>;

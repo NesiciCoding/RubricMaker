@@ -41,7 +41,7 @@ export interface DraftItem {
     keyNote?: string;
 }
 
-export interface DraftSection {
+interface DraftSection {
     title: string;
     /** The text between the heading and the first item, joined. */
     instruction?: string;

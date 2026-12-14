@@ -1,6 +1,6 @@
 import React from 'react';
 
-export interface CardGridProps extends React.HTMLAttributes<HTMLDivElement> {
+interface CardGridProps extends React.HTMLAttributes<HTMLDivElement> {
     /** Space between tiles, in px. Card lists use 16; the folder row is tighter. */
     gap?: number;
 }

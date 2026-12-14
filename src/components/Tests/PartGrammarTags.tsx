@@ -3,7 +3,7 @@ import type { TestQuestion } from '../../types';
 import { getGrammarItemById, resolveGrammarItemId } from '../../data/grammarStandards';
 import { getLinkedGrammarIds } from '../../utils/grammarLinks';
 
-export interface TaggablePart {
+interface TaggablePart {
     key: string;
     label: string;
     grammarItemId: string | undefined;

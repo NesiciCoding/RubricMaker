@@ -411,8 +411,8 @@ export const A11Y_ROUTES: readonly A11yRoute[] = [
 
 export const A11Y_WIDE_ROUTES: readonly A11yRoute[] = [{ path: '/tests/new', label: 'Test builder (new, wide)' }];
 
-export type A11yBaselineViolation = { rule: string; nodes: number };
-export type A11yBaselineEntry = {
+type A11yBaselineViolation = { rule: string; nodes: number };
+type A11yBaselineEntry = {
     route: string;
     theme: A11yTheme;
     violations: A11yBaselineViolation[];
@@ -422,7 +422,7 @@ export type A11yBaseline = {
     entries: A11yBaselineEntry[];
 };
 
-export type A11yViolation = {
+type A11yViolation = {
     rule: string;
     impact: ImpactValue;
     help: string;

@@ -144,14 +144,7 @@ function makeQuestion(overrides: Partial<TestQuestion> = {}): TestQuestion {
 
 function renderEditor(question: TestQuestion = makeQuestion(), onChange = vi.fn(), onRemove = vi.fn()) {
     const view = render(
-        <QuestionEditor
-            question={question}
-            index={0}
-            total={1}
-            sections={sections}
-            onChange={onChange}
-            onRemove={onRemove}
-        />
+        <QuestionEditor question={question} index={0} sections={sections} onChange={onChange} onRemove={onRemove} />
     );
     return { onChange, view };
 }
@@ -470,7 +463,6 @@ describe('QuestionEditor extended', () => {
                 <QuestionEditor
                     question={makeQuestion({ type: 'short-answer', prompt: '<p>Capital of France?</p>', points: 2 })}
                     index={0}
-                    total={1}
                     sections={sections}
                     onChange={vi.fn()}
                     onRemove={vi.fn()}
@@ -496,7 +488,6 @@ describe('QuestionEditor extended', () => {
                 <QuestionEditor
                     question={makeQuestion()}
                     index={0}
-                    total={1}
                     sections={sections}
                     onChange={vi.fn()}
                     onRemove={vi.fn()}
@@ -691,7 +682,6 @@ describe('QuestionEditor extended', () => {
                 <QuestionEditor
                     question={makeQuestion()}
                     index={0}
-                    total={1}
                     sections={withSections}
                     onChange={onChange}
                     onRemove={vi.fn()}
@@ -774,7 +764,6 @@ describe('QuestionEditor extended', () => {
                 <QuestionEditor
                     question={makeQuestion({ sectionId: 's1' })}
                     index={0}
-                    total={1}
                     sections={withLevel}
                     onChange={vi.fn()}
                     onRemove={vi.fn()}

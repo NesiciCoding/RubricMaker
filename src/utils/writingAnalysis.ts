@@ -25,7 +25,7 @@ const LINKING_WORDS = [
     'but',
 ];
 
-export interface RepeatedWord {
+interface RepeatedWord {
     word: string;
     count: number;
 }

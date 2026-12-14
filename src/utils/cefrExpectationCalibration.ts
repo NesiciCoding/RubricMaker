@@ -32,7 +32,7 @@ export interface CefrSkillObservation {
     level: CefrLevel;
 }
 
-export type CefrCalibrationReason = 'no-curriculum-range' | 'insufficient-students' | 'cohort-on-band';
+type CefrCalibrationReason = 'no-curriculum-range' | 'insufficient-students' | 'cohort-on-band';
 
 export interface CefrExpectationCalibration {
     skill: CefrSkill;

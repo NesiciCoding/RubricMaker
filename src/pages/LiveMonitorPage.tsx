@@ -1183,7 +1183,7 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
         const at = Date.now();
         const students = exportStudents();
         downloadCsv(
-            buildSessionCsv(students, { title: sessionTitle, kind, at }, exportT, at),
+            buildSessionCsv(students, exportT, at),
             `${sanitizeFilename(sessionTitle || t('tests.monitor.export.filename_fallback'))}_session.csv`
         );
         showToast(t('tests.monitor.export.csv_saved'), 'success');

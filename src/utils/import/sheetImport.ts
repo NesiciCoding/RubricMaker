@@ -330,7 +330,7 @@ export function parseSheetHtml(html: string): SheetDraft | null {
                 cells.forEach((cell, i) => cell && lists[i]?.push(...cell.paras.map(cleanStatement).filter(Boolean)));
                 continue;
             }
-            lists = cells.map((cell, i) => (markers[i] ? builder.band(i, markers[i]!).statements : lists[i]));
+            lists = cells.map((_, i) => (markers[i] ? builder.band(i, markers[i]!).statements : lists[i]));
             const crit = builder.criterionOf(0);
             if (crit && !crit.title) {
                 const named = nameCol >= 0 ? (row[nameCol]?.paras.join(' ') ?? '') : '';

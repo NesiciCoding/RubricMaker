@@ -99,7 +99,7 @@ export function cropQuadrilateral(img: RgbaImage, corners: Corners, opts: CropOp
 }
 
 /** Detects the page's four corners in an image, or returns null when none are found. */
-export type CornerDetector = (img: RgbaImage) => Promise<Corners | null> | Corners | null;
+type CornerDetector = (img: RgbaImage) => Promise<Corners | null> | Corners | null;
 
 export interface AutoCropOptions extends CropOptions {
     /**

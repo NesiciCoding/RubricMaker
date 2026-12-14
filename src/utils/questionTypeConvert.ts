@@ -23,7 +23,7 @@ import {
 type OptionalKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? K : never }[keyof T];
 
 /** Every field a question can carry as answer content (everything optional on `TestQuestion`). */
-export type QuestionPayloadField = OptionalKeys<TestQuestion>;
+type QuestionPayloadField = OptionalKeys<TestQuestion>;
 
 /**
  * Answer content grouped by the type that owns it. A field listed by two types (e.g. `options` for

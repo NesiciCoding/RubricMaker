@@ -16,7 +16,7 @@ import { isMastered } from './flashcardScheduler';
 import { addPartSource, evidenceCount, questionGrammarEvidence, type PartSource } from './partEvidence';
 import { State } from 'ts-fsrs';
 
-export interface MasteryTestEvidence {
+interface MasteryTestEvidence {
     /** Tagged parts count as a share of a question, so this can be fractional; rounded to one decimal. */
     attempts: number;
     correctAttempts: number;
@@ -25,7 +25,7 @@ export interface MasteryTestEvidence {
     partSources?: PartSource[];
 }
 
-export interface MasteryFlashcardEvidence {
+interface MasteryFlashcardEvidence {
     cardCount: number;
     newCount: number;
     learningCount: number;
@@ -34,7 +34,7 @@ export interface MasteryFlashcardEvidence {
     dueCount: number;
 }
 
-export interface MasteryWritingEvidence {
+interface MasteryWritingEvidence {
     /** Number of graded StudentRubric entries observed for a criterion tagged with this grammar item. */
     instances: number;
     avgPct: number;

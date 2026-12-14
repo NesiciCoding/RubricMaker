@@ -10,9 +10,9 @@ export const INSIGHT_TOO_EASY = 0.9;
 /** Upper-minus-lower-27% gap below which an item barely separates strong from weak students. */
 export const INSIGHT_WEAK_DISCRIMINATION = 0.2;
 
-export type ItemReading = 'too_hard' | 'too_easy' | 'weak_discrimination';
+type ItemReading = 'too_hard' | 'too_easy' | 'weak_discrimination';
 
-export interface BuilderItemInsight {
+interface BuilderItemInsight {
     questionId: string;
     sampleSize: number;
     pValue: number | null;

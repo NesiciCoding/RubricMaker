@@ -13,8 +13,6 @@
  */
 import type { GrammarItemMastery } from './masteryProfileAggregator';
 
-export type GrammarEvidenceStream = 'writing' | 'test' | 'flashcards';
-
 export interface GrammarEvidenceWeights {
     writing: number;
     test: number;

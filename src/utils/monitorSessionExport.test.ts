@@ -58,7 +58,6 @@ describe('buildSessionCsv', () => {
                 }),
                 student({ name: 'Grace Hopper' }),
             ],
-            { title: 'Midterm essay', kind: 'essay', at: now },
             t,
             now
         );
@@ -110,7 +109,6 @@ describe('buildSessionCsv', () => {
                     nudges: [{ at: new Date(now).toISOString(), message: 'Please save; then stop' }],
                 }),
             ],
-            { title: 'Quiz', kind: 'test', at: now },
             t,
             now
         );
@@ -127,7 +125,6 @@ describe('buildSessionCsv', () => {
                 student({ name: '-2+3' }),
                 student({ name: 'Grace "Amazing" Hopper' }),
             ],
-            { title: 'T', kind: 'test', at: now },
             t,
             now
         );
@@ -140,12 +137,7 @@ describe('buildSessionCsv', () => {
     });
 
     it('keeps the counts numeric', () => {
-        const csv = buildSessionCsv(
-            [student({ tabSwitchCount: 3, wordCount: 120 })],
-            { title: 'T', kind: 'test', at: now },
-            t,
-            now
-        );
+        const csv = buildSessionCsv([student({ tabSwitchCount: 3, wordCount: 120 })], t, now);
 
         expect(csv.trim().split('\r\n')[1].split(',').slice(2, 3)).toEqual(['3']);
     });

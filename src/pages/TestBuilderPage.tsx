@@ -2826,7 +2826,6 @@ function TestBuilderEditor({
                                 key={`${focusQuestion.id}:${editorRevision}`}
                                 question={focusQuestion}
                                 index={displayOrderedQuestions.indexOf(focusQuestion)}
-                                total={questions.length}
                                 sections={sections}
                                 onChange={(q) => updateQuestion(focusQuestion.id, q)}
                                 onRemove={() => removeQuestion(focusQuestion.id)}

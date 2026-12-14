@@ -139,7 +139,7 @@ function parseQuery(query: string): {
     };
 }
 
-export interface IndexedRubric {
+interface IndexedRubric {
     item: Rubric;
     normName: string;
     normSubject: string;

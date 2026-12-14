@@ -24,7 +24,7 @@ function latestPerStudent(studentTests: StudentTest[]): StudentTest[] {
     return [...byStudent.values()];
 }
 
-export interface PlacementLevelBucket {
+interface PlacementLevelBucket {
     level: CefrLevel;
     count: number;
     studentNames: string[];

@@ -1,6 +1,6 @@
 import type { Attachment, DocumentMark } from '../types';
 
-export interface SymbolCount {
+interface SymbolCount {
     symbolId: string;
     count: number;
 }

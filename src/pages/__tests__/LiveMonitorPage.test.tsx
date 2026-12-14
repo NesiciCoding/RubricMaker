@@ -24,7 +24,7 @@ const mockClient = {
             handlers: {},
         };
         channel.on.mockImplementation(
-            (type: string, opts: { event: string }, cb: (msg: { payload: unknown }) => void) => {
+            (_type: string, opts: { event: string }, cb: (msg: { payload: unknown }) => void) => {
                 channel.handlers[opts.event] = cb;
                 return channel;
             }

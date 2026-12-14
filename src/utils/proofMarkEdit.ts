@@ -15,7 +15,7 @@ export interface MarkEditInput {
     text?: string;
 }
 
-export type MarkEditPatch = Pick<DocumentMark, 'symbolId' | 'note' | 'payload' | 'status' | 'appliedEdit'>;
+type MarkEditPatch = Pick<DocumentMark, 'symbolId' | 'note' | 'payload' | 'status' | 'appliedEdit'>;
 
 export type MarkEditResult =
     { ok: true; patch: Partial<MarkEditPatch> } | { ok: false; reason: 'unknown-symbol' | 'unchanged' };

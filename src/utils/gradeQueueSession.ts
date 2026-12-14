@@ -1,4 +1,4 @@
-export type GradeQueueSessionView = 'question' | 'student' | 'matrix';
+type GradeQueueSessionView = 'question' | 'student' | 'matrix';
 
 export interface GradeQueueSession {
     version: 1;

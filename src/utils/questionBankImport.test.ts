@@ -657,7 +657,7 @@ describe('public/sample-question-bank.json', () => {
 });
 
 describe('parseQuestionBankFile', () => {
-    const makeFile = (name: string, content: string, size?: number): File => {
+    const makeFile = (name: string, content: string): File => {
         const blob = new Blob([content]);
         return new File([blob], name, { type: 'application/json' });
     };

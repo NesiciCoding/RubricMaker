@@ -124,7 +124,6 @@ export default function QuestionBankSectionEditor({ section, onChange }: Props) 
                             <QuestionEditor
                                 question={question}
                                 index={index}
-                                total={section.questions.length}
                                 sections={[]}
                                 showSaveToBank={false}
                                 onChange={(q) => updateQuestion(index, q)}

@@ -1,7 +1,7 @@
 import { Rubric, StudentRubric } from '../types';
 import { calcEntryPoints } from './gradeCalc';
 
-export interface CriterionFeedbackStat {
+interface CriterionFeedbackStat {
     criterionId: string;
     title: string;
     commentCount: number;
@@ -11,7 +11,7 @@ export interface CriterionFeedbackStat {
     comparisonCount: number;
 }
 
-export interface ReviewerStat {
+interface ReviewerStat {
     reviewerId: string | null;
     /** Mean absolute deviation between this reviewer's points and the teacher baseline, across all graded criteria */
     consistency: number | null;
@@ -25,7 +25,7 @@ export interface ReviewerStat {
     missingBaselineCount: number;
 }
 
-export interface RoundAggregate {
+interface RoundAggregate {
     round: number;
     /** Mean absolute deviation between peer and teacher points across all reviewers/criteria for this round */
     consistency: number | null;

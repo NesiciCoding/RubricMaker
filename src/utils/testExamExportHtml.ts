@@ -41,7 +41,6 @@ import {
     proofreadBookletText,
     clozeBookletParts,
     clozeDropdownBookletData,
-    DEFAULT_EXAM_EXPORT_OPTIONS,
     EXAM_PAGE_MM,
     fiducialMarkers,
     groupQuestionsBySection,
@@ -447,12 +446,7 @@ function writeInHtml(question: TestQuestion): string {
     }
 }
 
-function questionBodyHtml(
-    question: TestQuestion,
-    number: number,
-    options: TestExamExportOptions,
-    flags: QuestionBodyFlags = {}
-): string {
+function questionBodyHtml(question: TestQuestion, number: number, flags: QuestionBodyFlags = {}): string {
     const isCloze = question.type === 'cloze' || question.type === 'cloze-dropdown' || question.type === 'cloze-bank';
     const prompt = isCloze
         ? `${question.clozeIntro ? `${RICH_CONTENT_CSS}<div class="exam-rich" style="margin-bottom:6px">${DOMPurify.sanitize(promptToHtml(question.clozeIntro))}</div>` : ''}${
@@ -738,8 +732,6 @@ export interface TestPreviewFocus {
     sectionId?: string;
 }
 
-const PREVIEW_EXAM_OPTIONS: TestExamExportOptions = { ...DEFAULT_EXAM_EXPORT_OPTIONS, attachmentMode: 'inline' };
-
 function richBlockHtml(html: string | undefined): string {
     const clean = html ? DOMPurify.sanitize(html) : '';
     return hasRichContent(clean) ? `${RICH_CONTENT_CSS}<div class="exam-rich">${clean}</div>` : '';
@@ -788,7 +780,7 @@ export function buildTestPreviewSections(
         }
         questions += group.questions
             .map(({ question, number }) =>
-                questionBodyHtml(question, number, PREVIEW_EXAM_OPTIONS, {
+                questionBodyHtml(question, number, {
                     answerKey: preview.answerKey,
                     hidePoints: !preview.showPoints,
                     writeIn: true,
@@ -841,7 +833,7 @@ export function buildExamBookletHtml(test: Test, options: TestExamExportOptions)
                 html += passageHtml(group.section.content, 'margin-bottom:10px');
             }
         }
-        html += group.questions.map(({ question, number }) => questionBodyHtml(question, number, options)).join('');
+        html += group.questions.map(({ question, number }) => questionBodyHtml(question, number)).join('');
     }
     return `<div class="print-page" style="color:#1e293b;background:#fff">${html}${richBlockHtml(test.printFooter)}</div>`;
 }

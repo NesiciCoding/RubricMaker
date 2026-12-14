@@ -134,7 +134,7 @@ export default function TestQualityPanel({
                             />
                         )}
                         <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                            {distribution.map((d, i) => (
+                            {distribution.map((_, i) => (
                                 <Cell
                                     key={i}
                                     fill={

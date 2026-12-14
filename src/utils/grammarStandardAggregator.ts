@@ -105,7 +105,7 @@ export interface GrammarCategoryRow {
     standards: GrammarStandardRow[];
 }
 
-export interface GrammarTargetSummary {
+interface GrammarTargetSummary {
     targetLevel: CefrLevel;
     /** Assessed standards at or below the target level that are secure. */
     secure: number;
@@ -126,7 +126,7 @@ export interface StudentGrammarOverview {
     atTarget?: GrammarTargetSummary;
 }
 
-export interface GrammarClassStudentRow {
+interface GrammarClassStudentRow {
     studentId: string;
     assessedCount: number;
     combinedPct: number | null;
@@ -136,7 +136,7 @@ export interface GrammarClassStudentRow {
     standardPct: Map<string, number | null>;
 }
 
-export interface GrammarStandardClassRow {
+interface GrammarStandardClassRow {
     itemId: string;
     level: CefrLevel;
     labelEn: string;
@@ -166,7 +166,7 @@ export interface GrammarCategoryClassRow {
     standards: GrammarStandardClassRow[];
 }
 
-export interface GrammarCategoryHighlight {
+interface GrammarCategoryHighlight {
     categoryId: string;
     labelEn: string;
     labelNl: string;
@@ -185,7 +185,7 @@ export interface ClassGrammarOverview {
     weakestCategory: GrammarCategoryHighlight | null;
 }
 
-export interface TestGrammarStudentResult {
+interface TestGrammarStudentResult {
     studentId: string;
     attempts: number;
     correct: number;

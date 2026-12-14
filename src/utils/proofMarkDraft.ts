@@ -18,9 +18,9 @@ export interface DraftMarkInput {
     essayId?: string;
 }
 
-export type DraftMarkFailure = 'empty-selection' | 'unknown-symbol';
+type DraftMarkFailure = 'empty-selection' | 'unknown-symbol';
 
-export interface DraftMark {
+interface DraftMark {
     ok: true;
     mark: Omit<DocumentMark, 'id' | 'createdAt'>;
     /** What accepting this mark would do; derived from the registry, never stored on the mark. */

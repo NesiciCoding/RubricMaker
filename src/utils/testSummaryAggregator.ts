@@ -265,7 +265,7 @@ export function mergeTestStrongWeakSummaries(summaries: TestStrongWeakSummary[])
     return { studentId: summaries[0].studentId, questions, skills };
 }
 
-export interface QuestionDistractor {
+interface QuestionDistractor {
     optionId: string;
     text: string;
     count: number;
@@ -292,7 +292,7 @@ export interface QuestionItemAnalysis {
 }
 
 /** A×B contingency counts. `aOnly` (claim right, reason wrong) is the guessing signal. */
-export interface TwoPartTable {
+interface TwoPartTable {
     both: number;
     aOnly: number;
     bOnly: number;
@@ -311,7 +311,7 @@ function twoPartTableOf(question: Test['questions'][number], responses: string[]
     return table;
 }
 
-export interface QuestionPartAccuracy {
+interface QuestionPartAccuracy {
     label: string;
     accuracy: number;
 }
