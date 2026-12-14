@@ -33,7 +33,7 @@ beforeEach(() => {
     mockLoadDb.mockReset();
 });
 
-describe('LoginButtons coverage', () => {
+describe('LoginButtons', () => {
     it('logs an error when the provider list fetch fails', async () => {
         const storageSync = makeStorageSync({
             adapter: { fetchAuthProviders: vi.fn(() => Promise.reject(new Error('db down'))) },

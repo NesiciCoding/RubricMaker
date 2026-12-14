@@ -96,7 +96,7 @@ beforeEach(() => {
     vi.clearAllMocks();
 });
 
-describe('CriterionDetailPanel coverage', () => {
+describe('CriterionDetailPanel', () => {
     it('renders the base-points editor for a plain level and drives slider, stepper, override and comment', () => {
         const levelA = makeLevel('lvA', 6, 10, 'Full command', []);
         const criterion = makeCriterion('c1', [levelA]);

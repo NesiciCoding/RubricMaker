@@ -55,7 +55,7 @@ function renderComposer(overrides: Partial<React.ComponentProps<typeof CommentCo
     return render(<CommentComposer {...props} />);
 }
 
-describe('CommentComposer coverage', () => {
+describe('CommentComposer', () => {
     it('sorts quick chips by usage, then last-used, then creation date and truncates long text', () => {
         renderComposer();
         const buttons = screen.getAllByRole('button').filter((b) => b.title);

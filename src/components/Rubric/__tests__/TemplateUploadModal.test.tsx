@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import TemplateUploadModal from '../TemplateUploadModal';
 
@@ -35,6 +35,12 @@ vi.mock('react-i18next', () => ({
     Trans: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
+vi.mock('../../../utils/rubricImport', () => ({
+    parseJsonToRubric: (...args: unknown[]) => mockParseJson(...args),
+    parseDocxToRubric: (...args: unknown[]) => mockParseDocx(...args),
+    parsePdfToRubric: (...args: unknown[]) => mockParsePdf(...args),
+}));
+
 const tableFile = new File(['docx-bytes'], 'template.docx', {
     type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 });
@@ -48,7 +54,7 @@ function dropZone() {
     return screen.getByText('Drop .docx template here or click to browse');
 }
 
-describe('TemplateUploadModal coverage', () => {
+describe('TemplateUploadModal', () => {
     const mockOnClose = vi.fn();
     const mockOnSave = vi.fn();
 
@@ -254,5 +260,168 @@ describe('TemplateUploadModal coverage', () => {
         expect(mockOnClose).toHaveBeenCalledTimes(1);
         fireEvent.click(screen.getByText('Cancel'));
         expect(mockOnClose).toHaveBeenCalledTimes(2);
+    });
+});
+
+// ─── Shared mocks ─────────────────────────────────────────────────────────────
+
+const mockParseJson = vi.fn();
+
+const mockParseDocx = vi.fn();
+
+const mockParsePdf = vi.fn();
+
+// FileReader mock used by TemplateUploadModal (reads file as data URL)
+class MockFileReader {
+    onload: ((e: { target: { result: string } }) => void) | null = null;
+    onerror: ((e: unknown) => void) | null = null;
+    readAsDataURL(_file: File) {
+        setTimeout(() => {
+            this.onload?.({ target: { result: 'data:application/octet-stream;base64,dGVzdA==' } });
+        }, 0);
+    }
+}
+
+// @ts-expect-error -- override global with mock in test environment
+global.FileReader = MockFileReader;
+
+function makeFile(name: string, type = 'application/octet-stream'): File {
+    return new File(['content'], name, { type });
+}
+
+function simulateFileInput(input: HTMLInputElement, file: File) {
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    fireEvent.change(input);
+}
+
+// ─── TemplateUploadModal ──────────────────────────────────────────────────────
+
+const parsedTemplate = {
+    levelHeaders: ['Excellent', 'Good', 'Adequate'],
+    headerColor: '#1e40af',
+};
+
+describe('TemplateUploadModal', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('renders upload drop zone initially', () => {
+        render(<TemplateUploadModal onClose={vi.fn()} onSave={vi.fn()} />);
+        expect(screen.getByText(/Drop .docx template here/i)).toBeInTheDocument();
+    });
+
+    it('shows error for non-.docx file', async () => {
+        render(<TemplateUploadModal onClose={vi.fn()} onSave={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('template.pdf', 'application/pdf'));
+        await waitFor(() => {
+            expect(screen.getByText(/Please upload a .docx \(Word\) file/i)).toBeInTheDocument();
+        });
+    });
+
+    it('parses .docx and shows success state', async () => {
+        mockParseTemplateHeaders.mockResolvedValue(parsedTemplate);
+        render(<TemplateUploadModal onClose={vi.fn()} onSave={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('template.docx'));
+        await waitFor(() => {
+            expect(screen.getByText(/Template parsed/i)).toBeInTheDocument();
+        });
+    });
+
+    it('renders detected level headers as chips', async () => {
+        mockParseTemplateHeaders.mockResolvedValue(parsedTemplate);
+        render(<TemplateUploadModal onClose={vi.fn()} onSave={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('template.docx'));
+        await waitFor(() => {
+            expect(screen.getByText('Excellent')).toBeInTheDocument();
+            expect(screen.getByText('Good')).toBeInTheDocument();
+            expect(screen.getByText('Adequate')).toBeInTheDocument();
+        });
+    });
+
+    it('shows warning when zero level headers detected', async () => {
+        mockParseTemplateHeaders.mockResolvedValue({ levelHeaders: [], headerColor: '#000' });
+        render(<TemplateUploadModal onClose={vi.fn()} onSave={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('template.docx'));
+        await waitFor(() => {
+            expect(screen.getByText(/No level headers detected/i)).toBeInTheDocument();
+        });
+    });
+
+    it('pre-fills template name from file name', async () => {
+        mockParseTemplateHeaders.mockResolvedValue(parsedTemplate);
+        render(<TemplateUploadModal onClose={vi.fn()} onSave={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('school-rubric.docx'));
+        await waitFor(() => {
+            const nameInput = screen.getByPlaceholderText(/School Rubric Template/i) as HTMLInputElement;
+            expect(nameInput.value).toBe('school-rubric');
+        });
+    });
+
+    it('template name input is editable', async () => {
+        mockParseTemplateHeaders.mockResolvedValue(parsedTemplate);
+        render(<TemplateUploadModal onClose={vi.fn()} onSave={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('template.docx'));
+        await waitFor(() => screen.getByText(/Template parsed/i));
+        const nameInput = screen.getByPlaceholderText(/School Rubric Template/i) as HTMLInputElement;
+        fireEvent.change(nameInput, { target: { value: 'My Custom Template' } });
+        expect(nameInput.value).toBe('My Custom Template');
+    });
+
+    it('"Use a different file" resets to upload state', async () => {
+        mockParseTemplateHeaders.mockResolvedValue(parsedTemplate);
+        render(<TemplateUploadModal onClose={vi.fn()} onSave={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('template.docx'));
+        await waitFor(() => screen.getByText(/Template parsed/i));
+        fireEvent.click(screen.getByRole('button', { name: /Use a different file/i }));
+        expect(screen.getByText(/Drop .docx template here/i)).toBeInTheDocument();
+    });
+
+    it('"Save Template" calls onSave with correct data', async () => {
+        const onSave = vi.fn();
+        mockParseTemplateHeaders.mockResolvedValue(parsedTemplate);
+        render(<TemplateUploadModal onClose={vi.fn()} onSave={onSave} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('template.docx'));
+        await waitFor(() => screen.getByText(/Template parsed/i));
+        fireEvent.click(screen.getByRole('button', { name: /Save Template/i }));
+        expect(onSave).toHaveBeenCalledWith(
+            expect.objectContaining({
+                levelHeaders: parsedTemplate.levelHeaders,
+                headerColor: parsedTemplate.headerColor,
+            })
+        );
+    });
+
+    it('shows parse error when parseTemplateHeaders throws', async () => {
+        mockParseTemplateHeaders.mockRejectedValue(new Error('corrupt file'));
+        render(<TemplateUploadModal onClose={vi.fn()} onSave={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('template.docx'));
+        await waitFor(() => {
+            expect(screen.getByText(/Failed to parse template: corrupt file/i)).toBeInTheDocument();
+        });
+    });
+
+    it('cancel button calls onClose', () => {
+        const onClose = vi.fn();
+        render(<TemplateUploadModal onClose={onClose} onSave={vi.fn()} />);
+        fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+        expect(onClose).toHaveBeenCalled();
+    });
+
+    it('drag-over/drag-leave do not crash', () => {
+        render(<TemplateUploadModal onClose={vi.fn()} onSave={vi.fn()} />);
+        const dropZone = screen.getByText(/Drop .docx template here/i).closest('div[style]') as HTMLElement;
+        fireEvent.dragOver(dropZone, { preventDefault: () => {} });
+        fireEvent.dragLeave(dropZone);
+        expect(screen.getByText(/Drop .docx template here/i)).toBeInTheDocument();
     });
 });

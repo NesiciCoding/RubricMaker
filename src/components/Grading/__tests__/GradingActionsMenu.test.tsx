@@ -25,7 +25,7 @@ function openMenu() {
     fireEvent.click(screen.getByLabelText('gradeStudent.more_actions'));
 }
 
-describe('GradingActionsMenu coverage', () => {
+describe('GradingActionsMenu', () => {
     beforeEach(() => {
         vi.clearAllMocks();
     });

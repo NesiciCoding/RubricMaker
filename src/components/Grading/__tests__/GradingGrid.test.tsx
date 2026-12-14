@@ -141,7 +141,7 @@ function renderGrid(focusedIdx: number | null = 0) {
     );
 }
 
-describe('GradingGrid coverage', () => {
+describe('GradingGrid', () => {
     beforeEach(() => {
         mockUpdateEntry.mockClear();
         mockSetSubItemScore.mockClear();

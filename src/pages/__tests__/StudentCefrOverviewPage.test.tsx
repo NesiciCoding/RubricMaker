@@ -248,7 +248,7 @@ function renderAt(studentId = 's1') {
     return render(<RouterProvider router={router} />);
 }
 
-describe('StudentCefrOverviewPage coverage', () => {
+describe('StudentCefrOverviewPage', () => {
     beforeEach(async () => {
         mockNavigate.mockClear();
         mockGetOverview.mockReset();

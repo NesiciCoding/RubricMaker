@@ -32,7 +32,7 @@ function renderView(): RenderView {
     return suggestion.render();
 }
 
-describe('emojiExtension coverage', () => {
+describe('emojiExtension', () => {
     it('returns all emojis up to the cap when there is no query', () => {
         const items = itemsFn();
         expect(items({ query: '', editor: fakeEditor(EMOJIS) })).toHaveLength(2);

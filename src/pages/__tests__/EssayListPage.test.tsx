@@ -1,5 +1,5 @@
 import React from 'react';
-import { screen, fireEvent, act } from '@testing-library/react';
+import { screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderWithRouter } from '../../test-utils/renderWithProviders';
 import { DEFAULT_FORMAT } from '../../types';
@@ -129,6 +129,14 @@ vi.mock('react-i18next', () => ({
         t: (key: string, opts?: Record<string, unknown>) => (opts ? `${key}:${JSON.stringify(opts)}` : key),
         i18n: { language: 'en' },
     }),
+}));
+
+vi.mock('../../hooks/useDbStatus', () => ({
+    useDbStatus: () => ({ isConnected: false, status: 'idle', lastSyncAt: null, userId: null, currentUser: null }),
+}));
+
+vi.mock('../../services/database', () => ({
+    loadSupabaseConfig: vi.fn(() => null),
 }));
 
 describe('EssayListPage', () => {
@@ -408,5 +416,158 @@ describe('EssayListPage folders', () => {
 
         expect(mockDeleteFolder).toHaveBeenCalledWith('f1', 'essay');
         expect(mockDeleteEssayGroup).not.toHaveBeenCalled();
+    });
+});
+
+function makeAssignment(
+    id: string,
+    teacherKey: string,
+    studentId: string,
+    opts: Partial<EssayAssignment> = {}
+): EssayAssignment {
+    return {
+        rubricId: 'r1',
+        studentId,
+        teacherKey,
+        title: `Essay ${id}`,
+        readOnlyAfterSubmit: true,
+        createdAt: '2024-01-01T00:00:00Z',
+        ...opts,
+    };
+}
+
+function makeSubmission(id: string, teacherKey: string, studentId: string): EssaySubmission {
+    return {
+        id,
+        assignmentRubricId: 'r1',
+        assignmentStudentId: studentId,
+        teacherKey,
+        contentHtml: '<p>hi</p>',
+        wordCount: 1,
+        submittedAt: '2024-01-02T00:00:00Z',
+    };
+}
+
+const mockApp: Record<string, unknown> = {
+    essayAssignments: [],
+    essaySubmissions: [],
+    rubrics: [mockRubric],
+    classes: [],
+    students: [],
+    settings: mockSettings,
+    studentRubrics: [],
+    deleteEssayGroup: mockDeleteEssayGroup,
+    updateEssayGroup: mockUpdateEssayGroup,
+};
+
+let PageComp: React.ComponentType;
+
+function loadPage() {
+    return renderWithRouter(<PageComp />);
+}
+
+describe('EssayListPage', () => {
+    beforeEach(async () => {
+        mockNavigate.mockClear();
+        mockDeleteEssayGroup.mockClear();
+        mockUpdateEssayGroup.mockClear();
+        dnd.onDragEnd = null as unknown as (r: unknown) => void;
+        appOverrides = mockApp;
+        mockApp.essayAssignments = [];
+        mockApp.essaySubmissions = [];
+        mockApp.classes = [];
+        mockApp.students = [];
+        const mod = await import('../EssayListPage');
+        PageComp = mod.default;
+    });
+
+    it('groups assignments by teacher key and renders the progress bar', () => {
+        mockApp.students = [
+            { id: 's1', name: 'Alice', classId: 'c1' },
+            { id: 's2', name: 'Bob', classId: 'c1' },
+        ];
+        mockApp.essayAssignments = [makeAssignment('a1', 'tk1', 's1'), makeAssignment('a2', 'tk1', 's2')];
+        mockApp.essaySubmissions = [makeSubmission('sub1', 'tk1', 's1')];
+        loadPage();
+        // One group with two rows — the title renders once.
+        expect(screen.getAllByText('Essay a1').length).toBeGreaterThan(0);
+        expect(screen.queryByText('Essay a2')).not.toBeInTheDocument();
+        // 1 of 2 submitted → 50% progress.
+        expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('50');
+        // Edit icon, primary edit, and monitor link all target the group.
+        fireEvent.click(screen.getByLabelText('tests.action_edit'));
+        expect(mockNavigate).toHaveBeenLastCalledWith('/essays/tk1');
+        fireEvent.click(screen.getByText('tests.action_edit'));
+        expect(mockNavigate).toHaveBeenLastCalledWith('/essays/tk1');
+        expect(screen.getByRole('link', { name: /essays.action_monitor/ })).toHaveAttribute(
+            'href',
+            '/essays/tk1/monitor'
+        );
+        expect(mockNavigate).toHaveBeenCalledTimes(2);
+    });
+
+    it('filters groups by cohort year', () => {
+        mockApp.classes = [
+            { id: 'c1', name: 'Class A', year: 'jaar-1' },
+            { id: 'c2', name: 'Class B', year: 'jaar-2' },
+        ];
+        mockApp.students = [
+            { id: 's1', name: 'Alice', classId: 'c1' },
+            { id: 's2', name: 'Bob', classId: 'c2' },
+        ];
+        mockApp.essayAssignments = [makeAssignment('a1', 'tk1', 's1'), makeAssignment('a2', 'tk2', 's2')];
+        loadPage();
+        expect(screen.getByText('Essay a1')).toBeInTheDocument();
+        expect(screen.getByText('Essay a2')).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('statistics.filters.year'), { target: { value: 'jaar-1' } });
+        expect(screen.getByText('Essay a1')).toBeInTheDocument();
+        expect(screen.queryByText('Essay a2')).not.toBeInTheDocument();
+    });
+
+    it('reorders groups via drag, skips unchanged orders, and ignores no-op drags', () => {
+        mockApp.essayAssignments = [
+            makeAssignment('a1', 'tk1', 's1', { displayOrder: 0 }),
+            makeAssignment('a2', 'tk2', 's1', { displayOrder: 1 }),
+            makeAssignment('a3', 'tk3', 's1', { displayOrder: 2 }),
+        ];
+        loadPage();
+        expect(dnd.onDragEnd).not.toBeNull();
+        // Move index 1 → 2: tk1 keeps order 0 (skip), tk3 gets 1, tk2 gets 2.
+        dnd.onDragEnd({
+            source: { droppableId: 'essay-list', index: 1 },
+            destination: { droppableId: 'essay-list', index: 2 },
+        });
+        expect(mockUpdateEssayGroup).toHaveBeenCalledTimes(2);
+        expect(mockUpdateEssayGroup).toHaveBeenCalledWith('tk3', { displayOrder: 1 });
+        expect(mockUpdateEssayGroup).toHaveBeenCalledWith('tk2', { displayOrder: 2 });
+        expect(mockUpdateEssayGroup).not.toHaveBeenCalledWith('tk1', expect.anything());
+        // Same index and missing destination are no-ops.
+        mockUpdateEssayGroup.mockClear();
+        dnd.onDragEnd({
+            source: { droppableId: 'essay-list', index: 0 },
+            destination: { droppableId: 'essay-list', index: 0 },
+        });
+        dnd.onDragEnd({ source: { droppableId: 'essay-list', index: 0 }, destination: undefined });
+        expect(mockUpdateEssayGroup).not.toHaveBeenCalled();
+    });
+
+    it('cancels the delete confirm and keeps the group', async () => {
+        mockApp.essayAssignments = [makeAssignment('a1', 'tk1', 's1')];
+        loadPage();
+        fireEvent.click(screen.getByLabelText('tests.action_delete'));
+        fireEvent.click(screen.getByText('common.cancel'));
+        await waitFor(() => expect(mockDeleteEssayGroup).not.toHaveBeenCalled());
+        // Confirm path deletes the group.
+        fireEvent.click(screen.getByLabelText('tests.action_delete'));
+        fireEvent.click(screen.getByText('common.delete'));
+        await waitFor(() => expect(mockDeleteEssayGroup).toHaveBeenCalledWith('tk1'));
+    });
+
+    it('navigates to the new essay from the empty-state CTA', () => {
+        loadPage();
+        expect(screen.getByText('essays.no_essays')).toBeInTheDocument();
+        // The empty-state CTA is the second 'new essay' button (after the Topbar action).
+        fireEvent.click(screen.getAllByText('essays.new_essay')[1]);
+        expect(mockNavigate).toHaveBeenCalledWith('/essays/new');
     });
 });
