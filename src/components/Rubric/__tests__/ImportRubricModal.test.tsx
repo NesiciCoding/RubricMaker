@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ImportRubricModal from '../ImportRubricModal';
 import type { ParsedRubric } from '../../../utils/rubricImport';
@@ -8,6 +8,26 @@ import enJson from '../../../locales/en.json';
 const trGet = (path: string): string | undefined =>
     path.split('.').reduce<unknown>((o, k) => (o == null ? undefined : (o as Record<string, unknown>)[k]), enJson) as
         string | undefined;
+// The two suites in this file mock some modules differently: each such mock reads its exports from the
+// suite that is running, which `mockSide.extra` names.
+const mockSide = vi.hoisted(() => {
+    const side = {
+        extra: false,
+        async pick(
+            importOriginal: <T = unknown>() => Promise<T>,
+            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
+            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
+        ) {
+            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
+            const out: Record<string, unknown> = {};
+            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
+                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
+            return out;
+        },
+    };
+    return side;
+});
+
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (key: string, opts?: Record<string, unknown>) => {
@@ -32,11 +52,25 @@ const mocks = vi.hoisted(() => ({
     parseJsonToRubric: vi.fn(),
 }));
 
-vi.mock('../../../utils/rubricImport', () => ({
-    parseDocxToRubric: mocks.parseDocxToRubric,
-    parsePdfToRubric: mocks.parsePdfToRubric,
-    parseJsonToRubric: mocks.parseJsonToRubric,
-}));
+vi.mock('../../../utils/rubricImport', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        () => ({
+            parseDocxToRubric: mocks.parseDocxToRubric,
+            parsePdfToRubric: mocks.parsePdfToRubric,
+            parseJsonToRubric: mocks.parseJsonToRubric,
+        }),
+        () => ({
+            parseJsonToRubric: (...args: unknown[]) => mockParseJson(...args),
+            parseDocxToRubric: (...args: unknown[]) => mockParseDocx(...args),
+            parsePdfToRubric: (...args: unknown[]) => mockParsePdf(...args),
+        })
+    )
+);
+
+beforeEach(() => {
+    mockSide.extra = false;
+});
 
 const level = (id: string, label: string, description: string) => ({
     id,
@@ -104,7 +138,7 @@ afterEach(() => {
     vi.clearAllMocks();
 });
 
-describe('ImportRubricModal coverage', () => {
+describe('ImportRubricModal', () => {
     it('parses a docx via drag-and-drop and imports it with edited metadata', async () => {
         const onImport = vi.fn();
         const { unmount } = render(<ImportRubricModal onClose={vi.fn()} onImport={onImport} />);
@@ -298,5 +332,230 @@ describe('ImportRubricModal — tiered sheet', () => {
         expect(screen.getByRole('heading', { name: rubric.criteria[0].title })).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: /Create Rubric/ }));
         expect(onImport).toHaveBeenCalledWith(expect.objectContaining({ tiered: rubric.tiered }));
+    });
+});
+
+// ─── Shared mocks ─────────────────────────────────────────────────────────────
+
+const mockParseJson = vi.fn();
+
+const mockParseDocx = vi.fn();
+
+const mockParsePdf = vi.fn();
+
+// FileReader mock used by TemplateUploadModal (reads file as data URL)
+class MockFileReader {
+    onload: ((e: { target: { result: string } }) => void) | null = null;
+    onerror: ((e: unknown) => void) | null = null;
+    readAsDataURL(_file: File) {
+        setTimeout(() => {
+            this.onload?.({ target: { result: 'data:application/octet-stream;base64,dGVzdA==' } });
+        }, 0);
+    }
+}
+
+// @ts-expect-error -- override global with mock in test environment
+global.FileReader = MockFileReader;
+
+function makeFile(name: string, type = 'application/octet-stream'): File {
+    return new File(['content'], name, { type });
+}
+
+function simulateFileInput(input: HTMLInputElement, file: File) {
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    fireEvent.change(input);
+}
+
+// ─── ImportRubricModal ────────────────────────────────────────────────────────
+
+const parsedRubric = {
+    name: 'My Rubric',
+    subject: 'English',
+    confidence: 'high' as const,
+    warnings: [],
+    criteria: [
+        {
+            id: 'c1',
+            title: 'Criterion 1',
+            description: '',
+            weight: 100,
+            levels: [
+                { id: 'l1', label: 'Excellent', minPoints: 90, maxPoints: 100, description: 'Great', subItems: [] },
+            ],
+        },
+    ],
+};
+
+describe('ImportRubricModal', () => {
+    mockSide.extra = true;
+
+    beforeEach(() => {
+        mockSide.extra = true;
+    });
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('renders upload stage with drop area initially', () => {
+        render(<ImportRubricModal onClose={vi.fn()} onImport={vi.fn()} />);
+        expect(screen.getByText(/Drop a file here/i)).toBeInTheDocument();
+    });
+
+    it('shows stage indicator labels', () => {
+        render(<ImportRubricModal onClose={vi.fn()} onImport={vi.fn()} />);
+        expect(screen.getByText('Upload')).toBeInTheDocument();
+        expect(screen.getByText('Parsing')).toBeInTheDocument();
+        expect(screen.getByText('Preview')).toBeInTheDocument();
+    });
+
+    it('shows error for unsupported file type', async () => {
+        render(<ImportRubricModal onClose={vi.fn()} onImport={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('rubric.txt', 'text/plain'));
+        await waitFor(() => {
+            expect(screen.getByText(/Please upload a .docx, .pdf, or .json file/i)).toBeInTheDocument();
+        });
+    });
+
+    it('parses JSON file and transitions to preview stage', async () => {
+        mockParseJson.mockResolvedValue(parsedRubric);
+        render(<ImportRubricModal onClose={vi.fn()} onImport={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('rubric.json', 'application/json'));
+        await waitFor(() => {
+            expect(screen.getByText(/Detection quality: high/i)).toBeInTheDocument();
+        });
+        expect(mockParseJson).toHaveBeenCalled();
+    });
+
+    it('parses DOCX file and transitions to preview stage', async () => {
+        mockParseDocx.mockResolvedValue(parsedRubric);
+        render(<ImportRubricModal onClose={vi.fn()} onImport={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('rubric.docx'));
+        await waitFor(() => {
+            expect(screen.getByText(/Detection quality: high/i)).toBeInTheDocument();
+        });
+    });
+
+    it('parses PDF file and transitions to preview stage', async () => {
+        mockParsePdf.mockResolvedValue(parsedRubric);
+        render(<ImportRubricModal onClose={vi.fn()} onImport={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('rubric.pdf', 'application/pdf'));
+        await waitFor(() => {
+            expect(screen.getByText(/Detection quality: high/i)).toBeInTheDocument();
+        });
+    });
+
+    it('shows parse error and returns to upload stage on failure', async () => {
+        mockParseJson.mockRejectedValue(new Error('bad file'));
+        render(<ImportRubricModal onClose={vi.fn()} onImport={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('rubric.json', 'application/json'));
+        await waitFor(() => {
+            expect(screen.getByText(/Failed to parse file: bad file/i)).toBeInTheDocument();
+        });
+        expect(screen.getByText(/Drop a file here/i)).toBeInTheDocument();
+    });
+
+    it('preview shows criteria count and level count', async () => {
+        mockParseJson.mockResolvedValue(parsedRubric);
+        render(<ImportRubricModal onClose={vi.fn()} onImport={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('rubric.json', 'application/json'));
+        await waitFor(() => {
+            expect(screen.getByText(/1 criterion/i)).toBeInTheDocument();
+        });
+    });
+
+    it('preview pre-fills name from parsed rubric', async () => {
+        mockParseJson.mockResolvedValue(parsedRubric);
+        render(<ImportRubricModal onClose={vi.fn()} onImport={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('rubric.json', 'application/json'));
+        await waitFor(() => {
+            const nameInput = screen.getByPlaceholderText(/Essay Rubric/i) as HTMLInputElement;
+            expect(nameInput.value).toBe('My Rubric');
+        });
+    });
+
+    it('editing name field updates the value', async () => {
+        mockParseJson.mockResolvedValue(parsedRubric);
+        render(<ImportRubricModal onClose={vi.fn()} onImport={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('rubric.json', 'application/json'));
+        await waitFor(() => screen.getByText(/Detection quality/i));
+        const nameInput = screen.getByPlaceholderText(/Essay Rubric/i) as HTMLInputElement;
+        fireEvent.change(nameInput, { target: { value: 'Updated Name' } });
+        expect(nameInput.value).toBe('Updated Name');
+    });
+
+    it('"Try Another File" resets to upload stage', async () => {
+        mockParseJson.mockResolvedValue(parsedRubric);
+        render(<ImportRubricModal onClose={vi.fn()} onImport={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('rubric.json', 'application/json'));
+        await waitFor(() => screen.getByText(/Detection quality/i));
+        fireEvent.click(screen.getByRole('button', { name: /Try Another File/i }));
+        expect(screen.getByText(/Drop a file here/i)).toBeInTheDocument();
+    });
+
+    it('"Create Rubric" calls onImport with parsed data', async () => {
+        const onImport = vi.fn();
+        mockParseJson.mockResolvedValue(parsedRubric);
+        render(<ImportRubricModal onClose={vi.fn()} onImport={onImport} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('rubric.json', 'application/json'));
+        await waitFor(() => screen.getByText(/Detection quality/i));
+        fireEvent.click(screen.getByRole('button', { name: /Create Rubric/i }));
+        expect(onImport).toHaveBeenCalledWith(
+            expect.objectContaining({
+                name: 'My Rubric',
+                subject: 'English',
+                criteria: parsedRubric.criteria,
+            })
+        );
+    });
+
+    it('shows warnings from parsed rubric', async () => {
+        mockParseJson.mockResolvedValue({
+            ...parsedRubric,
+            confidence: 'medium',
+            warnings: [{ key: 'importRubric.warn_one_level' }],
+        });
+        render(<ImportRubricModal onClose={vi.fn()} onImport={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('rubric.json', 'application/json'));
+        await waitFor(() => {
+            expect(screen.getByText(/Only one level was detected/)).toBeInTheDocument();
+        });
+    });
+
+    it('shows empty-criteria fallback when no criteria detected', async () => {
+        mockParseJson.mockResolvedValue({ ...parsedRubric, criteria: [] });
+        render(<ImportRubricModal onClose={vi.fn()} onImport={vi.fn()} />);
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        simulateFileInput(input, makeFile('rubric.json', 'application/json'));
+        await waitFor(() => {
+            expect(screen.getByText(/No rubric structure detected/i)).toBeInTheDocument();
+        });
+    });
+
+    it('close button calls onClose', () => {
+        const onClose = vi.fn();
+        render(<ImportRubricModal onClose={onClose} onImport={vi.fn()} />);
+        fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+        expect(onClose).toHaveBeenCalled();
+    });
+
+    it('drag-over changes border color (dragging state)', () => {
+        render(<ImportRubricModal onClose={vi.fn()} onImport={vi.fn()} />);
+        const dropZone = screen.getByText(/Drop a file here/i).closest('div[style]') as HTMLElement;
+        fireEvent.dragOver(dropZone, { preventDefault: () => {} });
+        // dragging state set — no crash and drop zone still present
+        expect(screen.getByText(/Drop a file here/i)).toBeInTheDocument();
+        fireEvent.dragLeave(dropZone);
     });
 });

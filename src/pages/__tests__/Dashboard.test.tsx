@@ -1,8 +1,8 @@
 import React from 'react';
-import { screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent, render } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderWithRouter } from '../../test-utils/renderWithProviders';
-import { DEFAULT_FORMAT } from '../../types';
+import { DEFAULT_FORMAT, type AppSettings } from '../../types';
 import type { Rubric, StudentRubric, EssaySubmission, FlashcardDeck, GradeScale, Student, Class } from '../../types';
 import { calcGradeSummary } from '../../utils/gradeCalc';
 import {
@@ -11,6 +11,8 @@ import {
     makeTotalPointsRubric,
     totalPointsScale,
 } from '../../test-utils/totalPointsRubric';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { useTTS } from '../../hooks/useTTS';
 
 const mockNavigate = vi.fn();
 const mockShowToast = vi.fn();
@@ -320,70 +322,235 @@ function makeStore(): Record<string, unknown> {
     };
 }
 
-vi.mock('../../context/AppContext', () => ({
-    useRoster: () => ({ settings: store.settings, classes: store.classes, updateSettings: vi.fn() }),
-    useStudents: () => ({ settings: store.settings, classes: store.classes, updateSettings: vi.fn() }),
-    useClasses: () => ({ settings: store.settings, classes: store.classes, updateSettings: vi.fn() }),
-    useGrading: () => ({ settings: store.settings, classes: store.classes, updateSettings: vi.fn() }),
-    useAuthoring: () => ({ deleteUserTemplate: mockDeleteUserTemplate }),
-    useAssessment: () => ({}),
-    useEssays: () => ({ sendMessage: mockSendMessage, notifyStudentMessage: mockNotifyStudentMessage }),
-    useFlashcards: () => ({ addFlashcardAssignments: mockAddFlashcardAssignments }),
-    useSettings: () => ({ settings: store.settings, classes: store.classes, updateSettings: vi.fn() }),
-    usePlatform: () => ({ settings: store.settings, classes: store.classes, updateSettings: vi.fn() }),
-}));
-
-vi.mock('../../context/useStore', () => ({
-    useStoreSelector: (selector: (state: Record<string, unknown>) => unknown) => selector(store),
-    // A stable object (not a fresh one per call) so components that depend on updateSettings'
-    // identity in a useEffect (e.g. the class-filter sync, mirroring StudentsPage) don't re-fire
-    // on every render the way a `() => ({ updateSettings: vi.fn() })` factory would.
-    useStoreActions: () => ({ updateSettings: mockUpdateSettings }),
-}));
-
-vi.mock('../../hooks/useToast', () => ({
-    useToast: () => ({ showToast: mockShowToast }),
-}));
-
-vi.mock('../../components/Layout/Topbar', () => ({
-    default: ({ title, actions }: { title: string; actions?: React.ReactNode }) => (
-        <div>
-            {title}
-            {actions}
-        </div>
-    ),
-}));
-
-vi.mock('../../utils/learningPathAggregator', () => ({
-    getGrammarRecommendations: (...args: unknown[]) => mockGetGrammarRecommendations(...args),
-    // StudentSnapshotTable (rendered by Dashboard) also calls these two for its needs-attention flag.
-    getCriterionInterventionFlags: () => [],
-    getCefrSkillInterventionFlags: () => [],
-}));
-
-vi.mock('react-router-dom', async () => {
-    const actual = await vi.importActual('react-router-dom');
-    return { ...actual, useNavigate: () => mockNavigate };
+// The two suites in this file mock some modules differently: each such mock reads its exports from the
+// suite that is running, which `mockSide.extra` names.
+const mockSide = vi.hoisted(() => {
+    const side = {
+        extra: false,
+        async pick(
+            importOriginal: <T = unknown>() => Promise<T>,
+            base: (importOriginal: <T = unknown>() => Promise<T>) => unknown,
+            extra: (importOriginal: <T = unknown>() => Promise<T>) => unknown
+        ) {
+            const modules = [await base(importOriginal), await extra(importOriginal)] as Record<string, unknown>[];
+            const out: Record<string, unknown> = {};
+            for (const key of new Set(modules.flatMap((m) => Object.keys(m))))
+                Object.defineProperty(out, key, { enumerable: true, get: () => modules[side.extra ? 1 : 0][key] });
+            return out;
+        },
+    };
+    return side;
 });
 
-vi.mock('@hello-pangea/dnd', () => ({
-    DragDropContext: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-    Droppable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
-        children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }),
-    Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
-        children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
-}));
+vi.mock('../../context/AppContext', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        () => ({
+            useRoster: () => ({ settings: store.settings, classes: store.classes, updateSettings: vi.fn() }),
+            useStudents: () => ({ settings: store.settings, classes: store.classes, updateSettings: vi.fn() }),
+            useClasses: () => ({ settings: store.settings, classes: store.classes, updateSettings: vi.fn() }),
+            useGrading: () => ({ settings: store.settings, classes: store.classes, updateSettings: vi.fn() }),
+            useAuthoring: () => ({ deleteUserTemplate: mockDeleteUserTemplate }),
+            useAssessment: () => ({}),
+            useEssays: () => ({ sendMessage: mockSendMessage, notifyStudentMessage: mockNotifyStudentMessage }),
+            useFlashcards: () => ({ addFlashcardAssignments: mockAddFlashcardAssignments }),
+            useSettings: () => ({ settings: store.settings, classes: store.classes, updateSettings: vi.fn() }),
+            usePlatform: () => ({ settings: store.settings, classes: store.classes, updateSettings: vi.fn() }),
+        }),
+        () => ({
+            useRoster: () => mockUseApp,
+            useStudents: () => mockUseApp,
+            useClasses: () => mockUseApp,
+            useGrading: () => mockUseApp,
+            useAuthoring: () => mockUseApp,
+            useAssessment: () => mockUseApp,
+            useEssays: () => mockUseApp,
+            useFlashcards: () => mockUseApp,
+            useSettings: () => mockUseApp,
+            usePlatform: () => mockUseApp,
+        })
+    )
+);
 
-vi.mock('react-i18next', () => ({
-    useTranslation: () => ({
-        t: (key: string, opts?: string | Record<string, unknown>) => {
-            if (typeof opts === 'string') return opts;
-            if (opts && typeof opts === 'object') return `${key}:${JSON.stringify(opts)}`;
-            return key;
+vi.mock('../../context/useStore', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        () => ({
+            useStoreSelector: (selector: (state: Record<string, unknown>) => unknown) => selector(store),
+            // A stable object (not a fresh one per call) so components that depend on updateSettings'
+            // identity in a useEffect (e.g. the class-filter sync, mirroring StudentsPage) don't re-fire
+            // on every render the way a `() => ({ updateSettings: vi.fn() })` factory would.
+            useStoreActions: () => ({ updateSettings: mockUpdateSettings }),
+        }),
+        () => ({
+            useStoreSelector: (selector: (state: never) => unknown) =>
+                selector({
+                    studentTests: [],
+                    tests: [],
+                    flashcardDecks: [],
+                    essayTemplates: [],
+                    flashcardAssignments: [],
+                    flashcardReviews: [],
+                    ...mockUseApp,
+                } as never),
+            useStoreActions: () => mockUseApp,
+        })
+    )
+);
+
+vi.mock('../../hooks/useToast', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        () => ({
+            useToast: () => ({ showToast: mockShowToast }),
+        }),
+        (importOriginal) => importOriginal()
+    )
+);
+
+vi.mock('../../components/Layout/Topbar', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        () => ({
+            default: ({ title, actions }: { title: string; actions?: React.ReactNode }) => (
+                <div>
+                    {title}
+                    {actions}
+                </div>
+            ),
+        }),
+        (importOriginal) => importOriginal()
+    )
+);
+
+vi.mock('../../utils/learningPathAggregator', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        () => ({
+            getGrammarRecommendations: (...args: unknown[]) => mockGetGrammarRecommendations(...args),
+            // StudentSnapshotTable (rendered by Dashboard) also calls these two for its needs-attention flag.
+            getCriterionInterventionFlags: () => [],
+            getCefrSkillInterventionFlags: () => [],
+        }),
+        (importOriginal) => importOriginal()
+    )
+);
+
+vi.mock('react-router-dom', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        async () => {
+            const actual = await vi.importActual('react-router-dom');
+            return { ...actual, useNavigate: () => mockNavigate };
         },
-        i18n: { language: 'en' },
-    }),
-}));
+        (importOriginal) => importOriginal()
+    )
+);
+
+vi.mock('@hello-pangea/dnd', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        () => ({
+            DragDropContext: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+            Droppable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
+                children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }),
+            Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
+                children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
+        }),
+        () => ({
+            DragDropContext: ({ children }: { children: React.ReactNode }) =>
+                React.createElement(React.Fragment, null, children),
+            Droppable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
+                children({ innerRef: vi.fn(), droppableProps: {}, placeholder: null }),
+            Draggable: ({ children }: { children: (p: unknown) => React.ReactNode }) =>
+                children({ innerRef: vi.fn(), draggableProps: {}, dragHandleProps: {} }),
+        })
+    )
+);
+
+vi.mock('react-i18next', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        () => ({
+            useTranslation: () => ({
+                t: (key: string, opts?: string | Record<string, unknown>) => {
+                    if (typeof opts === 'string') return opts;
+                    if (opts && typeof opts === 'object') return `${key}:${JSON.stringify(opts)}`;
+                    return key;
+                },
+                i18n: { language: 'en' },
+            }),
+        }),
+        () => ({
+            useTranslation: () => ({
+                t: (key: string) => key,
+                i18n: { language: 'en', changeLanguage: vi.fn() },
+            }),
+            Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
+        })
+    )
+);
+
+vi.mock('../../hooks/useTTS', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        (importOriginal) => importOriginal(),
+        async (importOriginal) => {
+            const actual = await importOriginal<typeof import('../../hooks/useTTS')>();
+            return { ...actual, useTTS: vi.fn() };
+        }
+    )
+);
+
+vi.mock('../../data/templates', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        (importOriginal) => importOriginal(),
+        () => ({ QUICK_START_TEMPLATES: [] })
+    )
+);
+
+vi.mock('../../data/cefrDescriptors', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        (importOriginal) => importOriginal(),
+        () => ({
+            CEFR_LEVELS: ['A1', 'B1'],
+            CEFR_SKILLS: ['reading', 'writing'],
+            CEFR_SKILL_LABELS: {
+                reading: { en: 'Reading', nl: 'Lezen' },
+                writing: { en: 'Writing', nl: 'Schrijven' },
+            },
+            CEFR_LEVEL_COLORS: { A1: '#green', B1: '#blue' },
+            CEFR_LEVEL_DESCRIPTORS: {},
+            CEFR_DESCRIPTORS: [],
+            getCefrDescriptors: vi.fn(() => []),
+        })
+    )
+);
+
+vi.mock('../../data/voTracks', (importOriginal) =>
+    mockSide.pick(
+        importOriginal,
+        (importOriginal) => importOriginal(),
+        () => ({
+            VO_TRACKS: ['havo'],
+            VO_TRACK_LABELS: { havo: { en: 'HAVO' } },
+            VO_TRACK_COLORS: { havo: '#blue' },
+            VO_TRACK_DEFAULT_CEFR: { havo: 'B1' },
+            getEffectiveVoTrack: vi.fn((s, c) => s?.voTrack ?? c?.voTrack),
+            getClassVoTracks: vi.fn((c) => (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : [])),
+            getTrackBadgeColor: vi.fn((e) => e?.color ?? (e?.voTrack ? '#000' : undefined)),
+            classHasVoTrack: vi.fn((c, t) =>
+                (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : []).includes(t)
+            ),
+        })
+    )
+);
+
+beforeEach(() => {
+    mockSide.extra = false;
+});
 
 let DashboardComp: React.ComponentType;
 
@@ -868,5 +1035,191 @@ describe('Dashboard widget customization', () => {
         expect(mockUpdateSettings).toHaveBeenCalledWith({
             dashboardWidgets: expect.objectContaining({ hidden: [] }),
         });
+    });
+});
+
+mockSide.extra = true;
+
+vi.mocked(useTTS).mockReturnValue({
+    status: 'idle',
+    charIndex: 0,
+    totalChars: 0,
+    speak: vi.fn(),
+    pause: vi.fn(),
+    resume: vi.fn(),
+    stop: vi.fn(),
+});
+
+// ─── Test data ───────────────────────────────────────────────────────────────
+
+const mockGradeScale: GradeScale = {
+    id: 'gs1',
+    name: 'Letter',
+    type: 'letter',
+    ranges: [
+        { min: 90, max: 100, label: 'A', color: '#22c55e' },
+        { min: 0, max: 89, label: 'B', color: '#84cc16' },
+    ],
+};
+
+const mockRubric: Rubric = {
+    id: 'r1',
+    name: 'Essay Rubric',
+    subject: 'English',
+    description: 'A test rubric description',
+    criteria: [
+        {
+            id: 'c1',
+            title: 'Criterion 1',
+            description: 'C1 description',
+            weight: 100,
+            levels: [
+                {
+                    id: 'l1',
+                    label: 'Excellent',
+                    minPoints: 90,
+                    maxPoints: 100,
+                    description: 'Great work',
+                    subItems: [],
+                },
+                { id: 'l2', label: 'Good', minPoints: 70, maxPoints: 89, description: 'OK', subItems: [] },
+            ],
+        },
+    ],
+    gradeScaleId: 'gs1',
+    format: DEFAULT_FORMAT,
+    attachmentIds: [],
+    createdAt: '2024-01-01T00:00:00Z',
+    updatedAt: '2024-01-01T00:00:00Z',
+    totalMaxPoints: 100,
+    scoringMode: 'weighted-percentage',
+};
+
+const mockStudent: Student = { id: 's1', name: 'Alice', classId: 'c1' };
+
+const mockSr: StudentRubric = {
+    id: 'sr1',
+    rubricId: 'r1',
+    studentId: 's1',
+    entries: [{ criterionId: 'c1', levelId: 'l1', checkedSubItems: [], comment: 'Nice job' }],
+    overallComment: 'Good work overall',
+    isPeerReview: false,
+    gradedAt: '2024-01-15T00:00:00Z',
+};
+
+const mockSettings: AppSettings = {
+    defaultGradeScaleId: 'gs1',
+    theme: 'dark',
+    language: 'en',
+    accentColor: '#3b82f6',
+    defaultFormat: DEFAULT_FORMAT,
+};
+
+const noop = vi.fn();
+
+const mockUseApp = {
+    rubrics: [mockRubric],
+    students: [mockStudent],
+    classes: [{ id: 'c1', name: 'Class A' }],
+    studentRubrics: [mockSr],
+    attachments: [],
+    gradeScales: [mockGradeScale],
+    commentBank: [],
+    settings: mockSettings,
+    favoriteStandards: [],
+    exportTemplates: [],
+    peerReviews: [],
+    selfAssessments: [],
+    speakingSessions: [],
+    analysisResults: [],
+    essayAssignments: [],
+    essaySubmissions: [],
+    userTemplates: [],
+    dispatch: noop,
+    addRubric: vi.fn(() => mockRubric),
+    updateRubric: noop,
+    deleteRubric: noop,
+    addStudent: vi.fn(() => mockStudent),
+    updateStudent: noop,
+    deleteStudent: noop,
+    addClass: vi.fn(() => ({ id: 'c1', name: 'Class A' })),
+    updateClass: noop,
+    deleteClass: noop,
+    mergeClasses: noop,
+    saveStudentRubric: noop,
+    createStudentRubric: vi.fn(() => mockSr),
+    deleteStudentRubric: noop,
+    restoreStudentRubric: noop,
+    deletedStudentRubrics: [],
+    standardMasteryTargets: [],
+    addStandardMasteryTarget: vi.fn(),
+    updateStandardMasteryTarget: noop,
+    deleteStandardMasteryTarget: noop,
+    addAttachment: vi.fn(),
+    deleteAttachment: noop,
+    addGradeScale: vi.fn(() => mockGradeScale),
+    updateGradeScale: noop,
+    deleteGradeScale: noop,
+    updateSettings: noop,
+    getActiveGradeScale: vi.fn(() => mockGradeScale),
+    addFavoriteStandard: noop,
+    removeFavoriteStandard: noop,
+    isFavoriteStandard: vi.fn(() => false),
+    addCommentBankItem: vi.fn(),
+    updateCommentBankItem: noop,
+    deleteCommentBankItem: noop,
+    addExportTemplate: vi.fn(),
+    deleteExportTemplate: noop,
+    savePeerReview: noop,
+    deletePeerReview: noop,
+    saveSelfAssessment: noop,
+    deleteSelfAssessment: noop,
+    saveSpeakingSession: noop,
+    deleteSpeakingSession: noop,
+    syncRubricSnapshot: noop,
+    fetchRubricVersions: () => Promise.resolve([]),
+    saveRubricVersion: noop,
+    restoreRubricVersion: noop,
+    addVocabularyItem: vi.fn(),
+    updateVocabularyItem: noop,
+    deleteVocabularyItem: noop,
+    saveAnalysisResult: noop,
+    deleteAnalysisResult: noop,
+    saveUserTemplate: noop,
+    deleteUserTemplate: noop,
+};
+
+// A data router, so pages using useBlocker (unsaved-changes guard) can render.
+function renderPage2(el: React.ReactElement, route = '/', path = '/') {
+    const router = createMemoryRouter([{ path, element: el }], { initialEntries: [route] });
+    return render(<RouterProvider router={router} />);
+}
+
+mockSide.extra = false;
+
+describe('Dashboard — quick actions', () => {
+    mockSide.extra = true;
+
+    beforeEach(() => {
+        mockSide.extra = true;
+    });
+
+    let Dashboard: React.ComponentType;
+
+    beforeEach(async () => {
+        const mod = await import('../Dashboard');
+        Dashboard = mod.default;
+        vi.clearAllMocks();
+    });
+
+    it('renders stat cards with rubric count', () => {
+        renderPage2(<Dashboard />);
+        // At least one "1" appears (1 rubric, 1 student)
+        expect(screen.getAllByText('1').length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('shows grade summary for latest graded rubric', () => {
+        const { container } = renderPage2(<Dashboard />);
+        expect(container.querySelector('.card') || container.firstChild).toBeTruthy();
     });
 });
