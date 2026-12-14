@@ -172,7 +172,8 @@ src/
   utils/          Pure business logic (grade calc, CEFR/placement/mastery aggregation, sync merge, export, etc.)
   hooks/          Custom React hooks
   components/     Reusable UI, grouped by domain (CEFR, Editor, Essay, Flashcards, Tests, Vocabulary,
-                  Monitor, Recordings, Standards, Students, Statistics, auth, ui, Modals, Layout, ...)
+                  Monitor, Recordings, Standards, Students, Statistics, Docs, Settings, auth, ui, Modals,
+                  Layout, ...)
   pages/          Route-level page components (lazy-loaded by React Router)
   data/           Static reference data (CEFR descriptors, templates)
   types/          Domain model types
@@ -291,9 +292,9 @@ When you add, change, or remove any user-facing functionality, you **must** upda
 
 ### 1. `src/pages/DocsPage.tsx` (in-app docs)
 
-The docs page is the primary user-facing reference. For any feature change:
+The docs page is the primary user-facing reference. `DocsPage.tsx` is only the shell (tab list and layout); each tab's content is its own file in `src/components/Docs/`, built from the shared blocks in `DocsBlocks.tsx`. For any feature change:
 
-- **New feature** — add it to the relevant tab (`RubricsTab`, `GradingTab`, `CefrTab`, `EssaysTab`, `AnalyticsTab`, `DataTab`, or `GettingStartedTab`). Include what the feature does, how to reach it, and any relevant notes for teachers or students.
+- **New feature** — add it to the relevant tab file in `src/components/Docs/` (`RubricsTab`, `GradingTab`, `CefrTab`, `EssaysTab`, `LiveWritingTab`, `AnalyticsTab`, `DataTab`, or `GettingStartedTab`). Include what the feature does, how to reach it, and any relevant notes for teachers or students.
 - **New route** — add an entry to `getRouteTree` in `src/data/docsRouteTree.ts` (the map `RouteMapTab` renders) with the correct `path`, translated `label` and `description`, `color`, and optional `badge` (`'public'`, `'student'`, `'admin'`). Nest it under its parent node if applicable. `DocsPage.routes.test.ts` fails when `App.tsx` and the map disagree.
 - **Removed feature** — delete or update the corresponding entry.
 
