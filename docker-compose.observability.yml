@@ -27,7 +27,7 @@ services:
 
   # Grafana Alloy replaced Promtail, which reached end-of-life on 2026-03-02.
   alloy:
-    image: grafana/alloy:v1.22.0
+    image: grafana/alloy:v1.22.1
     restart: unless-stopped
     volumes:
       - ./docker/observability/config.alloy:/etc/alloy/config.alloy:ro
@@ -77,7 +77,7 @@ services:
 
   # Metrics store. Alloy pushes host, container, Postgres and stack metrics here (remote write).
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     restart: unless-stopped
     volumes:
       - ./docker/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
@@ -101,7 +101,7 @@ services:
       DATA_SOURCE_PASS: "${SUPABASE_DB_PASSWORD:-}"
 
   grafana:
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0
     restart: unless-stopped
     ports:
       # Bound to localhost only — put a reverse proxy (with HTTPS) in front

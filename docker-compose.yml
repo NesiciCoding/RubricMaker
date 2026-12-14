@@ -123,7 +123,7 @@ services:
 
   # ── PostgREST — REST API over the database ───────────────────────────────────
   rest:
-    image: public.ecr.aws/supabase/postgrest:v16.7
+    image: public.ecr.aws/supabase/postgrest:v16.8
     restart: unless-stopped
     depends_on:
       db:
@@ -138,7 +138,7 @@ services:
 
   # ── Supabase Storage — file uploads ──────────────────────────────────────────
   storage:
-    image: public.ecr.aws/supabase/storage-api:v1.101.1
+    image: public.ecr.aws/supabase/storage-api:v1.109.2
     restart: unless-stopped
     depends_on:
       db:
