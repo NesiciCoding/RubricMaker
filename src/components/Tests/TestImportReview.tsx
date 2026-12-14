@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TestQuestionType } from '../../types';
 import type { DocumentReview } from '../../utils/import/draftImport';

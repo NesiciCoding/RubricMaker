@@ -1,4 +1,3 @@
-import React from 'react';
 import { screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Link, useLocation, useNavigate } from 'react-router-dom';

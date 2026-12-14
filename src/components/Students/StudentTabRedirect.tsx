@@ -1,4 +1,3 @@
-import React from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { studentTabPath, type StudentTab } from '../../utils/studentTabs';
 

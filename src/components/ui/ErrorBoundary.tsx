@@ -1,4 +1,4 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { Component, ErrorInfo, ReactNode } from 'react';
 import i18n from 'i18next';
 import { AlertTriangle } from 'lucide-react';
 import { logError } from '../../services/logging/clientLogger';

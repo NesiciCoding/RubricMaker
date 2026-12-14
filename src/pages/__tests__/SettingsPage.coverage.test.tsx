@@ -1,6 +1,6 @@
 import React from 'react';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderWithRouter } from '../../test-utils/renderWithProviders';
 import { DEFAULT_FORMAT } from '../../types';
 import { THEME_BUNDLES, ACCENT_PRESETS } from '../../data/themes';

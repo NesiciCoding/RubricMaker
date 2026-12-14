@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Loader, CheckSquare, Square, ShieldAlert } from 'lucide-react';
 import { useToast } from '../../hooks/useToast';

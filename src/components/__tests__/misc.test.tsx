@@ -1,7 +1,6 @@
 /**
  * Tests for small components and utilities that were at 0% or near-zero coverage.
  */
-import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 

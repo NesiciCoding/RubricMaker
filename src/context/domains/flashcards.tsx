@@ -1,5 +1,5 @@
 // Generated from src/context/AppContext.tsx by the domain-split refactor.
-import React, { createContext, useMemo, ReactNode } from 'react';
+import { createContext, useMemo, ReactNode } from 'react';
 import { AppContextValue, StoreActionsCtx, useContextOrThrow } from '../storeCore';
 import type { FlashcardAssignment, FlashcardDeck, FlashcardReview, MasteryTarget, NewMasteryTarget } from '../../types';
 import { StoreData } from '../../store/storage';

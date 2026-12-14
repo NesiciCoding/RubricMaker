@@ -1,5 +1,3 @@
-import React from 'react';
-
 export interface ToggleChipOption<T extends string> {
     value: T;
     label: string;

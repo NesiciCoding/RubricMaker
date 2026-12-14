@@ -1,4 +1,3 @@
-import React from 'react';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import { useTranslation } from 'react-i18next';
 import { ClipboardList, Unlink2 } from 'lucide-react';

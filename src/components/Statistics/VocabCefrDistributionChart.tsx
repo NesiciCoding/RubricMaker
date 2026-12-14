@@ -1,4 +1,3 @@
-import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useTranslation } from 'react-i18next';
 import { CEFR_LEVELS, CEFR_LEVEL_COLORS } from '../../data/cefrDescriptors';

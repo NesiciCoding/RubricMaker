@@ -2,7 +2,6 @@
  * Tests for components that had 0% coverage:
  * CefrOverviewGrid, StandardsCoveragePanel, LoginButtons, MigrationPrompt.
  */
-import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { CefrCellData, CefrCellDescriptor, StandardSetGroup } from '../../utils/cefrStudentAggregator';

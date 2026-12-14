@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState, lazy, Suspense } from 'react';
+import { useCallback, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
     ArrowLeft,

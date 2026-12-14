@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { GRAMMAR_LEVEL_BANDS, type GrammarLevelBand } from '../../utils/grammarStandardAggregator';
 

@@ -1,5 +1,5 @@
 import type { CefrLevel, Rubric, StudentRubric, StudentTest, Test, VoTrack } from '../types';
-import { GRAMMAR_CATEGORIES, grammarItemToFrameworkDescriptor, resolveGrammarItemId } from '../data/grammarStandards';
+import { GRAMMAR_CATEGORIES, grammarItemToFrameworkDescriptor } from '../data/grammarStandards';
 import { criterionMaxPoints, criterionPercentage } from './gradeCalc';
 import { autoScoreResponse } from './testCalc';
 import { getLinkedGrammarIds } from './grammarLinks';

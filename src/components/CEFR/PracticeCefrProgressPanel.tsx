@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dumbbell } from 'lucide-react';
 import { CEFR_LEVEL_COLORS, CEFR_SKILL_LABELS } from '../../data/cefrDescriptors';

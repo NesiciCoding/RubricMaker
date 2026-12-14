@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Users2, UserMinus, X } from 'lucide-react';
 import Modal from '../ui/Modal';

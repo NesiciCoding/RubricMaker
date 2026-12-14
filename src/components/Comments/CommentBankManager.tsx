@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Plus, Search, Trash2, Edit2, Tag, Save, Users2, Download, Upload } from 'lucide-react';
 import { saveAs } from 'file-saver';
 import { useTranslation } from 'react-i18next';

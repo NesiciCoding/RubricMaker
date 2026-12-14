@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Music, Plus, ChevronUp, ChevronDown } from 'lucide-react';
 import type { QuestionBankItem, TestQuestion } from '../../types';

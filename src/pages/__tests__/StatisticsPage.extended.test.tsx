@@ -160,13 +160,6 @@ const s3: Student = { id: 's3', name: 'Carol', classId: 'c1' };
 const s4: Student = { id: 's4', name: 'Archived', classId: 'c1', archivedAt: '2024-06-01T00:00:00Z' };
 const s5: Student = { id: 's5', name: 'Dave', classId: 'c3' };
 
-const mkEntry = (levelId: string) => ({
-    criterionId: levelId.startsWith('l') ? 'c1' : 'c1',
-    levelId,
-    checkedSubItems: [],
-    comment: '',
-});
-
 const mkSr = (id: string, studentId: string, rubricId: string, over: Partial<StudentRubric> = {}): StudentRubric => ({
     id,
     rubricId,

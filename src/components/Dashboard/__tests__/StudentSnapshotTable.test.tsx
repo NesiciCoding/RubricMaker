@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import React from 'react';
 import StudentSnapshotTable from '../StudentSnapshotTable';
 import { DEFAULT_FORMAT } from '../../../types';
 import type { Student, Class, StudentRubric, Rubric, Test, StudentTest } from '../../../types';

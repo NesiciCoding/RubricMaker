@@ -316,12 +316,6 @@ function openSection(titleKey: string) {
     fireEvent.click(screen.getByText(titleKey));
 }
 
-function selectStudentRow() {
-    openSection('exportPage.rubric_students_section_title');
-    const aliceCell = screen.getAllByText('Alice').find((el) => el.tagName === 'TD');
-    fireEvent.click(aliceCell!);
-}
-
 describe('ExportPage coverage', () => {
     beforeEach(async () => {
         appOverrides = {};

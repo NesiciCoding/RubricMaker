@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { useParams } from 'react-router-dom';
@@ -9,7 +9,6 @@ import {
     EyeOff,
     AlertTriangle,
     Database,
-    Send,
     SlidersHorizontal,
     BarChart3,
     ListChecks,

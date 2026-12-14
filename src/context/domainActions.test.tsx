@@ -1,4 +1,4 @@
-import React, { ReactNode } from 'react';
+import { ReactNode } from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
@@ -17,9 +17,7 @@ import type {
     RubricVersion,
     StandardMasteryTarget,
     FlashcardDeck,
-    FlashcardReview,
     FlashcardAssignment,
-    DocumentComment,
     Test,
     TestAssignment,
     GradingTask,
@@ -28,8 +26,6 @@ import type {
     Message,
     NewsFlash,
     NewsFlashRead,
-    StudentRubric,
-    StudentTest,
     UserTemplate,
     QuestionBankItem,
 } from '../types';

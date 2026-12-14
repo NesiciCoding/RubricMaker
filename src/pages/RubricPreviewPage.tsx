@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Plus, Printer } from 'lucide-react';
 import { useTranslation } from 'react-i18next';

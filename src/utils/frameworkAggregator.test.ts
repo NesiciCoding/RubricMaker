@@ -202,7 +202,6 @@ describe('aggregateFrameworkScores', () => {
     });
 
     it('treats a criterion with undefined frameworkDescriptors as having none', () => {
-        const bloomId = BLOOM_LEVELS[0].id;
         const noDescriptors: RubricCriterion = {
             id: 'c1',
             title: 'c1',

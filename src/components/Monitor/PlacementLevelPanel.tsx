@@ -1,4 +1,3 @@
-import React from 'react';
 import { ChevronUp, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import EstimateConfidenceBadge from './EstimateConfidenceBadge';

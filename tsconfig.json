@@ -25,7 +25,7 @@
           "@shared/*": ["supabase/functions/_shared/*"]
         },
         "strict": true,
-        "noUnusedLocals": false,
+        "noUnusedLocals": true,
         "noUnusedParameters": false,
         "noFallthroughCasesInSwitch": true
     },

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Mic, Video, Square, Trash2, AlertTriangle, Download, RotateCcw } from 'lucide-react';
 import { useMediaRecorder } from '../../hooks/useMediaRecorder';

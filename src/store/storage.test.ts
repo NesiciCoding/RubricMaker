@@ -1203,7 +1203,6 @@ describe('local-mode and migration flags', () => {
 
 describe('save() error handling', () => {
     it('rethrows non-quota errors so callers see real failures', () => {
-        const original = localStorage.setItem.bind(localStorage);
         const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
             throw new Error('storage is corrupted');
         });
