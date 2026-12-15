@@ -1,7 +1,7 @@
 import { useTranslation, Trans } from 'react-i18next';
 import { AlertCircle, ExternalLink, Key } from 'lucide-react';
 import { useSettings } from '../../context/AppContext';
-import { STANDARDS_KEY_SECTION_ID } from '../../utils/standardsKeyLink';
+import { SETTINGS_SECTION_IDS } from '../../utils/settingsLinks';
 
 /**
  * The Common Standards Project API key. It is stored in the teacher's own settings, so every
@@ -14,7 +14,7 @@ export default function StandardsKeyCard() {
     return (
         <div
             className="card"
-            id={STANDARDS_KEY_SECTION_ID}
+            id={SETTINGS_SECTION_IDS.standards}
             style={{ borderLeft: '4px solid var(--accent)', scrollMarginTop: 80 }}
         >
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 16 }}>

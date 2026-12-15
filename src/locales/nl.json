@@ -247,7 +247,8 @@
         "refresh": "Vernieuwen",
         "password": "Wachtwoord",
         "unknown_error": "Onbekende fout",
-        "done": "Klaar"
+        "done": "Klaar",
+        "opens_new_tab": "(opent in een nieuw tabblad)"
     },
     "auth": {
         "sign_in_with_google": "Inloggen met Google",
@@ -733,7 +734,8 @@
         "snapshot_legend_needs_work": "Werk nodig",
         "snapshot_legend_developing": "In ontwikkeling",
         "snapshot_legend_strong": "Sterk",
-        "snapshot_legend_needs_attention": "Gemarkeerd voor opvolging"
+        "snapshot_legend_needs_attention": "Gemarkeerd voor opvolging",
+        "action_new_news_flash": "Nieuwe nieuwsflits"
     },
     "rubricList": {
         "title": "Rubrieken",
@@ -819,7 +821,9 @@
         "levels_badge_other": "{{count}} niveaus",
         "students_graded_badge_one": "{{count}} leerling beoordeeld",
         "students_graded_badge_other": "{{count}} leerlingen beoordeeld",
-        "variant_name_label": "De variant krijgt de naam:"
+        "variant_name_label": "De variant krijgt de naam:",
+        "chooser_marketplace_title": "Uit de Marktplaats",
+        "chooser_marketplace_desc": "Kopieer een rubric die een collega van je school heeft gedeeld."
     },
     "tests": {
         "matrix_columns": {
@@ -3894,7 +3898,8 @@
         "tiered_pairing_tier": "Leerlingen binnen hun niveau koppelen",
         "tiered_pairing_tier_help": "Beide leerlingen worden langs dezelfde uitspraken beoordeeld.",
         "tiered_pairing_all": "Leerlingen over niveaus heen koppelen",
-        "tiered_pairing_all_help": "Elke twee leerlingen uit de klas; ieder ziet nog steeds de uitspraken van het eigen niveau."
+        "tiered_pairing_all_help": "Elke twee leerlingen uit de klas; ieder ziet nog steeds de uitspraken van het eigen niveau.",
+        "manage_grade_scales": "Beoordelingsschalen beheren in Instellingen"
     },
     "rubricQueue": {
         "group_edit_title": "Groep bewerken",
@@ -4037,7 +4042,8 @@
         "usage_count_label": "{{count}}× gebruikt",
         "sidebar_all_comments": "Alle opmerkingen",
         "tag_group_cefr": "CEFR-niveau",
-        "tag_group_other": "Labels"
+        "tag_group_other": "Labels",
+        "open_page": "Open de pagina Opmerkingenbank"
     },
     "questionBank": {
         "new_button": "Nieuwe vraag",
@@ -4920,7 +4926,8 @@
             "criterion": "Criterium",
             "items_title": "Kwaliteit per criterium",
             "items_help": "P-waarde: deel van de punten behaald (laag = moeilijk, hoog = makkelijk). Rit: samenhang van het criterium met de totaalscore. Rir: samenhang met de overige criteria. Discriminatie: hoeveel beter de hoogste scoorders het deden dan de laagste."
-        }
+        },
+        "peer_analytics_link": "Analyse van peerbeoordelingen voor deze rubric"
     },
     "activityDashboard": {
         "title": "Activiteitenoverzicht",
@@ -5054,9 +5061,8 @@
         "export_word_template": "Word Exporteren ({{template}})",
         "export_word_default": "Word Exporteren (standaard)",
         "template_default_option": "— Standaard (geen sjabloon) —",
-        "no_templates_help": "Geen sjablonen opgeslagen. Upload er een via Instellingen → Exportsjablonen.",
         "no_templates_help_prefix": "Geen sjablonen opgeslagen. Upload er een via",
-        "no_templates_help_location": "Instellingen → Exportsjablonen",
+        "no_templates_help_location": "Instellingen → Lesgeven → Exportsjablonen",
         "download_sample": "Download Voorbeeldsjabloon",
         "csv_label": "Spreadsheet Exporteren (CSV)",
         "csv_select_prompt": "Selecteer leerlingen om CSV te exporteren",
@@ -5177,7 +5183,8 @@
         "csv_document_title": "Spreadsheet (CSV)",
         "csv_document_help": "Elk criterium, commentaar en cijfer — één rij per leerling.",
         "assignment_label": "Opdracht",
-        "exam_key_help": "De beoordelingssleutel gaat altijd apart mee."
+        "exam_key_help": "De beoordelingssleutel gaat altijd apart mee.",
+        "manage_templates": "Exportsjablonen beheren"
     },
     "reportCard": {
         "title": "Rapport",
@@ -6851,7 +6858,8 @@
         "gr_to_grade": "Na te kijken (zijbalk, of de tegel Nog na te kijken op het dashboard) toont alles wat is ingeleverd en nog niet beoordeeld — essays, toetsen met antwoorden om na te kijken en afwijkende tweede beoordelingen — gegroepeerd per opdracht en te filteren op klas. Elke leerling opent direct in het juiste beoordelingsscherm, en Terug brengt je naar de lijst.",
         "gs_mode_cloud_marker": "In de lokale modus hebben zijbalkpagina's die een cloudverbinding nodig hebben (Live schrijven, Marktplaats) een doorgestreept wolkje, zodat je het weet voordat je ze opent.",
         "gs_tab_links": "Het geopende tabblad van Instellingen, het Beheerdashboard, Documentatie, het leerlingenportaal en het profiel van een leerling staat in het paginaadres, zodat een bladwijzer of gedeelde link dat tabblad opent en vernieuwen het bewaart. Wisselen van tabblad voegt geen Terug-stappen toe: Terug verlaat de pagina.",
-        "gs_dashboard_quick_actions": "Snelle Acties op het dashboard openen direct een nieuwe rubric, toets, essay of livesessie, en Leerling Toevoegen opent het toevoegvenster op de pagina Leerlingen. De kaart Klas CEFR — Schrijven linkt naar het CEFR Overzicht van de klas die bovenaan is gekozen."
+        "gs_dashboard_quick_actions": "Snelle Acties op het dashboard openen direct een nieuwe rubric, toets, essay of livesessie, en Leerling Toevoegen opent het toevoegvenster op de pagina Leerlingen. De kaart Klas CEFR — Schrijven linkt naar het CEFR Overzicht van de klas die bovenaan is gekozen.",
+        "gs_shortcuts_between_pages": "Verwante pagina's linken naar elkaar: de keuze van de beoordelingsschaal in de rubricmaker en de sjabloonkeuze op de exportpagina openen hun kaart in Instellingen, het venster van de opmerkingenbank opent de volledige pagina in een nieuw tabblad, Statistieken linkt naar het CEFR-overzicht en naar de analyse van peerbeoordelingen van een rubric, toetskaarten en Na te kijken openen de beoordelingswachtrij van een toets, Berichten linkt naar Nieuwsflitsen, en Nieuwe rubric en de pagina Toetsen kunnen beginnen vanuit de Marktplaats (met een cloudverbinding)."
     },
     "studentProfile": {
         "tab_overview": "Overzicht",

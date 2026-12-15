@@ -247,7 +247,8 @@
         "refresh": "Aktualisieren",
         "password": "Passwort",
         "unknown_error": "Unbekannter Fehler",
-        "done": "Fertig"
+        "done": "Fertig",
+        "opens_new_tab": "(öffnet in einem neuen Tab)"
     },
     "auth": {
         "sign_in_with_google": "Mit Google anmelden",
@@ -733,7 +734,8 @@
         "snapshot_legend_needs_work": "Braucht Übung",
         "snapshot_legend_developing": "In Entwicklung",
         "snapshot_legend_strong": "Stark",
-        "snapshot_legend_needs_attention": "Zur Nachverfolgung markiert"
+        "snapshot_legend_needs_attention": "Zur Nachverfolgung markiert",
+        "action_new_news_flash": "Neue Kurzmeldung"
     },
     "rubricList": {
         "title": "Rubriken",
@@ -819,7 +821,9 @@
         "levels_badge_other": "{{count}} Stufen",
         "students_graded_badge_one": "{{count}} Schüler benotet",
         "students_graded_badge_other": "{{count}} Schüler benotet",
-        "variant_name_label": "Die Variante heißt:"
+        "variant_name_label": "Die Variante heißt:",
+        "chooser_marketplace_title": "Aus dem Marktplatz",
+        "chooser_marketplace_desc": "Eine Rubrik übernehmen, die eine Lehrkraft Ihrer Schule geteilt hat."
     },
     "tests": {
         "matrix_columns": {
@@ -3894,7 +3898,8 @@
         "tiered_pairing_tier": "Schüler innerhalb ihres Niveaus paaren",
         "tiered_pairing_tier_help": "Beide Schüler werden an denselben Aussagen gemessen.",
         "tiered_pairing_all": "Schüler über Niveaus hinweg paaren",
-        "tiered_pairing_all_help": "Beliebige zwei Schüler der Klasse; jeder sieht weiterhin die Aussagen seines Niveaus."
+        "tiered_pairing_all_help": "Beliebige zwei Schüler der Klasse; jeder sieht weiterhin die Aussagen seines Niveaus.",
+        "manage_grade_scales": "Notenskalen in den Einstellungen verwalten"
     },
     "rubricQueue": {
         "group_edit_title": "Gruppe bearbeiten",
@@ -4037,7 +4042,8 @@
         "usage_count_label": "{{count}}× verwendet",
         "sidebar_all_comments": "Alle Kommentare",
         "tag_group_cefr": "CEFR-Niveau",
-        "tag_group_other": "Schlagwörter"
+        "tag_group_other": "Schlagwörter",
+        "open_page": "Seite Kommentarbank öffnen"
     },
     "questionBank": {
         "new_button": "Neue Frage",
@@ -4920,7 +4926,8 @@
             "criterion": "Kriterium",
             "items_title": "Qualität je Kriterium",
             "items_help": "P-Wert: Anteil der erreichten Punkte (niedrig = schwer, hoch = leicht). Rit: Zusammenhang des Kriteriums mit der Gesamtpunktzahl. Rir: Zusammenhang mit den übrigen Kriterien. Trennschärfe: wie viel besser die besten als die schwächsten Bewertungen abschneiden."
-        }
+        },
+        "peer_analytics_link": "Peer-Review-Auswertung für diese Rubrik"
     },
     "activityDashboard": {
         "title": "Aktivitätsdashboard",
@@ -5054,9 +5061,8 @@
         "export_word_template": "Word exportieren ({{template}})",
         "export_word_default": "Word exportieren (Standard)",
         "template_default_option": "— Standard (ohne Vorlage) —",
-        "no_templates_help": "Keine Vorlagen gespeichert. Laden Sie eine in Einstellungen → Exportvorlagen hoch.",
         "no_templates_help_prefix": "Keine Vorlagen gespeichert. Laden Sie eine hoch in",
-        "no_templates_help_location": "Einstellungen → Exportvorlagen",
+        "no_templates_help_location": "Einstellungen → Unterricht → Exportvorlagen",
         "download_sample": "Beispielvorlage herunterladen",
         "csv_label": "Tabellenexport (CSV)",
         "csv_select_prompt": "Schüler für CSV-Export auswählen",
@@ -5177,7 +5183,8 @@
         "csv_document_title": "Tabelle (CSV)",
         "csv_document_help": "Jedes Kriterium, jeder Kommentar und jede Note — eine Zeile pro Schüler:in.",
         "assignment_label": "Aufgabe",
-        "exam_key_help": "Der Bewertungsschlüssel wird immer separat exportiert."
+        "exam_key_help": "Der Bewertungsschlüssel wird immer separat exportiert.",
+        "manage_templates": "Exportvorlagen verwalten"
     },
     "reportCard": {
         "title": "Zeugnis",
@@ -6851,7 +6858,8 @@
         "gr_to_grade": "Zu bewerten (Seitenleiste oder die Kachel Zu bewerten im Dashboard) listet alles Abgegebene, noch nicht Bewertete — Aufsätze, Tests mit zu korrigierenden Antworten und abweichende Zweitkorrekturen — nach Aufgabe gruppiert und nach Klasse filterbar. Jede Schülerin und jeder Schüler öffnet sich direkt im richtigen Bewertungsbildschirm, und Zurück bringt Sie zur Liste.",
         "gs_mode_cloud_marker": "Im lokalen Modus tragen Seiten der Seitenleiste, die eine Cloud-Verbindung brauchen (Live-Schreiben, Marktplatz), ein durchgestrichenes Wolkensymbol, damit Sie es vor dem Öffnen wissen.",
         "gs_tab_links": "Der geöffnete Tab in Einstellungen, dem Admin-Dashboard, der Dokumentation, dem Schülerportal und dem Profil eines Schülers ist Teil der Seitenadresse: Ein Lesezeichen oder geteilter Link öffnet diesen Tab, und ein Neuladen behält ihn. Ein Tabwechsel fügt keine Zurück-Schritte hinzu: Zurück verlässt die Seite.",
-        "gs_dashboard_quick_actions": "Die Schnellaktionen im Dashboard öffnen direkt eine neue Rubrik, einen Test, einen Aufsatz oder eine Live-Sitzung, und Schüler hinzufügen öffnet den Hinzufügen-Dialog auf der Schülerseite. Die Karte Klassen-CEFR — Schreiben verlinkt auf die GER-Übersicht der oben gewählten Klasse."
+        "gs_dashboard_quick_actions": "Die Schnellaktionen im Dashboard öffnen direkt eine neue Rubrik, einen Test, einen Aufsatz oder eine Live-Sitzung, und Schüler hinzufügen öffnet den Hinzufügen-Dialog auf der Schülerseite. Die Karte Klassen-CEFR — Schreiben verlinkt auf die GER-Übersicht der oben gewählten Klasse.",
+        "gs_shortcuts_between_pages": "Verwandte Seiten verlinken aufeinander: Die Notenskalen-Auswahl im Rubrik-Editor und die Vorlagenauswahl auf der Exportseite öffnen ihre Karte in den Einstellungen, der Dialog der Kommentarbank öffnet die vollständige Seite in einem neuen Tab, Statistiken verlinkt auf die GER-Übersicht und auf die Peer-Review-Auswertung einer Rubrik, Testkarten und Zu bewerten öffnen die Bewertungswarteschlange eines Tests, Nachrichten verlinkt auf Kurzmeldungen, und Neue Rubrik sowie die Testseite können vom Marktplatz aus starten (mit Cloud-Verbindung)."
     },
     "studentProfile": {
         "tab_overview": "Übersicht",

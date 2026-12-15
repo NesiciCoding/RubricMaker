@@ -230,6 +230,12 @@ describe('NewsFlashesPage', () => {
         expect(screen.getByLabelText('newsFlashes.field_title')).toHaveValue('Reading Club');
     });
 
+    it('opens an empty create form for ?new=1 (the dashboard quick action)', () => {
+        renderWithRouter(<NewsFlashesPageComp />, { initialRoute: '/news-flashes?new=1' });
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(screen.getByLabelText('newsFlashes.field_title')).toHaveValue('');
+    });
+
     it('ignores ?edit= for a flash that does not exist', () => {
         renderWithRouter(<NewsFlashesPageComp />, { initialRoute: '/news-flashes?edit=missing' });
         expect(screen.queryByText('newsFlashes.edit_title')).not.toBeInTheDocument();

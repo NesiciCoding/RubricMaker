@@ -473,6 +473,24 @@ describe('TestListPage', () => {
         expect(mockNavigate).toHaveBeenCalledWith('/tests/t1/scores');
     });
 
+    it('offers no grade queue on a card before anyone hands in', async () => {
+        await loadPage();
+        expect(screen.queryByText('tests.scoreSheet.grade_queue_action')).not.toBeInTheDocument();
+    });
+
+    it('opens the grade queue from a card once a student has handed in', async () => {
+        (mockUseApp as Record<string, unknown>).studentTests = [mockStudentTest];
+        await loadPage();
+        fireEvent.click(screen.getByText('tests.scoreSheet.grade_queue_action'));
+        expect(mockNavigate).toHaveBeenCalledWith('/tests/t1/grade');
+    });
+
+    it('opens the Marketplace filtered to tests', async () => {
+        await loadPage();
+        fireEvent.click(screen.getByText('navigation.marketplace'));
+        expect(mockNavigate).toHaveBeenCalledWith('/marketplace?kind=test');
+    });
+
     it('hides online-only actions for a score-only test', async () => {
         const original = (mockUseApp as Record<string, unknown>).tests;
         (mockUseApp as Record<string, unknown>).tests = [{ ...(original as RmTest[])[0], scoreOnly: true }];

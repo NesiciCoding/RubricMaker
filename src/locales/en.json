@@ -247,7 +247,8 @@
         "refresh": "Refresh",
         "password": "Password",
         "unknown_error": "Unknown error",
-        "done": "Done"
+        "done": "Done",
+        "opens_new_tab": "(opens in a new tab)"
     },
     "auth": {
         "sign_in_with_google": "Sign in with Google",
@@ -733,7 +734,8 @@
         "snapshot_legend_needs_work": "Needs work",
         "snapshot_legend_developing": "Developing",
         "snapshot_legend_strong": "Strong",
-        "snapshot_legend_needs_attention": "Flagged for follow-up"
+        "snapshot_legend_needs_attention": "Flagged for follow-up",
+        "action_new_news_flash": "New news flash"
     },
     "rubricList": {
         "title": "Rubrics",
@@ -819,7 +821,9 @@
         "levels_badge_other": "{{count}} levels",
         "students_graded_badge_one": "{{count}} student graded",
         "students_graded_badge_other": "{{count}} students graded",
-        "variant_name_label": "Variant will be named:"
+        "variant_name_label": "Variant will be named:",
+        "chooser_marketplace_title": "From the Marketplace",
+        "chooser_marketplace_desc": "Clone a rubric a colleague at your school has shared."
     },
     "tests": {
         "matrix_columns": {
@@ -3894,7 +3898,8 @@
         "tiered_pairing_tier": "Pair students within their tier",
         "tiered_pairing_tier_help": "Both students are judged against the same statements.",
         "tiered_pairing_all": "Pair students across tiers",
-        "tiered_pairing_all_help": "Any two students of the class; each still sees their own tier's statements."
+        "tiered_pairing_all_help": "Any two students of the class; each still sees their own tier's statements.",
+        "manage_grade_scales": "Manage grade scales in Settings"
     },
     "rubricQueue": {
         "group_edit_title": "Edit group",
@@ -4037,7 +4042,8 @@
         "usage_count_label": "Used {{count}}×",
         "sidebar_all_comments": "All comments",
         "tag_group_cefr": "CEFR level",
-        "tag_group_other": "Tags"
+        "tag_group_other": "Tags",
+        "open_page": "Open the Comment Bank page"
     },
     "questionBank": {
         "new_button": "New question",
@@ -4920,7 +4926,8 @@
             "criterion": "Criterion",
             "items_title": "Criterion quality",
             "items_help": "P-value: share of the points earned (low = hard, high = easy). Rit: correlation of the criterion with the total score. Rir: correlation with the other criteria. Discrimination: how much better the top scorers did than the bottom ones."
-        }
+        },
+        "peer_analytics_link": "Peer review analytics for this rubric"
     },
     "activityDashboard": {
         "title": "Activity Dashboard",
@@ -5054,9 +5061,8 @@
         "export_word_template": "Export Word ({{template}})",
         "export_word_default": "Export Word (default)",
         "template_default_option": "— Default (no template) —",
-        "no_templates_help": "No templates saved. Upload one in Settings → Export Templates.",
         "no_templates_help_prefix": "No templates saved. Upload one in",
-        "no_templates_help_location": "Settings → Export Templates",
+        "no_templates_help_location": "Settings → Teaching → Export Templates",
         "download_sample": "Download Sample Template",
         "csv_label": "Spreadsheet Export (CSV)",
         "csv_select_prompt": "Select students to export CSV",
@@ -5177,7 +5183,8 @@
         "csv_document_title": "Spreadsheet (CSV)",
         "csv_document_help": "Every criterion, comment and grade — one row per student.",
         "assignment_label": "Assignment",
-        "exam_key_help": "The grading key is always exported separately."
+        "exam_key_help": "The grading key is always exported separately.",
+        "manage_templates": "Manage export templates"
     },
     "reportCard": {
         "title": "Report Card",
@@ -6851,7 +6858,8 @@
         "gr_to_grade": "To grade (sidebar, or the Needs grading tile on the Dashboard) lists everything handed in and not yet graded — essays, tests with answers to mark and disputed second-marker grades — grouped by assignment and filterable by class. Each student opens straight in the right grading screen, and Back brings you back to the list.",
         "gs_mode_cloud_marker": "In local mode, sidebar pages that need a cloud connection (Live writing, Marketplace) carry a crossed-out cloud icon, so you know before opening them.",
         "gs_tab_links": "The open tab on Settings, the Admin Dashboard, Docs, the student portal and a student's profile is part of the page address, so a bookmark or a shared link opens that tab and a refresh keeps it. Switching tabs adds no Back steps: Back leaves the page.",
-        "gs_dashboard_quick_actions": "Quick Actions on the Dashboard open a new rubric, test, essay or live session directly, and Add Student opens the add-student dialog on the Students page. The Class CEFR — Writing card links to the CEFR Overview for the class selected at the top."
+        "gs_dashboard_quick_actions": "Quick Actions on the Dashboard open a new rubric, test, essay or live session directly, and Add Student opens the add-student dialog on the Students page. The Class CEFR — Writing card links to the CEFR Overview for the class selected at the top.",
+        "gs_shortcuts_between_pages": "Related pages link to each other: the rubric builder's grade scale picker and the Export page's template picker open their Settings card, the comment bank dialog opens the full Comment Bank page in a new tab, Statistics links to the CEFR overview and to a rubric's peer review analytics, test cards and To grade open a test's grading queue, Messages links to News flashes, and New rubric and the Tests page can start from the Marketplace (with a cloud connection)."
     },
     "studentProfile": {
         "tab_overview": "Overview",

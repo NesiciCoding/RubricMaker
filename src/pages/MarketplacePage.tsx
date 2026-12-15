@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTabParam } from '../hooks/useTabParam';
 import { useNavigate } from 'react-router-dom';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
@@ -27,7 +28,7 @@ import type {
 } from '../types';
 import { filterAndSortListings } from '../utils/marketplaceListings';
 
-const KIND_TABS: Array<MarketplaceListingKind | 'all'> = [
+const KIND_TABS: ReadonlyArray<MarketplaceListingKind | 'all'> = [
     'all',
     'rubric',
     'test',
@@ -115,7 +116,7 @@ export default function MarketplacePage() {
     const [publishCefrLevels, setPublishCefrLevels] = useState<CefrLevel[]>([]);
     const [subjectFilter, setSubjectFilter] = useState('all');
     const [sortBy, setSortBy] = useState<'newest' | 'upvotes'>('newest');
-    const [kindFilter, setKindFilter] = useState<MarketplaceListingKind | 'all'>('all');
+    const [kindFilter, setKindFilter] = useTabParam(KIND_TABS, 'all', 'kind');
     const [cefrFilter, setCefrFilter] = useState<CefrLevel | 'all'>('all');
 
     const subjectOptions = useMemo(

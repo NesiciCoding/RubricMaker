@@ -1359,8 +1359,11 @@ describe('ExportPage', () => {
             exportTemplates: [],
         };
         renderPage();
-        // no-templates help renders when the list is empty (mock t returns the fallback string)
-        expect(screen.getByText(/No templates saved/)).toBeInTheDocument();
+        expect(screen.getByText(/exportPage.no_templates_help_prefix/)).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'exportPage.no_templates_help_location' })).toHaveAttribute(
+            'href',
+            expect.stringContaining('settings')
+        );
         await act(async () => {
             fireEvent.click(screen.getByText('exportPage.export_word_default'));
         });

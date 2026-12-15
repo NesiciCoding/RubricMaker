@@ -2,7 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import LinkStandardModal from '../Standards/LinkStandardModal';
-import { STANDARDS_KEY_SETTINGS_PATH } from '../../utils/standardsKeyLink';
+import { STANDARDS_KEY_SETTINGS_PATH } from '../../utils/settingsLinks';
 
 const mockSettings = vi.hoisted(() => ({ standardsApiKey: '' as string | undefined }));
 

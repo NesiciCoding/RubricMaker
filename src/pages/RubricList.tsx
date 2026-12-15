@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { isLocalMode } from '../store/storage';
 import { flushSync } from 'react-dom';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
@@ -921,6 +922,7 @@ export default function RubricList() {
                             setShowNewChooser(false);
                             setShowImport(true);
                         }}
+                        onMarketplace={isLocalMode() ? undefined : () => navigate('/marketplace?kind=rubric')}
                         onPickTemplate={(template) => {
                             setShowNewChooser(false);
                             navigate('/rubrics/new', { state: { template } });

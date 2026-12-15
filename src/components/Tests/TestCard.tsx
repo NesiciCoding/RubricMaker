@@ -19,6 +19,7 @@ import {
     Table2,
     Trash2,
     Upload,
+    ClipboardCheck,
 } from 'lucide-react';
 import type { Class, Folder, MaterialSharing, Test } from '../../types';
 import CardTile from '../ui/CardTile';
@@ -48,6 +49,7 @@ interface TestCardProps {
     onOpen: () => void;
     onOpenScores: () => void;
     onOpenResults: () => void;
+    onOpenGradeQueue: () => void;
     resultsOpen: boolean;
     onAssign: () => void;
     onImportSubmission: () => void;
@@ -170,6 +172,7 @@ const TestCard = React.forwardRef<HTMLDivElement, TestCardProps>(function TestCa
         onOpen,
         onOpenScores,
         onOpenResults,
+        onOpenGradeQueue,
         resultsOpen,
         onAssign,
         onImportSubmission,
@@ -415,6 +418,11 @@ const TestCard = React.forwardRef<HTMLDivElement, TestCardProps>(function TestCa
                 >
                     <BarChart3 size={14} /> {t('tests.results.action_results')}
                 </button>
+                {!test.scoreOnly && submittedCount > 0 && (
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenGradeQueue}>
+                        <ClipboardCheck size={14} aria-hidden="true" /> {t('tests.scoreSheet.grade_queue_action')}
+                    </button>
+                )}
                 {showScores && (
                     <button
                         type="button"

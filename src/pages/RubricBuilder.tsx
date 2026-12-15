@@ -90,7 +90,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { useSharedMaterials } from '../hooks/useSharedMaterials';
 import type { SharedEntry } from '../utils/materialSharing';
 import { cloneRubricForCopy } from '../utils/rubricClone';
-import { STANDARDS_KEY_SETTINGS_PATH } from '../utils/standardsKeyLink';
+import { STANDARDS_KEY_SETTINGS_PATH, teachingSettingsPath } from '../utils/settingsLinks';
 import SharedMaterialBanner from '../components/Sharing/SharedMaterialBanner';
 import { useHerePath } from '../hooks/useHerePath';
 import { gradeStudentPath } from '../utils/gradingQueue';
@@ -1407,6 +1407,13 @@ function RubricBuilderEditor({ shared }: { shared?: SharedEntry<Rubric> }) {
                                             </option>
                                         ))}
                                     </select>
+                                    <Link
+                                        to={teachingSettingsPath('gradeScales')}
+                                        className="text-xs"
+                                        style={{ display: 'inline-block', marginTop: 6, color: 'var(--accent-text)' }}
+                                    >
+                                        {t('rubricBuilder.manage_grade_scales')}
+                                    </Link>
                                 </div>
                             </div>
 

@@ -115,9 +115,17 @@ export default function NewsFlashesPage() {
         });
     }, []);
 
-    // ?edit=<id> (a news flash picked in search) opens that flash, once it has loaded.
+    // ?edit=<id> (a news flash picked in search) opens that flash, once it has loaded; ?new=1 (the
+    // Dashboard's quick action) opens an empty one.
     const [searchParams, setSearchParams] = useSearchParams();
     const editId = searchParams.get('edit');
+    const createRequested = searchParams.get('new') === '1';
+    useEffect(() => {
+        if (!createRequested) return;
+        openCreate();
+        setSearchParams({}, { replace: true });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [createRequested]);
     useEffect(() => {
         if (!editId) return;
         const flash = newsFlashes.find((f) => f.id === editId);

@@ -20,6 +20,7 @@ import {
     ClipboardCheck,
     PenLine,
     Radio,
+    Newspaper,
 } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
 import StudentSnapshotTable from '../components/Dashboard/StudentSnapshotTable';
@@ -1025,6 +1026,12 @@ export default function Dashboard() {
                         icon: Radio,
                         color: 'var(--red-text)',
                         path: '/live/new',
+                    },
+                    {
+                        label: t('dashboard.action_new_news_flash'),
+                        icon: Newspaper,
+                        color: 'var(--accent-text)',
+                        path: '/news-flashes?new=1',
                     },
                     {
                         label: t('dashboard.action_add_student'),

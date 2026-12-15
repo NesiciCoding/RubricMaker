@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import { NAV_DOMAINS } from '../data/navItems';
 import { matchesSearch } from './searchMatch';
-import { STANDARDS_KEY_SETTINGS_PATH } from './standardsKeyLink';
+import { STANDARDS_KEY_SETTINGS_PATH, teachingSettingsPath } from './settingsLinks';
 
 export interface PaletteCommand {
     kind: 'page' | 'action';
@@ -45,13 +45,13 @@ export function buildPaletteCommands(t: TFunction, { isAdmin }: { isAdmin: boole
             kind: 'page',
             id: 'page:settings-grade-scales',
             label: `${settings} › ${t('settings.grade_scales')}`,
-            route: '/settings?tab=teaching',
+            route: teachingSettingsPath('gradeScales'),
         },
         {
             kind: 'page',
             id: 'page:settings-export-templates',
             label: `${settings} › ${t('settings.export_templates')}`,
-            route: '/settings?tab=teaching',
+            route: teachingSettingsPath('exportTemplates'),
         },
         {
             kind: 'page',

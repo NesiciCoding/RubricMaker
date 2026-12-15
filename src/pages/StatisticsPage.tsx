@@ -11,8 +11,10 @@ import {
     ChevronDown,
     ChevronUp,
     SlidersHorizontal,
+    GraduationCap,
 } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { peerAnalyticsPath } from '../utils/rubricPaths';
 import { useTranslation } from 'react-i18next';
 import { BLOOM_LEVELS } from '../data/bloomsTaxonomy';
 import { IB_ATTRIBUTES } from '../data/ibLearnerProfile';
@@ -120,6 +122,7 @@ export default function StatisticsPage() {
         essayAssignments,
         attachments,
         documentMarks,
+        peerReviews,
         settings,
     } = useStoreSelector((s) => ({
         students: s.students,
@@ -133,6 +136,7 @@ export default function StatisticsPage() {
         essayAssignments: s.essayAssignments,
         attachments: s.attachments,
         documentMarks: s.documentMarks,
+        peerReviews: s.peerReviews,
         settings: s.settings,
     }));
     // Statistics and rubric filters/pickers also cover colleague rubrics/tests used in a
@@ -775,6 +779,9 @@ export default function StatisticsPage() {
                         <button className="btn btn-ghost btn-sm no-print" onClick={() => setCustomizeOpen(true)}>
                             <SlidersHorizontal size={14} /> {t('statistics.customize.button')}
                         </button>
+                        <Link to="/cefr-overview" className="btn btn-ghost btn-sm no-print">
+                            <GraduationCap size={14} aria-hidden="true" /> {t('navigation.cefr_overview')}
+                        </Link>
                         <button className="btn btn-ghost btn-sm no-print" onClick={() => window.print()}>
                             <Printer size={14} /> {t('common.print')}
                         </button>
@@ -893,6 +900,15 @@ export default function StatisticsPage() {
                                         </option>
                                     ))}
                                 </select>
+                                {peerReviews.some((pr) => pr.rubricId === activeRubricId && !pr.deletedAt) && (
+                                    <Link
+                                        to={peerAnalyticsPath(activeRubricId)}
+                                        className="text-xs no-print"
+                                        style={{ display: 'inline-block', marginTop: 6, color: 'var(--accent-text)' }}
+                                    >
+                                        {t('statistics.peer_analytics_link')}
+                                    </Link>
+                                )}
                             </div>
                             <div className="form-group" style={{ flex: 2, minWidth: 200, marginBottom: 0 }}>
                                 <label>{t('statistics.label_class_filter')}</label>

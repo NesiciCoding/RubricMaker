@@ -247,7 +247,8 @@
         "refresh": "Actualizar",
         "password": "Contraseña",
         "unknown_error": "Error desconocido",
-        "done": "Listo"
+        "done": "Listo",
+        "opens_new_tab": "(se abre en una pestaña nueva)"
     },
     "auth": {
         "sign_in_with_google": "Iniciar sesión con Google",
@@ -733,7 +734,8 @@
         "snapshot_legend_needs_work": "Necesita trabajo",
         "snapshot_legend_developing": "En desarrollo",
         "snapshot_legend_strong": "Sólido",
-        "snapshot_legend_needs_attention": "Marcado para seguimiento"
+        "snapshot_legend_needs_attention": "Marcado para seguimiento",
+        "action_new_news_flash": "Nueva noticia breve"
     },
     "rubricList": {
         "title": "Rúbricas",
@@ -819,7 +821,9 @@
         "levels_badge_other": "{{count}} niveles",
         "students_graded_badge_one": "{{count}} estudiante calificado",
         "students_graded_badge_other": "{{count}} estudiantes calificados",
-        "variant_name_label": "La variante se llamará:"
+        "variant_name_label": "La variante se llamará:",
+        "chooser_marketplace_title": "Desde el Mercado",
+        "chooser_marketplace_desc": "Clona una rúbrica que haya compartido un colega de tu centro."
     },
     "tests": {
         "matrix_columns": {
@@ -3894,7 +3898,8 @@
         "tiered_pairing_tier": "Emparejar alumnos dentro de su nivel",
         "tiered_pairing_tier_help": "Ambos alumnos se evalúan con los mismos enunciados.",
         "tiered_pairing_all": "Emparejar alumnos entre niveles",
-        "tiered_pairing_all_help": "Dos alumnos cualesquiera de la clase; cada uno sigue viendo los enunciados de su nivel."
+        "tiered_pairing_all_help": "Dos alumnos cualesquiera de la clase; cada uno sigue viendo los enunciados de su nivel.",
+        "manage_grade_scales": "Gestionar escalas de calificación en Ajustes"
     },
     "rubricQueue": {
         "group_edit_title": "Editar grupo",
@@ -4037,7 +4042,8 @@
         "usage_count_label": "Usado {{count}}×",
         "sidebar_all_comments": "Todos los comentarios",
         "tag_group_cefr": "Nivel MCER",
-        "tag_group_other": "Etiquetas"
+        "tag_group_other": "Etiquetas",
+        "open_page": "Abrir la página Banco de comentarios"
     },
     "questionBank": {
         "new_button": "Nueva pregunta",
@@ -4920,7 +4926,8 @@
             "criterion": "Criterio",
             "items_title": "Calidad por criterio",
             "items_help": "Valor P: proporción de puntos obtenidos (bajo = difícil, alto = fácil). Rit: correlación del criterio con la puntuación total. Rir: correlación con los demás criterios. Discriminación: cuánto mejor rinden los alumnos con más puntuación frente a los de menos."
-        }
+        },
+        "peer_analytics_link": "Análisis de la evaluación entre pares de esta rúbrica"
     },
     "activityDashboard": {
         "title": "Panel de actividades",
@@ -5054,9 +5061,8 @@
         "export_word_template": "Exportar Word ({{template}})",
         "export_word_default": "Exportar Word (predeterminado)",
         "template_default_option": "— Predeterminado (sin plantilla) —",
-        "no_templates_help": "No hay plantillas guardadas. Sube una en Ajustes → Plantillas de Exportación.",
         "no_templates_help_prefix": "No hay plantillas guardadas. Sube una en",
-        "no_templates_help_location": "Ajustes → Plantillas de Exportación",
+        "no_templates_help_location": "Ajustes → Docencia → Plantillas de Exportación",
         "download_sample": "Descargar Plantilla de Muestra",
         "csv_label": "Exportación a Hoja de Cálculo (CSV)",
         "csv_select_prompt": "Seleccionar estudiantes para exportar CSV",
@@ -5177,7 +5183,8 @@
         "csv_document_title": "Hoja de cálculo (CSV)",
         "csv_document_help": "Cada criterio, comentario y nota: una fila por estudiante.",
         "assignment_label": "Tarea",
-        "exam_key_help": "La clave de corrección siempre se exporta por separado."
+        "exam_key_help": "La clave de corrección siempre se exporta por separado.",
+        "manage_templates": "Gestionar plantillas de exportación"
     },
     "reportCard": {
         "title": "Boletín",
@@ -6851,7 +6858,8 @@
         "gr_to_grade": "Por calificar (barra lateral, o el mosaico Por calificar del panel) muestra todo lo entregado y sin calificar — redacciones, pruebas con respuestas por corregir y segundas correcciones en desacuerdo — agrupado por tarea y filtrable por clase. Cada alumno se abre directamente en la pantalla de calificación correcta, y Volver te devuelve a la lista.",
         "gs_mode_cloud_marker": "En modo local, las páginas de la barra lateral que necesitan conexión a la nube (Escritura en vivo, Mercado) llevan un icono de nube tachada, para que lo sepas antes de abrirlas.",
         "gs_tab_links": "La pestaña abierta en Ajustes, el Panel de Administración, Documentación, el portal del alumno y el perfil de un alumno forma parte de la dirección de la página, así que un marcador o un enlace compartido abre esa pestaña y al recargar se mantiene. Cambiar de pestaña no añade pasos de Atrás: Atrás sale de la página.",
-        "gs_dashboard_quick_actions": "Las Acciones Rápidas del panel abren directamente una nueva rúbrica, prueba, redacción o sesión en vivo, y Añadir Estudiante abre el diálogo de alta en la página de estudiantes. La tarjeta CEFR de la clase — Escritura enlaza con el Resumen MCER de la clase elegida arriba."
+        "gs_dashboard_quick_actions": "Las Acciones Rápidas del panel abren directamente una nueva rúbrica, prueba, redacción o sesión en vivo, y Añadir Estudiante abre el diálogo de alta en la página de estudiantes. La tarjeta CEFR de la clase — Escritura enlaza con el Resumen MCER de la clase elegida arriba.",
+        "gs_shortcuts_between_pages": "Las páginas relacionadas se enlazan entre sí: el selector de escala del editor de rúbricas y el de plantilla de la página Exportar abren su tarjeta en Ajustes, el diálogo del banco de comentarios abre la página completa en una pestaña nueva, Estadísticas enlaza con el resumen MCER y con el análisis de evaluación entre pares de una rúbrica, las tarjetas de prueba y Por calificar abren la cola de calificación de una prueba, Mensajes enlaza con las noticias breves, y Nueva rúbrica y la página Pruebas pueden empezar desde el Mercado (con conexión a la nube)."
     },
     "studentProfile": {
         "tab_overview": "Resumen",

@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { STANDARDS_KEY_SETTINGS_PATH } from '../../utils/standardsKeyLink';
+import { STANDARDS_KEY_SETTINGS_PATH } from '../../utils/settingsLinks';
 import { useSettings } from '../../context/AppContext';
 import Modal from '../ui/Modal';
 import StandardsPickerModal from './StandardsPickerModal';

@@ -77,12 +77,24 @@ export default function ToGradePage() {
     function renderGroup(group: ToGradeGroup) {
         return (
             <li key={group.key} className="card" style={{ padding: 14 }}>
-                <h3 style={{ margin: '0 0 8px', fontSize: '0.95rem' }}>
-                    {group.title}{' '}
-                    <span className="text-muted text-xs" style={{ fontWeight: 600 }}>
-                        {t('toGrade.waiting_count', { count: group.items.length })}
-                    </span>
-                </h3>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 8 }}>
+                    <h3 style={{ margin: 0, fontSize: '0.95rem' }}>
+                        {group.title}{' '}
+                        <span className="text-muted text-xs" style={{ fontWeight: 600 }}>
+                            {t('toGrade.waiting_count', { count: group.items.length })}
+                        </span>
+                    </h3>
+                    {group.kind === 'test' && group.items[0].testId && (
+                        <Link
+                            to={`/tests/${group.items[0].testId}/grade`}
+                            className="text-xs"
+                            style={{ marginLeft: 'auto', fontWeight: 600, color: 'var(--accent-text)' }}
+                        >
+                            {t('tests.scoreSheet.grade_queue_action')}
+                            <span className="sr-only">: {group.title}</span>
+                        </Link>
+                    )}
+                </div>
                 <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column' }}>
                     {group.items.map((item) => (
                         <li key={`${item.studentId}_${item.studentTestId ?? ''}`}>

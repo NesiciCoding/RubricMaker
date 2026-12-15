@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { peerAnalyticsPath } from '../utils/rubricPaths';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BarChart3, FileText, Search, UserRoundCheck } from 'lucide-react';
@@ -82,7 +83,7 @@ export default function PeerReviewRosterPage() {
                         <Link to={`/rubrics/${rubric.id}/grade`} className="btn btn-ghost btn-sm">
                             <UserRoundCheck size={15} /> {t('rubricQueue.title_short')}
                         </Link>
-                        <Link to={`/peer-analytics/${rubric.id}`} className="btn btn-secondary btn-sm">
+                        <Link to={peerAnalyticsPath(rubric.id)} className="btn btn-secondary btn-sm">
                             <BarChart3 size={15} /> {t('peerReview.view_analytics')}
                         </Link>
                     </>

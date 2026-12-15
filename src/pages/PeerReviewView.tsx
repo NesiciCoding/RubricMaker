@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { peerAnalyticsPath } from '../utils/rubricPaths';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
@@ -170,7 +171,7 @@ export default function PeerReviewView() {
                         </button>
                         <button
                             className="btn btn-secondary"
-                            onClick={() => navigate(`/peer-analytics/${rubricId}`)}
+                            onClick={() => navigate(peerAnalyticsPath(rubricId!))}
                             title={t('peerReview.view_analytics')}
                         >
                             <BarChart3 size={18} /> {t('peerReview.view_analytics')}

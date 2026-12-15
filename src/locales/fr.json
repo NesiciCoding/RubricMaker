@@ -247,7 +247,8 @@
         "refresh": "Actualiser",
         "password": "Mot de passe",
         "unknown_error": "Erreur inconnue",
-        "done": "Terminé"
+        "done": "Terminé",
+        "opens_new_tab": "(s'ouvre dans un nouvel onglet)"
     },
     "auth": {
         "sign_in_with_google": "Se connecter avec Google",
@@ -733,7 +734,8 @@
         "snapshot_legend_needs_work": "À travailler",
         "snapshot_legend_developing": "En progrès",
         "snapshot_legend_strong": "Solide",
-        "snapshot_legend_needs_attention": "Signalé pour suivi"
+        "snapshot_legend_needs_attention": "Signalé pour suivi",
+        "action_new_news_flash": "Nouveau flash info"
     },
     "rubricList": {
         "title": "Rubriques",
@@ -819,7 +821,9 @@
         "levels_badge_other": "{{count}} niveaux",
         "students_graded_badge_one": "{{count}} élève noté",
         "students_graded_badge_other": "{{count}} élèves notés",
-        "variant_name_label": "La variante s'appellera :"
+        "variant_name_label": "La variante s'appellera :",
+        "chooser_marketplace_title": "Depuis la Place de marché",
+        "chooser_marketplace_desc": "Clonez une grille partagée par un collègue de votre établissement."
     },
     "tests": {
         "matrix_columns": {
@@ -3894,7 +3898,8 @@
         "tiered_pairing_tier": "Associer les élèves au sein de leur niveau",
         "tiered_pairing_tier_help": "Les deux élèves sont évalués selon les mêmes énoncés.",
         "tiered_pairing_all": "Associer les élèves entre niveaux",
-        "tiered_pairing_all_help": "N'importe quels deux élèves de la classe ; chacun voit toujours les énoncés de son niveau."
+        "tiered_pairing_all_help": "N'importe quels deux élèves de la classe ; chacun voit toujours les énoncés de son niveau.",
+        "manage_grade_scales": "Gérer les barèmes dans Paramètres"
     },
     "rubricQueue": {
         "group_edit_title": "Modifier le groupe",
@@ -4037,7 +4042,8 @@
         "usage_count_label": "Utilisé {{count}}×",
         "sidebar_all_comments": "Tous les commentaires",
         "tag_group_cefr": "Niveau CECR",
-        "tag_group_other": "Étiquettes"
+        "tag_group_other": "Étiquettes",
+        "open_page": "Ouvrir la page Banque de commentaires"
     },
     "questionBank": {
         "new_button": "Nouvelle question",
@@ -4920,7 +4926,8 @@
             "criterion": "Critère",
             "items_title": "Qualité par critère",
             "items_help": "Valeur P : part des points obtenus (faible = difficile, élevée = facile). Rit : corrélation du critère avec le score total. Rir : corrélation avec les autres critères. Discrimination : écart entre les meilleurs et les plus faibles."
-        }
+        },
+        "peer_analytics_link": "Analyse des évaluations par les pairs de cette grille"
     },
     "activityDashboard": {
         "title": "Tableau des activités",
@@ -5054,9 +5061,8 @@
         "export_word_template": "Exporter Word ({{template}})",
         "export_word_default": "Exporter Word (défaut)",
         "template_default_option": "— Défaut (sans modèle) —",
-        "no_templates_help": "Aucun modèle enregistré. Importez-en un dans Paramètres → Modèles d'export.",
         "no_templates_help_prefix": "Aucun modèle enregistré. Importez-en un dans",
-        "no_templates_help_location": "Paramètres → Modèles d'export",
+        "no_templates_help_location": "Paramètres → Enseignement → Modèles d'export",
         "download_sample": "Télécharger un modèle exemple",
         "csv_label": "Export tableur (CSV)",
         "csv_select_prompt": "Sélectionner les élèves à exporter",
@@ -5177,7 +5183,8 @@
         "csv_document_title": "Tableur (CSV)",
         "csv_document_help": "Chaque critère, commentaire et note — une ligne par élève.",
         "assignment_label": "Devoir",
-        "exam_key_help": "Le corrigé est toujours exporté séparément."
+        "exam_key_help": "Le corrigé est toujours exporté séparément.",
+        "manage_templates": "Gérer les modèles d'export"
     },
     "reportCard": {
         "title": "Bulletin",
@@ -6851,7 +6858,8 @@
         "gr_to_grade": "À corriger (barre latérale, ou la tuile À corriger du tableau de bord) liste tout ce qui a été rendu et pas encore noté — rédactions, tests avec des réponses à corriger et doubles corrections en désaccord — regroupé par devoir et filtrable par classe. Chaque élève s'ouvre directement dans le bon écran de notation, et Retour vous ramène à la liste.",
         "gs_mode_cloud_marker": "En mode local, les pages de la barre latérale qui nécessitent une connexion cloud (Écriture en direct, Place de marché) portent une icône de nuage barré, pour le savoir avant de les ouvrir.",
         "gs_tab_links": "L'onglet ouvert dans Paramètres, le Tableau de bord administrateur, Documentation, le portail élève et le profil d'un élève fait partie de l'adresse de la page : un favori ou un lien partagé ouvre cet onglet et une actualisation le conserve. Changer d'onglet n'ajoute pas d'étape Retour : Retour quitte la page.",
-        "gs_dashboard_quick_actions": "Les Actions rapides du tableau de bord ouvrent directement une nouvelle grille, un test, une rédaction ou une session en direct, et Ajouter un élève ouvre la fenêtre d'ajout sur la page Élèves. La carte CEFR de la classe — Écriture renvoie à l'Aperçu CECR de la classe choisie en haut."
+        "gs_dashboard_quick_actions": "Les Actions rapides du tableau de bord ouvrent directement une nouvelle grille, un test, une rédaction ou une session en direct, et Ajouter un élève ouvre la fenêtre d'ajout sur la page Élèves. La carte CEFR de la classe — Écriture renvoie à l'Aperçu CECR de la classe choisie en haut.",
+        "gs_shortcuts_between_pages": "Les pages liées renvoient les unes aux autres : le choix du barème dans l'éditeur de grilles et le choix du modèle sur la page Export ouvrent leur carte dans Paramètres, la fenêtre de la banque de commentaires ouvre la page complète dans un nouvel onglet, Statistiques renvoie à l'aperçu CECR et à l'analyse des évaluations par les pairs d'une grille, les cartes de test et À corriger ouvrent la file de correction d'un test, Messages renvoie aux flashs info, et Nouvelle grille ainsi que la page Tests peuvent partir de la Place de marché (avec une connexion cloud)."
     },
     "studentProfile": {
         "tab_overview": "Aperçu",

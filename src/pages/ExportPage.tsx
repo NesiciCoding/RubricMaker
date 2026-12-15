@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { teachingSettingsPath } from '../utils/settingsLinks';
 import { saveAs } from 'file-saver';
 import { CSV_UNPARSE_OPTIONS } from '../utils/csvOptions';
 import { csvDate, downloadCsv, uniqueColumnLabels } from '../utils/csvDownload';
@@ -917,20 +918,24 @@ export default function ExportPage() {
                                             <Download size={11} aria-hidden="true" />
                                             {t('exportPage.download_sample')}
                                         </a>
-                                        {exportTemplates.length === 0 && (
+                                        {exportTemplates.length === 0 ? (
                                             <span>
-                                                {t(
-                                                    'exportPage.no_templates_help_prefix',
-                                                    'No templates saved. Upload one in'
-                                                )}{' '}
-                                                <strong>
-                                                    {t(
-                                                        'exportPage.no_templates_help_location',
-                                                        'Settings → Export Templates'
-                                                    )}
-                                                </strong>
+                                                {t('exportPage.no_templates_help_prefix')}{' '}
+                                                <Link
+                                                    to={teachingSettingsPath('exportTemplates')}
+                                                    className="export-inline-link"
+                                                >
+                                                    {t('exportPage.no_templates_help_location')}
+                                                </Link>
                                                 .
                                             </span>
+                                        ) : (
+                                            <Link
+                                                to={teachingSettingsPath('exportTemplates')}
+                                                className="export-inline-link"
+                                            >
+                                                {t('exportPage.manage_templates')}
+                                            </Link>
                                         )}
                                     </div>
                                 </div>

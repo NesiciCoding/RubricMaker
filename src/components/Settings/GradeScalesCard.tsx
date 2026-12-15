@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SETTINGS_SECTION_IDS } from '../../utils/settingsLinks';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2, AlertCircle } from 'lucide-react';
 import Modal from '../ui/Modal';
@@ -103,7 +104,7 @@ export default function GradeScalesCard() {
     return (
         <>
             {/* Grade Scales */}
-            <div className="card" style={{ marginBottom: 24 }}>
+            <div id={SETTINGS_SECTION_IDS.gradeScales} className="card" style={{ marginBottom: 24 }}>
                 <div className="card-header">
                     <h2>{t('settings.grade_scales')}</h2>
                     <button
