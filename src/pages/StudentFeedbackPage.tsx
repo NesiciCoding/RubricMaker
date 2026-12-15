@@ -1,11 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Check, Printer } from 'lucide-react';
 import { decodeFeedbackCode } from '../utils/shareCode';
 import { calcGradeSummary } from '../utils/gradeCalc';
 import { criteriaForTier } from '../utils/tieredRubric';
-import { safeAudioDataUrl } from '../utils/safeUrl';
+import { audioDataUrlToBlob } from '../utils/safeUrl';
 import { SharedPageShell, SharedPageInvalid } from '../components/ui/SharedPageShell';
 import { sharedCardStyle } from '../components/ui/sharedCardStyle';
 import PassageReadAloud from '../components/Tests/PassageReadAloud';
@@ -130,7 +130,6 @@ export default function StudentFeedbackPage() {
 
             {criteriaForTier(rubric.criteria, sr.tierId).map((criterion) => {
                 const entry = sr.entries.find((e) => e.criterionId === criterion.id);
-                const audioSrc = safeAudioDataUrl(entry?.audioDataUrl);
                 const selectedLevel = criterion.levels.find((l) => l.id === entry?.levelId);
                 const headingId = `feedback-criterion-${criterion.id}`;
 
@@ -264,19 +263,11 @@ export default function StudentFeedbackPage() {
                                 </div>
                             </>
                         )}
-                        {audioSrc && (
-                            <div style={{ marginTop: 8 }}>
-                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 4 }}>
-                                    {t('sharedFeedback.audio_feedback')}
-                                </div>
-                                <audio
-                                    controls
-                                    src={audioSrc}
-                                    aria-label={t('sharedFeedback.audio_feedback_for', { criterion: criterion.title })}
-                                    style={{ width: '100%', height: 32 }}
-                                />
-                            </div>
-                        )}
+                        <FeedbackAudio
+                            dataUrl={entry?.audioDataUrl}
+                            heading={t('sharedFeedback.audio_feedback')}
+                            label={t('sharedFeedback.audio_feedback_for', { criterion: criterion.title })}
+                        />
                     </section>
                 );
             })}
@@ -294,5 +285,25 @@ export default function StudentFeedbackPage() {
                 </section>
             )}
         </SharedPageShell>
+    );
+}
+
+function FeedbackAudio({ dataUrl, heading, label }: { dataUrl?: string; heading: string; label: string }) {
+    const blob = useMemo(() => audioDataUrlToBlob(dataUrl), [dataUrl]);
+    const [src, setSrc] = useState<string>();
+
+    useEffect(() => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        setSrc(url);
+        return () => URL.revokeObjectURL(url);
+    }, [blob]);
+
+    if (!blob) return null;
+    return (
+        <div style={{ marginTop: 8 }}>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 4 }}>{heading}</div>
+            <audio controls src={src} aria-label={label} style={{ width: '100%', height: 32 }} />
+        </div>
     );
 }

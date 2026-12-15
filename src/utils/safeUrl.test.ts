@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeLinkUrl, safeHref, safeAudioDataUrl } from './safeUrl';
+import { normalizeLinkUrl, safeHref, audioDataUrlToBlob } from './safeUrl';
 
 describe('safeHref', () => {
     it('keeps http, https and mailto links', () => {
@@ -61,18 +61,28 @@ describe('normalizeLinkUrl', () => {
     });
 });
 
-describe('safeAudioDataUrl', () => {
-    it('keeps a recorded audio data URL', () => {
-        const url = 'data:audio/webm;codecs=opus;base64,GkXfo0==';
-        expect(safeAudioDataUrl(url)).toBe(url);
-        expect(safeAudioDataUrl('data:audio/mp4;base64,AAAA')).toBe('data:audio/mp4;base64,AAAA');
+describe('audioDataUrlToBlob', () => {
+    it('decodes a recorded audio data URL into a typed Blob', () => {
+        const webm = audioDataUrlToBlob('data:audio/webm;codecs=opus;base64,GkXfo0==');
+        expect(webm?.type).toBe('audio/webm');
+        expect(webm?.size).toBe(4);
+        expect(audioDataUrlToBlob('data:audio/MP4;base64,AAAA')?.type).toBe('audio/mp4');
     });
 
-    it('rejects other schemes and non-audio data URLs', () => {
-        expect(safeAudioDataUrl('javascript:alert(1)')).toBeUndefined();
-        expect(safeAudioDataUrl('data:text/html;base64,PHNjcmlwdD4=')).toBeUndefined();
-        expect(safeAudioDataUrl('https://evil.example/a.mp3')).toBeUndefined();
-        expect(safeAudioDataUrl(undefined)).toBeUndefined();
-        expect(safeAudioDataUrl('')).toBeUndefined();
+    it('leaves an unlisted audio type for the browser to sniff', () => {
+        const blob = audioDataUrlToBlob('data:audio/x-custom;base64,AAAA');
+        expect(blob?.type).toBe('');
+        expect(blob?.size).toBe(3);
+    });
+
+    it('rejects other schemes, non-audio data URLs and payloads that are not base64', () => {
+        expect(audioDataUrlToBlob('javascript:alert(1)')).toBeUndefined();
+        expect(audioDataUrlToBlob('data:text/html;base64,PHNjcmlwdD4=')).toBeUndefined();
+        expect(audioDataUrlToBlob('https://evil.example/a.mp3')).toBeUndefined();
+        expect(audioDataUrlToBlob('data:audio/wav,%3Cscript%3E')).toBeUndefined();
+        expect(audioDataUrlToBlob('data:audio/wav;base64,AA"onerror=x')).toBeUndefined();
+        expect(audioDataUrlToBlob('data:audio/wav;base64,A')).toBeUndefined();
+        expect(audioDataUrlToBlob(undefined)).toBeUndefined();
+        expect(audioDataUrlToBlob('')).toBeUndefined();
     });
 });

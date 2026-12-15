@@ -226,10 +226,25 @@ describe('StudentFeedbackPage — valid feedback code', () => {
             student: mockStudent,
             scale: mockGradeScale,
         });
-        renderPage(<StudentFeedbackPage />, `/feedback/${code}`, '/feedback/:code');
-        expect(screen.getByText('sharedFeedback.feedback_only_notice')).toBeInTheDocument();
-        expect(screen.getByText('sharedFeedback.audio_feedback')).toBeInTheDocument();
-        expect(document.querySelector('audio')).toHaveAttribute('aria-label', 'sharedFeedback.audio_feedback_for');
+        // jsdom has no object URLs, so the test supplies them.
+        const original = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL };
+        const createObjectURL = vi.fn((_blob: Blob) => 'blob:feedback-audio');
+        const revokeObjectURL = vi.fn();
+        Object.assign(URL, { createObjectURL, revokeObjectURL });
+        try {
+            const { unmount } = renderPage(<StudentFeedbackPage />, `/feedback/${code}`, '/feedback/:code');
+            expect(screen.getByText('sharedFeedback.feedback_only_notice')).toBeInTheDocument();
+            expect(screen.getByText('sharedFeedback.audio_feedback')).toBeInTheDocument();
+            const audio = document.querySelector('audio');
+            expect(audio).toHaveAttribute('aria-label', 'sharedFeedback.audio_feedback_for');
+            // The player gets a blob URL of the decoded bytes, never the data URL from the link.
+            expect(audio).toHaveAttribute('src', 'blob:feedback-audio');
+            expect(createObjectURL.mock.calls[0][0].type).toBe('audio/wav');
+            unmount();
+            expect(revokeObjectURL).toHaveBeenCalledWith('blob:feedback-audio');
+        } finally {
+            Object.assign(URL, original);
+        }
     });
 
     it('drops an audio source from a hand-edited link that is not a recorded audio data URL', () => {
