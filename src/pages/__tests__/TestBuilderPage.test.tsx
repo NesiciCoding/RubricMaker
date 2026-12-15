@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { DEFAULT_FORMAT, type StudentTest, type TestSection } from '../../types';
 import type { AppSettings, GradeScale, Test as RmTest, QuestionBankItem, TestQuestion } from '../../types';
@@ -253,6 +253,11 @@ vi.mock('react-joyride', (importOriginal) =>
         },
     })
 );
+
+// The page's first import is slow under a full parallel run; pay it here rather than inside one test's 5s budget.
+beforeAll(async () => {
+    await import('../TestBuilderPage');
+}, 30_000);
 
 beforeEach(() => {
     suiteMocks.active = 0;
