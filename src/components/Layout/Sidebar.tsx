@@ -37,6 +37,7 @@ import { usePageTourRegistry } from '../../context/TourContext';
 import { usePlatform } from '../../context/AppContext';
 import { isLocalMode } from '../../store/storage';
 import { canOpenAdmin } from '../../utils/userRole';
+import { docsHref, docsSectionForPath } from '../../data/docsSections';
 
 interface SidebarProps {
     mobileOpen?: boolean;
@@ -291,7 +292,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
                             {t('common.settings')}
                         </NavLink>
                         <NavLink
-                            to="/docs"
+                            to={docsHref(docsSectionForPath(location.pathname))}
                             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
                             data-tour="help"
                         >

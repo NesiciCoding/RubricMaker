@@ -3425,3 +3425,41 @@ label.sub-item-check {
     --page-dim-ink: #475569;
     --page-mark-ink: #991b1b;
 }
+
+/* Docs page: section list beside the content, stacked above it on narrow screens. */
+.docs-layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.docs-nav {
+    position: sticky;
+    top: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+@media (max-width: 768px) {
+    .docs-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .docs-nav {
+        position: static;
+    }
+}
+
+/* Docs search hits, painted with the CSS Custom Highlight API so React's DOM is left untouched. */
+::highlight(docs-search-match) {
+    background-color: var(--accent-soft);
+    color: var(--text);
+}
+
+::highlight(docs-search-current) {
+    background-color: var(--accent);
+    color: var(--accent-fg);
+}

@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { CopyPlus, Plus, Radio, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Topbar from '../components/Layout/Topbar';
+import PageTour from '../components/Tour/PageTour';
+import { usePageTourState } from '../hooks/usePageTourState';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useToast } from '../hooks/useToast';
 import { LiveWritingAdapter } from '../services/database/LiveWritingAdapter';
@@ -11,6 +13,7 @@ import { liveWritingStatusKey } from '../utils/liveWriting';
 
 export default function LiveWritingListPage() {
     const { t } = useTranslation();
+    const tour = usePageTourState('livelist');
     const navigate = useNavigate();
     const { showToast } = useToast();
     const adapter = useMemo(() => LiveWritingAdapter.forTeacher(), []);
@@ -87,10 +90,15 @@ export default function LiveWritingListPage() {
 
     return (
         <>
+            <PageTour {...tour.tourProps} />
             <Topbar
                 title={t('liveWriting.title')}
                 actions={
-                    <button className="btn btn-primary btn-sm" onClick={() => navigate('/live/new')}>
+                    <button
+                        className="btn btn-primary btn-sm"
+                        data-tour="lwl-new"
+                        onClick={() => navigate('/live/new')}
+                    >
                         <Plus size={15} /> {t('liveWriting.new_session')}
                     </button>
                 }
@@ -122,6 +130,7 @@ export default function LiveWritingListPage() {
                     />
                 ) : (
                     <div
+                        data-tour="lwl-sessions"
                         style={{
                             display: 'grid',
                             gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',

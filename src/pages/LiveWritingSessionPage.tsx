@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Copy, ImagePlus, MonitorPlay, RefreshCw, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Topbar from '../components/Layout/Topbar';
+import PageTour from '../components/Tour/PageTour';
+import { usePageTourState } from '../hooks/usePageTourState';
 import LiveWritingFinalsPanel from '../components/LiveWriting/LiveWritingFinalsPanel';
 import LiveWritingVotingPanel from '../components/LiveWriting/LiveWritingVotingPanel';
 import LiveWritingSharePromptPanel from '../components/LiveWriting/LiveWritingSharePromptPanel';
@@ -101,6 +103,7 @@ function toInput(draft: DraftState): LiveWritingSessionInput {
 
 export default function LiveWritingSessionPage() {
     const { t } = useTranslation();
+    const tour = usePageTourState('livesession');
     const { sessionId } = useParams<{ sessionId: string }>();
     const navigate = useNavigate();
     const location = useLocation();
@@ -514,6 +517,7 @@ export default function LiveWritingSessionPage() {
 
     return (
         <>
+            <PageTour {...tour.tourProps} />
             <Topbar
                 title={session ? session.title : t('liveWriting.new_session')}
                 actions={
@@ -524,6 +528,7 @@ export default function LiveWritingSessionPage() {
                                 target="_blank"
                                 rel="noreferrer"
                                 className="btn btn-ghost btn-sm"
+                                data-tour="lws-projector"
                             >
                                 <MonitorPlay size={15} /> {t('liveWriting.open_projector')}
                             </Link>
@@ -554,7 +559,7 @@ export default function LiveWritingSessionPage() {
                             alignItems: 'start',
                         }}
                     >
-                        <div className="card" style={{ padding: 24 }}>
+                        <div className="card" data-tour="lws-setup" style={{ padding: 24 }}>
                             {session && (
                                 <div className="text-muted text-xs" style={{ marginBottom: 16, letterSpacing: 0.4 }}>
                                     {t(liveWritingStatusKey(session.status))}
@@ -871,7 +876,7 @@ export default function LiveWritingSessionPage() {
                             </div>
 
                             {(!session || session.status === 'draft') && (
-                                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                <div data-tour="lws-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                                     <button
                                         type="button"
                                         className="btn btn-primary"
@@ -900,7 +905,7 @@ export default function LiveWritingSessionPage() {
                         </div>
 
                         {session && (
-                            <aside className="card" style={{ padding: 20 }}>
+                            <aside className="card" data-tour="lws-join" style={{ padding: 20 }}>
                                 <div className="text-muted text-xs">{t('liveWriting.join_code')}</div>
                                 <div
                                     style={{
