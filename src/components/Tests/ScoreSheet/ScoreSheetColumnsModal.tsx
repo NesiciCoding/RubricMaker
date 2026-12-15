@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import { STANDARDS_KEY_SETTINGS_PATH } from '../../../utils/standardsKeyLink';
 import { ArrowDown, ArrowUp, BookOpen, GraduationCap, Plus, Trash2, X } from 'lucide-react';
 import Modal from '../../ui/Modal';
 import StandardsPickerModal from '../../Standards/StandardsPickerModal';
@@ -18,6 +20,7 @@ interface Props {
 
 export default function ScoreSheetColumnsModal({ test, standardsApiKey, onSave, onClose }: Props) {
     const { t, i18n } = useTranslation();
+    const navigate = useNavigate();
     const [name, setName] = useState(test.name);
     const [questions, setQuestions] = useState<TestQuestion[]>(test.questions);
     const [cefrTargetLevel, setCefrTargetLevel] = useState<CefrLevel | ''>(test.cefrTargetLevel ?? '');
@@ -291,6 +294,15 @@ export default function ScoreSheetColumnsModal({ test, standardsApiKey, onSave, 
                     <div className="modal-footer">
                         <button className="btn btn-secondary" onClick={() => setLinking(null)}>
                             {t('rubricBuilder.action_close')}
+                        </button>
+                        <button
+                            className="btn btn-primary"
+                            onClick={() => {
+                                setLinking(null);
+                                navigate(STANDARDS_KEY_SETTINGS_PATH);
+                            }}
+                        >
+                            {t('rubricBuilder.action_open_settings')}
                         </button>
                     </div>
                 </Modal>

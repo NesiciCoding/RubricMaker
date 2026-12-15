@@ -5,7 +5,7 @@ import Papa from 'papaparse';
 import { CSV_UNPARSE_OPTIONS } from '../utils/csvOptions';
 import { downloadCsv } from '../utils/csvDownload';
 import { isLastAdminError } from '../utils/roleChangeError';
-import { useTranslation, Trans } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import {
     Users,
     School,
@@ -30,10 +30,8 @@ import {
     LogIn,
     LogOut,
     ExternalLink,
-    AlertCircle,
     AlertTriangle,
     UserMinus,
-    Plug,
     Search,
     ScrollText,
     Filter,
@@ -49,7 +47,6 @@ import {
     useEssays,
     useGrading,
     usePlatform,
-    useSettings,
     useStudents,
 } from '../context/AppContext';
 import { useToast } from '../hooks/useToast';
@@ -70,7 +67,7 @@ import type {
     EssayAssignment,
 } from '../types';
 
-type Tab = 'users' | 'schools' | 'database' | 'integrations' | 'data' | 'retention' | 'audit' | 'archive';
+type Tab = 'users' | 'schools' | 'database' | 'data' | 'retention' | 'audit' | 'archive';
 
 // ─── Users tab ───────────────────────────────────────────────────────────────
 
@@ -1489,76 +1486,6 @@ function DatabaseTab() {
     );
 }
 
-// ─── Integrations tab ─────────────────────────────────────────────────────────
-
-function IntegrationsTab() {
-    const { t } = useTranslation();
-    const { settings, updateSettings } = useSettings();
-
-    return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 680 }}>
-            {/* Standards Integration */}
-            <div className="card" style={{ borderLeft: '4px solid var(--accent)' }}>
-                <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 16 }}>
-                    <Key size={20} style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
-                    <h3 style={{ margin: 0 }}>{t('settings.standards_integration')}</h3>
-                </div>
-                <p className="text-muted text-sm" style={{ marginBottom: 16 }}>
-                    <Trans i18nKey="settings.standards_help_1">
-                        To link standards (CCSS, NGSS, etc.) from the <strong>Common Standards Project</strong>, you
-                        need a free API key.
-                    </Trans>
-                </p>
-                <div className="form-group">
-                    <label htmlFor="admin-standards-key">{t('settings.standards_api_key')}</label>
-                    <input
-                        id="admin-standards-key"
-                        type="password"
-                        value={settings.standardsApiKey ?? ''}
-                        onChange={(e) => updateSettings({ standardsApiKey: e.target.value })}
-                        placeholder={t('settings.standards_api_placeholder')}
-                        autoComplete="off"
-                    />
-                </div>
-                <div
-                    style={{
-                        marginTop: 16,
-                        background: 'var(--bg-elevated)',
-                        padding: 12,
-                        borderRadius: 8,
-                        fontSize: '0.85rem',
-                    }}
-                >
-                    <div style={{ fontWeight: 600, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <AlertCircle size={14} aria-hidden="true" /> {t('settings.standards_setup_instructions')}
-                    </div>
-                    <ol style={{ paddingLeft: 20, margin: 0, lineHeight: 1.6 }}>
-                        <li>
-                            {t('settings.standards_setup_1')}{' '}
-                            <a
-                                href="https://commonstandardsproject.com/developers"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                style={{ color: 'var(--accent-text)' }}
-                            >
-                                commonstandardsproject.com/developers <ExternalLink size={10} />
-                            </a>
-                        </li>
-                        <li>{t('settings.standards_setup_2')}</li>
-                        <li>
-                            <Trans i18nKey="settings.standards_setup_3" values={{ origin: window.location.origin }}>
-                                <strong>Important:</strong> Add this app's URL (<code>{window.location.origin}</code>)
-                                to the <strong>Allowed Origins</strong> list on their dashboard, or requests will be
-                                blocked by CORS.
-                            </Trans>
-                        </li>
-                    </ol>
-                </div>
-            </div>
-        </div>
-    );
-}
-
 // ─── Data tab (student anonymization) ────────────────────────────────────────
 
 export function DataTab() {
@@ -2261,7 +2188,6 @@ export default function AdminPage() {
         { id: 'users', label: t('admin.tab_users'), Icon: Users },
         { id: 'schools', label: t('admin.tab_schools'), Icon: School },
         { id: 'database', label: t('admin.tab_database'), Icon: Database },
-        { id: 'integrations', label: t('admin.tab_integrations'), Icon: Plug },
         { id: 'data', label: t('admin.tab_data'), Icon: Clock },
         { id: 'retention', label: t('admin.tab_retention'), Icon: Clock },
         { id: 'audit', label: t('admin.tab_audit'), Icon: ScrollText },
@@ -2321,7 +2247,6 @@ export default function AdminPage() {
                     {tab === 'users' && <UsersTab />}
                     {tab === 'schools' && <SchoolsTab />}
                     {tab === 'database' && <DatabaseTab />}
-                    {tab === 'integrations' && <IntegrationsTab />}
                     {tab === 'data' && <DataTab />}
                     {tab === 'retention' && <RetentionTab />}
                     {tab === 'audit' && <AuditTab />}

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation, useSearchParams } from 'react-router-dom';
 import SharingControl from '../components/Sharing/SharingControl';
 import { PRIVATE_SHARING } from '../utils/materialSharing';
 import { resolvePassThreshold } from '../utils/passThreshold';
@@ -40,12 +40,17 @@ import { hashPin, verifyPin, isHashed } from '../utils/pinHash';
 import GradeScalesCard from '../components/Settings/GradeScalesCard';
 import MasteryColorsCard from '../components/Settings/MasteryColorsCard';
 import MasteryTargetsCard from '../components/Settings/MasteryTargetsCard';
+import StandardsKeyCard from '../components/Settings/StandardsKeyCard';
 import ExportTemplatesCard from '../components/Settings/ExportTemplatesCard';
 import DisplaySettingsCard from '../components/Settings/DisplaySettingsCard';
 import AdminPasswordCard from '../components/Settings/AdminPasswordCard';
 import { BackupExportCard, BackupRestoreCard } from '../components/Settings/BackupCards';
 
 type Tab = 'general' | 'teaching' | 'administration';
+
+function isSettingsTab(value: string | null): value is Tab {
+    return value === 'general' || value === 'teaching' || value === 'administration';
+}
 
 // ─── Role helpers ──────────────────────────────────────────────────────────────
 
@@ -100,7 +105,17 @@ export default function SettingsPage() {
     const isAdmin = role === 'admin';
     const isUserPlus = role === 'admin' || role === 'teacher'; // teaching features
 
-    const [activeTab, setActiveTab] = useState<Tab>('general');
+    const [searchParams, setSearchParams] = useSearchParams();
+    const location = useLocation();
+    const requestedTab = searchParams.get('tab');
+    const [activeTab, setActiveTab] = useState<Tab>(isSettingsTab(requestedTab) ? requestedTab : 'general');
+
+    // A link such as /settings?tab=teaching#settings-standards opens the tab and brings the card into view.
+    useEffect(() => {
+        const id = location.hash.slice(1);
+        if (!id) return;
+        requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
+    }, [location.hash, activeTab]);
 
     // Downgrade active tab when role changes to one that can't see it
     useEffect(() => {
@@ -186,6 +201,7 @@ export default function SettingsPage() {
         /* v8 ignore next -- the Teaching tab only renders when isUserPlus */
         if (tab === 'teaching' && !isUserPlus) return; // student can't reach Teaching
         setActiveTab(tab);
+        setSearchParams(tab === 'general' ? {} : { tab }, { replace: true });
     }
 
     // ─── Render ──────────────────────────────────────────────────────────────────
@@ -828,6 +844,8 @@ export default function SettingsPage() {
                                 </div>
                             </div>
                         </div>
+
+                        <StandardsKeyCard />
 
                         <MasteryTargetsCard />
 

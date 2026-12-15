@@ -658,6 +658,19 @@ describe('SettingsPage', () => {
         );
     });
 
+    it('opens the tab named in ?tab= and lets the teacher set their standards key (#1509)', () => {
+        renderWithRouter(<SettingsPageComp />, { initialRoute: '/settings?tab=teaching#settings-standards' });
+        expect(screen.getByText('settings.standards_integration')).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('settings.standards_api_key'), { target: { value: 'csp-key' } });
+        expect(mockUpdateSettings).toHaveBeenCalledWith({ standardsApiKey: 'csp-key' });
+    });
+
+    it('falls back to General for an unknown ?tab= value', () => {
+        renderWithRouter(<SettingsPageComp />, { initialRoute: '/settings?tab=nope' });
+        expect(screen.queryByText('settings.standards_integration')).not.toBeInTheDocument();
+        expect(screen.getByLabelText('settings.language_selection')).toBeInTheDocument();
+    });
+
     it('opens and closes the comment bank modal from the Teaching tab', () => {
         renderPage();
         fireEvent.click(screen.getByText('settings.tab_teaching'));

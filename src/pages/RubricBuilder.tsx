@@ -90,6 +90,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { useSharedMaterials } from '../hooks/useSharedMaterials';
 import type { SharedEntry } from '../utils/materialSharing';
 import { cloneRubricForCopy } from '../utils/rubricClone';
+import { STANDARDS_KEY_SETTINGS_PATH } from '../utils/standardsKeyLink';
 import SharedMaterialBanner from '../components/Sharing/SharedMaterialBanner';
 
 function newLevel(min = 0, max = 0, label = ''): RubricLevel {
@@ -2351,7 +2352,7 @@ function RubricBuilderEditor({ shared }: { shared?: SharedEntry<Rubric> }) {
                                 </li>
                                 <li>
                                     <Trans i18nKey="rubricBuilder.standards_step_paste">
-                                        Paste the key in <strong>Settings → Standards Integration</strong>
+                                        Paste the key in <strong>Settings → Teaching → Standards Integration</strong>
                                     </Trans>
                                 </li>
                             </ol>
@@ -2364,7 +2365,7 @@ function RubricBuilderEditor({ shared }: { shared?: SharedEntry<Rubric> }) {
                                 className="btn btn-primary"
                                 onClick={() => {
                                     setPickingStandardFor(null);
-                                    navigate('/settings');
+                                    navigate(STANDARDS_KEY_SETTINGS_PATH);
                                 }}
                             >
                                 {t('rubricBuilder.action_open_settings')}

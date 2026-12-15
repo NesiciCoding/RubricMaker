@@ -1,6 +1,8 @@
 import { useId } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import { STANDARDS_KEY_SETTINGS_PATH } from '../../utils/standardsKeyLink';
 import { useSettings } from '../../context/AppContext';
 import Modal from '../ui/Modal';
 import StandardsPickerModal from './StandardsPickerModal';
@@ -16,6 +18,7 @@ export default function LinkStandardModal({ onSelect, onClose }: LinkStandardMod
     const { t } = useTranslation();
     const { settings } = useSettings();
     const titleId = useId();
+    const navigate = useNavigate();
 
     if (settings.standardsApiKey) {
         return <StandardsPickerModal apiKey={settings.standardsApiKey} onSelect={onSelect} onClose={onClose} />;
@@ -36,6 +39,15 @@ export default function LinkStandardModal({ onSelect, onClose }: LinkStandardMod
             <div className="modal-footer">
                 <button className="btn btn-secondary" onClick={onClose}>
                     {t('rubricBuilder.action_close')}
+                </button>
+                <button
+                    className="btn btn-primary"
+                    onClick={() => {
+                        onClose();
+                        navigate(STANDARDS_KEY_SETTINGS_PATH);
+                    }}
+                >
+                    {t('rubricBuilder.action_open_settings')}
                 </button>
             </div>
         </Modal>
