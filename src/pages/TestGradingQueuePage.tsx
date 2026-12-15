@@ -66,6 +66,7 @@ import {
 } from '../utils/gradeQueueSession';
 import { scoreTestAnswer } from '../utils/testCalc';
 import { eiPoints, isScoredType } from '@shared/testScoring';
+import { isPresented } from '../utils/responseCells';
 import { scoreStudentTest } from '../utils/studentTestScore';
 import {
     answerReviewState,
@@ -991,6 +992,30 @@ export default function TestGradingQueuePage() {
         return { bg: MATRIX_YELLOW_BG, label: `${e}/${max}`, sub };
     };
 
+    // The row % covers the columns on screen: a decided cell (saved, draft or auto-confirmed) counts,
+    // a missing answer counts as zero, and a cell still waiting for a decision is left out.
+    const matrixRowPct = (st: StudentTest): number | undefined => {
+        let earned = 0;
+        let max = 0;
+        for (const q of matrixQuestions) {
+            if (!isScoredType(q) || !isPresented(q, st.sectionPath)) continue;
+            const cellIndex = stepIndexByCell.get(`${st.id}:${q.id}`);
+            const step = cellIndex === undefined ? undefined : steps[cellIndex];
+            if (step) {
+                const draftVal = draftPoints[step.key];
+                const points =
+                    draftVal !== undefined
+                        ? Number(draftVal) || 0
+                        : (step.savedPoints ??
+                          (step.review.state === 'auto-confirmed' ? (step.autoScore ?? 0) : undefined));
+                if (points === undefined) continue;
+                earned += points;
+            }
+            max += q.points;
+        }
+        return max > 0 ? (earned / max) * 100 : undefined;
+    };
+
     const matrixDivider = (questionId: string): React.CSSProperties =>
         matrixGroupStarts.has(questionId) ? { borderLeft: '2px solid var(--accent)', paddingLeft: 6 } : {};
 
@@ -1336,6 +1361,7 @@ export default function TestGradingQueuePage() {
                                                     zIndex: 1,
                                                 }}
                                             />
+                                            <th aria-hidden="true" />
                                             {matrixGroups.map((group) => (
                                                 <th
                                                     key={group.key ?? '__none'}
@@ -1374,6 +1400,19 @@ export default function TestGradingQueuePage() {
                                         >
                                             {t('tests.queue.student_col')}
                                         </th>
+                                        <th
+                                            data-testid="matrix-row-pct-header"
+                                            title={
+                                                matrixFilter
+                                                    ? t('tests.matrix_columns.totals_filtered_title')
+                                                    : undefined
+                                            }
+                                            style={{ padding: '6px 8px', textAlign: 'center', whiteSpace: 'nowrap' }}
+                                        >
+                                            {matrixFilter
+                                                ? t('tests.matrix_columns.totals_filtered')
+                                                : t('tests.monitor.grid.totals')}
+                                        </th>
                                         {matrixQuestions.map((q) => (
                                             <th
                                                 key={q.id}
@@ -1408,6 +1447,20 @@ export default function TestGradingQueuePage() {
                                                     }}
                                                 >
                                                     {name}
+                                                </td>
+                                                <td
+                                                    data-testid="matrix-row-pct"
+                                                    style={{
+                                                        padding: '6px 8px',
+                                                        textAlign: 'center',
+                                                        fontWeight: 600,
+                                                        whiteSpace: 'nowrap',
+                                                    }}
+                                                >
+                                                    {(() => {
+                                                        const p = matrixRowPct(st);
+                                                        return p === undefined ? '—' : `${Math.round(p)}%`;
+                                                    })()}
                                                 </td>
                                                 {matrixQuestions.map((q) => {
                                                     const qi = questionIndexById.get(q.id) ?? 0;

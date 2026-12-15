@@ -111,7 +111,7 @@ function columnHeaders(): string[] {
     const header = rows.find((r) => within(r).queryByText('tests.queue.student_col'))!;
     return within(header)
         .getAllByRole('columnheader')
-        .slice(1)
+        .slice(2)
         .map((th) => th.textContent?.replace(/\s+/g, '') ?? '');
 }
 
@@ -186,6 +186,26 @@ describe('test grading queue matrix grouping and filtering', () => {
         await waitFor(() => expect(loadGradeQueueSession(key)?.skipped).toContain('st1:q1'), { timeout: 2000 });
         await new Promise((r) => setTimeout(r, 500));
         expect(loadGradeQueueSession(key)?.skipped).toContain('st1:q1');
+    });
+
+    it("shows each student's % over the questions the filter leaves on screen", async () => {
+        await renderQueue();
+        // Unfiltered only Q2 (3/3) is decided; Q1 and Q3 still wait for a decision and are left out.
+        expect(screen.getByTestId('matrix-row-pct-header')).toHaveTextContent('tests.monitor.grid.totals');
+        expect(screen.getByTestId('matrix-row-pct')).toHaveTextContent('100%');
+
+        fireEvent.change(screen.getByTestId('matrix-column-filter'), { target: { value: 'section::secB' } });
+        expect(screen.getByTestId('matrix-row-pct-header')).toHaveTextContent('tests.matrix_columns.totals_filtered');
+        expect(screen.getByTestId('matrix-row-pct')).toHaveTextContent('—');
+
+        fireEvent.click(cellButtons()[0]);
+        fireEvent.change(screen.getByLabelText('tests.queue.points_aria'), { target: { value: '1' } });
+        fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+        // Writing shows Q1 (draft 1/5) and Q3 (undecided): 1 of 5 points.
+        expect(screen.getByTestId('matrix-row-pct')).toHaveTextContent('20%');
+
+        fireEvent.change(screen.getByTestId('matrix-column-filter'), { target: { value: 'section::secA' } });
+        expect(screen.getByTestId('matrix-row-pct')).toHaveTextContent('100%');
     });
 
     it('resumes on the same answer after the grouping that moved it is gone', async () => {
