@@ -7,7 +7,7 @@ export class CommentBankPage extends BasePage {
     }
 
     async goto(): Promise<void> {
-        await this.navigate('/comments');
+        await this.navigate('/library');
     }
 
     async fillSnippetText(text: string): Promise<void> {

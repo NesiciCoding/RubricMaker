@@ -21,9 +21,9 @@ import {
     PenLine,
     Radio,
     Newspaper,
-    Activity,
 } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
+import DashboardTabs from '../components/Dashboard/DashboardTabs';
 import StudentSnapshotTable from '../components/Dashboard/StudentSnapshotTable';
 import DashboardWidgetFrame from '../components/Dashboard/DashboardWidgetFrame';
 import { useTranslation } from 'react-i18next';
@@ -47,6 +47,7 @@ import { dateGroupLabel } from '../utils/dateGroupLabel';
 import { useHerePath } from '../hooks/useHerePath';
 import { gradeStudentPath } from '../utils/gradingQueue';
 import { findToGrade, toGradePath } from '../utils/toGrade';
+import { progressPath } from '../utils/progressTabs';
 
 function timeAgo(iso: string, t: TFunction): string {
     const diff = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -948,7 +949,7 @@ export default function Dashboard() {
         <div className="card">
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
                 <h3 style={{ marginBottom: 4 }}>{t('dashboard.class_cefr_title')}</h3>
-                <Link to="/cefr-overview" className="text-xs" style={{ fontWeight: 600, color: 'var(--accent-text)' }}>
+                <Link to={progressPath()} className="text-xs" style={{ fontWeight: 600, color: 'var(--accent-text)' }}>
                     {t('navigation.cefr_overview')}
                 </Link>
             </div>
@@ -1178,9 +1179,6 @@ export default function Dashboard() {
                 title={t('dashboard.title')}
                 actions={
                     <div style={{ display: 'flex', gap: 8 }}>
-                        <Link to="/activity-dashboard" className="btn btn-ghost btn-sm">
-                            <Activity size={15} aria-hidden="true" /> {t('navigation.activity_dashboard')}
-                        </Link>
                         <button
                             type="button"
                             className="btn btn-secondary btn-sm"
@@ -1203,6 +1201,7 @@ export default function Dashboard() {
                 }
             />
             <div className="page-content fade-in dashboard-container">
+                <DashboardTabs active="overview" />
                 {customizing && (
                     <div className="text-muted text-sm" style={{ marginBottom: 16 }}>
                         {t('dashboard.customize_hint')}

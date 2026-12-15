@@ -21,6 +21,8 @@ function renderAt(url: string) {
                 ),
             },
             { path: '/rubrics/:rubricId/compare/:classId?', element: <Where /> },
+            { path: '/old-progress', element: <LegacyRedirect to={() => '/progress?tab=grammar'} /> },
+            { path: '/progress', element: <Where /> },
         ],
         { initialEntries: [url] }
     );
@@ -38,5 +40,10 @@ describe('LegacyRedirect', () => {
     it('maps the old "all" pseudo-class to the class picker', () => {
         renderAt('/grade-comparative/all/r1');
         expect(screen.getByRole('status')).toHaveTextContent(/^\/rubrics\/r1\/compare$/);
+    });
+
+    it('adds the old query to a target that has its own, and the target wins a clash', () => {
+        renderAt('/old-progress?class=c1&tab=cefr#top');
+        expect(screen.getByRole('status')).toHaveTextContent('/progress?class=c1&tab=grammar#top');
     });
 });

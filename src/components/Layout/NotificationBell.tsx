@@ -2,17 +2,26 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Bell, X, AlertCircle, CheckCircle2, Mail, UserCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useNotificationFeed } from '../../hooks/useNotificationFeed';
 
 const SESSION_NOTIF_KEY = 'rubricmaker_notif_shown';
 
-const POPOVER_ITEM_CAP = 5;
-
 export default function NotificationBell() {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const { overdueItems, messageItems, moderationItems, count, threshold, dismissAll } = useNotificationFeed();
+    const {
+        overdueItems,
+        messageItems,
+        moderationItems,
+        count,
+        threshold,
+        dismiss,
+        dismissAll,
+        markThreadRead,
+        markAllMessagesRead,
+    } = useNotificationFeed();
+    const [searchParams, setSearchParams] = useSearchParams();
     const [open, setOpen] = useState(false);
     const [permissionState, setPermissionState] = useState<NotificationPermission | 'unsupported'>('unsupported');
     const panelRef = useRef<HTMLDivElement>(null);
@@ -27,6 +36,21 @@ export default function NotificationBell() {
         const rect = panelRef.current.getBoundingClientRect();
         setPopoverPos({ top: rect.bottom + 8, right: window.innerWidth - rect.right });
     }, [open]);
+
+    // The old Notifications page now redirects here with ?notifications=open (#1469).
+    const openRequested = searchParams.get('notifications') === 'open';
+    useEffect(() => {
+        if (!openRequested) return;
+        setOpen(true);
+        setSearchParams(
+            (prev) => {
+                const params = new URLSearchParams(prev);
+                params.delete('notifications');
+                return params;
+            },
+            { replace: true }
+        );
+    }, [openRequested, setSearchParams]);
 
     // Sync permission state
     useEffect(() => {
@@ -71,16 +95,15 @@ export default function NotificationBell() {
         setOpen((v) => !v);
     };
 
-    // Bulk-clears the two dismissible types shown here; unread messages aren't
-    // included since "clearing" one means marking it read, a real action a teacher
-    // should take deliberately from the message thread or the Notifications page.
+    // Bulk-clears the two dismissible types; unread messages aren't included since
+    // "clearing" one means marking it read, which has its own "Mark all read".
     const clearAll = () => {
         dismissAll('overdue_grading');
         dismissAll('moderation_pending');
     };
 
-    const goToNotifications = () => {
-        navigate('/notifications');
+    const go = (path: string) => {
+        navigate(path);
         setOpen(false);
     };
 
@@ -159,39 +182,32 @@ export default function NotificationBell() {
                                 />
                                 {t('notifications.overdue_subtitle', { count: overdueItems.length, threshold })}
                             </div>
-                            {overdueItems.slice(0, POPOVER_ITEM_CAP).map((item) => (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    onClick={() => {
-                                        navigate(item.path);
-                                        setOpen(false);
-                                    }}
-                                    style={rowStyle}
-                                >
-                                    <span style={{ fontSize: 13, color: 'var(--text)', flex: 1, minWidth: 0 }}>
-                                        {item.title}
-                                        <span className="text-muted" style={{ fontSize: 12 }}>
-                                            {' · '}
-                                            {t('notifications.waiting_count', { count: item.waitingCount })}
+                            {overdueItems.map((item) => (
+                                <div key={item.id} style={rowStyle}>
+                                    <button type="button" onClick={() => go(item.path)} style={rowButtonStyle}>
+                                        <span style={{ fontSize: 13, color: 'var(--text)', flex: 1, minWidth: 0 }}>
+                                            {item.title}
+                                            <span className="text-muted" style={{ fontSize: 12 }}>
+                                                {' · '}
+                                                {t('notifications.waiting_count', { count: item.waitingCount })}
+                                            </span>
                                         </span>
-                                    </span>
-                                    <span
-                                        style={{
-                                            ...pillStyle,
-                                            color: '#ef4444',
-                                            background: 'color-mix(in srgb, #ef4444 10%, transparent)',
-                                        }}
-                                    >
-                                        {t('notifications.days_ago', { count: item.daysSince })}
-                                    </span>
-                                </button>
-                            ))}
-                            {overdueItems.length > POPOVER_ITEM_CAP && (
-                                <div style={moreStyle}>
-                                    {t('notifications.more_overdue', { count: overdueItems.length - POPOVER_ITEM_CAP })}
+                                        <span
+                                            style={{
+                                                ...pillStyle,
+                                                color: '#ef4444',
+                                                background: 'color-mix(in srgb, #ef4444 10%, transparent)',
+                                            }}
+                                        >
+                                            {t('notifications.days_ago', { count: item.daysSince })}
+                                        </span>
+                                    </button>
+                                    <RowAction
+                                        label={t('notifications.dismiss_item', { name: item.title })}
+                                        onClick={() => dismiss(item)}
+                                    />
                                 </div>
-                            )}
+                            ))}
                         </div>
                     )}
 
@@ -212,36 +228,37 @@ export default function NotificationBell() {
                                     style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }}
                                 />
                                 {t('notifications.unread_messages_subtitle', { count: messageItems.length })}
-                            </div>
-                            {messageItems.slice(0, POPOVER_ITEM_CAP).map((item) => (
                                 <button
-                                    key={item.id}
                                     type="button"
-                                    onClick={() => {
-                                        navigate('/messages');
-                                        setOpen(false);
-                                    }}
-                                    style={rowStyle}
+                                    className="btn btn-ghost btn-sm"
+                                    style={sectionActionStyle}
+                                    onClick={markAllMessagesRead}
                                 >
-                                    <span style={{ fontSize: 13, color: 'var(--text)', flex: 1 }}>
-                                        {item.studentName}
-                                    </span>
-                                    <span
-                                        style={{
-                                            ...pillStyle,
-                                            color: 'var(--accent-text)',
-                                            background: 'color-mix(in srgb, var(--accent) 10%, transparent)',
-                                        }}
-                                    >
-                                        {item.unreadCount}
-                                    </span>
+                                    {t('notifications.mark_all_read')}
                                 </button>
-                            ))}
-                            {messageItems.length > POPOVER_ITEM_CAP && (
-                                <div style={moreStyle}>
-                                    {t('notifications.more_items', { count: messageItems.length - POPOVER_ITEM_CAP })}
+                            </div>
+                            {messageItems.map((item) => (
+                                <div key={item.id} style={rowStyle}>
+                                    <button type="button" onClick={() => go('/messages')} style={rowButtonStyle}>
+                                        <span style={{ fontSize: 13, color: 'var(--text)', flex: 1 }}>
+                                            {item.studentName}
+                                        </span>
+                                        <span
+                                            style={{
+                                                ...pillStyle,
+                                                color: 'var(--accent-text)',
+                                                background: 'color-mix(in srgb, var(--accent) 10%, transparent)',
+                                            }}
+                                        >
+                                            {item.unreadCount}
+                                        </span>
+                                    </button>
+                                    <RowAction
+                                        label={t('notifications.mark_item_read', { name: item.studentName })}
+                                        onClick={() => markThreadRead(item)}
+                                    />
                                 </div>
-                            )}
+                            ))}
                         </div>
                     )}
 
@@ -263,39 +280,30 @@ export default function NotificationBell() {
                                 />
                                 {t('notifications.moderation_subtitle', { count: moderationItems.length })}
                             </div>
-                            {moderationItems.slice(0, POPOVER_ITEM_CAP).map((item) => (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    onClick={() => {
-                                        navigate('/moderation');
-                                        setOpen(false);
-                                    }}
-                                    style={rowStyle}
-                                >
-                                    <span style={{ fontSize: 13, color: 'var(--text)', flex: 1 }}>
-                                        {item.studentName}
-                                    </span>
-                                    {item.pendingDays !== null && (
-                                        <span
-                                            style={{
-                                                ...pillStyle,
-                                                color: '#f59e0b',
-                                                background: 'color-mix(in srgb, #f59e0b 10%, transparent)',
-                                            }}
-                                        >
-                                            {t('coGrading.pending_days', { count: item.pendingDays })}
+                            {moderationItems.map((item) => (
+                                <div key={item.id} style={rowStyle}>
+                                    <button type="button" onClick={() => go('/moderation')} style={rowButtonStyle}>
+                                        <span style={{ fontSize: 13, color: 'var(--text)', flex: 1 }}>
+                                            {item.studentName}
                                         </span>
-                                    )}
-                                </button>
-                            ))}
-                            {moderationItems.length > POPOVER_ITEM_CAP && (
-                                <div style={moreStyle}>
-                                    {t('notifications.more_items', {
-                                        count: moderationItems.length - POPOVER_ITEM_CAP,
-                                    })}
+                                        {item.pendingDays !== null && (
+                                            <span
+                                                style={{
+                                                    ...pillStyle,
+                                                    color: '#f59e0b',
+                                                    background: 'color-mix(in srgb, #f59e0b 10%, transparent)',
+                                                }}
+                                            >
+                                                {t('coGrading.pending_days', { count: item.pendingDays })}
+                                            </span>
+                                        )}
+                                    </button>
+                                    <RowAction
+                                        label={t('notifications.dismiss_item', { name: item.studentName })}
+                                        onClick={() => dismiss(item)}
+                                    />
                                 </div>
-                            )}
+                            ))}
                         </div>
                     )}
                 </>
@@ -306,9 +314,9 @@ export default function NotificationBell() {
                     type="button"
                     className="btn btn-ghost btn-sm"
                     style={{ width: '100%', borderRadius: 0, padding: '10px 16px' }}
-                    onClick={goToNotifications}
+                    onClick={() => go('/messages')}
                 >
-                    {t('notifications.view_all')}
+                    {t('notifications.open_messages')}
                 </button>
             </div>
 
@@ -393,7 +401,8 @@ export default function NotificationBell() {
                             borderRadius: 10,
                             boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
                             zIndex: 200,
-                            overflow: 'hidden',
+                            maxHeight: `calc(100vh - ${popoverPos.top + 16}px)`,
+                            overflowY: 'auto',
                         }}
                     >
                         {notificationPanelContent}
@@ -404,18 +413,46 @@ export default function NotificationBell() {
     );
 }
 
+function RowAction({ label, onClick }: { label: string; onClick: () => void }) {
+    return (
+        <button
+            type="button"
+            className="btn btn-ghost btn-icon btn-sm"
+            aria-label={label}
+            title={label}
+            onClick={onClick}
+            style={{ flexShrink: 0, marginRight: 8 }}
+        >
+            <X size={13} aria-hidden="true" />
+        </button>
+    );
+}
+
 const rowStyle: React.CSSProperties = {
-    width: '100%',
+    display: 'flex',
+    alignItems: 'center',
+    borderBottom: '1px solid var(--border)',
+};
+
+const rowButtonStyle: React.CSSProperties = {
+    flex: 1,
+    minWidth: 0,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: '10px 16px',
+    padding: '10px 8px 10px 16px',
     background: 'transparent',
     border: 'none',
-    borderBottom: '1px solid var(--border)',
     cursor: 'pointer',
     textAlign: 'left',
     gap: 8,
+};
+
+const sectionActionStyle: React.CSSProperties = {
+    float: 'right',
+    fontSize: 12,
+    padding: '0 6px',
+    marginTop: -2,
 };
 
 const pillStyle: React.CSSProperties = {
@@ -424,11 +461,4 @@ const pillStyle: React.CSSProperties = {
     padding: '2px 7px',
     whiteSpace: 'nowrap',
     fontWeight: 600,
-};
-
-const moreStyle: React.CSSProperties = {
-    padding: '8px 16px',
-    fontSize: 12,
-    color: 'var(--text-muted)',
-    textAlign: 'center',
 };

@@ -13,6 +13,7 @@ export default function LiveWritingTab() {
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 16 }}>
                     {t('docs.lw_where_body')}
                 </p>
+                <InfoBox color="#ec4899">{t('docs.es_writing_note')}</InfoBox>
             </FeatureSection>
 
             <FeatureSection icon={PenLine} title={t('docs.lw_teacher_title')} color="#ec4899">

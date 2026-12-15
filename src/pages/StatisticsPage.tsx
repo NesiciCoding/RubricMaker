@@ -78,6 +78,7 @@ import { ChartSkeleton } from '../components/ui/Skeleton';
 import { liveStudentRubrics, rubricGradesInScope } from '../utils/liveStudentRubrics';
 import { EmptyState } from '../components/ui/EmptyState';
 import RubricQualityCard from '../components/Statistics/RubricQualityCard';
+import { progressPath } from '../utils/progressTabs';
 
 const STUDENT_COLORS = ['var(--purple)', 'var(--green)', 'var(--yellow)', 'var(--red)'];
 const NO_STUDENT_TESTS: StudentTest[] = [];
@@ -779,7 +780,7 @@ export default function StatisticsPage() {
                         <button className="btn btn-ghost btn-sm no-print" onClick={() => setCustomizeOpen(true)}>
                             <SlidersHorizontal size={14} /> {t('statistics.customize.button')}
                         </button>
-                        <Link to="/cefr-overview" className="btn btn-ghost btn-sm no-print">
+                        <Link to={progressPath()} className="btn btn-ghost btn-sm no-print">
                             <GraduationCap size={14} aria-hidden="true" /> {t('navigation.cefr_overview')}
                         </Link>
                         <button className="btn btn-ghost btn-sm no-print" onClick={() => window.print()}>

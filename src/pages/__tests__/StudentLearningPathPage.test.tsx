@@ -523,7 +523,7 @@ describe('StudentLearningPathPage', () => {
         fireEvent.click(screen.getByText('cefrOverview.page_title'));
         expect(mockNavigate2).toHaveBeenCalledWith('/students/s1?tab=cefr');
         fireEvent.click(screen.getByText('navigation.vocabulary'));
-        expect(mockNavigate2).toHaveBeenCalledWith('/vocabulary');
+        expect(mockNavigate2).toHaveBeenCalledWith('/progress?tab=vocabulary');
         expect(screen.getAllByText('Class A').length).toBeGreaterThan(0);
     });
 });

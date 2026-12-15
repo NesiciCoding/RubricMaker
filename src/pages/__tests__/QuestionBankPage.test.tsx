@@ -29,8 +29,9 @@ vi.mock('../../components/Tests/QuestionBankManager', () => ({
 
 describe('QuestionBankPage', () => {
     it('renders the bank and links to a new test, where bank questions are used', () => {
-        renderWithRouter(<QuestionBankPage />, { initialRoute: '/question-bank' });
-        expect(screen.getByRole('heading', { name: 'questionBank.title' })).toBeInTheDocument();
+        renderWithRouter(<QuestionBankPage />, { initialRoute: '/library?tab=questions' });
+        expect(screen.getByRole('heading', { name: 'library.page_title' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'library.tab_questions' })).toHaveAttribute('aria-pressed', 'true');
         expect(screen.getByTestId('question-bank-manager')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /questionBank\.build_test/ })).toHaveAttribute('href', '/tests/new');
     });

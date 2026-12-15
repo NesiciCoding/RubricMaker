@@ -2787,7 +2787,7 @@ describe('GradeStudent, more cases', () => {
             expect(screen.getByText('gradeStudent.attachments_title')).toBeInTheDocument();
             expect(screen.getByRole('link', { name: /gradeStudent\.manage_attachments/ })).toHaveAttribute(
                 'href',
-                '/attachments?rubric=r1&student=s1'
+                '/library?tab=attachments&rubric=r1&student=s1'
             );
             // close the attachments panel again and open the import modal a second time
             openMenu();

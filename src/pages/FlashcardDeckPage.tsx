@@ -49,6 +49,7 @@ import {
 import type { FlashcardCard, FlashcardDeck } from '../types';
 import type { ParsedFlashcard } from '../utils/flashcardImport';
 import { EmptyState } from '../components/ui/EmptyState';
+import { libraryPath } from '../utils/libraryTabs';
 
 const AUTOSAVE_DELAY_MS = 700;
 
@@ -225,7 +226,7 @@ export default function FlashcardDeckPage() {
             generated.map((question) => ({ kind: 'question' as const, question, tags: [draft.name] }))
         );
         showToast(t('flashcards.generate_questions_success', { count: generated.length }), 'success');
-        navigate('/question-bank');
+        navigate(libraryPath('questions'));
     }
 
     const activeIndex = Math.max(

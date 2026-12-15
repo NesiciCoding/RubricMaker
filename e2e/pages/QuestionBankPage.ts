@@ -7,7 +7,7 @@ export class QuestionBankPage extends BasePage {
     }
 
     async goto(): Promise<void> {
-        await this.navigate('/question-bank');
+        await this.navigate('/library?tab=questions');
     }
 
     async search(text: string): Promise<void> {

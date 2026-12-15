@@ -21,6 +21,7 @@ export default function CefrTab() {
                     ]}
                 />
                 <InfoBox color="#f59e0b">{t('docs.ce_overview_info')}</InfoBox>
+                <InfoBox color="#f59e0b">{t('docs.ce_progress_page_note')}</InfoBox>
             </FeatureSection>
 
             <FeatureSection icon={ListChecks} title={t('docs.gr_overview_title')} color="#0ea5e9">

@@ -7,7 +7,7 @@ export class ActivityDashboardPage extends BasePage {
     }
 
     async goto(): Promise<void> {
-        await this.navigate('/activity-dashboard');
+        await this.navigate('/?tab=activity');
     }
 
     rubricRow(rubricName: string): Locator {

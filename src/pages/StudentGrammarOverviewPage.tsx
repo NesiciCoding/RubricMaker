@@ -17,6 +17,7 @@ import {
     type GrammarLevelBand,
 } from '../utils/grammarStandardAggregator';
 import { VO_TRACK_DEFAULT_CEFR, VO_TRACK_LABELS, getEffectiveVoTrack, getTrackBadgeColor } from '../data/voTracks';
+import { progressPath } from '../utils/progressTabs';
 
 const selectGrammarOverviewData = (s: StoreData) => ({
     students: s.students,
@@ -103,7 +104,7 @@ export default function StudentGrammarOverviewPage() {
                 title={t('grammarOverview.student_page_title')}
                 actions={
                     <div style={{ display: 'flex', gap: 8 }}>
-                        <button className="btn btn-ghost btn-sm" onClick={() => navigate('/grammar-overview')}>
+                        <button className="btn btn-ghost btn-sm" onClick={() => navigate(progressPath('grammar'))}>
                             <ArrowLeft size={14} /> {t('grammarOverview.back_to_class')}
                         </button>
                     </div>

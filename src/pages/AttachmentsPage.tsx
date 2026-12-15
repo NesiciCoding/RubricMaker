@@ -5,6 +5,7 @@ import { Upload, Paperclip, Trash2, Download, Link2, Users, Plus } from 'lucide-
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import Topbar from '../components/Layout/Topbar';
+import LibraryTabs from '../components/Library/LibraryTabs';
 import { useAuthoring, useClasses, useGrading, useStudents } from '../context/AppContext';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useConfirm } from '../hooks/useConfirm';
@@ -74,7 +75,7 @@ export default function AttachmentsPage() {
         <>
             <PageTour {...tour.tourProps} />
             <Topbar
-                title={t('attachments.title')}
+                title={t('library.page_title')}
                 actions={
                     <button className="btn btn-ghost btn-sm" onClick={tour.start}>
                         {t('tutorial.page_tour_button')}
@@ -82,6 +83,7 @@ export default function AttachmentsPage() {
                 }
             />
             <div className="page-content fade-in">
+                <LibraryTabs active="attachments" />
                 {/* Drop zone */}
                 <div
                     data-tour="att-dropzone"

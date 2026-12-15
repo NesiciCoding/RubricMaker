@@ -40,9 +40,7 @@ export const ROUTE_SKELETON_RULES: ReadonlyArray<readonly [RegExp, SkeletonShape
     [/^\/students\/[^/]+\/grammar-overview/, ProfilePageSkeleton],
     [/^\/students\/[^/]+/, ProfilePageSkeleton],
 
-    [/^\/cefr-overview/, DashboardSkeleton],
-    [/^\/grammar-overview/, DashboardSkeleton],
-    [/^\/vocabulary/, DashboardSkeleton],
+    [/^\/progress$/, DashboardSkeleton],
 
     [/^\/tests$/, TablePageSkeleton],
     [/^\/tests\/new$/, BuilderPageSkeleton],
@@ -63,16 +61,12 @@ export const ROUTE_SKELETON_RULES: ReadonlyArray<readonly [RegExp, SkeletonShape
     [/^\/portal\/[^/]+\/peer-review\//, DocumentSkeleton],
     [/^\/portal\//, PortalSkeleton],
 
-    [/^\/attachments/, TablePageSkeleton],
     [/^\/export/, TablePageSkeleton],
     [/^\/statistics/, DashboardSkeleton],
-    [/^\/activity-dashboard/, DashboardSkeleton],
     [/^\/moderation/, ListPageSkeleton],
     [/^\/to-grade/, ListPageSkeleton],
-    [/^\/notifications/, ListPageSkeleton],
     [/^\/messages/, ListPageSkeleton],
-    [/^\/comments/, ListPageSkeleton],
-    [/^\/question-bank/, ListPageSkeleton],
+    [/^\/library$/, ListPageSkeleton],
 
     [/^\/marketplace/, CardGridSkeleton],
 

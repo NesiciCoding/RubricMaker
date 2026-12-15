@@ -27,7 +27,7 @@ describe('docsSectionForPath', () => {
         ['/tests/t1/scores', 'grading'],
         ['/tests/t1/results/st1', 'grading'],
         ['/students/s1/cefr-overview', 'cefr'],
-        ['/grammar-overview', 'cefr'],
+        ['/progress', 'cefr'],
         ['/flashcards/d1', 'cefr'],
         ['/essays/abc/monitor', 'essays'],
         ['/live/new', 'live-writing'],
@@ -47,7 +47,14 @@ describe('docsSectionForPath', () => {
 
     it('covers every teacher route in App.tsx', () => {
         const app = readFileSync(path.resolve(__dirname, '../App.tsx'), 'utf8');
-        const paths = [...app.matchAll(/path="([^"]+)"/g)].map((m) => m[1].replace(/:[A-Za-z]+/g, 'x'));
+        // A LegacyRedirect route never renders a page of its own, so it needs no docs section.
+        const paths = [...app.matchAll(/path="([^"]+)"/g)]
+            .filter((m) => {
+                const rest = app.slice(m.index + m[0].length);
+                const nextRoute = rest.search(/<Route\b/);
+                return !rest.slice(0, nextRoute === -1 ? undefined : nextRoute).includes('<LegacyRedirect');
+            })
+            .map((m) => m[1].replace(/:[A-Za-z]+/g, 'x'));
         const uncovered = paths.filter((p) => !['*', '/docs', '/privacy'].includes(p) && !docsSectionForPath(p));
         expect(uncovered).toEqual([]);
     });

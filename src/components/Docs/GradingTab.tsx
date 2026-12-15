@@ -1,6 +1,6 @@
 import { MessageSquare, PenLine, LayoutDashboard, ClipboardCheck, Mail, Bell } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { FeatureList, FeatureSection } from './DocsBlocks';
+import { FeatureList, FeatureSection, InfoBox } from './DocsBlocks';
 
 export default function GradingTab() {
     const { t } = useTranslation();
@@ -268,8 +268,7 @@ export default function GradingTab() {
 
             <FeatureSection icon={Bell} title={t('docs.gr_notifications_title')} color="#f59e0b">
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 8 }}>
-                    {t('docs.gr_notifications_body_prefix')} <code>/notifications</code>{' '}
-                    {t('docs.gr_notifications_body_suffix')}
+                    {t('docs.gr_notifications_body')}
                 </p>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6 }}>
                     {t('docs.gr_notifications_dismiss_note')}
@@ -293,6 +292,7 @@ export default function GradingTab() {
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6 }}>
                     {t('docs.gr_comment_bank_io_note')}
                 </p>
+                <InfoBox color="#06b6d4">{t('docs.gr_library_note')}</InfoBox>
             </FeatureSection>
 
             <FeatureSection icon={ClipboardCheck} title={t('docs.gr_test_results_title')} color="#3b82f6">
@@ -322,7 +322,7 @@ export default function GradingTab() {
                     {t('docs.gr_question_bank_title')}
                 </h3>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 8 }}>
-                    {t('docs.gr_question_bank_body_prefix')} <code>/question-bank</code>{' '}
+                    {t('docs.gr_question_bank_body_prefix')} <code>/library?tab=questions</code>{' '}
                     {t('docs.gr_question_bank_body_suffix')}
                 </p>
                 <FeatureList

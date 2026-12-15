@@ -1,6 +1,6 @@
 # Route map and click-through paths (December 2026)
 
-This is every route in `src/App.tsx` and `src/main.tsx`, and every in-page link between them. It reflects the navigation fixes in #1507–#1517 (see [NAVIGATION_AUDIT_2026-12.md](NAVIGATION_AUDIT_2026-12.md)) and the follow-up fixes for gaps this map found (section 7). Use it to look for a connection you expect and don't find. Section 8 lists what still looks wrong, with an issue for each finding.
+This is every route in `src/App.tsx` and `src/main.tsx`, and every in-page link between them. It reflects the navigation fixes in #1507–#1517 (see [NAVIGATION_AUDIT_2026-12.md](NAVIGATION_AUDIT_2026-12.md)), the follow-up fixes for gaps this map found (section 7), and the page merges in #1468–#1472: _Progress_, _Library_, _Writing_, the dashboard's _Activity_ tab and the notification bell as the one feed. Use it to look for a connection you expect and don't find. Section 8 lists what still looks wrong, with an issue for each finding.
 
 How the charts were built:
 
@@ -18,7 +18,7 @@ How to read them:
 
 The sidebar, the command palette (Ctrl/Cmd+K) and the notification bell reach the pages in chart 1 from anywhere. So does the route map in the in-app docs (`/docs?section=route-map`): every path in it without a `:parameter` is a link. Charts 2–5 show only the links _inside_ pages, so a missing arrow there is a click a teacher can only make through the sidebar or the palette.
 
-1. [Global navigation](#1-global-navigation): [sidebar and bell](#1a-sidebar-and-notification-bell), [command palette](#1b-command-palette-ctrlcmdk)
+1. [Global navigation](#1-global-navigation): [sidebar and bell](#1a-sidebar-and-notification-bell), [command palette](#1b-command-palette-ctrlcmdk), [old paths of merged pages](#1c-old-paths-of-merged-pages)
 2. [Grading](#2-grading): [ways in](#2a-ways-into-grading), [rubric grading modes](#2b-rubric-grading-modes), [peer review](#2c-peer-review), [old paths](#2d-old-paths), [test grading](#2e-test-grading)
 3. [Building and assigning](#3-building-and-assigning): [rubrics](#3a-rubrics), [tests](#3b-tests-and-the-question-bank), [essays and live writing](#3c-essays-and-live-writing), [flashcards and the library](#3d-flashcards-vocabulary-and-the-library)
 4. [Students and insights](#4-students-and-insights)
@@ -37,16 +37,15 @@ flowchart TB
     BELL{{Notification bell}}
     NF404["* (page not found)"]
 
-    subgraph OV[Overview]
-        D["/ Dashboard"]
-        ACT["/activity-dashboard"]
+    subgraph OV[Dashboard]
+        D["/ Dashboard (?tab=activity)"]
     end
     subgraph AS[Assessments]
         TG["/to-grade"]
         R["/rubrics"]
         T["/tests"]
-        E["/essays"]
-        L["/live ☁"]
+        E["/essays (Writing)"]
+        L["/live ☁ (Writing tab)"]
         F["/flashcards"]
         NF["/news-flashes"]
         MP["/marketplace ☁"]
@@ -54,20 +53,15 @@ flowchart TB
     end
     subgraph STU[Students]
         S["/students"]
-        CO["/cefr-overview"]
-        GO["/grammar-overview"]
-        V["/vocabulary"]
+        PRG["/progress (?tab=grammar · vocabulary, ?class=)"]
         MSG["/messages"]
     end
     subgraph INS[Insights]
         ST["/statistics"]
         EX["/export"]
-        N["/notifications"]
     end
     subgraph LIB[Library]
-        CB["/comments"]
-        QB["/question-bank"]
-        AT["/attachments"]
+        LB["/library (?tab=questions · attachments)"]
     end
     subgraph FT[Footer]
         SET["/settings"]
@@ -83,9 +77,10 @@ flowchart TB
     SB --> LIB
     SB --> FT
 
-    BELL --> MSG
-    BELL --> MOD
-    BELL --> N
+    E <-->|"Writing toggle"| L
+
+    BELL -->|"unread message, Open messages"| MSG
+    BELL -->|"pending second marking"| MOD
 
     DOC -.->|"route map: every path without a :parameter"| SB
     NF404 --> D
@@ -96,7 +91,7 @@ flowchart TB
 
 ### 1b. Command palette (Ctrl/Cmd+K)
 
-Besides everything below, the palette opens every sidebar page in 1a by name.
+Besides everything below, the palette opens every sidebar page in 1a by name, and every tab of a merged page by its old name (_CEFR overview_, _Question bank_, _Activity dashboard_, _Live writing_ …). _Notifications_ opens the bell.
 
 ```mermaid
 flowchart LR
@@ -120,6 +115,22 @@ flowchart LR
     PAL -.->|"search: class (sets the active class)"| S
 ```
 
+### 1c. Old paths of merged pages
+
+Pages that became tabs keep their old address as a redirect, so bookmarks and shared links still work. The old link's query is kept (`/attachments?rubric=&student=` still preselects).
+
+```mermaid
+flowchart LR
+    OCO["/cefr-overview"] -.->|redirect| PRG["/progress"]
+    OGO["/grammar-overview"] -.->|redirect| PRGG["/progress?tab=grammar"]
+    OV["/vocabulary"] -.->|redirect| PRGV["/progress?tab=vocabulary"]
+    OCB["/comments"] -.->|redirect| LB["/library"]
+    OQB["/question-bank"] -.->|redirect| LBQ["/library?tab=questions"]
+    OAT["/attachments"] -.->|redirect| LBA["/library?tab=attachments"]
+    OACT["/activity-dashboard"] -.->|redirect| ACT["/ Dashboard, ?tab=activity"]
+    ON["/notifications"] -.->|"redirect, opens the bell"| MSG["/messages"]
+```
+
 ## 2. Grading
 
 ### 2a. Ways into grading
@@ -131,7 +142,7 @@ flowchart LR
     subgraph INBOX[Inboxes]
         D["/ Dashboard"]
         TG["/to-grade"]
-        N["/notifications"]
+        BELL{{"Notification bell"}}
         MOD["/moderation"]
     end
     subgraph RUB[Rubric pages]
@@ -147,8 +158,8 @@ flowchart LR
     GS[["/rubrics/:rubricId/grade/:studentId"]]
     subgraph OUT[From the grading screen]
         PRV["/rubrics/:rubricId/peer-review/:studentId"]
-        AT["/attachments"]
-        CB["/comments"]
+        AT["/library?tab=attachments"]
+        CB["/library (Comments)"]
         ORIGIN(("page it was opened from"))
     end
 
@@ -156,8 +167,8 @@ flowchart LR
     D -->|"a waiting student, recent grade"| GS
     TG -->|"an essay"| GS
     TG -->|disputes| MOD
-    N -->|overdue item| GS
-    N --> MOD
+    BELL --> MOD
+    BELL -->|"overdue essay"| ESB
     MOD --> GS
     R -->|"Grade students"| RQ
     RB --> RQ
@@ -247,7 +258,7 @@ flowchart LR
 flowchart LR
     D["/ Dashboard"]
     TG["/to-grade"]
-    N["/notifications"]
+    BELL{{"Notification bell"}}
     TL["/tests"]
     TB["/tests/:testId (builder)"]
     TGQ["/tests/:testId/grade"]
@@ -261,7 +272,7 @@ flowchart LR
     D -->|"Needs grading tile"| TG
     TG -->|"a student's answers"| TR
     TG -->|"test group header"| TGQ
-    N -->|overdue item| TR
+    BELL -->|overdue test| TR
     TL -->|"Grade queue (once handed in)"| TGQ
     TL --> TR
     TL -->|"score sheet, ?tab=analysis"| TS
@@ -330,7 +341,7 @@ flowchart LR
     TM["/tests/:testId/monitor ☁"]
     TS["/tests/:testId/scores"]
     MP["/marketplace ☁ (?kind=test)"]
-    QB["/question-bank"]
+    QB["/library?tab=questions"]
     FD["/flashcards/:id"]
     TEST["/test/:code (student)"]
 
@@ -353,14 +364,14 @@ flowchart LR
 ```mermaid
 flowchart LR
     D["/ Dashboard"]
-    E["/essays"]
+    E["/essays (Writing)"]
     EN["/essays/new"]
     ESB["/essays/:teacherKey"]
     EM["/essays/:teacherKey/monitor ☁"]
     EP["/essays/:teacherKey/monitor/project/:studentId"]
     GS["/rubrics/:rubricId/grade/:studentId"]
     ESSAY["/essay/:code (student)"]
-    L["/live ☁"]
+    L["/live ☁ (Writing tab)"]
     LN["/live/new"]
     LS["/live/:sessionId"]
     LP["/live/:sessionId/project"]
@@ -378,6 +389,7 @@ flowchart LR
     ESB -.->|"copy each student's link"| ESSAY
     EM -->|projector| EP
     EP --> EM
+    E <-->|"Writing toggle"| L
 
     D -->|"quick action"| LN
     L --> LN
@@ -397,10 +409,10 @@ flowchart LR
     D["/ Dashboard"]
     F["/flashcards"]
     FD["/flashcards/:id"]
-    V["/vocabulary"]
-    QB["/question-bank"]
+    V["/progress?tab=vocabulary"]
+    QB["/library?tab=questions"]
     TN["/tests/new"]
-    CB["/comments"]
+    CB["/library (Comments)"]
     TG["/to-grade"]
     GS["/rubrics/:rubricId/grade/:studentId"]
     NF["/news-flashes (?new=1, ?edit=)"]
@@ -410,7 +422,7 @@ flowchart LR
     SP["/students/:id"]
     SET["/settings"]
     ADM["/admin"]
-    AT["/attachments"]
+    AT["/library?tab=attachments"]
 
     F --> FD
     F --> V
@@ -421,6 +433,8 @@ flowchart LR
     V --> FD
     V --> SP
     QB -->|"Build a test"| TN
+    CB <-->|"Library tabs"| QB
+    QB <-->|"Library tabs"| AT
 
     GS -->|"comment bank modal (new tab)"| CB
     CB -->|"Use while grading"| TG
@@ -442,15 +456,15 @@ flowchart LR
 ```mermaid
 flowchart LR
     D["/ Dashboard"]
-    ACT["/activity-dashboard"]
+    ACT["/?tab=activity (Activity tab)"]
     S["/students (?add=1)"]
     SP["/students/:id (?tab=cefr · path · grammar, ?view=)"]
     SCO["/students/:id/cefr-overview"]
     SLP["/students/:id/learning-path"]
     SGO["/students/:id/grammar-overview"]
-    CO["/cefr-overview"]
-    GO["/grammar-overview"]
-    V["/vocabulary"]
+    CO["/progress (CEFR tab, ?class=)"]
+    GO["/progress?tab=grammar"]
+    V["/progress?tab=vocabulary"]
     F["/flashcards"]
     FD["/flashcards/:id"]
     R["/rubrics"]
@@ -466,7 +480,7 @@ flowchart LR
     D -->|"Class CEFR card"| CO
     D -->|"Students card, add student"| S
     D -->|"Export card"| EX
-    D -->|"Activity dashboard"| ACT
+    D <-->|"Overview · Activity tabs"| ACT
     S --> SP
     SCO -.->|redirect| SP
     SLP -.->|redirect| SP
@@ -483,6 +497,8 @@ flowchart LR
     CO --> SP
     GO --> SP
     V --> SP
+    CO <-->|"Progress tabs, class kept"| GO
+    GO <-->|"Progress tabs, class kept"| V
 
     ACT --> R
     ACT --> RB
@@ -557,78 +573,80 @@ flowchart LR
 
 Every route the router knows, and the charts it appears in. `src/__tests__/routeMapDoc.test.ts` fails when a route in `src/App.tsx` or `src/main.tsx` is missing from this table or from every chart, or when the table lists a route that no longer exists.
 
-| Route                                            | Charts                           | Notes                         |
-| ------------------------------------------------ | -------------------------------- | ----------------------------- |
-| `*`                                              | 1a                               |                               |
-| `/`                                              | 1a, 2a, 2e, 3a, 3b, 3c, 3d, 4, 5 |                               |
-| `/activity-dashboard`                            | 1a, 4                            |                               |
-| `/admin`                                         | 1a, 1b, 3d                       |                               |
-| `/attachments`                                   | 1a, 2a, 3d                       |                               |
-| `/cefr-overview`                                 | 1a, 4                            |                               |
-| `/comments`                                      | 1a, 2a, 3d                       |                               |
-| `/docs`                                          | 1a, 1b                           |                               |
-| `/essay/:code`                                   | 3c, 5                            | public, outside the app shell |
-| `/essays`                                        | 1a, 3c                           |                               |
-| `/essays/:teacherKey`                            | 1b, 2a, 3c, 4                    |                               |
-| `/essays/:teacherKey/monitor`                    | 3c                               |                               |
-| `/essays/:teacherKey/monitor/project/:studentId` | 3c                               |                               |
-| `/essays/new`                                    | 1b, 3c                           |                               |
-| `/export`                                        | 1a, 3a, 4                        |                               |
-| `/feedback/:code`                                | 5                                | public, outside the app shell |
-| `/flashcards`                                    | 1a, 2e, 3d, 4                    |                               |
-| `/flashcards/:id`                                | 1b, 3b, 3d, 4                    |                               |
-| `/grade-comparative/:classId/:rubricId`          | 2d                               | redirect                      |
-| `/grammar-overview`                              | 1a, 4                            |                               |
-| `/join`                                          | 5                                | public, outside the app shell |
-| `/join/:code`                                    | 5                                | public, outside the app shell |
-| `/live`                                          | 1a, 3c                           |                               |
-| `/live/:sessionId`                               | 3c                               |                               |
-| `/live/:sessionId/project`                       | 3c, 5                            | public, outside the app shell |
-| `/live/new`                                      | 1b, 3c                           |                               |
-| `/marketplace`                                   | 1a, 3a, 3b, 3c                   |                               |
-| `/messages`                                      | 1a, 3d                           |                               |
-| `/moderation`                                    | 1a, 2a                           |                               |
-| `/news-flashes`                                  | 1a, 1b, 3d                       |                               |
-| `/notifications`                                 | 1a, 2a, 2e                       |                               |
-| `/peer-analytics/:rubricId`                      | 2d                               | redirect                      |
-| `/portal/:studentId`                             | 4, 5                             | student portal                |
-| `/portal/:studentId/flashcards/:deckId`          | 5                                | student portal                |
-| `/portal/:studentId/marks`                       | 5                                | student portal                |
-| `/portal/:studentId/peer-review/:assignmentId`   | 5                                | student portal                |
-| `/preview/:code`                                 | 3a, 5                            | public, outside the app shell |
-| `/privacy`                                       | 1a, 1b, 5                        |                               |
-| `/question-bank`                                 | 1a, 3b, 3d                       |                               |
-| `/rubrics`                                       | 1a, 2a, 2b, 2c, 3a, 4            |                               |
-| `/rubrics/:id`                                   | 1b, 2a, 2c, 3a, 3d, 4            |                               |
-| `/rubrics/:rubricId/compare`                     | 2b                               |                               |
-| `/rubrics/:rubricId/compare/:classId`            | 2b, 2d                           |                               |
-| `/rubrics/:rubricId/grade`                       | 2a, 2b, 2c, 3a                   |                               |
-| `/rubrics/:rubricId/grade/:studentId`            | 1b, 2a, 2c, 3c, 3d               |                               |
-| `/rubrics/:rubricId/peer-analytics`              | 2c, 2d, 4                        |                               |
-| `/rubrics/:rubricId/peer-review`                 | 2c                               |                               |
-| `/rubrics/:rubricId/peer-review/:studentId`      | 2a, 2c, 5                        |                               |
-| `/rubrics/:rubricId/self-assess/:studentId`      | 2b, 5                            |                               |
-| `/rubrics/:rubricId/speaking/:studentId`         | 2b, 2d                           |                               |
-| `/rubrics/import/:code`                          | 3a, 5                            |                               |
-| `/rubrics/new`                                   | 1b, 3a                           |                               |
-| `/settings`                                      | 1a, 1b, 2e, 3a, 3d               |                               |
-| `/speaking/:rubricId/:studentId`                 | 2d                               | redirect                      |
-| `/statistics`                                    | 1a, 2c, 3a, 4                    |                               |
-| `/students`                                      | 1a, 1b, 2a, 4                    |                               |
-| `/students/:id`                                  | 1b, 2a, 2b, 2c, 2e, 3c, 3d, 4, 5 |                               |
-| `/students/:id/cefr-overview`                    | 4                                | redirect                      |
-| `/students/:id/grammar-overview`                 | 4                                | redirect                      |
-| `/students/:id/learning-path`                    | 4                                | redirect                      |
-| `/test/:code`                                    | 3b, 5                            | public, outside the app shell |
-| `/tests`                                         | 1a, 2e, 3b                       |                               |
-| `/tests/:testId`                                 | 1b, 2e, 3b, 3d, 4                |                               |
-| `/tests/:testId/grade`                           | 2e                               |                               |
-| `/tests/:testId/monitor`                         | 3b                               |                               |
-| `/tests/:testId/results/:studentTestId`          | 2e                               |                               |
-| `/tests/:testId/scores`                          | 2e, 3b                           |                               |
-| `/tests/new`                                     | 1b, 3b, 3d                       |                               |
-| `/to-grade`                                      | 1a, 2a, 2e, 3d                   |                               |
-| `/vocabulary`                                    | 1a, 3d, 4                        |                               |
+| Route                                            | Charts                               | Notes                         |
+| ------------------------------------------------ | ------------------------------------ | ----------------------------- |
+| `*`                                              | 1a                                   |                               |
+| `/`                                              | 1a, 1c, 2a, 2e, 3a, 3b, 3c, 3d, 4, 5 |                               |
+| `/activity-dashboard`                            | 1c                                   | redirect                      |
+| `/admin`                                         | 1a, 1b, 3d                           |                               |
+| `/attachments`                                   | 1c                                   | redirect                      |
+| `/cefr-overview`                                 | 1c                                   | redirect                      |
+| `/comments`                                      | 1c                                   | redirect                      |
+| `/docs`                                          | 1a, 1b                               |                               |
+| `/essay/:code`                                   | 3c, 5                                | public, outside the app shell |
+| `/essays`                                        | 1a, 3c                               |                               |
+| `/essays/:teacherKey`                            | 1b, 2a, 3c, 4                        |                               |
+| `/essays/:teacherKey/monitor`                    | 3c                                   |                               |
+| `/essays/:teacherKey/monitor/project/:studentId` | 3c                                   |                               |
+| `/essays/new`                                    | 1b, 3c                               |                               |
+| `/export`                                        | 1a, 3a, 4                            |                               |
+| `/feedback/:code`                                | 5                                    | public, outside the app shell |
+| `/flashcards`                                    | 1a, 2e, 3d, 4                        |                               |
+| `/flashcards/:id`                                | 1b, 3b, 3d, 4                        |                               |
+| `/grade-comparative/:classId/:rubricId`          | 2d                                   | redirect                      |
+| `/grammar-overview`                              | 1c                                   | redirect                      |
+| `/join`                                          | 5                                    | public, outside the app shell |
+| `/join/:code`                                    | 5                                    | public, outside the app shell |
+| `/library`                                       | 1a, 1c, 2a, 3b, 3d                   |                               |
+| `/live`                                          | 1a, 3c                               |                               |
+| `/live/:sessionId`                               | 3c                                   |                               |
+| `/live/:sessionId/project`                       | 3c, 5                                | public, outside the app shell |
+| `/live/new`                                      | 1b, 3c                               |                               |
+| `/marketplace`                                   | 1a, 3a, 3b, 3c                       |                               |
+| `/messages`                                      | 1a, 1c, 3d                           |                               |
+| `/moderation`                                    | 1a, 2a                               |                               |
+| `/news-flashes`                                  | 1a, 1b, 3d                           |                               |
+| `/notifications`                                 | 1c                                   | redirect                      |
+| `/peer-analytics/:rubricId`                      | 2d                                   | redirect                      |
+| `/portal/:studentId`                             | 4, 5                                 | student portal                |
+| `/portal/:studentId/flashcards/:deckId`          | 5                                    | student portal                |
+| `/portal/:studentId/marks`                       | 5                                    | student portal                |
+| `/portal/:studentId/peer-review/:assignmentId`   | 5                                    | student portal                |
+| `/preview/:code`                                 | 3a, 5                                | public, outside the app shell |
+| `/privacy`                                       | 1a, 1b, 5                            |                               |
+| `/progress`                                      | 1a, 1c, 3d, 4                        |                               |
+| `/question-bank`                                 | 1c                                   | redirect                      |
+| `/rubrics`                                       | 1a, 2a, 2b, 2c, 3a, 4                |                               |
+| `/rubrics/:id`                                   | 1b, 2a, 2c, 3a, 3d, 4                |                               |
+| `/rubrics/:rubricId/compare`                     | 2b                                   |                               |
+| `/rubrics/:rubricId/compare/:classId`            | 2b, 2d                               |                               |
+| `/rubrics/:rubricId/grade`                       | 2a, 2b, 2c, 3a                       |                               |
+| `/rubrics/:rubricId/grade/:studentId`            | 1b, 2a, 2c, 3c, 3d                   |                               |
+| `/rubrics/:rubricId/peer-analytics`              | 2c, 2d, 4                            |                               |
+| `/rubrics/:rubricId/peer-review`                 | 2c                                   |                               |
+| `/rubrics/:rubricId/peer-review/:studentId`      | 2a, 2c, 5                            |                               |
+| `/rubrics/:rubricId/self-assess/:studentId`      | 2b, 5                                |                               |
+| `/rubrics/:rubricId/speaking/:studentId`         | 2b, 2d                               |                               |
+| `/rubrics/import/:code`                          | 3a, 5                                |                               |
+| `/rubrics/new`                                   | 1b, 3a                               |                               |
+| `/settings`                                      | 1a, 1b, 2e, 3a, 3d                   |                               |
+| `/speaking/:rubricId/:studentId`                 | 2d                                   | redirect                      |
+| `/statistics`                                    | 1a, 2c, 3a, 4                        |                               |
+| `/students`                                      | 1a, 1b, 2a, 4                        |                               |
+| `/students/:id`                                  | 1b, 2a, 2b, 2c, 2e, 3c, 3d, 4, 5     |                               |
+| `/students/:id/cefr-overview`                    | 4                                    | redirect                      |
+| `/students/:id/grammar-overview`                 | 4                                    | redirect                      |
+| `/students/:id/learning-path`                    | 4                                    | redirect                      |
+| `/test/:code`                                    | 3b, 5                                | public, outside the app shell |
+| `/tests`                                         | 1a, 2e, 3b                           |                               |
+| `/tests/:testId`                                 | 1b, 2e, 3b, 3d, 4                    |                               |
+| `/tests/:testId/grade`                           | 2e                                   |                               |
+| `/tests/:testId/monitor`                         | 3b                                   |                               |
+| `/tests/:testId/results/:studentTestId`          | 2e                                   |                               |
+| `/tests/:testId/scores`                          | 2e, 3b                               |                               |
+| `/tests/new`                                     | 1b, 3b, 3d                           |                               |
+| `/to-grade`                                      | 1a, 2a, 2e, 3d                       |                               |
+| `/vocabulary`                                    | 1c                                   | redirect                      |
 
 ## 7. Gaps fixed
 
@@ -676,18 +694,16 @@ These came from redrawing the map with every link in it. Each has an issue. The 
 - **Administration lives in two places** ([#1527](https://github.com/NesiciCoding/RubricMaker/issues/1527), chart 3d). Settings → Administration holds the admin password, backup and restore, sample data and the role reference. `/admin` holds users, schools, database, data, retention, audit and archive. Backup and restore sits apart from data, retention and archive, and the two pages link to each other.
 - **Three inboxes for the same work** ([#1528](https://github.com/NesiciCoding/RubricMaker/issues/1528), chart 1a, 2a, 2e):
     - _To grade_ lists ungraded work and disputed second marks.
-    - _Notifications_ lists overdue grading, unread messages and pending second marking.
+    - The notification bell lists overdue grading, unread messages and pending second marking (the _Notifications_ page is gone since #1469; the bell is the one feed).
     - _Second marking_ (`/moderation`) lists the second marks again.
 
-    The bell opens Notifications, Second marking and Messages, but not To grade. A teacher has no single answer to "what needs me".
+    The bell opens Second marking and Messages, but not To grade. A teacher has no single answer to "what needs me".
 
 - **Path names that don't match the app** ([#1529](https://github.com/NesiciCoding/RubricMaker/issues/1529)):
     - `/moderation` is labelled _Second marking_.
-    - `/comments` is the _Comment bank_.
     - `/test/:code` and `/essay/:code` are student pages, and `/tests/…` and `/essays/…` teacher pages, told apart only by a plural.
     - Essays are addressed by `:teacherKey`, where every other item uses its id.
     - The same rubric is `/rubrics/:id` in one route and `/rubrics/:rubricId/…` in the next.
     - The essay projector lives inside the app (`/essays/:teacherKey/monitor/project/:studentId`), while the live writing projector is a public page (`/live/:sessionId/project`).
-    - Overview has a _Dashboard_ and an _Activity dashboard_.
 - **_Open_ on a new review deck opens the deck list** ([#1530](https://github.com/NesiciCoding/RubricMaker/issues/1530), chart 2e). After _Make a review deck_ on a test's results or score sheet, the toast's _Open_ goes to `/flashcards` rather than the deck it just made.
-- **Left as they are:** `/notifications` is reached only from the bell and the sidebar, where you'd look for it.
+- **Merged since this map was first drawn** (#1468–#1472): the class overviews are the tabs of _Progress_, the comment bank, question bank and attachments the tabs of _Library_, the activity dashboard a tab of the Dashboard, essays and live writing the two lists of _Writing_, and `/notifications` folded into the bell. Chart 1c lists the old paths, which redirect.

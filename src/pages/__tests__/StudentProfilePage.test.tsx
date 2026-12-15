@@ -1489,7 +1489,7 @@ describe('StudentProfilePage', () => {
         renderAt('s1');
         expect(screen.getByText(/Placement Test/)).toBeInTheDocument();
         fireEvent.click(findButtonByText('vocabProfile.view_button'));
-        expect(mockNavigate).toHaveBeenCalledWith('/vocabulary');
+        expect(mockNavigate).toHaveBeenCalledWith('/progress?tab=vocabulary');
         fireEvent.click(findButtonByText('flashcards.view_button'));
         expect(mockNavigate).toHaveBeenCalledWith('/flashcards');
     });

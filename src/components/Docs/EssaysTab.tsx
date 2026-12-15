@@ -10,6 +10,7 @@ export default function EssaysTab() {
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6 }}>
                     {t('docs.es_live_body')}
                 </p>
+                <InfoBox color="#ec4899">{t('docs.es_writing_note')}</InfoBox>
             </FeatureSection>
 
             <FeatureSection icon={FileText} title={t('docs.es_stats_title')} color="#6366f1">

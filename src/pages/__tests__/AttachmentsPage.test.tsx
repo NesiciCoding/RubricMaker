@@ -112,7 +112,8 @@ describe('AttachmentsPage', () => {
 
     it('renders the page title and empty state', () => {
         renderPage();
-        expect(screen.getByText('attachments.title')).toBeInTheDocument();
+        expect(screen.getByText('library.page_title')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'library.tab_attachments' })).toHaveAttribute('aria-pressed', 'true');
         expect(screen.getByText('attachments.empty_state')).toBeInTheDocument();
     });
 

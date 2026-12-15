@@ -23,6 +23,7 @@ import { CEFR_SKILL_LABELS } from '../data/cefrDescriptors';
 import { getGrammarItemById } from '../data/grammarStandards';
 import type { InterventionFlag } from '../types';
 import { EmptyState } from '../components/ui/EmptyState';
+import { progressPath } from '../utils/progressTabs';
 
 export default function StudentLearningPathPage() {
     const { id } = useParams();
@@ -203,7 +204,7 @@ export default function StudentLearningPathPage() {
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
                     <button
                         className="btn btn-ghost btn-sm"
-                        onClick={() => navigate('/vocabulary')}
+                        onClick={() => navigate(progressPath('vocabulary'))}
                         style={{ display: 'flex', alignItems: 'center', gap: 6 }}
                     >
                         <ExternalLink size={14} /> {t('navigation.vocabulary')}

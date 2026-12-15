@@ -615,12 +615,10 @@ describe('Dashboard page', () => {
         expect(mockNavigate).toHaveBeenCalledTimes(3);
     });
 
-    it('links the Topbar to the activity dashboard', async () => {
+    it('opens on the Overview tab, with Activity as the other tab', async () => {
         await renderPage();
-        expect(screen.getByRole('link', { name: /navigation\.activity_dashboard/ })).toHaveAttribute(
-            'href',
-            '/activity-dashboard'
-        );
+        expect(screen.getByRole('button', { name: 'dashboard.tab_overview' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', { name: 'dashboard.tab_activity' })).toHaveAttribute('aria-pressed', 'false');
     });
 
     it('shows trend badges for items created within the last week', async () => {
@@ -927,10 +925,7 @@ describe('Dashboard page', () => {
 
     it('links the class CEFR card to the CEFR overview', async () => {
         await renderPage();
-        expect(screen.getByRole('link', { name: 'navigation.cefr_overview' })).toHaveAttribute(
-            'href',
-            '/cefr-overview'
-        );
+        expect(screen.getByRole('link', { name: 'navigation.cefr_overview' })).toHaveAttribute('href', '/progress');
     });
 
     it('navigates with a template from a saved user template', async () => {

@@ -583,19 +583,6 @@ describe('ComparativeGrading — a11y', () => {
     });
 });
 
-// ─── NotificationsPage (roadmap 30.1) ────────────────────────────────────────────
-
-describe('NotificationsPage — a11y', () => {
-    beforeEach(() => vi.clearAllMocks());
-
-    it('has no axe violations on the empty state', async () => {
-        const { default: NotificationsPage } = await import('../NotificationsPage');
-        renderPage(<NotificationsPage />);
-        const results = await axe(document.body, axeOptions);
-        expect(results.violations).toHaveLength(0);
-    });
-});
-
 // ─── QuestionBankPage (roadmap 31.1) ─────────────────────────────────────────────
 
 describe('QuestionBankPage — a11y', () => {
@@ -603,7 +590,7 @@ describe('QuestionBankPage — a11y', () => {
 
     it('has no axe violations', async () => {
         const { default: QuestionBankPage } = await import('../QuestionBankPage');
-        renderPage(<QuestionBankPage />, '/question-bank', '/question-bank');
+        renderPage(<QuestionBankPage />, '/library?tab=questions', '/library');
         const results = await axe(document.body, axeOptions);
         expect(results.violations).toHaveLength(0);
     });
@@ -674,7 +661,7 @@ describe('VocabularyDashboardPage — a11y', () => {
 
     it('has no axe violations', async () => {
         const { default: VocabularyDashboardPage } = await import('../VocabularyDashboardPage');
-        renderPage(<VocabularyDashboardPage />, '/vocabulary', '/vocabulary');
+        renderPage(<VocabularyDashboardPage />, '/progress?tab=vocabulary', '/progress');
         const results = await axe(document.body, axeOptions);
         expect(results.violations).toHaveLength(0);
     });
@@ -776,7 +763,7 @@ describe('CommentBankPage — a11y', () => {
 
     it('has no axe violations', async () => {
         const { default: CommentBankPage } = await import('../CommentBankPage');
-        renderPage(<CommentBankPage />, '/comments', '/comments');
+        renderPage(<CommentBankPage />, '/library', '/library');
         const results = await axe(document.body, axeOptions);
         expect(results.violations).toHaveLength(0);
     });
@@ -873,7 +860,7 @@ describe('ActivityDashboardPage — a11y', () => {
 
     it('has no axe violations', async () => {
         const { default: ActivityDashboardPage } = await import('../ActivityDashboardPage');
-        renderPage(<ActivityDashboardPage />, '/activity-dashboard', '/activity-dashboard');
+        renderPage(<ActivityDashboardPage />, '/?tab=activity', '/');
         const results = await axe(document.body, axeOptions);
         expect(results.violations).toHaveLength(0);
     });
@@ -958,7 +945,7 @@ describe('AttachmentsPage — a11y', () => {
 
     it('has no axe violations', async () => {
         const { default: AttachmentsPage } = await import('../AttachmentsPage');
-        renderPage(<AttachmentsPage />, '/attachments', '/attachments');
+        renderPage(<AttachmentsPage />, '/library?tab=attachments', '/library');
         const results = await axe(document.body, axeOptions);
         expect(results.violations).toHaveLength(0);
     });

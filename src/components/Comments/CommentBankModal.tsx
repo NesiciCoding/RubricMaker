@@ -25,7 +25,7 @@ export default function CommentBankModal({ onClose, onSelect, suggestedTags }: C
                 <h3 id="comment-bank-title">{t('commentBank.title')}</h3>
                 {/* A new tab, so a grade in progress behind the dialog is not left. The app uses a hash router. */}
                 <a
-                    href="#/comments"
+                    href="#/library"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn btn-ghost btn-sm"

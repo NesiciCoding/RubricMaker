@@ -282,7 +282,8 @@ describe('ActivityDashboardPage', () => {
 
     it('renders the dashboard matrix with a rubric and class', () => {
         renderPage();
-        expect(screen.getByText('activityDashboard.title')).toBeInTheDocument();
+        expect(screen.getByText('dashboard.title')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'dashboard.tab_activity' })).toHaveAttribute('aria-pressed', 'true');
         // The rubric name appears as a row header.
         expect(screen.getByText('Essay Rubric')).toBeInTheDocument();
         // The class appears as a column header.

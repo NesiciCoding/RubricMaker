@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BookOpen, Award, Users, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import PageTour from '../components/Tour/PageTour';
 import { getCefrOverviewTourSteps } from '../data/TutorialSteps';
 import Topbar from '../components/Layout/Topbar';
+import ProgressTabs from '../components/Progress/ProgressTabs';
+import { useClassFilterParam } from '../hooks/useClassFilterParam';
 import Avatar from '../components/ui/Avatar';
 import ClassFilterChips from '../components/ui/ClassFilterChips';
 import CefrBadge from '../components/CEFR/CefrBadge';
@@ -64,15 +66,7 @@ export default function CefrOverviewPage() {
               ? t('cefrOverview.cell_developing')
               : t('cefrOverview.cell_not_started');
 
-    // F15: follow the global Topbar class selector so the CEFR overview opens on the
-    // same class the teacher picked elsewhere (Dashboard, Students, Statistics).
-    const [selectedClassId, setSelectedClassId] = useState<string>(() =>
-        settings.activeClassId && classes.some((c) => c.id === settings.activeClassId) ? settings.activeClassId : 'all'
-    );
-    useEffect(() => {
-        if (!settings.activeClassId) setSelectedClassId('all');
-        else if (classes.some((c) => c.id === settings.activeClassId)) setSelectedClassId(settings.activeClassId);
-    }, [settings.activeClassId, classes]);
+    const [selectedClassId, setSelectedClassId] = useClassFilterParam(classes);
     const [selectedStudentId, setSelectedStudentId] = useState<string>('');
     const [viewMode, setViewMode] = useState<'class' | 'student'>('class');
     const [tourRun, setTourRun] = useState(false);
@@ -183,7 +177,7 @@ export default function CefrOverviewPage() {
                 onStartRequest={() => setTourRun(true)}
             />
             <Topbar
-                title={t('cefrOverview.page_title')}
+                title={t('progress.page_title')}
                 actions={
                     <button className="btn btn-ghost btn-sm" onClick={() => setTourRun(true)}>
                         {t('tutorial.cefr_tour_button')}
@@ -191,6 +185,7 @@ export default function CefrOverviewPage() {
                 }
             />
             <div className="page-content fade-in">
+                <ProgressTabs active="cefr" />
                 <div
                     data-tour="cefr-controls"
                     style={{ display: 'flex', gap: 12, marginBottom: 20, flexWrap: 'wrap', alignItems: 'flex-end' }}
