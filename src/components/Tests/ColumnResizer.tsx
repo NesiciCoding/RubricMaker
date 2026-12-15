@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { capturePointer } from '../../utils/pointerCapture';
 
 interface Props {
     /** Accessible name, e.g. "Resize the inspector". */
@@ -36,7 +37,7 @@ export default function ColumnResizer({ label, value, min, max, defaultValue, si
         event.preventDefault();
         origin.current = { x: event.clientX, value };
         setDragging(true);
-        event.currentTarget.setPointerCapture?.(event.pointerId);
+        capturePointer(event.currentTarget, event.pointerId);
     };
 
     const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
