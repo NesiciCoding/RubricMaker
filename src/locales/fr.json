@@ -3606,7 +3606,8 @@
         "last_edited_you": "vous",
         "view_only_class": "Cette classe est partagée avec vous en « Peut consulter » : vous voyez ces notes et résultats sans pouvoir les modifier.",
         "action_save_next_named": "Enregistrer et passer à {{name}}",
-        "next_not_handed_in_title": "L'élève suivant n'a rien rendu : il ne reste aucun autre travail dans cette vue"
+        "next_not_handed_in_title": "L'élève suivant n'a rien rendu : il ne reste aucun autre travail dans cette vue",
+        "manage_attachments": "Ajouter ou gérer des fichiers"
     },
     "gradingQueue": {
         "title": "Noter les élèves",
@@ -4043,7 +4044,8 @@
         "sidebar_all_comments": "Tous les commentaires",
         "tag_group_cefr": "Niveau CECR",
         "tag_group_other": "Étiquettes",
-        "open_page": "Ouvrir la page Banque de commentaires"
+        "open_page": "Ouvrir la page Banque de commentaires",
+        "use_while_grading": "Utiliser en corrigeant"
     },
     "questionBank": {
         "new_button": "Nouvelle question",
@@ -4139,7 +4141,8 @@
         "pagination_prev": "Page précédente",
         "pagination_next": "Page suivante",
         "move_question_up": "Déplacer la question vers le haut",
-        "move_question_down": "Déplacer la question vers le bas"
+        "move_question_down": "Déplacer la question vers le bas",
+        "build_test": "Créer un test"
     },
     "generateTest": {
         "entry_point": "Générer depuis la banque",
@@ -5745,7 +5748,8 @@
         "anonymize_done": "Élève anonymisé.",
         "delete_student_done": "Élève supprimé.",
         "data_class_filter": "Filtrer par classe",
-        "data_all_classes": "Toutes les classes"
+        "data_all_classes": "Toutes les classes",
+        "open_settings": "Paramètres d'administration"
     },
     "essay": {
         "email_gate_title": "Entrez votre adresse email scolaire",
@@ -6861,7 +6865,9 @@
         "gs_dashboard_quick_actions": "Les Actions rapides du tableau de bord ouvrent directement une nouvelle grille, un test, une rédaction ou une session en direct, et Ajouter un élève ouvre la fenêtre d'ajout sur la page Élèves. La carte CEFR de la classe — Écriture renvoie à l'Aperçu CECR de la classe choisie en haut.",
         "gs_shortcuts_between_pages": "Les pages liées renvoient les unes aux autres : le choix du barème dans l'éditeur de grilles et le choix du modèle sur la page Export ouvrent leur carte dans Paramètres, la fenêtre de la banque de commentaires ouvre la page complète dans un nouvel onglet, Statistiques renvoie à l'aperçu CECR et à l'analyse des évaluations par les pairs d'une grille, les cartes de test et À corriger ouvrent la file de correction d'un test, Messages renvoie aux flashs info, et Nouvelle grille ainsi que la page Tests peuvent partir de la Place de marché (avec une connexion cloud).",
         "route_comparative_class_label": "Notation comparative pour une classe",
-        "route_comparative_class_desc": "Ouvre directement la séance côte à côte pour une classe ; sans classe, la page demande laquelle."
+        "route_comparative_class_desc": "Ouvre directement la séance côte à côte pour une classe ; sans classe, la page demande laquelle.",
+        "route_map_click_hint": "Cliquez sur une route sans paramètre (comme /rubrics) pour l'ouvrir.",
+        "gs_more_shortcuts": "Et encore : le tableau de bord renvoie au Tableau des activités ; le panneau de fichiers de l'écran de correction ouvre Pièces jointes avec cet élève et cette grille déjà choisis ; la banque de commentaires renvoie à À corriger, la banque de questions à un nouveau test et la page d'administration à ses paramètres ; le paquet, le test ou la grille lié à une actualité s'ouvre d'un clic. La notation comparative, les séances d'oral, l'auto-évaluation et la vue d'évaluation par les pairs reviennent, comme l'écran de correction, à la page d'où elles ont été ouvertes."
     },
     "studentProfile": {
         "tab_overview": "Aperçu",

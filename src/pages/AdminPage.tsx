@@ -7,6 +7,7 @@ import { CSV_UNPARSE_OPTIONS } from '../utils/csvOptions';
 import { downloadCsv } from '../utils/csvDownload';
 import { isLastAdminError } from '../utils/roleChangeError';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import {
     Users,
     School,
@@ -38,6 +39,7 @@ import {
     Filter,
     Archive,
     RotateCcw,
+    Settings,
 } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
 import HelpPopover from '../components/ui/HelpPopover';
@@ -2202,9 +2204,14 @@ export default function AdminPage() {
             <Topbar
                 title={t('admin.title')}
                 actions={
-                    <button className="btn btn-ghost btn-sm" onClick={tour.start}>
-                        {t('tutorial.page_tour_button')}
-                    </button>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                        <Link to="/settings?tab=administration" className="btn btn-secondary btn-sm">
+                            <Settings size={15} aria-hidden="true" /> {t('admin.open_settings')}
+                        </Link>
+                        <button className="btn btn-ghost btn-sm" onClick={tour.start}>
+                            {t('tutorial.page_tour_button')}
+                        </button>
+                    </div>
                 }
             />
 

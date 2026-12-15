@@ -2785,6 +2785,10 @@ describe('GradeStudent, more cases', () => {
                 expect.objectContaining({ name: 'doc.html', rubricId: 'r1', studentId: 's1' })
             );
             expect(screen.getByText('gradeStudent.attachments_title')).toBeInTheDocument();
+            expect(screen.getByRole('link', { name: /gradeStudent\.manage_attachments/ })).toHaveAttribute(
+                'href',
+                '/attachments?rubric=r1&student=s1'
+            );
             // close the attachments panel again and open the import modal a second time
             openMenu();
             fireEvent.click(screen.getByText('gradeStudent.action_attachments'));
@@ -2812,7 +2816,9 @@ describe('GradeStudent, more cases', () => {
             const startBtn = screen.getByText('coGrading.action_start');
             expect(startBtn).toBeEnabled();
             fireEvent.click(startBtn);
-            expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/peer-review/s1?reviewerId=u2');
+            expect(mockNavigate).toHaveBeenCalledWith(
+                expect.stringMatching(/^\/rubrics\/r1\/peer-review\/s1\?reviewerId=u2&from=%2F/)
+            );
         });
 
         it('shows the no-colleagues hint when the school has no other members', () => {
@@ -3935,7 +3941,7 @@ describe('GradeStudent', () => {
         });
         fireEvent.click(startBtn);
         expect(mockNavigate).toHaveBeenCalledWith(
-            '/rubrics/r1/peer-review/s1?reviewerId=' + encodeURIComponent('Ms. Jones')
+            expect.stringMatching(/^\/rubrics\/r1\/peer-review\/s1\?reviewerId=Ms\.\+Jones&from=%2F/)
         );
     });
 });

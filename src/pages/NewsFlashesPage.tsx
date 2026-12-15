@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import {
@@ -175,6 +175,40 @@ export default function NewsFlashesPage() {
         if (ok) deleteNewsFlash(flash.id);
     }
 
+    function linkedResource(
+        flash: NewsFlash
+    ): { labelKey: string; icon: React.ReactNode; to?: string; name?: string } | null {
+        const id = flash.linkedResourceId;
+        if (flash.linkedResourceType === 'flashcardDeck') {
+            const deck = flashcardDecks.find((d) => d.id === id);
+            return {
+                labelKey: 'newsFlashes.linked_flashcardDeck',
+                icon: <Layers size={11} style={{ verticalAlign: 'middle', marginRight: 4 }} aria-hidden="true" />,
+                to: deck ? `/flashcards/${deck.id}` : undefined,
+                name: deck?.name,
+            };
+        }
+        if (flash.linkedResourceType === 'test') {
+            const test = tests.find((tst) => tst.id === id);
+            return {
+                labelKey: 'newsFlashes.linked_test',
+                icon: <ListChecks size={11} style={{ verticalAlign: 'middle', marginRight: 4 }} aria-hidden="true" />,
+                to: test ? `/tests/${test.id}` : undefined,
+                name: test?.name,
+            };
+        }
+        if (flash.linkedResourceType === 'rubric') {
+            const rubric = rubrics.find((r) => r.id === id);
+            return {
+                labelKey: 'newsFlashes.linked_rubric',
+                icon: null,
+                to: rubric ? `/rubrics/${rubric.id}` : undefined,
+                name: rubric?.name,
+            };
+        }
+        return null;
+    }
+
     const linkedOptions: { value: string; label: string }[] =
         draft?.linkedResourceType === 'flashcardDeck'
             ? flashcardDecks.map((d) => ({ value: d.id, label: d.name }))
@@ -239,23 +273,28 @@ export default function NewsFlashesPage() {
                                                         {tag}
                                                     </span>
                                                 ))}
-                                                {flash.linkedResourceType === 'flashcardDeck' && (
-                                                    <span className="badge badge-green">
-                                                        <Layers size={11} style={{ verticalAlign: 'middle' }} />{' '}
-                                                        {t('newsFlashes.linked_flashcardDeck')}
-                                                    </span>
-                                                )}
-                                                {flash.linkedResourceType === 'test' && (
-                                                    <span className="badge badge-green">
-                                                        <ListChecks size={11} style={{ verticalAlign: 'middle' }} />{' '}
-                                                        {t('newsFlashes.linked_test')}
-                                                    </span>
-                                                )}
-                                                {flash.linkedResourceType === 'rubric' && (
-                                                    <span className="badge badge-green">
-                                                        {t('newsFlashes.linked_rubric')}
-                                                    </span>
-                                                )}
+                                                {(() => {
+                                                    const linked = linkedResource(flash);
+                                                    if (!linked) return null;
+                                                    const body = (
+                                                        <>
+                                                            {linked.icon}
+                                                            {t(linked.labelKey)}
+                                                            {linked.name ? `: ${linked.name}` : ''}
+                                                        </>
+                                                    );
+                                                    return linked.to ? (
+                                                        <Link
+                                                            to={linked.to}
+                                                            className="badge badge-green"
+                                                            style={{ textDecoration: 'none' }}
+                                                        >
+                                                            {body}
+                                                        </Link>
+                                                    ) : (
+                                                        <span className="badge badge-green">{body}</span>
+                                                    );
+                                                })()}
                                                 {flash.content && (
                                                     <span className="badge">{t('newsFlashes.has_full_article')}</span>
                                                 )}

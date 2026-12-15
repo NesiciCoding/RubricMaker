@@ -65,6 +65,13 @@ describe('DocsPage', () => {
         expect(screen.getAllByText(tabKey).length).toBeGreaterThan(before);
     });
 
+    it('lets the route map open every page that needs no record id', () => {
+        renderWithRouter(<DocsPage />, { initialRoute: '/docs?tab=route-map' });
+        expect(screen.getByRole('link', { name: 'docs.route_rubrics_label' })).toHaveAttribute('href', '/rubrics');
+        expect(screen.queryByRole('link', { name: 'docs.route_rubric_builder_label' })).not.toBeInTheDocument();
+        expect(screen.getByText('docs.route_rubric_builder_label')).toBeInTheDocument();
+    });
+
     it('opens the tab named by ?tab= and records the tab in the URL', () => {
         renderWithRouter(<DocsPage />, { initialRoute: '/docs?tab=grading' });
         expect(screen.getByRole('button', { name: /docs\.tab_grading/ })).toHaveAttribute('aria-current', 'true');

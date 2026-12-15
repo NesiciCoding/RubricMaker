@@ -1184,7 +1184,7 @@ describe('RubricList, more cases', () => {
             fireEvent.click(within_row(rows[1], 'rubricList.grade_students'));
             expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/grade');
             fireEvent.click(within_row(rows[1], 'rubricList.action_compare'));
-            expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/compare/c1');
+            expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r1\/compare\/c1\?from=%2F/));
             fireEvent.click(within_row(rows[1], 'rubricList.action_duplicate'));
             expect(mockAddRubric2).toHaveBeenCalledWith(
                 expect.objectContaining({ name: 'rubricList.copy_name:{"name":"Essay Rubric"}' })
@@ -1206,7 +1206,7 @@ describe('RubricList, more cases', () => {
 
             delete mockSettings2.activeClassId;
             fireEvent.click(within_row(rows[1], 'rubricList.action_compare'));
-            expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/compare');
+            expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r1\/compare\?from=%2F/));
         });
 
         it('covers card hover, dev preview link, and the card action buttons', () => {
@@ -1226,13 +1226,13 @@ describe('RubricList, more cases', () => {
             fireEvent.click(screen.getAllByText('rubricList.grade_students')[0]);
             expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/grade');
             fireEvent.click(screen.getAllByTitle('rubricList.compare_title_start')[0]);
-            expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/compare/c1');
+            expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r1\/compare\/c1\?from=%2F/));
 
             delete mockSettings2.activeClassId;
             cleanup();
             renderPage();
             fireEvent.click(screen.getAllByTitle('rubricList.compare_title_choose_class')[0]);
-            expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/compare');
+            expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r1\/compare\?from=%2F/));
         });
 
         it('cancels a card delete and renders the CEFR badge', async () => {
@@ -1250,7 +1250,7 @@ describe('RubricList, more cases', () => {
             renderPage();
             fireEvent.click(screen.getAllByLabelText('rubricList.speaking_select_student')[0]);
             fireEvent.click(within(screen.getByRole('menu')).getByText('Alice'));
-            expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/speaking/s1');
+            expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r1\/speaking\/s1\?from=%2F/));
             expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
             const saved = mockStudentsArr2.slice();
@@ -2316,7 +2316,7 @@ describe('RubricList', () => {
         renderPage();
         fireEvent.click(screen.getAllByLabelText('rubricList.speaking_select_student')[0]);
         fireEvent.click(within(screen.getByRole('menu')).getByText('Alice'));
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/speaking/s1');
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r1\/speaking\/s1\?from=%2F/));
     });
 
     describe('Supabase sharing', () => {

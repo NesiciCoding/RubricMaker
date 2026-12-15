@@ -69,7 +69,7 @@ import PartSourcesNote from '../components/Grammar/PartSourcesNote';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useHerePath } from '../hooks/useHerePath';
 import { gradeStudentPath } from '../utils/gradingQueue';
-import { speakingPath } from '../utils/rubricPaths';
+import { peerReviewPath, selfAssessPath, speakingPath } from '../utils/rubricPaths';
 /** Safety valve: calibrating scans every student's evidence, so cap a huge school to a stable slice. */
 const CALIBRATION_COHORT_LIMIT = 200;
 /** Frozen fallback for classes without a cohort, so it stays a stable `useMemo` dependency. */
@@ -479,7 +479,7 @@ export default function StudentProfilePage() {
     const percentFormat = new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
     function handleCopySALink(rubricId: string) {
-        const url = `${window.location.origin}/rubrics/${rubricId}/self-assess/${student!.id}`;
+        const url = `${window.location.href.split('#')[0]}#${selfAssessPath(rubricId, student!.id)}`;
         navigator.clipboard.writeText(url);
         setCopiedSALink(rubricId);
         setTimeout(() => setCopiedSALink(null), 2000);
@@ -524,7 +524,7 @@ export default function StudentProfilePage() {
                             aria-expanded={rubrics.length > 1 ? showSpeakingPicker : undefined}
                             onClick={() => {
                                 if (rubrics.length === 1) {
-                                    navigate(speakingPath(rubrics[0].id, student.id));
+                                    navigate(speakingPath(rubrics[0].id, student.id, herePath));
                                 } else {
                                     setShowSpeakingPicker((o) => !o);
                                 }
@@ -561,7 +561,7 @@ export default function StudentProfilePage() {
                                     style={{ justifyContent: 'flex-start' }}
                                     onClick={() => {
                                         setShowSpeakingPicker(false);
-                                        navigate(speakingPath(r.id, student.id));
+                                        navigate(speakingPath(r.id, student.id, herePath));
                                     }}
                                 >
                                     <Mic size={13} /> {r.name}
@@ -843,7 +843,13 @@ export default function StudentProfilePage() {
                                                             <button
                                                                 className="btn btn-ghost btn-sm no-print"
                                                                 onClick={() =>
-                                                                    navigate(speakingPath(entry.rubricId, student.id))
+                                                                    navigate(
+                                                                        speakingPath(
+                                                                            entry.rubricId,
+                                                                            student.id,
+                                                                            herePath
+                                                                        )
+                                                                    )
                                                                 }
                                                             >
                                                                 <ExternalLink size={12} /> {t('common.view')}
@@ -865,7 +871,11 @@ export default function StudentProfilePage() {
                                                                 className="btn btn-ghost btn-sm no-print"
                                                                 onClick={() =>
                                                                     navigate(
-                                                                        `/rubrics/${entry.rubricId}/self-assess/${student.id}`
+                                                                        selfAssessPath(
+                                                                            entry.rubricId,
+                                                                            student.id,
+                                                                            herePath
+                                                                        )
                                                                     )
                                                                 }
                                                             >
@@ -1304,7 +1314,11 @@ export default function StudentProfilePage() {
                                                                 style={{ fontSize: 12 }}
                                                                 onClick={() =>
                                                                     navigate(
-                                                                        `/rubrics/${sa.rubricId}/self-assess/${student.id}`
+                                                                        selfAssessPath(
+                                                                            sa.rubricId,
+                                                                            student.id,
+                                                                            herePath
+                                                                        )
                                                                     )
                                                                 }
                                                             >
@@ -1411,7 +1425,9 @@ export default function StudentProfilePage() {
                                                                 className="btn btn-ghost btn-icon btn-sm"
                                                                 onClick={() =>
                                                                     navigate(
-                                                                        `/rubrics/${h.rubric.id}/peer-review/${student.id}`
+                                                                        peerReviewPath(h.rubric.id, student.id, {
+                                                                            origin: herePath,
+                                                                        })
                                                                     )
                                                                 }
                                                                 title={t('tooltips.self_peer_review')}
@@ -1664,7 +1680,7 @@ export default function StudentProfilePage() {
                                         className="btn btn-secondary btn-sm no-print"
                                         onClick={() => {
                                             if (rubrics.length === 1) {
-                                                navigate(speakingPath(rubrics[0].id, student.id));
+                                                navigate(speakingPath(rubrics[0].id, student.id, herePath));
                                             } else {
                                                 setShowSpeakingPicker((o) => !o);
                                             }
@@ -1808,7 +1824,11 @@ export default function StudentProfilePage() {
                                                             className="btn btn-ghost btn-sm"
                                                             onClick={() =>
                                                                 navigate(
-                                                                    speakingPath(session.rubricId, session.studentId)
+                                                                    speakingPath(
+                                                                        session.rubricId,
+                                                                        session.studentId,
+                                                                        herePath
+                                                                    )
                                                                 )
                                                             }
                                                         >

@@ -399,7 +399,7 @@ describe('rubric grading queue and peer-review roster', () => {
         expect(within(modes).getByText('rubricQueue.mode_one_by_one')).toHaveAttribute('aria-current', 'true');
         expect(within(modes).getByRole('link', { name: /rubricList\.action_compare/ })).toHaveAttribute(
             'href',
-            '/rubrics/r1/compare'
+            expect.stringMatching(/^\/rubrics\/r1\/compare\?from=%2F/)
         );
         expect(within(modes).getByRole('button', { name: /rubricList\.action_group_grade/ })).toBeInTheDocument();
         fireEvent.click(within(modes).getByRole('button', { name: 'rubricQueue.mode_speaking' }));
@@ -432,7 +432,7 @@ describe('rubric grading queue and peer-review roster', () => {
         const modes = screen.getByRole('group', { name: 'rubricQueue.mode_label' });
         expect(within(modes).getByRole('link', { name: /rubricList\.action_compare/ })).toHaveAttribute(
             'href',
-            '/rubrics/r1/compare/c1'
+            expect.stringMatching(/^\/rubrics\/r1\/compare\/c1\?from=%2F/)
         );
         expect(within(modes).getByRole('button', { name: 'rubricQueue.mode_self_assess' })).toBeInTheDocument();
     });
@@ -448,13 +448,13 @@ describe('rubric grading queue and peer-review roster', () => {
 
         expect(screen.getByRole('link', { name: 'Cara' })).toHaveAttribute(
             'href',
-            '/rubrics/r1/peer-review/s1?reviewerId=s3'
+            expect.stringMatching(/^\/rubrics\/r1\/peer-review\/s1\?reviewerId=s3&from=%2F/)
         );
         expect(screen.getByText('peerReview.round_n:{"n":2}')).toBeInTheDocument();
         expect(screen.getAllByText('peerReviewRoster.no_reviews').length).toBeGreaterThan(0);
         expect(screen.getAllByRole('link', { name: 'peerReviewRoster.action_open' })[0]).toHaveAttribute(
             'href',
-            '/rubrics/r1/peer-review/s1'
+            expect.stringMatching(/^\/rubrics\/r1\/peer-review\/s1\?from=%2F/)
         );
     });
 

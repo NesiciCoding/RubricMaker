@@ -257,7 +257,10 @@ describe('NewsFlashesPage', () => {
     it('shows linked badges and expands read receipts to student names', () => {
         renderPage();
         expect(screen.getByText('B1')).toBeInTheDocument();
-        expect(screen.getByText('newsFlashes.linked_flashcardDeck')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'newsFlashes.linked_flashcardDeck: Vocab Deck' })).toHaveAttribute(
+            'href',
+            '/flashcards/d1'
+        );
         expect(screen.getByText('newsFlashes.has_full_article')).toBeInTheDocument();
         expect(screen.getAllByText('grammar')).toHaveLength(1);
 
@@ -303,14 +306,32 @@ describe('NewsFlashesPage', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    it('renders the test and rubric linked badges on listed flashes', () => {
+    it('links the test and rubric badges on listed flashes to the linked resource', () => {
         (mockAppValue.newsFlashes as NewsFlash[]).push(
             { ...mockFlash2, id: 'f3', linkedResourceType: 'test', linkedResourceId: 't1' },
             { ...mockFlash2, id: 'f4', linkedResourceType: 'rubric', linkedResourceId: 'r1' }
         );
         renderPage();
-        expect(screen.getByText('newsFlashes.linked_test')).toBeInTheDocument();
-        expect(screen.getByText('newsFlashes.linked_rubric')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'newsFlashes.linked_test: Grammar Test' })).toHaveAttribute(
+            'href',
+            '/tests/t1'
+        );
+        expect(screen.getByRole('link', { name: 'newsFlashes.linked_rubric: Essay Rubric' })).toHaveAttribute(
+            'href',
+            '/rubrics/r1'
+        );
+    });
+
+    it('shows a plain badge when the linked resource no longer exists', () => {
+        (mockAppValue.newsFlashes as NewsFlash[]).push({
+            ...mockFlash2,
+            id: 'f5',
+            linkedResourceType: 'test',
+            linkedResourceId: 'gone',
+        });
+        renderPage();
+        const badge = screen.getByText('newsFlashes.linked_test');
+        expect(badge.closest('a')).toBeNull();
     });
 
     it('collapses read receipts on a second click and falls back to the student id', () => {

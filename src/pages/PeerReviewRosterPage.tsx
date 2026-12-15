@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { peerAnalyticsPath } from '../utils/rubricPaths';
+import { peerAnalyticsPath, peerReviewPath } from '../utils/rubricPaths';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BarChart3, FileText, Search, UserRoundCheck } from 'lucide-react';
@@ -8,6 +8,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { useAssessment, useAuthoring, useClasses, useStudents } from '../context/AppContext';
 import { useRubricPool } from '../hooks/useMaterialPool';
 import { studentsForRubric } from '../utils/rubricRoster';
+import { useHerePath } from '../hooks/useHerePath';
 
 /**
  * Class-level entry into peer review: the rubric roster with who has reviewed whom and in which
@@ -16,6 +17,7 @@ import { studentsForRubric } from '../utils/rubricRoster';
 export default function PeerReviewRosterPage() {
     const { rubricId } = useParams<{ rubricId: string }>();
     const navigate = useNavigate();
+    const herePath = useHerePath();
     const { t } = useTranslation();
     const { students } = useStudents();
     const { classes } = useClasses();
@@ -162,7 +164,10 @@ export default function PeerReviewRosterPage() {
                                                         {reviewers.map((rid) => (
                                                             <Link
                                                                 key={rid}
-                                                                to={`/rubrics/${rubric.id}/peer-review/${s.id}?reviewerId=${rid}`}
+                                                                to={peerReviewPath(rubric.id, s.id, {
+                                                                    reviewerId: rid,
+                                                                    origin: herePath,
+                                                                })}
                                                                 className="badge badge-blue"
                                                                 style={{ textDecoration: 'none' }}
                                                             >
@@ -175,7 +180,7 @@ export default function PeerReviewRosterPage() {
                                             </td>
                                             <td>
                                                 <Link
-                                                    to={`/rubrics/${rubric.id}/peer-review/${s.id}`}
+                                                    to={peerReviewPath(rubric.id, s.id, { origin: herePath })}
                                                     className="btn btn-secondary btn-sm"
                                                 >
                                                     {t('peerReviewRoster.action_open')}

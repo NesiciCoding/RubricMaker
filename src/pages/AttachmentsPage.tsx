@@ -3,6 +3,7 @@ import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { Upload, Paperclip, Trash2, Download, Link2, Users, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import Topbar from '../components/Layout/Topbar';
 import { useAuthoring, useClasses, useGrading, useStudents } from '../context/AppContext';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -23,9 +24,14 @@ export default function AttachmentsPage() {
 
     const { confirm, dialogProps } = useConfirm();
     const [dragOver, setDragOver] = useState(false);
-    const [selectedRubricId, setSelectedRubricId] = useState('');
-    const [selectedClassId, setSelectedClassId] = useState('');
-    const [selectedStudentId, setSelectedStudentId] = useState('');
+    const [searchParams] = useSearchParams();
+    const linkedStudent = students.find((s) => s.id === searchParams.get('student'));
+    const [selectedRubricId, setSelectedRubricId] = useState(() => {
+        const requested = searchParams.get('rubric');
+        return rubrics.some((r) => r.id === requested) ? (requested as string) : '';
+    });
+    const [selectedClassId, setSelectedClassId] = useState(linkedStudent?.classId ?? '');
+    const [selectedStudentId, setSelectedStudentId] = useState(linkedStudent?.id ?? '');
     const fileRef = useRef<HTMLInputElement>(null);
     const dbStatus = useDbStatus();
     const maxBytes = attachmentMaxBytes(dbStatus.isConnected);

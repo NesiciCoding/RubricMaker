@@ -36,6 +36,8 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { useOwnOrSharedItem } from '../hooks/useSharedMaterials';
 import { comparePath } from '../utils/rubricPaths';
+import { useGoBack } from '../hooks/useGoBack';
+import { FROM_QUEUE_PARAM, returnPathFromParam } from '../utils/gradingQueue';
 
 const COMBINED_ID = '__combined__';
 
@@ -43,6 +45,8 @@ const COMBINED_ID = '__combined__';
 // Step 1: pick a class (or "all linked classes"). Step 2: pick a starting student (or random).
 function ClassPicker({ rubricId }: { rubricId: string }) {
     const navigate = useNavigate();
+    const goBack = useGoBack();
+    const [searchParams] = useSearchParams();
     const { t } = useTranslation();
     const { students } = useStudents();
     const { classes } = useClasses();
@@ -72,8 +76,9 @@ function ClassPicker({ rubricId }: { rubricId: string }) {
     }, [students, selectedClassId, offerClasses]);
 
     const goToSession = (classId: string, startId?: string) => {
-        const url = comparePath(rubricId, classId);
-        navigate(startId ? `${url}?start=${startId}` : url, { replace: true });
+        const url = comparePath(rubricId, classId, returnPathFromParam(searchParams.get(FROM_QUEUE_PARAM)));
+        const start = startId ? `${url.includes('?') ? '&' : '?'}start=${encodeURIComponent(startId)}` : '';
+        navigate(`${url}${start}`, { replace: true });
     };
 
     if (selectedClassId) {
@@ -161,7 +166,7 @@ function ClassPicker({ rubricId }: { rubricId: string }) {
                         : t('comparativeGrading.page_title')
                 }
                 actions={
-                    <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)}>
+                    <button className="btn btn-ghost btn-sm" onClick={() => goBack()}>
                         <ArrowLeft size={15} /> {t('common.back')}
                     </button>
                 }
@@ -216,6 +221,7 @@ function TierTag({ config, tierId }: { config: TieredConfig; tierId: string }) {
 function ComparativeGradingSession({ classId, rubricId }: { classId: string; rubricId: string }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const goBack = useGoBack();
     const { students } = useStudents();
     const { classes } = useClasses();
     const {
@@ -670,7 +676,7 @@ function ComparativeGradingSession({ classId, rubricId }: { classId: string; rub
                     // v8 ignore next 1 -- the error state only renders when a rubric exists
                     title={rubric?.name ?? t('comparativeGrading.title')}
                     actions={
-                        <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)}>
+                        <button className="btn btn-ghost btn-sm" onClick={() => goBack()}>
                             <ArrowLeft size={15} /> {t('comparativeGrading.action_back')}
                         </button>
                     }
@@ -689,7 +695,7 @@ function ComparativeGradingSession({ classId, rubricId }: { classId: string; rub
                             <button className="btn btn-primary btn-sm" onClick={() => navigate('/students')}>
                                 {t('comparativeGrading.go_to_students')}
                             </button>
-                            <button className="btn btn-secondary btn-sm" onClick={() => navigate(-1)}>
+                            <button className="btn btn-secondary btn-sm" onClick={() => goBack()}>
                                 <ArrowLeft size={14} /> {t('comparativeGrading.action_back')}
                             </button>
                         </div>
@@ -708,7 +714,7 @@ function ComparativeGradingSession({ classId, rubricId }: { classId: string; rub
                     // v8 ignore next 1 -- the completion state only renders when a rubric exists
                     title={t('comparativeGrading.title_compare', { name: rubric?.name ?? '' })}
                     actions={
-                        <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)}>
+                        <button className="btn btn-ghost btn-sm" onClick={() => goBack()}>
                             <ArrowLeft size={15} /> {t('common.back')}
                         </button>
                     }
@@ -738,7 +744,7 @@ function ComparativeGradingSession({ classId, rubricId }: { classId: string; rub
                             >
                                 {t('comparativeGrading.action_continue')}
                             </button>
-                            <button className="btn btn-secondary" onClick={() => navigate(-1)}>
+                            <button className="btn btn-secondary" onClick={() => goBack()}>
                                 <ArrowLeft size={15} /> {t('comparativeGrading.action_back')}
                             </button>
                         </div>
@@ -778,7 +784,7 @@ function ComparativeGradingSession({ classId, rubricId }: { classId: string; rub
                         <button className="btn btn-ghost btn-sm no-print" onClick={() => window.print()}>
                             <Printer size={14} /> {t('common.print')}
                         </button>
-                        <button className="btn btn-ghost btn-sm no-print" onClick={() => navigate(-1)}>
+                        <button className="btn btn-ghost btn-sm no-print" onClick={() => goBack()}>
                             <ArrowLeft size={15} /> {t('common.back')}
                         </button>
                     </>

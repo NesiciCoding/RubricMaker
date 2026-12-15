@@ -532,13 +532,13 @@ export default function RubricList() {
     const goToCompare = useCallback(
         (rubricId: string) => {
             const activeClass = classes.find((c) => c.id === settings.activeClassId);
-            navigate(comparePath(rubricId, activeClass?.id));
+            navigate(comparePath(rubricId, activeClass?.id, herePath));
         },
-        [classes, settings.activeClassId, navigate]
+        [classes, settings.activeClassId, navigate, herePath]
     );
     const goToSpeaking = useCallback(
-        (rubricId: string, studentId: string) => navigate(speakingPath(rubricId, studentId)),
-        [navigate]
+        (rubricId: string, studentId: string) => navigate(speakingPath(rubricId, studentId, herePath)),
+        [navigate, herePath]
     );
     const openGroupGradeModal = useCallback((rubric: Rubric) => {
         setGroupModalRubric(rubric);
@@ -800,7 +800,11 @@ export default function RubricList() {
                                                                                         c.id === settings.activeClassId
                                                                                 );
                                                                                 navigate(
-                                                                                    comparePath(r.id, activeClass?.id)
+                                                                                    comparePath(
+                                                                                        r.id,
+                                                                                        activeClass?.id,
+                                                                                        herePath
+                                                                                    )
                                                                                 );
                                                                             }}
                                                                         >

@@ -3606,7 +3606,8 @@
         "last_edited_you": "jou",
         "view_only_class": "Deze klas is met je gedeeld als ‘Kan bekijken’: je kunt deze cijfers en resultaten zien, maar niet wijzigen.",
         "action_save_next_named": "Opslaan en naar {{name}}",
-        "next_not_handed_in_title": "Volgende leerling is niet ingeleverd: er is geen ander werk meer in deze weergave"
+        "next_not_handed_in_title": "Volgende leerling is niet ingeleverd: er is geen ander werk meer in deze weergave",
+        "manage_attachments": "Bestanden uploaden of beheren"
     },
     "gradingQueue": {
         "title": "Leerlingen beoordelen",
@@ -4043,7 +4044,8 @@
         "sidebar_all_comments": "Alle opmerkingen",
         "tag_group_cefr": "CEFR-niveau",
         "tag_group_other": "Labels",
-        "open_page": "Open de pagina Opmerkingenbank"
+        "open_page": "Open de pagina Opmerkingenbank",
+        "use_while_grading": "Gebruiken bij het nakijken"
     },
     "questionBank": {
         "new_button": "Nieuwe vraag",
@@ -4139,7 +4141,8 @@
         "pagination_prev": "Vorige pagina",
         "pagination_next": "Volgende pagina",
         "move_question_up": "Vraag omhoog verplaatsen",
-        "move_question_down": "Vraag omlaag verplaatsen"
+        "move_question_down": "Vraag omlaag verplaatsen",
+        "build_test": "Toets samenstellen"
     },
     "generateTest": {
         "entry_point": "Genereren uit bank",
@@ -5648,7 +5651,8 @@
         "anonymize_done": "Leerling geanonimiseerd.",
         "delete_student_done": "Leerling verwijderd.",
         "data_class_filter": "Filteren op klas",
-        "data_all_classes": "Alle klassen"
+        "data_all_classes": "Alle klassen",
+        "open_settings": "Beheerinstellingen"
     },
     "essay_assignment": {
         "modal_title": "Essay-opdracht — {{name}}",
@@ -6861,7 +6865,9 @@
         "gs_dashboard_quick_actions": "Snelle Acties op het dashboard openen direct een nieuwe rubric, toets, essay of livesessie, en Leerling Toevoegen opent het toevoegvenster op de pagina Leerlingen. De kaart Klas CEFR — Schrijven linkt naar het CEFR Overzicht van de klas die bovenaan is gekozen.",
         "gs_shortcuts_between_pages": "Verwante pagina's linken naar elkaar: de keuze van de beoordelingsschaal in de rubricmaker en de sjabloonkeuze op de exportpagina openen hun kaart in Instellingen, het venster van de opmerkingenbank opent de volledige pagina in een nieuw tabblad, Statistieken linkt naar het CEFR-overzicht en naar de analyse van peerbeoordelingen van een rubric, toetskaarten en Na te kijken openen de beoordelingswachtrij van een toets, Berichten linkt naar Nieuwsflitsen, en Nieuwe rubric en de pagina Toetsen kunnen beginnen vanuit de Marktplaats (met een cloudverbinding).",
         "route_comparative_class_label": "Vergelijkende beoordeling voor een klas",
-        "route_comparative_class_desc": "Opent meteen de sessie naast elkaar voor één klas; zonder klas vraagt de pagina welke."
+        "route_comparative_class_desc": "Opent meteen de sessie naast elkaar voor één klas; zonder klas vraagt de pagina welke.",
+        "route_map_click_hint": "Klik op een route zonder parameter (zoals /rubrics) om die te openen.",
+        "gs_more_shortcuts": "Nog meer: het Dashboard linkt naar het Activiteitenoverzicht; het bestandenpaneel in het nakijkscherm opent Bijlagen met die leerling en rubric al gekozen; de opmerkingenbank linkt naar Na te kijken, de vragenbank naar een nieuwe toets en de beheerpagina terug naar haar instellingen; de gekoppelde set, toets of rubric van een nieuwsflits opent die. Vergelijkend beoordelen, spreeksessies, zelfbeoordeling en de peerbeoordeling keren, net als het nakijkscherm, terug naar de pagina waar ze geopend werden."
     },
     "studentProfile": {
         "tab_overview": "Overzicht",

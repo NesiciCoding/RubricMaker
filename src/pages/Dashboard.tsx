@@ -21,6 +21,7 @@ import {
     PenLine,
     Radio,
     Newspaper,
+    Activity,
 } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
 import StudentSnapshotTable from '../components/Dashboard/StudentSnapshotTable';
@@ -1177,6 +1178,9 @@ export default function Dashboard() {
                 title={t('dashboard.title')}
                 actions={
                     <div style={{ display: 'flex', gap: 8 }}>
+                        <Link to="/activity-dashboard" className="btn btn-ghost btn-sm">
+                            <Activity size={15} aria-hidden="true" /> {t('navigation.activity_dashboard')}
+                        </Link>
                         <button
                             type="button"
                             className="btn btn-secondary btn-sm"

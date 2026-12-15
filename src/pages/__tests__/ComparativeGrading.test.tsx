@@ -273,6 +273,20 @@ describe('ComparativeGrading', () => {
         expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/compare/c1', { replace: true });
     });
 
+    it('keeps the page to return to when the class picker starts a session', () => {
+        const from = encodeURIComponent('/students/s1');
+        renderAt(`/rubrics/r1/compare?from=${from}`);
+        fireEvent.click(screen.getByRole('button', { name: 'Class A' }));
+        fireEvent.click(screen.getByText('Bob'));
+        expect(mockNavigate).toHaveBeenCalledWith(`/rubrics/r1/compare/c1?from=${from}&start=s2`, { replace: true });
+    });
+
+    it('goes back to the page named by ?from= instead of browser history', () => {
+        renderAt(`/rubrics/r1/compare?from=${encodeURIComponent('/students/s1')}`);
+        fireEvent.click(screen.getByRole('button', { name: /common.back/ }));
+        expect(mockNavigate).toHaveBeenCalledWith('/students/s1');
+    });
+
     it('renders the grading session with two students and compares a criterion', () => {
         renderAt('/rubrics/r1/compare/c1');
         expect(screen.getAllByText('Alice').length).toBeGreaterThan(0);

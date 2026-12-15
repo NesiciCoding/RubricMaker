@@ -1,6 +1,8 @@
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { Plus } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
 import QuestionBankManager from '../components/Tests/QuestionBankManager';
 
@@ -14,9 +16,14 @@ export default function QuestionBankPage() {
             <Topbar
                 title={t('questionBank.title')}
                 actions={
-                    <button className="btn btn-ghost btn-sm" onClick={tour.start}>
-                        {t('tutorial.page_tour_button')}
-                    </button>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                        <Link to="/tests/new" className="btn btn-secondary btn-sm">
+                            <Plus size={15} aria-hidden="true" /> {t('questionBank.build_test')}
+                        </Link>
+                        <button className="btn btn-ghost btn-sm" onClick={tour.start}>
+                            {t('tutorial.page_tour_button')}
+                        </button>
+                    </div>
                 }
             />
             <div className="page-content fade-in" style={{ display: 'flex', flexDirection: 'column' }}>

@@ -1,8 +1,8 @@
 # Route map and click-through paths (December 2026)
 
-Every route in `src/App.tsx` and `src/main.tsx`, and every in-page link between them, as of the navigation fixes in #1507–#1517 (see [NAVIGATION_AUDIT_2026-12.md](NAVIGATION_AUDIT_2026-12.md)). Use it to look for a connection you expect and don't find.
+Every route in `src/App.tsx` and `src/main.tsx`, and every in-page link between them, as of the navigation fixes in #1507–#1517 (see [NAVIGATION_AUDIT_2026-12.md](NAVIGATION_AUDIT_2026-12.md)) and the follow-up fixes for the gaps this map found (section 6). Use it to look for a connection you expect and don't find.
 
-How the charts were built: the routes come from the router; the arrows from every `navigate(…)`, `<Link to>`, `href="#/…"` and path helper (`gradeStudentPath`, `comparePath`, `speakingPath`, `peerAnalyticsPath`, `toGradePath`, `studentTabPath`, `teachingSettingsPath`) in `src/`. A link inside a modal or card is drawn from the page that shows it. _Back_ buttons that use browser history (`navigate(-1)`) are left out, because they go wherever you came from.
+How the charts were built: the routes come from the router; the arrows from every `navigate(…)`, `<Link to>`, `href="#/…"` and path helper (`gradeStudentPath`, `comparePath`, `speakingPath`, `selfAssessPath`, `peerReviewPath`, `peerAnalyticsPath`, `toGradePath`, `studentTabPath`, `teachingSettingsPath`) in `src/`. A link inside a modal or card is drawn from the page that shows it. _Back_ buttons that use browser history (`navigate(-1)`, or `useGoBack` when the URL has no `?from=`) are left out, because they go wherever you came from.
 
 How to read them:
 
@@ -10,7 +10,7 @@ How to read them:
 - A dotted arrow is a redirect, or a _Back_ that returns to the page grading was opened from (`?from=`).
 - ☁ marks pages that need a cloud connection. In local mode the sidebar marks them too.
 
-The sidebar, the command palette (Ctrl/Cmd+K) and the notification bell reach the pages in chart 1 from anywhere. Charts 2–5 show only the links _inside_ pages, so an arrow that is missing there is a click a teacher can only make through the sidebar or the palette.
+The sidebar, the command palette (Ctrl/Cmd+K) and the notification bell reach the pages in chart 1 from anywhere. So does the route map in the in-app docs (`/docs?tab=route-map`): every path in it without a `:parameter` is a link. Charts 2–5 show only the links _inside_ pages, so an arrow that is missing there is a click a teacher can only make through the sidebar or the palette.
 
 1. [Global navigation](#1-global-navigation): [sidebar and bell](#1a-sidebar-and-notification-bell), [command palette](#1b-command-palette-ctrlcmdk)
 2. [Grading](#2-grading) ([2b. Test grading](#2b-test-grading))
@@ -77,6 +77,8 @@ flowchart TB
     BELL --> MSG
     BELL --> MOD
     BELL --> N
+
+    DOC -.->|"route map: every path without a :parameter"| SB
 ```
 
 ### 1b. Command palette (Ctrl/Cmd+K)
@@ -115,6 +117,7 @@ flowchart LR
     TG["/to-grade"]
     N["/notifications"]
     MOD["/moderation"]
+    CB["/comments"]
     R["/rubrics"]
     RB["/rubrics/:id (builder)"]
     RQ["/rubrics/:rubricId/grade (queue)"]
@@ -131,10 +134,12 @@ flowchart LR
     ESB["/essays/:teacherKey"]
     ST["/statistics"]
     EX["/export"]
+    AT["/attachments (?rubric= &student=)"]
 
     D -->|"Needs grading tile, View queue"| TG
     D -->|"a waiting student"| GS
     TG -->|essay| GS
+    CB -->|"Use while grading"| TG
     TG -->|disputes| MOD
     N -->|overdue item| GS
     N --> MOD
@@ -167,8 +172,13 @@ flowchart LR
 
     GS -->|next student| GS
     GS -->|a reviewer's review| PRV
+    GS -->|"attachments panel: manage files"| AT
     GS -.->|"Back (?from=)"| ORIGIN(("page it was opened from"))
     GS -.->|Back, no ?from=| RQ
+    CMPC -.->|"Back (?from=)"| ORIGIN
+    SPK -.->|"Back (?from=)"| ORIGIN
+    SA -.->|"Back (?from=)"| ORIGIN
+    PRV -.->|"Back (?from=)"| ORIGIN
 
     PRR --> PRV
     PRR --> PA
@@ -311,9 +321,14 @@ flowchart LR
     V --> FD
 
     GS -->|"comment bank modal (new tab)"| CB
+    QB -->|"Build a test"| TN
     MSG --> NF
+    NF -->|"linked deck"| FD
+    NF -->|"linked test"| TB
+    NF -->|"linked rubric"| RB
     EX -->|"template help"| SETT
     SET --> ADM
+    ADM -->|"?tab=administration"| SET
 ```
 
 ## 4. Students and insights
@@ -342,6 +357,7 @@ flowchart LR
     POR["/portal/:studentId (preview)"]
 
     D -->|class snapshot| SP
+    D -->|"Activity dashboard"| ACT
     D -->|Class CEFR card| CO
     D --> EX
     S --> SP
@@ -376,7 +392,7 @@ flowchart LR
 
 ## 5. Students and public links
 
-A student who signs in only ever sees the portal routes: every other path redirects to their own portal.
+A student who signs in only ever sees the portal routes: every other path redirects to their own portal. The two student pages inside the teacher app (peer review view, self-assessment) are opened by the teacher on their own device; a student working at home self-assesses in the portal itself (the self-assessment button on a graded rubric under _Grades & feedback_), which needs no route of its own.
 
 ```mermaid
 flowchart LR
@@ -427,10 +443,28 @@ flowchart LR
 
 ## 6. Things to look at
 
-These came out of drawing the charts. They are not filed as issues.
+These came out of drawing the charts. The first four were fixed in the same pull request, and the charts above show the result.
 
-- **Only reachable from the sidebar or the palette:** `/activity-dashboard` and `/attachments` have no in-page link to them. `/comments` is linked only from the comment bank modal; `/question-bank` only from a flashcard deck; `/notifications` only from the bell.
-- **Pages with no links out:** `/comments`, `/question-bank`, `/news-flashes` (only external article links) and `/admin`. You leave them through the sidebar.
-- **The route map in the in-app docs** (`/docs?tab=route-map`) is not clickable: it lists paths, but you can't open one from it.
-- **Grading screens without a `?from=` return path**: comparative grading, speaking, self-assessment and the peer review view still go back with browser history.
-- **Student-badged pages inside the teacher app**: the peer review view and self-assessment are meant for a student at the teacher's device. The portal doesn't link to them.
+Fixed:
+
+- **Pages only reachable from the sidebar or the palette.** The dashboard links `/activity-dashboard`. The grading screen's attachments panel links `/attachments`, which opens with that rubric and student already chosen (`?rubric=&student=`).
+- **Pages with no links out.** Each now has one:
+    - `/comments` links to _To grade_, where the bank is used.
+    - `/question-bank` links to a new test.
+    - `/news-flashes` badges open the linked deck, test or rubric.
+    - `/admin` links to Settings → Administration.
+- **The in-app route map was not clickable.** In `/docs?tab=route-map`, every path without a `:parameter` is now a link.
+- **Grading screens without a `?from=` return path.** These four screens now go _Back_ to the page that opened them:
+    - comparative grading (also kept through the class picker)
+    - speaking
+    - self-assessment
+    - the peer review view
+
+    Every page that opens them passes `?from=`. Without it, _Back_ still uses browser history.
+
+- Found on the way: _Copy self-assessment link_ on the student profile copied a URL without the `#`, which opened the dashboard instead of the form. It now copies the hash route.
+
+Still open:
+
+- **`/notifications` is reached only from the bell** (and the sidebar). That is where you'd look for it, so it is left as it is.
+- **Student-badged pages inside the teacher app.** The peer review view and self-assessment pages are for a student at the teacher's device, and the portal doesn't link to them. The portal has its own self-assessment (chart 5) and lists the peer reviews a student received. A student _writing_ a peer review still needs the teacher's device. Linking that from the portal needs a student-side route and row-level security for it, which is a feature rather than a navigation fix: [#1521](https://github.com/NesiciCoding/RubricMaker/issues/1521).

@@ -615,6 +615,14 @@ describe('Dashboard page', () => {
         expect(mockNavigate).toHaveBeenCalledTimes(3);
     });
 
+    it('links the Topbar to the activity dashboard', async () => {
+        await renderPage();
+        expect(screen.getByRole('link', { name: /navigation\.activity_dashboard/ })).toHaveAttribute(
+            'href',
+            '/activity-dashboard'
+        );
+    });
+
     it('shows trend badges for items created within the last week', async () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date('2026-06-28T12:00:00.000Z'));

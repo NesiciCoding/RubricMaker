@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
     ArrowLeft,
     Save,
@@ -101,6 +101,8 @@ import { storageSync } from '../services/database';
 import { getGradingTourSteps } from '../data/TutorialSteps';
 import { fileToDataUrl } from '../utils/fileToDataUrl';
 import { resolveScanOcrSettings } from '../utils/scanSettings';
+import { peerReviewPath } from '../utils/rubricPaths';
+import { useHerePath } from '../hooks/useHerePath';
 
 const formatPoints = (n: number) => String(Math.round(n * 100) / 100);
 
@@ -125,6 +127,7 @@ function GradeStudentEditor() {
     const lang = i18n.language.startsWith('nl') ? 'nl' : 'en';
     const { rubricId, studentId } = useParams();
     const navigate = useNavigate();
+    const herePath = useHerePath();
     const {
         students: allStudents,
         studentRubrics: allStudentRubrics,
@@ -2274,7 +2277,23 @@ function GradeStudentEditor() {
                 {/* Attachments panel */}
                 {showAttachPanel && (
                     <div className="card" style={{ marginTop: 16 }}>
-                        <h3>{t('gradeStudent.attachments_title')}</h3>
+                        <div
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: 8,
+                                flexWrap: 'wrap',
+                            }}
+                        >
+                            <h3 style={{ margin: 0 }}>{t('gradeStudent.attachments_title')}</h3>
+                            <Link
+                                to={`/attachments?rubric=${encodeURIComponent(rubricId ?? '')}&student=${encodeURIComponent(studentId ?? '')}`}
+                                className="btn btn-ghost btn-sm"
+                            >
+                                <Paperclip size={14} aria-hidden="true" /> {t('gradeStudent.manage_attachments')}
+                            </Link>
+                        </div>
                         {studentAttachments.length > 0 && (
                             <>
                                 <p
@@ -2616,9 +2635,7 @@ function GradeStudentEditor() {
                                     dbStatus.isConnected && settings.schoolId
                                         ? selectedColleagueId
                                         : coGraderName.trim();
-                                navigate(
-                                    `/rubrics/${rubricId}/peer-review/${studentId}?reviewerId=${encodeURIComponent(reviewerId)}`
-                                );
+                                navigate(peerReviewPath(rubricId!, studentId!, { reviewerId, origin: herePath }));
                             }}
                         >
                             <UserCheck size={15} /> {t('coGrading.action_start')}

@@ -3606,7 +3606,8 @@
         "last_edited_you": "ti",
         "view_only_class": "Esta clase está compartida contigo como «Puede ver»: puedes ver estas notas y resultados, pero no cambiarlos.",
         "action_save_next_named": "Guardar e ir a {{name}}",
-        "next_not_handed_in_title": "El siguiente estudiante no entregó: no queda otro trabajo en esta vista"
+        "next_not_handed_in_title": "El siguiente estudiante no entregó: no queda otro trabajo en esta vista",
+        "manage_attachments": "Subir o gestionar archivos"
     },
     "gradingQueue": {
         "title": "Calificar estudiantes",
@@ -4043,7 +4044,8 @@
         "sidebar_all_comments": "Todos los comentarios",
         "tag_group_cefr": "Nivel MCER",
         "tag_group_other": "Etiquetas",
-        "open_page": "Abrir la página Banco de comentarios"
+        "open_page": "Abrir la página Banco de comentarios",
+        "use_while_grading": "Usar al calificar"
     },
     "questionBank": {
         "new_button": "Nueva pregunta",
@@ -4139,7 +4141,8 @@
         "pagination_prev": "Página anterior",
         "pagination_next": "Página siguiente",
         "move_question_up": "Mover pregunta hacia arriba",
-        "move_question_down": "Mover pregunta hacia abajo"
+        "move_question_down": "Mover pregunta hacia abajo",
+        "build_test": "Crear una prueba"
     },
     "generateTest": {
         "entry_point": "Generar desde el banco",
@@ -5648,7 +5651,8 @@
         "anonymize_done": "Estudiante anonimizado.",
         "delete_student_done": "Estudiante eliminado.",
         "data_class_filter": "Filtrar por clase",
-        "data_all_classes": "Todas las clases"
+        "data_all_classes": "Todas las clases",
+        "open_settings": "Ajustes de administración"
     },
     "essay_assignment": {
         "modal_title": "Tarea de ensayo — {{name}}",
@@ -6861,7 +6865,9 @@
         "gs_dashboard_quick_actions": "Las Acciones Rápidas del panel abren directamente una nueva rúbrica, prueba, redacción o sesión en vivo, y Añadir Estudiante abre el diálogo de alta en la página de estudiantes. La tarjeta CEFR de la clase — Escritura enlaza con el Resumen MCER de la clase elegida arriba.",
         "gs_shortcuts_between_pages": "Las páginas relacionadas se enlazan entre sí: el selector de escala del editor de rúbricas y el de plantilla de la página Exportar abren su tarjeta en Ajustes, el diálogo del banco de comentarios abre la página completa en una pestaña nueva, Estadísticas enlaza con el resumen MCER y con el análisis de evaluación entre pares de una rúbrica, las tarjetas de prueba y Por calificar abren la cola de calificación de una prueba, Mensajes enlaza con las noticias breves, y Nueva rúbrica y la página Pruebas pueden empezar desde el Mercado (con conexión a la nube).",
         "route_comparative_class_label": "Calificación comparativa para una clase",
-        "route_comparative_class_desc": "Abre directamente la sesión lado a lado para una clase; sin clase, la página pregunta cuál."
+        "route_comparative_class_desc": "Abre directamente la sesión lado a lado para una clase; sin clase, la página pregunta cuál.",
+        "route_map_click_hint": "Haga clic en una ruta sin parámetro (como /rubrics) para abrirla.",
+        "gs_more_shortcuts": "Y además: el Panel enlaza con el Panel de actividades; el panel de archivos de la pantalla de calificación abre Archivos adjuntos con ese estudiante y esa rúbrica ya elegidos; el banco de comentarios enlaza con Por calificar, el banco de preguntas con una prueba nueva y la página de administración con sus ajustes; el mazo, la prueba o la rúbrica vinculados a una novedad se abren con un clic. La calificación comparativa, las sesiones orales, la autoevaluación y la vista de evaluación entre pares vuelven, como la pantalla de calificación, a la página desde la que se abrieron."
     },
     "studentProfile": {
         "tab_overview": "Resumen",

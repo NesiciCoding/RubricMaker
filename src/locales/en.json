@@ -3606,7 +3606,8 @@
         "last_edited_you": "you",
         "view_only_class": "This class is shared with you as “Can view”: you can see these grades and results, but not change them.",
         "action_save_next_named": "Save and go to {{name}}",
-        "next_not_handed_in_title": "Next student is one marked not handed in: no other work is left in this view"
+        "next_not_handed_in_title": "Next student is one marked not handed in: no other work is left in this view",
+        "manage_attachments": "Upload or manage files"
     },
     "gradingQueue": {
         "title": "Grade students",
@@ -4043,7 +4044,8 @@
         "sidebar_all_comments": "All comments",
         "tag_group_cefr": "CEFR level",
         "tag_group_other": "Tags",
-        "open_page": "Open the Comment Bank page"
+        "open_page": "Open the Comment Bank page",
+        "use_while_grading": "Use while grading"
     },
     "questionBank": {
         "new_button": "New question",
@@ -4139,7 +4141,8 @@
         "pagination_prev": "Previous page",
         "pagination_next": "Next page",
         "move_question_up": "Move question up",
-        "move_question_down": "Move question down"
+        "move_question_down": "Move question down",
+        "build_test": "Build a test"
     },
     "generateTest": {
         "entry_point": "Generate from bank",
@@ -5648,7 +5651,8 @@
         "anonymize_done": "Student anonymized.",
         "delete_student_done": "Student deleted.",
         "data_class_filter": "Filter by class",
-        "data_all_classes": "All classes"
+        "data_all_classes": "All classes",
+        "open_settings": "Administration settings"
     },
     "essay_assignment": {
         "modal_title": "Essay Assignment — {{name}}",
@@ -6861,7 +6865,9 @@
         "gs_dashboard_quick_actions": "Quick Actions on the Dashboard open a new rubric, test, essay or live session directly, and Add Student opens the add-student dialog on the Students page. The Class CEFR — Writing card links to the CEFR Overview for the class selected at the top.",
         "gs_shortcuts_between_pages": "Related pages link to each other: the rubric builder's grade scale picker and the Export page's template picker open their Settings card, the comment bank dialog opens the full Comment Bank page in a new tab, Statistics links to the CEFR overview and to a rubric's peer review analytics, test cards and To grade open a test's grading queue, Messages links to News flashes, and New rubric and the Tests page can start from the Marketplace (with a cloud connection).",
         "route_comparative_class_label": "Comparative grading for a class",
-        "route_comparative_class_desc": "Opens the side-by-side session for one class straight away; without a class the page asks which one."
+        "route_comparative_class_desc": "Opens the side-by-side session for one class straight away; without a class the page asks which one.",
+        "route_map_click_hint": "Click a route without a parameter (such as /rubrics) to open it.",
+        "gs_more_shortcuts": "More of them: the Dashboard links to the Activity dashboard; the grading screen's file panel opens Attachments with that student and rubric already chosen; the Comment Bank links to To grade, the Question Bank to a new test and the admin page back to its settings; a news flash's linked deck, test or rubric opens it. Comparative grading, speaking sessions, self-assessment and the peer review view return to the page they were opened from, like the grading screen."
     },
     "studentProfile": {
         "tab_overview": "Overview",

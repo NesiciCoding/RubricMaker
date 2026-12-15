@@ -37,7 +37,8 @@ import { pickNextStudent, type QueueStatusFilter } from '../utils/gradingQueue';
 import { clearNotHandedIn, hasAnyScore, markNotHandedIn } from '../utils/notHandedIn';
 import { nanoid } from '../utils/nanoid';
 import type { ScoreEntry, StudentRubric } from '../types';
-import { comparePath, speakingPath } from '../utils/rubricPaths';
+import { comparePath, selfAssessPath, speakingPath } from '../utils/rubricPaths';
+import { useHerePath } from '../hooks/useHerePath';
 
 type QueueFilter = QueueStatusFilter;
 
@@ -85,6 +86,7 @@ const chipStyle = (active: boolean): CSSProperties => ({
 export default function RubricGradingQueuePage() {
     const { rubricId } = useParams<{ rubricId: string }>();
     const navigate = useNavigate();
+    const herePath = useHerePath();
     const { t } = useTranslation();
     const { students } = useStudents();
     const { classes } = useClasses();
@@ -396,7 +398,7 @@ export default function RubricGradingQueuePage() {
                     <span className="btn btn-primary btn-sm" aria-current="true" style={{ cursor: 'default' }}>
                         <Users size={14} aria-hidden="true" /> {t('rubricQueue.mode_one_by_one')}
                     </span>
-                    <Link to={comparePath(rubric.id, filters.classId)} className="btn btn-secondary btn-sm">
+                    <Link to={comparePath(rubric.id, filters.classId, herePath)} className="btn btn-secondary btn-sm">
                         <GitCompare size={14} aria-hidden="true" /> {t('rubricList.action_compare')}
                     </Link>
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => setGroupModalOpen(true)}>
@@ -408,7 +410,7 @@ export default function RubricGradingQueuePage() {
                                 rubricId={rubric.id}
                                 students={scopedRoster}
                                 label={t('rubricQueue.mode_speaking')}
-                                onSelect={(rid, sid) => navigate(speakingPath(rid, sid))}
+                                onSelect={(rid, sid) => navigate(speakingPath(rid, sid, herePath))}
                             />
                         </div>
                     )}
@@ -419,7 +421,7 @@ export default function RubricGradingQueuePage() {
                                 students={scopedRoster}
                                 label={t('rubricQueue.mode_self_assess')}
                                 icon={ClipboardCheck}
-                                onSelect={(rid, sid) => navigate(`/rubrics/${rid}/self-assess/${sid}`)}
+                                onSelect={(rid, sid) => navigate(selfAssessPath(rid, sid, herePath))}
                             />
                         </div>
                     )}

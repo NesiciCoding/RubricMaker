@@ -3606,7 +3606,8 @@
         "last_edited_you": "dir",
         "view_only_class": "Diese Klasse ist mit dir als „Kann ansehen“ geteilt: Du siehst diese Noten und Ergebnisse, kannst sie aber nicht ändern.",
         "action_save_next_named": "Speichern und weiter zu {{name}}",
-        "next_not_handed_in_title": "Nächste Person hat nicht abgegeben: In dieser Ansicht ist keine andere Arbeit übrig"
+        "next_not_handed_in_title": "Nächste Person hat nicht abgegeben: In dieser Ansicht ist keine andere Arbeit übrig",
+        "manage_attachments": "Dateien hochladen oder verwalten"
     },
     "gradingQueue": {
         "title": "Schüler benoten",
@@ -4043,7 +4044,8 @@
         "sidebar_all_comments": "Alle Kommentare",
         "tag_group_cefr": "CEFR-Niveau",
         "tag_group_other": "Schlagwörter",
-        "open_page": "Seite Kommentarbank öffnen"
+        "open_page": "Seite Kommentarbank öffnen",
+        "use_while_grading": "Beim Bewerten verwenden"
     },
     "questionBank": {
         "new_button": "Neue Frage",
@@ -4139,7 +4141,8 @@
         "pagination_prev": "Vorherige Seite",
         "pagination_next": "Nächste Seite",
         "move_question_up": "Frage nach oben verschieben",
-        "move_question_down": "Frage nach unten verschieben"
+        "move_question_down": "Frage nach unten verschieben",
+        "build_test": "Test erstellen"
     },
     "generateTest": {
         "entry_point": "Aus Bank generieren",
@@ -5745,7 +5748,8 @@
         "anonymize_done": "Schüler anonymisiert.",
         "delete_student_done": "Schüler gelöscht.",
         "data_class_filter": "Nach Klasse filtern",
-        "data_all_classes": "Alle Klassen"
+        "data_all_classes": "Alle Klassen",
+        "open_settings": "Verwaltungseinstellungen"
     },
     "essay": {
         "email_gate_title": "Geben Sie Ihre Schul-E-Mail-Adresse ein",
@@ -6861,7 +6865,9 @@
         "gs_dashboard_quick_actions": "Die Schnellaktionen im Dashboard öffnen direkt eine neue Rubrik, einen Test, einen Aufsatz oder eine Live-Sitzung, und Schüler hinzufügen öffnet den Hinzufügen-Dialog auf der Schülerseite. Die Karte Klassen-CEFR — Schreiben verlinkt auf die GER-Übersicht der oben gewählten Klasse.",
         "gs_shortcuts_between_pages": "Verwandte Seiten verlinken aufeinander: Die Notenskalen-Auswahl im Rubrik-Editor und die Vorlagenauswahl auf der Exportseite öffnen ihre Karte in den Einstellungen, der Dialog der Kommentarbank öffnet die vollständige Seite in einem neuen Tab, Statistiken verlinkt auf die GER-Übersicht und auf die Peer-Review-Auswertung einer Rubrik, Testkarten und Zu bewerten öffnen die Bewertungswarteschlange eines Tests, Nachrichten verlinkt auf Kurzmeldungen, und Neue Rubrik sowie die Testseite können vom Marktplatz aus starten (mit Cloud-Verbindung).",
         "route_comparative_class_label": "Vergleichende Bewertung für eine Klasse",
-        "route_comparative_class_desc": "Öffnet sofort die Sitzung im Direktvergleich für eine Klasse; ohne Klasse fragt die Seite, welche."
+        "route_comparative_class_desc": "Öffnet sofort die Sitzung im Direktvergleich für eine Klasse; ohne Klasse fragt die Seite, welche.",
+        "route_map_click_hint": "Klicken Sie auf eine Route ohne Parameter (etwa /rubrics), um sie zu öffnen.",
+        "gs_more_shortcuts": "Außerdem: Das Dashboard verlinkt auf das Aktivitätsdashboard; der Dateibereich im Bewertungsbildschirm öffnet Anhänge mit diesem Lernenden und dieser Rubrik bereits ausgewählt; die Kommentarbank verlinkt auf Zu bewerten, die Fragenbank auf einen neuen Test und die Admin-Seite zurück zu ihren Einstellungen; der verknüpfte Stapel, Test oder die Rubrik einer Neuigkeit öffnet sich per Klick. Vergleichende Bewertung, Sprechsitzungen, Selbsteinschätzung und die Peer-Review-Ansicht kehren wie der Bewertungsbildschirm zur Seite zurück, von der aus sie geöffnet wurden."
     },
     "studentProfile": {
         "tab_overview": "Übersicht",

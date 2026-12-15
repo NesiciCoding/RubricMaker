@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { BookOpen, Check, AlertCircle, Save, ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Topbar from '../components/Layout/Topbar';
@@ -12,10 +12,11 @@ import { nanoid } from '../utils/nanoid';
 import { getCefrDescriptors, CEFR_SKILL_LABELS, CEFR_LEVEL_COLORS } from '../data/cefrDescriptors';
 import type { CefrSkill, SelfAssessment, SelfAssessmentRating, LinkedCefrDescriptor, ConfidenceLevel } from '../types';
 import { EmptyState } from '../components/ui/EmptyState';
+import { useGoBack } from '../hooks/useGoBack';
 
 export default function SelfAssessPage() {
     const { rubricId, studentId } = useParams();
-    const navigate = useNavigate();
+    const goBack = useGoBack();
     const { t, i18n } = useTranslation();
     const tour = usePageTourState('selfassess');
     const lang = i18n.language.startsWith('nl') ? 'nl' : 'en';
@@ -156,7 +157,7 @@ export default function SelfAssessPage() {
                         icon={AlertCircle}
                         action={{
                             label: t('gradeStudent.action_back'),
-                            onClick: () => navigate(-1),
+                            onClick: () => goBack(),
                         }}
                     />
                 </div>
@@ -170,7 +171,7 @@ export default function SelfAssessPage() {
                 <Topbar
                     title={t('selfAssess.title')}
                     actions={
-                        <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)}>
+                        <button className="btn btn-ghost btn-sm" onClick={() => goBack()}>
                             <ArrowLeft size={14} /> {t('gradeStudent.action_back')}
                         </button>
                     }
@@ -208,7 +209,7 @@ export default function SelfAssessPage() {
                         <button className="btn btn-ghost btn-sm" onClick={tour.start}>
                             {t('tutorial.page_tour_button')}
                         </button>
-                        <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)}>
+                        <button className="btn btn-ghost btn-sm" onClick={() => goBack()}>
                             <ArrowLeft size={14} /> {t('gradeStudent.action_back')}
                         </button>
                         <button

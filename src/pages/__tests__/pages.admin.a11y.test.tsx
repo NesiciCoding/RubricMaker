@@ -9,7 +9,7 @@
  * Colour-contrast is skipped because jsdom has no rendering engine.
  */
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { axe } from 'jest-axe';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
@@ -296,6 +296,15 @@ describe('AdminPage — a11y', () => {
         renderPage(<AdminPage />, '/admin', '/admin');
         const results = await axe(document.body, axeOptions);
         expect(results.violations).toHaveLength(0);
+    });
+
+    it('links to the administration tab of Settings', async () => {
+        const { default: AdminPage } = await import('../AdminPage');
+        renderPage(<AdminPage />, '/admin', '/admin');
+        expect(screen.getByRole('link', { name: /admin\.open_settings/ })).toHaveAttribute(
+            'href',
+            '/settings?tab=administration'
+        );
     });
 });
 

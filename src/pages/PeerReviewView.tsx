@@ -14,6 +14,7 @@ import TiptapEditor from '../components/Editor/TiptapEditor';
 import { useConfirm } from '../hooks/useConfirm';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { useGoBack } from '../hooks/useGoBack';
 
 export default function PeerReviewView() {
     const { rubricId, studentId } = useParams();
@@ -22,6 +23,7 @@ export default function PeerReviewView() {
     // without it the review is a self-review by the route student.
     const reviewerId = searchParams.get('reviewerId') ?? studentId;
     const navigate = useNavigate();
+    const goBack = useGoBack();
     const { t } = useTranslation();
     const tour = usePageTourState('peerreview');
     const { students } = useStudents();
@@ -97,7 +99,7 @@ export default function PeerReviewView() {
                         description={missingMessage}
                         action={{
                             label: t('gradeStudent.action_back'),
-                            onClick: () => navigate(-1),
+                            onClick: () => goBack(),
                         }}
                     />
                 </div>
