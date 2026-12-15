@@ -96,6 +96,9 @@ export default function GettingStartedTab() {
                         </div>
                     ))}
                 </div>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginTop: 12 }}>
+                    {t('docs.gs_mode_cloud_marker')}
+                </p>
             </FeatureSection>
 
             <FeatureSection icon={Settings} title={t('docs.gs_themes_title')} color="#ec4899">

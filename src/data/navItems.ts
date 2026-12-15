@@ -30,6 +30,8 @@ export interface NavItem {
     icon: React.ElementType;
     labelKey: string;
     end?: boolean;
+    /** Needs the Supabase backend; the sidebar marks it while the app runs in local mode. */
+    cloudOnly?: boolean;
 }
 
 export interface NavDomain {
@@ -79,10 +81,10 @@ export const NAV_DOMAINS: NavDomain[] = [
             { to: '/rubrics', icon: BookOpen, labelKey: 'navigation.rubrics' },
             { to: '/tests', icon: ClipboardCheck, labelKey: 'navigation.tests' },
             { to: '/essays', icon: PenLine, labelKey: 'navigation.essays' },
-            { to: '/live', icon: Radio, labelKey: 'navigation.live_writing' },
+            { to: '/live', icon: Radio, labelKey: 'navigation.live_writing', cloudOnly: true },
             { to: '/flashcards', icon: Layers, labelKey: 'navigation.flashcards' },
             { to: '/news-flashes', icon: Newspaper, labelKey: 'navigation.news_flashes' },
-            { to: '/marketplace', icon: Store, labelKey: 'navigation.marketplace' },
+            { to: '/marketplace', icon: Store, labelKey: 'navigation.marketplace', cloudOnly: true },
             { to: '/moderation', icon: UserCheck, labelKey: 'navigation.moderation' },
         ],
     },

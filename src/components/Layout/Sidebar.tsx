@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Settings, Layers, Shield, X, HelpCircle, Compass, LogOut } from 'lucide-react';
+import { Settings, Layers, Shield, X, HelpCircle, Compass, LogOut, CloudOff, Lock } from 'lucide-react';
 import { NAV_DOMAINS } from '../../data/navItems';
 import { useTranslation } from 'react-i18next';
 import { useStoreSelector } from '../../context/useStore';
@@ -23,6 +23,7 @@ interface SubItem {
     end?: boolean;
     badge?: number;
     badgeLabelKey?: string;
+    cloudOnly?: boolean;
 }
 
 interface Domain {
@@ -101,6 +102,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
             icon: item.icon,
             label: t(item.labelKey),
             end: item.end,
+            cloudOnly: item.cloudOnly,
             ...badges[item.to],
         })),
     }));
@@ -118,7 +120,8 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
     /* v8 ignore next -- lastDomainKey is always a valid domain key, so the find never misses */
     const activeDomain = matchedDomain ?? domains.find((d) => d.key === lastDomainKey) ?? domains[0];
 
-    const renderNavLink = ({ to, icon: Icon, label, end, badge, badgeLabelKey }: SubItem) => (
+    const localMode = isLocalMode();
+    const renderNavLink = ({ to, icon: Icon, label, end, badge, badgeLabelKey, cloudOnly }: SubItem) => (
         <NavLink
             key={to}
             to={to}
@@ -128,6 +131,15 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
         >
             <Icon size={16} aria-hidden="true" />
             {label}
+            {cloudOnly && localMode && (
+                <span
+                    title={t('sidebar.cloud_only')}
+                    style={{ marginLeft: 'auto', display: 'inline-flex', color: 'var(--text-muted)', flexShrink: 0 }}
+                >
+                    <CloudOff size={13} aria-hidden="true" />
+                    <span className="sr-only">{t('sidebar.cloud_only')}</span>
+                </span>
+            )}
             {!!badge && (
                 // flexShrink 0 keeps the count from being squeezed out of view at the panel edge.
                 <span
@@ -226,7 +238,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
                             </NavLink>
                         )}
                         <NavLink to="/privacy" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-                            <Shield size={16} aria-hidden="true" />
+                            <Lock size={16} aria-hidden="true" />
                             {t('navigation.privacy')}
                         </NavLink>
                         {!isLocalMode() && (

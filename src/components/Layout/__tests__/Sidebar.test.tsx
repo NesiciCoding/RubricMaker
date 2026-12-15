@@ -104,6 +104,20 @@ describe('Sidebar', () => {
         expect(screen.getByText('navigation.messages')).toBeInTheDocument();
     });
 
+    it('marks cloud-only pages while the app runs in local mode', () => {
+        localStorage.removeItem('rm_local_mode');
+        const { unmount } = renderSidebar('/rubrics');
+        expect(screen.queryByText('sidebar.cloud_only')).not.toBeInTheDocument();
+        unmount();
+
+        localStorage.setItem('rm_local_mode', 'true');
+        renderSidebar('/rubrics');
+        expect(screen.getByRole('link', { name: /navigation\.marketplace/ })).toHaveTextContent('sidebar.cloud_only');
+        expect(screen.getByRole('link', { name: /navigation\.live_writing/ })).toHaveTextContent('sidebar.cloud_only');
+        expect(screen.getByRole('link', { name: /navigation\.rubrics/ })).not.toHaveTextContent('sidebar.cloud_only');
+        localStorage.removeItem('rm_local_mode');
+    });
+
     it('shows the Assessments domain sub-items when on a rubrics route', () => {
         renderSidebar('/rubrics');
         expect(screen.getByText('navigation.rubrics')).toBeInTheDocument();
