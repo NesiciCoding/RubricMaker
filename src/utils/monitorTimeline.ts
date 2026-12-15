@@ -2,7 +2,7 @@ import type { WordSample } from './monitorSignals';
 
 export type TimelineMarkerKind = 'tab_switch' | 'paste' | 'idle';
 
-export interface TimelineMarker {
+interface TimelineMarker {
     /** Epoch ms, matching WordSample.at. */
     at: number;
     kind: TimelineMarkerKind;

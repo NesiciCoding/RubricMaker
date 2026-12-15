@@ -7,7 +7,7 @@ import { chosenMemberId, variantFamilies } from './variantDelivery';
 /** Below this many complete score rows, correlations and α are too noisy to show. */
 export const MIN_STUDENTS_FOR_CORRELATION = 5;
 /** Below this many complete rows the upper/lower-27% split is too small to read. */
-export const MIN_STUDENTS_FOR_DISCRIMINATION = 8;
+const MIN_STUDENTS_FOR_DISCRIMINATION = 8;
 const DISCRIMINATION_GROUP_RATIO = 0.27;
 
 export type ItemQualityFlag = 'too_hard' | 'too_easy' | 'weak_rir' | 'negative_rir' | 'alpha_rises';
@@ -16,12 +16,12 @@ export type ItemQualityFlag = 'too_hard' | 'too_easy' | 'weak_rir' | 'negative_r
  * The engine is generic over "items": a test's questions, or a rubric's criteria. Each adapter
  * builds the same students × items matrix, so the maths lives in exactly one place.
  */
-export interface ItemMatrixItem {
+interface ItemMatrixItem {
     id: string;
     maxPoints: number;
 }
 
-export interface ItemMatrixRow {
+interface ItemMatrixRow {
     studentId: string;
     /** `null` for a cell that was not scored; a row with any `null` is left out of the correlations. */
     scores: (number | null)[];
@@ -49,7 +49,7 @@ export interface ItemQuality {
     flags: ItemQualityFlag[];
 }
 
-export interface ItemQualitySummary {
+interface ItemQualitySummary {
     n: number;
     maxPoints: number;
     mean: number | null;
@@ -70,7 +70,7 @@ export interface ItemQualityReport {
     totals: { studentId: string; points: number }[];
 }
 
-export function mean(values: number[]): number | null {
+function mean(values: number[]): number | null {
     if (values.length === 0) return null;
     return values.reduce((sum, v) => sum + v, 0) / values.length;
 }

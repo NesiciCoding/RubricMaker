@@ -1,4 +1,3 @@
-import React from 'react';
 import { Send, FolderOpen, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PresenceState } from '../../utils/proctorAggregator';

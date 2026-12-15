@@ -25,7 +25,7 @@ import { ratingAnchor } from './ratingScale';
 import { formatCorrectAnswer } from './testAnswerText';
 import type { DocxStyleTemplateOverrides } from './docxExport';
 
-export interface NumberedQuestion {
+interface NumberedQuestion {
     question: TestQuestion;
     /** 1-based, continuous across the whole test — matches CITO's running question numbering. */
     number: number;
@@ -796,7 +796,7 @@ export const CHOICE_MAX_OPTIONS = 12;
 /** Writing lines for a dictation: one sentence, written out by hand. */
 export const DICTATION_LINES = 3;
 /** Writing lines for a translation: one sentence, with room for a longer rendering. */
-export const TRANSLATION_LINES = 2;
+const TRANSLATION_LINES = 2;
 export const COMBINE_LINES = 2;
 
 /**
@@ -1283,7 +1283,7 @@ export function answerSheetPageCount(test: Test): number {
  */
 export const ANSWER_SHEET_LAYOUT = 2;
 
-export interface AnswerSheetQrPayload {
+interface AnswerSheetQrPayload {
     testId: string;
     /** ANSWER_SHEET_LAYOUT at print time. */
     layout?: number;

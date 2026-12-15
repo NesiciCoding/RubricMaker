@@ -1,5 +1,5 @@
 // Generated from src/context/AppContext.tsx by the domain-split refactor.
-import React, { createContext, useMemo, ReactNode } from 'react';
+import { createContext, useMemo, ReactNode } from 'react';
 import { AppContextValue, StoreActionsCtx, isOffline, recordAutoVersion, useContextOrThrow } from '../storeCore';
 import type {
     CefrLevel,
@@ -367,7 +367,7 @@ export function createAuthoringActions(ctx: StoreActionsCtx): AuthoringActions {
     };
 }
 
-export function useAuthoringValue(state: StoreData, actions: AuthoringActions): AuthoringValue {
+function useAuthoringValue(state: StoreData, actions: AuthoringActions): AuthoringValue {
     return useMemo(
         () => ({
             rubrics: state.rubrics,

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Modal from '../ui/Modal';
@@ -113,7 +113,6 @@ export default function QuestionBankItemEditorModal({ item, onSave, onClose, tit
                         <QuestionEditor
                             question={local.question as TestQuestion}
                             index={0}
-                            total={1}
                             sections={[]}
                             showRemove={false}
                             showSaveToBank={false}

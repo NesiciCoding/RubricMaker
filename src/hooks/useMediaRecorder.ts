@@ -1,13 +1,13 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 
-export type MediaRecorderStatus = 'idle' | 'recording' | 'stopped' | 'error';
+type MediaRecorderStatus = 'idle' | 'recording' | 'stopped' | 'error';
 
-export interface RecordingResult {
+interface RecordingResult {
     blob: Blob;
     mimeType: string;
 }
 
-export interface StartOptions {
+interface StartOptions {
     video?: boolean;
     key?: string;
 }

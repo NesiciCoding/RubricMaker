@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import DOMPurify from 'dompurify';
 
-export type TTSStatus = 'idle' | 'speaking' | 'paused' | 'unsupported';
+type TTSStatus = 'idle' | 'speaking' | 'paused' | 'unsupported';
 
 interface UseTTSOptions {
     lang: string;

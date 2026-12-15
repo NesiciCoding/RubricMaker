@@ -150,8 +150,7 @@ describe('anonymous answers in results', () => {
         const hidden = formatGivenAnswer(anonymous, answer);
         expect(hidden).not.toContain('4/5');
         expect(hidden).not.toContain('fine');
-        const test = { id: 't', name: 'T', questions: [anonymous] } as Test;
-        expect(buildAnswerRows(test, attempt(answer.response), [anonymous])[0].given).toBe(hidden);
+        expect(buildAnswerRows(attempt(answer.response), [anonymous])[0].given).toBe(hidden);
     });
 });
 

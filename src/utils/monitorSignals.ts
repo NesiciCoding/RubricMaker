@@ -31,7 +31,7 @@ export interface PaceInput {
 }
 
 /** Fewer students than this and a "class median" is just one other student's position. */
-export const MIN_PACE_COHORT = 3;
+const MIN_PACE_COHORT = 3;
 
 function median(values: number[]): number {
     const sorted = [...values].sort((a, b) => a - b);
@@ -62,7 +62,7 @@ export interface WordSample {
     words: number;
 }
 
-export const WRITING_PACE_WINDOW_MS = 3 * 60_000;
+const WRITING_PACE_WINDOW_MS = 3 * 60_000;
 // The spotlight timeline reads this same list, so it must reach back over the whole timeline window.
 const SAMPLE_RETENTION_MS = Math.max(2 * WRITING_PACE_WINDOW_MS, TIMELINE_WINDOW_MS) + 60_000;
 

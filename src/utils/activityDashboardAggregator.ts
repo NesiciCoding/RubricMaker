@@ -62,7 +62,7 @@ export function getActivityRows(rubrics: Rubric[], tests: Test[], essayAssignmen
 }
 
 /** Most common level, with ties broken toward the higher CEFR level (same convention as student CEFR). */
-export function mostCommonCefrLevel(counts: Partial<Record<CefrLevel, number>>): CefrLevel | undefined {
+function mostCommonCefrLevel(counts: Partial<Record<CefrLevel, number>>): CefrLevel | undefined {
     let winner: CefrLevel | undefined;
     let best = 0;
     for (const level of CEFR_LEVELS) {

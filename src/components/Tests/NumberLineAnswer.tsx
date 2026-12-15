@@ -1,22 +1,16 @@
 import { useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import { parseNumberLineResponse } from '@shared/testScoring';
 import { formatScaleValue } from '../../utils/numberLineScale';
 import NumberLineScaleView from './NumberLineScaleView';
 import type { TestQuestion } from '../../types';
+import { numberLineTargetName } from './answerTargetNames';
 
 interface Props {
     question: TestQuestion;
     value: string;
     onChange: (value: string) => void;
     lang?: string;
-}
-
-/** The marker's name: its label, or its number when there is only a line to place it on. */
-export function numberLineTargetName(t: TFunction, question: TestQuestion, index: number): string {
-    const label = question.numberLineTargets?.[index]?.label?.trim();
-    return label || t('tests.taking.number_line_marker', { number: index + 1 });
 }
 
 /**

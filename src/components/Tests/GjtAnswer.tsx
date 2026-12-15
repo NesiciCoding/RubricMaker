@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TestQuestion, TimeAccommodation } from '../../types';
 import { accommodatedSeconds } from '../../utils/timeAccommodation';
@@ -46,12 +46,15 @@ export default function GjtAnswer({ question, value, onChange, lang, timeAccommo
         latest.current = { response, onChange };
     });
 
-    const judge = (itemId: string, verdict: boolean | null) => {
-        const { response: now, onChange: save } = latest.current;
-        if (itemId in now.judgements) return;
-        const expired = seconds > 0 && started && deadline.current > 0 && Date.now() >= deadline.current;
-        save(encode({ ...now, judgements: { ...now.judgements, [itemId]: expired ? null : verdict } }));
-    };
+    const judge = useCallback(
+        (itemId: string, verdict: boolean | null) => {
+            const { response: now, onChange: save } = latest.current;
+            if (itemId in now.judgements) return;
+            const expired = seconds > 0 && started && deadline.current > 0 && Date.now() >= deadline.current;
+            save(encode({ ...now, judgements: { ...now.judgements, [itemId]: expired ? null : verdict } }));
+        },
+        [seconds, started]
+    );
 
     const currentId = current?.id;
     useEffect(() => {
@@ -66,7 +69,7 @@ export default function GjtAnswer({ question, value, onChange, lang, timeAccommo
             } else setLeft(remaining);
         }, 200);
         return () => clearInterval(timer);
-    }, [currentId, seconds, started]);
+    }, [currentId, seconds, started, judge]);
 
     if (items.length === 0) return null;
 

@@ -8,7 +8,7 @@ import {
     translationMarks,
     usableMarkingPoints,
 } from '@shared/testScoring';
-import { getQuestionGrammarIds } from './grammarLinks';
+import { getLinkedGrammarIds } from './grammarLinks';
 import { resolveGrammarItemId } from '../data/grammarStandards';
 
 export type PartSourceKind = 'paradigm-column' | 'translation-chunk' | 'marking-point';
@@ -37,7 +37,7 @@ interface TaggedPart {
 function linkedId(question: TestQuestion, id: string | undefined): string | null {
     if (!id) return null;
     const resolved = resolveGrammarItemId(id);
-    const links = new Set(getQuestionGrammarIds(question).map(resolveGrammarItemId));
+    const links = new Set(getLinkedGrammarIds(question).map(resolveGrammarItemId));
     return links.has(resolved) ? resolved : null;
 }
 
@@ -164,7 +164,7 @@ export function questionGrammarEvidence(
     earned: number,
     { resolveIds = true }: { resolveIds?: boolean } = {}
 ): GrammarContribution[] {
-    const grammarIds = getQuestionGrammarIds(question);
+    const grammarIds = getLinkedGrammarIds(question);
     if (grammarIds.length === 0) return [];
     const parts = partEvidence(question, answer);
     const partItems = partTaggedItems(question);

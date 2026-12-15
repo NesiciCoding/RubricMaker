@@ -11,7 +11,7 @@ import {
     ResponsiveContainer,
 } from 'recharts';
 import { useTranslation } from 'react-i18next';
-import type { LearningGoalAggregate } from '../../utils/learningGoalsAggregator';
+import { barColor, type LearningGoalAggregate } from '../../utils/learningGoalsAggregator';
 import { PROGRESS_STATUS_COLOR, progressStatusLabelKey } from '../../utils/cefrOrdinal';
 import { formatShortDate } from '../../utils/dateInput';
 import ChartDataTable from './ChartDataTable';
@@ -19,14 +19,6 @@ import ChartDataTable from './ChartDataTable';
 interface Props {
     goals: LearningGoalAggregate[];
     className?: string; // Optional className from caller
-}
-
-/** Colour a per-rubric bar by how its score sits against the goal's target percentage. */
-export function barColor(pct: number, target: number | undefined): string {
-    if (target === undefined) return 'var(--accent)';
-    if (pct >= target) return 'var(--green)';
-    if (pct >= target * 0.8) return 'var(--yellow)';
-    return 'var(--red)';
 }
 
 export default function LearningGoalChart({ goals, className }: Props) {

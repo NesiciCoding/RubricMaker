@@ -1,4 +1,3 @@
-import React from 'react';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { useTranslation } from 'react-i18next';

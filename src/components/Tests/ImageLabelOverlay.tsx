@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { safeImgSrc } from '../../utils/safeMediaSrc';
 import type { ImageLabelZone } from '../../types';
@@ -93,12 +92,4 @@ export function ZoneNumber({ number, tone = 'accent' }: { number: number; tone?:
             {number}
         </span>
     );
-}
-
-/** How a zone is named where the picture is not seen: its number and its description. */
-export function zoneName(t: TFunction, zone: ImageLabelZone, index: number): string {
-    const alt = zone.altText?.trim();
-    return alt
-        ? t('tests.taking.image_label_zone_named', { number: index + 1, name: alt })
-        : t('tests.taking.image_label_zone_number', { number: index + 1 });
 }

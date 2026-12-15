@@ -86,8 +86,7 @@ const mockSr = {
 const baseInput: PeriodReportInput = {
     student: { id: 's1', name: 'Alice', classId: 'c1' },
     className: 'Class A',
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    entries: [{ sr: mockSr as any, rubric: mockRubric as any, scale: mockScale as any }],
+    entries: [{ sr: mockSr as never, rubric: mockRubric as never, scale: mockScale as never }],
     periodLabel: 'Q1 2024',
 };
 
@@ -148,8 +147,7 @@ describe('periodReportExport', () => {
         const noCommentSr = { ...mockSr, overallComment: '', entries: [{ ...mockSr.entries[0], comment: '' }] };
         await exportPeriodReport({
             ...baseInput,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            entries: [{ sr: noCommentSr as any, rubric: mockRubric as any, scale: mockScale as any }],
+            entries: [{ sr: noCommentSr as never, rubric: mockRubric as never, scale: mockScale as never }],
         });
         expect(saveAs).toHaveBeenCalledOnce();
     });
@@ -162,8 +160,7 @@ describe('periodReportExport', () => {
         };
         await exportPeriodReport({
             ...baseInput,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            entries: [{ sr: htmlCommentSr as any, rubric: mockRubric as any, scale: mockScale as any }],
+            entries: [{ sr: htmlCommentSr as never, rubric: mockRubric as never, scale: mockScale as never }],
         });
         const texts = vi.mocked(TextRun).mock.calls.map((call) => (call[0] as { text?: string }).text ?? '');
         expect(texts.some((t) => t.includes('<'))).toBe(false);
@@ -184,10 +181,7 @@ describe('periodReportExport', () => {
             font: '',
             textAlign: 'left',
         };
-        const getContextSpy = vi
-            .spyOn(HTMLCanvasElement.prototype, 'getContext')
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            .mockReturnValue(fakeCtx as any);
+        const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(fakeCtx as never);
         const toBlobSpy = vi
             .spyOn(HTMLCanvasElement.prototype, 'toBlob')
             .mockImplementation((cb) => cb(new Blob(['png-bytes'], { type: 'image/png' })));
@@ -199,8 +193,7 @@ describe('periodReportExport', () => {
         };
         await exportPeriodReport({
             ...baseInput,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            entries: [baseInput.entries[0], secondEntry as any],
+            entries: [baseInput.entries[0], secondEntry as never],
         });
 
         expect(ImageRun).toHaveBeenCalledWith(
@@ -220,7 +213,7 @@ describe('periodReportExport', () => {
         const secondEntry = { sr: { ...mockSr, id: 'sr2' }, rubric: mockRubric, scale: mockScale };
         await exportPeriodReport({
             ...baseInput,
-            entries: [baseInput.entries[0], secondEntry as any],
+            entries: [baseInput.entries[0], secondEntry as never],
         });
         expect(ImageRun).not.toHaveBeenCalled();
         const texts = vi.mocked(TextRun).mock.calls.map((call) => (call[0] as { text?: string }).text ?? '');
@@ -241,10 +234,10 @@ describe('periodReportExport', () => {
             font: '',
             textAlign: 'left',
         };
-        const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(fakeCtx as any);
+        const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(fakeCtx as never);
         const toBlobSpy = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => cb(null)); // no blob → chart dropped
         const secondEntry = { sr: { ...mockSr, id: 'sr2' }, rubric: mockRubric, scale: mockScale };
-        await exportPeriodReport({ ...baseInput, entries: [baseInput.entries[0], secondEntry as any] });
+        await exportPeriodReport({ ...baseInput, entries: [baseInput.entries[0], secondEntry as never] });
         expect(ImageRun).not.toHaveBeenCalled();
         getContextSpy.mockRestore();
         toBlobSpy.mockRestore();
@@ -252,9 +245,9 @@ describe('periodReportExport', () => {
 
     it('falls back to the colored-cell trend table when chart rendering throws', async () => {
         // A context missing the drawing methods makes the rasterizer throw → caught → fallback.
-        const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as any);
+        const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as never);
         const secondEntry = { sr: { ...mockSr, id: 'sr2' }, rubric: mockRubric, scale: mockScale };
-        await exportPeriodReport({ ...baseInput, entries: [baseInput.entries[0], secondEntry as any] });
+        await exportPeriodReport({ ...baseInput, entries: [baseInput.entries[0], secondEntry as never] });
         expect(ImageRun).not.toHaveBeenCalled();
         getContextSpy.mockRestore();
     });
@@ -264,7 +257,7 @@ describe('periodReportExport', () => {
         vi.stubGlobal('document', undefined);
         try {
             const secondEntry = { sr: { ...mockSr, id: 'sr2' }, rubric: mockRubric, scale: mockScale };
-            await exportPeriodReport({ ...baseInput, entries: [baseInput.entries[0], secondEntry as any] });
+            await exportPeriodReport({ ...baseInput, entries: [baseInput.entries[0], secondEntry as never] });
             expect(ImageRun).not.toHaveBeenCalled();
         } finally {
             if (originalDocument === undefined) {
@@ -294,7 +287,7 @@ describe('periodReportExport', () => {
             font: '',
             textAlign: 'left',
         };
-        const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(fakeCtx as any);
+        const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(fakeCtx as never);
         const toBlobSpy = vi
             .spyOn(HTMLCanvasElement.prototype, 'toBlob')
             .mockImplementation((cb) => cb(new Blob(['png-bytes'], { type: 'image/png' })));
@@ -317,7 +310,7 @@ describe('periodReportExport', () => {
             rubric: mockRubric,
             scale: mockScale,
         };
-        await exportPeriodReport({ ...baseInput, entries: [midEntry as any, highEntry as any] });
+        await exportPeriodReport({ ...baseInput, entries: [midEntry as never, highEntry as never] });
 
         expect(ImageRun).toHaveBeenCalledOnce();
         // 90% → green bar, 60% → yellow bar, long name → truncated to 11 chars + ellipsis.
@@ -331,7 +324,7 @@ describe('periodReportExport', () => {
         const noDateSr = { ...mockSr, gradedAt: undefined };
         await exportPeriodReport({
             ...baseInput,
-            entries: [{ sr: noDateSr as any, rubric: mockRubric as any, scale: mockScale }],
+            entries: [{ sr: noDateSr as never, rubric: mockRubric as never, scale: mockScale }],
         });
         const texts = vi.mocked(TextRun).mock.calls.map((call) => (call[0] as { text?: string }).text ?? '');
         expect(texts).toContain('—');
@@ -345,8 +338,8 @@ describe('periodReportExport', () => {
             scale: mockScale,
         };
         // Both orders: an undated entry must compare as older than a dated one in either position.
-        await exportPeriodReport({ ...baseInput, entries: [dated as any, undated as any] });
-        await exportPeriodReport({ ...baseInput, entries: [undated as any, dated as any] });
+        await exportPeriodReport({ ...baseInput, entries: [dated as never, undated as never] });
+        await exportPeriodReport({ ...baseInput, entries: [undated as never, dated as never] });
         expect(saveAs).toHaveBeenCalledTimes(2);
     });
 
@@ -358,7 +351,7 @@ describe('periodReportExport', () => {
         };
         await exportPeriodReport({
             ...baseInput,
-            entries: [{ sr: sr as any, rubric: mockRubric as any, scale: mockScale }],
+            entries: [{ sr: sr as never, rubric: mockRubric as never, scale: mockScale }],
         });
         const texts = vi.mocked(TextRun).mock.calls.map((call) => (call[0] as { text?: string }).text ?? '');
         expect(texts).toContain('Focused feedback');
@@ -371,7 +364,7 @@ describe('periodReportExport', () => {
         };
         await exportPeriodReport({
             ...baseInput,
-            entries: [{ sr: orphanSr as any, rubric: mockRubric as any, scale: mockScale }],
+            entries: [{ sr: orphanSr as never, rubric: mockRubric as never, scale: mockScale }],
         });
         expect(saveAs).toHaveBeenCalledOnce();
     });
@@ -384,7 +377,7 @@ describe('periodReportExport', () => {
                 { guid: 'g1', title: 'Fractions', averagePercentage: 90 },
                 { guid: 'g2', averagePercentage: 70 }, // no title → guid fallback
                 { guid: 'g3', title: 'Reading', averagePercentage: 40 },
-            ] as any,
+            ] as never,
         });
         const texts = vi.mocked(TextRun).mock.calls.map((call) => (call[0] as { text?: string }).text ?? '');
         expect(texts).toContain('g2');
@@ -412,8 +405,7 @@ describe('exportReportCard', () => {
         sections: [
             {
                 type: 'rubrics',
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                entries: [{ sr: mockSr as any, rubric: mockRubric as any, scale: mockScale as any }],
+                entries: [{ sr: mockSr as never, rubric: mockRubric as never, scale: mockScale as never }],
             },
             {
                 type: 'standards',
@@ -472,8 +464,7 @@ describe('exportReportCard', () => {
                     skills: [{ groupId: 'sk1', label: 'Reading', accuracyPct: 80, bucket: 'strong', sampleSize: 1 }],
                 },
             },
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        ] as any,
+        ] as never,
     };
 
     const emptyReportCard: ReportCardData = {

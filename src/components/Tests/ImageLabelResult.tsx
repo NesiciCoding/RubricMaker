@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { imageLabelZoneCorrect, parseImageLabelResponse } from '@shared/testScoring';
-import ImageLabelOverlay, { ZoneNumber, zoneName } from './ImageLabelOverlay';
+import ImageLabelOverlay, { ZoneNumber } from './ImageLabelOverlay';
+import { zoneName } from './answerTargetNames';
 import type { TestQuestion } from '../../types';
 
 interface Props {

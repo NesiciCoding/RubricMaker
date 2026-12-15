@@ -19,7 +19,7 @@ interface Props {
 export default function CategorizeAnswer({ question, value, onChange, code, lang }: Props) {
     const { t } = useTranslation();
     const labelBase = useId();
-    const items = question.categorizeItems ?? [];
+    const items = useMemo(() => question.categorizeItems ?? [], [question.categorizeItems]);
     const categories = question.categories ?? [];
     const shuffledItems = useMemo(() => seededShuffle(items, `${code}-${question.id}`), [items, code, question.id]);
     const answers: Record<string, string> = useMemo(() => {

@@ -26,7 +26,7 @@ export function withReadingMark(marks: ReadingMark[], wordIndex: number, action:
 }
 
 /** Accuracy and rate of one recording under the given marks. */
-export function readAloudResponseMeasures(
+function readAloudResponseMeasures(
     question: TestQuestion,
     response: string | undefined,
     marks: readonly ReadingMark[],

@@ -223,7 +223,7 @@ describe('buildAnswerRows status', () => {
             status: 'graded',
             startedAt: '2024-01-02T00:00:00.000Z',
         };
-        const rows = buildAnswerRows(twoQ, st, twoQ.questions);
+        const rows = buildAnswerRows(st, twoQ.questions);
         expect(rows[0].status).toBe('correct');
         expect(rows[1].status).toBe('blank');
     });
@@ -317,10 +317,7 @@ describe('calcLinkedItemAccuracies', () => {
     };
 
     it("rolls the student's points up per linked item, strongest first", () => {
-        const items = calcLinkedItemAccuracies(
-            linkedTest.questions,
-            buildAnswerRows(linkedTest, answers, linkedTest.questions)
-        );
+        const items = calcLinkedItemAccuracies(linkedTest.questions, buildAnswerRows(answers, linkedTest.questions));
         expect(items.map((i) => i.label)).toEqual(['CCSS.1', 'Past simple']);
         expect(items.map((i) => i.accuracyPct)).toEqual([100, 0]);
     });
@@ -347,20 +344,14 @@ describe('calcLinkedItemAccuracies', () => {
                 { questionId: 'q2', response: 'o1' },
             ],
         };
-        const items = calcLinkedItemAccuracies(
-            duplicated.questions,
-            buildAnswerRows(duplicated, submission, duplicated.questions)
-        );
+        const items = calcLinkedItemAccuracies(duplicated.questions, buildAnswerRows(submission, duplicated.questions));
         expect(items).toHaveLength(1);
         expect(items[0].accuracyPct).toBe(50);
     });
 
     it('counts an unanswered linked question as zero credit', () => {
         const partial: StudentTest = { ...answers, answers: [{ questionId: 'q1', response: 'o2' }] };
-        const items = calcLinkedItemAccuracies(
-            linkedTest.questions,
-            buildAnswerRows(linkedTest, partial, linkedTest.questions)
-        );
+        const items = calcLinkedItemAccuracies(linkedTest.questions, buildAnswerRows(partial, linkedTest.questions));
         expect(items.find((i) => i.label === 'Past simple')?.accuracyPct).toBe(0);
     });
 });

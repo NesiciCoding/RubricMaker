@@ -10,7 +10,6 @@ import {
     DEFAULT_STALL_MINUTES,
     MAX_STALL_MINUTES,
     MIN_STALL_MINUTES,
-    WRITING_PACE_WINDOW_MS,
     type WordSample,
 } from './monitorSignals';
 

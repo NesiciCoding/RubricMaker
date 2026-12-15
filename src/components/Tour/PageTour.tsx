@@ -5,7 +5,7 @@ import type { EventData, Locale, Step } from 'react-joyride';
 import { usePageTour } from '../../hooks/usePageTour';
 import { usePageTourRegistry } from '../../context/TourContext';
 
-export const TOUR_OPTIONS = {
+const TOUR_OPTIONS = {
     showProgress: true,
     buttons: ['back', 'skip', 'primary'] as ('back' | 'skip' | 'primary')[],
     primaryColor: 'var(--accent)',

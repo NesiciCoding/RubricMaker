@@ -1,4 +1,3 @@
-import React from 'react';
 import { getMarkGlyph, isMirroredInRtl, MARK_GLYPH_VIEWBOX, type MarkGlyphId } from '../../data/markGlyphs';
 
 export interface MarkGlyphProps {

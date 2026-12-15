@@ -4,7 +4,7 @@ import '../../../i18n';
 import type { TestQuestion } from '../../../types';
 import ClozeAnswer from '../ClozeAnswer';
 import ClozeGapEditor from '../ClozeGapEditor';
-import { speakableQuestionText } from '../StudentQuestionCard';
+import { speakableQuestionText } from '../../../utils/speakableQuestionText';
 
 const base: TestQuestion = {
     id: 'q',

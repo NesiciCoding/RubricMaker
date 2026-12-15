@@ -50,7 +50,7 @@ function sameColors(a: FlashcardStyle['colors'], b: FlashcardStyle['colors']): b
 }
 
 /** Whether two styles look the same; which preset or saved style they came from does not matter. */
-export function sameFlashcardLook(a: FlashcardStyle, b: FlashcardStyle): boolean {
+function sameFlashcardLook(a: FlashcardStyle, b: FlashcardStyle): boolean {
     return (
         sameColors(a.colors, b.colors) &&
         a.font === b.font &&

@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     RadarChart,
@@ -18,7 +17,7 @@ export interface CriterionRadarDataPoint {
     [studentId: string]: number | string;
 }
 
-export interface SelectedStudent {
+interface SelectedStudent {
     id: string;
     name: string;
     color: string;

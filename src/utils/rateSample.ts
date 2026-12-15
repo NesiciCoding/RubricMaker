@@ -1,7 +1,7 @@
 import type { Rubric, RateCriterion, RateSampleSpec } from '../types';
 
 /** The rubric a student scores with, frozen at this moment: levels run weakest to strongest, so a distance is a count of levels. */
-export function rateCriteriaFromRubric(rubric: Rubric): RateCriterion[] {
+function rateCriteriaFromRubric(rubric: Rubric): RateCriterion[] {
     return rubric.criteria.map((criterion) => ({
         id: criterion.id,
         title: criterion.title,

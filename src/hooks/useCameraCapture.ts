@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type CameraStatus = 'idle' | 'active' | 'error';
+type CameraStatus = 'idle' | 'active' | 'error';
 
-export interface CaptureResult {
+interface CaptureResult {
     blob: Blob;
     mimeType: string;
     width: number;
     height: number;
 }
 
-export interface StartCameraOptions {
+interface StartCameraOptions {
     /** Prefer the rear ('environment') camera for scanning paper; falls back if unavailable. */
     facingMode?: 'environment' | 'user';
 }

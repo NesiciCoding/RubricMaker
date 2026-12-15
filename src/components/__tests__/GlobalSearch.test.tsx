@@ -1,9 +1,8 @@
-import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { DEFAULT_FORMAT } from '../../types';
-import type { AppSettings, Rubric, Student, Class, Test } from '../../types';
+import type { Rubric, Student, Class, Test } from '../../types';
 import type { StoreData } from '../../store/storage';
 
 const mockNavigate = vi.fn();

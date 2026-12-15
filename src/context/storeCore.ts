@@ -246,7 +246,7 @@ export type Action =
     | { type: 'DISMISS_NOTIFICATION'; payload: NotificationDismissal }
     | { type: 'ADD_COMPARATIVE_MATCHUP'; payload: ComparativeMatchup };
 
-export type StorageSyncInstance = Awaited<ReturnType<typeof loadDb>>['storageSync'];
+type StorageSyncInstance = Awaited<ReturnType<typeof loadDb>>['storageSync'];
 
 export function isOffline(): boolean {
     return !navigator.onLine || !(getDb()?.storageSync.isConnected() ?? false);
@@ -1444,7 +1444,7 @@ export interface AppContextValue extends StoreData {
 
 export { LOCAL_MODE_KEY, MIGRATION_DONE_KEY } from '../store/storage';
 
-export const COLLECTION_SAVERS: Partial<Record<keyof StoreData, (m: StoreData) => void | Promise<void>>> = {
+const COLLECTION_SAVERS: Partial<Record<keyof StoreData, (m: StoreData) => void | Promise<void>>> = {
     rubrics: (m) => saveRubrics(m.rubrics),
     folders: (m) => saveFolders(m.folders),
     students: (m) => saveStudents(m.students),

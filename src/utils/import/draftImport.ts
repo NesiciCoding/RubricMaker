@@ -22,14 +22,14 @@ import { detectTestStructure } from './testStructure';
 import { typeTestDraft, type TypedDraft, type TypedItem } from './questionTypes';
 
 /** What one section of a detected document holds, for the review step. */
-export interface DocumentReviewSection {
+interface DocumentReviewSection {
     title: string;
     items: number;
     points: number;
 }
 
 /** A key cell that explains the marking rather than answering; RubricMaker has nowhere to store it. */
-export interface DocumentReviewNote {
+interface DocumentReviewNote {
     item: string;
     note: string;
 }

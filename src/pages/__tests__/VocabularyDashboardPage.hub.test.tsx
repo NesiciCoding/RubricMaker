@@ -1,4 +1,3 @@
-import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { renderWithRouter } from '../../test-utils/renderWithProviders';
@@ -35,6 +34,22 @@ vi.mock('../../context/AppContext', () => ({
     usePlatform: () => ctx,
     useEssays: () => ctx,
 }));
+
+// The page reads its data through the selector store; serve it from the same mocked domain values.
+vi.mock('../../context/useStore', async () => {
+    const app = await import('../../context/AppContext');
+    const state = () => ({
+        ...app.useRoster(),
+        ...app.useAuthoring(),
+        ...app.useAssessment(),
+        ...app.useFlashcards(),
+        ...app.useSettings(),
+    });
+    return {
+        useStoreSelector: <T,>(selector: (s: never) => T) => selector(state() as never),
+        useStoreActions: () => state(),
+    };
+});
 
 vi.mock('../../services/wordLookup', () => ({
     translationTarget: () => null,

@@ -9,7 +9,7 @@ import { calcEntryPoints, calcMaxRawScore } from './gradeCalc';
 // 100-point rubric isn't a dispute while a 2-point gap on a 10-point rubric still is.
 export const DEFAULT_MODERATION_THRESHOLD_PERCENT = 10;
 
-export interface ModerationCriterionDelta {
+interface ModerationCriterionDelta {
     criterionId: string;
     title: string;
     baselinePoints: number;

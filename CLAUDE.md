@@ -34,8 +34,9 @@ Key domains:
 npm run dev          # Vite dev server at http://localhost:5173
 npm run build        # tsc && vite build → dist/
 npm run typecheck    # tsc --noEmit (run before commits; also runs in the pre-push hook)
-npm run check        # Full pre-push gate: typecheck + lint + format:check + unit tests
-npm run lint         # ESLint check (src only)
+npm run check        # Full pre-push gate: typecheck + lint + format:check + knip + unit tests
+npm run lint         # ESLint check (src only); fails on any warning or unused eslint-disable
+npm run knip         # Unused files, exports, types and dependencies; fails on any finding
 npm run format       # Prettier write
 npm test             # Vitest, single run (NOT watch mode — use `npx vitest` for watch)
 npm run coverage     # Coverage report (thresholds: 65% lines/statements, 60% functions, 58% branches)
@@ -137,7 +138,7 @@ All app state lives in `AppContext` (`src/context/AppContext.tsx`). Do not intro
 - `useSettings()` — settings, `updateSettings`, `getActiveGradeScale`
 - `usePlatform()` — auth, landing/session, database connection, schools, backup
 
-**Consume the domain hook for the data you read.** The old `useApp()` merged view — which spread every domain into one value and re-rendered on any change — is deleted, and a surface test (`src/context/AppContext.surface.test.tsx`) pins that it must not come back. Components that need several domains call each hook, e.g. `const { students } = useRoster(); const { rubrics } = useAuthoring();`. Pages and tests that need slices from many domains should subscribe via `useStoreSelector` (`src/context/useStore`) so they re-render only when one of the selected slices changes; tests composing domain hooks inside a single `renderHook` are capped at three by the `max-domains-in-render-hook` lint rule.
+**Consume the domain hook for the data you read.** The old `useApp()` merged view — which spread every domain into one value and re-rendered on any change — is deleted, and a surface test (`src/context/AppContext.surface.test.tsx`) pins that it must not come back. Components that need several domains call each hook, e.g. `const { students } = useRoster(); const { rubrics } = useAuthoring();`. Pages and tests that need slices from many domains should subscribe via `useStoreSelector` (`src/context/useStore`) so they re-render only when one of the selected slices changes; a component that calls more than three domain hooks fails the `max-domains-in-component` lint rule, and tests composing domain hooks inside a single `renderHook` are capped at three by `max-domains-in-render-hook`.
 
 Secondary contexts: `ToastContext` (notifications), `MobileMenuContext` (nav state).
 
@@ -171,7 +172,8 @@ src/
   utils/          Pure business logic (grade calc, CEFR/placement/mastery aggregation, sync merge, export, etc.)
   hooks/          Custom React hooks
   components/     Reusable UI, grouped by domain (CEFR, Editor, Essay, Flashcards, Tests, Vocabulary,
-                  Monitor, Recordings, Standards, Students, Statistics, auth, ui, Modals, Layout, ...)
+                  Monitor, Recordings, Standards, Students, Statistics, Docs, Settings, auth, ui, Modals,
+                  Layout, ...)
   pages/          Route-level page components (lazy-loaded by React Router)
   data/           Static reference data (CEFR descriptors, templates)
   types/          Domain model types
@@ -183,6 +185,8 @@ e2e/
   specs/          Playwright test specs
   pages/          Page Object Model classes
   fixtures/       Shared fixtures, data factories, storage helpers
+docs/             Ops guides, engineering reference and audits, indexed in docs/README.md
+  plans/          Design plans and research — built, partly built or draft; docs/README.md gives each one's status
 ```
 
 ## Key utility modules
@@ -210,6 +214,10 @@ Non-exhaustive — pointers to the modules most likely to matter across files. F
 ### TypeScript
 
 Strict mode is on. All domain types live in `src/types/`, one file per domain (`rubric.ts`, `roster.ts`, `tests.ts`, `cefr.ts`, …), re-exported by the `src/types/index.ts` barrel. Import from the barrel (`'../types'`), add a new type to the file of its domain, and do not create ad-hoc inline types for data shapes already defined there.
+
+`noUnusedLocals` and `noUnusedParameters` are on, so an unused import, local or parameter fails `npm run typecheck` (prefix a parameter kept only for its position with `_`). JSX uses the automatic runtime: do not `import React from 'react'` just to write JSX (import named hooks and types instead).
+
+`npm run knip` (part of `check` and CI) fails on an unused file, export, exported type or dependency. Delete what is unused, or drop the `export` when only its own module uses it. A deliberate exception goes in `knip.jsonc` with a comment saying why. A second name kept on purpose for the same export carries an `@alias` JSDoc tag (`legibleFillFor`, `stripCommentHtml`).
 
 Path aliases (tsconfig `paths` + `resolve.alias` in `vite.config.ts`): `@/…` is `src/…` and `@shared/…` is `supabase/functions/_shared/…`. Import the edge-shared modules through `@shared/`, never a `../../../supabase/…` chain.
 
@@ -245,7 +253,7 @@ Write no comments unless the _why_ is non-obvious. Never describe what the code 
 
 ## CI/CD
 
-- `ci.yml` is the single gate: typecheck/lint/format, unit tests + coverage, sharded e2e (chromium/firefox/webkit/fake-media/mobile, merged reports), Supabase e2e, the axe accessibility gate, and bundle analysis. It runs on PRs, main pushes, a weekly schedule, manual dispatch, and the merge queue (`merge_group` event).
+- `ci.yml` is the single gate: typecheck/lint/format/knip, unit tests + coverage, sharded e2e (chromium/firefox/webkit/fake-media/mobile, merged reports), Supabase e2e, the axe accessibility gate, and bundle analysis. It runs on PRs, main pushes, a weekly schedule, manual dispatch, and the merge queue (`merge_group` event).
 - **E2E runs without apt**: the `E2E (n/2)` shards run inside the official `mcr.microsoft.com/playwright:v<version>-noble` container (browsers + OS deps preinstalled); the tag is read from `package-lock.json` by the `playwright-version` job, so a Playwright bump needs no workflow edit. `E2E — Supabase Integration` can't be containerised (`supabase start` needs host Docker), so it runs `playwright install chromium` without `--with-deps`, relying on the runner image's preinstalled Chrome libs. Don't reintroduce `--with-deps` — a slow Ubuntu mirror used to eat the whole 30-minute shard budget.
 - **Deploys are gated on CI**: the `deploy-pages` / `deploy-hestiacp` jobs live inside `ci.yml` and only run when every verification job passed on a push to `main` — and only when the push changed app files (docs/CI-only pushes skip them via a `compare` of the pushed range). The standalone `deploy-*.yml` workflows are manual-only (`workflow_dispatch`) — use them to deploy without waiting on CI.
 - Production-VPS deploys run in the `production` GitHub environment; add protection rules (e.g. required reviewers) there in Settings → Environments if manual approval is wanted.
@@ -284,10 +292,10 @@ When you add, change, or remove any user-facing functionality, you **must** upda
 
 ### 1. `src/pages/DocsPage.tsx` (in-app docs)
 
-The docs page is the primary user-facing reference. For any feature change:
+The docs page is the primary user-facing reference. `DocsPage.tsx` is only the shell (tab list and layout); each tab's content is its own file in `src/components/Docs/`, built from the shared blocks in `DocsBlocks.tsx`. For any feature change:
 
-- **New feature** — add it to the relevant tab (`RubricsTab`, `GradingTab`, `CefrTab`, `EssaysTab`, `AnalyticsTab`, `DataTab`, or `GettingStartedTab`). Include what the feature does, how to reach it, and any relevant notes for teachers or students.
-- **New route** — add an entry to the `ROUTE_TREE` array in `RouteMapTab` with the correct `path`, `label`, `description`, `color`, and optional `badge` (`'Public'`, `'Student'`, `'Admin only'`). Nest it under its parent node if applicable.
+- **New feature** — add it to the relevant tab file in `src/components/Docs/` (`RubricsTab`, `GradingTab`, `CefrTab`, `EssaysTab`, `LiveWritingTab`, `AnalyticsTab`, `DataTab`, or `GettingStartedTab`). Include what the feature does, how to reach it, and any relevant notes for teachers or students.
+- **New route** — add an entry to `getRouteTree` in `src/data/docsRouteTree.ts` (the map `RouteMapTab` renders) with the correct `path`, translated `label` and `description`, `color`, and optional `badge` (`'public'`, `'student'`, `'admin'`). Nest it under its parent node if applicable. `DocsPage.routes.test.ts` fails when `App.tsx` and the map disagree.
 - **Removed feature** — delete or update the corresponding entry.
 
 ### 2. `README.md` (developer/deployment reference)

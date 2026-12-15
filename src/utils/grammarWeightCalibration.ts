@@ -13,16 +13,11 @@
  */
 import type { GrammarItemMastery } from './masteryProfileAggregator';
 
-export type GrammarEvidenceStream = 'writing' | 'test' | 'flashcards';
-
 export interface GrammarEvidenceWeights {
     writing: number;
     test: number;
     flashcards: number;
 }
-
-/** Fixed order — every sum and every rounding step uses it so results cannot depend on input order. */
-export const GRAMMAR_EVIDENCE_STREAMS: readonly GrammarEvidenceStream[] = ['writing', 'test', 'flashcards'];
 
 /**
  * The standard blend: a graded writing instance is the strongest proof of production, an

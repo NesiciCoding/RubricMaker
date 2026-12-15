@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { FileQuestion } from 'lucide-react';
 import { useTranslation } from 'react-i18next';

@@ -1,4 +1,4 @@
-export type GradeQueueSessionView = 'question' | 'student' | 'matrix';
+type GradeQueueSessionView = 'question' | 'student' | 'matrix';
 
 export interface GradeQueueSession {
     version: 1;
@@ -18,7 +18,7 @@ export interface GradeQueueSession {
 
 export type GradeQueueSessionState = Omit<GradeQueueSession, 'version' | 'savedAt'>;
 
-export const GRADE_QUEUE_SESSION_VERSION = 1;
+const GRADE_QUEUE_SESSION_VERSION = 1;
 
 /** An unfinished session older than this is stale enough to be more confusing than helpful. */
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;

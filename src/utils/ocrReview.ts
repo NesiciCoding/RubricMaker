@@ -12,7 +12,7 @@ import type { OcrResult, OcrWord } from './textExtraction';
 export const DEFAULT_LOW_CONFIDENCE_THRESHOLD = 0.6;
 
 /** Confidence at/above which a word is shown as "high" — never below the low-confidence threshold. */
-export const HIGH_CONFIDENCE_BAND = 0.85;
+const HIGH_CONFIDENCE_BAND = 0.85;
 
 export interface AnnotatedWord extends OcrWord {
     /** Position in the result's word list, for jump-to-next navigation. */

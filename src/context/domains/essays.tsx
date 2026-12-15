@@ -1,5 +1,5 @@
 // Generated from src/context/AppContext.tsx by the domain-split refactor.
-import React, { createContext, useMemo, ReactNode } from 'react';
+import { createContext, useMemo, ReactNode } from 'react';
 import { AppContextValue, StoreActionsCtx, useContextOrThrow } from '../storeCore';
 import type {
     EssayAssignment,
@@ -216,7 +216,7 @@ export function createEssaysActions(ctx: StoreActionsCtx): EssaysActions {
     };
 }
 
-export function useEssaysValue(state: StoreData, actions: EssaysActions): EssaysValue {
+function useEssaysValue(state: StoreData, actions: EssaysActions): EssaysValue {
     return useMemo(
         () => ({
             essayAssignments: state.essayAssignments,

@@ -5,7 +5,6 @@ export {
     sectionMaxPoints,
     scoreSectionPct,
     resolveNextSection,
-    recomputeSectionPath,
     maxPointsForPath,
     hasRoutingCycle,
 } from '@shared/placementRouting.ts';

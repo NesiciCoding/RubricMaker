@@ -59,7 +59,7 @@ export function importCanDoDescriptors(raw: unknown): LinkedCefrDescriptor[] | u
     return descriptors.length > 0 ? descriptors : undefined;
 }
 
-export type CalibrationQuadrant = 'calibrated-high' | 'overconfident' | 'underconfident' | 'calibrated-low';
+type CalibrationQuadrant = 'calibrated-high' | 'overconfident' | 'underconfident' | 'calibrated-low';
 
 export interface CanDoCalibrationRow {
     descriptor: LinkedCefrDescriptor;

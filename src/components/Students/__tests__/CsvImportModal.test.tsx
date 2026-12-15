@@ -1,4 +1,3 @@
-import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import CsvImportModal from '../CsvImportModal';
@@ -57,13 +56,18 @@ vi.mock('react-i18next', () => ({
     }),
 }));
 
-let parseImpl: (file: File, opts: any) => void = (_file, opts) => {
+type ParseOpts = {
+    complete: (result: { data: Record<string, string>[] }) => void;
+    error: (err: { message: string }) => void;
+};
+
+let parseImpl: (file: File, opts: ParseOpts) => void = (_file, opts) => {
     opts.complete({ data: [{ Name: 'Alice Anderson', Email: 'alice@school.com', Class: 'Class A' }] });
 };
 
 vi.mock('papaparse', () => ({
     default: {
-        parse: vi.fn((file: File, opts: any) => parseImpl(file, opts)),
+        parse: vi.fn((file: File, opts: ParseOpts) => parseImpl(file, opts)),
     },
 }));
 

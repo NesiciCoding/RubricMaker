@@ -1,6 +1,6 @@
 import type { LinkedFrameworkDescriptor, TestQuestion, TestQuestionType } from '../types';
 import { grammarItemToFrameworkDescriptor } from '../data/grammarStandards';
-import { getQuestionGrammarIds, withGrammarIds } from './grammarLinks';
+import { getLinkedGrammarIds, withGrammarIds } from './grammarLinks';
 import { READ_ALOUD_DEFAULT_SECONDS } from '@shared/testScoring';
 import { defaultRatingScale } from './ratingScale';
 import {
@@ -23,7 +23,7 @@ import {
 type OptionalKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? K : never }[keyof T];
 
 /** Every field a question can carry as answer content (everything optional on `TestQuestion`). */
-export type QuestionPayloadField = OptionalKeys<TestQuestion>;
+type QuestionPayloadField = OptionalKeys<TestQuestion>;
 
 /**
  * Answer content grouped by the type that owns it. A field listed by two types (e.g. `options` for
@@ -169,7 +169,7 @@ function withLegacyGrammarDescriptors(question: TestQuestion): LinkedFrameworkDe
     const known = new Set(
         descriptors.filter((descriptor) => descriptor.framework === 'grammar').map((d) => d.descriptorId)
     );
-    const missing = getQuestionGrammarIds(question).filter((id) => !known.has(id));
+    const missing = getLinkedGrammarIds(question).filter((id) => !known.has(id));
     const restored = missing.flatMap((id) => {
         const descriptor = grammarItemToFrameworkDescriptor(id);
         return descriptor ? [descriptor] : [];

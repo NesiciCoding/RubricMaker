@@ -732,7 +732,7 @@ function buildTestSummaryChildren(
             blank: '9ca3af',
             na: '6b7280',
         };
-        const answerRows = buildAnswerRows(test, studentTest, answerQuestions).map((row, i) => {
+        const answerRows = buildAnswerRows(studentTest, answerQuestions).map((row, i) => {
             const color = statusColor[row.status];
             const mark = ANSWER_STATUS_MARK[row.status];
             return new TableRow({

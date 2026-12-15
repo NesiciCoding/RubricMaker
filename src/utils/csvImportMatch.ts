@@ -37,7 +37,7 @@ export function extractCsvName(row: Record<string, string>, mapping: CsvColumnMa
     return [f, l].filter(Boolean).join(' ');
 }
 
-export type CsvSkipReason = 'no_name' | 'no_class' | 'duplicate';
+type CsvSkipReason = 'no_name' | 'no_class' | 'duplicate';
 
 export interface SkippedCsvRow {
     /** Spreadsheet row number, counting the header as row 1 (rows after a dropped blank line shift up). */

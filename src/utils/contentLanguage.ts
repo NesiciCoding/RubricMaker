@@ -5,7 +5,6 @@ export const DEFAULT_CONTENT_LANGUAGE = 'en';
 
 /** Languages the test builder offers for content. `useTTS` maps each to voices. */
 export const CONTENT_LANGUAGES = ['en', 'nl', 'fr', 'de', 'es'] as const;
-export type ContentLanguage = (typeof CONTENT_LANGUAGES)[number];
 
 /**
  * Effective content language for TTS voices and `lang` attributes (#956).

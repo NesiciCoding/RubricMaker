@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { parseNumberLineResponse } from '@shared/testScoring';
-import { numberLineTargetName } from './NumberLineAnswer';
+import { numberLineTargetName } from './answerTargetNames';
 import type { TestQuestion } from '../../types';
 
 interface Props {

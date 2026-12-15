@@ -1,49 +1,92 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import MultiClassTrendChart from '../MultiClassTrendChart';
-import type { MultiTrendPoint } from '../../../utils/classComparisonAggregator';
+import type { MultiTrendPoint } from '../../../utils/classComparisonAggregator'; // The suites in this file mock some modules differently; see createSuiteMocks.
+const suiteMocks = await vi.hoisted(async () => (await import('../../../test-utils/suiteMocks')).createSuiteMocks());
 
-vi.mock('react-i18next', () => ({
-    useTranslation: () => ({
-        t: (key: string) => key,
-        i18n: { language: 'en' },
-    }),
-}));
+vi.mock('react-i18next', (importOriginal) =>
+    suiteMocks.pick(
+        importOriginal,
+        () => ({
+            useTranslation: () => ({
+                t: (key: string) => key,
+                i18n: { language: 'en' },
+            }),
+        }),
+        {
+            1: () => ({
+                useTranslation: () => ({
+                    t: (key: string, opts?: string | Record<string, unknown>) => {
+                        if (typeof opts === 'string') return opts;
+                        if (opts && typeof opts === 'object') return `${key}:${JSON.stringify(opts)}`;
+                        return key;
+                    },
+                    i18n: { language: 'en' },
+                }),
+            }),
+        }
+    )
+);
 
 // Tooltips only render on real pointer hover, which jsdom can't produce — invoke
 // the formatters directly so the component's own formatting code is exercised.
-vi.mock('recharts', async (importOriginal) => {
-    const mod = await importOriginal<typeof import('recharts')>();
-    return {
-        ...mod,
-        ResponsiveContainer: ({ children }: { children: React.ReactElement<{ width?: number; height?: number }> }) =>
-            React.cloneElement(children, { width: 600, height: 400 }),
-        Tooltip: ({
-            formatter,
-            labelFormatter,
-        }: {
-            formatter?: (v: unknown, n: unknown) => unknown;
-            labelFormatter?: (label: unknown, payload?: unknown[]) => unknown;
-        }) => (
-            <div data-testid="tooltip">
-                {formatter ? String(formatter(75, 'cls-a')) : ''}
-                {formatter ? String(formatter(null, 'unknown-cls')) : ''}
-                {labelFormatter ? String(labelFormatter('R1', [{ payload: { date: '2024-01-02' } }])) : ''}
-                {labelFormatter ? String(labelFormatter('R1', [])) : ''}
-                {labelFormatter ? String(labelFormatter('R1')) : ''}
-            </div>
-        ),
-        Legend: ({ formatter }: { formatter?: (value: string) => unknown }) => (
-            <div data-testid="legend">
-                {formatter ? String(formatter('cls-a')) : ''}
-                {formatter ? String(formatter('cls-missing')) : ''}
-            </div>
-        ),
-        YAxis: ({ tickFormatter }: { tickFormatter?: (v: number) => unknown }) => (
-            <div data-testid="yaxis">{tickFormatter ? String(tickFormatter(85)) : ''}</div>
-        ),
-    };
+vi.mock('recharts', (importOriginal) =>
+    suiteMocks.pick(
+        importOriginal,
+        async (importOriginal) => {
+            const mod = await importOriginal<typeof import('recharts')>();
+            return {
+                ...mod,
+                ResponsiveContainer: ({
+                    children,
+                }: {
+                    children: React.ReactElement<{ width?: number; height?: number }>;
+                }) => React.cloneElement(children, { width: 600, height: 400 }),
+                Tooltip: ({
+                    formatter,
+                    labelFormatter,
+                }: {
+                    formatter?: (v: unknown, n: unknown) => unknown;
+                    labelFormatter?: (label: unknown, payload?: unknown[]) => unknown;
+                }) => (
+                    <div data-testid="tooltip">
+                        {formatter ? String(formatter(75, 'cls-a')) : ''}
+                        {formatter ? String(formatter(null, 'unknown-cls')) : ''}
+                        {labelFormatter ? String(labelFormatter('R1', [{ payload: { date: '2024-01-02' } }])) : ''}
+                        {labelFormatter ? String(labelFormatter('R1', [])) : ''}
+                        {labelFormatter ? String(labelFormatter('R1')) : ''}
+                    </div>
+                ),
+                Legend: ({ formatter }: { formatter?: (value: string) => unknown }) => (
+                    <div data-testid="legend">
+                        {formatter ? String(formatter('cls-a')) : ''}
+                        {formatter ? String(formatter('cls-missing')) : ''}
+                    </div>
+                ),
+                YAxis: ({ tickFormatter }: { tickFormatter?: (v: number) => unknown }) => (
+                    <div data-testid="yaxis">{tickFormatter ? String(tickFormatter(85)) : ''}</div>
+                ),
+            };
+        },
+        {
+            1: async (importOriginal) => {
+                const mod = await importOriginal<typeof import('recharts')>();
+                return {
+                    ...mod,
+                    ResponsiveContainer: ({
+                        children,
+                    }: {
+                        children: React.ReactElement<{ width?: number; height?: number }>;
+                    }) => React.cloneElement(children, { width: 600, height: 260 }),
+                };
+            },
+        }
+    )
+);
+
+beforeEach(() => {
+    suiteMocks.active = 0;
 });
 
 const makePoint = (name: string, clsA: number | null, clsB: number | null): MultiTrendPoint =>
@@ -123,5 +166,40 @@ describe('MultiClassTrendChart', () => {
             />
         );
         expect(screen.getByTestId('yaxis')).toHaveTextContent('85%');
+    });
+});
+
+const trendData: MultiTrendPoint[] = [
+    { name: 'Essay 1', kind: 'rubric', date: '2024-01-01', c1: 75, c2: 80 },
+    { name: 'Essay 2', kind: 'rubric', date: '2024-02-01', c1: 82, c2: 78 },
+];
+
+describe('MultiClassTrendChart', () => {
+    suiteMocks.active = 1;
+
+    beforeEach(() => {
+        suiteMocks.active = 1;
+    });
+
+    it('returns null when data has fewer than 2 points', () => {
+        const { container } = render(
+            <MultiClassTrendChart
+                data={[{ name: 'Essay 1', kind: 'rubric', date: '2024-01-01', c1: 75 }]}
+                classIds={['c1']}
+                classNames={{ c1: 'Class A' }}
+            />
+        );
+        expect(container.firstChild).toBeNull();
+    });
+
+    it('renders the chart with 2+ data points', () => {
+        const { container } = render(
+            <MultiClassTrendChart
+                data={trendData}
+                classIds={['c1', 'c2']}
+                classNames={{ c1: 'Class A', c2: 'Class B' }}
+            />
+        );
+        expect(container.firstChild).not.toBeNull();
     });
 });

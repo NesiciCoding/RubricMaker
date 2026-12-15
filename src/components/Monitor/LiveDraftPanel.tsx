@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ChevronDown, ChevronUp, TrendingUp, TrendingDown, MoveRight, PauseCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PresenceBadge from './PresenceBadge';

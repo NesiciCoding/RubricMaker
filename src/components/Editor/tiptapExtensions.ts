@@ -40,7 +40,7 @@ declare module '@tiptap/core' {
 
 // ── Custom: FontFamily ──────────────────────────────────────────────────────
 
-export const FontFamily = Extension.create({
+const FontFamily = Extension.create({
     name: 'fontFamily',
     addOptions() {
         return { types: ['textStyle'] };
@@ -89,7 +89,7 @@ export const FontFamily = Extension.create({
 
 // ── Custom: FontSize ─────────────────────────────────────────────────────────
 
-export const FontSize = Extension.create({
+const FontSize = Extension.create({
     name: 'fontSize',
     addOptions() {
         return { types: ['textStyle'] };
@@ -167,7 +167,7 @@ export const TextTransform = Extension.create({
 
 // ── Custom: LineHeight ──────────────────────────────────────────────────────
 
-export const LineHeight = Extension.create({
+const LineHeight = Extension.create({
     name: 'lineHeight',
     addOptions() {
         return { types: ['paragraph', 'heading'] };

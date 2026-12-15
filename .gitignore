@@ -81,8 +81,8 @@ public/models/*.udpipe
 
 # Mockups are design material, not source. Only the test-creator spec and the captures its plan links
 # to live in the repo; any other mockup or throwaway capture stays on the machine that made it.
-docs/mockups/*
-!docs/mockups/test-creator.html
-!docs/mockups/screenshots/
-docs/mockups/screenshots/*
-!docs/mockups/screenshots/test-creator-*.png
+docs/plans/mockups/*
+!docs/plans/mockups/test-creator.html
+!docs/plans/mockups/screenshots/
+docs/plans/mockups/screenshots/*
+!docs/plans/mockups/screenshots/test-creator-*.png

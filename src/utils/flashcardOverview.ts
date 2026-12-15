@@ -1,7 +1,7 @@
 import type { FlashcardAssignment, FlashcardDeck, FlashcardReview } from '../types';
 import { computeDeckInsights, type DeckInsights } from './flashcardInsights';
 
-export interface DeckOverviewRow {
+interface DeckOverviewRow {
     deck: FlashcardDeck;
     assignedCount: number;
     /** Assigned students with at least one reviewed card. */

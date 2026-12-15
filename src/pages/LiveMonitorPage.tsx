@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { useParams } from 'react-router-dom';
@@ -9,7 +9,6 @@ import {
     EyeOff,
     AlertTriangle,
     Database,
-    Send,
     SlidersHorizontal,
     BarChart3,
     ListChecks,
@@ -579,6 +578,7 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
     }, []);
 
     const channelsRef = useRef<Map<string, RealtimeChannel>>(new Map());
+    const monitorStudentIds = monitorStudents.map((r) => r.studentId).join(',');
     useEffect(() => {
         if (!hasDb || monitorStudents.length === 0) return;
         // Shared singleton: re-creating a GoTrueClient per roster change logs
@@ -693,15 +693,7 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
             flushLiveStates();
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
-        hasDb,
-        kind,
-        params.testId,
-        params.assignmentId,
-        monitorStudents.map((r) => r.studentId).join(','),
-        testTeacherKeys,
-        essayTeacherKeys,
-    ]);
+    }, [hasDb, kind, params.testId, params.assignmentId, monitorStudentIds, testTeacherKeys, essayTeacherKeys]);
 
     // ── Essay spotlight: ask one student for the 5s cadence while their live view is open ──
     // Re-sent every 10s rather than once: the student's channel may not have joined when the
@@ -1184,7 +1176,7 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
         const at = Date.now();
         const students = exportStudents();
         downloadCsv(
-            buildSessionCsv(students, { title: sessionTitle, kind, at }, exportT, at),
+            buildSessionCsv(students, exportT, at),
             `${sanitizeFilename(sessionTitle || t('tests.monitor.export.filename_fallback'))}_session.csv`
         );
         showToast(t('tests.monitor.export.csv_saved'), 'success');

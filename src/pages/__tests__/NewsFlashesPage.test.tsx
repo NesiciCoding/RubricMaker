@@ -70,7 +70,7 @@ vi.mock('../../context/AppContext', () => ({
 }));
 
 vi.mock('../../context/useStore', () => ({
-    useStoreSelector: (selector: (state: any) => any) => selector(mockAppValue),
+    useStoreSelector: (selector: (state: never) => unknown) => selector(mockAppValue as never),
     useStoreActions: () => mockAppValue,
 }));
 
@@ -326,7 +326,7 @@ describe('NewsFlashesPage', () => {
     it('closes the editor modal via Escape and the cancel button', () => {
         renderPage();
         fireEvent.click(screen.getAllByText('newsFlashes.new_flash')[0]);
-        const dialog = screen.getByRole('dialog');
+        screen.getByRole('dialog');
         fireEvent.keyDown(document.body, { key: 'Escape' });
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 

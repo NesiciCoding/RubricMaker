@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DocumentMark } from '../../types';
 import { getSymbol } from '../../data/proofMarks';
@@ -11,7 +11,7 @@ import type { ProofRailRow } from './useProofRail';
  * scannable on a phone without hiding the shape of the marking: a paragraph with six marks still
  * reads as "six", because the count is on the toggle and the overflow line.
  */
-export const COLLAPSED_PER_PARAGRAPH = 2;
+const COLLAPSED_PER_PARAGRAPH = 2;
 
 /** Paragraph number for a row; 0 when the measurement could not read one. */
 function blockOf(row: ProofRailRow): number {

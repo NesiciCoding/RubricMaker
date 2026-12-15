@@ -1,6 +1,6 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import type { Class, FlashcardAssignment, FlashcardDeck, FlashcardReview, Student } from '../../types';
 
@@ -18,9 +18,7 @@ const mockDeck: FlashcardDeck = {
 };
 
 const mockClass: Class = { id: 'c1', name: 'Class A' };
-const mockClass2: Class = { id: 'c2', name: 'Class B' };
 const mockStudent: Student = { id: 's1', name: 'Alice', classId: 'c1' };
-const mockStudent2: Student = { id: 's2', name: 'Bob', classId: 'c2' };
 const mockAssignment: FlashcardAssignment = {
     deckId: 'd1',
     studentId: 's1',

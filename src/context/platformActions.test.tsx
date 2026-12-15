@@ -1,11 +1,10 @@
-import React, { ReactNode } from 'react';
+import { ReactNode } from 'react';
 import { render, renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { AppProvider, usePlatform } from './AppContext';
 import { useStoreSelector } from './useStore';
 import * as storage from '../store/storage';
 import type { StoreData } from '../store/storage';
-import { DEFAULT_FORMAT } from '../types';
 
 const mockShowToast = vi.hoisted(() => vi.fn());
 vi.mock('../hooks/useToast', () => ({

@@ -1,5 +1,3 @@
-import React from 'react';
-
 export interface CompletionBarProps {
     value: number;
     max: number;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { GrammarProfileResult } from '../utils/grammarProfile';
 
-export const UD_MODEL_URL = 'models/english-ewt.udpipe';
+const UD_MODEL_URL = 'models/english-ewt.udpipe';
 
 export type UdGrammarState =
     { status: 'loading' } | { status: 'ready'; profile: GrammarProfileResult } | { status: 'unavailable' };

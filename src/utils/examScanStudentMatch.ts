@@ -10,7 +10,7 @@ import { cropRegion, mmRectToPixelRect } from './examScanRegions';
 import { EXAM_PAGE_MM } from './testExamContent';
 
 /** Height of the header region that contains the printed candidate name, in mm. */
-export const ANSWER_SHEET_NAME_REGION_MM = 90;
+const ANSWER_SHEET_NAME_REGION_MM = 90;
 
 /** Crop the top of an A4 answer-sheet page, where the candidate name is printed. */
 export function cropAnswerSheetNameRegion(pageImage: RgbaImage): RgbaImage {

@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Music, Plus, ChevronUp, ChevronDown } from 'lucide-react';
 import type { QuestionBankItem, TestQuestion } from '../../types';
@@ -125,7 +124,6 @@ export default function QuestionBankSectionEditor({ section, onChange }: Props) 
                             <QuestionEditor
                                 question={question}
                                 index={index}
-                                total={section.questions.length}
                                 sections={[]}
                                 showSaveToBank={false}
                                 onChange={(q) => updateQuestion(index, q)}

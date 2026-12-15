@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { filterAndSortListings } from './MarketplacePage';
+import { filterAndSortListings } from '../utils/marketplaceListings';
 import type { MarketplaceListing } from '../types';
 
 function listing(overrides: Partial<MarketplaceListing>): MarketplaceListing {

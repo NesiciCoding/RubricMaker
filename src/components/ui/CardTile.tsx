@@ -3,7 +3,7 @@ import React from 'react';
 /** Width a list tile aims for. Fixed so every row of a list reads as one grid. */
 export const CARD_TILE_WIDTH = 400;
 
-export interface CardTileProps extends React.HTMLAttributes<HTMLDivElement> {
+interface CardTileProps extends React.HTMLAttributes<HTMLDivElement> {
     /** Pixel basis for this tile. Folder tiles are deliberately narrower. */
     width?: number;
     /** Tint the border on hover, for tiles that open something when clicked. */

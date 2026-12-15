@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FileDown, Flag, ListChecks, Table2, X } from 'lucide-react';
 import ClassAverageAdjuster from './ClassAverageAdjuster';

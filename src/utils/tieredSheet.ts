@@ -13,7 +13,7 @@ export function requirementMark(met: boolean | undefined): string {
     return met === true ? '☑' : met === false ? '☒' : '☐';
 }
 
-export interface SheetStatement {
+interface SheetStatement {
     label: string;
     /** Set on a graded sheet only: whether the teacher ticked it. */
     ticked?: boolean;
@@ -29,7 +29,7 @@ export interface SheetBand {
     statements: SheetStatement[];
 }
 
-export interface SheetCriterion {
+interface SheetCriterion {
     id: string;
     title: string;
     description: string;

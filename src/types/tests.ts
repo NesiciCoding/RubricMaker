@@ -172,8 +172,6 @@ export interface OrderItem {
     imageUrl?: string;
 }
 
-export type TestOrderItem = OrderItem;
-
 /** A bucket for categorize questions */
 export interface TestCategory {
     id: string;

@@ -1,14 +1,12 @@
-import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { SessionRecording } from '../../../types';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
-        t: (k: string, fbOrOpts?: string | { count?: number }) => {
+        t: (k: string, fbOrOpts?: string | Record<string, unknown>) => {
             if (typeof fbOrOpts === 'string') return fbOrOpts;
-            if (fbOrOpts && typeof fbOrOpts.count === 'number') return `${fbOrOpts.count}s`;
-            return k;
+            return fbOrOpts ? `${k}:${JSON.stringify(fbOrOpts)}` : k;
         },
     }),
 }));
@@ -37,6 +35,17 @@ vi.mock('../../../services/mediaStore', () => ({
 }));
 
 import RecordingControls from '../RecordingControls';
+
+const mocks = vi.hoisted(() => ({
+    showToast: vi.fn(),
+    createObjectURL: vi.fn(),
+    revokeObjectURL: vi.fn(),
+}));
+
+vi.mock('../../../hooks/useToast', () => ({
+    useToast: () => ({ showToast: mocks.showToast }),
+}));
+import React from 'react';
 
 describe('RecordingControls', () => {
     const originalCreateObjectURL = URL.createObjectURL;
@@ -149,5 +158,190 @@ describe('RecordingControls', () => {
         expect(screen.getByText(/recordings.type_audio/)).toBeInTheDocument();
         fireEvent.click(screen.getByLabelText('recordings.discard'));
         expect(onChange).toHaveBeenCalledWith([]);
+    });
+});
+
+describe('RecordingControls', () => {
+    beforeEach(() => {
+        mockStatusRef.current = 'idle';
+        mockPutBlob.mockResolvedValue({});
+        mockEstimateUsage.mockResolvedValue({ quota: 0, usage: 0 });
+        mockStart.mockResolvedValue(true);
+        mockStop.mockResolvedValue({ blob: new Blob(['x'], { type: 'audio/webm' }), mimeType: 'audio/webm' });
+        vi.stubGlobal('URL', {
+            ...URL,
+            createObjectURL: mocks.createObjectURL,
+            revokeObjectURL: mocks.revokeObjectURL,
+        });
+        mocks.createObjectURL.mockReturnValue('blob:mock');
+    });
+
+    afterEach(() => {
+        vi.clearAllMocks();
+        vi.unstubAllGlobals();
+    });
+
+    function renderControls(overrides: Partial<React.ComponentProps<typeof RecordingControls>> = {}) {
+        return render(<RecordingControls recordings={[]} onChange={vi.fn()} syncConfigured={false} {...overrides} />);
+    }
+
+    it('warns when sync is not configured and disables video recording', () => {
+        renderControls();
+        expect(screen.getByText('recordings.local_only_warning')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /recordings.record_video/ })).toBeDisabled();
+    });
+
+    it('records audio and persists the recording on stop', async () => {
+        const onChange = vi.fn();
+        const r = renderControls({ onChange, syncConfigured: true });
+        const rerenderRecording = () =>
+            r.rerender(<RecordingControls recordings={[]} onChange={onChange} syncConfigured />);
+
+        fireEvent.click(screen.getByRole('button', { name: /recordings.record_audio/ }));
+        await act(async () => undefined);
+        expect(mockStart).toHaveBeenCalledWith({ video: false });
+
+        // flip the recorder into recording state and re-render
+        mockStatusRef.current = 'recording';
+        rerenderRecording();
+        fireEvent.click(screen.getByRole('button', { name: /recordings.stop_recording/ }));
+        await act(async () => undefined);
+        expect(mockStop).toHaveBeenCalledTimes(1);
+        expect(mockPutBlob).toHaveBeenCalled();
+        expect(onChange).toHaveBeenCalledWith([
+            expect.objectContaining({
+                mediaType: 'audio',
+                mimeType: 'audio/webm',
+                durationSec: expect.any(Number),
+                synced: false,
+            }),
+        ]);
+    });
+
+    it('records video with a duration when sync is configured', async () => {
+        const onChange = vi.fn();
+        const r = renderControls({ onChange, syncConfigured: true });
+        const rerenderRecording = () =>
+            r.rerender(<RecordingControls recordings={[]} onChange={onChange} syncConfigured />);
+        fireEvent.click(screen.getByRole('button', { name: /recordings.record_video/ }));
+        await act(async () => undefined);
+        expect(mockStart).toHaveBeenCalledWith({ video: true });
+
+        mockStatusRef.current = 'recording';
+        rerenderRecording();
+        fireEvent.click(screen.getByRole('button', { name: /recordings.stop_recording/ }));
+        await act(async () => undefined);
+        expect(onChange).toHaveBeenCalledWith([expect.objectContaining({ mediaType: 'video' })]);
+    });
+
+    it('blocks video when sync is missing, warns on quota, and reports start errors', async () => {
+        renderControls();
+        // quota warning path (audio)
+        mockEstimateUsage.mockResolvedValueOnce({ quota: 100, usage: 90 }); // 10MB headroom < 60MB
+        fireEvent.click(screen.getByRole('button', { name: /recordings.record_audio/ }));
+        await act(async () => undefined);
+        expect(mocks.showToast).toHaveBeenCalledWith('recordings.quota_warning', 'warning');
+        expect(mockStart).not.toHaveBeenCalled();
+
+        // start error path
+        mockEstimateUsage.mockResolvedValueOnce({ quota: 0, usage: 0 });
+        mockStart.mockResolvedValueOnce(false);
+        fireEvent.click(screen.getByRole('button', { name: /recordings.record_audio/ }));
+        await act(async () => undefined);
+        expect(mocks.showToast).toHaveBeenCalledWith('recordings.start_error', 'error');
+    });
+
+    it('rejects oversized recordings and retries failed saves', async () => {
+        const onChange = vi.fn();
+        const bigBlob = new Blob([new ArrayBuffer(51 * 1024 * 1024)]);
+        mockStop.mockResolvedValueOnce({ blob: bigBlob, mimeType: 'video/mp4' });
+        const r = renderControls({ onChange, syncConfigured: true });
+        const rerenderRecording = () =>
+            r.rerender(<RecordingControls recordings={[]} onChange={onChange} syncConfigured />);
+
+        mockStatusRef.current = 'recording';
+        rerenderRecording();
+        fireEvent.click(screen.getByRole('button', { name: /recordings.stop_recording/ }));
+        await act(async () => undefined);
+        expect(mocks.showToast).toHaveBeenCalledWith('recordings.too_large_warning', 'warning');
+        expect(mockPutBlob).not.toHaveBeenCalled();
+
+        // save failure → pending alert with retry, download, and discard
+        mockPutBlob.mockRejectedValueOnce(new Error('storage down'));
+        mockStop.mockResolvedValueOnce({ blob: new Blob(['y'], { type: 'audio/webm' }), mimeType: 'audio/webm' });
+        fireEvent.click(screen.getByRole('button', { name: /recordings.stop_recording/ }));
+        expect(await screen.findByRole('alert')).toBeInTheDocument();
+        expect(screen.getByText('recordings.save_error')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /recordings.download/ })).toHaveAttribute('href', 'blob:mock');
+
+        // retry succeeds
+        mockPutBlob.mockResolvedValueOnce({});
+        fireEvent.click(screen.getByRole('button', { name: /recordings.retry_save/ }));
+        await act(async () => undefined);
+        expect(onChange).toHaveBeenCalled();
+
+        // discard the pending recording
+        mockPutBlob.mockRejectedValueOnce(new Error('again'));
+        mockStop.mockResolvedValueOnce({ blob: new Blob(['z'], { type: 'audio/webm' }), mimeType: 'audio/webm' });
+        fireEvent.click(screen.getByRole('button', { name: /recordings.stop_recording/ }));
+        expect(await screen.findByRole('alert')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'recordings.discard' }));
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('handles a null stop result and mime types without a slash', async () => {
+        const onChange = vi.fn();
+        const r = renderControls({ onChange, syncConfigured: true });
+        const rerenderRecording = () =>
+            r.rerender(<RecordingControls recordings={[]} onChange={onChange} syncConfigured />);
+
+        // stop resolves null → nothing persisted
+        mockStop.mockResolvedValueOnce(null);
+        mockStatusRef.current = 'recording';
+        rerenderRecording();
+        fireEvent.click(screen.getByRole('button', { name: /recordings.stop_recording/ }));
+        await act(async () => undefined);
+        expect(mockPutBlob).not.toHaveBeenCalled();
+        expect(onChange).not.toHaveBeenCalled();
+
+        // mime without a slash → the `?? 'webm'` download extension fallback
+        mockPutBlob.mockRejectedValueOnce(new Error('down'));
+        mockStop.mockResolvedValueOnce({ blob: new Blob(['z'], { type: 'audio' }), mimeType: 'audio' });
+        fireEvent.click(screen.getByRole('button', { name: /recordings.stop_recording/ }));
+        expect(await screen.findByRole('alert')).toBeInTheDocument();
+        const link = screen.getByRole('link', { name: /recordings.download/ });
+        expect(link.getAttribute('download')).toMatch(/\.webm$/);
+        expect(link.getAttribute('href')).toBe('blob:mock');
+    });
+
+    it('lists recordings and discards one via the row button', () => {
+        const onChange = vi.fn();
+        const existing: SessionRecording[] = [
+            {
+                id: 'r1',
+                mediaType: 'audio',
+                mimeType: 'audio/webm',
+                durationSec: 12,
+                sizeBytes: 100,
+                createdAt: '2024-01-01T00:00:00Z',
+                synced: false,
+            },
+            {
+                id: 'r2',
+                mediaType: 'video',
+                mimeType: 'video/webm',
+                durationSec: 3,
+                sizeBytes: 200,
+                createdAt: '2024-01-01T00:00:00Z',
+                synced: true,
+            },
+        ];
+        renderControls({ recordings: existing, onChange });
+        expect(screen.getByText(/recordings.type_audio/)).toBeInTheDocument();
+        expect(screen.getByText(/recordings.type_video/)).toBeInTheDocument();
+        expect(screen.getAllByText(/recordings.duration_seconds/)).toHaveLength(2);
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'recordings.discard' })[0]);
+        expect(onChange).toHaveBeenCalledWith([existing[1]]);
     });
 });

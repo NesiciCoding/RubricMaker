@@ -65,7 +65,7 @@ export interface ProofMark {
  * What the teacher's mark means in text terms. `text` is the literal a punctuation or space mark
  * contributes when the mark itself carries none; `align` is the block value an alignment mark sets.
  */
-export type TextDerivation =
+type TextDerivation =
     | { kind: 'delete' }
     | { kind: 'closeup' }
     | { kind: 'insert'; text?: string }

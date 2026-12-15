@@ -42,7 +42,7 @@ const CODE_ALIASES: Readonly<Record<string, ProofMarkId>> = {
     right: 'align-right',
 };
 
-export type MarkCodeStatus = 'exact' | 'fuzzy' | 'ambiguous' | 'none' | 'empty';
+type MarkCodeStatus = 'exact' | 'fuzzy' | 'ambiguous' | 'none' | 'empty';
 
 export interface MarkCodeResolution {
     /** `exact` covers ids and aliases; only `exact` and `fuzzy` carry a `symbolId`. */

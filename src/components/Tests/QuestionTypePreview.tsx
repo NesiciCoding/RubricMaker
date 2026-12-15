@@ -30,7 +30,7 @@ import GjtAnswer from './GjtAnswer';
 import type { TestQuestion, TestQuestionType } from '../../types';
 
 /** Width the student surface is designed at; everything is scaled down from here. */
-export const PREVIEW_WIDTH = 520;
+const PREVIEW_WIDTH = 520;
 
 /**
  * Used until the host can be measured. Deliberately below the card's usual width ratio: a preview

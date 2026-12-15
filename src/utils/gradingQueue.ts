@@ -11,7 +11,7 @@ export interface QueueFilters {
     groupId?: string;
 }
 
-export const QUEUE_STATUS_FILTERS: QueueStatusFilter[] = ['all', 'graded', 'inProgress', 'ungraded', 'notHandedIn'];
+const QUEUE_STATUS_FILTERS: QueueStatusFilter[] = ['all', 'graded', 'inProgress', 'ungraded', 'notHandedIn'];
 
 export interface QueueGroup {
     groupId: string;

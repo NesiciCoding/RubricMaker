@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import type { TFunction } from 'i18next';
 import en from '../locales/en.json';
 import nl from '../locales/nl.json';
 import fr from '../locales/fr.json';
@@ -19,16 +20,16 @@ import {
     getStudentsTourSteps,
 } from './TutorialSteps';
 
-const t = (key: string) => key;
+const t = ((key: string) => key) as unknown as TFunction;
 
 describe('getTutorialSteps', () => {
     it('returns 5 steps', () => {
-        const steps = getTutorialSteps(t as any);
+        const steps = getTutorialSteps(t);
         expect(steps).toHaveLength(5);
     });
 
     it('every step has a non-empty target, title, content, and placement', () => {
-        const steps = getTutorialSteps(t as any);
+        const steps = getTutorialSteps(t);
         for (const step of steps) {
             expect(typeof step.target).toBe('string');
             expect((step.target as string).length).toBeGreaterThan(0);
@@ -39,7 +40,7 @@ describe('getTutorialSteps', () => {
     });
 
     it('first step is centered with skipBeacon', () => {
-        const steps = getTutorialSteps(t as any);
+        const steps = getTutorialSteps(t);
         expect(steps[0].placement).toBe('center');
         expect(steps[0].skipBeacon).toBe(true);
     });
@@ -50,12 +51,12 @@ describe('getTutorialSteps', () => {
             keys.push(key);
             return key;
         };
-        getTutorialSteps(recorder as any);
+        getTutorialSteps(recorder as unknown as TFunction);
         expect(keys.some((k) => k.startsWith('tutorial.'))).toBe(true);
     });
 
     it('step targets include expected data-tour selectors', () => {
-        const steps = getTutorialSteps(t as any);
+        const steps = getTutorialSteps(t);
         const targets = steps.map((s) => s.target as string);
         expect(targets).toContain('.nav-rail');
         expect(targets).toContain('[data-tour="dashboard-grades"]');
@@ -64,7 +65,7 @@ describe('getTutorialSteps', () => {
     });
 
     it('no step targets a class that only exists on a sub-page', () => {
-        const steps = getTutorialSteps(t as any);
+        const steps = getTutorialSteps(t);
         const targets = steps.map((s) => s.target as string);
         expect(targets).not.toContain('.compare-btn-tutorial');
     });
@@ -84,7 +85,7 @@ describe('per-page tours', () => {
 
     for (const [name, build] of Object.entries(builders)) {
         it(`${name} tour has 3–5 well-formed steps`, () => {
-            const steps = build(t as any);
+            const steps = build(t);
             expect(steps.length).toBeGreaterThanOrEqual(3);
             expect(steps.length).toBeLessThanOrEqual(5);
             for (const step of steps) {
@@ -101,7 +102,7 @@ describe('per-page tours', () => {
             build(((key: string) => {
                 keys.push(key);
                 return key;
-            }) as any);
+            }) as unknown as TFunction);
             expect(keys.every((k) => k.startsWith('tutorial.'))).toBe(true);
         });
     }
@@ -111,31 +112,31 @@ describe('withMobileDrawer', () => {
     it('opens the drawer for sidebar steps and closes it for others', async () => {
         vi.useFakeTimers();
         const setOpen = vi.fn();
-        const steps = withMobileDrawer(getTutorialSteps(t as any), setOpen);
+        const steps = withMobileDrawer(getTutorialSteps(t), setOpen);
         const nav = steps.find((s) => s.target === '.nav-rail')!;
         const grades = steps.find((s) => s.target === '[data-tour="dashboard-grades"]')!;
 
-        const pending = nav.before!({} as any);
+        const pending = nav.before!({} as never);
         expect(setOpen).toHaveBeenLastCalledWith(true);
         await vi.advanceTimersByTimeAsync(400);
         await pending;
 
-        await grades.before!({} as any);
+        await grades.before!({} as never);
         expect(setOpen).toHaveBeenLastCalledWith(false);
         vi.useRealTimers();
     });
 
     it('SIDEBAR_TOUR_TARGETS only lists targets used by the main tour', () => {
-        const targets = getTutorialSteps(t as any).map((s) => s.target);
+        const targets = getTutorialSteps(t).map((s) => s.target);
         for (const target of SIDEBAR_TOUR_TARGETS) expect(targets).toContain(target);
     });
 });
 
 describe('tutorial locale keys', () => {
-    const locales = { en, nl, fr, de, es } as Record<string, any>;
-    const collect = (build: (tf: any) => unknown) => {
+    const locales: Record<string, { tutorial: Record<string, string> }> = { en, nl, fr, de, es };
+    const collect = (build: (tf: TFunction) => unknown) => {
         const keys: string[] = [];
-        build((k: string) => (keys.push(k), k));
+        build(((k: string) => (keys.push(k), k)) as unknown as TFunction);
         return keys;
     };
     const keys = [...collect(getTutorialSteps), ...collect(getStatisticsTourSteps), 'tutorial.page_tour_button'];

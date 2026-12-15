@@ -7,7 +7,7 @@ export type FlashcardRating = 1 | 2 | 3 | 4;
 export const NEW_CARDS_PER_SESSION = 20;
 
 /** Review-state cards at or above this stability (days) count as mastered — Anki's "mature" threshold. */
-export const MASTERED_STABILITY_DAYS = 21;
+const MASTERED_STABILITY_DAYS = 21;
 
 const scheduler = fsrs();
 

@@ -25,7 +25,8 @@ import { useTranslation } from 'react-i18next';
 import PageTour from '../components/Tour/PageTour';
 import { getTestBuilderTourSteps } from '../data/TutorialSteps';
 import Topbar from '../components/Layout/Topbar';
-import { useAssessment, useAuthoring, useFlashcards, useRoster, useSettings } from '../context/AppContext';
+import { useAssessment, useRoster } from '../context/AppContext';
+import { useStoreActions, useStoreSelector } from '../context/useStore';
 import { htmlToPlainText } from '../hooks/useTTS';
 import { useToast } from '../hooks/useToast';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
@@ -79,11 +80,8 @@ import { builderItemInsights } from '../utils/builderItemAnalysis';
 import { questionOutlineMenuItems } from '../components/Tests/questionOutlineMenuItems';
 import QuestionSwitcher from '../components/Tests/QuestionSwitcher';
 import ColumnResizer from '../components/Tests/ColumnResizer';
-import TestSettingsDrawer, {
-    TEST_SETTINGS_TABS,
-    type TestSettingsTab,
-    type TestSettingsValues,
-} from '../components/Tests/TestSettingsDrawer';
+import TestSettingsDrawer, { type TestSettingsValues } from '../components/Tests/TestSettingsDrawer';
+import { TEST_SETTINGS_TABS, type TestSettingsTab } from '../components/Tests/testSettingsTabs';
 import TestChecksPanel, {
     type TestCheckFix,
     type TestCheckRow,
@@ -171,14 +169,18 @@ function TestBuilderEditor({
     const location = useLocation();
     const { t, i18n } = useTranslation();
     const { showToast } = useToast();
-    const { gradeScales, addSectionBankItem, questionBank } = useAuthoring();
-    const { tests, studentTests, addTest, updateTest } = useAssessment();
-    const { settings } = useSettings();
+    const { gradeScales, questionBank, tests, studentTests, settings } = useStoreSelector((s) => ({
+        gradeScales: s.gradeScales,
+        questionBank: s.questionBank,
+        tests: s.tests,
+        studentTests: s.studentTests,
+        settings: s.settings,
+    }));
+    const { addSectionBankItem, addTest, updateTest, addFlashcardDeck } = useStoreActions();
     const settingsRef = useRef(settings);
     useEffect(() => {
         settingsRef.current = settings;
     });
-    const { addFlashcardDeck } = useFlashcards();
 
     const { save: saveSharedTest } = useSharedMaterials('test', false);
     const existing = shared ? shared.item : id ? tests.find((tst) => tst.id === id) : undefined;
@@ -2826,7 +2828,6 @@ function TestBuilderEditor({
                                 key={`${focusQuestion.id}:${editorRevision}`}
                                 question={focusQuestion}
                                 index={displayOrderedQuestions.indexOf(focusQuestion)}
-                                total={questions.length}
                                 sections={sections}
                                 onChange={(q) => updateQuestion(focusQuestion.id, q)}
                                 onRemove={() => removeQuestion(focusQuestion.id)}

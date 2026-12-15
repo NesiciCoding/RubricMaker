@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { scoreToMasteryColor } from './masteryColorScale';
-import { pctToColor } from '../components/Statistics/CriterionHeatmap';
+import { pctToColor } from './masteryColorScale';
 import type { GradeRange } from '../types';
 
 describe('scoreToMasteryColor', () => {

@@ -376,12 +376,12 @@ describe('gradeCalc utilities', () => {
         };
 
         it('calculates class statistics', () => {
-            const summaries: any[] = [
+            const summaries = [
                 { modifiedPercentage: 80 },
                 { modifiedPercentage: 90 },
                 { modifiedPercentage: 70 },
                 { modifiedPercentage: 100 },
-            ];
+            ] as GradeSummary[];
 
             const stats = calcClassStats(summaries, mockScale);
 
@@ -542,7 +542,7 @@ describe('gradeCalc utilities', () => {
 
     describe('applyModifier — unknown type fallback', () => {
         it('returns unchanged score for unknown modifier type', () => {
-            expect(applyModifier(80, { type: 'unknown' as any, value: 5, reason: '' })).toBe(80);
+            expect(applyModifier(80, { type: 'unknown' as never, value: 5, reason: '' })).toBe(80);
         });
     });
 
@@ -586,18 +586,18 @@ describe('gradeCalc utilities', () => {
         };
 
         it('returns empty distribution when scale is null', () => {
-            const summaries: any[] = [{ modifiedPercentage: 80 }, { modifiedPercentage: 90 }];
+            const summaries = [{ modifiedPercentage: 80 }, { modifiedPercentage: 90 }] as GradeSummary[];
             const stats = calcClassStats(summaries, null);
             expect(stats.distribution).toEqual([]);
             expect(stats.average).toBe(85);
         });
 
         it('calculates median correctly for an odd number of scores', () => {
-            const summaries: any[] = [
+            const summaries = [
                 { modifiedPercentage: 70 },
                 { modifiedPercentage: 80 },
                 { modifiedPercentage: 90 },
-            ];
+            ] as GradeSummary[];
             const stats = calcClassStats(summaries, mockScale);
             // Sorted: [70, 80, 90], mid = 1 → median = scores[1] = 80
             expect(stats.median).toBe(80);
@@ -655,7 +655,7 @@ describe('gradeCalc utilities', () => {
 
     describe('calcClassStats — null scale', () => {
         it('returns empty distribution when scale is null', () => {
-            const summaries: any[] = [{ modifiedPercentage: 80 }, { modifiedPercentage: 60 }];
+            const summaries = [{ modifiedPercentage: 80 }, { modifiedPercentage: 60 }] as GradeSummary[];
             const stats = calcClassStats(summaries, null);
             expect(stats.distribution).toEqual([]);
             expect(stats.average).toBe(70);
@@ -664,7 +664,7 @@ describe('gradeCalc utilities', () => {
         });
 
         it('calculates odd-length median (single element)', () => {
-            const summaries: any[] = [{ modifiedPercentage: 55 }];
+            const summaries = [{ modifiedPercentage: 55 }] as GradeSummary[];
             const stats = calcClassStats(summaries, null);
             expect(stats.median).toBe(55);
             expect(stats.average).toBe(55);

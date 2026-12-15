@@ -3,7 +3,7 @@ import { SupabaseAdapter } from '../SupabaseAdapter';
 
 export type QueryResult = { data: unknown; error: { message: string; code?: string | null } | null };
 
-export function makeQueryBuilder(result: QueryResult) {
+function makeQueryBuilder(result: QueryResult) {
     const builder: Record<string, unknown> = {};
     const chain = () => builder;
     builder.select = vi.fn(chain);

@@ -1,7 +1,7 @@
 import React from 'react';
 import type { LucideIcon } from 'lucide-react';
 
-export interface EmptyStateAction {
+interface EmptyStateAction {
     label: string;
     onClick: () => void;
     /** Glyph inside the button, when the CTA names an object (`Plus` for "New deck"). */
@@ -65,5 +65,3 @@ export function EmptyState({
         </div>
     );
 }
-
-export default EmptyState;

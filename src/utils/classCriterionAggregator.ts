@@ -1,7 +1,7 @@
 import type { Rubric, Student, StudentRubric } from '../types';
 import { calcEntryPoints, criterionMaxPointsOrOne } from './gradeCalc';
 
-export interface ClassCriterionBar {
+interface ClassCriterionBar {
     name: string;
     pct: number;
 }

@@ -152,7 +152,7 @@ export function aggregateCefrProgress(
         .sort((a, b) => cefrLevelOrdinal(a.level) - cefrLevelOrdinal(b.level));
 }
 
-export interface CefrTrackYearProgress {
+interface CefrTrackYearProgress {
     year: SchoolYear;
     voTrack?: VoTrack;
     expectedRange?: CefrSubLevelRange;
@@ -170,7 +170,7 @@ export interface CefrCellDescriptor {
     confidentInSelfAssess: boolean;
 }
 
-export interface CefrCellEvidence {
+interface CefrCellEvidence {
     sourceType: 'rubric' | 'test';
     sourceId: string;
     sourceName: string;
@@ -214,7 +214,7 @@ export interface CefrCellData {
     textGrammarEstimate?: CefrLevel;
 }
 
-export interface StandardCellScore {
+interface StandardCellScore {
     guid: string;
     statementNotation?: string;
     description: string;

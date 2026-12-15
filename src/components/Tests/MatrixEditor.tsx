@@ -1,12 +1,9 @@
 import { Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { nanoid } from '../../utils/nanoid';
-import { defaultMatrixColumns, defaultMatrixRows } from '../../utils/questionTypeDefaults';
 import { withMatrixMultiSelect } from '../../utils/matrixMultiSelect';
 import type { MatrixRow, TestQuestion } from '../../types';
 import HelpPopover from './HelpPopover';
-
-export { defaultMatrixColumns, defaultMatrixRows };
 
 interface Props {
     question: TestQuestion;

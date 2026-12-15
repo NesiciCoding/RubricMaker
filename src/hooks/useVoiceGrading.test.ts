@@ -7,10 +7,10 @@ const mockUseSpeechRecognition = vi.fn();
 
 vi.mock('react-speech-recognition', () => ({
     default: {
-        startListening: (opts: any) => mockStartListening(opts),
+        startListening: (opts: unknown) => mockStartListening(opts),
         stopListening: () => mockStopListening(),
     },
-    useSpeechRecognition: (opts: any) => mockUseSpeechRecognition(opts),
+    useSpeechRecognition: (opts: unknown) => mockUseSpeechRecognition(opts),
 }));
 
 vi.mock('regenerator-runtime/runtime', () => ({}));

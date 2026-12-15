@@ -12,8 +12,8 @@ export interface AtRiskEntry {
     rubricId: string;
 }
 
-export const AT_RISK_MIN_GRADES = 2;
-export const AT_RISK_WINDOW = 3;
+const AT_RISK_MIN_GRADES = 2;
+const AT_RISK_WINDOW = 3;
 
 /**
  * Students with at least two of their last three grades below the pass mark, worst first. The list

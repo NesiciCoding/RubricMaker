@@ -1,7 +1,7 @@
 import type { NumberLineScale } from '../types';
 
 /** Decimals a value is shown with: as many as the step has, at most four. */
-export function stepDecimals(step: number | undefined): number {
+function stepDecimals(step: number | undefined): number {
     if (!step || !Number.isFinite(step)) return 2;
     const text = String(step);
     const dot = text.indexOf('.');

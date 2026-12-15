@@ -1,13 +1,4 @@
-import React, {
-    useCallback,
-    useEffect,
-    useLayoutEffect,
-    useMemo,
-    useReducer,
-    useRef,
-    useState,
-    ReactNode,
-} from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, ReactNode } from 'react';
 import {
     LOCAL_MODE_KEY,
     MIGRATION_DONE_KEY,
@@ -164,6 +155,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }, []);
     const { showToast } = useToast();
     const { t, i18n } = useTranslation();
+    // Long-lived sync subscriptions read the current translator, not the one from mount.
+    const tRef = useRef(t);
+    useEffect(() => {
+        tRef.current = t;
+    }, [t]);
 
     // storage.ts swallows quota errors internally (saveStudentRubrics retries
     // once without audio first) so a reducer case never throws mid-update; this
@@ -519,7 +515,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 );
                 unsubs.push(
                     storageSync.onLateHydrate(async (result) => {
-                        if (result.error) showToast(t('toast.sync_load_failed'), 'warning');
+                        if (result.error) showToast(tRef.current('toast.sync_load_failed'), 'warning');
                         if (result.data) await applyFresh(result);
                     })
                 );
@@ -531,6 +527,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
             cancelled = true;
             unsubs.forEach((u) => u());
         };
+        // Mount-once: re-running would hydrate and subscribe a second time. applyHydrated and showToast
+        // are stable callbacks, and the translator is read through tRef.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // ── Handle in-page OTP login (no page reload, so startup effect won't re-run) ──
@@ -563,7 +562,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                         storageSync.setToastFn(showToast);
                         const hydrated = await storageSync.hydrate();
                         const { data: fresh, error: hydrateError } = hydrated;
-                        if (hydrateError) showToast(t('toast.sync_load_failed'), 'warning');
+                        if (hydrateError) showToast(tRef.current('toast.sync_load_failed'), 'warning');
                         if (!fresh && storageSync.didWipeLocalData()) applyHydrated(loadStore(), true);
                         if (fresh) {
                             const base = storageSync.didWipeLocalData()
@@ -576,7 +575,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                             try {
                                 await flushToLocalStorage(reconciled, undefined, hydrated.watermarks);
                             } catch {
-                                showToast(t('toast.storage_full'), 'error');
+                                showToast(tRef.current('toast.storage_full'), 'error');
                             }
                         }
                         setLandingState('hide');
@@ -593,6 +592,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
             cancelled = true;
             unsub?.();
         };
+        // Mount-once: re-running would hydrate and subscribe a second time. applyHydrated and showToast
+        // are stable callbacks, and the translator is read through tRef.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // ── Supabase: delta-sync after each mutation ───────────────────────────────

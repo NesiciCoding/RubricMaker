@@ -100,7 +100,7 @@ const SKIP_WORDS = new Set([
  * CEFR index is pre-expanded to inflected surface forms, so tokens are matched
  * exactly (lowercased) with no lemmatization.
  */
-export function tokeniseContent(text: string): string[] {
+function tokeniseContent(text: string): string[] {
     return text
         .replace(/[‘’]/g, "'")
         .replace(/[–—]/g, ' ')

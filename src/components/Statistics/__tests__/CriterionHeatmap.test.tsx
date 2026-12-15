@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import React from 'react';
-import CriterionHeatmap, { pctToColor } from '../CriterionHeatmap';
+import CriterionHeatmap from '../CriterionHeatmap';
+import { pctToColor } from '../../../utils/masteryColorScale';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({

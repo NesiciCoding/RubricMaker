@@ -1,4 +1,4 @@
-export const STUDENT_TABS = ['profile', 'cefr', 'path', 'grammar'] as const;
+const STUDENT_TABS = ['profile', 'cefr', 'path', 'grammar'] as const;
 export type StudentTab = (typeof STUDENT_TABS)[number];
 
 export function parseStudentTab(value: string | null): StudentTab {

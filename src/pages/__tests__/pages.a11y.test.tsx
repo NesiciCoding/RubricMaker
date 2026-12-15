@@ -234,7 +234,7 @@ vi.mock('../../context/AppContext', () => ({
 // Dashboard/StatisticsPage read data via the selector store; route selectors to the
 // same mocked app value (base already carries every slice the selectors need).
 vi.mock('../../context/useStore', () => ({
-    useStoreSelector: (selector: (state: any) => any) => selector({ ...base, ...appStateOverride }),
+    useStoreSelector: (selector: (state: never) => unknown) => selector({ ...base, ...appStateOverride } as never),
     useStoreActions: () => ({ ...base, ...appStateOverride }),
 }));
 

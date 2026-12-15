@@ -242,7 +242,7 @@ const translationUnit: AdoptionUnit = {
  * Separates a marking point's id from the phrase a teacher selected in the answer for it, in a part id:
  * the selection travels with the choice, since it is not something the auto-score can find by itself.
  */
-export const MARKING_PHRASE_SEPARATOR = '\u001f';
+const MARKING_PHRASE_SEPARATOR = '\u001f';
 
 export const markingPhrasePartId = (pointId: string, phrase: string) =>
     `${pointId}${MARKING_PHRASE_SEPARATOR}${phrase}`;

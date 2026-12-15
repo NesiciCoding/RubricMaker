@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, RotateCcw, Trash2, MessageSquare } from 'lucide-react';
 import type { DocumentComment } from '../../types';

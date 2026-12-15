@@ -24,7 +24,7 @@ import { recognizeImage, type OcrResult, type RecognizeImageOptions } from './te
 import { examAnswerVocabulary } from './examScanVocabulary';
 import { rgbaImageToDataUrl } from './rgbaImageCanvas';
 
-export type ScannedAnswerSource = 'bubble' | 'ocr' | 'unscanned';
+type ScannedAnswerSource = 'bubble' | 'ocr' | 'unscanned';
 
 export interface ScannedAnswer {
     questionId: string;

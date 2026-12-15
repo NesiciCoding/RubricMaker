@@ -1,7 +1,7 @@
 import React from 'react';
 import { GripVertical } from 'lucide-react';
 
-export interface CardGripProps extends React.HTMLAttributes<HTMLSpanElement> {
+interface CardGripProps extends React.HTMLAttributes<HTMLSpanElement> {
     /**
      * Accessible name, e.g. t('rubricList.drag_to_reorder').
      *

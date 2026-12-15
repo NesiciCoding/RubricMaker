@@ -231,7 +231,7 @@ describe('useStoreSelector', () => {
         function Probe() {
             const [pickY, setPickY] = React.useState(false);
             const selection = useStoreSelector<{ x?: undefined } | { y?: undefined }>(
-                pickY ? (s) => ({ y: undefined }) : (s) => ({ x: undefined })
+                pickY ? () => ({ y: undefined }) : () => ({ x: undefined })
             );
             record(selection);
             return <button onClick={() => setPickY(true)}>pickY</button>;

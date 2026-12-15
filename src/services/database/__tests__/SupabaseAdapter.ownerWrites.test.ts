@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import { SupabaseAdapter } from '../SupabaseAdapter';
 import { makeClient, adapterWithClient } from './supabaseTestUtils';
 import { loadPendingQueue } from '../../../store/storage';
 import { storageSync } from '../StorageSync';
@@ -9,12 +8,6 @@ const ME = 'teacher-me';
 const OTHER = 'teacher-other';
 
 describe('SupabaseAdapter class ownership', () => {
-    let adapter: SupabaseAdapter;
-
-    beforeEach(() => {
-        adapter = new SupabaseAdapter();
-    });
-
     it('carries owner_id into the class it returns', async () => {
         const client = makeClient({
             data: [{ data: { id: 'c1', name: 'Mine' }, owner_id: ME }],

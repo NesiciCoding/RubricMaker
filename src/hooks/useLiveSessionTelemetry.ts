@@ -160,7 +160,7 @@ interface NavigatorWithBattery extends Navigator {
     getBattery?: () => Promise<BatteryManagerLike>;
 }
 
-export interface LiveSessionSnapshot {
+interface LiveSessionSnapshot {
     text?: string;
     answers?: unknown;
     wordCount?: number;
@@ -547,7 +547,7 @@ export function useLiveSessionTelemetry({
             if (channel) void client.removeChannel(channel);
             setIsBroadcasting(false);
         };
-    }, [enabled, hasDb, kind, assignmentKey, supabaseUrl, supabaseAnonKey, applySpotlight]);
+    }, [enabled, hasDb, kind, assignmentKey, supabaseUrl, supabaseAnonKey, applySpotlight, pushEvent]);
 
     // ── tab_switch: visibilitychange + window blur ───────────────────────────
     useEffect(() => {

@@ -1,11 +1,9 @@
-import React from 'react';
 import { render, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { AppProvider, usePlatform, useSettings } from './AppContext';
 import { useStoreSelector } from './useStore';
 import * as storage from '../store/storage';
 import type { StoreData } from '../store/storage';
-import { DEFAULT_FORMAT } from '../types';
 
 const mockShowToast = vi.hoisted(() => vi.fn());
 vi.mock('../hooks/useToast', () => ({
@@ -704,7 +702,7 @@ describe('AppContext startup effects', () => {
     });
 
     it('skips the OTP handler for null users, already-connected sessions, or missing config', async () => {
-        const supabaseConfig = await import('../services/database/supabaseConfig');
+        await import('../services/database/supabaseConfig');
         const { storageSync } = (await import('../services/database')) as unknown as {
             storageSync: {
                 isConnected: Mock;

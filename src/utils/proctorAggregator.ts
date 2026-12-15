@@ -150,7 +150,7 @@ export function mergeProctorEvents(persisted: ProctorEvent[], live: ProctorEvent
     return merged;
 }
 
-export interface StudentTimeOnTask {
+interface StudentTimeOnTask {
     studentId: string;
     durationMinutes: number;
     /** True when this submission looks suspiciously fast next to the class or the test's time limit. */

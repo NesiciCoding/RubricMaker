@@ -1,5 +1,5 @@
 // Generated from src/context/AppContext.tsx by the domain-split refactor.
-import React, { createContext, useMemo, ReactNode } from 'react';
+import { createContext, useMemo, ReactNode } from 'react';
 import { AppContextValue, StoreActionsCtx, useContextOrThrow } from '../storeCore';
 import type { AppSettings, GradeScale } from '../../types';
 import { StoreData } from '../../store/storage';
@@ -23,7 +23,7 @@ export function createSettingsActions(ctx: StoreActionsCtx): SettingsActions {
     };
 }
 
-export function useSettingsValue(state: StoreData, actions: SettingsActions): SettingsValue {
+function useSettingsValue(state: StoreData, actions: SettingsActions): SettingsValue {
     return useMemo(
         () => ({
             settings: state.settings,

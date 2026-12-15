@@ -6,7 +6,7 @@ import Topbar from '../components/Layout/Topbar';
 import { useAuthoring, useSettings } from '../context/AppContext';
 import { decodeRubricShareCode, type ParsedRubric } from '../utils/rubricImport';
 import { rubricInputFromParsed } from '../utils/rubricShareImport';
-import EmptyState from '../components/ui/EmptyState';
+import { EmptyState } from '../components/ui/EmptyState';
 
 const shellStyle: React.CSSProperties = {
     minHeight: '60vh',

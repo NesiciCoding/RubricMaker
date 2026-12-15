@@ -6,7 +6,7 @@ export interface IBAttribute {
     descriptors: IBDescriptor[];
 }
 
-export interface IBDescriptor {
+interface IBDescriptor {
     id: string;
     attributeId: string;
     descriptionEn: string;
@@ -283,14 +283,3 @@ export const IB_ATTRIBUTES: IBAttribute[] = [
         ],
     },
 ];
-
-export function getIBDescriptors(attributeId?: string): IBDescriptor[] {
-    if (!attributeId) {
-        return IB_ATTRIBUTES.flatMap((a) => a.descriptors);
-    }
-    return IB_ATTRIBUTES.find((a) => a.id === attributeId)?.descriptors ?? [];
-}
-
-export function getIBAttribute(id: string): IBAttribute | undefined {
-    return IB_ATTRIBUTES.find((a) => a.id === id);
-}

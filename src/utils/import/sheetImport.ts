@@ -31,7 +31,7 @@ const BAND_MARKER = /^\s*([A-Z][A-Z0-9+-]{0,3})\s*:\s*$/;
 const REQUIREMENTS_HEADING = /\b(verplicht\w*|eisen|voorwaarden|requirements?|vereisten)\b/i;
 const CHECKBOX_GLYPHS = /^[\s☐☑☒□■▢◻◼⬜•▪·-]+/u;
 
-export const cleanText = (s: string) => s.replace(/\s+/g, ' ').trim();
+const cleanText = (s: string) => s.replace(/\s+/g, ' ').trim();
 const cleanStatement = (s: string) => cleanText(s.replace(CHECKBOX_GLYPHS, ''));
 const isPipeHeader = (s: string) => (s.match(/\|/g) ?? []).length >= 2;
 
@@ -330,7 +330,7 @@ export function parseSheetHtml(html: string): SheetDraft | null {
                 cells.forEach((cell, i) => cell && lists[i]?.push(...cell.paras.map(cleanStatement).filter(Boolean)));
                 continue;
             }
-            lists = cells.map((cell, i) => (markers[i] ? builder.band(i, markers[i]!).statements : lists[i]));
+            lists = cells.map((_, i) => (markers[i] ? builder.band(i, markers[i]!).statements : lists[i]));
             const crit = builder.criterionOf(0);
             if (crit && !crit.title) {
                 const named = nameCol >= 0 ? (row[nameCol]?.paras.join(' ') ?? '') : '';

@@ -1,0 +1,28 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema.json",
+    // Run by hand, not from package.json: the data builders, the a11y audit helpers and the k6 load tests.
+    "entry": ["scripts/**/*.{mjs,js,cjs}", "docs/a11y/*.mjs", "k6/*.js"],
+    // Deno edge functions resolve their own imports (URLs, import maps); knip cannot follow them.
+    "ignore": ["supabase/functions/**"],
+    "ignoreDependencies": [
+        // Required at runtime by @tiptap/react/menus, which does not declare them as dependencies.
+        "@floating-ui/dom",
+        "@tiptap/extension-bubble-menu",
+        // Never imported: scripts/patch-rollup-native.cjs (postinstall) points rollup's native binding at it.
+        "@rollup/wasm-node",
+        // Imported through @tiptap/pm/*; knip follows the re-export to the underlying packages.
+        "prosemirror-model",
+        "prosemirror-state",
+        "prosemirror-transform",
+        "prosemirror-view",
+        // Provided by the k6 runtime, not npm.
+        "k6",
+        // Ship with @playwright/test and vite; only the manual scripts import them directly.
+        "playwright",
+        "source-map-js",
+    ],
+    // System tools that tests and fixtures shell out to.
+    "ignoreBinaries": ["psql", "sha256sum"],
+    // A domain type composed into another exported type is part of that type's public shape.
+    "ignoreExportsUsedInFile": { "interface": true, "type": true },
+}

@@ -70,6 +70,7 @@ import type {
     Class,
     AppSettings,
     RubricFormat,
+    SpeakingSession,
     StudentRubric,
     RubricVersion,
     DocumentMark,
@@ -499,7 +500,7 @@ describe('save functions', () => {
                 criteria: [],
                 overallComment: '',
                 gradedAt: '2024-01-01',
-            } as any,
+            } as unknown as SpeakingSession,
         ]);
         expect(loadStore().speakingSessions[0].id).toBe('ss1');
     });
@@ -756,7 +757,7 @@ describe('updateDefaultFormat', () => {
     });
 
     it('works when no settings previously saved (uses defaults)', () => {
-        const newFormat: RubricFormat = { ...DEFAULT_FORMAT, theme: 'light' } as any;
+        const newFormat = { ...DEFAULT_FORMAT, theme: 'light' } as RubricFormat;
         updateDefaultFormat(newFormat);
         expect(loadStore().settings.defaultFormat).toMatchObject({ fontSize: newFormat.fontSize });
     });
@@ -1203,7 +1204,6 @@ describe('local-mode and migration flags', () => {
 
 describe('save() error handling', () => {
     it('rethrows non-quota errors so callers see real failures', () => {
-        const original = localStorage.setItem.bind(localStorage);
         const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
             throw new Error('storage is corrupted');
         });

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
-export interface ToastAction {
+interface ToastAction {
     label: string;
     onClick: () => void;
 }

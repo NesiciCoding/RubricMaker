@@ -14,7 +14,7 @@ import type {
 import type { CefrCellData } from './cefrStudentAggregator';
 import { calcGradeSummary, criterionMaxPoints, criterionPercentage } from './gradeCalc';
 import { autoScoreResponse } from './testCalc';
-import { getLinkedGrammarIds, getQuestionGrammarIds } from './grammarLinks';
+import { getLinkedGrammarIds } from './grammarLinks';
 
 export const DEFAULT_LEARNING_PATH_CONFIG: LearningPathConfig = {
     consecutiveLowThreshold: 3,
@@ -280,7 +280,7 @@ export function getGrammarRecommendations(
 
         for (const q of test.questions) {
             if (q.points <= 0) continue;
-            const grammarIds = getQuestionGrammarIds(q);
+            const grammarIds = getLinkedGrammarIds(q);
             if (grammarIds.length === 0) continue;
             const answer = st.answers.find((a) => a.questionId === q.id);
             if (!answer) continue;
@@ -317,7 +317,7 @@ export function getGrammarRecommendations(
         if (t.mode !== 'practice' || t.contentArea !== 'grammar') continue;
         const seen = new Set<string>();
         for (const q of t.questions) {
-            for (const gid of getQuestionGrammarIds(q)) {
+            for (const gid of getLinkedGrammarIds(q)) {
                 if (seen.has(gid)) continue;
                 seen.add(gid);
                 const list = testIdsByGrammarItem.get(gid) ?? [];

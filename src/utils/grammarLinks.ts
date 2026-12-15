@@ -19,8 +19,6 @@ export function getLinkedGrammarIds(item: GrammarTagged): string[] {
     return [];
 }
 
-export const getQuestionGrammarIds = getLinkedGrammarIds;
-
 /** Keeps linkedGrammarItemIds / legacy linkedGrammarItemId derived from framework chips (single source of truth for the picker). */
 export function withGrammarIds<T extends GrammarTagged>(item: T, frameworkDescriptors: LinkedFrameworkDescriptor[]): T {
     const ids = frameworkDescriptors.filter((d) => d.framework === 'grammar').map((d) => d.descriptorId);

@@ -8,7 +8,7 @@ export interface AnchorMapping {
     map(pos: number, assoc?: number): number;
 }
 
-export interface AnchorRange {
+interface AnchorRange {
     from: number;
     to: number;
 }

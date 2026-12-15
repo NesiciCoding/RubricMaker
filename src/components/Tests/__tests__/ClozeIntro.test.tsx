@@ -4,7 +4,8 @@ import '../../../i18n';
 import type { Test, TestQuestion } from '../../../types';
 import { DEFAULT_EXAM_EXPORT_OPTIONS } from '../../../utils/testExamContent';
 import { buildExamBookletHtml } from '../../../utils/testExamExportHtml';
-import StudentQuestionCard, { speakableQuestionText } from '../StudentQuestionCard';
+import StudentQuestionCard from '../StudentQuestionCard';
+import { speakableQuestionText } from '../../../utils/speakableQuestionText';
 
 const question: TestQuestion = {
     id: 'q1',

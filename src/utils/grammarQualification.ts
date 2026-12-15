@@ -5,7 +5,7 @@ import { detectMechanics, isMechanicsShorthand } from './mechanicsChecker';
 import { getGrammarItemById } from '../data/grammarStandards';
 import { constructionsForItem } from '../data/grammarLinkerMap';
 
-export const DEMONSTRATED_THRESHOLD = 1;
+const DEMONSTRATED_THRESHOLD = 1;
 
 export interface GrammarItemResult {
     descriptorId: string;

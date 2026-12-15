@@ -4,7 +4,7 @@ import { BLOOM_LEVELS } from '../data/bloomsTaxonomy';
 import { IB_ATTRIBUTES } from '../data/ibLearnerProfile';
 import { GRAMMAR_CATEGORIES } from '../data/grammarStandards';
 import { SLO_KERNDOELEN } from '../data/sloKerndoelen';
-import type { AssessmentFramework, RubricCriterion, StudentRubric } from '../types';
+import type { AssessmentFramework, RubricCriterion, RubricFormat, StudentRubric } from '../types';
 
 const level = (id: string, max: number) => ({
     id,
@@ -153,7 +153,7 @@ describe('aggregateFrameworkScores', () => {
                 subject: '',
                 description: '',
                 gradeScaleId: '',
-                format: {} as any,
+                format: {} as RubricFormat,
                 attachmentIds: [],
                 createdAt: '',
                 updatedAt: '',
@@ -202,7 +202,6 @@ describe('aggregateFrameworkScores', () => {
     });
 
     it('treats a criterion with undefined frameworkDescriptors as having none', () => {
-        const bloomId = BLOOM_LEVELS[0].id;
         const noDescriptors: RubricCriterion = {
             id: 'c1',
             title: 'c1',

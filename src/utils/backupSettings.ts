@@ -5,7 +5,7 @@ import type { AppSettings } from '../types';
  * carries them and a restore never changes them — restoring someone else's backup (or an old
  * one) must not change the role, admin PIN, account email, school or API keys.
  */
-export const PROTECTED_SETTINGS_KEYS = [
+const PROTECTED_SETTINGS_KEYS = [
     'userRole',
     'userEmail',
     'adminPin',

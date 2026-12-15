@@ -53,7 +53,7 @@ Breaking change? Add `!` after the scope: `feat(store)!: ...`
 
 **Documentation** (required for user-facing changes)
 
-- [ ] `src/pages/DocsPage.tsx` updated (tab content and `ROUTE_TREE` for new routes)
+- [ ] In-app docs updated (the tab files in `src/components/Docs/`), and `src/data/docsRouteTree.ts` for new routes
 - [ ] `README.md` updated (Routes table, Features, Key utility modules)
 - [ ] `src/pages/LandingPage.tsx` updated if a significant teacher/student feature changed
 - [ ] Not applicable: no user-facing change

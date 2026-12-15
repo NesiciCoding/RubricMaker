@@ -1,4 +1,4 @@
-import React, { ReactNode } from 'react';
+import { ReactNode } from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
@@ -17,9 +17,7 @@ import type {
     RubricVersion,
     StandardMasteryTarget,
     FlashcardDeck,
-    FlashcardReview,
     FlashcardAssignment,
-    DocumentComment,
     Test,
     TestAssignment,
     GradingTask,
@@ -28,8 +26,6 @@ import type {
     Message,
     NewsFlash,
     NewsFlashRead,
-    StudentRubric,
-    StudentTest,
     UserTemplate,
     QuestionBankItem,
 } from '../types';
@@ -1268,7 +1264,7 @@ describe('domain action creators', () => {
         vi.mocked(storage.upsertRubricVersion).mockReturnValue({ versions: [], evictedIds: ['old-v'] });
         // Only delete-pushes reject (the connected delta-sync effect also calls pushOne
         // for the rubric upsert, so gate on the action type instead of a fragile queue).
-        vi.mocked(storageSync.pushOne).mockImplementation((entity: string, action: string) =>
+        vi.mocked(storageSync.pushOne).mockImplementation((_entity: string, action: string) =>
             action === 'delete' ? Promise.reject(new Error('eviction push failed')) : Promise.resolve()
         );
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});

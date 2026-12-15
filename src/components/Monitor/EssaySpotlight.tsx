@@ -11,7 +11,7 @@ import { lastAddedSentence } from '../../utils/draftHighlights';
 import { analyzeDraft } from '../../utils/writingAnalysis';
 import type { ProctorEvent } from '../../types';
 
-export interface EssaySpotlightSnapshot {
+interface EssaySpotlightSnapshot {
     at: number;
     words?: number;
 }

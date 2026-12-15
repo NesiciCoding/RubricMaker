@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Moon, Sun, Menu, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useClasses, useSettings } from '../../context/AppContext';

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { BarChart2, Users, Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import CefrBadge from '../CEFR/CefrBadge';

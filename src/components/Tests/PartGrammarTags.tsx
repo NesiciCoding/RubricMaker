@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import type { TestQuestion } from '../../types';
 import { getGrammarItemById, resolveGrammarItemId } from '../../data/grammarStandards';
-import { getQuestionGrammarIds } from '../../utils/grammarLinks';
+import { getLinkedGrammarIds } from '../../utils/grammarLinks';
 
-export interface TaggablePart {
+interface TaggablePart {
     key: string;
     label: string;
     grammarItemId: string | undefined;
@@ -24,7 +24,7 @@ interface Props {
 export default function PartGrammarTags({ question, parts, onChange, title }: Props) {
     const { t, i18n } = useTranslation();
     if (parts.length === 0) return null;
-    const links = Array.from(new Set(getQuestionGrammarIds(question).map(resolveGrammarItemId)));
+    const links = Array.from(new Set(getLinkedGrammarIds(question).map(resolveGrammarItemId)));
     const nameOf = (id: string) => {
         const item = getGrammarItemById(id);
         if (!item) return id;

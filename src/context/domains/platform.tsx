@@ -80,7 +80,7 @@ export type PlatformActions = Pick<
     | 'getCurrentDatabaseUserId'
 >;
 
-export function createPlatformActions(ctx: PlatformCtx): PlatformActions {
+function createPlatformActions(ctx: PlatformCtx): PlatformActions {
     const { getState, dispatch, showToast, t, setLandingState, setShowMigrationPrompt, applyHydrated } = ctx;
     const connectDatabase = async (config: DatabaseConfig): Promise<boolean> => {
         const { storageSync } = await loadDb();
@@ -263,7 +263,7 @@ export function createPlatformActions(ctx: PlatformCtx): PlatformActions {
     };
 }
 
-export function usePlatformValue(
+function usePlatformValue(
     actions: PlatformActions,
     dispatch: React.Dispatch<Action>,
     landingState: 'checking' | 'show' | 'hide',

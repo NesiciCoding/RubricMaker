@@ -36,10 +36,26 @@ export function normalizeLinkUrl(raw: string | undefined | null): string | undef
     return hostname === 'localhost' || hostname.includes('.') ? href : undefined;
 }
 
-// Recorded feedback travels inside share links as a base64 data URL; anything else in that field
-// came from a hand-edited link and must not reach an element's src.
-const AUDIO_DATA_URL = /^data:audio\/[a-z0-9.+-]+(?:;[a-z0-9=.+-]+)*,/i;
+// Recorded feedback travels inside share links as a base64 data URL. It is decoded into a Blob rather than
+// handed to an element's src, so nothing from a hand-edited link reaches the DOM as a URL.
+const AUDIO_DATA_URL = /^data:(audio\/[a-z0-9.+-]+)(?:;[a-z0-9=.+-]+)*;base64,([a-z0-9+/]*={0,2})$/i;
+const AUDIO_TYPES = new Map(
+    ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/aac', 'audio/flac'].map(
+        (type) => [type, type]
+    )
+);
 
-export function safeAudioDataUrl(raw: string | undefined | null): string | undefined {
-    return raw && AUDIO_DATA_URL.test(raw) ? raw : undefined;
+export function audioDataUrlToBlob(raw: string | undefined | null): Blob | undefined {
+    const match = raw ? AUDIO_DATA_URL.exec(raw) : null;
+    if (!match) return undefined;
+    let binary: string;
+    try {
+        binary = atob(match[2]);
+    } catch {
+        return undefined;
+    }
+    // An unlisted audio type plays from an untyped Blob: the browser sniffs the format.
+    return new Blob([Uint8Array.from(binary, (c) => c.charCodeAt(0))], {
+        type: AUDIO_TYPES.get(match[1].toLowerCase()) ?? '',
+    });
 }

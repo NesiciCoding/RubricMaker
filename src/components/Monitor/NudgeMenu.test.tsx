@@ -1,7 +1,7 @@
-import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import NudgeMenu, { NUDGE_PRESETS } from './NudgeMenu';
+import NudgeMenu from './NudgeMenu';
+import { NUDGE_PRESETS } from './nudgePresets';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({

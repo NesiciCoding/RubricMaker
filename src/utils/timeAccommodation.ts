@@ -1,6 +1,6 @@
 import type { TimeAccommodation } from '../types';
 
-export const EXTRA_TIME_FACTOR = 1.5;
+const EXTRA_TIME_FACTOR = 1.5;
 
 export function parseTimeAccommodation(value: unknown): TimeAccommodation | undefined {
     return value === 'extra' || value === 'untimed' ? value : undefined;

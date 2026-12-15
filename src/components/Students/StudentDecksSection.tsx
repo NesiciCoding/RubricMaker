@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Layers, Plus, Trash2, Play, Pencil, Share2, X, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useFlashcards } from '../../context/AppContext';

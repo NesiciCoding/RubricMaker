@@ -1,6 +1,6 @@
 import { escapeHtml } from './exportDataPrep';
 
-export type SessionExportStatus = 'submitted' | 'opened' | 'late';
+type SessionExportStatus = 'submitted' | 'opened' | 'late';
 
 /** One monitored student, reduced to the figures an integrity question three weeks later needs. */
 export interface SessionExportStudent {
@@ -84,12 +84,7 @@ const COLUMN_KEYS = [
  * The exam-file CSV: one row per student, counts and ages rather than content, so it can sit in a
  * student's file without carrying anyone's writing.
  */
-export function buildSessionCsv(
-    students: SessionExportStudent[],
-    meta: SessionExportMeta,
-    t: SessionExportTranslate,
-    now: number
-): string {
+export function buildSessionCsv(students: SessionExportStudent[], t: SessionExportTranslate, now: number): string {
     const header = COLUMN_KEYS.map((key) => cell(t(`tests.monitor.export.column_${key}`)));
     const lines = [header.join(',')];
     for (const student of students) {

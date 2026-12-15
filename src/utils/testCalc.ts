@@ -12,8 +12,6 @@ export {
     scoreOrdering,
     scoreCategorize,
     scoreHotText,
-    cbmScore,
-    supportsConfidence,
     CBM_MARKS,
 } from '@shared/testScoring.ts';
 import { deliveredMaxPoints } from './variantDelivery';

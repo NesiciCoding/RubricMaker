@@ -10,7 +10,7 @@ export function isGeneratorTest(test: Pick<Test, 'mode' | 'placementEngine'>): b
 }
 
 /** A reading/listening passage bundle served alongside one of its nested questions. */
-export interface GeneratorPassage {
+interface GeneratorPassage {
     bankItemId: string;
     title: string;
     content?: string;

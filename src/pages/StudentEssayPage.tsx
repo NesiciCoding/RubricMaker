@@ -39,7 +39,7 @@ import { countWords } from '../utils/essayUtils';
 import { nanoid } from '../utils/nanoid';
 import { useLiveSessionTelemetry } from '../hooks/useLiveSessionTelemetry';
 import { LiveDraftAdapter } from '../services/database/LiveDraftAdapter';
-import type { EssayAssignmentContent, EssaySubmission } from '../types';
+import type { EssayAssignment, EssayAssignmentContent, EssaySubmission } from '../types';
 import { EssayAdapter } from '../services/database/EssayAdapter';
 import { isAllowedSupabaseUrl } from '../services/database/trustedSupabaseUrl';
 import { initClientLogger, logEvent } from '../services/logging/clientLogger';
@@ -224,7 +224,7 @@ export default function StudentEssayPage() {
     const navigate = useNavigate();
 
     // Legacy format: full JSON base64 — try to decode first.
-    const legacyAssignment = code ? decodeEssayAssignment(code) : null;
+    const legacyAssignment = useMemo(() => (code ? decodeEssayAssignment(code) : null), [code]);
 
     // Short-code format: bare teacherKey — credentials come from the app's env vars, or from
     // the rm_supabase_config localStorage entry set by the teacher app on the same origin.
@@ -243,20 +243,23 @@ export default function StudentEssayPage() {
         (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || savedConfig.supabaseAnonKey || undefined;
     const shortCodeActive = !legacyAssignment && !!code && !!envUrl && !!envKey && isShortCode(code);
 
-    const assignment =
-        legacyAssignment ??
-        (shortCodeActive
-            ? {
-                  teacherKey: code!,
-                  rubricId: '',
-                  studentId: '',
-                  title: '',
-                  readOnlyAfterSubmit: true,
-                  createdAt: new Date().toISOString(),
-                  supabaseUrl: envUrl,
-                  supabaseAnonKey: envKey,
-              }
-            : null);
+    const shortCodeAssignment = useMemo<EssayAssignment | null>(
+        () =>
+            shortCodeActive
+                ? {
+                      teacherKey: code!,
+                      rubricId: '',
+                      studentId: '',
+                      title: '',
+                      readOnlyAfterSubmit: true,
+                      createdAt: new Date().toISOString(),
+                      supabaseUrl: envUrl,
+                      supabaseAnonKey: envKey,
+                  }
+                : null,
+        [shortCodeActive, code, envUrl, envKey]
+    );
+    const assignment = legacyAssignment ?? shortCodeAssignment;
 
     // Determine if this assignment uses Supabase DB submission.
     // useMemo keeps the adapter instance stable for the component's lifetime.

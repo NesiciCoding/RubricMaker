@@ -1,5 +1,5 @@
 // Generated from src/context/AppContext.tsx by the domain-split refactor.
-import React, { createContext, useMemo, ReactNode } from 'react';
+import { createContext, useMemo, ReactNode } from 'react';
 import {
     AppContextValue,
     StoreActionsCtx,
@@ -389,7 +389,7 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
     };
 }
 
-export function useRosterValue(
+function useRosterValue(
     state: StoreData,
     actions: RosterActions
 ): {

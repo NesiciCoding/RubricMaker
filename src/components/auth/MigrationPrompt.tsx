@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Upload, X, Database, Loader2, AlertCircle } from 'lucide-react';
 import Modal from '../ui/Modal';

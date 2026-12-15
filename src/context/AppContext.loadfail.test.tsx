@@ -1,9 +1,6 @@
-import React from 'react';
 import { render, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AppProvider, usePlatform } from './AppContext';
-import * as storage from '../store/storage';
-import { DEFAULT_FORMAT } from '../types';
 
 vi.mock('../hooks/useToast', () => ({
     useToast: () => ({ showToast: vi.fn() }),

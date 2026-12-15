@@ -18,7 +18,7 @@ import { repairLigatures } from './sheetImport';
 import { BLANK_RUN, type DraftItem, type TestDraft } from './testStructure';
 
 /** Why an inferred type or its answers are a best guess. */
-export type TypeUncertainty =
+type TypeUncertainty =
     /** No key answer reached this item, so "answer" and "grade this yourself" are indistinguishable. */
     | 'no_answer'
     /** A blank the key does not fill: the gap is real, its answer is missing. */

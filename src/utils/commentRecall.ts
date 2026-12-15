@@ -1,6 +1,6 @@
 import { normaliseForSearch } from './searchMatch';
 
-export type PriorCommentSourceKind = 'bank' | 'feedback';
+type PriorCommentSourceKind = 'bank' | 'feedback';
 
 export interface PriorCommentSource {
     id: string;

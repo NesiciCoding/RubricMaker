@@ -1,6 +1,4 @@
-import React from 'react';
-
-export interface ToggleChipOption<T extends string> {
+interface ToggleChipOption<T extends string> {
     value: T;
     label: string;
     /** Active chip color; falls back to the accent fill when unset (used for track badges). */
