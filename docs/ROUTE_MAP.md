@@ -203,7 +203,7 @@ flowchart LR
 
 ### 2c. Peer review
 
-The peer review view also goes _Back_ to `?from=`.
+The peer review view also goes _Back_ to `?from=`. The roster also assigns reviewers within each class; students then write their reviews in the portal (chart 5), and the roster's _Read_ opens a sent review in the peer review view.
 
 ```mermaid
 flowchart LR
@@ -220,7 +220,7 @@ flowchart LR
     R --> PRR
     RB --> PRR
     RQ --> PRR
-    PRR -->|"a reviewer, or self-review"| PRV
+    PRR -->|"a reviewer, self-review, or Read on an assigned review"| PRV
     SP -->|"a review received"| PRV
     GS -->|"Second marking: a colleague"| PRV
     PRR --> PA
@@ -497,7 +497,7 @@ flowchart LR
 
 ## 5. Students and public links
 
-A student who signs in only ever sees the portal routes: every other path redirects to their own portal. The two student pages inside the teacher app (peer review view, self-assessment) are opened by the teacher on their own device. A student working at home self-assesses in the portal itself (the self-assessment button on a graded rubric under _Grades & feedback_), which needs no route of its own.
+A student who signs in only ever sees the portal routes: every other path redirects to their own portal. The two student pages inside the teacher app (peer review view, self-assessment) are opened by the teacher on their own device. A student reviews a classmate in the portal instead, once the teacher has assigned reviewers on the peer review roster: _Assignments_ lists the reviews to write, and released reviews of their own work appear under _Grades & feedback_. A student working at home self-assesses in the portal itself (the self-assessment button on a graded rubric under _Grades & feedback_), which needs no route of its own.
 
 ```mermaid
 flowchart LR
@@ -508,6 +508,7 @@ flowchart LR
         POR["/portal/:studentId (?tab=home · assignments · feedback · progress)"]
         MARKS["/portal/:studentId/marks"]
         PFC["/portal/:studentId/flashcards/:deckId"]
+        PPR["/portal/:studentId/peer-review/:assignmentId"]
     end
 
     ESSAY["/essay/:code"]
@@ -536,6 +537,8 @@ flowchart LR
     POR -->|"Assignments: a test"| TEST
     POR -->|"Grades & feedback"| MARKS
     POR -->|"Assignments, news flash"| PFC
+    POR -->|"Assignments: a peer review to write"| PPR
+    PPR -.->|"Back or Send (?tab=assignments)"| POR
     POR -->|"live writing join"| JOINC
     POR --> PRIV
     MARKS -.->|"Back (?tab=feedback)"| POR
@@ -591,6 +594,7 @@ Every route the router knows, and the charts it appears in. `src/__tests__/route
 | `/portal/:studentId`                             | 4, 5                             | student portal                |
 | `/portal/:studentId/flashcards/:deckId`          | 5                                | student portal                |
 | `/portal/:studentId/marks`                       | 5                                | student portal                |
+| `/portal/:studentId/peer-review/:assignmentId`   | 5                                | student portal                |
 | `/preview/:code`                                 | 3a, 5                            | public, outside the app shell |
 | `/privacy`                                       | 1a, 1b, 5                        |                               |
 | `/question-bank`                                 | 1a, 3b, 3d                       |                               |
@@ -646,7 +650,7 @@ The first edition of this map found these gaps. They were fixed in the same pull
     Every page that opens them passes `?from=`. Without it, _Back_ still uses browser history.
 
 - Found on the way: _Copy self-assessment link_ on the student profile copied a URL without the `#`, which opened the dashboard instead of the form. It now copies the hash route.
-- Peer review from the student portal was the one gap left open: [#1521](https://github.com/NesiciCoding/RubricMaker/issues/1521).
+- **Peer review from the student portal** ([#1521](https://github.com/NesiciCoding/RubricMaker/issues/1521)). The roster assigns reviewers within each class, the portal lists them under _Assignments_ and opens `/portal/:studentId/peer-review/:assignmentId`, and the teacher releases each review before the classmate sees it under _Grades & feedback_ (chart 2c, 5).
 
 ## 8. Open findings
 
@@ -663,7 +667,7 @@ These came from redrawing the map with every link in it. Each has an issue. The 
 
     A teacher reaches the first from the rubric queue's mode bar and the student profile, and the third from the peer review roster. Neither shows the student's portal self-assessment.
 
-- **The copied self-assessment link doesn't work for a student** ([#1525](https://github.com/NesiciCoding/RubricMaker/issues/1525)). _Copy self-assessment link_ on the student profile copies a link into the teacher app. A signed-in student is redirected to their portal. A student who isn't signed in has no data, so the page can't find the rubric. It is the same problem #1521 describes for peer review.
+- **The copied self-assessment link doesn't work for a student** ([#1525](https://github.com/NesiciCoding/RubricMaker/issues/1525)). _Copy self-assessment link_ on the student profile copies a link into the teacher app. A signed-in student is redirected to their portal. A student who isn't signed in has no data, so the page can't find the rubric. It is the problem #1521 had for peer review, which now runs through the portal.
 - **Student task pages don't lead back to the portal** ([#1526](https://github.com/NesiciCoding/RubricMaker/issues/1526), chart 5):
     - After handing in a test, `/test/:code` shows a confirmation with no link onward (only the Safe Exam Browser quit button, in exam mode).
     - `/essay/:code` _Exit_ goes back in browser history, which leads nowhere when the student opened a shared link.

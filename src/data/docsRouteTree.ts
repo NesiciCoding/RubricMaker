@@ -330,6 +330,13 @@ export function getRouteTree(t: TFunction): RouteNode[] {
                     color: '#06b6d4',
                     badge: 'student',
                 },
+                {
+                    path: '/portal/:studentId/peer-review/:assignmentId',
+                    label: t('docs.route_portal_peer_review_label'),
+                    description: t('docs.route_portal_peer_review_desc'),
+                    color: '#06b6d4',
+                    badge: 'student',
+                },
             ],
         },
         {

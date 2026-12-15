@@ -356,6 +356,67 @@ export interface StudentRubric {
     requirementsMet?: Record<string, boolean>;
     /** Tiered rubrics: a band id the teacher chose as the final verdict instead of the computed one. */
     verdictOverride?: string;
+    /** Peer reviews written in the student portal: the PeerReviewAssignment they answer (migration 124). */
+    peerAssignmentId?: string;
+    /** Whether that assignment hides the reviewer's name from the reviewee. */
+    peerAnonymous?: boolean;
+    /** When the teacher released the review to the reviewee; a changed review loses it again. */
+    peerReleasedAt?: string;
+}
+
+/** A teacher's request that one student review a classmate's work against a rubric (migration 124). */
+export interface PeerReviewAssignment {
+    id: string;
+    rubricId: string;
+    reviewerStudentId: string;
+    revieweeStudentId: string;
+    round: number;
+    /** Hide the reviewer's name from the reviewee (the teacher always sees it). */
+    anonymous: boolean;
+    instructions?: string;
+    dueAt?: string;
+    createdAt?: string;
+}
+
+/** The rubric as a reviewer sees it: wording only, no weights or points. */
+export interface PeerReviewCriterionOutline {
+    id: string;
+    title: string;
+    description: string;
+    levels: { id: string; label: string; description: string }[];
+}
+
+/** A peer review the signed-in student has been asked to write, from get_my_peer_review_assignments(). */
+export interface MyPeerReviewAssignment {
+    id: string;
+    reviewerStudentId: string;
+    rubricName: string;
+    criteria: PeerReviewCriterionOutline[];
+    revieweeName: string;
+    round: number;
+    anonymous: boolean;
+    instructions?: string;
+    dueAt?: string;
+    /** The reviewer's own saved review, if they sent one. */
+    entries?: Pick<ScoreEntry, 'criterionId' | 'levelId' | 'comment'>[];
+    overallComment?: string;
+    submittedAt?: string;
+    releasedAt?: string;
+}
+
+/** A released classmate review of the signed-in student's work, from get_my_received_peer_reviews(). */
+export interface ReceivedPeerReview {
+    id: string;
+    studentId: string;
+    rubricId: string;
+    rubricName: string;
+    round: number;
+    entries: Pick<ScoreEntry, 'criterionId' | 'levelId' | 'comment'>[];
+    overallComment: string;
+    gradedAt?: string;
+    releasedAt?: string;
+    /** Absent when the assignment is anonymous. */
+    reviewerName?: string;
 }
 
 export interface CommentSnippet {

@@ -303,6 +303,16 @@
       "violations": []
     },
     {
+      "route": "/portal/student-a11y-1/peer-review/peer-assignment-a11y-1",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/portal/student-a11y-1/peer-review/peer-assignment-a11y-1",
+      "theme": "light",
+      "violations": []
+    },
+    {
       "route": "/privacy",
       "theme": "dark",
       "violations": []

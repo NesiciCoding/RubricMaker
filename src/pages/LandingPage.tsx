@@ -250,7 +250,7 @@ const STUDENT_FEATURES = [
         icon: MessageSquare,
         key: 'peer_review',
         title: 'Peer Review',
-        desc: "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
+        desc: "Review a classmate's work in your portal with your teacher's rubric, and read what classmates wrote about yours.",
         color: '#8b5cf6',
     },
     {

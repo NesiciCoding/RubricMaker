@@ -72,6 +72,7 @@ describe('getRouteSkeleton', () => {
 
         ['/portal/s1', PortalSkeleton],
         ['/portal/s1/flashcards/d1', FlashcardCardSkeleton],
+        ['/portal/s1/peer-review/a1', DocumentSkeleton],
 
         ['/attachments', TablePageSkeleton],
         ['/export', TablePageSkeleton],

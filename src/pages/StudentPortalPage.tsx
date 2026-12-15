@@ -95,6 +95,8 @@ import { useToast } from '../hooks/useToast';
 import { useDbStatus } from '../hooks/useDbStatus';
 import PortalLiveWritingJoin from '../components/Students/PortalLiveWritingJoin';
 import { EmptyState } from '../components/ui/EmptyState';
+import { usePortalPeerReviews } from '../hooks/usePortalPeerReviews';
+import { PortalPeerReviewsToWrite } from '../components/Students/PortalPeerReviewsToWrite';
 
 // Sections scroll to just below the sticky tab bar, whose height grows when the tabs wrap on phones.
 const SECTION_SCROLL_MARGIN = 'calc(var(--portal-nav-h, 62px) + 8px)';
@@ -152,6 +154,7 @@ const SECTION_TAB: Record<string, PortalTab> = {
     'portal-section-moderation': 'home',
     'portal-section-work': 'assignments',
     'portal-section-flashcards': 'assignments',
+    'portal-section-peer-reviews-to-write': 'assignments',
     'portal-section-my-decks': 'assignments',
     'portal-section-messages': 'feedback',
     'portal-section-peer-reviews': 'feedback',
@@ -242,6 +245,10 @@ export default function StudentPortalPage() {
     const { t, i18n } = useTranslation();
     const { showToast } = useToast();
     const dbStatus = useDbStatus();
+    const classmateReviews = usePortalPeerReviews(
+        studentId,
+        dbStatus.isConnected && !isLocalMode() && settings.userRole === 'student'
+    );
     // Grammar items only carry Dutch and English labels (labelNl / labelEn); other languages show English.
     const lang = i18n.language.startsWith('nl') ? 'nl' : 'en';
     const [linkCopied, setLinkCopied] = useState(false);
@@ -554,7 +561,13 @@ export default function StudentPortalPage() {
     // up to the student looking like an ordinary classmate peer review.
     const receivedPeerReviews = useMemo(
         () =>
-            peerReviews.filter((pr) => pr.studentId === studentId && pr.gradedAt && !isSecondMarkerEntry(pr, students)),
+            peerReviews.filter(
+                (pr) =>
+                    pr.studentId === studentId &&
+                    pr.gradedAt &&
+                    !isSecondMarkerEntry(pr, students) &&
+                    !(pr.peerAssignmentId && !pr.peerReleasedAt)
+            ),
         [peerReviews, studentId, students]
     );
 
@@ -1325,6 +1338,12 @@ export default function StudentPortalPage() {
                     </Section>
                 )}
 
+                {classmateReviews.toWrite.length > 0 && isTab('assignments') && (
+                    <Section id="portal-section-peer-reviews-to-write" title={t('portalPeerReview.section_title')}>
+                        <PortalPeerReviewsToWrite studentId={student.id} assignments={classmateReviews.toWrite} />
+                    </Section>
+                )}
+
                 {(myFlashcards.length > 0 || flashcardLoading) && isTab('assignments') && (
                     <Section id="portal-section-flashcards" title={t('studentPortal.flashcards_section_title')}>
                         {flashcardLoading && myFlashcards.length === 0 ? (
@@ -1553,58 +1572,74 @@ export default function StudentPortalPage() {
                 {/* Peer reviews received */}
                 {isTab('feedback') &&
                     (() => {
-                        const received = receivedPeerReviews;
-                        if (received.length === 0) return null;
+                        const items = [
+                            ...receivedPeerReviews.flatMap((pr) => {
+                                const rubric = rubrics.find((r) => r.id === pr.rubricId);
+                                if (!rubric) return [];
+                                return [
+                                    {
+                                        id: pr.id,
+                                        title: rubric.name,
+                                        date: pr.gradedAt,
+                                        comment: pr.overallComment || pr.entries.find((e) => e.comment)?.comment || '',
+                                        from: undefined as string | undefined,
+                                    },
+                                ];
+                            }),
+                            ...classmateReviews.received.map((r) => ({
+                                id: r.id,
+                                title: r.rubricName,
+                                date: r.releasedAt ?? r.gradedAt,
+                                comment: r.overallComment || r.entries.find((e) => e.comment)?.comment || '',
+                                from: r.reviewerName
+                                    ? t('portalPeerReview.from_named', { name: r.reviewerName })
+                                    : t('portalPeerReview.from_anonymous'),
+                            })),
+                        ];
+                        if (items.length === 0) return null;
                         return (
                             <Section
                                 id="portal-section-peer-reviews"
                                 title={t('studentPortal.peer_reviews_received', 'Peer Reviews')}
                             >
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                    {received.map((pr) => {
-                                        const rubric = rubrics.find((r) => r.id === pr.rubricId);
-                                        if (!rubric) return null;
-                                        const hasComment = pr.entries.some((e) => e.comment) || pr.overallComment;
-                                        return (
+                                    {items.map((item) => (
+                                        <div
+                                            key={item.id}
+                                            style={{
+                                                background: 'var(--bg)',
+                                                border: '1px solid var(--border)',
+                                                borderRadius: 10,
+                                                padding: '12px 14px',
+                                            }}
+                                        >
+                                            <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: 4 }}>
+                                                {item.title}
+                                            </div>
                                             <div
-                                                key={pr.id}
                                                 style={{
-                                                    background: 'var(--bg)',
-                                                    border: '1px solid var(--border)',
-                                                    borderRadius: 10,
-                                                    padding: '12px 14px',
+                                                    fontSize: '0.78rem',
+                                                    color: 'var(--text-muted)',
+                                                    marginBottom: 6,
                                                 }}
                                             >
-                                                <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: 4 }}>
-                                                    {rubric.name}
-                                                </div>
+                                                {[item.from, item.date && new Date(item.date).toLocaleDateString()]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
+                                            </div>
+                                            {item.comment && (
                                                 <div
                                                     style={{
-                                                        fontSize: '0.78rem',
-                                                        color: 'var(--text-muted)',
-                                                        marginBottom: 6,
+                                                        fontSize: '0.82rem',
+                                                        color: 'var(--text)',
+                                                        fontStyle: 'italic',
                                                     }}
                                                 >
-                                                    {pr.gradedAt && new Date(pr.gradedAt).toLocaleDateString()}
+                                                    {item.comment}
                                                 </div>
-                                                {hasComment && (
-                                                    <div
-                                                        style={{
-                                                            fontSize: '0.82rem',
-                                                            color: 'var(--text)',
-                                                            fontStyle: 'italic',
-                                                        }}
-                                                    >
-                                                        {/* v8 ignore start -- rendered only when hasComment is true, so both sources can't be empty */}
-                                                        {pr.overallComment ||
-                                                            pr.entries.find((e) => e.comment)?.comment ||
-                                                            ''}
-                                                        {/* v8 ignore stop */}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        );
-                                    })}
+                                            )}
+                                        </div>
+                                    ))}
                                 </div>
                             </Section>
                         );

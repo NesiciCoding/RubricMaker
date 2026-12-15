@@ -11,6 +11,7 @@ import { useAssessment, useAuthoring, useClasses, useStudents } from '../context
 import { useRubricPool } from '../hooks/useMaterialPool';
 import { studentsForRubric } from '../utils/rubricRoster';
 import { useHerePath } from '../hooks/useHerePath';
+import { PeerReviewAssignPanel } from '../components/PeerReview/PeerReviewAssignPanel';
 
 /**
  * Class-level entry into peer review: the rubric roster with who has reviewed whom and in which
@@ -38,6 +39,8 @@ export default function PeerReviewRosterPage() {
     );
     const studentById = useMemo(() => new Map(students.map((s) => [s.id, s])), [students]);
     const classById = useMemo(() => new Map(classes.map((c) => [c.id, c])), [classes]);
+
+    const rubricReviews = useMemo(() => peerReviews.filter((pr) => pr.rubricId === rubricId), [peerReviews, rubricId]);
 
     const reviewsByReviewee = useMemo(() => {
         const map = new Map<string, typeof peerReviews>();
@@ -100,6 +103,16 @@ export default function PeerReviewRosterPage() {
                 }
             />
             <div className="page-content fade-in">
+                {roster.length > 0 && (
+                    <PeerReviewAssignPanel
+                        rubricId={rubric.id}
+                        roster={roster}
+                        peerReviews={rubricReviews}
+                        classById={classById}
+                        studentById={studentById}
+                        herePath={herePath}
+                    />
+                )}
                 <div style={{ position: 'relative', maxWidth: 360, marginBottom: 16 }}>
                     <Search
                         size={15}

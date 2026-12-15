@@ -79,6 +79,7 @@ const MessagesPage = lazy(() => import('./pages/MessagesPage'));
 const FlashcardsPage = lazy(() => import('./pages/FlashcardsPage'));
 const FlashcardDeckPage = lazy(() => import('./pages/FlashcardDeckPage'));
 const StudentFlashcardStudyPage = lazy(() => import('./pages/StudentFlashcardStudyPage'));
+const StudentPeerReviewPage = lazy(() => import('./pages/StudentPeerReviewPage'));
 const StudentMarkedEssaysPage = lazy(() => import('./pages/StudentMarkedEssaysPage'));
 const NewsFlashesPage = lazy(() => import('./pages/NewsFlashesPage'));
 
@@ -244,6 +245,16 @@ export default function App() {
                                 <OwnPortalGuard ownStudentId={linkedStudent.id}>
                                     <main id="portal-main-content" tabIndex={-1}>
                                         <StudentFlashcardStudyPage />
+                                    </main>
+                                </OwnPortalGuard>
+                            }
+                        />
+                        <Route
+                            path="/portal/:studentId/peer-review/:assignmentId"
+                            element={
+                                <OwnPortalGuard ownStudentId={linkedStudent.id}>
+                                    <main id="portal-main-content" tabIndex={-1}>
+                                        <StudentPeerReviewPage />
                                     </main>
                                 </OwnPortalGuard>
                             }
@@ -442,6 +453,10 @@ export default function App() {
                                     <Route
                                         path="/portal/:studentId/flashcards/:deckId"
                                         element={<StudentFlashcardStudyPage />}
+                                    />
+                                    <Route
+                                        path="/portal/:studentId/peer-review/:assignmentId"
+                                        element={<StudentPeerReviewPage />}
                                     />
                                     <Route path="/attachments" element={<AttachmentsPage />} />
                                     <Route path="/export" element={<ExportPage />} />

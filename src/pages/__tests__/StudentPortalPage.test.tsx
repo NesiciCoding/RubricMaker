@@ -417,6 +417,13 @@ vi.mock('react-i18next', (importOriginal) =>
     )
 );
 
+const mockClassmateReviews: {
+    toWrite: import('../../types').MyPeerReviewAssignment[];
+    received: import('../../types').ReceivedPeerReview[];
+    loading: boolean;
+} = { toWrite: [], received: [], loading: false };
+vi.mock('../../hooks/usePortalPeerReviews', () => ({ usePortalPeerReviews: () => mockClassmateReviews }));
+
 vi.mock('../../hooks/useToast', (importOriginal) =>
     suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
         1: () => ({
@@ -713,6 +720,81 @@ describe('StudentPortalPage', () => {
         switchTab('feedback');
         expect(screen.getByText('Nice peer review')).toBeInTheDocument();
         mockAppValue.peerReviews = emptyArr;
+    });
+
+    it('lists the peer reviews a student has to write on the Assignments tab (#1521)', () => {
+        mockClassmateReviews.toWrite = [
+            {
+                id: 'pa1',
+                reviewerStudentId: 's1',
+                rubricName: 'Essay Rubric',
+                criteria: [],
+                revieweeName: 'Bram',
+                round: 1,
+                anonymous: true,
+            },
+            {
+                id: 'pa2',
+                reviewerStudentId: 's1',
+                rubricName: 'Essay Rubric',
+                criteria: [],
+                revieweeName: 'Cas',
+                round: 2,
+                anonymous: true,
+                submittedAt: '2026-12-15T12:00:00.000Z',
+            },
+        ];
+        renderAt('s1');
+        switchTab('assignments');
+        expect(screen.getByText('portalPeerReview.section_title')).toBeInTheDocument();
+        expect(
+            screen.getByRole('link', { name: 'portalPeerReview.write_label:{"name":"Bram"}' }).getAttribute('href')
+        ).toBe('/portal/s1/peer-review/pa1');
+        expect(
+            screen.getByRole('link', { name: 'portalPeerReview.edit_label:{"name":"Cas"}' }).getAttribute('href')
+        ).toBe('/portal/s1/peer-review/pa2');
+        mockClassmateReviews.toWrite = [];
+    });
+
+    it('shows released classmate reviews, named or not, and hides unreleased ones (#1521)', () => {
+        mockClassmateReviews.received = [
+            {
+                id: 'pr_pa9',
+                studentId: 's1',
+                rubricId: 'r1',
+                rubricName: 'Essay Rubric',
+                round: 1,
+                entries: [],
+                overallComment: 'Strong opening',
+                releasedAt: '2026-12-15T12:00:00.000Z',
+                reviewerName: 'Anna',
+            },
+            {
+                id: 'pr_pa8',
+                studentId: 's1',
+                rubricId: 'r1',
+                rubricName: 'Essay Rubric',
+                round: 1,
+                entries: [{ criterionId: 'c1', levelId: null, comment: 'Check the spelling' }],
+                overallComment: '',
+            },
+        ];
+        mockAppValue.peerReviews = [{ ...mockPeerReview, id: 'pr_pa7', peerAssignmentId: 'pa7', gradedBy: 'x' }];
+        renderAt('s1');
+        switchTab('feedback');
+        expect(screen.getByText('Strong opening')).toBeInTheDocument();
+        expect(screen.getByText(/portalPeerReview\.from_named:\{"name":"Anna"\}/)).toBeInTheDocument();
+        expect(screen.getByText('Check the spelling')).toBeInTheDocument();
+        expect(screen.getByText(/portalPeerReview\.from_anonymous/)).toBeInTheDocument();
+        expect(screen.queryByText('Nice peer review')).not.toBeInTheDocument();
+        mockClassmateReviews.received = [];
+        mockAppValue.peerReviews = emptyArr;
+    });
+
+    it('hides the peer review sections when there is nothing to write or read', () => {
+        renderAt('s1');
+        switchTab('assignments');
+        expect(screen.queryByText('portalPeerReview.section_title')).not.toBeInTheDocument();
     });
 
     it('shows a pending-moderation notice and excludes the second-marker entry from peer reviews', () => {
@@ -2221,9 +2303,9 @@ describe('StudentPortalPage', () => {
         mockAppValue2.peerReviews = [mockGhostPeerReview];
         renderAt('s1');
         switchTab('feedback');
-        // Section header still renders; the card itself is skipped (no crash).
-        expect(screen.getByText('Peer Reviews')).toBeInTheDocument();
+        // The card is skipped (no crash), and with no card left the section is not shown at all.
         expect(screen.queryByText('Old Rubric')).not.toBeInTheDocument();
+        expect(screen.queryByText('Peer Reviews')).not.toBeInTheDocument();
     });
 
     // ── Progress: CEFR chart, radar, learning path ───────────────────────────

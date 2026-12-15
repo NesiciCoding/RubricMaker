@@ -60,6 +60,7 @@ export const ROUTE_SKELETON_RULES: ReadonlyArray<readonly [RegExp, SkeletonShape
     [/^\/news-flashes/, ListPageSkeleton],
 
     [/^\/portal\/[^/]+\/flashcards\//, FlashcardCardSkeleton],
+    [/^\/portal\/[^/]+\/peer-review\//, DocumentSkeleton],
     [/^\/portal\//, PortalSkeleton],
 
     [/^\/attachments/, TablePageSkeleton],

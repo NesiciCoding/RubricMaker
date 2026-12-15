@@ -39,10 +39,12 @@ export interface ModerationQueueItem {
  * available, or free text (legacy entries / offline mode without a Supabase school) otherwise.
  * `colleagueIds`, when provided, lets callers do exact matching against the known directory
  * instead of the student-id heuristic. Without it (e.g. no Supabase session) this falls back
- * to "not a known student id", same as before.
+ * to "not a known student id", same as before. A review written in the student portal answers a
+ * peer review assignment and is never a second marker's, even when the reviewer is a student the
+ * caller can't see.
  */
 export function isSecondMarkerEntry(entry: StudentRubric, students: Student[], colleagueIds?: string[]): boolean {
-    if (!entry.isPeerReview || !entry.gradedBy) return false;
+    if (!entry.isPeerReview || !entry.gradedBy || entry.peerAssignmentId) return false;
     if (colleagueIds) return colleagueIds.includes(entry.gradedBy);
     return !students.some((s) => s.id === entry.gradedBy);
 }
