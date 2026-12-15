@@ -9,10 +9,9 @@
  * Colour-contrast is skipped because jsdom has no rendering engine.
  */
 import React from 'react';
-import { render } from '@testing-library/react';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { axe } from 'jest-axe';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { renderRoutedPage as renderPage, assertRoutedPageDidNotCrash } from '../../test-utils/renderRoutedPage';
 import { DEFAULT_FORMAT } from '../../types';
 import type { AppSettings, Class, Student, Rubric, StudentRubric } from '../../types';
 
@@ -288,10 +287,8 @@ vi.mock('../../utils/cefrStudentAggregator', () => ({
 
 // ─── Helper ────────────────────────────────────────────────────────────────────
 
-function renderPage(element: React.ReactElement, route = '/', path = '/') {
-    const router = createMemoryRouter([{ path, element }], { initialEntries: [route] });
-    return render(<RouterProvider router={router} />);
-}
+// A page that crashes renders React Router's error screen, which axe would audit in its place.
+afterEach(assertRoutedPageDidNotCrash);
 
 // axe with rules that require a real rendering engine or full app shell disabled.
 //

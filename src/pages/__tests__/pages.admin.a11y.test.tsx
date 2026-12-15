@@ -9,10 +9,9 @@
  * Colour-contrast is skipped because jsdom has no rendering engine.
  */
 import React from 'react';
-import { render } from '@testing-library/react';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { axe } from 'jest-axe';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { renderRoutedPage as renderPage, assertRoutedPageDidNotCrash } from '../../test-utils/renderRoutedPage';
 import { DEFAULT_FORMAT } from '../../types';
 import type { AppSettings, Class, Student, Rubric, StudentRubric } from '../../types';
 
@@ -224,7 +223,8 @@ vi.mock('react-i18next', () => ({
     Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
 }));
 
-vi.mock('../../data/cefrDescriptors', () => ({
+vi.mock('../../data/cefrDescriptors', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../data/cefrDescriptors')>()),
     CEFR_LEVELS: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
     CEFR_SKILLS: ['reading', 'writing', 'listening', 'speaking_production', 'speaking_interaction'],
     CEFR_SKILL_LABELS: {
@@ -239,7 +239,8 @@ vi.mock('../../data/cefrDescriptors', () => ({
     getCefrDescriptors: vi.fn(() => []),
 }));
 
-vi.mock('../../data/voTracks', () => ({
+vi.mock('../../data/voTracks', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../data/voTracks')>()),
     VO_TRACKS: [],
     VO_TRACK_LABELS: {},
     VO_TRACK_COLORS: {},
@@ -250,7 +251,8 @@ vi.mock('../../data/voTracks', () => ({
     classHasVoTrack: vi.fn((c, t) => (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : []).includes(t)),
 }));
 
-vi.mock('../../utils/cefrStudentAggregator', () => ({
+vi.mock('../../utils/cefrStudentAggregator', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../utils/cefrStudentAggregator')>()),
     getCefrStudentOverview: vi.fn(() => ({
         cells: [],
         standardSets: [],
@@ -266,10 +268,8 @@ vi.mock('../../utils/cefrStudentAggregator', () => ({
 
 // ─── Helper ────────────────────────────────────────────────────────────────────
 
-function renderPage(element: React.ReactElement, route = '/', path = '/') {
-    const router = createMemoryRouter([{ path, element }], { initialEntries: [route] });
-    return render(<RouterProvider router={router} />);
-}
+// A page that crashes renders React Router's error screen, which axe would audit in its place.
+afterEach(assertRoutedPageDidNotCrash);
 
 // axe with rules that require a real rendering engine or full app shell disabled.
 //
