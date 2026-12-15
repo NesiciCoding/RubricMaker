@@ -4,26 +4,28 @@
 
 **Method:** source review of the route table (`src/App.tsx`, `src/main.tsx`), the sidebar (`src/components/Layout/Sidebar.tsx`), the topbar and command palette (`Topbar.tsx`, `src/components/Search/GlobalSearch.tsx`, `src/utils/globalSearch.ts`), and the hub pages (Dashboard, rubric list and card, grading queue, test list, essay list, student profile, student portal). For each route, every place that links to it was counted (`navigate(...)`, `to=`, search results), so a route reachable from one deep page shows up as such. Nothing was changed in the app.
 
+**Tracking issue:** [#1518](https://github.com/NesiciCoding/RubricMaker/issues/1518).
+
 **Starting points:** the open page-audit issues [#1468](https://github.com/NesiciCoding/RubricMaker/issues/1468), [#1469](https://github.com/NesiciCoding/RubricMaker/issues/1469), [#1470](https://github.com/NesiciCoding/RubricMaker/issues/1470), [#1471](https://github.com/NesiciCoding/RubricMaker/issues/1471), [#1472](https://github.com/NesiciCoding/RubricMaker/issues/1472); the closed [#1467](https://github.com/NesiciCoding/RubricMaker/issues/1467) (student pages folded into tabs, done), [#200](https://github.com/NesiciCoding/RubricMaker/issues/200) (rail mis-highlight, fixed with `lastDomainKey`) and [#890](https://github.com/NesiciCoding/RubricMaker/issues/890) (command palette).
 
 ---
 
 ## Priority list
 
-| #   | Finding                                                                                            | Area           | Existing issue                                 | Effort     |
-| --- | -------------------------------------------------------------------------------------------------- | -------------- | ---------------------------------------------- | ---------- |
-| 1   | [Grading has no home: no "to grade" inbox, no nav entry](#n1-grading-has-no-home)                  | Global nav     | new (touches #1471)                            | medium     |
-| 2   | [Command palette finds data but not pages or actions](#n2-command-palette-has-no-pages-or-actions) | Search         | follow-up to #890                              | low        |
-| 3   | [Standards setup sends teachers to the wrong page](#n3-standards-integration-dead-end)             | Dead end (bug) | new                                            | low        |
-| 4   | [Leaving a grade always returns to the rubric queue](#n4-grading-forgets-where-you-came-from)      | In-page flow   | new                                            | low–medium |
-| 5   | [Grading modes are scattered and partly hidden](#n5-grading-modes-are-scattered)                   | In-page flow   | new                                            | medium     |
-| 6   | [Sidebar groups don't match how teachers think](#n6-sidebar-grouping)                              | Global nav     | umbrella for #1468, #1469, #1470, #1471, #1472 | medium     |
-| 7   | [Tabs that aren't in the URL](#n7-tabs-that-arent-in-the-url)                                      | Deep linking   | new                                            | low each   |
-| 8   | [Dashboard shortcuts point at low-value or generic targets](#n8-dashboard-shortcuts)               | Hub page       | new (touches #1471)                            | low        |
-| 9   | [Features reachable from only one place](#n9-features-reachable-from-only-one-place)               | Cross-links    | new                                            | low each   |
-| 10  | [Rubric sub-routes are half nested, half top-level](#n10-inconsistent-url-hierarchy)               | URLs           | new                                            | medium     |
-| 11  | [Student portal: grades split across two tabs](#n11-student-portal)                                | Student side   | new                                            | low        |
-| 12  | [Smaller labelling issues](#n12-smaller-labelling-issues)                                          | Polish         | new                                            | low        |
+| #   | Finding                                                                                            | Area           | Issue                                                                                | Effort     |
+| --- | -------------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------ | ---------- |
+| 1   | [Grading has no home: no "to grade" inbox, no nav entry](#n1-grading-has-no-home)                  | Global nav     | [#1507](https://github.com/NesiciCoding/RubricMaker/issues/1507) (touches #1471)     | medium     |
+| 2   | [Command palette finds data but not pages or actions](#n2-command-palette-has-no-pages-or-actions) | Search         | [#1508](https://github.com/NesiciCoding/RubricMaker/issues/1508) (follow-up to #890) | low        |
+| 3   | [Standards setup sends teachers to the wrong page](#n3-standards-integration-dead-end)             | Dead end (bug) | [#1509](https://github.com/NesiciCoding/RubricMaker/issues/1509)                     | low        |
+| 4   | [Leaving a grade always returns to the rubric queue](#n4-grading-forgets-where-you-came-from)      | In-page flow   | [#1510](https://github.com/NesiciCoding/RubricMaker/issues/1510)                     | low–medium |
+| 5   | [Grading modes are scattered and partly hidden](#n5-grading-modes-are-scattered)                   | In-page flow   | [#1511](https://github.com/NesiciCoding/RubricMaker/issues/1511)                     | medium     |
+| 6   | [Sidebar groups don't match how teachers think](#n6-sidebar-grouping)                              | Global nav     | umbrella for #1468, #1469, #1470, #1471, #1472                                       | medium     |
+| 7   | [Tabs that aren't in the URL](#n7-tabs-that-arent-in-the-url)                                      | Deep linking   | [#1512](https://github.com/NesiciCoding/RubricMaker/issues/1512)                     | low each   |
+| 8   | [Dashboard shortcuts point at low-value or generic targets](#n8-dashboard-shortcuts)               | Hub page       | [#1513](https://github.com/NesiciCoding/RubricMaker/issues/1513) (touches #1471)     | low        |
+| 9   | [Features reachable from only one place](#n9-features-reachable-from-only-one-place)               | Cross-links    | [#1514](https://github.com/NesiciCoding/RubricMaker/issues/1514)                     | low each   |
+| 10  | [Rubric sub-routes are half nested, half top-level](#n10-inconsistent-url-hierarchy)               | URLs           | [#1515](https://github.com/NesiciCoding/RubricMaker/issues/1515)                     | medium     |
+| 11  | [Student portal: grades split across two tabs](#n11-student-portal)                                | Student side   | [#1516](https://github.com/NesiciCoding/RubricMaker/issues/1516)                     | low        |
+| 12  | [Smaller labelling issues](#n12-smaller-labelling-issues)                                          | Polish         | [#1517](https://github.com/NesiciCoding/RubricMaker/issues/1517)                     | low        |
 
 Items 1–5 are where a high-value feature is hard to find or a page leads nowhere; they are worth doing before the consolidation issues, because merging pages (#1468–#1472) doesn't fix them.
 
@@ -201,4 +203,4 @@ The sidebar needs extra `matchPrefixes` for the top-level ones, and a breadcrumb
 | [#890](https://github.com/NesiciCoding/RubricMaker/issues/890) command palette        | Closed without pages/actions — N2 is the follow-up                                                   |
 | [#200](https://github.com/NesiciCoding/RubricMaker/issues/200) rail highlight         | Fixed; N10's URL cleanup would let the extra `matchPrefixes` go                                      |
 
-New issues would be needed for N1, N2, N3, N4, N5, N7, N8, N9, N10, N11 and N12.
+New findings are filed as [#1507](https://github.com/NesiciCoding/RubricMaker/issues/1507)–[#1517](https://github.com/NesiciCoding/RubricMaker/issues/1517) and tracked, together with #1468–#1472, in [#1518](https://github.com/NesiciCoding/RubricMaker/issues/1518).
