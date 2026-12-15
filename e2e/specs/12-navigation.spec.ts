@@ -94,3 +94,48 @@ test.describe('Grading returns to where it was opened (#1510)', () => {
         await expect(appPage).toHaveURL(/#\/students\/student-return$/, { timeout: 10_000 });
     });
 });
+
+test.describe('To grade (#1507)', () => {
+    test('lists a handed-in test and returns to the list from its marking screen', async ({ appPage, seedStorage }) => {
+        const cls = buildClass({ name: 'Marking Class' });
+        const student = buildStudent(cls.id, { id: 'student-mark', name: 'Marking Student' });
+        const now = new Date().toISOString();
+        await seedStorage({
+            rm_classes: [cls],
+            rm_students: [student],
+            rm_tests: [
+                {
+                    id: 'test-mark',
+                    name: 'Marking Quiz',
+                    questions: [{ id: 'q-open', prompt: 'Explain.', type: 'short-answer', points: 3 }],
+                    requireSEB: false,
+                    shuffleQuestions: false,
+                    createdAt: now,
+                },
+            ],
+            rm_student_tests: [
+                {
+                    id: 'attempt-mark',
+                    testId: 'test-mark',
+                    studentId: student.id,
+                    answers: [{ questionId: 'q-open', response: 'Because.' }],
+                    status: 'submitted',
+                    startedAt: now,
+                    submittedAt: now,
+                },
+            ],
+        });
+
+        await appPage.goto('/#/');
+        await appPage.reload();
+        await appPage.click('[data-tour="rail:assessments"]');
+        await appPage.getByRole('link', { name: 'To grade' }).click();
+        await expect(appPage).toHaveURL(/#\/to-grade$/);
+        await expect(appPage.getByRole('heading', { name: /Marking Quiz/ })).toBeVisible();
+
+        await appPage.getByRole('link', { name: /Marking Student/ }).click();
+        await expect(appPage).toHaveURL(/#\/tests\/test-mark\/results\/attempt-mark\?from=/, { timeout: 10_000 });
+        await appPage.getByRole('button', { name: 'Back', exact: true }).click();
+        await expect(appPage).toHaveURL(/#\/to-grade$/, { timeout: 10_000 });
+    });
+});
