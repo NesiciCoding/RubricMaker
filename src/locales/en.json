@@ -4006,16 +4006,16 @@
         "mode_label": "Grading mode",
         "mode_one_by_one": "One by one",
         "mode_speaking": "Speaking session…",
-        "mode_self_assess": "Self-assessment…"
+        "mode_self_assess": "CEFR self-assessment…"
     },
     "peerReviewRoster": {
         "title": "{{name}} — peer review",
         "col_rounds": "Rounds",
         "col_reviewers": "Reviewed by",
         "no_reviews": "No reviews",
-        "action_open": "Open",
         "not_found_title": "Rubric not found",
-        "not_found_hint": "This rubric may have been deleted."
+        "not_found_hint": "This rubric may have been deleted.",
+        "action_grade": "Grade"
     },
     "peerReview": {
         "round_label": "Round",
@@ -4731,7 +4731,7 @@
         "live_writing_title": "Live writing"
     },
     "selfAssess": {
-        "title": "CEFR Self-Assessment",
+        "title": "CEFR self-assessment",
         "instruction": "Read each statement and choose how confident you feel: Not yet, Sometimes, Usually or Confident. Be honest — this helps your teacher understand how you see your own progress.",
         "confident_count": "statements confident",
         "reflection_label": "Your Reflection",
@@ -4739,20 +4739,20 @@
         "reflection_placeholder": "What do you find easy? What are you still working on?",
         "action_submit": "Save Self-Assessment",
         "no_descriptors": "This rubric has no CEFR descriptors linked yet. Ask your teacher to add them in the rubric builder.",
-        "copy_link": "Copy self-assessment link",
-        "comparison_title": "Self-Assessment Comparison",
+        "comparison_title": "CEFR self-assessment compared",
         "submitted_on": "Submitted on",
         "student_view": "Student",
         "teacher_view": "Teacher",
         "confident_short": "confident",
         "mismatch_overestimate": "Student may be overestimating — worth a reflection conversation.",
         "mismatch_underestimate": "Student may be underestimating their progress — encourage them!",
-        "view_full": "View full self-assessment",
+        "view_full": "Open CEFR self-assessment",
         "rated_count": "rated",
         "level_not_yet": "Not yet",
         "level_sometimes": "Sometimes",
         "level_usually": "Usually",
-        "level_confident": "Confident"
+        "level_confident": "Confident",
+        "open_on_device": "Open the CEFR self-assessment on this device"
     },
     "studentTabs": {
         "label": "Student sections"
@@ -5923,8 +5923,8 @@
         "route_peer_review_desc": "Students review each other against the same rubric. The same screen, reached via the \"Co-grade\" button on Grade Student, lets a colleague act as a second marker.",
         "route_peer_analytics_label": "Peer Review Analytics",
         "route_peer_analytics_desc": "Consistency scoring of peer reviews against the teacher baseline, feedback heatmaps, and reviewer trends.",
-        "route_self_assess_label": "Self-Assessment",
-        "route_self_assess_desc": "Students self-assess against CEFR Can-Do statements.",
+        "route_self_assess_label": "CEFR self-assessment",
+        "route_self_assess_desc": "A student rates themselves against the CEFR can-do statements linked to one rubric, on the teacher's device.",
         "route_comparative_grading_label": "Comparative Grading",
         "route_comparative_grading_desc": "Grade two students side-by-side for calibration and consistency.",
         "route_marketplace_label": "Rubric Marketplace",
@@ -6235,8 +6235,8 @@
         "gr_delete_title": "Deleting a grade",
         "gr_delete_body": "Delete grade in the settings-cog menu of a student's grading page removes that grade (with a confirmation first). For a group-graded submission you're asked whether to remove just that student's copy or the whole group's shared grade. Deleted grades aren't gone for good — a teacher/admin can restore them from Admin → Archive → Recently deleted grades.",
         "gr_peer_title": "Peer review & self-assessment",
-        "gr_peer_item_peer_review": "Peer Review — share a URL with a student to review a classmate's work. The page title names the reviewer and the reviewed student (or says Self-review when there is no reviewer in the link). Switching or adding a round with unsaved changes asks before discarding them.",
-        "gr_peer_item_self_assess": "Self-Assessment — students rate themselves against CEFR Can-Do statements. Results are stored alongside teacher scores.",
+        "gr_peer_item_peer_review": "Peer review page — a rubric's Peer review page lists who reviewed each student; click a reviewer's name to open that review. The title names the reviewer and the reviewed student, and Grade opens your own grading screen for the student. Switching or adding a round with unsaved changes asks before discarding them. There is no self-review here any more: an old link without a reviewer opens the grading screen.",
+        "gr_peer_item_self_assess": "Self-assessment — the rubric self-assessment is the one students write in their portal on a shared grade: a level per criterion and a reflection. You see it on the grading screen's files panel and under the rubric in the student profile's history. The CEFR self-assessment is separate: it rates can-do statements, lives under the student (/students/:id/self-assess/:rubricId) and is opened on your device from the grading queue or the profile.",
         "gr_peer_item_analytics": "Peer Review Analytics (/rubrics/:rubricId/peer-analytics) — open from the Peer Review screen to see consistency scores comparing peer grades to your baseline, a feedback heatmap of which criteria get the most comments, and round-over-round trends. Reviews are matched to reviewers via their student ID; older records without one are shown as \"Anonymous reviewer\".",
         "gr_cograding_title": "Co-grading & moderation",
         "gr_cograding_body_prefix": "Click",
@@ -6473,8 +6473,8 @@
         "ce_speaking_item_recording": "Record audio (and, with cloud sync enabled, video) directly inside the session — recordings are saved with the session and play back from the \"Portfolio\" tab on the Student Profile.",
         "ce_speaking_item_practice_mode": "Toggle Graded/Practice before recording — Practice is ungraded and retakeable as many times as needed, kept separate from the graded attempt.",
         "ce_speaking_info": "Recordings are privacy-first: without cloud sync configured, audio recording is available but files stay only in this browser's storage (cleared if the user clears browsing data); video recording is disabled in that case. With cloud sync enabled, both audio and video recordings sync to the teacher's private storage. A single recording is capped at 50MB.",
-        "ce_self_assess_title": "Student Self-Assessment",
-        "ce_self_assess_body": "Students access self-assessment via their portal link or a direct URL. They rate themselves against the Can-Do descriptors attached to a rubric's criteria. Their ratings and reflection text are stored alongside the teacher's scores and are visible on the Student Profile and CEFR Overview pages.",
+        "ce_self_assess_title": "Self-assessments",
+        "ce_self_assess_body": "There are two self-assessments. The CEFR self-assessment rates the student's language against the can-do descriptors linked to a rubric's criteria; open it from the rubric's grading queue (Grading mode → CEFR self-assessment…) or from the student profile, and hand the device to the student. Its ratings and reflection show on the Student Profile and CEFR Overview pages. The rubric self-assessment is the one students write themselves in their portal, after a grade is shared: they pick a level per criterion and add a reflection. You see it on the grading screen (the files panel) and under the rubric in the student profile's history.",
         "ce_cambridge_title": "Cambridge English Exam Labels",
         "ce_cambridge_intro": "Enable \"Show Cambridge exam labels\" in Settings → General to display the Cambridge English Qualification that maps to each CEFR level (A2 Key, B1 Preliminary, B2 First, C1 Advanced, C2 Proficiency) as a subtle secondary label next to CEFR badges on the Student CEFR Overview and Student Profile pages. A1 has no main-suite Cambridge exam, so no label is shown for it.",
         "ce_cambridge_item_lookup": "Rubric Builder vocabulary panel — each word gets a \"Look up\" button that fetches its definition, phonetic transcription, and part of speech from the free Dictionary API (dictionaryapi.dev). No key or account is required.",
@@ -6868,7 +6868,7 @@
         "lw_teacher_item_portal": "Portal join is opt-in per session: when it is on, a signed-in student can enter the code in their portal and join as themselves, skipping the name picker.",
         "da_settings_item_standards": "Teaching → Standards Integration — your own Common Standards Project API key, used to link CCSS, NGSS and other standards to rubric criteria, test questions and mastery targets. Every \"add a key\" prompt links straight here.",
         "gr_queue_return": "Back on the grading screen returns to wherever you opened it from — the Dashboard, a student's profile, the Students list, an essay assignment, the moderation queue or search — and only falls back to the rubric's grading queue when you started there or opened a bookmarked grade. Save & Next keeps that destination, so the last student still brings you back.",
-        "gr_queue_modes": "The rubric card's main button is Grade students, which opens this queue. The Grading mode bar at the top of the queue switches between grading one by one, comparative grading (for the class chosen in the queue), group grading, a speaking session or a self-assessment for one student — so you never have to go back to the rubric list to change how you grade. Self-assessment only appears for rubrics with linked CEFR descriptors.",
+        "gr_queue_modes": "The rubric card's main button is Grade students, which opens this queue. The Grading mode bar at the top of the queue switches between grading one by one, comparative grading (for the class chosen in the queue), group grading, a speaking session or a CEFR self-assessment for one student — so you never have to go back to the rubric list to change how you grade. CEFR self-assessment only appears for rubrics with linked CEFR descriptors.",
         "gs_palette_pages": "Search (Ctrl/Cmd-K or the magnifier in the top bar) also finds every page and the main create actions by name: type “export”, “moderation”, “grade scales” or “new test” to jump straight there. Picking a class selects it and opens the roster; picking a news flash opens it for editing; a grade opened from search returns to the page you were on.",
         "route_to_grade_label": "To grade",
         "route_to_grade_desc": "Everything handed in and not yet graded, grouped by assignment",
@@ -7521,7 +7521,6 @@
         "paste_share_code": "Paste share code here…",
         "enter_admin_password": "Enter admin password",
         "student_profile": "Student Profile",
-        "self_peer_review": "Self/Peer Review",
         "edit_grade": "Edit Grade",
         "page_not_found": "Page not found",
         "privacy_title": "Privacy & AVG/GDPR",

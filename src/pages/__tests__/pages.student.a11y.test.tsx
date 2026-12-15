@@ -331,7 +331,7 @@ describe('SelfAssessPage — a11y', () => {
 
     it('has no axe violations', async () => {
         const { default: SelfAssessPage } = await import('../SelfAssessPage');
-        renderPage(<SelfAssessPage />, '/rubrics/r1/self-assess/s1', '/rubrics/:rubricId/self-assess/:studentId');
+        renderPage(<SelfAssessPage />, '/students/s1/self-assess/r1', '/students/:id/self-assess/:rubricId');
         const results = await axe(document.body, axeOptions);
         expect(results.violations).toHaveLength(0);
     });
@@ -344,7 +344,11 @@ describe('PeerReviewView — a11y', () => {
 
     it('has no axe violations', async () => {
         const { default: PeerReviewView } = await import('../PeerReviewView');
-        renderPage(<PeerReviewView />, '/rubrics/r1/peer-review/s1', '/rubrics/:rubricId/peer-review/:studentId');
+        renderPage(
+            <PeerReviewView />,
+            '/rubrics/r1/peer-review/s1?reviewerId=s1',
+            '/rubrics/:rubricId/peer-review/:studentId'
+        );
         const results = await axe(document.body, axeOptions);
         expect(results.violations).toHaveLength(0);
     });

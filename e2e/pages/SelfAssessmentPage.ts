@@ -7,7 +7,7 @@ export class SelfAssessmentPage extends BasePage {
     }
 
     async goto(rubricId: string, studentId: string): Promise<void> {
-        await this.navigate(`/rubrics/${rubricId}/self-assess/${studentId}`);
+        await this.navigate(`/students/${studentId}/self-assess/${rubricId}`);
     }
 
     // TODO: fill in once specs are written — one confidence button per descriptor,

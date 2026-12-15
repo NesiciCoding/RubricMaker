@@ -4006,16 +4006,16 @@
         "mode_label": "Bewertungsmodus",
         "mode_one_by_one": "Einzeln",
         "mode_speaking": "Sprechsitzung…",
-        "mode_self_assess": "Selbsteinschätzung…"
+        "mode_self_assess": "GER-Selbsteinschätzung…"
     },
     "peerReviewRoster": {
         "title": "{{name}} — Peer-Feedback",
         "col_rounds": "Runden",
         "col_reviewers": "Bewertet von",
         "no_reviews": "Keine Bewertungen",
-        "action_open": "Öffnen",
         "not_found_title": "Rubrik nicht gefunden",
-        "not_found_hint": "Diese Rubrik wurde möglicherweise gelöscht."
+        "not_found_hint": "Diese Rubrik wurde möglicherweise gelöscht.",
+        "action_grade": "Bewerten"
     },
     "peerReview": {
         "round_label": "Runde",
@@ -4731,7 +4731,7 @@
         "live_writing_title": "Live-Schreiben"
     },
     "selfAssess": {
-        "title": "GER-Selbstbewertung",
+        "title": "GER-Selbsteinschätzung",
         "instruction": "Lies jede Aussage und wähle, wie sicher du dich fühlst: Noch nicht, Manchmal, Meistens oder Sicher. Sei ehrlich — so versteht deine Lehrkraft, wie du deinen eigenen Fortschritt siehst.",
         "confident_count": "Aussagen sicher beherrscht",
         "reflection_label": "Ihre Reflexion",
@@ -4739,20 +4739,20 @@
         "reflection_placeholder": "Was finden Sie leicht? Woran arbeiten Sie noch?",
         "action_submit": "Selbstbewertung speichern",
         "no_descriptors": "Diese Rubrik hat noch keine GER-Deskriptoren. Bitten Sie Ihren Lehrer, sie im Rubriken-Builder hinzuzufügen.",
-        "copy_link": "Selbstbewertungslink kopieren",
-        "comparison_title": "Selbstbewertungsvergleich",
+        "comparison_title": "GER-Selbsteinschätzung im Vergleich",
         "submitted_on": "Eingereicht am",
         "student_view": "Schüler",
         "teacher_view": "Lehrer",
         "confident_short": "sicher",
         "mismatch_overestimate": "Der Schüler überschätzt sich möglicherweise — ein Reflexionsgespräch wäre sinnvoll.",
         "mismatch_underestimate": "Der Schüler unterschätzt möglicherweise seine Fortschritte — ermütigen Sie ihn!",
-        "view_full": "Vollständige Selbstbewertung anzeigen",
+        "view_full": "GER-Selbsteinschätzung öffnen",
         "rated_count": "bewertet",
         "level_not_yet": "Noch nicht",
         "level_sometimes": "Manchmal",
         "level_usually": "Meistens",
-        "level_confident": "Sicher"
+        "level_confident": "Sicher",
+        "open_on_device": "GER-Selbsteinschätzung auf diesem Gerät öffnen"
     },
     "studentTabs": {
         "label": "Schülerbereiche"
@@ -5923,8 +5923,8 @@
         "route_peer_review_desc": "Schüler bewerten sich gegenseitig anhand derselben Rubrik. Über denselben Bildschirm, erreichbar über die Schaltfläche „Mitbewerten“ bei Schüler bewerten, kann auch ein Kollege als zweiter Prüfer fungieren.",
         "route_peer_analytics_label": "Peer-Review-Analyse",
         "route_peer_analytics_desc": "Konsistenzbewertung von Peer-Reviews im Vergleich zur Lehrer-Baseline, Feedback-Heatmaps und Bewertertrends.",
-        "route_self_assess_label": "Selbsteinschätzung",
-        "route_self_assess_desc": "Schüler bewerten sich selbst anhand von GER Can-Do-Aussagen.",
+        "route_self_assess_label": "GER-Selbsteinschätzung",
+        "route_self_assess_desc": "Ein Schüler bewertet sich auf dem Gerät der Lehrkraft anhand der GER-Kann-Beschreibungen, die mit einem Raster verknüpft sind.",
         "route_comparative_grading_label": "Vergleichende Bewertung",
         "route_comparative_grading_desc": "Zwei Schüler nebeneinander bewerten für Kalibrierung und Konsistenz.",
         "route_marketplace_label": "Rubrik-Marktplatz",
@@ -6237,8 +6237,8 @@
         "gr_delete_title": "Eine Note löschen",
         "gr_delete_body": "Note löschen im Zahnradmenü der Bewertungsseite eines Schülers entfernt diese Note (nach einer Bestätigung). Bei einer Gruppenbewertung wirst du gefragt, ob nur die Kopie dieses Schülers oder die gemeinsame Note der ganzen Gruppe entfernt werden soll. Gelöschte Noten sind nicht endgültig weg — eine Lehrkraft/ein Admin kann sie unter Admin → Archiv → Kürzlich gelöschte Noten wiederherstellen.",
         "gr_peer_title": "Peer-Review & Selbstbeurteilung",
-        "gr_peer_item_peer_review": "Peer-Review — teile eine URL mit einem Schüler, um die Arbeit eines Mitschülers zu bewerten. Der Seitentitel nennt den Bewertenden und den bewerteten Schüler (oder zeigt Selbstbewertung, wenn der Link keinen Bewertenden enthält). Beim Wechseln oder Hinzufügen einer Runde mit ungespeicherten Änderungen wird zuerst nachgefragt.",
-        "gr_peer_item_self_assess": "Selbstbeurteilung — Schüler bewerten sich selbst anhand von GER Can-Do-Aussagen. Ergebnisse werden zusammen mit den Lehrerbewertungen gespeichert.",
+        "gr_peer_item_peer_review": "Peer-Review-Seite — die Peer-Review-Seite eines Rasters zeigt, wer jeden Schüler bewertet hat; klicken Sie auf den Namen eines Bewertenden, um dessen Bewertung zu öffnen. Der Titel nennt den Bewertenden und den bewerteten Schüler, und Bewerten öffnet Ihren eigenen Bewertungsbildschirm für den Schüler. Beim Wechseln oder Hinzufügen einer Runde mit ungespeicherten Änderungen wird vorher nachgefragt. Eine Selbstbewertung gibt es hier nicht mehr: Ein alter Link ohne Bewertenden öffnet den Bewertungsbildschirm.",
+        "gr_peer_item_self_assess": "Selbsteinschätzung — die Raster-Selbsteinschätzung schreiben Schüler in ihrem Portal zu einer geteilten Note: eine Stufe pro Kriterium und eine Reflexion. Sie sehen sie im Dateibereich des Bewertungsbildschirms und unter dem Raster im Verlauf des Schülerprofils. Die GER-Selbsteinschätzung ist davon getrennt: Sie bewertet Kann-Beschreibungen, gehört zum Schüler (/students/:id/self-assess/:rubricId) und wird auf Ihrem Gerät aus der Bewertungswarteschlange oder dem Profil geöffnet.",
         "gr_peer_item_analytics": "Peer-Review-Analytics (/rubrics/:rubricId/peer-analytics) — vom Peer-Review-Bildschirm aus öffnen, um Konsistenzwerte im Vergleich zur Baseline, eine Feedback-Heatmap der am häufigsten kommentierten Kriterien und rundenübergreifende Trends zu sehen. Bewertungen werden Bewertern über deren Schüler-ID zugeordnet; ältere Datensätze ohne ID werden als „Anonymer Bewerter“ angezeigt.",
         "gr_cograding_title": "Mitbewertung & Moderation",
         "gr_cograding_body_prefix": "Klicke auf",
@@ -6475,8 +6475,8 @@
         "ce_speaking_item_recording": "Audio (und, bei aktivierter Cloud-Synchronisierung, Video) direkt innerhalb der Sitzung aufnehmen — Aufnahmen werden mit der Sitzung gespeichert und sind über den Tab „Portfolio“ im Schülerprofil abspielbar.",
         "ce_speaking_item_practice_mode": "Vor der Aufnahme zwischen Benotet/Übung umschalten — Übung ist unbenotet und beliebig oft wiederholbar, getrennt vom benoteten Versuch.",
         "ce_speaking_info": "Aufnahmen sind privacy-first: ohne konfigurierte Cloud-Synchronisierung ist die Audioaufnahme verfügbar, aber Dateien bleiben nur im Speicher dieses Browsers (gelöscht, wenn der Benutzer Browserdaten löscht); Videoaufnahme ist in diesem Fall deaktiviert. Bei aktivierter Cloud-Synchronisierung werden sowohl Audio- als auch Videoaufnahmen mit dem privaten Speicher des Lehrers synchronisiert. Eine einzelne Aufnahme ist auf 50MB begrenzt.",
-        "ce_self_assess_title": "Selbstbeurteilung der Schüler",
-        "ce_self_assess_body": "Schüler greifen über ihren Portallink oder eine direkte URL auf die Selbstbeurteilung zu. Sie bewerten sich selbst anhand der an die Kriterien einer Rubrik angehängten Can-Do-Deskriptoren. Ihre Bewertungen und Reflexionstexte werden zusammen mit den Lehrerbewertungen gespeichert und sind auf den Seiten Schülerprofil und GER-Übersicht sichtbar.",
+        "ce_self_assess_title": "Selbsteinschätzungen",
+        "ce_self_assess_body": "Es gibt zwei Selbsteinschätzungen. Die GER-Selbsteinschätzung bewertet die Sprache des Schülers anhand der Kann-Deskriptoren, die mit den Kriterien eines Rasters verknüpft sind; öffnen Sie sie aus der Bewertungswarteschlange des Rasters (Bewertungsmodus → GER-Selbsteinschätzung…) oder aus dem Schülerprofil und geben Sie dem Schüler das Gerät. Bewertungen und Reflexion erscheinen im Schülerprofil und in der GER-Übersicht. Die Raster-Selbsteinschätzung schreiben Schüler selbst in ihrem Portal, nachdem eine Note geteilt wurde: Sie wählen pro Kriterium eine Stufe und fügen eine Reflexion hinzu. Sie sehen sie auf dem Bewertungsbildschirm (im Dateibereich) und unter dem Raster im Verlauf des Schülerprofils.",
         "ce_cambridge_title": "Cambridge-English-Prüfungslabels",
         "ce_cambridge_intro": "Aktiviere „Cambridge-Prüfungslabels anzeigen“ unter Einstellungen → Allgemein, um die Cambridge-English-Qualifikation anzuzeigen, die jedem GER-Niveau entspricht (A2 Key, B1 Preliminary, B2 First, C1 Advanced, C2 Proficiency), als unauffälliges sekundäres Label neben GER-Abzeichen auf den Seiten Schüler-GER-Übersicht und Schülerprofil. A1 hat keine Hauptreihen-Cambridge-Prüfung, daher wird dafür kein Label angezeigt.",
         "ce_cambridge_item_lookup": "Wortschatzpanel des Rubriken-Editors — jedes Wort erhält eine Schaltfläche „Nachschlagen“, die Definition, Lautschrift und Wortart über die kostenlose Dictionary API (dictionaryapi.dev) abruft. Kein Schlüssel und kein Konto erforderlich.",
@@ -6868,7 +6868,7 @@
         "lw_teacher_item_portal": "Der Portal-Beitritt ist pro Sitzung optional: Ist er aktiv, gibt ein angemeldeter Schüler den Code im Portal ein und nimmt ohne Namensauswahl als er selbst teil.",
         "da_settings_item_standards": "Unterricht → Standards-Integration — Ihr eigener Common Standards Project API-Schlüssel, um CCSS, NGSS und andere Standards mit Rubrik-Kriterien, Testfragen und Beherrschungszielen zu verknüpfen. Jeder Hinweis „Schlüssel hinzufügen“ führt direkt hierher.",
         "gr_queue_return": "Zurück auf dem Bewertungsbildschirm führt dorthin, wo Sie ihn geöffnet haben — Dashboard, Schülerprofil, Schülerliste, Aufsatzaufgabe, Moderationswarteschlange oder Suche — und nur dann zur Bewertungswarteschlange der Rubrik, wenn Sie dort begonnen oder ein Lesezeichen geöffnet haben. Speichern & Weiter behält dieses Ziel bei, sodass auch der letzte Schüler Sie dorthin zurückbringt.",
-        "gr_queue_modes": "Die Hauptschaltfläche einer Rubrik-Karte ist Schüler bewerten, die diese Warteschlange öffnet. Die Leiste Bewertungsmodus oben in der Warteschlange wechselt zwischen Einzelbewertung, vergleichender Bewertung (für die in der Warteschlange gewählte Klasse), Gruppenbewertung, einer Sprechsitzung oder einer Selbsteinschätzung für einen Schüler — Sie müssen also nie zur Rubrikliste zurück, um anders zu bewerten. Selbsteinschätzung erscheint nur bei Rubriken mit verknüpften GER-Deskriptoren.",
+        "gr_queue_modes": "Die Hauptschaltfläche der Rasterkarte ist Schüler bewerten, die diese Warteschlange öffnet. Die Leiste Bewertungsmodus oben in der Warteschlange wechselt zwischen Einzelbewertung, vergleichender Bewertung (für die in der Warteschlange gewählte Klasse), Gruppenbewertung, einer Sprechsitzung oder einer GER-Selbsteinschätzung für einen Schüler — Sie müssen also nie zur Rasterliste zurück, um die Bewertungsart zu wechseln. Die GER-Selbsteinschätzung erscheint nur bei Rastern mit verknüpften GER-Deskriptoren.",
         "gs_palette_pages": "Die Suche (Strg/Cmd-K oder die Lupe in der oberen Leiste) findet auch jede Seite und die wichtigsten Erstellen-Aktionen nach Namen: Tippen Sie „Export“, „Moderation“, „Notenskalen“ oder „neuer Test“, um direkt dorthin zu springen. Eine Klasse auswählen wählt sie aus und öffnet die Schülerliste; eine Neuigkeit auswählen öffnet sie zum Bearbeiten; eine aus der Suche geöffnete Bewertung führt danach zur vorherigen Seite zurück.",
         "route_to_grade_label": "Zu bewerten",
         "route_to_grade_desc": "Alles Abgegebene, noch nicht Bewertete, nach Aufgabe gruppiert",
@@ -7521,7 +7521,6 @@
         "paste_share_code": "Freigabecode hier einfügen…",
         "enter_admin_password": "Admin-Passwort eingeben",
         "student_profile": "Schülerprofil",
-        "self_peer_review": "Selbst-/Peer-Bewertung",
         "edit_grade": "Note bearbeiten",
         "page_not_found": "Seite nicht gefunden",
         "privacy_title": "Datenschutz & DSGVO",

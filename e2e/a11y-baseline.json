@@ -403,22 +403,12 @@
       "violations": []
     },
     {
-      "route": "/rubrics/rubric-a11y-1/peer-review/student-a11y-1",
+      "route": "/rubrics/rubric-a11y-1/peer-review/student-a11y-1?reviewerId=student-a11y-2",
       "theme": "dark",
       "violations": []
     },
     {
-      "route": "/rubrics/rubric-a11y-1/peer-review/student-a11y-1",
-      "theme": "light",
-      "violations": []
-    },
-    {
-      "route": "/rubrics/rubric-a11y-1/self-assess/student-a11y-1",
-      "theme": "dark",
-      "violations": []
-    },
-    {
-      "route": "/rubrics/rubric-a11y-1/self-assess/student-a11y-1",
+      "route": "/rubrics/rubric-a11y-1/peer-review/student-a11y-1?reviewerId=student-a11y-2",
       "theme": "light",
       "violations": []
     },
@@ -509,6 +499,16 @@
     },
     {
       "route": "/students/student-a11y-1/learning-path",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/students/student-a11y-1/self-assess/rubric-a11y-1",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/students/student-a11y-1/self-assess/rubric-a11y-1",
       "theme": "light",
       "violations": []
     },

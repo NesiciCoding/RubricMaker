@@ -1155,6 +1155,8 @@ const srLow: StudentRubric = makeSr({
     id: 'sr2',
     rubricId: 'r2',
     entries: [{ criterionId: 'c1', levelId: 'l2', checkedSubItems: [], comment: '' }],
+    selfAssessmentReflection: 'Reading felt easier this time.',
+    selfAssessedAt: '2024-06-03T00:00:00Z',
 });
 
 const srFallback: StudentRubric = makeSr({ id: 'sr3', rubricId: 'r3' });
@@ -1520,10 +1522,11 @@ describe('StudentProfilePage', () => {
         renderAt('s1');
         // Self-assess comparison card's view-full button.
         fireEvent.click(screen.getAllByText('selfAssess.view_full')[0]);
-        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r1\/self-assess\/s1\?from=%2F/));
-        // Peer-review button on the first history row.
-        fireEvent.click(screen.getAllByTitle('tooltips.self_peer_review')[0]);
-        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r3\/peer-review\/s1\?from=%2F/));
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/students\/s1\/self-assess\/r1\?from=%2F/));
+        // The history table opens a CEFR rubric's self-assessment on this device; it offers no self-review.
+        fireEvent.click(screen.getAllByTitle('selfAssess.open_on_device')[0]);
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/students\/s1\/self-assess\/r3\?from=%2F/));
+        expect(screen.queryByTitle('tooltips.self_peer_review')).not.toBeInTheDocument();
         // New-session button toggles the shared rubric picker.
         fireEvent.click(findButtonByText('speaking.new_session'));
         expect(screen.getByText('speaking.choose_rubric')).toBeInTheDocument();
@@ -1583,7 +1586,7 @@ describe('StudentProfilePage', () => {
         expect(screen.getAllByText('Writing Rubric').length).toBeGreaterThan(0);
         // Newest self-assessment entry sorts first (Jun 7) -> its view navigates to self-assess.
         fireEvent.click(screen.getAllByText('common.view')[0]);
-        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r2\/self-assess\/s1\?from=%2F/));
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/students\/s1\/self-assess\/r2\?from=%2F/));
         // Speaking entry (Jun 6) -> its view navigates to the speaking session.
         fireEvent.click(screen.getAllByText('common.view')[1]);
         expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r3\/speaking\/s1\?from=%2F/));
@@ -1632,21 +1635,12 @@ describe('StudentProfilePage', () => {
         await waitFor(() => expect(mockLogAuditEvent).toHaveBeenCalledWith('export', 'export_pdf', 'rubric', 'r3'));
     });
 
-    it('copies a self-assessment link and swaps the icon', () => {
-        vi.useFakeTimers();
+    it("shows the student's rubric self-assessment under its grade and copies no link", () => {
         renderAt('s1');
-        const copyBtn = screen.getAllByTitle('selfAssess.copy_link')[0];
-        fireEvent.click(copyBtn);
-        expect(mockClipboardWrite).toHaveBeenCalledWith(
-            `${window.location.href.split('#')[0]}#/rubrics/r3/self-assess/s1`
-        );
-        // Icon swaps to the green copied state, then resets after the 2s timeout.
-        expect(copyBtn.style.color).toContain('var(--green');
-        act(() => {
-            vi.advanceTimersByTime(2000);
-        });
-        expect(screen.getAllByTitle('selfAssess.copy_link')[0].style.color).toBe('');
-        vi.useRealTimers();
+        expect(screen.getByText('Reading felt easier this time.')).toBeInTheDocument();
+        expect(screen.getAllByText('gradeStudent.self_assessment_title').length).toBeGreaterThan(0);
+        expect(screen.queryByTitle('selfAssess.copy_link')).not.toBeInTheDocument();
+        expect(mockClipboardWrite).not.toHaveBeenCalled();
     });
 
     it('renders the header variants: no class, vo track badge and past memberships', () => {

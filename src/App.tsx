@@ -26,7 +26,7 @@ import { LegacyRedirect } from './components/ui/LegacyRedirect';
 import { progressPath } from './utils/progressTabs';
 import { libraryPath } from './utils/libraryTabs';
 import { dashboardPath } from './utils/dashboardTabs';
-import { comparePath, peerAnalyticsPath, speakingPath } from './utils/rubricPaths';
+import { comparePath, peerAnalyticsPath, selfAssessPath, speakingPath } from './utils/rubricPaths';
 import { useLongPressContextMenu } from './hooks/useLongPressContextMenu';
 import { useRevealKeyboardFocus } from './hooks/useRevealKeyboardFocus';
 
@@ -333,7 +333,11 @@ export default function App() {
                                     />
                                     <Route
                                         path="/rubrics/:rubricId/self-assess/:studentId"
-                                        element={<SelfAssessPage />}
+                                        element={
+                                            <LegacyRedirect
+                                                to={(p) => selfAssessPath(p.rubricId ?? '', p.studentId ?? '')}
+                                            />
+                                        }
                                     />
                                     <Route
                                         path="/rubrics/:rubricId/speaking/:studentId"
@@ -367,6 +371,7 @@ export default function App() {
                                     />
                                     <Route path="/students" element={<StudentsPage />} />
                                     <Route path="/students/:id" element={<StudentWorkspacePage />} />
+                                    <Route path="/students/:id/self-assess/:rubricId" element={<SelfAssessPage />} />
                                     <Route
                                         path="/students/:id/cefr-overview"
                                         element={<StudentTabRedirect tab="cefr" />}

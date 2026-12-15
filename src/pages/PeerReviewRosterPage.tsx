@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { peerAnalyticsPath, peerReviewPath } from '../utils/rubricPaths';
+import { gradeStudentPath } from '../utils/gradingQueue';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BarChart3, FileText, Search, UserRoundCheck } from 'lucide-react';
@@ -201,10 +202,10 @@ export default function PeerReviewRosterPage() {
                                             </td>
                                             <td>
                                                 <Link
-                                                    to={peerReviewPath(rubric.id, s.id, { origin: herePath })}
+                                                    to={gradeStudentPath(rubric.id, s.id, herePath)}
                                                     className="btn btn-secondary btn-sm"
                                                 >
-                                                    {t('peerReviewRoster.action_open')}
+                                                    {t('peerReviewRoster.action_grade')}
                                                 </Link>
                                             </td>
                                         </tr>

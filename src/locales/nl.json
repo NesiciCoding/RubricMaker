@@ -4006,16 +4006,16 @@
         "mode_label": "Beoordelingsmodus",
         "mode_one_by_one": "Eén voor één",
         "mode_speaking": "Spreeksessie…",
-        "mode_self_assess": "Zelfbeoordeling…"
+        "mode_self_assess": "ERK-zelfbeoordeling…"
     },
     "peerReviewRoster": {
         "title": "{{name}} — peerfeedback",
         "col_rounds": "Rondes",
         "col_reviewers": "Beoordeeld door",
         "no_reviews": "Geen beoordelingen",
-        "action_open": "Openen",
         "not_found_title": "Rubric niet gevonden",
-        "not_found_hint": "Deze rubric is mogelijk verwijderd."
+        "not_found_hint": "Deze rubric is mogelijk verwijderd.",
+        "action_grade": "Nakijken"
     },
     "peerReview": {
         "round_label": "Ronde",
@@ -4731,7 +4731,7 @@
         "live_writing_title": "Live schrijven"
     },
     "selfAssess": {
-        "title": "ERK Zelfbeoordeling",
+        "title": "ERK-zelfbeoordeling",
         "instruction": "Lees elke uitspraak en kies hoe zeker je je voelt: Nog niet, Soms, Meestal of Zeker. Wees eerlijk — zo begrijpt je docent hoe jij je eigen voortgang ziet.",
         "confident_count": "uitspraken zeker",
         "reflection_label": "Jouw Reflectie",
@@ -4739,20 +4739,20 @@
         "reflection_placeholder": "Wat vind je makkelijk? Waar werk je nog aan?",
         "action_submit": "Zelfbeoordeling Opslaan",
         "no_descriptors": "Deze rubriek heeft nog geen ERK Kan-ik uitspraken gekoppeld. Vraag je docent om ze toe te voegen in de rubriekemaker.",
-        "copy_link": "Kopieer link voor zelfbeoordeling",
-        "comparison_title": "Zelfbeoordeling Vergelijking",
+        "comparison_title": "ERK-zelfbeoordeling vergeleken",
         "submitted_on": "Ingediend op",
         "student_view": "Leerling",
         "teacher_view": "Docent",
         "confident_short": "zeker",
         "mismatch_overestimate": "Leerling overschat mogelijk zichzelf — een reflectiegesprek is hier nuttig.",
         "mismatch_underestimate": "Leerling onderschat mogelijk zijn/haar voortgang — geef een compliment!",
-        "view_full": "Volledige zelfbeoordeling bekijken",
+        "view_full": "ERK-zelfbeoordeling openen",
         "rated_count": "beoordeeld",
         "level_not_yet": "Nog niet",
         "level_sometimes": "Soms",
         "level_usually": "Meestal",
-        "level_confident": "Zeker"
+        "level_confident": "Zeker",
+        "open_on_device": "ERK-zelfbeoordeling op dit apparaat openen"
     },
     "studentTabs": {
         "label": "Onderdelen van de leerling"
@@ -5923,8 +5923,8 @@
         "route_peer_review_desc": "Leerlingen beoordelen elkaar volgens dezelfde rubriek. Hetzelfde scherm, te bereiken via de knop \"Mede-beoordelen\" bij Leerling beoordelen, laat een collega als tweede beoordelaar optreden.",
         "route_peer_analytics_label": "Peerbeoordeling-analyse",
         "route_peer_analytics_desc": "Consistentiescore van peerbeoordelingen ten opzichte van de docentbasislijn, feedback-heatmaps en trends per beoordelaar.",
-        "route_self_assess_label": "Zelfbeoordeling",
-        "route_self_assess_desc": "Leerlingen beoordelen zichzelf aan de hand van ERK Can-Do-uitspraken.",
+        "route_self_assess_label": "ERK-zelfbeoordeling",
+        "route_self_assess_desc": "Een leerling beoordeelt zichzelf op het apparaat van de docent aan de hand van de ERK can-do-uitspraken die aan één rubric zijn gekoppeld.",
         "route_comparative_grading_label": "Vergelijkende beoordeling",
         "route_comparative_grading_desc": "Beoordeel twee leerlingen naast elkaar voor calibratie en consistentie.",
         "route_marketplace_label": "Rubriekenmarktplaats",
@@ -6237,8 +6237,8 @@
         "gr_delete_title": "Een cijfer verwijderen",
         "gr_delete_body": "Cijfer verwijderen in het tandwielmenu van de beoordelingspagina van een leerling verwijdert dat cijfer (na bevestiging). Bij een groepsbeoordeling wordt gevraagd of je alleen de kopie van die leerling of het gedeelde cijfer van de hele groep wilt verwijderen. Verwijderde cijfers zijn niet definitief weg — een docent/beheerder kan ze herstellen via Beheer → Archief → Recent verwijderde cijfers.",
         "gr_peer_title": "Peerbeoordeling & zelfbeoordeling",
-        "gr_peer_item_peer_review": "Peerbeoordeling — deel een URL met een leerling om het werk van een klasgenoot te beoordelen. De paginatitel noemt de beoordelaar en de beoordeelde leerling (of toont Zelfbeoordeling als de link geen beoordelaar bevat). Bij het wisselen of toevoegen van een ronde met niet-opgeslagen wijzigingen wordt eerst om bevestiging gevraagd.",
-        "gr_peer_item_self_assess": "Zelfbeoordeling — leerlingen beoordelen zichzelf aan de hand van ERK Can-Do-uitspraken. Resultaten worden samen met de docentscores opgeslagen.",
+        "gr_peer_item_peer_review": "Peerbeoordelingspagina — de pagina Peerbeoordeling van een rubric toont wie elke leerling heeft beoordeeld; klik op de naam van een beoordelaar om die beoordeling te openen. De titel noemt de beoordelaar en de beoordeelde leerling, en Nakijken opent je eigen nakijkscherm voor de leerling. Als je van ronde wisselt of een ronde toevoegt met niet-opgeslagen wijzigingen, wordt eerst gevraagd of je ze wilt weggooien. Zelfbeoordeling bestaat hier niet meer: een oude link zonder beoordelaar opent het nakijkscherm.",
+        "gr_peer_item_self_assess": "Zelfbeoordeling — de rubric-zelfbeoordeling schrijven leerlingen in hun portaal bij een gedeeld cijfer: een niveau per criterium en een reflectie. Je ziet hem in het bestandenpaneel van het nakijkscherm en onder de rubric in de geschiedenis van het leerlingprofiel. De ERK-zelfbeoordeling staat daar los van: die beoordeelt can-do-uitspraken, hoort bij de leerling (/students/:id/self-assess/:rubricId) en open je op jouw apparaat vanuit de nakijkwachtrij of het profiel.",
         "gr_peer_item_analytics": "Peerbeoordeling Analytics (/rubrics/:rubricId/peer-analytics) — open vanaf het peerbeoordelingsscherm om consistentiescores te zien die peerscores vergelijken met je basislijn, een feedback-heatmap van welke criteria de meeste opmerkingen krijgen, en trends per ronde. Beoordelingen worden gekoppeld aan beoordelaars via hun leerling-ID; oudere records zonder ID worden weergegeven als \"Anonieme beoordelaar\".",
         "gr_cograding_title": "Mede-beoordelen & moderatie",
         "gr_cograding_body_prefix": "Klik op",
@@ -6475,8 +6475,8 @@
         "ce_speaking_item_recording": "Neem audio op (en, met cloudsynchronisatie ingeschakeld, video) direct binnen de sessie — opnames worden bij de sessie opgeslagen en zijn af te spelen vanaf het tabblad \"Portfolio\" op het leerlingprofiel.",
         "ce_speaking_item_practice_mode": "Schakel tussen Beoordeeld/Oefenen vóór het opnemen — Oefenen is niet beoordeeld en kan zo vaak als nodig worden overgedaan, los van de beoordeelde poging.",
         "ce_speaking_info": "Opnames zijn privacy-first: zonder cloudsynchronisatie is audio-opname beschikbaar, maar bestanden blijven alleen in de opslag van deze browser (gewist als de gebruiker browsegegevens wist); video-opname is in dat geval uitgeschakeld. Met cloudsynchronisatie ingeschakeld synchroniseren zowel audio- als video-opnames naar de privéopslag van de docent. Een enkele opname is beperkt tot 50MB.",
-        "ce_self_assess_title": "Zelfbeoordeling door leerlingen",
-        "ce_self_assess_body": "Leerlingen krijgen toegang tot zelfbeoordeling via hun portaallink of een directe URL. Ze beoordelen zichzelf aan de hand van de Can-Do-descriptoren die aan de criteria van een rubriek zijn gekoppeld. Hun beoordelingen en reflectietekst worden samen met de scores van de docent opgeslagen en zijn zichtbaar op de pagina's Leerlingprofiel en ERK-overzicht.",
+        "ce_self_assess_title": "Zelfbeoordelingen",
+        "ce_self_assess_body": "Er zijn twee zelfbeoordelingen. De ERK-zelfbeoordeling beoordeelt de taal van de leerling aan de hand van de can-do-descriptoren die aan de criteria van een rubric zijn gekoppeld; open hem vanuit de nakijkwachtrij van de rubric (Nakijkmodus → ERK-zelfbeoordeling…) of vanuit het leerlingprofiel en geef het apparaat aan de leerling. De beoordelingen en reflectie staan op het leerlingprofiel en het ERK-overzicht. De rubric-zelfbeoordeling schrijven leerlingen zelf in hun portaal, nadat een cijfer is gedeeld: ze kiezen per criterium een niveau en voegen een reflectie toe. Je ziet hem op het nakijkscherm (het bestandenpaneel) en onder de rubric in de geschiedenis van het leerlingprofiel.",
         "ce_cambridge_title": "Cambridge English-examenlabels",
         "ce_cambridge_intro": "Schakel \"Cambridge-examenlabels weergeven\" in bij Instellingen → Algemeen om de Cambridge English-kwalificatie te tonen die overeenkomt met elk ERK-niveau (A2 Key, B1 Preliminary, B2 First, C1 Advanced, C2 Proficiency) als subtiel secundair label naast ERK-badges op de pagina's ERK-overzicht en Leerlingprofiel. A1 heeft geen hoofdreeks-Cambridge-examen, dus daarvoor wordt geen label getoond.",
         "ce_cambridge_item_lookup": "Woordenschatpaneel van de Rubriekmaker — elk woord krijgt een knop \"Opzoeken\" die de definitie, fonetische transcriptie en woordsoort ophaalt via de gratis Dictionary API (dictionaryapi.dev). Geen sleutel of account nodig.",
@@ -6868,7 +6868,7 @@
         "lw_teacher_item_portal": "Portaldeelname is per sessie optioneel: staat het aan, dan vult een ingelogde leerling de code in het portal in en doet mee als zichzelf, zonder namenlijst.",
         "da_settings_item_standards": "Lesgeven → Standaardenintegratie — je eigen Common Standards Project API-sleutel, waarmee je CCSS, NGSS en andere standaarden koppelt aan rubriccriteria, toetsvragen en beheersingsdoelen. Elke melding 'voeg een sleutel toe' linkt direct hierheen.",
         "gr_queue_return": "Terug op het beoordelingsscherm brengt je terug naar waar je het opende — het dashboard, een leerlingprofiel, de leerlingenlijst, een essayopdracht, de moderatiewachtrij of de zoekfunctie — en gaat alleen naar de beoordelingswachtrij van de rubric als je daar begon of een bladwijzer opende. Opslaan & volgende onthoudt die bestemming, dus ook de laatste leerling brengt je terug.",
-        "gr_queue_modes": "De hoofdknop op een rubrickaart is Leerlingen beoordelen, die deze wachtrij opent. De balk Beoordelingsmodus bovenaan de wachtrij wisselt tussen één voor één beoordelen, vergelijkend beoordelen (voor de klas die in de wachtrij is gekozen), groepsbeoordeling, een spreeksessie of een zelfbeoordeling voor één leerling — zo hoef je nooit terug naar de rubriclijst om anders te beoordelen. Zelfbeoordeling verschijnt alleen bij rubrics met gekoppelde ERK-descriptoren.",
+        "gr_queue_modes": "De hoofdknop van de rubrickaart is Leerlingen nakijken, die deze wachtrij opent. De balk Nakijkmodus bovenaan de wachtrij wisselt tussen één voor één nakijken, vergelijkend nakijken (voor de klas die in de wachtrij is gekozen), groepsbeoordeling, een spreeksessie of een ERK-zelfbeoordeling voor één leerling — zo hoef je nooit terug naar de rubriclijst om van nakijkwijze te wisselen. ERK-zelfbeoordeling verschijnt alleen bij rubrics met gekoppelde ERK-descriptoren.",
         "gs_palette_pages": "Zoeken (Ctrl/Cmd-K of het vergrootglas in de bovenbalk) vindt ook elke pagina en de belangrijkste maak-acties op naam: typ ‘export’, ‘moderatie’, ‘beoordelingsschalen’ of ‘nieuwe toets’ om er direct heen te gaan. Een klas kiezen selecteert die klas en opent de leerlingenlijst; een nieuwsflits kiezen opent hem om te bewerken; een beoordeling uit de zoekfunctie brengt je daarna terug naar de pagina waar je was.",
         "route_to_grade_label": "Na te kijken",
         "route_to_grade_desc": "Alles wat is ingeleverd en nog niet beoordeeld, gegroepeerd per opdracht",
@@ -7521,7 +7521,6 @@
         "paste_share_code": "Plak hier de deelcode…",
         "enter_admin_password": "Voer beheerderswachtwoord in",
         "student_profile": "Leerlingprofiel",
-        "self_peer_review": "Zelf-/peerbeoordeling",
         "edit_grade": "Cijfer bewerken",
         "page_not_found": "Pagina niet gevonden",
         "privacy_title": "Privacy & AVG/GDPR",

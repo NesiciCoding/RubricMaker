@@ -13,7 +13,7 @@ describe('docsSectionForPath', () => {
         ['/rubrics/r1/grade', 'grading'],
         ['/rubrics/r1/grade/s1', 'grading'],
         ['/rubrics/r1/peer-review', 'grading'],
-        ['/rubrics/r1/self-assess/s1', 'cefr'],
+        ['/students/s1/self-assess/r1', 'cefr'],
         ['/to-grade', 'grading'],
         ['/rubrics/r1/compare', 'grading'],
         ['/rubrics/r1/compare/c1', 'grading'],

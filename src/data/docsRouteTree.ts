@@ -73,13 +73,6 @@ export function getRouteTree(t: TFunction): RouteNode[] {
                             color: '#8b5cf6',
                         },
                         {
-                            path: '/rubrics/:rubricId/self-assess/:studentId',
-                            label: t('docs.route_self_assess_label'),
-                            description: t('docs.route_self_assess_desc'),
-                            color: '#8b5cf6',
-                            badge: 'student',
-                        },
-                        {
                             path: '/rubrics/:rubricId/compare',
                             label: t('docs.route_comparative_grading_label'),
                             description: t('docs.route_comparative_grading_desc'),
@@ -249,6 +242,12 @@ export function getRouteTree(t: TFunction): RouteNode[] {
                     description: t('docs.route_student_profile_desc'),
                     color: '#10b981',
                     children: [
+                        {
+                            path: '/students/:id/self-assess/:rubricId',
+                            label: t('docs.route_self_assess_label'),
+                            description: t('docs.route_self_assess_desc'),
+                            color: '#10b981',
+                        },
                         {
                             path: '/students/:id/cefr-overview',
                             label: t('docs.route_student_cefr_overview_label'),

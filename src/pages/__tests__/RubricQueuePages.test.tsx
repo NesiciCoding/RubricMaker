@@ -452,9 +452,9 @@ describe('rubric grading queue and peer-review roster', () => {
         );
         expect(screen.getByText('peerReview.round_n:{"n":2}')).toBeInTheDocument();
         expect(screen.getAllByText('peerReviewRoster.no_reviews').length).toBeGreaterThan(0);
-        expect(screen.getAllByRole('link', { name: 'peerReviewRoster.action_open' })[0]).toHaveAttribute(
+        expect(screen.getAllByRole('link', { name: 'peerReviewRoster.action_grade' })[0]).toHaveAttribute(
             'href',
-            expect.stringMatching(/^\/rubrics\/r1\/peer-review\/s1\?from=%2F/)
+            expect.stringMatching(/^\/rubrics\/r1\/grade\/s1\?from=%2F/)
         );
     });
 

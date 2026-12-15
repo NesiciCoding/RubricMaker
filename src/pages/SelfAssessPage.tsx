@@ -15,7 +15,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { useGoBack } from '../hooks/useGoBack';
 
 export default function SelfAssessPage() {
-    const { rubricId, studentId } = useParams();
+    const { rubricId, id: studentId } = useParams();
     const goBack = useGoBack();
     const { t, i18n } = useTranslation();
     const tour = usePageTourState('selfassess');
