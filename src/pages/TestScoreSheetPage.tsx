@@ -3,6 +3,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BookOpen, Columns3, Download, Edit2, Table2, BarChart3 } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
+import PageTour from '../components/Tour/PageTour';
+import { usePageTourState } from '../hooks/usePageTourState';
 import { EmptyState } from '../components/ui/EmptyState';
 import SegmentedToggle from '../components/ui/SegmentedToggle';
 import { useStoreActions, useStoreSelector } from '../context/useStore';
@@ -218,6 +220,7 @@ function ScoreSheetBody({
     saveStudentTest,
 }: BodyProps) {
     const { t } = useTranslation();
+    const tour = usePageTourState('scoresheet');
     const navigate = useNavigate();
     const { addFlashcardDeck } = useStoreActions();
     const { showToast } = useToast();
@@ -336,6 +339,7 @@ function ScoreSheetBody({
 
     return (
         <>
+            <PageTour {...tour.tourProps} />
             <Topbar
                 title={t('tests.scoreSheet.page_title', { name: test.name })}
                 actions={
@@ -372,7 +376,10 @@ function ScoreSheetBody({
                 }
             />
             <div className="page-content fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                <div
+                    data-tour="ss-controls"
+                    style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}
+                >
                     <div className="form-group" style={{ marginBottom: 0, minWidth: 200 }}>
                         <label htmlFor="score-sheet-class">{t('tests.scoreSheet.class_label')}</label>
                         <select id="score-sheet-class" value={classId} onChange={(e) => setClassId(e.target.value)}>
@@ -401,7 +408,7 @@ function ScoreSheetBody({
                     </div>
                 </div>
 
-                <details className="card" open={tab === 'sheet' || undefined}>
+                <details className="card" data-tour="ss-norm" open={tab === 'sheet' || undefined}>
                     <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{t('tests.norm.section_title')}</summary>
                     <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
                         <NormConfig value={test} maxPoints={maxPoints} gradeScales={gradeScales} onChange={patchNorm} />
@@ -429,7 +436,7 @@ function ScoreSheetBody({
                         description={t('tests.scoreSheet.no_students_hint')}
                     />
                 ) : tab === 'sheet' ? (
-                    <>
+                    <div data-tour="ss-grid" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                         <ScoreSheetGrid
                             test={test}
                             students={rows}
@@ -443,7 +450,7 @@ function ScoreSheetBody({
                         <p className="text-muted text-xs" style={{ margin: 0 }}>
                             {t('tests.scoreSheet.keyboard_hint')}
                         </p>
-                    </>
+                    </div>
                 ) : (
                     <>
                         <TestQualityPanel

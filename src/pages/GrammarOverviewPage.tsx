@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Users, ChevronRight } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
+import PageTour from '../components/Tour/PageTour';
+import { usePageTourState } from '../hooks/usePageTourState';
 import Avatar from '../components/ui/Avatar';
 import ClassFilterChips from '../components/ui/ClassFilterChips';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -29,6 +31,7 @@ function percent(pct: number | null): string {
 
 export default function GrammarOverviewPage() {
     const { t, i18n } = useTranslation();
+    const tour = usePageTourState('grammar');
     const lang = i18n.language.startsWith('nl') ? 'nl' : 'en';
     const navigate = useNavigate();
 
@@ -124,6 +127,7 @@ export default function GrammarOverviewPage() {
 
     return (
         <>
+            <PageTour {...tour.tourProps} />
             <Topbar
                 title={t('grammarOverview.page_title')}
                 actions={
@@ -137,6 +141,7 @@ export default function GrammarOverviewPage() {
             />
             <div className="page-content fade-in">
                 <div
+                    data-tour="go-filters"
                     style={{
                         display: 'flex',
                         gap: 12,
@@ -275,7 +280,7 @@ export default function GrammarOverviewPage() {
                             </div>
                         </div>
 
-                        <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+                        <div className="card" data-tour="go-matrix" style={{ padding: 0, overflow: 'hidden' }}>
                             <div style={{ padding: '14px 16px 12px' }}>
                                 <h2 style={{ margin: 0, fontSize: '0.95rem' }}>{t('grammarOverview.matrix_title')}</h2>
                                 <p className="text-muted text-sm" style={{ margin: '3px 0 0' }}>
@@ -306,7 +311,7 @@ export default function GrammarOverviewPage() {
                             </div>
                         </div>
 
-                        <div className="card" style={{ marginTop: 16 }}>
+                        <div className="card" data-tour="go-reteach" style={{ marginTop: 16 }}>
                             <div
                                 style={{
                                     display: 'flex',

@@ -562,6 +562,9 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `src/utils/speakableQuestionText.ts` | Read-aloud text for a test question; cloze gaps and dialogue gaps are spoken as a blank, never as the answer |
 | `src/hooks/useContextMenu.ts` | Right-click menu state for one surface (`useContextMenu`), plus `keepsNativeMenu` (text entry keeps the browser menu) and the Shift+F10 anchor point |
 | `src/data/docsRouteTree.ts` | The in-app docs route map (`getRouteTree`); `DocsPage.routes.test.ts` checks it against the routes in `App.tsx` |
+| `src/data/docsSections.ts` | The in-app docs sections, their `/docs?section=` deep links and which section explains each route (the sidebar's Docs link opens it); a test checks every route in `App.tsx` maps to one |
+| `src/utils/docsSearch.ts` | Case- and accent-insensitive docs search: match counts per section and match ranges mapped back to the original text for highlighting |
+| `src/data/PageTourSteps.ts` | Per-page guided tours ("Tour this page" in the sidebar): each tour's `data-tour` targets; step text lives at `tutorial.pt_<id>_<n>_title/_content` |
 | `src/services/standardsApi.ts` | Common Standards Project API (CCSS, NGSS) |
 | `src/services/wordnetPack.ts` | Optional offline definitions: downloads the Open English WordNet pack (`public/wordnet/`, built by `scripts/build-wordnet-pack.mjs`, CC BY 4.0) after confirmation and stores it in IndexedDB |
 | `src/services/wordLookup.ts` | Definition lookup chain (Free Dictionary → offline WordNet) plus keyless MyMemory word translation, used to fill decks seeded from Text screening |
