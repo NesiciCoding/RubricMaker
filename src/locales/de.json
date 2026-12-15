@@ -666,7 +666,6 @@
         "quick_actions": "Schnellaktionen",
         "action_create_rubric": "Neue Rubrik erstellen",
         "action_add_student": "Schüler hinzufügen",
-        "action_upload_attachment": "Anhang hochladen",
         "action_export_pdf": "Als PDF exportieren",
         "recent_activity": "Letzte Aktivitäten",
         "activity_graded": "Benotet {{student}} — {{rubric}}",
@@ -6851,7 +6850,8 @@
         "route_to_grade_desc": "Alles Abgegebene, noch nicht Bewertete, nach Aufgabe gruppiert",
         "gr_to_grade": "Zu bewerten (Seitenleiste oder die Kachel Zu bewerten im Dashboard) listet alles Abgegebene, noch nicht Bewertete — Aufsätze, Tests mit zu korrigierenden Antworten und abweichende Zweitkorrekturen — nach Aufgabe gruppiert und nach Klasse filterbar. Jede Schülerin und jeder Schüler öffnet sich direkt im richtigen Bewertungsbildschirm, und Zurück bringt Sie zur Liste.",
         "gs_mode_cloud_marker": "Im lokalen Modus tragen Seiten der Seitenleiste, die eine Cloud-Verbindung brauchen (Live-Schreiben, Marktplatz), ein durchgestrichenes Wolkensymbol, damit Sie es vor dem Öffnen wissen.",
-        "gs_tab_links": "Der geöffnete Tab in Einstellungen, dem Admin-Dashboard, der Dokumentation, dem Schülerportal und dem Profil eines Schülers ist Teil der Seitenadresse: Ein Lesezeichen oder geteilter Link öffnet diesen Tab, und ein Neuladen behält ihn. Ein Tabwechsel fügt keine Zurück-Schritte hinzu: Zurück verlässt die Seite."
+        "gs_tab_links": "Der geöffnete Tab in Einstellungen, dem Admin-Dashboard, der Dokumentation, dem Schülerportal und dem Profil eines Schülers ist Teil der Seitenadresse: Ein Lesezeichen oder geteilter Link öffnet diesen Tab, und ein Neuladen behält ihn. Ein Tabwechsel fügt keine Zurück-Schritte hinzu: Zurück verlässt die Seite.",
+        "gs_dashboard_quick_actions": "Die Schnellaktionen im Dashboard öffnen direkt eine neue Rubrik, einen Test, einen Aufsatz oder eine Live-Sitzung, und Schüler hinzufügen öffnet den Hinzufügen-Dialog auf der Schülerseite. Die Karte Klassen-CEFR — Schreiben verlinkt auf die GER-Übersicht der oben gewählten Klasse."
     },
     "studentProfile": {
         "tab_overview": "Übersicht",

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { saveAs } from 'file-saver';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Plus,
     Users as UsersIcon,
@@ -937,6 +937,23 @@ export default function StudentsPage() {
         setEditStudentTimeAccommodation('');
         setShowAddModal(true);
     }
+
+    // ?add=1 (the Dashboard's "Add student") opens the dialog straight away, once.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const addRequested = searchParams.get('add') === '1';
+    useEffect(() => {
+        if (!addRequested) return;
+        openAddStudent();
+        setSearchParams(
+            (prev) => {
+                const params = new URLSearchParams(prev);
+                params.delete('add');
+                return params;
+            },
+            { replace: true }
+        );
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [addRequested]);
 
     function openEditStudent(s: Student) {
         setEditStudent({ id: s.id, name: s.name, email: s.email ?? '' });

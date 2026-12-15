@@ -54,6 +54,7 @@ export default function GettingStartedTab() {
                         t('docs.gs_snapshot_item_colors'),
                         t('docs.gs_snapshot_item_filter'),
                         t('docs.gs_snapshot_item_drilldown'),
+                        t('docs.gs_dashboard_quick_actions'),
                     ]}
                 />
             </FeatureSection>

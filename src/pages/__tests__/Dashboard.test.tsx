@@ -907,10 +907,22 @@ describe('Dashboard page', () => {
         await renderPage();
         fireEvent.click(screen.getByText('dashboard.action_create_rubric'));
         expect(mockNavigate).toHaveBeenCalledWith('/rubrics/new');
+        fireEvent.click(screen.getByText('tests.new_test'));
+        expect(mockNavigate).toHaveBeenCalledWith('/tests/new');
+        fireEvent.click(screen.getByText('essays.new_essay'));
+        expect(mockNavigate).toHaveBeenCalledWith('/essays/new');
+        fireEvent.click(screen.getByText('liveWriting.new_session'));
+        expect(mockNavigate).toHaveBeenCalledWith('/live/new');
         fireEvent.click(screen.getByText('dashboard.action_add_student'));
-        expect(mockNavigate).toHaveBeenCalledWith('/students');
-        fireEvent.click(screen.getByText('dashboard.action_upload_attachment'));
-        expect(mockNavigate).toHaveBeenCalledWith('/attachments');
+        expect(mockNavigate).toHaveBeenCalledWith('/students?add=1');
+    });
+
+    it('links the class CEFR card to the CEFR overview', async () => {
+        await renderPage();
+        expect(screen.getByRole('link', { name: 'navigation.cefr_overview' })).toHaveAttribute(
+            'href',
+            '/cefr-overview'
+        );
     });
 
     it('navigates with a template from a saved user template', async () => {

@@ -634,6 +634,11 @@ describe('StudentsPage', () => {
         expect(mockAddStudent).toHaveBeenCalledWith(expect.objectContaining({ name: 'Bob' }));
     });
 
+    it('opens the add-student dialog straight away from ?add=1', () => {
+        renderWithRouter(<StudentsPageComp />, { initialRoute: '/students?add=1' });
+        expect(screen.getByPlaceholderText('studentsPage.form_name_placeholder')).toBeInTheDocument();
+    });
+
     it('deletes a student after confirming', () => {
         renderPage();
         chooseRowAction(document.querySelector('tbody tr') as HTMLElement, 'studentsPage.action_delete_student');

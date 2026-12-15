@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import {
     BookOpen,
     Users,
-    FileText,
     Plus,
     ArrowRight,
     ArrowUpRight,
@@ -18,6 +17,9 @@ import {
     Mail,
     LayoutGrid,
     Check,
+    ClipboardCheck,
+    PenLine,
+    Radio,
 } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
 import StudentSnapshotTable from '../components/Dashboard/StudentSnapshotTable';
@@ -942,7 +944,12 @@ export default function Dashboard() {
 
     const classCefrWidget = (
         <div className="card">
-            <h3 style={{ marginBottom: 4 }}>{t('dashboard.class_cefr_title')}</h3>
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+                <h3 style={{ marginBottom: 4 }}>{t('dashboard.class_cefr_title')}</h3>
+                <Link to="/cefr-overview" className="text-xs" style={{ fontWeight: 600, color: 'var(--accent-text)' }}>
+                    {t('navigation.cefr_overview')}
+                </Link>
+            </div>
             <div className="text-muted text-sm" style={{ marginBottom: 14 }}>
                 {classCriterionAverages.rubric
                     ? t(activeClassName ? 'dashboard.class_cefr_sub_class' : 'dashboard.class_cefr_sub_all', {
@@ -1002,16 +1009,28 @@ export default function Dashboard() {
                         path: '/rubrics/new',
                     },
                     {
+                        label: t('tests.new_test'),
+                        icon: ClipboardCheck,
+                        color: 'var(--yellow-text)',
+                        path: '/tests/new',
+                    },
+                    {
+                        label: t('essays.new_essay'),
+                        icon: PenLine,
+                        color: 'var(--purple-text)',
+                        path: '/essays/new',
+                    },
+                    {
+                        label: t('liveWriting.new_session'),
+                        icon: Radio,
+                        color: 'var(--red-text)',
+                        path: '/live/new',
+                    },
+                    {
                         label: t('dashboard.action_add_student'),
                         icon: Users,
                         color: 'var(--green-text)',
-                        path: '/students',
-                    },
-                    {
-                        label: t('dashboard.action_upload_attachment'),
-                        icon: FileText,
-                        color: 'var(--purple-text)',
-                        path: '/attachments',
+                        path: '/students?add=1',
                     },
                 ].map(({ label, icon: Icon, color, path }) => (
                     <button
