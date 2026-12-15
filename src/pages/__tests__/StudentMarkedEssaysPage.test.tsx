@@ -63,6 +63,15 @@ describe('StudentMarkedEssaysPage', () => {
         expect(screen.queryByRole('button')).toBeNull();
     });
 
+    it('goes back to the grades and feedback tab of the portal', async () => {
+        fetchMyMarkedDocuments.mockResolvedValue([doc]);
+        renderPage();
+        await screen.findByRole('article');
+        expect(screen.getByRole('link', { name: /studentMarks\.back|back/i }).getAttribute('href')).toBe(
+            '/portal/s1?tab=feedback'
+        );
+    });
+
     it('says so when nothing is marked yet', async () => {
         fetchMyMarkedDocuments.mockResolvedValue([]);
         renderPage();

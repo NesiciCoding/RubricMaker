@@ -93,7 +93,7 @@ export default function StudentMarkedEssaysPage() {
     return (
         <div style={{ maxWidth: 820, margin: '0 auto', padding: '24px 16px' }}>
             <Link
-                to={`/portal/${studentId}`}
+                to={`/portal/${studentId}?tab=feedback`}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 16 }}
             >
                 <ArrowLeft size={16} /> {t('studentMarks.back')}

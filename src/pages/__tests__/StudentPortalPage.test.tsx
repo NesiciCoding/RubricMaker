@@ -369,6 +369,9 @@ vi.mock('../../components/Students/StudentDecksSection', () => ({
     default: () => React.createElement('div', { 'data-testid': 'student-decks' }),
 }));
 vi.mock('../../components/Statistics/CefrProgressChart', () => ({ default: () => null }));
+vi.mock('../../components/Students/MarkedEssaysLink', () => ({
+    default: ({ studentId }: { studentId: string }) => <a href={`#/portal/${studentId}/marks`}>marked-essays</a>,
+}));
 vi.mock('../../components/Students/RubricSelfAssessPanel', (importOriginal) =>
     suiteMocks.pick(importOriginal, () => ({ default: () => null }), {
         1: () => ({
@@ -561,6 +564,14 @@ describe('StudentPortalPage', () => {
         expect(router.state.location.search).toBe('?tab=feedback');
     });
 
+    it('keeps marked essays with the grades on the Grades & feedback tab', () => {
+        renderAt('s1');
+        switchTab('assignments');
+        expect(screen.queryByText('marked-essays')).not.toBeInTheDocument();
+        switchTab('feedback');
+        expect(screen.getByText('marked-essays')).toHaveAttribute('href', '#/portal/s1/marks');
+    });
+
     it('moves roving tabindex and selection with arrow keys, wrapping at the ends (#709)', () => {
         renderAt('s1');
         const homeTab = screen.getByRole('tab', { name: /studentPortal.tab_home/ });
@@ -647,12 +658,11 @@ describe('StudentPortalPage', () => {
     it('renders grade history section when graded studentRubrics exist', () => {
         mockAppValue.studentRubrics = mockGradedStudentRubricsArr;
         renderAt('s1');
-        // Grade history chart lives on the Progress tab.
         switchTab('progress');
-        expect(screen.getAllByText('studentPortal.grade_history').length).toBeGreaterThan(0);
-        // The rubric grades list lives on the Feedback tab.
+        expect(screen.queryByText('studentPortal.grade_history')).not.toBeInTheDocument();
         switchTab('feedback');
         expect(screen.getAllByText('studentPortal.rubric_grades').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('studentPortal.grade_history').length).toBeGreaterThan(0);
         // Rubric name appears in the grade list
         expect(screen.getAllByText('Essay Rubric').length).toBeGreaterThan(0);
         // overallComment from first graded record renders
@@ -689,9 +699,8 @@ describe('StudentPortalPage', () => {
         mockAppValue.studentRubrics = hidden;
         renderAt('s1');
         expect(screen.queryByText('studentPortal.stat_average')).not.toBeInTheDocument();
-        switchTab('progress');
-        expect(screen.queryByText('studentPortal.grade_history')).not.toBeInTheDocument();
         switchTab('feedback');
+        expect(screen.queryByText('studentPortal.grade_history')).not.toBeInTheDocument();
         expect(screen.getAllByText('studentPortal.grade_withheld')).toHaveLength(2);
         expect(screen.queryByText(/%$/)).not.toBeInTheDocument();
         expect(screen.getByText('Well done!')).toBeInTheDocument();
