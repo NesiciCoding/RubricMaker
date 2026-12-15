@@ -7,6 +7,7 @@ import type { StoreData } from '../../store/storage';
 import { resetClassRolesCache } from '../../hooks/useClassRoles';
 import React from 'react';
 import { encodeAudioResponse } from '../../utils/audioResponseCode';
+import { ToastContext } from '../../context/ToastContext';
 
 const mockSettings: AppSettings = {
     defaultGradeScaleId: 'gs1',
@@ -74,6 +75,7 @@ const mockStudentTest: StudentTest = {
 };
 
 const mockSaveStudentTest = vi.fn();
+const mockAddFlashcardDeck = vi.fn();
 
 const mockUseApp = {
     tests: [mockTest],
@@ -85,6 +87,7 @@ const mockUseApp = {
     settings: mockSettings,
     updateSettings: vi.fn(),
     saveStudentTest: mockSaveStudentTest,
+    addFlashcardDeck: mockAddFlashcardDeck,
 };
 
 vi.mock('../../context/AppContext', () => ({
@@ -174,6 +177,38 @@ describe('TestResultsPage', () => {
         expect(screen.queryByText('tests.back_to_list')).not.toBeInTheDocument();
         fireEvent.click(screen.getByText('common.back'));
         expect(await screen.findByText('to-grade-page')).toBeInTheDocument();
+    });
+
+    it('opens the review deck it just made from the toast', async () => {
+        const { default: TestResultsPage } = await import('../TestResultsPage');
+        const showToast = vi.fn();
+        mockUseApp.studentTests = [
+            {
+                ...mockStudentTest,
+                answers: [
+                    { questionId: 'q-mc', response: 'a' },
+                    { questionId: 'q-open', response: 'My reasoning', pointsEarned: 3 },
+                ],
+            },
+        ];
+        const router = createMemoryRouter(
+            [
+                { path: '/tests/:testId/results/:studentTestId', element: <TestResultsPage /> },
+                { path: '/flashcards/:deckId', element: <p>deck-page</p> },
+            ],
+            { initialEntries: ['/tests/t1/results/st1'] }
+        );
+        render(
+            <ToastContext.Provider value={{ showToast, dismissToast: vi.fn() }}>
+                <RouterProvider router={router} />
+            </ToastContext.Provider>
+        );
+        fireEvent.click(screen.getByText('tests.review_deck_button'));
+        const deck = mockAddFlashcardDeck.mock.calls.at(-1)?.[0] as { id: string };
+        const [, , options] = showToast.mock.calls.at(-1) as [string, string, { action: { onClick: () => void } }];
+        await act(async () => options.action.onClick());
+        expect(router.state.location.pathname).toBe(`/flashcards/${deck.id}`);
+        expect(await screen.findByText('deck-page')).toBeInTheDocument();
     });
 
     it('ignores a ?from= that is not a path in the app', async () => {

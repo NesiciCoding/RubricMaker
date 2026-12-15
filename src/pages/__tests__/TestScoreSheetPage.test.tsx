@@ -1,6 +1,6 @@
-import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import { DEFAULT_FORMAT } from '../../types';
 import type { AppSettings, Class, GradeScale, Student, StudentTest, Test } from '../../types';
 import type { StoreData } from '../../store/storage';
@@ -86,12 +86,17 @@ vi.mock('../../services/database', () => ({
 }));
 vi.mock('../../hooks/useToast', () => ({ useToast: () => ({ showToast: mockShowToast }) }));
 const mockUpdateTest = vi.fn();
+const mockAddFlashcardDeck = vi.fn();
 const mockDownloadCsv = vi.fn();
 let mockState: Record<string, unknown>;
 
 vi.mock('../../context/useStore', () => ({
     useStoreSelector: <T,>(selector: (state: StoreData) => T): T => selector(mockState as unknown as StoreData),
-    useStoreActions: () => ({ saveStudentTest: mockSaveStudentTest, updateTest: mockUpdateTest }),
+    useStoreActions: () => ({
+        saveStudentTest: mockSaveStudentTest,
+        updateTest: mockUpdateTest,
+        addFlashcardDeck: mockAddFlashcardDeck,
+    }),
 }));
 vi.mock('../../components/Layout/Topbar', () => ({
     default: ({ title, actions }: { title: string; actions?: React.ReactNode }) => (
@@ -200,6 +205,10 @@ function sheetFor(studentId: string, scores: Record<string, number>, extra: Part
     };
 }
 
+function DeckProbe() {
+    return <div>deck {useParams().deckId}</div>;
+}
+
 async function renderPage(route = '/tests/t1/scores') {
     const { default: Page } = await import('../TestScoreSheetPage');
     return render(
@@ -208,6 +217,7 @@ async function renderPage(route = '/tests/t1/scores') {
                 <Route path="/tests/:testId/scores" element={<Page />} />
                 <Route path="/tests" element={<div>tests-list</div>} />
                 <Route path="/tests/:testId" element={<div>builder</div>} />
+                <Route path="/flashcards/:deckId" element={<DeckProbe />} />
             </Routes>
         </MemoryRouter>
     );
@@ -223,6 +233,7 @@ beforeEach(() => {
     mockShowToast.mockClear();
     mockSaveStudentTest.mockClear();
     mockUpdateTest.mockClear();
+    mockAddFlashcardDeck.mockClear();
     mockDownloadCsv.mockClear();
     mockState = {
         tests: [baseTest],
@@ -429,6 +440,32 @@ describe('TestScoreSheetPage', () => {
         fireEvent.click(screen.getByLabelText(/remove_column.*"n":2/));
         fireEvent.click(screen.getByText('common.save'));
         expect((mockUpdateTest.mock.calls[0][0] as Test).questions).toHaveLength(1);
+    });
+
+    it('opens the review deck it just made from the toast', async () => {
+        mockState.tests = [
+            {
+                ...baseTest,
+                scoreOnly: false,
+                questions: [
+                    {
+                        id: 'q1',
+                        prompt: 'Capital of France?',
+                        type: 'short-answer',
+                        points: 2,
+                        expectedAnswer: 'Paris',
+                    },
+                ],
+            },
+        ];
+        mockState.studentTests = [sheetFor('s2', { q1: 0 })];
+        await renderPage();
+        fireEvent.click(screen.getByText('tests.review_deck_class_button'));
+        expect(mockAddFlashcardDeck).toHaveBeenCalledTimes(1);
+        const deck = mockAddFlashcardDeck.mock.calls[0][0] as { id: string };
+        const [, , options] = mockShowToast.mock.calls.at(-1) as [string, string, { action: { onClick: () => void } }];
+        await act(async () => options.action.onClick());
+        expect(screen.getByText(`deck ${deck.id}`)).toBeInTheDocument();
     });
 
     it('links to the builder for a regular test', async () => {
