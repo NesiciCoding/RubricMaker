@@ -6,6 +6,8 @@ import Modal from '../ui/Modal';
 import { useStoreSelector } from '../../context/useStore';
 import { buildSearchIndex, searchAll, type SearchResult, type SearchResultType } from '../../utils/globalSearch';
 import { EmptyState } from '../ui/EmptyState';
+import { useHerePath } from '../../hooks/useHerePath';
+import { FROM_QUEUE_PARAM } from '../../utils/gradingQueue';
 
 const TYPE_ICONS: Record<SearchResultType, React.ComponentType<{ size?: number }>> = {
     rubric: FileText,
@@ -72,6 +74,7 @@ interface Props {
 export default function GlobalSearch({ onClose, growFrom }: Props) {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const herePath = useHerePath();
     const {
         students: allStudents,
         classes,
@@ -178,7 +181,12 @@ export default function GlobalSearch({ onClose, growFrom }: Props) {
 
     function go(result: SearchResult) {
         recordRecent(result);
-        navigate(result.route);
+        // A grade opened from search returns to the page the palette was opened on (#1510).
+        navigate(
+            result.type === 'grade'
+                ? `${result.route}?${FROM_QUEUE_PARAM}=${encodeURIComponent(herePath)}`
+                : result.route
+        );
         onClose();
     }
 

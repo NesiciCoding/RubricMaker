@@ -619,7 +619,7 @@ describe('StudentsPage', () => {
         const item = screen.getByRole('menuitem', { name: /Essay Rubric/ });
         expect(item.closest('[role="menu"]')?.parentElement).toBe(document.body);
         fireEvent.click(item);
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/grade/s1');
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r1\/grade\/s1\?from=/));
     });
 
     it('opens the add-student modal and adds a student', () => {
@@ -1550,13 +1550,13 @@ describe('StudentsPage', () => {
         // Re-open and navigate.
         fireEvent.click(menuBtn);
         fireEvent.click(within(screen.getByRole('menu')).getByText('Essay Rubric'));
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/grade/s1');
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r1\/grade\/s1\?from=/));
     });
 
     it('repeats the class’s last-used rubric from the one-click grade button', () => {
         renderPage();
         fireEvent.click(screen.getAllByRole('button', { name: /studentsPage\.grade_prefix/ })[0]);
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/grade/s1');
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r1\/grade\/s1\?from=/));
     });
 
     it('opens the summary modal, copies to clipboard and closes', async () => {
@@ -2253,6 +2253,6 @@ describe('StudentsPage', () => {
         expect(within(menu).queryByText('Colleague Unrelated')).not.toBeInTheDocument();
         expect(within(menu).getAllByText('Essay Rubric')).toHaveLength(1);
         fireEvent.click(within(menu).getByText('Colleague Graded'));
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/rG/grade/s1');
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/rG\/grade\/s1\?from=/));
     });
 });

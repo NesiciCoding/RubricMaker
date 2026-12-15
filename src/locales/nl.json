@@ -6836,7 +6836,8 @@
         "rb_marketplace_live_prompt_note": "Live schrijfopdrachten worden gepubliceerd vanuit een sessieconsole en verschijnen op dezelfde marktplaats, filterbaar op vak en ERK-niveau.",
         "lw_local_mode_info": "Lokale modus en de functiegrens: live schrijven heeft het gedeelde Supabase-backend nodig. Zonder dat tonen /live en /join een korte melding dat een cloudverbinding nodig is, in plaats van te falen of lokaal te doen alsof. Er is geen aparte schakelaar per school — elke sessie wordt door de docent aangemaakt, en \"Vergrendelen na start\" stopt late deelnames met een code zodra een ronde loopt.",
         "lw_teacher_item_portal": "Portaldeelname is per sessie optioneel: staat het aan, dan vult een ingelogde leerling de code in het portal in en doet mee als zichzelf, zonder namenlijst.",
-        "da_settings_item_standards": "Lesgeven → Standaardenintegratie — je eigen Common Standards Project API-sleutel, waarmee je CCSS, NGSS en andere standaarden koppelt aan rubriccriteria, toetsvragen en beheersingsdoelen. Elke melding 'voeg een sleutel toe' linkt direct hierheen."
+        "da_settings_item_standards": "Lesgeven → Standaardenintegratie — je eigen Common Standards Project API-sleutel, waarmee je CCSS, NGSS en andere standaarden koppelt aan rubriccriteria, toetsvragen en beheersingsdoelen. Elke melding 'voeg een sleutel toe' linkt direct hierheen.",
+        "gr_queue_return": "Terug op het beoordelingsscherm brengt je terug naar waar je het opende — het dashboard, een leerlingprofiel, de leerlingenlijst, een essayopdracht, de moderatiewachtrij of de zoekfunctie — en gaat alleen naar de beoordelingswachtrij van de rubric als je daar begon of een bladwijzer opende. Opslaan & volgende onthoudt die bestemming, dus ook de laatste leerling brengt je terug."
     },
     "studentProfile": {
         "tab_overview": "Overzicht",

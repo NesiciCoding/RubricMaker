@@ -654,9 +654,9 @@ describe('Dashboard page', () => {
         const rows = screen.getAllByRole('button', { name: /Fresh Essay/ });
         const row = rows[rows.length - 1];
         fireEvent.click(row);
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r5/grade/s1');
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r5\/grade\/s1\?from=/));
         fireEvent.keyDown(row, { key: 'Enter' });
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r5/grade/s1');
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r5\/grade\/s1\?from=/));
         fireEvent.keyDown(row, { key: 'a' });
         expect(mockNavigate).toHaveBeenCalledTimes(2);
     });
@@ -736,7 +736,7 @@ describe('Dashboard page', () => {
         await renderPage();
         // The list is worst-first: Dana's recent grades average lowest, so she is listed first.
         fireEvent.click(screen.getAllByTitle('Go to grading')[0]);
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r3/grade/s4');
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r3\/grade\/s4\?from=/));
     });
 
     it('assigns the recommended grammar deck to an at-risk student', async () => {
@@ -830,7 +830,7 @@ describe('Dashboard page', () => {
         const resumes = screen.getAllByText('dashboard.action_resume');
         // Newest-first feed: the s1/r1 grading item is last.
         fireEvent.click(resumes[resumes.length - 1]);
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/grade/s1');
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r1\/grade\/s1\?from=/));
         fireEvent.click(screen.getAllByText('dashboard.action_open')[0]);
         expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1');
     });

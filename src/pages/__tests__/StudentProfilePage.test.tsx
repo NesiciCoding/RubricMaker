@@ -1576,7 +1576,7 @@ describe('StudentProfilePage', () => {
         expect(mockNavigate).toHaveBeenCalledWith('/speaking/r3/s1');
         // Grade entries sort last; their view buttons navigate to the rubric grading view.
         fireEvent.click(screen.getAllByText('common.view').at(-1)!);
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r3/grade/s1');
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r3\/grade\/s1\?from=/));
     });
 
     it('closes the tour on finish and skip events', () => {

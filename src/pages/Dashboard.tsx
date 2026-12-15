@@ -40,6 +40,8 @@ import { useActiveClassCohorts } from '../hooks/useActiveClassCohorts';
 import { EmptyState } from '../components/ui/EmptyState';
 import { type DashboardWidgetId, moveItem, resolveDashboardWidgetOrder } from '../utils/dashboardWidgets';
 import { dateGroupLabel } from '../utils/dateGroupLabel';
+import { useHerePath } from '../hooks/useHerePath';
+import { gradeStudentPath } from '../utils/gradingQueue';
 
 function timeAgo(iso: string, t: TFunction): string {
     const diff = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -90,6 +92,7 @@ function TrendBadge({ count, t }: { count: number; t: TFunction }) {
 export default function Dashboard() {
     const { t, i18n } = useTranslation();
     const navigate = useNavigate();
+    const herePath = useHerePath();
     const { showToast } = useToast();
     // Data comes from the selector store so this page only re-renders when one of the
     // slices it actually renders changes (not on every change in a whole domain).
@@ -633,7 +636,7 @@ export default function Dashboard() {
                                 type="button"
                                 className="btn btn-secondary btn-sm"
                                 title={t('dashboard.at_risk_go_to_grading', 'Go to grading')}
-                                onClick={() => navigate(`/rubrics/${rubricId}/grade/${student.id}`)}
+                                onClick={() => navigate(gradeStudentPath(rubricId, student.id, herePath))}
                                 style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
                             >
                                 <span style={{ fontWeight: 600 }}>{student.name}</span>
@@ -755,10 +758,10 @@ export default function Dashboard() {
                                 borderRadius: 10,
                                 cursor: 'pointer',
                             }}
-                            onClick={() => navigate(`/rubrics/${item.rubricId}/grade/${item.studentId}`)}
+                            onClick={() => navigate(gradeStudentPath(item.rubricId, item.studentId, herePath))}
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter' || e.key === ' ')
-                                    navigate(`/rubrics/${item.rubricId}/grade/${item.studentId}`);
+                                    navigate(gradeStudentPath(item.rubricId, item.studentId, herePath));
                             }}
                         >
                             <div
@@ -938,7 +941,7 @@ export default function Dashboard() {
                                         style={{ flexShrink: 0, fontSize: '0.75rem', padding: '3px 8px' }}
                                         onClick={() =>
                                             item.type === 'grading'
-                                                ? navigate(`/rubrics/${item.rubricId}/grade/${item.studentId}`)
+                                                ? navigate(gradeStudentPath(item.rubricId, item.studentId, herePath))
                                                 : navigate(`/rubrics/${item.rubricId}`)
                                         }
                                     >

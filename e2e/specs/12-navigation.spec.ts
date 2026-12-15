@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures/app.fixture';
+import { buildClass, buildRubric, buildStudent, buildStudentRubric } from '../fixtures/data.factory';
 
 // Two-tier nav: each sub-item only renders once its domain's rail icon is active.
 // `rail` is omitted for items in the Overview domain, which is active by default at `/`.
@@ -63,7 +64,33 @@ test.describe('Mobile navigation', () => {
     test('mobile menu button is visible on small viewport', async ({ appPage }) => {
         await appPage.setViewportSize({ width: 390, height: 844 });
         await appPage.goto('/#/');
-        const mobileMenuBtn = appPage.locator('button[aria-label*="menu" i], .mobile-menu-btn, button:has-text("Menu")');
+        const mobileMenuBtn = appPage.locator(
+            'button[aria-label*="menu" i], .mobile-menu-btn, button:has-text("Menu")'
+        );
         await expect(mobileMenuBtn.first()).toBeVisible({ timeout: 5_000 });
+    });
+});
+
+test.describe('Grading returns to where it was opened (#1510)', () => {
+    test('Back on the grading screen returns to the student profile', async ({ appPage, seedStorage }) => {
+        const cls = buildClass({ name: 'Return Class' });
+        const rubric = buildRubric({ id: 'rubric-return', name: 'Return Rubric' });
+        const student = buildStudent(cls.id, { id: 'student-return', name: 'Return Student' });
+        await seedStorage({
+            rm_classes: [cls],
+            rm_rubrics: [rubric],
+            rm_students: [student],
+            rm_student_rubrics: [buildStudentRubric(rubric, student)],
+        });
+
+        await appPage.goto('/#/students/student-return');
+        await appPage.reload();
+        await appPage.getByRole('button', { name: 'Edit Grade' }).first().click();
+        await expect(appPage).toHaveURL(/#\/rubrics\/rubric-return\/grade\/student-return\?from=/, {
+            timeout: 10_000,
+        });
+
+        await appPage.getByRole('button', { name: 'Back', exact: true }).click();
+        await expect(appPage).toHaveURL(/#\/students\/student-return$/, { timeout: 10_000 });
     });
 });

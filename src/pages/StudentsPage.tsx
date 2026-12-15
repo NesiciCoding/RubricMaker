@@ -89,6 +89,8 @@ import { generateStudentPassword } from '../utils/studentPassword';
 import { sanitizeFilename, stripCommentHtml } from '../utils/exportDataPrep';
 import { EmptyState } from '../components/ui/EmptyState';
 import CardGrip from '../components/ui/CardGrip';
+import { useHerePath } from '../hooks/useHerePath';
+import { gradeStudentPath } from '../utils/gradingQueue';
 
 // A 44 px target (2.5.5) that eats the header cell's 10 px vertical padding, so the row barely grows.
 const sortHeaderButtonStyle: React.CSSProperties = {
@@ -393,6 +395,7 @@ function LinkMaterialsModal({
 export default function StudentsPage() {
     const { t, i18n } = useTranslation();
     const navigate = useNavigate();
+    const herePath = useHerePath();
     const {
         classes,
         students: allStudents,
@@ -1412,7 +1415,10 @@ export default function StudentsPage() {
                                                             remove: t('studentsPage.action_delete_student'),
                                                         },
                                                         gradeLast: lastRubric
-                                                            ? () => navigate(`/rubrics/${lastRubric.id}/grade/${s.id}`)
+                                                            ? () =>
+                                                                  navigate(
+                                                                      gradeStudentPath(lastRubric.id, s.id, herePath)
+                                                                  )
                                                             : undefined,
                                                         openProfile: () => navigate(`/students/${s.id}`),
                                                         copySummary: () => {
@@ -1600,7 +1606,11 @@ export default function StudentsPage() {
                                                                             e.stopPropagation();
                                                                             if (lastRubric) {
                                                                                 navigate(
-                                                                                    `/rubrics/${lastRubric.id}/grade/${s.id}`
+                                                                                    gradeStudentPath(
+                                                                                        lastRubric.id,
+                                                                                        s.id,
+                                                                                        herePath
+                                                                                    )
                                                                                 );
                                                                                 return;
                                                                             }
@@ -1656,7 +1666,11 @@ export default function StudentsPage() {
                                                                                 onClick={() => {
                                                                                     setGradeMenuOpen(null);
                                                                                     navigate(
-                                                                                        `/rubrics/${r.id}/grade/${s.id}`
+                                                                                        gradeStudentPath(
+                                                                                            r.id,
+                                                                                            s.id,
+                                                                                            herePath
+                                                                                        )
                                                                                     );
                                                                                 }}
                                                                             >

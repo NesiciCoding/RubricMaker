@@ -6836,7 +6836,8 @@
         "rb_marketplace_live_prompt_note": "Live-Schreibaufträge werden aus einer Sitzungskonsole veröffentlicht und erscheinen im selben Marktplatz, filterbar nach Fach und GER-Niveau.",
         "lw_local_mode_info": "Lokaler Modus und Funktionsgrenze: Live-Schreiben braucht das gemeinsame Supabase-Backend. Ohne es zeigen /live und /join einen kurzen Hinweis, dass eine Cloud-Verbindung nötig ist, statt zu scheitern oder lokal etwas vorzutäuschen. Einen eigenen Schalter pro Schule gibt es nicht — jede Sitzung wird von der Lehrkraft erstellt, und „Nach dem Start sperren“ verhindert späte Code-Beitritte, sobald eine Runde läuft.",
         "lw_teacher_item_portal": "Der Portal-Beitritt ist pro Sitzung optional: Ist er aktiv, gibt ein angemeldeter Schüler den Code im Portal ein und nimmt ohne Namensauswahl als er selbst teil.",
-        "da_settings_item_standards": "Unterricht → Standards-Integration — Ihr eigener Common Standards Project API-Schlüssel, um CCSS, NGSS und andere Standards mit Rubrik-Kriterien, Testfragen und Beherrschungszielen zu verknüpfen. Jeder Hinweis „Schlüssel hinzufügen“ führt direkt hierher."
+        "da_settings_item_standards": "Unterricht → Standards-Integration — Ihr eigener Common Standards Project API-Schlüssel, um CCSS, NGSS und andere Standards mit Rubrik-Kriterien, Testfragen und Beherrschungszielen zu verknüpfen. Jeder Hinweis „Schlüssel hinzufügen“ führt direkt hierher.",
+        "gr_queue_return": "Zurück auf dem Bewertungsbildschirm führt dorthin, wo Sie ihn geöffnet haben — Dashboard, Schülerprofil, Schülerliste, Aufsatzaufgabe, Moderationswarteschlange oder Suche — und nur dann zur Bewertungswarteschlange der Rubrik, wenn Sie dort begonnen oder ein Lesezeichen geöffnet haben. Speichern & Weiter behält dieses Ziel bei, sodass auch der letzte Schüler Sie dorthin zurückbringt."
     },
     "studentProfile": {
         "tab_overview": "Übersicht",

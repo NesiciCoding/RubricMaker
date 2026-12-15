@@ -2891,6 +2891,18 @@ describe('GradeStudent, more cases', () => {
             expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/grade');
         });
 
+        it('returns to the page grading was opened from (#1510)', () => {
+            renderPage2(`/rubrics/r1/grade/s1?from=${encodeURIComponent('/students/s1?tab=cefr')}`);
+            fireEvent.click(screen.getByText('gradeStudent.action_back'));
+            expect(mockNavigate).toHaveBeenCalledWith('/students/s1?tab=cefr');
+        });
+
+        it('ignores a from value that is not an in-app path', () => {
+            renderPage2(`/rubrics/r1/grade/s1?from=${encodeURIComponent('//evil.example/x')}`);
+            fireEvent.click(screen.getByText('gradeStudent.action_back'));
+            expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/grade');
+        });
+
         it('cancels the colleague fetch when the modal closes', async () => {
             dbState.isConnected = true;
             dbState.userId = 'u1';

@@ -21,6 +21,8 @@ import { isAssignmentWindowInvalid } from '../utils/assignmentWindow';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { EmptyState } from '../components/ui/EmptyState';
+import { useHerePath } from '../hooks/useHerePath';
+import { gradeStudentPath } from '../utils/gradingQueue';
 
 function FieldError({ id, messageKey, values }: { id: string; messageKey?: string; values?: Record<string, string> }) {
     const { t } = useTranslation();
@@ -35,6 +37,7 @@ function FieldError({ id, messageKey, values }: { id: string; messageKey?: strin
 export default function EssayBuilderPage() {
     const { teacherKey: teacherKeyParam } = useParams<{ teacherKey?: string }>();
     const navigate = useNavigate();
+    const herePath = useHerePath();
     const { t } = useTranslation();
     const { showToast } = useToast();
     const { students, archivedStudents } = useStudents();
@@ -646,7 +649,7 @@ export default function EssayBuilderPage() {
                                             </span>
                                             {row.rubricId && (
                                                 <Link
-                                                    to={`/rubrics/${row.rubricId}/grade/${row.studentId}`}
+                                                    to={gradeStudentPath(row.rubricId, row.studentId, herePath)}
                                                     className="btn btn-secondary btn-sm"
                                                     title={t('essays.action_grade_with_rubric')}
                                                 >

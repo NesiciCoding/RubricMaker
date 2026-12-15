@@ -66,6 +66,8 @@ import type { GradeScale, Rubric, SessionRecording, StudentRubric } from '../typ
 import { textOnTheme } from '../utils/contrastCheck';
 import PartSourcesNote from '../components/Grammar/PartSourcesNote';
 import { EmptyState } from '../components/ui/EmptyState';
+import { useHerePath } from '../hooks/useHerePath';
+import { gradeStudentPath } from '../utils/gradingQueue';
 /** Safety valve: calibrating scans every student's evidence, so cap a huge school to a stable slice. */
 const CALIBRATION_COHORT_LIMIT = 200;
 /** Frozen fallback for classes without a cohort, so it stays a stable `useMemo` dependency. */
@@ -74,6 +76,7 @@ const STANDARD_GRAMMAR_CALIBRATION = standardGrammarCalibration();
 export default function StudentProfilePage() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const herePath = useHerePath();
     const {
         students: allStudents,
         studentRubrics: allStudentRubrics,
@@ -797,7 +800,11 @@ export default function StudentProfilePage() {
                                                                 className="btn btn-ghost btn-sm no-print"
                                                                 onClick={() =>
                                                                     navigate(
-                                                                        `/rubrics/${entry.rubricId}/grade/${student.id}`
+                                                                        gradeStudentPath(
+                                                                            entry.rubricId,
+                                                                            student.id,
+                                                                            herePath
+                                                                        )
                                                                     )
                                                                 }
                                                             >
@@ -1414,7 +1421,11 @@ export default function StudentProfilePage() {
                                                                 className="btn btn-ghost btn-icon btn-sm"
                                                                 onClick={() =>
                                                                     navigate(
-                                                                        `/rubrics/${h.rubric.id}/grade/${student.id}`
+                                                                        gradeStudentPath(
+                                                                            h.rubric.id,
+                                                                            student.id,
+                                                                            herePath
+                                                                        )
                                                                     )
                                                                 }
                                                                 title={t('tooltips.edit_grade')}

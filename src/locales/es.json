@@ -6836,7 +6836,8 @@
         "rb_marketplace_live_prompt_note": "Las consignas de escritura en vivo se publican desde la consola de sesión y aparecen en el mismo mercado, filtrables por asignatura y nivel MCER.",
         "lw_local_mode_info": "Modo local y límite de la función: la escritura en vivo necesita el backend compartido de Supabase. Sin él, /live y /join muestran un breve aviso de que se requiere conexión en la nube en lugar de fallar o simular que funciona en local. No hay un interruptor por centro — cada sesión la crea el docente, y «Bloquear tras el inicio» impide unirse tarde con el código una vez que la ronda está en marcha.",
         "lw_teacher_item_portal": "La entrada desde el portal es opcional en cada sesión: si está activa, el alumnado con sesión iniciada escribe el código en su portal y entra como él mismo, sin elegir nombre.",
-        "da_settings_item_standards": "Docencia → Integración de estándares — tu propia clave de API de Common Standards Project, para vincular CCSS, NGSS y otros estándares a criterios de rúbrica, preguntas de prueba y objetivos de dominio. Cada aviso de «añade una clave» lleva directamente aquí."
+        "da_settings_item_standards": "Docencia → Integración de estándares — tu propia clave de API de Common Standards Project, para vincular CCSS, NGSS y otros estándares a criterios de rúbrica, preguntas de prueba y objetivos de dominio. Cada aviso de «añade una clave» lleva directamente aquí.",
+        "gr_queue_return": "Atrás en la pantalla de calificación vuelve a donde la abriste — el panel, el perfil de un estudiante, la lista de estudiantes, una tarea de redacción, la cola de moderación o la búsqueda — y solo vuelve a la cola de calificación de la rúbrica si empezaste allí o abriste una calificación guardada. Guardar y siguiente conserva ese destino, así que el último estudiante también te devuelve allí."
     },
     "studentProfile": {
         "tab_overview": "Resumen",

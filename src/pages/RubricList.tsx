@@ -70,6 +70,8 @@ import SharedMaterialsSection from '../components/Sharing/SharedMaterialsSection
 import { getCohortStudentIds, isAllCohorts, ALL_COHORTS } from '../utils/cohortAggregator';
 import CohortFilter from '../components/CohortFilter';
 import { textOnTheme } from '../utils/contrastCheck';
+import { useHerePath } from '../hooks/useHerePath';
+import { gradeStudentPath } from '../utils/gradingQueue';
 
 const UNDO_DELETE_MS = 8000;
 
@@ -77,6 +79,7 @@ export default function RubricList() {
     const { t } = useTranslation();
     const tour = usePageTourState('rubrics');
     const navigate = useNavigate();
+    const herePath = useHerePath();
     const { showToast, dismissToast } = useToast();
     const { students } = useStudents();
     const { classes } = useClasses();
@@ -132,7 +135,7 @@ export default function RubricList() {
             groupModalRubric.criteria
         );
         setGroupModalRubric(null);
-        navigate(`/rubrics/${groupModalRubric.id}/grade/${srs[0].studentId}`);
+        navigate(gradeStudentPath(groupModalRubric.id, srs[0].studentId, herePath));
     }
 
     // Rubric sharing flow (Supabase mode only)
