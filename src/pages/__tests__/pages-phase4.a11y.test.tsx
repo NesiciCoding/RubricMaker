@@ -145,10 +145,6 @@ vi.mock('../../hooks/useDbStatus', () => ({
     useDbStatus: () => ({ isConnected: false, userId: null }),
 }));
 
-vi.mock('../../hooks/useOverdueStudents', () => ({
-    useOverdueStudents: () => ({ overdueStudents: [], threshold: 30 }),
-}));
-
 // Mock all chart sub-components to avoid heavy SVG rendering / OOM
 vi.mock('../../components/Statistics/BloomsPyramidChart', () => ({ default: () => null }));
 vi.mock('../../components/Statistics/FrameworkRoseChart', () => ({ default: () => null }));
