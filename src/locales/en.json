@@ -8465,5 +8465,9 @@
     "writing": {
         "page_title": "Writing",
         "tabs_label": "Writing view"
+    },
+    "sharedPages": {
+        "back_to_portal": "Back to my portal",
+        "go_start": "Go to the start page"
     }
 }

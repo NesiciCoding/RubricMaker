@@ -8465,5 +8465,9 @@
     "writing": {
         "page_title": "Schrijven",
         "tabs_label": "Schrijfweergave"
+    },
+    "sharedPages": {
+        "back_to_portal": "Terug naar mijn portaal",
+        "go_start": "Naar de startpagina"
     }
 }

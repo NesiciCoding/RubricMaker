@@ -97,6 +97,7 @@ import PortalLiveWritingJoin from '../components/Students/PortalLiveWritingJoin'
 import { EmptyState } from '../components/ui/EmptyState';
 import { usePortalPeerReviews } from '../hooks/usePortalPeerReviews';
 import { PortalPeerReviewsToWrite } from '../components/Students/PortalPeerReviewsToWrite';
+import { portalTaskPath } from '../utils/portalReturn';
 
 // Sections scroll to just below the sticky tab bar, whose height grows when the tabs wrap on phones.
 const SECTION_SCROLL_MARGIN = 'calc(var(--portal-nav-h, 62px) + 8px)';
@@ -707,7 +708,7 @@ export default function StudentPortalPage() {
             supabaseUrl: dbConfig?.supabaseUrl,
             supabaseAnonKey: dbConfig?.supabaseAnonKey,
         };
-        return `#/essay/${encodeEssayAssignment(assignment)}`;
+        return `#${portalTaskPath(`/essay/${encodeEssayAssignment(assignment)}`, row.studentId)}`;
     }
 
     /**
@@ -789,7 +790,7 @@ export default function StudentPortalPage() {
                 setTestOpenErrorKey(row.teacherKey);
                 return;
             }
-            window.location.hash = `/test/${code}`;
+            window.location.hash = portalTaskPath(`/test/${code}`, row.studentId);
         } catch {
             setTestOpenErrorKey(row.teacherKey);
         } finally {

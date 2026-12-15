@@ -1687,6 +1687,9 @@ const mockSelfAssessment: SelfAssessment = {
 
 // ─── Assignments ──────────────────────────────────────────────────────────────
 
+// The test page carries the way back to the Assignments tab (#1526).
+const OPENED_TEST_HASH = '#/test/test-code?from=%2Fportal%2Fs1%3Ftab%3Dassignments';
+
 const mockPendingTest: StudentTestAssignmentSummary = {
     teacherKey: 'test-1',
     testId: 't1',
@@ -1966,7 +1969,7 @@ describe('StudentPortalPage', () => {
         renderAt('s1');
         switchTab('assignments');
         fireEvent.click(await screen.findByText('studentPortal.test_open'));
-        await waitFor(() => expect(window.location.hash).toBe('#/test/test-code'));
+        await waitFor(() => expect(window.location.hash).toBe(OPENED_TEST_HASH));
         expect(mockEncodeTest).toHaveBeenCalledWith(
             expect.objectContaining({ testId: 't1', studentId: 's1', teacherKey: 'test-1' })
         );
@@ -1986,7 +1989,7 @@ describe('StudentPortalPage', () => {
         renderAt('s1');
         switchTab('assignments');
         fireEvent.click(await screen.findByText('studentPortal.test_open'));
-        await waitFor(() => expect(window.location.hash).toBe('#/test/test-code'));
+        await waitFor(() => expect(window.location.hash).toBe(OPENED_TEST_HASH));
         expect(mockFetchMyReadAloudAccommodation).toHaveBeenCalledWith('s1');
         expect(mockEncodeTest).toHaveBeenCalledWith(expect.objectContaining({ readAloudAccommodation: true }));
     });
@@ -2005,7 +2008,7 @@ describe('StudentPortalPage', () => {
         renderAt('s1');
         switchTab('assignments');
         fireEvent.click(await screen.findByText('studentPortal.test_open'));
-        await waitFor(() => expect(window.location.hash).toBe('#/test/test-code'));
+        await waitFor(() => expect(window.location.hash).toBe(OPENED_TEST_HASH));
         expect(mockEncodeTest).toHaveBeenCalledWith(expect.objectContaining({ readAloudAccommodation: false }));
     });
 
@@ -2023,7 +2026,7 @@ describe('StudentPortalPage', () => {
         renderAt('s1');
         switchTab('assignments');
         fireEvent.click(await screen.findByText('studentPortal.test_open'));
-        await waitFor(() => expect(window.location.hash).toBe('#/test/test-code'));
+        await waitFor(() => expect(window.location.hash).toBe(OPENED_TEST_HASH));
         expect(mockFetchMyTimeAccommodation).toHaveBeenCalledWith('s1');
         expect(mockEncodeTest).toHaveBeenCalledWith(expect.objectContaining({ timeAccommodation: 'extra' }));
     });
@@ -2045,7 +2048,7 @@ describe('StudentPortalPage', () => {
         switchTab('assignments');
         fireEvent.click(await screen.findByText('studentPortal.test_open'));
         expect(await screen.findByText('studentPortal.test_open_error')).toBeInTheDocument();
-        expect(window.location.hash).not.toBe('#/test/test-code');
+        expect(window.location.hash).not.toBe(OPENED_TEST_HASH);
         expect(mockEncodeTest).not.toHaveBeenCalled();
     });
 
@@ -2431,7 +2434,7 @@ describe('StudentPortalPage', () => {
         renderAt('s1');
         switchTab('assignments');
         fireEvent.click(await screen.findByText('studentPortal.test_open'));
-        await waitFor(() => expect(window.location.hash).toBe('#/test/test-code'));
+        await waitFor(() => expect(window.location.hash).toBe(OPENED_TEST_HASH));
     });
 
     it('renders expired, due-soon and due-later test states', async () => {

@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, useContext } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { LeaveTaskLink } from '../components/ui/LeaveTaskLink';
+import { portalReturnPath } from '../utils/portalReturn';
 import { ToastContext } from '../context/ToastContext';
 import {
     Clock,
@@ -221,6 +223,8 @@ function isShortCode(code: string): boolean {
 export default function StudentEssayPage() {
     const { t } = useTranslation();
     const { code } = useParams<{ code: string }>();
+    const [searchParams] = useSearchParams();
+    const portalReturn = portalReturnPath(searchParams);
     const navigate = useNavigate();
 
     // Legacy format: full JSON base64 — try to decode first.
@@ -329,10 +333,13 @@ export default function StudentEssayPage() {
     const [draftRestored, setDraftRestored] = useState<boolean>(() => !!localStorage.getItem(draftKey));
     const [submitted, setSubmitted] = useState(false);
     // Persist the current draft before leaving so a click between autosave ticks can't lose it,
-    // then return to wherever the student came from (the portal, for a portal-linked essay).
+    // then return to the portal tab that opened the essay, else to the previous page. A shared link
+    // opened in a fresh tab has no previous page, so it goes to the start page instead (#1526).
     const handleExit = () => {
         if (!submitted && html) localStorage.setItem(draftKey, html);
-        navigate(-1);
+        if (portalReturn) navigate(portalReturn);
+        else if (window.history.length > 1) navigate(-1);
+        else navigate('/');
     };
     const [submissionCode, setSubmissionCode] = useState('');
     const [copied, setCopied] = useState(false);
@@ -654,6 +661,7 @@ export default function StudentEssayPage() {
                     <div style={{ fontSize: 48, marginBottom: 16 }}>⚠️</div>
                     <h2 style={{ marginBottom: 8, color: 'var(--text)' }}>{t('essay.invalid_link_title')}</h2>
                     <p style={{ color: 'var(--text-muted)' }}>{t('essay.invalid_link_desc')}</p>
+                    <LeaveTaskLink />
                 </div>
             </div>
         );

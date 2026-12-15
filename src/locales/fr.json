@@ -8465,5 +8465,9 @@
     "writing": {
         "page_title": "Écriture",
         "tabs_label": "Vue d'écriture"
+    },
+    "sharedPages": {
+        "back_to_portal": "Retour à mon portail",
+        "go_start": "Aller à la page d'accueil"
     }
 }

@@ -1,5 +1,6 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { LeaveTaskLink } from '../components/ui/LeaveTaskLink';
 import { ToastContext } from '../context/ToastContext';
 import { CheckCircle, XCircle, Copy, AlertTriangle, Loader2, Eye, Flag, LogOut } from 'lucide-react';
 import { createPortal } from 'react-dom';
@@ -768,6 +769,7 @@ export default function StudentTestPage() {
                 <div style={{ fontSize: 48, marginBottom: 16 }}>⚠️</div>
                 <h2 style={{ marginBottom: 8, color: 'var(--text)' }}>{t('tests.taking.invalid_link_title')}</h2>
                 <p style={{ color: 'var(--text-muted)' }}>{t('tests.taking.invalid_link_desc')}</p>
+                <LeaveTaskLink />
             </CenteredMessage>
         );
     }
@@ -1145,6 +1147,11 @@ export default function StudentTestPage() {
                                 >
                                     {t('tests.taking.retake')}
                                 </button>
+                            )}
+                            {!inSeb && (
+                                <div style={{ marginTop: 12 }}>
+                                    <LeaveTaskLink portalOnly />
+                                </div>
                             )}
                             {inSeb && (
                                 <button

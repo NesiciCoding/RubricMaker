@@ -1,5 +1,5 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
+import { LeaveTaskLink } from './LeaveTaskLink';
 
 interface ShellProps {
     children: React.ReactNode;
@@ -36,7 +36,6 @@ export function SharedPageShell({ children, footer, fontFamily, maxWidth }: Shel
 }
 
 export function SharedPageInvalid({ title, body }: { title: string; body: string }) {
-    const { t } = useTranslation();
     return (
         <main
             style={{
@@ -56,9 +55,7 @@ export function SharedPageInvalid({ title, body }: { title: string; body: string
                 <h1 style={{ marginBottom: 8, fontSize: '1.4rem' }}>{title}</h1>
                 <p style={{ color: 'var(--text-muted)', marginBottom: 20 }}>{body}</p>
                 {/* F31: dead-end recovery — a bare message strands share-link openers */}
-                <a className="btn btn-secondary" href="#/">
-                    {t('notFound.go_dashboard')}
-                </a>
+                <LeaveTaskLink />
             </div>
         </main>
     );
