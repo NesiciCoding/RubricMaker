@@ -125,7 +125,7 @@ function clampThresholdPct(value: number): number {
 }
 
 export default function TestBuilderPage() {
-    const { id } = useParams();
+    const { testId: id } = useParams();
     const { t } = useTranslation();
     const { tests } = useAssessment();
     // Read here rather than in the editor: the editor already subscribes to four domains, and the
@@ -165,7 +165,7 @@ function TestBuilderEditor({
     classes?: Class[];
 }) {
     const navigate = useNavigate();
-    const { id } = useParams();
+    const { testId: id } = useParams();
     const location = useLocation();
     const { t, i18n } = useTranslation();
     const { showToast } = useToast();

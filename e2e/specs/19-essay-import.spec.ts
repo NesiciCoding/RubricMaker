@@ -91,7 +91,7 @@ test.describe('Essay import → grading views (offline mode)', () => {
         await expect(appPage.getByText(/essay – essay import student/i).first()).toBeVisible({ timeout: 10_000 });
 
         // Comparative grading anchors on the imported student via ?start=
-        await appPage.goto('/#/grade-comparative/essay-import-class/essay-import-rubric?start=essay-import-student');
+        await appPage.goto('/#/rubrics/essay-import-rubric/compare/essay-import-class?start=essay-import-student');
         await expect(appPage.locator('.main-area')).toBeVisible({ timeout: 10_000 });
         await expect(appPage.getByText(/essay – essay import student/i).first()).toBeVisible({ timeout: 10_000 });
     });

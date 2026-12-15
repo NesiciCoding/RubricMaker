@@ -69,6 +69,7 @@ import PartSourcesNote from '../components/Grammar/PartSourcesNote';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useHerePath } from '../hooks/useHerePath';
 import { gradeStudentPath } from '../utils/gradingQueue';
+import { speakingPath } from '../utils/rubricPaths';
 /** Safety valve: calibrating scans every student's evidence, so cap a huge school to a stable slice. */
 const CALIBRATION_COHORT_LIMIT = 200;
 /** Frozen fallback for classes without a cohort, so it stays a stable `useMemo` dependency. */
@@ -523,7 +524,7 @@ export default function StudentProfilePage() {
                             aria-expanded={rubrics.length > 1 ? showSpeakingPicker : undefined}
                             onClick={() => {
                                 if (rubrics.length === 1) {
-                                    navigate(`/speaking/${rubrics[0].id}/${student.id}`);
+                                    navigate(speakingPath(rubrics[0].id, student.id));
                                 } else {
                                     setShowSpeakingPicker((o) => !o);
                                 }
@@ -560,7 +561,7 @@ export default function StudentProfilePage() {
                                     style={{ justifyContent: 'flex-start' }}
                                     onClick={() => {
                                         setShowSpeakingPicker(false);
-                                        navigate(`/speaking/${r.id}/${student.id}`);
+                                        navigate(speakingPath(r.id, student.id));
                                     }}
                                 >
                                     <Mic size={13} /> {r.name}
@@ -842,9 +843,7 @@ export default function StudentProfilePage() {
                                                             <button
                                                                 className="btn btn-ghost btn-sm no-print"
                                                                 onClick={() =>
-                                                                    navigate(
-                                                                        `/speaking/${entry.rubricId}/${student.id}`
-                                                                    )
+                                                                    navigate(speakingPath(entry.rubricId, student.id))
                                                                 }
                                                             >
                                                                 <ExternalLink size={12} /> {t('common.view')}
@@ -1665,7 +1664,7 @@ export default function StudentProfilePage() {
                                         className="btn btn-secondary btn-sm no-print"
                                         onClick={() => {
                                             if (rubrics.length === 1) {
-                                                navigate(`/speaking/${rubrics[0].id}/${student.id}`);
+                                                navigate(speakingPath(rubrics[0].id, student.id));
                                             } else {
                                                 setShowSpeakingPicker((o) => !o);
                                             }
@@ -1809,7 +1808,7 @@ export default function StudentProfilePage() {
                                                             className="btn btn-ghost btn-sm"
                                                             onClick={() =>
                                                                 navigate(
-                                                                    `/speaking/${session.rubricId}/${session.studentId}`
+                                                                    speakingPath(session.rubricId, session.studentId)
                                                                 )
                                                             }
                                                         >

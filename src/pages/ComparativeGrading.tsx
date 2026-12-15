@@ -35,6 +35,7 @@ import { ComparativeMatchup, ScoreEntry, Student, StudentRubric, TieredConfig } 
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { useOwnOrSharedItem } from '../hooks/useSharedMaterials';
+import { comparePath } from '../utils/rubricPaths';
 
 const COMBINED_ID = '__combined__';
 
@@ -71,7 +72,7 @@ function ClassPicker({ rubricId }: { rubricId: string }) {
     }, [students, selectedClassId, offerClasses]);
 
     const goToSession = (classId: string, startId?: string) => {
-        const url = `/grade-comparative/${classId}/${rubricId}`;
+        const url = comparePath(rubricId, classId);
         navigate(startId ? `${url}?start=${startId}` : url, { replace: true });
     };
 
@@ -1670,7 +1671,7 @@ export default function ComparativeGrading() {
             </>
         );
 
-    if (!classId || classId === 'all') {
+    if (!classId) {
         return <ClassPicker rubricId={rubricId} />;
     }
     // COMBINED_ID and real class IDs both go straight to the session.

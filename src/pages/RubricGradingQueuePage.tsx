@@ -37,6 +37,7 @@ import { pickNextStudent, type QueueStatusFilter } from '../utils/gradingQueue';
 import { clearNotHandedIn, hasAnyScore, markNotHandedIn } from '../utils/notHandedIn';
 import { nanoid } from '../utils/nanoid';
 import type { ScoreEntry, StudentRubric } from '../types';
+import { comparePath, speakingPath } from '../utils/rubricPaths';
 
 type QueueFilter = QueueStatusFilter;
 
@@ -395,10 +396,7 @@ export default function RubricGradingQueuePage() {
                     <span className="btn btn-primary btn-sm" aria-current="true" style={{ cursor: 'default' }}>
                         <Users size={14} aria-hidden="true" /> {t('rubricQueue.mode_one_by_one')}
                     </span>
-                    <Link
-                        to={`/grade-comparative/${filters.classId ?? 'all'}/${rubric.id}`}
-                        className="btn btn-secondary btn-sm"
-                    >
+                    <Link to={comparePath(rubric.id, filters.classId)} className="btn btn-secondary btn-sm">
                         <GitCompare size={14} aria-hidden="true" /> {t('rubricList.action_compare')}
                     </Link>
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => setGroupModalOpen(true)}>
@@ -410,7 +408,7 @@ export default function RubricGradingQueuePage() {
                                 rubricId={rubric.id}
                                 students={scopedRoster}
                                 label={t('rubricQueue.mode_speaking')}
-                                onSelect={(rid, sid) => navigate(`/speaking/${rid}/${sid}`)}
+                                onSelect={(rid, sid) => navigate(speakingPath(rid, sid))}
                             />
                         </div>
                     )}

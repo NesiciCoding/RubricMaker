@@ -73,6 +73,7 @@ import CohortFilter from '../components/CohortFilter';
 import { textOnTheme } from '../utils/contrastCheck';
 import { useHerePath } from '../hooks/useHerePath';
 import { gradeStudentPath } from '../utils/gradingQueue';
+import { comparePath, speakingPath } from '../utils/rubricPaths';
 
 const UNDO_DELETE_MS = 8000;
 
@@ -531,12 +532,12 @@ export default function RubricList() {
     const goToCompare = useCallback(
         (rubricId: string) => {
             const activeClass = classes.find((c) => c.id === settings.activeClassId);
-            navigate(`/grade-comparative/${activeClass ? activeClass.id : 'all'}/${rubricId}`);
+            navigate(comparePath(rubricId, activeClass?.id));
         },
         [classes, settings.activeClassId, navigate]
     );
     const goToSpeaking = useCallback(
-        (rubricId: string, studentId: string) => navigate(`/speaking/${rubricId}/${studentId}`),
+        (rubricId: string, studentId: string) => navigate(speakingPath(rubricId, studentId)),
         [navigate]
     );
     const openGroupGradeModal = useCallback((rubric: Rubric) => {
@@ -799,7 +800,7 @@ export default function RubricList() {
                                                                                         c.id === settings.activeClassId
                                                                                 );
                                                                                 navigate(
-                                                                                    `/grade-comparative/${activeClass ? activeClass.id : 'all'}/${r.id}`
+                                                                                    comparePath(r.id, activeClass?.id)
                                                                                 );
                                                                             }}
                                                                         >

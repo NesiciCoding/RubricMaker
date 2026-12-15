@@ -40,7 +40,7 @@ const WITH_RESULTS = '__results';
 type Tab = 'sheet' | 'analysis';
 
 export default function TestScoreSheetPage() {
-    const { id } = useParams<{ id: string }>();
+    const { testId: id } = useParams<{ testId: string }>();
     const navigate = useNavigate();
     const { t } = useTranslation();
     const [searchParams, setSearchParams] = useSearchParams();

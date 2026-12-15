@@ -30,11 +30,10 @@ export const ROUTE_SKELETON_RULES: ReadonlyArray<readonly [RegExp, SkeletonShape
     [/^\/rubrics\/[^/]+\/self-assess\//, GradingSkeleton],
     [/^\/rubrics\/[^/]+\/grade$/, TablePageSkeleton],
     [/^\/rubrics\/[^/]+\/grade\//, GradingSkeleton],
+    [/^\/rubrics\/[^/]+\/peer-analytics$/, DashboardSkeleton],
+    [/^\/rubrics\/[^/]+\/speaking\//, GradingSkeleton],
+    [/^\/rubrics\/[^/]+\/compare(\/|$)/, GradingSkeleton],
     [/^\/rubrics\/[^/]+/, BuilderPageSkeleton],
-
-    [/^\/peer-analytics\//, DashboardSkeleton],
-    [/^\/speaking\//, GradingSkeleton],
-    [/^\/grade-comparative\//, GradingSkeleton],
 
     [/^\/students$/, TablePageSkeleton],
     [/^\/students\/[^/]+\/learning-path/, ListPageSkeleton],

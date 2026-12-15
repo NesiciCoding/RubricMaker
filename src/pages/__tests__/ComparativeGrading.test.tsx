@@ -236,7 +236,7 @@ beforeEach(() => {
 
 function renderAt(path: string) {
     const router = createMemoryRouter(
-        [{ path: '/grade-comparative/:classId/:rubricId', element: <ComparativeGradingDefault /> }],
+        [{ path: '/rubrics/:rubricId/compare/:classId?', element: <ComparativeGradingDefault /> }],
         { initialEntries: [path] }
     );
     return render(<RouterProvider router={router} />);
@@ -259,7 +259,7 @@ describe('ComparativeGrading', () => {
     });
 
     it('shows the class picker when no class is chosen, then the student picker', () => {
-        renderAt('/grade-comparative/all/r1');
+        renderAt('/rubrics/r1/compare');
         expect(screen.getByText('comparativeGrading.select_class_title')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Class A' }));
         expect(screen.getByText('comparativeGrading.select_student_title')).toBeInTheDocument();
@@ -267,14 +267,14 @@ describe('ComparativeGrading', () => {
     });
 
     it('starts a random session from the class picker', () => {
-        renderAt('/grade-comparative/all/r1');
+        renderAt('/rubrics/r1/compare');
         fireEvent.click(screen.getByRole('button', { name: 'Class A' }));
         fireEvent.click(screen.getByText('comparativeGrading.action_start_random'));
-        expect(mockNavigate).toHaveBeenCalledWith('/grade-comparative/c1/r1', { replace: true });
+        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/compare/c1', { replace: true });
     });
 
     it('renders the grading session with two students and compares a criterion', () => {
-        renderAt('/grade-comparative/c1/r1');
+        renderAt('/rubrics/r1/compare/c1');
         expect(screen.getAllByText('Alice').length).toBeGreaterThan(0);
         expect(screen.getAllByText('Bob').length).toBeGreaterThan(0);
         fireEvent.click(screen.getByText('comparativeGrading.action_equal'));
@@ -286,10 +286,10 @@ describe('ComparativeGrading', () => {
         function renderWithElsewhere() {
             const router = createMemoryRouter(
                 [
-                    { path: '/grade-comparative/:classId/:rubricId', element: <ComparativeGradingDefault /> },
+                    { path: '/rubrics/:rubricId/compare/:classId?', element: <ComparativeGradingDefault /> },
                     { path: '/tests', element: <div>tests page</div> },
                 ],
-                { initialEntries: ['/grade-comparative/c1/r1'] }
+                { initialEntries: ['/rubrics/r1/compare/c1'] }
             );
             render(<RouterProvider router={router} />);
             return router;
@@ -331,7 +331,7 @@ describe('ComparativeGrading', () => {
 
         it("loads both students' existing grades and saves onto the same record ids", () => {
             mockStudentRubricsArr.push(graded('sr-alice', 's1', 'l1'), graded('sr-bob', 's2', 'l2'));
-            renderAt('/grade-comparative/c1/r1');
+            renderAt('/rubrics/r1/compare/c1');
             // Pre-loaded: Alice is on Excellent (90-100), Bob on Good (70-89), not 0 pts.
             expect(screen.queryByText(/^0 pts/)).not.toBeInTheDocument();
             fireEvent.click(screen.getByText(/comparativeGrading.action_save_next/));
@@ -340,7 +340,7 @@ describe('ComparativeGrading', () => {
         });
 
         it('reuses the records it just created when the same pair comes up again', () => {
-            renderAt('/grade-comparative/c1/r1');
+            renderAt('/rubrics/r1/compare/c1');
             fireEvent.click(screen.getByText(/comparativeGrading.action_save_next/));
             fireEvent.click(screen.getByText(/comparativeGrading.action_save_next/));
             const idsFor = (studentId: string) =>
@@ -355,7 +355,7 @@ describe('ComparativeGrading', () => {
         it('adds entries for criteria created after an existing grade was saved', () => {
             const old = { ...graded('sr-alice', 's1', 'l1'), entries: [] };
             mockStudentRubricsArr.push(old, graded('sr-bob', 's2', 'l2'));
-            renderAt('/grade-comparative/c1/r1');
+            renderAt('/rubrics/r1/compare/c1');
             fireEvent.click(screen.getByText('comparativeGrading.action_equal'));
             fireEvent.click(screen.getByText(/comparativeGrading.action_save_next/));
             const alice = mockSaveStudentRubric.mock.calls.map(([sr]) => sr).find((sr) => sr.id === 'sr-alice');
@@ -368,7 +368,7 @@ describe('ComparativeGrading', () => {
                 graded('sr-bob', 's2', 'l2'),
                 graded('sr-bob-dup', 's2', 'l1')
             );
-            renderAt('/grade-comparative/c1/r1');
+            renderAt('/rubrics/r1/compare/c1');
             expect(screen.getAllByRole('status').map((el) => el.textContent)).toContainEqual(
                 expect.stringContaining('comparativeGrading.duplicate_records:{"count":2}')
             );
@@ -435,7 +435,7 @@ describe('ComparativeGrading', () => {
             mockAppValue.classes = [{ ...mockClassA, year: 'jaar-1', voTrack: 'havo' }];
             mockAppValue.students = [{ ...mockStudentA, voTrack: 'vmbo-tl' }, mockStudentB];
             mockStudentRubricsArr.push(graded('sr-alice', 's1'), graded('sr-bob', 's2'));
-            renderAt('/grade-comparative/c1/r1');
+            renderAt('/rubrics/r1/compare/c1');
             expect(screen.getAllByText('Mavo B statement')).toHaveLength(1);
             expect(screen.getAllByText('Havo B statement')).toHaveLength(1);
             fireEvent.click(screen.getByText(/comparativeGrading.action_save_next/));
@@ -449,7 +449,7 @@ describe('ComparativeGrading', () => {
             mockAppValue.classes = [{ ...mockClassA, year: 'jaar-1', voTrack: 'havo' }];
             // Alice and Carl are mavo; Bob takes the class's havo track and has no one to pair with.
             mockAppValue.students = [{ ...mockStudentA, voTrack: 'vmbo-tl' }, mockStudentB, carl];
-            renderAt('/grade-comparative/c1/r1');
+            renderAt('/rubrics/r1/compare/c1');
             expect(screen.getAllByText('Alice').length).toBeGreaterThan(0);
             expect(screen.getAllByText('Carl').length).toBeGreaterThan(0);
             expect(screen.queryByRole('heading', { name: 'Bob' })).toBeNull();
@@ -474,7 +474,7 @@ describe('ComparativeGrading', () => {
                 { id: 'z', rubricId: 'r1', studentAId: 's3', studentBId: 's1', gradedAt: '2026-01-02T00:00:00Z' }
             );
             try {
-                renderAt('/grade-comparative/c1/r1');
+                renderAt('/rubrics/r1/compare/c1');
                 expect(
                     screen.getByText(/comparativeGrading.progress_matchups:.*"done":1.*"total":1/)
                 ).toBeInTheDocument();
@@ -487,13 +487,13 @@ describe('ComparativeGrading', () => {
             mockAppValue.rubrics = [tieredRubric];
             mockAppValue.classes = [{ ...mockClassA, year: 'jaar-2' }];
             mockAppValue.students = [mockStudentA, mockStudentB];
-            renderAt('/grade-comparative/c1/r1');
+            renderAt('/rubrics/r1/compare/c1');
             expect(screen.getByText('comparativeGrading.session_complete_title')).toBeInTheDocument();
         });
     });
 
     it('renders the combined-classes session scope', () => {
-        renderAt('/grade-comparative/__combined__/r1');
+        renderAt('/rubrics/r1/compare/__combined__');
         expect(screen.getAllByText('Alice').length).toBeGreaterThan(0);
         expect(screen.getAllByText('Bob').length).toBeGreaterThan(0);
     });
@@ -698,7 +698,7 @@ describe('ComparativeGrading', () => {
     });
 
     it('shows the generic page title for an unknown rubric and navigates back', () => {
-        renderAt('/grade-comparative/all/zzz');
+        renderAt('/rubrics/zzz/compare');
         expect(screen.getByText('comparativeGrading.page_title')).toBeInTheDocument();
         // the student-picker topbar also falls back to the generic title (72 false)
         fireEvent.click(screen.getByRole('button', { name: /Class A/ }));
@@ -710,12 +710,12 @@ describe('ComparativeGrading', () => {
 
     it('shows the no-classes empty state when nothing is linked', () => {
         classesArr = [];
-        renderAt('/grade-comparative/all/r1');
+        renderAt('/rubrics/r1/compare');
         expect(screen.getByText('comparativeGrading.no_classes')).toBeInTheDocument();
     });
 
     it('shows a year-tagged scope, the student-picker back button, and the no-students state', () => {
-        renderAt('/grade-comparative/all/r1');
+        renderAt('/rubrics/r1/compare');
         fireEvent.click(screen.getByRole('button', { name: /Class A/ }));
         // single-class scope label includes the school year
         expect(screen.getByText(/Jaar 1/)).toBeInTheDocument();
@@ -727,11 +727,11 @@ describe('ComparativeGrading', () => {
         fireEvent.click(screen.getByRole('button', { name: /Class C/ }));
         expect(screen.getByText('comparativeGrading.no_students')).toBeInTheDocument();
         fireEvent.click(screen.getByText('comparativeGrading.action_start_random'));
-        expect(mockNavigate).toHaveBeenCalledWith('/grade-comparative/c3/r1', { replace: true });
+        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/compare/c3', { replace: true });
     });
 
     it('opens the combined-scope picker and starts a session from a specific student', () => {
-        renderAt('/grade-comparative/all/r1');
+        renderAt('/rubrics/r1/compare');
         fireEvent.click(screen.getByText('comparativeGrading.all_classes'));
         // combined scope label lists every linked class
         expect(screen.getByText(/Class A, Class B, Class C/)).toBeInTheDocument();
@@ -741,16 +741,16 @@ describe('ComparativeGrading', () => {
         // clicking a student navigates with a start id
         const aliceBtn = screen.getAllByText('Alice').find((el) => el.tagName === 'BUTTON');
         fireEvent.click(aliceBtn!);
-        expect(mockNavigate).toHaveBeenCalledWith('/grade-comparative/__combined__/r1?start=s1', { replace: true });
+        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/compare/__combined__?start=s1', { replace: true });
     });
 
     it('renders the rubric-not-found state for an unknown rubric in a session', () => {
-        renderAt('/grade-comparative/c1/zzz');
+        renderAt('/rubrics/zzz/compare/c1');
         expect(screen.getByText('comparativeGrading.rubric_not_found')).toBeInTheDocument();
     });
 
     it('shows the not-enough-students error with both actions', () => {
-        renderAt('/grade-comparative/c3/r1');
+        renderAt('/rubrics/r1/compare/c3');
         expect(screen.getByText('comparativeGrading.not_enough_students')).toBeInTheDocument();
         // clean state before any edit: the beforeunload guard returns early
         fireEvent(window, new Event('beforeunload'));
@@ -773,23 +773,23 @@ describe('ComparativeGrading', () => {
             gradedAt: '2024-01-01T00:00:00Z',
         };
         // start anchor without a saved result → getEmptySR falls through to a blank SR
-        const first = renderAt('/grade-comparative/c1/r1?start=s1');
+        const first = renderAt('/rubrics/r1/compare/c1?start=s1');
         expect(screen.getAllByText('Bob').length).toBeGreaterThan(0);
         first.unmount();
         // start anchor with a saved result → the existing SR is reused
         studentRubricsArr = [existingSr];
-        renderAt('/grade-comparative/c1/r1?start=s1');
+        renderAt('/rubrics/r1/compare/c1?start=s1');
         expect(screen.getAllByText('Alice').length).toBeGreaterThan(0);
     });
 
     it('falls back to a random anchor when the start id is not in the class', () => {
-        renderAt('/grade-comparative/c1/r1?start=nope');
+        renderAt('/rubrics/r1/compare/c1?start=nope');
         expect(screen.getAllByText('Alice').length).toBeGreaterThan(0);
         expect(screen.getAllByText('Bob').length).toBeGreaterThan(0);
     });
 
     it('runs the full criterion-comparison matrix', () => {
-        renderAt('/grade-comparative/c1/r1');
+        renderAt('/rubrics/r1/compare/c1');
         const aBetter = () => screen.getAllByText('comparativeGrading.action_a_better')[0];
         const bBetter = () => screen.getAllByText('comparativeGrading.action_b_better')[0];
         const equal = () => screen.getAllByText('comparativeGrading.action_equal')[0];
@@ -837,7 +837,7 @@ describe('ComparativeGrading', () => {
     });
 
     it('saves and keeps the anchor student for the next matchup', () => {
-        renderAt('/grade-comparative/c1/r1');
+        renderAt('/rubrics/r1/compare/c1');
         fireEvent.click(screen.getAllByText('comparativeGrading.action_equal')[0]);
         fireEvent.click(screen.getByText('comparativeGrading.action_save_next'));
         expect(mockSaveStudentRubric).toHaveBeenCalledTimes(2);
@@ -847,7 +847,7 @@ describe('ComparativeGrading', () => {
     });
 
     it('warns on beforeunload only after edits', () => {
-        renderAt('/grade-comparative/c1/r1');
+        renderAt('/rubrics/r1/compare/c1');
         // clean state: the handler returns early (243 false)
         fireEvent(window, new Event('beforeunload'));
         // make an edit → dirty → preventDefault + returnValue (244-245)
@@ -859,7 +859,7 @@ describe('ComparativeGrading', () => {
 
     it('completes the session when the per-student limit is reached', () => {
         settingsObj = { ...mockSettings, comparativeMatchupLimit: 1 };
-        renderAt('/grade-comparative/c1/r1');
+        renderAt('/rubrics/r1/compare/c1');
         expect(screen.getByText(/comparativeGrading.per_student_limit/)).toBeInTheDocument();
         fireEvent.click(screen.getAllByText('comparativeGrading.action_equal')[0]);
         // after this matchup every student is at the limit → eligible pool is too small
@@ -880,7 +880,7 @@ describe('ComparativeGrading', () => {
         // First matchup picks Bob vs Carol (Math.random mocked to 0.5); completing it is what
         // actually counts against the cap, leaving Alice count-less and second in the sort order.
         mathRandomSpy.mockReturnValue(0.5);
-        renderAt('/grade-comparative/c1/r1');
+        renderAt('/rubrics/r1/compare/c1');
         fireEvent.click(screen.getAllByText('comparativeGrading.action_equal')[0]);
         fireEvent.click(screen.getByText('comparativeGrading.action_save_next'));
         fireEvent.click(screen.getByText(/comparativeGrading.student_progress_count/));
@@ -888,7 +888,7 @@ describe('ComparativeGrading', () => {
     });
 
     it('adjusts the matchup limit from the input during a session', () => {
-        renderAt('/grade-comparative/c1/r1');
+        renderAt('/rubrics/r1/compare/c1');
         const input = screen.getByTitle('comparativeGrading.per_student_limit_hint');
         fireEvent.change(input, { target: { value: '2' } });
         // negative inputs clamp to zero; a zero value trips the || 0 fallback
@@ -897,7 +897,7 @@ describe('ComparativeGrading', () => {
     });
 
     it('says how many matchups an unlimited per-student limit actually means (#681)', () => {
-        renderAt('/grade-comparative/c1/r1');
+        renderAt('/rubrics/r1/compare/c1');
         // The field is an empty box with an "∞" placeholder; the hint beside it names the real
         // number — three students in the class can only ever produce three pairings.
         expect(screen.getByText('comparativeGrading.per_student_limit_unlimited:{"count":3}')).toBeInTheDocument();
@@ -908,7 +908,7 @@ describe('ComparativeGrading', () => {
     });
 
     it('persists the matchup limit to the rubric on blur, but only when it actually changed', () => {
-        renderAt('/grade-comparative/c1/r1');
+        renderAt('/rubrics/r1/compare/c1');
         const input = screen.getByTitle('comparativeGrading.per_student_limit_hint');
         // blurring without editing is a no-op — nothing changed from the rubric's own value
         fireEvent.blur(input, { target: { value: '' } });
@@ -924,14 +924,14 @@ describe('ComparativeGrading', () => {
 
     it('persists comparison counts across a remount, so a reload does not reset the cap', () => {
         // First session: Alice vs Bob (Math.random mocked to 0 → first two eligible students).
-        const first = renderAt('/grade-comparative/c1/r1');
+        const first = renderAt('/rubrics/r1/compare/c1');
         fireEvent.click(screen.getAllByText('comparativeGrading.action_equal')[0]);
         fireEvent.click(screen.getByText('comparativeGrading.action_save_next'));
         expect(mockAddComparativeMatchup2).toHaveBeenCalledWith('r1', 's1', 's2');
         first.unmount();
 
         // Simulate a reload: a fresh mount reads the same persisted comparativeMatchupsArr.
-        renderAt('/grade-comparative/c1/r1');
+        renderAt('/rubrics/r1/compare/c1');
         fireEvent.click(screen.getByText(/comparativeGrading.student_progress_count/));
         // Alice and Bob already have one completed matchup each from before the "reload".
         expect(screen.getAllByText(/1 \/ 2/).length).toBe(2);
@@ -940,7 +940,7 @@ describe('ComparativeGrading', () => {
     });
 
     it('compares sub-items across all comparison modes and clamps', () => {
-        renderAt('/grade-comparative/c1/r1');
+        renderAt('/rubrics/r1/compare/c1');
         // put both students on the shared level with sub-items
         const selects = screen.getAllByDisplayValue('comparativeGrading.select_level');
         fireEvent.change(selects[0], { target: { value: 'l1' } });
@@ -988,7 +988,7 @@ describe('ComparativeGrading', () => {
     });
 
     it('compares a sub-item on untouched entries so the `?? {}` fallbacks run', () => {
-        renderAt('/grade-comparative/c1/r1');
+        renderAt('/rubrics/r1/compare/c1');
         // a fresh session has no subItemScores on any entry; the l3 fixed sub-item renders compare buttons
         const levelSelects = document.querySelectorAll('select.comparative-level-select');
         fireEvent.change(levelSelects[0], { target: { value: 'l3' } });
@@ -999,7 +999,7 @@ describe('ComparativeGrading', () => {
     });
 
     it('toggles comments and edits per-criterion and overall comments', () => {
-        renderAt('/grade-comparative/c1/r1');
+        renderAt('/rubrics/r1/compare/c1');
         // open then close the comment panel (467-474)
         const toggleComment = () => screen.getAllByTitle('comparativeGrading.toggle_comments')[0];
         fireEvent.click(toggleComment());
@@ -1016,7 +1016,7 @@ describe('ComparativeGrading', () => {
 
     it('renders attachments, the progress panel, the tour, print, and back', () => {
         attachmentsArr = [mockAttachment('at1', 's1'), mockAttachment('at2', 's2')];
-        renderAt('/grade-comparative/c1/r1');
+        renderAt('/rubrics/r1/compare/c1');
         // attachments columns render for both students
         expect(screen.getAllByText('attachment-mock').length).toBe(2);
         // progress panel toggles open and lists all session students with per-student counts —
@@ -1039,7 +1039,7 @@ describe('ComparativeGrading', () => {
     });
 
     it('renders the fixed-level points slider conditions for every level shape', () => {
-        renderAt('/grade-comparative/c1/r1');
+        renderAt('/rubrics/r1/compare/c1');
         const selects = screen.getAllByDisplayValue('comparativeGrading.select_level');
         // l2 (fixed 75-75, no sub-items) shows the points slider
         fireEvent.change(selects[0], { target: { value: 'l2' } });
@@ -1053,12 +1053,12 @@ describe('ComparativeGrading', () => {
     it('falls back to the first grade scale and to a null scale', () => {
         // unknown scale id → gradeScales[0]
         rubricsArr = [{ ...mockRubric2, id: 'r1', gradeScaleId: 'zzz' }];
-        const { unmount } = renderAt('/grade-comparative/c1/r1');
+        const { unmount } = renderAt('/rubrics/r1/compare/c1');
         expect(screen.getAllByText('Alice').length).toBeGreaterThan(0);
         unmount();
         // 'none' scale → null scale
         rubricsArr = [{ ...mockRubric2, id: 'r1', gradeScaleId: 'none' }];
-        renderAt('/grade-comparative/c1/r1');
+        renderAt('/rubrics/r1/compare/c1');
         expect(screen.getAllByText('Bob').length).toBeGreaterThan(0);
     });
 });

@@ -6218,7 +6218,7 @@
         "gr_peer_title": "Peer review & self-assessment",
         "gr_peer_item_peer_review": "Peer Review — share a URL with a student to review a classmate's work. The page title names the reviewer and the reviewed student (or says Self-review when there is no reviewer in the link). Switching or adding a round with unsaved changes asks before discarding them.",
         "gr_peer_item_self_assess": "Self-Assessment — students rate themselves against CEFR Can-Do statements. Results are stored alongside teacher scores.",
-        "gr_peer_item_analytics": "Peer Review Analytics (/peer-analytics/:rubricId) — open from the Peer Review screen to see consistency scores comparing peer grades to your baseline, a feedback heatmap of which criteria get the most comments, and round-over-round trends. Reviews are matched to reviewers via their student ID; older records without one are shown as \"Anonymous reviewer\".",
+        "gr_peer_item_analytics": "Peer Review Analytics (/rubrics/:rubricId/peer-analytics) — open from the Peer Review screen to see consistency scores comparing peer grades to your baseline, a feedback heatmap of which criteria get the most comments, and round-over-round trends. Reviews are matched to reviewers via their student ID; older records without one are shown as \"Anonymous reviewer\".",
         "gr_cograding_title": "Co-grading & moderation",
         "gr_cograding_body_prefix": "Click",
         "gr_cograding_button": "Co-grade",
@@ -6859,7 +6859,9 @@
         "gs_mode_cloud_marker": "In local mode, sidebar pages that need a cloud connection (Live writing, Marketplace) carry a crossed-out cloud icon, so you know before opening them.",
         "gs_tab_links": "The open tab on Settings, the Admin Dashboard, Docs, the student portal and a student's profile is part of the page address, so a bookmark or a shared link opens that tab and a refresh keeps it. Switching tabs adds no Back steps: Back leaves the page.",
         "gs_dashboard_quick_actions": "Quick Actions on the Dashboard open a new rubric, test, essay or live session directly, and Add Student opens the add-student dialog on the Students page. The Class CEFR — Writing card links to the CEFR Overview for the class selected at the top.",
-        "gs_shortcuts_between_pages": "Related pages link to each other: the rubric builder's grade scale picker and the Export page's template picker open their Settings card, the comment bank dialog opens the full Comment Bank page in a new tab, Statistics links to the CEFR overview and to a rubric's peer review analytics, test cards and To grade open a test's grading queue, Messages links to News flashes, and New rubric and the Tests page can start from the Marketplace (with a cloud connection)."
+        "gs_shortcuts_between_pages": "Related pages link to each other: the rubric builder's grade scale picker and the Export page's template picker open their Settings card, the comment bank dialog opens the full Comment Bank page in a new tab, Statistics links to the CEFR overview and to a rubric's peer review analytics, test cards and To grade open a test's grading queue, Messages links to News flashes, and New rubric and the Tests page can start from the Marketplace (with a cloud connection).",
+        "route_comparative_class_label": "Comparative grading for a class",
+        "route_comparative_class_desc": "Opens the side-by-side session for one class straight away; without a class the page asks which one."
     },
     "studentProfile": {
         "tab_overview": "Overview",

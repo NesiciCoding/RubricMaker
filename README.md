@@ -318,70 +318,71 @@ Deep operational detail — attachment retention, nightly backups, email digests
 
 A map of what each path renders — for how a page actually behaves, read its component. System-level design is on the [Architecture wiki page](https://github.com/NesiciCoding/RubricMaker/wiki/Architecture).
 
-| Path                                               | Page                                                                 |
-| -------------------------------------------------- | -------------------------------------------------------------------- |
-| `/`                                                | Dashboard                                                            |
-| `/rubrics`                                         | Rubric list                                                          |
-| `/rubrics/new`                                     | New rubric                                                           |
-| `/rubrics/import/:code`                            | Import a shared rubric                                               |
-| `/rubrics/:id`                                     | Rubric builder                                                       |
-| `/rubrics/:rubricId/grade`                         | Grading queue for a rubric                                           |
-| `/rubrics/:rubricId/grade/:studentId`              | Grade a student                                                      |
-| `/rubrics/:rubricId/peer-review`                   | Peer review roster                                                   |
-| `/rubrics/:rubricId/peer-review/:studentId`        | Peer review view                                                     |
-| `/peer-analytics/:rubricId`                        | Peer review analytics                                                |
-| `/rubrics/:rubricId/self-assess/:studentId`        | Student self-assessment                                              |
-| `/essays`                                          | Essay list                                                           |
-| `/essays/new`                                      | New essay                                                            |
-| `/essays/:teacherKey`                              | Essay builder                                                        |
-| `/essays/:assignmentId/monitor`                    | Live essay monitor                                                   |
-| `/essays/:assignmentId/monitor/project/:studentId` | Read-only draft projector                                            |
-| `/live`                                            | Live writing session list                                            |
-| `/live/new`                                        | New live writing session                                             |
-| `/live/:sessionId`                                 | Live writing console                                                 |
-| `/live/:sessionId/project`                         | Classroom projector                                                  |
-| `/join`                                            | Public code entry for a live writing session                         |
-| `/join/:code`                                      | Public student writing screen                                        |
-| `/speaking/:rubricId/:studentId`                   | Speaking session                                                     |
-| `/grade-comparative/:classId/:rubricId`            | Comparative grading                                                  |
-| `/marketplace`                                     | School marketplace (rubrics, tests, decks, bank items, live prompts) |
-| `/tests`                                           | Test list                                                            |
-| `/tests/new`                                       | New test                                                             |
-| `/tests/:id`                                       | Test builder                                                         |
-| `/tests/:testId/results/:studentTestId`            | Test results & manual grading                                        |
-| `/tests/:testId/monitor`                           | Live test monitor                                                    |
-| `/tests/:id/scores`                                | Score sheet & test quality analysis                                  |
-| `/students`                                        | Students list                                                        |
-| `/students/:id`                                    | Student profile (tabs: `?tab=cefr`, `?tab=path`, `?tab=grammar`)     |
-| `/students/:id/cefr-overview`                      | Redirects to `?tab=cefr` (per-student CEFR overview)                 |
-| `/students/:id/grammar-overview`                   | Redirects to `?tab=grammar` (grammar standards overview)             |
-| `/students/:id/learning-path`                      | Redirects to `?tab=path` (per-student learning path)                 |
-| `/cefr-overview`                                   | Whole-class CEFR overview                                            |
-| `/grammar-overview`                                | Whole-class grammar standards overview                               |
-| `/vocabulary`                                      | Vocabulary Insights hub                                              |
-| `/flashcards`                                      | Flashcard deck list                                                  |
-| `/flashcards/:id`                                  | Flashcard deck editor                                                |
-| `/news-flashes`                                    | News flashes                                                         |
-| `/portal/:studentId`                               | Student portal (public)                                              |
-| `/portal/:studentId/marks`                         | Student view of essays the teacher marked (read-only, notes hidden)  |
-| `/portal/:studentId/flashcards/:deckId`            | Student flashcard study session                                      |
-| `/feedback/:code`                                  | Student feedback view (public)                                       |
-| `/preview/:code`                                   | Rubric preview (public)                                              |
-| `/essay/:code`                                     | Essay writing session (public)                                       |
-| `/test/:code`                                      | Take a test (public)                                                 |
-| `/attachments`                                     | Attachment manager                                                   |
-| `/comments`                                        | Comment bank                                                         |
-| `/question-bank`                                   | Question bank                                                        |
-| `/statistics`                                      | Statistics dashboard                                                 |
-| `/activity-dashboard`                              | Activity Dashboard                                                   |
-| `/moderation`                                      | Moderation queue                                                     |
-| `/to-grade`                                        | To grade: everything handed in and not yet graded                    |
-| `/messages`                                        | Messages inbox                                                       |
-| `/notifications`                                   | Notification Center                                                  |
-| `/export`                                          | Export page                                                          |
-| `/settings`                                        | Settings                                                             |
-| `/admin`                                           | Admin panel (admin role only)                                        |
-| `/privacy`                                         | Privacy statement                                                    |
+| Path                                             | Page                                                                 |
+| ------------------------------------------------ | -------------------------------------------------------------------- |
+| `/`                                              | Dashboard                                                            |
+| `/rubrics`                                       | Rubric list                                                          |
+| `/rubrics/new`                                   | New rubric                                                           |
+| `/rubrics/import/:code`                          | Import a shared rubric                                               |
+| `/rubrics/:id`                                   | Rubric builder                                                       |
+| `/rubrics/:rubricId/grade`                       | Grading queue for a rubric                                           |
+| `/rubrics/:rubricId/grade/:studentId`            | Grade a student                                                      |
+| `/rubrics/:rubricId/peer-review`                 | Peer review roster                                                   |
+| `/rubrics/:rubricId/peer-review/:studentId`      | Peer review view                                                     |
+| `/rubrics/:rubricId/self-assess/:studentId`      | Student self-assessment                                              |
+| `/rubrics/:rubricId/peer-analytics`              | Peer review analytics (old `/peer-analytics/:rubricId` redirects)    |
+| `/rubrics/:rubricId/compare`                     | Comparative grading: pick a class                                    |
+| `/rubrics/:rubricId/compare/:classId`            | Comparative grading (old `/grade-comparative/…` redirects)           |
+| `/rubrics/:rubricId/speaking/:studentId`         | Speaking session (old `/speaking/…` redirects)                       |
+| `/essays`                                        | Essay list                                                           |
+| `/essays/new`                                    | New essay                                                            |
+| `/essays/:teacherKey`                            | Essay builder                                                        |
+| `/essays/:teacherKey/monitor`                    | Live essay monitor                                                   |
+| `/essays/:teacherKey/monitor/project/:studentId` | Read-only draft projector                                            |
+| `/live`                                          | Live writing session list                                            |
+| `/live/new`                                      | New live writing session                                             |
+| `/live/:sessionId`                               | Live writing console                                                 |
+| `/live/:sessionId/project`                       | Classroom projector                                                  |
+| `/join`                                          | Public code entry for a live writing session                         |
+| `/join/:code`                                    | Public student writing screen                                        |
+| `/marketplace`                                   | School marketplace (rubrics, tests, decks, bank items, live prompts) |
+| `/tests`                                         | Test list                                                            |
+| `/tests/new`                                     | New test                                                             |
+| `/tests/:testId`                                 | Test builder                                                         |
+| `/tests/:testId/results/:studentTestId`          | Test results & manual grading                                        |
+| `/tests/:testId/monitor`                         | Live test monitor                                                    |
+| `/tests/:testId/scores`                          | Score sheet & test quality analysis                                  |
+| `/students`                                      | Students list                                                        |
+| `/students/:id`                                  | Student profile (tabs: `?tab=cefr`, `?tab=path`, `?tab=grammar`)     |
+| `/students/:id/cefr-overview`                    | Redirects to `?tab=cefr` (per-student CEFR overview)                 |
+| `/students/:id/grammar-overview`                 | Redirects to `?tab=grammar` (grammar standards overview)             |
+| `/students/:id/learning-path`                    | Redirects to `?tab=path` (per-student learning path)                 |
+| `/cefr-overview`                                 | Whole-class CEFR overview                                            |
+| `/grammar-overview`                              | Whole-class grammar standards overview                               |
+| `/vocabulary`                                    | Vocabulary Insights hub                                              |
+| `/flashcards`                                    | Flashcard deck list                                                  |
+| `/flashcards/:id`                                | Flashcard deck editor                                                |
+| `/news-flashes`                                  | News flashes                                                         |
+| `/portal/:studentId`                             | Student portal (public)                                              |
+| `/portal/:studentId/marks`                       | Student view of essays the teacher marked (read-only, notes hidden)  |
+| `/portal/:studentId/flashcards/:deckId`          | Student flashcard study session                                      |
+| `/feedback/:code`                                | Student feedback view (public)                                       |
+| `/preview/:code`                                 | Rubric preview (public)                                              |
+| `/essay/:code`                                   | Essay writing session (public)                                       |
+| `/test/:code`                                    | Take a test (public)                                                 |
+| `/attachments`                                   | Attachment manager                                                   |
+| `/comments`                                      | Comment bank                                                         |
+| `/question-bank`                                 | Question bank                                                        |
+| `/statistics`                                    | Statistics dashboard                                                 |
+| `/activity-dashboard`                            | Activity Dashboard                                                   |
+| `/moderation`                                    | Moderation queue                                                     |
+| `/to-grade`                                      | To grade: everything handed in and not yet graded                    |
+| `/messages`                                      | Messages inbox                                                       |
+| `/notifications`                                 | Notification Center                                                  |
+| `/export`                                        | Export page                                                          |
+| `/settings`                                      | Settings                                                             |
+| `/admin`                                         | Admin panel (admin role only)                                        |
+| `/privacy`                                       | Privacy statement                                                    |
 
 ### Key utility modules
 

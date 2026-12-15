@@ -214,7 +214,7 @@ describe('PeerReviewAnalyticsPage — a11y', () => {
 
     it('has no axe violations on initial render (rubric not found state)', async () => {
         const { default: PeerReviewAnalyticsPage } = await import('../PeerReviewAnalyticsPage');
-        renderPage(<PeerReviewAnalyticsPage />, '/peer-analytics/unknown', '/peer-analytics/:rubricId');
+        renderPage(<PeerReviewAnalyticsPage />, '/rubrics/unknown/peer-analytics', '/rubrics/:rubricId/peer-analytics');
         const results = await axe(document.body, axeOptions);
         expect(results.violations).toHaveLength(0);
     });

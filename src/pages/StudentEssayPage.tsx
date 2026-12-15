@@ -437,7 +437,7 @@ export default function StudentEssayPage() {
 
     // assignmentKey matches the derivation LiveMonitorPage uses for essays:
     // `${teacherKey}:${studentId}` — teacherKey is the persisted essay_assignments.id
-    // (also the /essays/:assignmentId/monitor route param). Held back until the
+    // (also the /essays/:teacherKey/monitor route param). Held back until the
     // student id is resolved so we never broadcast on an unstable key.
     const resolvedStudentId = resolvedContent?.studentId ?? assignment?.studentId ?? '';
     const { showToast } = useContext(ToastContext);

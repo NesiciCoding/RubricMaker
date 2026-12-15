@@ -7,7 +7,7 @@ export class SpeakingSessionPage extends BasePage {
     }
 
     async goto(rubricId: string, studentId: string): Promise<void> {
-        await this.navigate(`/speaking/${rubricId}/${studentId}`);
+        await this.navigate(`/rubrics/${rubricId}/speaking/${studentId}`);
     }
 
     async setDurationMinutes(minutes: number): Promise<void> {
@@ -61,11 +61,17 @@ export class SpeakingSessionPage extends BasePage {
 
     async save(): Promise<void> {
         // Save Session button is duplicated in the topbar and at the page bottom.
-        await this.page.getByRole('button', { name: /save session/i }).first().click();
+        await this.page
+            .getByRole('button', { name: /save session/i })
+            .first()
+            .click();
     }
 
     async waitForSaved(): Promise<void> {
-        await this.page.getByRole('button', { name: /session saved/i }).first().waitFor({ timeout: 5_000 });
+        await this.page
+            .getByRole('button', { name: /session saved/i })
+            .first()
+            .waitFor({ timeout: 5_000 });
     }
 
     gradeSummary() {

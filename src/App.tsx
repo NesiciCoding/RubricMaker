@@ -22,6 +22,8 @@ import { SchoolHighlightsSync } from './components/ui/SchoolHighlightsSync';
 import { isLocalMode } from './store/storage';
 import { canOpenAdmin, resolveUserRole } from './utils/userRole';
 import { RemountOnParam } from './components/ui/RemountOnParam';
+import { LegacyRedirect } from './components/ui/LegacyRedirect';
+import { comparePath, peerAnalyticsPath, speakingPath } from './utils/rubricPaths';
 import { useLongPressContextMenu } from './hooks/useLongPressContextMenu';
 import { useRevealKeyboardFocus } from './hooks/useRevealKeyboardFocus';
 
@@ -313,15 +315,47 @@ export default function App() {
                                         path="/rubrics/:rubricId/peer-review/:studentId"
                                         element={<PeerReviewView />}
                                     />
-                                    <Route path="/peer-analytics/:rubricId" element={<PeerReviewAnalyticsPage />} />
+                                    <Route
+                                        path="/rubrics/:rubricId/peer-analytics"
+                                        element={<PeerReviewAnalyticsPage />}
+                                    />
+                                    <Route
+                                        path="/peer-analytics/:rubricId"
+                                        element={<LegacyRedirect to={(p) => peerAnalyticsPath(p.rubricId ?? '')} />}
+                                    />
                                     <Route
                                         path="/rubrics/:rubricId/self-assess/:studentId"
                                         element={<SelfAssessPage />}
                                     />
-                                    <Route path="/speaking/:rubricId/:studentId" element={<SpeakingSession />} />
+                                    <Route
+                                        path="/rubrics/:rubricId/speaking/:studentId"
+                                        element={<SpeakingSession />}
+                                    />
+                                    <Route
+                                        path="/speaking/:rubricId/:studentId"
+                                        element={
+                                            <LegacyRedirect
+                                                to={(p) => speakingPath(p.rubricId ?? '', p.studentId ?? '')}
+                                            />
+                                        }
+                                    />
+                                    <Route path="/rubrics/:rubricId/compare" element={<ComparativeGrading />} />
+                                    <Route
+                                        path="/rubrics/:rubricId/compare/:classId"
+                                        element={<ComparativeGrading />}
+                                    />
                                     <Route
                                         path="/grade-comparative/:classId/:rubricId"
-                                        element={<ComparativeGrading />}
+                                        element={
+                                            <LegacyRedirect
+                                                to={(p) =>
+                                                    comparePath(
+                                                        p.rubricId ?? '',
+                                                        p.classId === 'all' ? undefined : p.classId
+                                                    )
+                                                }
+                                            />
+                                        }
                                     />
                                     <Route path="/students" element={<StudentsPage />} />
                                     <Route path="/students/:id" element={<StudentWorkspacePage />} />
@@ -344,15 +378,15 @@ export default function App() {
                                     <Route
                                         path="/tests/new"
                                         element={
-                                            <RemountOnParam param="id">
+                                            <RemountOnParam param="testId">
                                                 <TestBuilderPage />
                                             </RemountOnParam>
                                         }
                                     />
                                     <Route
-                                        path="/tests/:id"
+                                        path="/tests/:testId"
                                         element={
-                                            <RemountOnParam param="id">
+                                            <RemountOnParam param="testId">
                                                 <TestBuilderPage />
                                             </RemountOnParam>
                                         }
@@ -367,7 +401,7 @@ export default function App() {
                                             </RemountOnParam>
                                         }
                                     />
-                                    <Route path="/tests/:id/scores" element={<TestScoreSheetPage />} />
+                                    <Route path="/tests/:testId/scores" element={<TestScoreSheetPage />} />
                                     <Route path="/essays" element={<EssayListPage />} />
                                     <Route
                                         path="/essays/new"
@@ -386,15 +420,15 @@ export default function App() {
                                         }
                                     />
                                     <Route
-                                        path="/essays/:assignmentId/monitor"
+                                        path="/essays/:teacherKey/monitor"
                                         element={
-                                            <RemountOnParam param="assignmentId">
+                                            <RemountOnParam param="teacherKey">
                                                 <LiveMonitorPage kind="essay" />
                                             </RemountOnParam>
                                         }
                                     />
                                     <Route
-                                        path="/essays/:assignmentId/monitor/project/:studentId"
+                                        path="/essays/:teacherKey/monitor/project/:studentId"
                                         element={<EssayDraftProjectorPage />}
                                     />
                                     <Route path="/live" element={<LiveWritingListPage />} />

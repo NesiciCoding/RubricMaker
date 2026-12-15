@@ -153,16 +153,6 @@
       "violations": []
     },
     {
-      "route": "/grade-comparative/class-a11y-1/rubric-a11y-1",
-      "theme": "dark",
-      "violations": []
-    },
-    {
-      "route": "/grade-comparative/class-a11y-1/rubric-a11y-1",
-      "theme": "light",
-      "violations": []
-    },
-    {
       "route": "/grammar-overview",
       "theme": "dark",
       "violations": []
@@ -283,16 +273,6 @@
       "violations": []
     },
     {
-      "route": "/peer-analytics/rubric-a11y-1",
-      "theme": "dark",
-      "violations": []
-    },
-    {
-      "route": "/peer-analytics/rubric-a11y-1",
-      "theme": "light",
-      "violations": []
-    },
-    {
       "route": "/portal/student-a11y-1",
       "theme": "dark",
       "violations": []
@@ -373,6 +353,16 @@
       "violations": []
     },
     {
+      "route": "/rubrics/rubric-a11y-1/compare/class-a11y-1",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/rubrics/rubric-a11y-1/compare/class-a11y-1",
+      "theme": "light",
+      "violations": []
+    },
+    {
       "route": "/rubrics/rubric-a11y-1/grade",
       "theme": "dark",
       "violations": []
@@ -389,6 +379,16 @@
     },
     {
       "route": "/rubrics/rubric-a11y-1/grade/student-a11y-1",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/rubrics/rubric-a11y-1/peer-analytics",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/rubrics/rubric-a11y-1/peer-analytics",
       "theme": "light",
       "violations": []
     },
@@ -423,22 +423,22 @@
       "violations": []
     },
     {
-      "route": "/settings",
+      "route": "/rubrics/rubric2-a11y-1/speaking/student-a11y-1",
       "theme": "dark",
       "violations": []
     },
     {
-      "route": "/settings",
+      "route": "/rubrics/rubric2-a11y-1/speaking/student-a11y-1",
       "theme": "light",
       "violations": []
     },
     {
-      "route": "/speaking/rubric2-a11y-1/student-a11y-1",
+      "route": "/settings",
       "theme": "dark",
       "violations": []
     },
     {
-      "route": "/speaking/rubric2-a11y-1/student-a11y-1",
+      "route": "/settings",
       "theme": "light",
       "violations": []
     },

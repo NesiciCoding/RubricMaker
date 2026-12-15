@@ -7,7 +7,7 @@ export class PeerReviewAnalyticsPage extends BasePage {
     }
 
     async goto(rubricId: string): Promise<void> {
-        await this.navigate(`/peer-analytics/${rubricId}`);
+        await this.navigate(`/rubrics/${rubricId}/peer-analytics`);
     }
 
     async selectRound(round: number | 'all'): Promise<void> {

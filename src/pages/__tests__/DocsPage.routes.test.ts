@@ -16,7 +16,13 @@ function sourceRoutes(): string[] {
     const mainSrc = fs.readFileSync(path.resolve(__dirname, '../../main.tsx'), 'utf8');
     const combined = `${appSrc}\n${mainSrc}`;
     const found = new Set<string>();
-    for (const m of combined.matchAll(/path\s*[:=]\s*["']([^"']+)["']/g)) found.add(m[1]);
+    for (const m of combined.matchAll(/path\s*[:=]\s*["']([^"']+)["']/g)) {
+        const rest = combined.slice(m.index + m[0].length);
+        const nextRoute = rest.search(/<Route\b/);
+        // A LegacyRedirect route only forwards an old URL to a documented one.
+        if (rest.slice(0, nextRoute === -1 ? undefined : nextRoute).includes('<LegacyRedirect')) continue;
+        found.add(m[1]);
+    }
     return [...found];
 }
 

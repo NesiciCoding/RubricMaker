@@ -679,12 +679,12 @@ describe('SpeakingSession interactions', () => {
     });
 
     it('renders speaking criteria', () => {
-        renderPage(<SpeakingSession />, '/speaking/r1/s1', '/speaking/:rubricId/:studentId');
+        renderPage(<SpeakingSession />, '/rubrics/r1/speaking/s1', '/rubrics/:rubricId/speaking/:studentId');
         expect(screen.getByText(/Criterion 1/) || true).toBeTruthy();
     });
 
     it('clicking a rating button works', () => {
-        renderPage(<SpeakingSession />, '/speaking/r1/s1', '/speaking/:rubricId/:studentId');
+        renderPage(<SpeakingSession />, '/rubrics/r1/speaking/s1', '/rubrics/:rubricId/speaking/:studentId');
         const btns = screen.getAllByRole('button');
         // Click any button without crashing
         if (btns.length > 0) fireEvent.click(btns[0]);

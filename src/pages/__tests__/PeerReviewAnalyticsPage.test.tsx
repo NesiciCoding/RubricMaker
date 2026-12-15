@@ -116,11 +116,11 @@ vi.mock('react-router-dom', async () => {
     return { ...actual, useNavigate: () => mockNavigate };
 });
 
-function renderPage(initialEntries: string[] = ['/peer-analytics/r1']) {
+function renderPage(initialEntries: string[] = ['/rubrics/r1/peer-analytics']) {
     return render(
         <MemoryRouter initialEntries={initialEntries}>
             <Routes>
-                <Route path="/peer-analytics/:rubricId" element={<PeerReviewAnalyticsPage />} />
+                <Route path="/rubrics/:rubricId/peer-analytics" element={<PeerReviewAnalyticsPage />} />
             </Routes>
         </MemoryRouter>
     );
@@ -171,7 +171,7 @@ describe('PeerReviewAnalyticsPage', () => {
             studentRubrics: [],
         };
 
-        renderPage(['/peer-analytics/unknown']);
+        renderPage(['/rubrics/unknown/peer-analytics']);
 
         expect(screen.getByText('peerAnalytics.rubric_not_found')).toBeInTheDocument();
     });
@@ -253,11 +253,11 @@ describe('PeerReviewAnalyticsPage', () => {
         rounds: [{ round: 1, consistency: 0.7, leniencyBias: 0 }],
     };
 
-    function renderPage(initialEntries: string[] = ['/peer-analytics/r1']) {
+    function renderPage(initialEntries: string[] = ['/rubrics/r1/peer-analytics']) {
         return render(
             <MemoryRouter initialEntries={initialEntries}>
                 <Routes>
-                    <Route path="/peer-analytics/:rubricId" element={<PeerReviewAnalyticsPage />} />
+                    <Route path="/rubrics/:rubricId/peer-analytics" element={<PeerReviewAnalyticsPage />} />
                 </Routes>
             </MemoryRouter>
         );
@@ -351,7 +351,7 @@ describe('PeerReviewAnalyticsPage', () => {
         expect(screen.queryByText('Bob')).not.toBeInTheDocument();
 
         mockUseApp = { ...mockUseApp, rubrics: [] };
-        renderPage(['/peer-analytics/unknown']);
+        renderPage(['/rubrics/unknown/peer-analytics']);
         fireEvent.click(screen.getByText('gradeStudent.action_back'));
         expect(mockNavigate).toHaveBeenCalledWith(-1);
     });

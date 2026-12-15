@@ -404,7 +404,11 @@ describe('Page smoke tests — render without crash', () => {
 
     it('SpeakingSession renders with params', async () => {
         const { default: SpeakingSession } = await import('../SpeakingSession');
-        const { container } = renderPage(<SpeakingSession />, '/speaking/r1/s1', '/speaking/:rubricId/:studentId');
+        const { container } = renderPage(
+            <SpeakingSession />,
+            '/rubrics/r1/speaking/s1',
+            '/rubrics/:rubricId/speaking/:studentId'
+        );
         expect(container.firstChild).toBeTruthy();
     });
 

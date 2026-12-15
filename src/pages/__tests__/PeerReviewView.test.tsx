@@ -555,7 +555,7 @@ describe('PeerReviewView', () => {
     it('navigates to the peer analytics view', () => {
         renderAt('r1', 's1');
         fireEvent.click(screen.getByText('peerReview.view_analytics'));
-        expect(mockNavigate).toHaveBeenCalledWith('/peer-analytics/r1');
+        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/peer-analytics');
         expect(mockSavePeerReview).not.toHaveBeenCalled();
     });
 

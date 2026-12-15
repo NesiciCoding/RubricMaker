@@ -196,7 +196,7 @@ export interface LiveMonitorPageProps {
 export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
     const { t } = useTranslation();
     const tour = usePageTourState('monitor');
-    const params = useParams<{ testId?: string; assignmentId?: string }>();
+    const params = useParams<{ testId?: string; teacherKey?: string }>();
     const { students } = useStudents();
     const { classes } = useClasses();
 
@@ -225,7 +225,7 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
     // A triage chip narrows the grid to the students the strip counted. It applies to one monitored
     // assignment only, so it resets with the class filter below.
     const [triageFilter, setTriageFilter] = useState<TriageKey | null>(null);
-    const monitoredKey = kind === 'test' ? (params.testId ?? '') : (params.assignmentId ?? '');
+    const monitoredKey = kind === 'test' ? (params.testId ?? '') : (params.teacherKey ?? '');
     const [columnGroupBy, setColumnGroupBy] = useState<QuestionFacetKind | null>(null);
     const [columnFilter, setColumnFilter] = useState<ColumnFilter | null>(null);
     useEffect(() => {
@@ -275,12 +275,12 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
 
     // ── Essay assignment lookup (teacher-owned row, by teacherKey) ───────────────
     useEffect(() => {
-        if (kind !== 'essay' || !params.assignmentId || !hasDb) {
+        if (kind !== 'essay' || !params.teacherKey || !hasDb) {
             setEssayAssignmentLoading(false);
             return;
         }
         let cancelled = false;
-        const assignmentId = params.assignmentId; // narrowed: the guard above already checked it
+        const assignmentId = params.teacherKey; // narrowed: the guard above already checked it
         setEssayAssignmentLoading(true);
         fetchEssayAssignmentByKey(assignmentId)
             .then((result) => {
@@ -296,7 +296,7 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
         return () => {
             cancelled = true;
         };
-    }, [kind, params.assignmentId, hasDb, fetchEssayAssignmentByKey]);
+    }, [kind, params.teacherKey, hasDb, fetchEssayAssignmentByKey]);
 
     // ── Test teacherKey lookup (Realtime channel name = the per-student teacherKey,
     // not a testId/studentId guess — see assignmentKeyFor below) ─────────────────
@@ -377,14 +377,14 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
         const essayStudentIds = new Set<string>();
         const essayTeacherKeys = new Map<string, string>();
         for (const assignment of essayAssignments ?? []) {
-            if (assignment.teacherKey !== params.assignmentId && assignment.sourceTeacherKey !== params.assignmentId)
+            if (assignment.teacherKey !== params.teacherKey && assignment.sourceTeacherKey !== params.teacherKey)
                 continue;
             essayStudentIds.add(assignment.studentId);
             essayTeacherKeys.set(assignment.studentId, assignment.teacherKey);
         }
         if (essayAssignment) {
             essayStudentIds.add(essayAssignment.studentId);
-            essayTeacherKeys.set(essayAssignment.studentId, params.assignmentId ?? '');
+            essayTeacherKeys.set(essayAssignment.studentId, params.teacherKey ?? '');
         }
         return Array.from(essayStudentIds)
             .map((studentId): MonitorStudent | null => {
@@ -409,7 +409,7 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
         studentTests,
         essayAssignment,
         essayAssignments,
-        params.assignmentId,
+        params.teacherKey,
         testTeacherKeys,
     ]);
 
@@ -421,13 +421,13 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
         if (kind !== 'essay') return {};
         const keys: Record<string, string> = {};
         for (const assignment of essayAssignments ?? []) {
-            if (assignment.teacherKey !== params.assignmentId && assignment.sourceTeacherKey !== params.assignmentId)
+            if (assignment.teacherKey !== params.teacherKey && assignment.sourceTeacherKey !== params.teacherKey)
                 continue;
             keys[assignment.studentId] = assignment.teacherKey;
         }
-        if (essayAssignment && params.assignmentId) keys[essayAssignment.studentId] ??= params.assignmentId;
+        if (essayAssignment && params.teacherKey) keys[essayAssignment.studentId] ??= params.teacherKey;
         return keys;
-    }, [kind, essayAssignments, essayAssignment, params.assignmentId]);
+    }, [kind, essayAssignments, essayAssignment, params.teacherKey]);
 
     // ── Persisted essay hand-ins ───────────────────────────────────────────────────
     // A submission may already exist before the monitor opens (the student handed in from a tab
@@ -436,8 +436,8 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
     // per-student attribution that only the full submission list carries.
     const essayRosterKey = kind === 'essay' ? monitorStudents.map((row) => row.studentId).join(',') : '';
     useEffect(() => {
-        if (kind !== 'essay' || !params.assignmentId || !hasDb || !essayRosterKey) return;
-        const assignmentId = params.assignmentId;
+        if (kind !== 'essay' || !params.teacherKey || !hasDb || !essayRosterKey) return;
+        const assignmentId = params.teacherKey;
         let cancelled = false;
         const markSubmitted = (submitted: Map<string, string>) => {
             if (cancelled || submitted.size === 0) return;
@@ -477,7 +477,7 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
         };
         // `monitorStudents` itself is rebuilt on every roster read; keying the effect to the ids
         // keeps it from refetching on unrelated state updates.
-    }, [kind, params.assignmentId, hasDb, essayRosterKey, fetchAllEssaySubmissions]);
+    }, [kind, params.teacherKey, hasDb, essayRosterKey, fetchAllEssaySubmissions]);
 
     // A one-student assignment is already the spotlight view — open it directly. A class
     // roster starts on the per-minute roster and the teacher picks who to follow.
@@ -501,7 +501,7 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
     // gets a key nothing will ever broadcast on — this page still works fully from
     // persisted StudentTest data in that case.
     const assignmentKeyFor = (studentId: string): string => {
-        if (kind === 'essay') return `${essayTeacherKeys[studentId] ?? params.assignmentId}:${studentId}`;
+        if (kind === 'essay') return `${essayTeacherKeys[studentId] ?? params.teacherKey}:${studentId}`;
         return testTeacherKeys[studentId] ?? `no-teacher-key:${studentId}`;
     };
 
@@ -550,7 +550,7 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
 
     // Live state is per student *and* per assignment; a teacher moving from one assignment to the
     // next on a mounted page must not carry the first one's heartbeat history or queued patches over.
-    const scopeKey = `${kind}:${params.testId ?? params.assignmentId ?? ''}`;
+    const scopeKey = `${kind}:${params.testId ?? params.teacherKey ?? ''}`;
     const scopeKeyRef = useRef(scopeKey);
     useEffect(() => {
         if (scopeKeyRef.current === scopeKey) return;
@@ -693,7 +693,7 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
             flushLiveStates();
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [hasDb, kind, params.testId, params.assignmentId, monitorStudentIds, testTeacherKeys, essayTeacherKeys]);
+    }, [hasDb, kind, params.testId, params.teacherKey, monitorStudentIds, testTeacherKeys, essayTeacherKeys]);
 
     // ── Essay spotlight: ask one student for the 5s cadence while their live view is open ──
     // Re-sent every 10s rather than once: the student's channel may not have joined when the
@@ -717,7 +717,7 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
     // would know nothing until a student writes again. The once-a-minute essay snapshots are
     // stored server-side, so seed from them instead of claiming to know less than the class
     // already did. Tests store no draft history, so their monitors have nothing to seed from.
-    const essayAssignmentKey = kind === 'essay' ? (params.assignmentId ?? '') : '';
+    const essayAssignmentKey = kind === 'essay' ? (params.teacherKey ?? '') : '';
     const rosterKey = monitorStudents.map((row) => row.studentId).join(',');
     const hydratedRef = useRef('');
     useEffect(() => {
@@ -1866,8 +1866,8 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
                                             onToggleFlag={() => toggleFlag(focusedRow.studentId)}
                                             showWritingPace={showWritingPace}
                                             onNudge={nudgeFocusedStudent}
-                                            projectorHref={`/essays/${params.assignmentId ?? ''}/monitor/project/${focusedRow.studentId}${
-                                                focusedRow.teacherKey && focusedRow.teacherKey !== params.assignmentId
+                                            projectorHref={`/essays/${params.teacherKey ?? ''}/monitor/project/${focusedRow.studentId}${
+                                                focusedRow.teacherKey && focusedRow.teacherKey !== params.teacherKey
                                                     ? `?key=${encodeURIComponent(focusedRow.teacherKey)}`
                                                     : ''
                                             }`}

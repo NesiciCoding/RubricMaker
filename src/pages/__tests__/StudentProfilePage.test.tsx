@@ -608,7 +608,7 @@ describe('StudentProfilePage', () => {
         (mockAppValue as Record<string, unknown>).speakingSessions = [mockSession];
         renderAt('s1');
         fireEvent.click(screen.getByText('selfAssess.view_full'));
-        expect(mockNavigate).toHaveBeenCalledWith('/speaking/r1/s1');
+        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/speaking/s1');
         (mockAppValue as Record<string, unknown>).speakingSessions = emptyArr;
     });
 
@@ -616,7 +616,7 @@ describe('StudentProfilePage', () => {
         (mockAppValue as Record<string, unknown>).speakingSessions = emptyArr;
         renderAt('s1');
         fireEvent.click(screen.getByText('speaking.new_session'));
-        expect(mockNavigate).toHaveBeenCalledWith('/speaking/r1/s1');
+        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/speaking/s1');
     });
 
     it('navigates to grade edit when edit-grade button clicked in history table', () => {
@@ -1586,7 +1586,7 @@ describe('StudentProfilePage', () => {
         expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r2/self-assess/s1');
         // Speaking entry (Jun 6) -> its view navigates to the speaking session.
         fireEvent.click(screen.getAllByText('common.view')[1]);
-        expect(mockNavigate).toHaveBeenCalledWith('/speaking/r3/s1');
+        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r3/speaking/s1');
         // Grade entries sort last; their view buttons navigate to the rubric grading view.
         fireEvent.click(screen.getAllByText('common.view').at(-1)!);
         expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r3\/grade\/s1\?from=/));
@@ -1613,7 +1613,7 @@ describe('StudentProfilePage', () => {
 
         fireEvent.click(findButtonByText('speaking.launch_session'));
         fireEvent.click(screen.getByRole('menuitem', { name: /Speaking Extra/ }));
-        expect(mockNavigate).toHaveBeenCalledWith('/speaking/r4/s1');
+        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r4/speaking/s1');
     });
 
     it('exports a history PDF and shows the spinner while exporting', async () => {
@@ -1688,9 +1688,9 @@ describe('StudentProfilePage', () => {
         renderAt('s1');
         // Launch and new-session buttons route straight to the single rubric.
         fireEvent.click(findButtonByText('speaking.launch_session'));
-        expect(mockNavigate).toHaveBeenCalledWith('/speaking/r1/s1');
+        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/speaking/s1');
         fireEvent.click(findButtonByText('speaking.new_session'));
-        expect(mockNavigate).toHaveBeenCalledWith('/speaking/r1/s1');
+        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/speaking/s1');
         mockRubricsArr2.splice(0, mockRubricsArr2.length, ...saved);
     });
 

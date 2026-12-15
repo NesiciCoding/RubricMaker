@@ -30,7 +30,7 @@ interface ProjectedDraft {
  */
 export default function EssayDraftProjectorPage() {
     const { t } = useTranslation();
-    const { assignmentId, studentId } = useParams<{ assignmentId: string; studentId: string }>();
+    const { teacherKey, studentId } = useParams<{ teacherKey: string; studentId: string }>();
     const [searchParams] = useSearchParams();
     // A batch student's drafts are stored under their own assignment key, which the monitor link carries.
     const studentKey = searchParams.get('key') ?? '';
@@ -48,12 +48,12 @@ export default function EssayDraftProjectorPage() {
     // The channel is only live while this tab is open, so a projector opened after the student
     // started writing seeds itself from the stored snapshots instead of waiting a whole minute.
     useEffect(() => {
-        if (!hasDb || !assignmentId || !studentId) return;
+        if (!hasDb || !teacherKey || !studentId) return;
         const drafts = LiveDraftAdapter.forTeacher();
         if (!drafts) return;
         let cancelled = false;
         drafts
-            .listSnapshots(studentKey && studentKey !== assignmentId ? [assignmentId, studentKey] : [assignmentId], [
+            .listSnapshots(studentKey && studentKey !== teacherKey ? [teacherKey, studentKey] : [teacherKey], [
                 studentId,
             ])
             .then((byStudent) => {
@@ -83,12 +83,12 @@ export default function EssayDraftProjectorPage() {
         return () => {
             cancelled = true;
         };
-    }, [hasDb, assignmentId, studentId, studentKey]);
+    }, [hasDb, teacherKey, studentId, studentKey]);
 
     useEffect(() => {
-        if (!hasDb || !assignmentId || !studentId) return;
+        if (!hasDb || !teacherKey || !studentId) return;
         const client = getMonitorClient(supabaseUrl!, supabaseAnonKey!);
-        const topic = `monitor:essay:${assignmentId}:${studentId}`;
+        const topic = `monitor:essay:${teacherKey}:${studentId}`;
         let cancelled = false;
         let channel: RealtimeChannel | null = null;
         let ping: ReturnType<typeof setInterval> | undefined;
@@ -129,7 +129,7 @@ export default function EssayDraftProjectorPage() {
             spotlight(false);
             if (channel) void client.removeChannel(channel);
         };
-    }, [hasDb, assignmentId, studentId, supabaseUrl, supabaseAnonKey]);
+    }, [hasDb, teacherKey, studentId, supabaseUrl, supabaseAnonKey]);
 
     useEffect(() => {
         const interval = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
@@ -137,7 +137,7 @@ export default function EssayDraftProjectorPage() {
     }, []);
 
     const backLink = (
-        <Link to={`/essays/${assignmentId ?? ''}/monitor`} className="btn btn-secondary btn-sm">
+        <Link to={`/essays/${teacherKey ?? ''}/monitor`} className="btn btn-secondary btn-sm">
             <ArrowLeft size={14} aria-hidden="true" /> {t('tests.monitor.projector.back')}
         </Link>
     );
