@@ -9,7 +9,8 @@ import React from 'react';
 import { render, fireEvent, screen } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { axe } from 'jest-axe';
-import { MemoryRouter, createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
+import { renderRoutedPage as renderPage, assertRoutedPageDidNotCrash } from '../../test-utils/renderRoutedPage';
 import { DEFAULT_FORMAT } from '../../types';
 import type { AppSettings, Class, Student, Rubric, StudentRubric, Test, StudentTest, FlashcardDeck } from '../../types';
 
@@ -266,7 +267,8 @@ vi.mock('react-i18next', () => ({
     Trans: ({ i18nKey }: { i18nKey: string }) => React.createElement('span', null, i18nKey),
 }));
 
-vi.mock('../../data/cefrDescriptors', () => ({
+vi.mock('../../data/cefrDescriptors', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../data/cefrDescriptors')>()),
     CEFR_LEVELS: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
     CEFR_SKILLS: ['reading', 'writing', 'listening', 'speaking_production', 'speaking_interaction'],
     CEFR_SKILL_LABELS: {
@@ -281,7 +283,8 @@ vi.mock('../../data/cefrDescriptors', () => ({
     getCefrDescriptors: vi.fn(() => []),
 }));
 
-vi.mock('../../data/voTracks', () => ({
+vi.mock('../../data/voTracks', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../data/voTracks')>()),
     VO_TRACKS: [],
     VO_TRACK_LABELS: {},
     VO_TRACK_COLORS: {},
@@ -292,7 +295,8 @@ vi.mock('../../data/voTracks', () => ({
     classHasVoTrack: vi.fn((c, t) => (c?.voTracks?.length ? c.voTracks : c?.voTrack ? [c.voTrack] : []).includes(t)),
 }));
 
-vi.mock('../../utils/cefrStudentAggregator', () => ({
+vi.mock('../../utils/cefrStudentAggregator', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../utils/cefrStudentAggregator')>()),
     getCefrStudentOverview: vi.fn(() => ({
         cells: [],
         standardSets: [],
@@ -308,10 +312,8 @@ vi.mock('../../utils/cefrStudentAggregator', () => ({
 
 // ─── Helper ────────────────────────────────────────────────────────────────────
 
-function renderPage(element: React.ReactElement, route = '/', path = '/') {
-    const router = createMemoryRouter([{ path, element }], { initialEntries: [route] });
-    return render(<RouterProvider router={router} />);
-}
+// A page that crashes renders React Router's error screen, which axe would audit in its place.
+afterEach(assertRoutedPageDidNotCrash);
 
 // axe with rules that require a real rendering engine or full app shell disabled.
 //
@@ -404,10 +406,6 @@ describe('Sidebar — a11y', () => {
 
 // ─── NotificationBell ─────────────────────────────────────────────────────────
 
-vi.mock('../../hooks/useOverdueStudents', () => ({
-    useOverdueStudents: () => ({ overdueStudents: [], threshold: 30 }),
-}));
-
 describe('NotificationBell — a11y', () => {
     it('has no axe violations (closed state)', async () => {
         const { default: NotificationBell } = await import('../../components/Layout/NotificationBell');
@@ -434,7 +432,8 @@ describe('NotificationBell — a11y', () => {
 
 // ─── EssayAssignmentModal ─────────────────────────────────────────────────────
 
-vi.mock('../../hooks/useDbStatus', () => ({
+vi.mock('../../hooks/useDbStatus', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../hooks/useDbStatus')>()),
     useDbStatus: () => ({ isConnected: false, userId: null }),
 }));
 
@@ -480,7 +479,8 @@ describe('EssayAssignmentModal — a11y', () => {
 
 // ─── StudentProfilePage ───────────────────────────────────────────────────────
 
-vi.mock('../../utils/learningGoalsAggregator', () => ({
+vi.mock('../../utils/learningGoalsAggregator', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../utils/learningGoalsAggregator')>()),
     getStudentGoalScores: vi.fn(() => []),
 }));
 
