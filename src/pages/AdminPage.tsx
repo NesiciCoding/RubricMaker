@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
+import { useTabParam } from '../hooks/useTabParam';
 import Papa from 'papaparse';
 import { CSV_UNPARSE_OPTIONS } from '../utils/csvOptions';
 import { downloadCsv } from '../utils/csvDownload';
@@ -67,7 +68,8 @@ import type {
     EssayAssignment,
 } from '../types';
 
-type Tab = 'users' | 'schools' | 'database' | 'data' | 'retention' | 'audit' | 'archive';
+const ADMIN_TABS = ['users', 'schools', 'database', 'data', 'retention', 'audit', 'archive'] as const;
+type Tab = (typeof ADMIN_TABS)[number];
 
 // ─── Users tab ───────────────────────────────────────────────────────────────
 
@@ -2182,7 +2184,7 @@ export function ArchiveTab() {
 export default function AdminPage() {
     const { t } = useTranslation();
     const tour = usePageTourState('admin');
-    const [tab, setTab] = useState<Tab>('users');
+    const [tab, setTab] = useTabParam(ADMIN_TABS, 'users');
 
     const tabs: { id: Tab; label: string; Icon: React.ElementType }[] = [
         { id: 'users', label: t('admin.tab_users'), Icon: Users },

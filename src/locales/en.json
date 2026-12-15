@@ -6850,7 +6850,8 @@
         "route_to_grade_label": "To grade",
         "route_to_grade_desc": "Everything handed in and not yet graded, grouped by assignment",
         "gr_to_grade": "To grade (sidebar, or the Needs grading tile on the Dashboard) lists everything handed in and not yet graded — essays, tests with answers to mark and disputed second-marker grades — grouped by assignment and filterable by class. Each student opens straight in the right grading screen, and Back brings you back to the list.",
-        "gs_mode_cloud_marker": "In local mode, sidebar pages that need a cloud connection (Live writing, Marketplace) carry a crossed-out cloud icon, so you know before opening them."
+        "gs_mode_cloud_marker": "In local mode, sidebar pages that need a cloud connection (Live writing, Marketplace) carry a crossed-out cloud icon, so you know before opening them.",
+        "gs_tab_links": "The open tab on Settings, the Admin Dashboard, Docs, the student portal and a student's profile is part of the page address, so a bookmark or a shared link opens that tab and a refresh keeps it. Switching tabs adds no Back steps: Back leaves the page."
     },
     "studentProfile": {
         "tab_overview": "Overview",

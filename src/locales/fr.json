@@ -6850,7 +6850,8 @@
         "route_to_grade_label": "À corriger",
         "route_to_grade_desc": "Tout ce qui a été rendu et pas encore noté, regroupé par devoir",
         "gr_to_grade": "À corriger (barre latérale, ou la tuile À corriger du tableau de bord) liste tout ce qui a été rendu et pas encore noté — rédactions, tests avec des réponses à corriger et doubles corrections en désaccord — regroupé par devoir et filtrable par classe. Chaque élève s'ouvre directement dans le bon écran de notation, et Retour vous ramène à la liste.",
-        "gs_mode_cloud_marker": "En mode local, les pages de la barre latérale qui nécessitent une connexion cloud (Écriture en direct, Place de marché) portent une icône de nuage barré, pour le savoir avant de les ouvrir."
+        "gs_mode_cloud_marker": "En mode local, les pages de la barre latérale qui nécessitent une connexion cloud (Écriture en direct, Place de marché) portent une icône de nuage barré, pour le savoir avant de les ouvrir.",
+        "gs_tab_links": "L'onglet ouvert dans Paramètres, le Tableau de bord administrateur, Documentation, le portail élève et le profil d'un élève fait partie de l'adresse de la page : un favori ou un lien partagé ouvre cet onglet et une actualisation le conserve. Changer d'onglet n'ajoute pas d'étape Retour : Retour quitte la page."
     },
     "studentProfile": {
         "tab_overview": "Aperçu",

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState, lazy, Suspense } from 'react';
+import { useTabParam } from '../hooks/useTabParam';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
     ArrowLeft,
@@ -73,6 +74,8 @@ const CALIBRATION_COHORT_LIMIT = 200;
 /** Frozen fallback for classes without a cohort, so it stays a stable `useMemo` dependency. */
 const STANDARD_GRAMMAR_CALIBRATION = standardGrammarCalibration();
 
+const PROFILE_VIEWS = ['overview', 'portfolio'] as const;
+
 export default function StudentProfilePage() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -128,7 +131,7 @@ export default function StudentProfilePage() {
     const [showSpeakingPicker, setShowSpeakingPicker] = useState(false);
     const speakingBtnRef = useRef<HTMLButtonElement>(null);
     const closeSpeakingPicker = useCallback(() => setShowSpeakingPicker(false), []);
-    const [activeTab, setActiveTab] = useState<'overview' | 'portfolio'>('overview');
+    const [activeTab, setActiveTab] = useTabParam(PROFILE_VIEWS, 'overview', 'view');
     const [tourRun, setTourRun] = useState(false);
     const { t, i18n } = useTranslation();
     const { showToast } = useToast();
@@ -643,7 +646,7 @@ export default function StudentProfilePage() {
                         paddingBottom: 0,
                     }}
                 >
-                    {(['overview', 'portfolio'] as const).map((tab) => (
+                    {PROFILE_VIEWS.map((tab) => (
                         <button
                             key={tab}
                             role="tab"

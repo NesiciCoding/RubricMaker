@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
-import { useNavigate, Link, useLocation, useSearchParams } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
+import { useTabParam } from '../hooks/useTabParam';
 import SharingControl from '../components/Sharing/SharingControl';
 import { PRIVATE_SHARING } from '../utils/materialSharing';
 import { resolvePassThreshold } from '../utils/passThreshold';
@@ -48,9 +49,8 @@ import { BackupExportCard, BackupRestoreCard } from '../components/Settings/Back
 
 type Tab = 'general' | 'teaching' | 'administration';
 
-function isSettingsTab(value: string | null): value is Tab {
-    return value === 'general' || value === 'teaching' || value === 'administration';
-}
+const ALL_TABS: readonly Tab[] = ['general', 'teaching', 'administration'];
+const STUDENT_TABS: readonly Tab[] = ['general'];
 
 // ─── Role helpers ──────────────────────────────────────────────────────────────
 
@@ -105,10 +105,8 @@ export default function SettingsPage() {
     const isAdmin = role === 'admin';
     const isUserPlus = role === 'admin' || role === 'teacher'; // teaching features
 
-    const [searchParams, setSearchParams] = useSearchParams();
     const location = useLocation();
-    const requestedTab = searchParams.get('tab');
-    const [activeTab, setActiveTab] = useState<Tab>(isSettingsTab(requestedTab) ? requestedTab : 'general');
+    const [activeTab, setActiveTab] = useTabParam(isUserPlus ? ALL_TABS : STUDENT_TABS, 'general');
 
     // A link such as /settings?tab=teaching#settings-standards opens the tab and brings the card into view.
     useEffect(() => {
@@ -116,11 +114,6 @@ export default function SettingsPage() {
         if (!id) return;
         requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
     }, [location.hash, activeTab]);
-
-    // Downgrade active tab when role changes to one that can't see it
-    useEffect(() => {
-        if (!isUserPlus && activeTab !== 'general') setActiveTab('general');
-    }, [isUserPlus, activeTab]);
 
     // Role switch dialog (password-protected admin access)
     const [showPinDialog, setShowPinDialog] = useState(false);
@@ -201,7 +194,6 @@ export default function SettingsPage() {
         /* v8 ignore next -- the Teaching tab only renders when isUserPlus */
         if (tab === 'teaching' && !isUserPlus) return; // student can't reach Teaching
         setActiveTab(tab);
-        setSearchParams(tab === 'general' ? {} : { tab }, { replace: true });
     }
 
     // ─── Render ──────────────────────────────────────────────────────────────────

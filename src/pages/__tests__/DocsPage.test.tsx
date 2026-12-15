@@ -65,6 +65,16 @@ describe('DocsPage', () => {
         expect(screen.getAllByText(tabKey).length).toBeGreaterThan(before);
     });
 
+    it('opens the tab named by ?tab= and records the tab in the URL', () => {
+        renderWithRouter(<DocsPage />, { initialRoute: '/docs?tab=grading' });
+        expect(screen.getByRole('button', { name: /docs\.tab_grading/ })).toHaveAttribute('aria-current', 'true');
+        renderWithRouter(<DocsPage />, { initialRoute: '/docs?tab=nope' });
+        expect(screen.getAllByRole('button', { name: /docs\.tab_getting_started/ }).at(-1)).toHaveAttribute(
+            'aria-current',
+            'true'
+        );
+    });
+
     it('renders the builder shortcut list instead of only describing it', () => {
         renderWithRouter(<DocsPage />);
         fireEvent.click(screen.getByText('docs.tab_rubrics'));

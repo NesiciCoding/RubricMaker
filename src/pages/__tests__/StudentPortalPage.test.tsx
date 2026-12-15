@@ -548,6 +548,19 @@ describe('StudentPortalPage', () => {
         ).toBeInTheDocument();
     });
 
+    it('opens the tab named by ?tab= and records the tab in the URL', () => {
+        const router = createMemoryRouter([{ path: '/portal/:studentId', element: <StudentPortalPageComp /> }], {
+            initialEntries: ['/portal/s1?tab=progress'],
+        });
+        render(<RouterProvider router={router} />);
+        expect(screen.getByRole('tab', { name: /studentPortal.tab_progress/ })).toHaveAttribute(
+            'aria-selected',
+            'true'
+        );
+        fireEvent.click(screen.getByRole('tab', { name: /studentPortal.tab_feedback/ }));
+        expect(router.state.location.search).toBe('?tab=feedback');
+    });
+
     it('moves roving tabindex and selection with arrow keys, wrapping at the ends (#709)', () => {
         renderAt('s1');
         const homeTab = screen.getByRole('tab', { name: /studentPortal.tab_home/ });

@@ -6850,7 +6850,8 @@
         "route_to_grade_label": "Por calificar",
         "route_to_grade_desc": "Todo lo entregado y sin calificar, agrupado por tarea",
         "gr_to_grade": "Por calificar (barra lateral, o el mosaico Por calificar del panel) muestra todo lo entregado y sin calificar — redacciones, pruebas con respuestas por corregir y segundas correcciones en desacuerdo — agrupado por tarea y filtrable por clase. Cada alumno se abre directamente en la pantalla de calificación correcta, y Volver te devuelve a la lista.",
-        "gs_mode_cloud_marker": "En modo local, las páginas de la barra lateral que necesitan conexión a la nube (Escritura en vivo, Mercado) llevan un icono de nube tachada, para que lo sepas antes de abrirlas."
+        "gs_mode_cloud_marker": "En modo local, las páginas de la barra lateral que necesitan conexión a la nube (Escritura en vivo, Mercado) llevan un icono de nube tachada, para que lo sepas antes de abrirlas.",
+        "gs_tab_links": "La pestaña abierta en Ajustes, el Panel de Administración, Documentación, el portal del alumno y el perfil de un alumno forma parte de la dirección de la página, así que un marcador o un enlace compartido abre esa pestaña y al recargar se mantiene. Cambiar de pestaña no añade pasos de Atrás: Atrás sale de la página."
     },
     "studentProfile": {
         "tab_overview": "Resumen",

@@ -545,6 +545,19 @@ describe('StudentProfilePage', () => {
         }
     });
 
+    it('opens the portfolio from ?view=portfolio', () => {
+        const router = createMemoryRouter([{ path: '/students/:id', element: <StudentProfilePageComp /> }], {
+            initialEntries: ['/students/s1?view=portfolio'],
+        });
+        render(<RouterProvider router={router} />);
+        expect(screen.getByRole('tab', { name: 'studentProfile.tab_portfolio' })).toHaveAttribute(
+            'aria-selected',
+            'true'
+        );
+        fireEvent.click(screen.getByRole('tab', { name: 'studentProfile.tab_overview' }));
+        expect(router.state.location.search).toBe('');
+    });
+
     it('switches to the portfolio tab', () => {
         renderAt('s1');
         // Tab buttons use dynamic key `studentProfile.tab_overview` / `studentProfile.tab_portfolio`.

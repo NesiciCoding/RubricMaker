@@ -13,6 +13,7 @@ import {
     Radio,
 } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
+import { useTabParam } from '../hooks/useTabParam';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import RouteMapTab from '../components/Docs/RouteMapTab';
@@ -27,8 +28,18 @@ import DataTab from '../components/Docs/DataTab';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
-type TabId =
-    'route-map' | 'getting-started' | 'rubrics' | 'grading' | 'cefr' | 'essays' | 'live-writing' | 'analytics' | 'data';
+const TAB_IDS = [
+    'route-map',
+    'getting-started',
+    'rubrics',
+    'grading',
+    'cefr',
+    'essays',
+    'live-writing',
+    'analytics',
+    'data',
+] as const;
+type TabId = (typeof TAB_IDS)[number];
 
 // ── Docs sections ──────────────────────────────────────────────────────────────
 
@@ -62,7 +73,7 @@ const TAB_CONTENT: Record<TabId, React.ReactNode> = {
 
 export default function DocsPage() {
     const { t } = useTranslation();
-    const [activeTab, setActiveTab] = useState<TabId>('getting-started');
+    const [activeTab, setActiveTab] = useTabParam(TAB_IDS, 'getting-started');
     const [filter, setFilter] = useState('');
     const tabs = getDocsTabs(t);
     const q = filter.trim().toLowerCase();

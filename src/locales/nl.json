@@ -6850,7 +6850,8 @@
         "route_to_grade_label": "Na te kijken",
         "route_to_grade_desc": "Alles wat is ingeleverd en nog niet beoordeeld, gegroepeerd per opdracht",
         "gr_to_grade": "Na te kijken (zijbalk, of de tegel Nog na te kijken op het dashboard) toont alles wat is ingeleverd en nog niet beoordeeld — essays, toetsen met antwoorden om na te kijken en afwijkende tweede beoordelingen — gegroepeerd per opdracht en te filteren op klas. Elke leerling opent direct in het juiste beoordelingsscherm, en Terug brengt je naar de lijst.",
-        "gs_mode_cloud_marker": "In de lokale modus hebben zijbalkpagina's die een cloudverbinding nodig hebben (Live schrijven, Marktplaats) een doorgestreept wolkje, zodat je het weet voordat je ze opent."
+        "gs_mode_cloud_marker": "In de lokale modus hebben zijbalkpagina's die een cloudverbinding nodig hebben (Live schrijven, Marktplaats) een doorgestreept wolkje, zodat je het weet voordat je ze opent.",
+        "gs_tab_links": "Het geopende tabblad van Instellingen, het Beheerdashboard, Documentatie, het leerlingenportaal en het profiel van een leerling staat in het paginaadres, zodat een bladwijzer of gedeelde link dat tabblad opent en vernieuwen het bewaart. Wisselen van tabblad voegt geen Terug-stappen toe: Terug verlaat de pagina."
     },
     "studentProfile": {
         "tab_overview": "Overzicht",

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
+import { useTabParam } from '../hooks/useTabParam';
 import { Link, useParams } from 'react-router-dom';
 import {
     BookOpen,
@@ -140,7 +141,8 @@ function buildTitleAveragedRadarData(
     }));
 }
 
-type PortalTab = 'home' | 'assignments' | 'feedback' | 'progress';
+const PORTAL_TABS = ['home', 'assignments', 'feedback', 'progress'] as const;
+type PortalTab = (typeof PORTAL_TABS)[number];
 
 /** Which portal tab each scroll section belongs to (Phase 41.1). */
 const SECTION_TAB: Record<string, PortalTab> = {
@@ -245,7 +247,7 @@ export default function StudentPortalPage() {
     const [linkCopied, setLinkCopied] = useState(false);
     const [portalQuery, setPortalQuery] = useState('');
     const [openSelfAssessId, setOpenSelfAssessId] = useState<string | null>(null);
-    const [activeTab, setActiveTab] = useState<PortalTab>('home');
+    const [activeTab, setActiveTab] = useTabParam(PORTAL_TABS, 'home');
     const [navEl, setNavEl] = useState<HTMLElement | null>(null);
     const [navHeight, setNavHeight] = useState<number | null>(null);
     useEffect(() => {
