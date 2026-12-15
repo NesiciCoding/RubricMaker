@@ -161,6 +161,34 @@ describe('TestResultsPage', () => {
         );
     }
 
+    it('returns to the page named by ?from= instead of the test list', async () => {
+        const { default: TestResultsPage } = await import('../TestResultsPage');
+        const router = createMemoryRouter(
+            [
+                { path: '/tests/:testId/results/:studentTestId', element: <TestResultsPage /> },
+                { path: '/to-grade', element: <p>to-grade-page</p> },
+            ],
+            { initialEntries: ['/tests/t1/results/st1?from=%2Fto-grade'] }
+        );
+        render(<RouterProvider router={router} />);
+        expect(screen.queryByText('tests.back_to_list')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByText('common.back'));
+        expect(await screen.findByText('to-grade-page')).toBeInTheDocument();
+    });
+
+    it('ignores a ?from= that is not a path in the app', async () => {
+        const { default: TestResultsPage } = await import('../TestResultsPage');
+        render(
+            <RouterProvider
+                router={createMemoryRouter(
+                    [{ path: '/tests/:testId/results/:studentTestId', element: <TestResultsPage /> }],
+                    { initialEntries: ['/tests/t1/results/st1?from=%2F%2Fevil.example'] }
+                )}
+            />
+        );
+        expect(screen.getByText('tests.back_to_list')).toBeInTheDocument();
+    });
+
     it('shows the stored parallel version and ignores later versionCount changes', async () => {
         mockUseApp.tests = [{ ...mockTest, versionCount: 3 }];
         mockUseApp.studentTests = [{ ...mockStudentTest, testVersion: 'B' }];

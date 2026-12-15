@@ -634,7 +634,8 @@
         "question_bank": "Vragenbank",
         "notifications": "Meldingen",
         "live_writing": "Live schrijven",
-        "privacy": "Privacy & AVG"
+        "privacy": "Privacy & AVG",
+        "to_grade": "Na te kijken"
     },
     "dashboard": {
         "title": "Dashboard",
@@ -6844,7 +6845,10 @@
         "da_settings_item_standards": "Lesgeven → Standaardenintegratie — je eigen Common Standards Project API-sleutel, waarmee je CCSS, NGSS en andere standaarden koppelt aan rubriccriteria, toetsvragen en beheersingsdoelen. Elke melding 'voeg een sleutel toe' linkt direct hierheen.",
         "gr_queue_return": "Terug op het beoordelingsscherm brengt je terug naar waar je het opende — het dashboard, een leerlingprofiel, de leerlingenlijst, een essayopdracht, de moderatiewachtrij of de zoekfunctie — en gaat alleen naar de beoordelingswachtrij van de rubric als je daar begon of een bladwijzer opende. Opslaan & volgende onthoudt die bestemming, dus ook de laatste leerling brengt je terug.",
         "gr_queue_modes": "De hoofdknop op een rubrickaart is Leerlingen beoordelen, die deze wachtrij opent. De balk Beoordelingsmodus bovenaan de wachtrij wisselt tussen één voor één beoordelen, vergelijkend beoordelen (voor de klas die in de wachtrij is gekozen), groepsbeoordeling, een spreeksessie of een zelfbeoordeling voor één leerling — zo hoef je nooit terug naar de rubriclijst om anders te beoordelen. Zelfbeoordeling verschijnt alleen bij rubrics met gekoppelde ERK-descriptoren.",
-        "gs_palette_pages": "Zoeken (Ctrl/Cmd-K of het vergrootglas in de bovenbalk) vindt ook elke pagina en de belangrijkste maak-acties op naam: typ ‘export’, ‘moderatie’, ‘beoordelingsschalen’ of ‘nieuwe toets’ om er direct heen te gaan. Een klas kiezen selecteert die klas en opent de leerlingenlijst; een nieuwsflits kiezen opent hem om te bewerken; een beoordeling uit de zoekfunctie brengt je daarna terug naar de pagina waar je was."
+        "gs_palette_pages": "Zoeken (Ctrl/Cmd-K of het vergrootglas in de bovenbalk) vindt ook elke pagina en de belangrijkste maak-acties op naam: typ ‘export’, ‘moderatie’, ‘beoordelingsschalen’ of ‘nieuwe toets’ om er direct heen te gaan. Een klas kiezen selecteert die klas en opent de leerlingenlijst; een nieuwsflits kiezen opent hem om te bewerken; een beoordeling uit de zoekfunctie brengt je daarna terug naar de pagina waar je was.",
+        "route_to_grade_label": "Na te kijken",
+        "route_to_grade_desc": "Alles wat is ingeleverd en nog niet beoordeeld, gegroepeerd per opdracht",
+        "gr_to_grade": "Na te kijken (zijbalk, of de tegel Nog na te kijken op het dashboard) toont alles wat is ingeleverd en nog niet beoordeeld — essays, toetsen met antwoorden om na te kijken en afwijkende tweede beoordelingen — gegroepeerd per opdracht en te filteren op klas. Elke leerling opent direct in het juiste beoordelingsscherm, en Terug brengt je naar de lijst."
     },
     "studentProfile": {
         "tab_overview": "Overzicht",
@@ -7988,7 +7992,7 @@
             "news_flashes_2_title": "News Flashes",
             "news_flashes_2_desc": "See a chronological timeline of articles, books, and videos your teacher shares — with an unread badge that clears once you open one.",
             "quick_search_title": "Quick Search",
-            "quick_search_desc": "Press Ctrl/Cmd+K from anywhere to instantly find a rubric, test, student, class, or essay — filter by school year or VO track, or type a student's name with a rubric's name to jump straight to grading.",
+            "quick_search_desc": "Druk overal op Ctrl/Cmd+K om direct een rubric, toets, leerling, klas of essay te vinden, elke pagina te openen of iets nieuws te beginnen — filter op leerjaar of VO-niveau, of typ de naam van een leerling met die van een rubric om meteen te beoordelen.",
             "peer_review_title": "Peer Review",
             "peer_review_desc": "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
             "live_writing_title": "Live schrijven",
@@ -7998,7 +8002,9 @@
             "live_writing_student_title": "Live schrijven",
             "live_writing_student_desc": "Doe mee met een schrijfsprint van de klas via een code, kies je naam, schrijf met de klassentimer en docenthints, en doe daarna een zelfcheck en stem op twee anonieme teksten. Geen account nodig.",
             "proofreading_marks_title": "Correctietekens",
-            "proofreading_marks_desc": "Open een opmerking bij een inzending met de correctiecodes die je al gebruikt — sp, del, tr, caps en meer. De code verschijnt als klein merkteken op de gemarkeerde woorden, gekoppeld aan je volledige opmerking eronder, en past geen woord van de tekst van de leerling aan."
+            "proofreading_marks_desc": "Open een opmerking bij een inzending met de correctiecodes die je al gebruikt — sp, del, tr, caps en meer. De code verschijnt als klein merkteken op de gemarkeerde woorden, gekoppeld aan je volledige opmerking eronder, en past geen woord van de tekst van de leerling aan.",
+            "to_grade_title": "Na te kijken",
+            "to_grade_desc": "Elk essay en elke toets die nog op een beoordeling wacht in één lijst, elk één klik van het beoordelingsscherm."
         }
     },
     "liveWriting": {
@@ -8319,5 +8325,23 @@
         "label": "Rosterbereik",
         "mine": "Mijn klassen",
         "school": "Hele school"
+    },
+    "toGrade": {
+        "title": "Na te kijken",
+        "intro": "Alles wat is ingeleverd en nog niet is beoordeeld: essays die op een rubricbeoordeling wachten, toetsen met antwoorden om na te kijken en tweede beoordelingen die van de eerste afwijken.",
+        "class_filter": "Klas",
+        "all_classes": "Alle klassen",
+        "total_one": "{{count}} werk na te kijken",
+        "total_other": "{{count}} werken na te kijken",
+        "waiting_count_one": "{{count}} wachtend",
+        "waiting_count_other": "{{count}} wachtend",
+        "handed_in": "Ingeleverd {{date}}",
+        "section_essays": "Essays",
+        "section_tests": "Toetsen om na te kijken",
+        "section_moderation": "Moderatie",
+        "disputed_count_one": "{{count}} beoordeling om af te stemmen",
+        "disputed_count_other": "{{count}} beoordelingen om af te stemmen",
+        "empty_title": "Alles bijgewerkt",
+        "empty_desc": "Er wacht geen ingeleverd werk op een beoordeling."
     }
 }

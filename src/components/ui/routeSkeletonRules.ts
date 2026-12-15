@@ -68,6 +68,7 @@ export const ROUTE_SKELETON_RULES: ReadonlyArray<readonly [RegExp, SkeletonShape
     [/^\/statistics/, DashboardSkeleton],
     [/^\/activity-dashboard/, DashboardSkeleton],
     [/^\/moderation/, ListPageSkeleton],
+    [/^\/to-grade/, ListPageSkeleton],
     [/^\/notifications/, ListPageSkeleton],
     [/^\/messages/, ListPageSkeleton],
     [/^\/comments/, ListPageSkeleton],

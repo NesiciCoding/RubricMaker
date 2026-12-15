@@ -634,7 +634,8 @@
         "question_bank": "Banco de preguntas",
         "notifications": "Notificaciones",
         "live_writing": "Escritura en vivo",
-        "privacy": "Privacidad y RGPD"
+        "privacy": "Privacidad y RGPD",
+        "to_grade": "Por calificar"
     },
     "dashboard": {
         "title": "Panel",
@@ -6844,7 +6845,10 @@
         "da_settings_item_standards": "Docencia → Integración de estándares — tu propia clave de API de Common Standards Project, para vincular CCSS, NGSS y otros estándares a criterios de rúbrica, preguntas de prueba y objetivos de dominio. Cada aviso de «añade una clave» lleva directamente aquí.",
         "gr_queue_return": "Atrás en la pantalla de calificación vuelve a donde la abriste — el panel, el perfil de un estudiante, la lista de estudiantes, una tarea de redacción, la cola de moderación o la búsqueda — y solo vuelve a la cola de calificación de la rúbrica si empezaste allí o abriste una calificación guardada. Guardar y siguiente conserva ese destino, así que el último estudiante también te devuelve allí.",
         "gr_queue_modes": "El botón principal de una tarjeta de rúbrica es Calificar estudiantes, que abre esta cola. La barra Modo de calificación en la parte superior de la cola cambia entre calificar uno a uno, calificación comparativa (para la clase elegida en la cola), calificación en grupo, una sesión oral o una autoevaluación para un estudiante — así nunca tienes que volver a la lista de rúbricas para cambiar la forma de calificar. La autoevaluación solo aparece en rúbricas con descriptores MCER vinculados.",
-        "gs_palette_pages": "La búsqueda (Ctrl/Cmd-K o la lupa de la barra superior) también encuentra cada página y las principales acciones de creación por su nombre: escribe «exportar», «moderación», «escalas de calificación» o «nueva prueba» para ir directamente. Elegir una clase la selecciona y abre la lista de estudiantes; elegir una novedad la abre para editarla; una calificación abierta desde la búsqueda te devuelve después a la página en la que estabas."
+        "gs_palette_pages": "La búsqueda (Ctrl/Cmd-K o la lupa de la barra superior) también encuentra cada página y las principales acciones de creación por su nombre: escribe «exportar», «moderación», «escalas de calificación» o «nueva prueba» para ir directamente. Elegir una clase la selecciona y abre la lista de estudiantes; elegir una novedad la abre para editarla; una calificación abierta desde la búsqueda te devuelve después a la página en la que estabas.",
+        "route_to_grade_label": "Por calificar",
+        "route_to_grade_desc": "Todo lo entregado y sin calificar, agrupado por tarea",
+        "gr_to_grade": "Por calificar (barra lateral, o el mosaico Por calificar del panel) muestra todo lo entregado y sin calificar — redacciones, pruebas con respuestas por corregir y segundas correcciones en desacuerdo — agrupado por tarea y filtrable por clase. Cada alumno se abre directamente en la pantalla de calificación correcta, y Volver te devuelve a la lista."
     },
     "studentProfile": {
         "tab_overview": "Resumen",
@@ -7988,7 +7992,7 @@
             "news_flashes_2_title": "News Flashes",
             "news_flashes_2_desc": "See a chronological timeline of articles, books, and videos your teacher shares — with an unread badge that clears once you open one.",
             "quick_search_title": "Quick Search",
-            "quick_search_desc": "Press Ctrl/Cmd+K from anywhere to instantly find a rubric, test, student, class, or essay — filter by school year or VO track, or type a student's name with a rubric's name to jump straight to grading.",
+            "quick_search_desc": "Pulsa Ctrl/Cmd+K desde cualquier lugar para encontrar al instante una rúbrica, prueba, alumno, clase o redacción, abrir cualquier página o crear algo nuevo — filtra por curso o itinerario VO, o escribe el nombre de un alumno con el de una rúbrica para ir directo a calificar.",
             "peer_review_title": "Peer Review",
             "peer_review_desc": "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
             "live_writing_title": "Escritura en vivo",
@@ -7998,7 +8002,9 @@
             "live_writing_student_title": "Escritura en vivo",
             "live_writing_student_desc": "Únete a un sprint de escritura de la clase con un código, elige tu nombre, escribe con el temporizador y las pistas del docente, y después autoevalúate y vota por dos textos anónimos. No hace falta cuenta.",
             "proofreading_marks_title": "Marcas de corrección",
-            "proofreading_marks_desc": "Abre un comentario en una entrega con los códigos de corrección que ya usas — sp, del, tr, caps y otros. El código aparece como una pequeña marca sobre las palabras resaltadas, enlazada a tu comentario completo debajo, y nunca cambia una palabra del texto del alumno."
+            "proofreading_marks_desc": "Abre un comentario en una entrega con los códigos de corrección que ya usas — sp, del, tr, caps y otros. El código aparece como una pequeña marca sobre las palabras resaltadas, enlazada a tu comentario completo debajo, y nunca cambia una palabra del texto del alumno.",
+            "to_grade_title": "Por calificar",
+            "to_grade_desc": "Cada redacción y prueba que aún espera calificación en una sola lista, cada una a un clic de su pantalla de calificación."
         }
     },
     "liveWriting": {
@@ -8319,5 +8325,23 @@
         "label": "Ámbito del alumnado",
         "mine": "Mis clases",
         "school": "Todo el centro"
+    },
+    "toGrade": {
+        "title": "Por calificar",
+        "intro": "Todo lo entregado y aún sin calificar: redacciones pendientes de una nota con rúbrica, pruebas con respuestas por corregir y segundas correcciones que no coinciden.",
+        "class_filter": "Clase",
+        "all_classes": "Todas las clases",
+        "total_one": "{{count}} trabajo por calificar",
+        "total_other": "{{count}} trabajos por calificar",
+        "waiting_count_one": "{{count}} pendiente",
+        "waiting_count_other": "{{count}} pendientes",
+        "handed_in": "Entregado el {{date}}",
+        "section_essays": "Redacciones",
+        "section_tests": "Pruebas por corregir",
+        "section_moderation": "Moderación",
+        "disputed_count_one": "{{count}} nota por conciliar",
+        "disputed_count_other": "{{count}} notas por conciliar",
+        "empty_title": "Todo al día",
+        "empty_desc": "Ningún trabajo entregado espera calificación."
     }
 }

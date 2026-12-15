@@ -42,6 +42,7 @@ import { type DashboardWidgetId, moveItem, resolveDashboardWidgetOrder } from '.
 import { dateGroupLabel } from '../utils/dateGroupLabel';
 import { useHerePath } from '../hooks/useHerePath';
 import { gradeStudentPath } from '../utils/gradingQueue';
+import { findToGrade, toGradePath } from '../utils/toGrade';
 
 function timeAgo(iso: string, t: TFunction): string {
     const diff = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -106,6 +107,7 @@ export default function Dashboard() {
         studentTests,
         tests,
         essaySubmissions,
+        essayAssignments,
         flashcardDecks,
         flashcardAssignments,
         flashcardReviews,
@@ -122,6 +124,7 @@ export default function Dashboard() {
         studentTests: s.studentTests,
         tests: s.tests,
         essaySubmissions: s.essaySubmissions,
+        essayAssignments: s.essayAssignments,
         flashcardDecks: s.flashcardDecks,
         flashcardAssignments: s.flashcardAssignments,
         flashcardReviews: s.flashcardReviews,
@@ -219,47 +222,26 @@ export default function Dashboard() {
         }).length;
     }, [studentRubrics, rubrics]);
 
-    // Submitted essays awaiting a grade: an EssaySubmission with no corresponding graded StudentRubric yet
+    // Handed-in essays and tests still to grade: the same list as the To grade page, oldest first.
     const needsGrading = useMemo(() => {
-        const byKey = new Map<
-            string,
-            {
-                studentId: string;
-                studentName: string;
-                rubricId: string;
-                rubricName: string;
-                className?: string;
-                submittedAt: string;
-            }
-        >();
-        for (const sub of essaySubmissions) {
-            const key = `${sub.assignmentRubricId}_${sub.assignmentStudentId}`;
-            // Any live graded record counts, not just the deduplicated one analytics uses.
-            const alreadyGraded = allStudentRubrics.some(
-                (sr) =>
-                    !sr.deletedAt &&
-                    sr.rubricId === sub.assignmentRubricId &&
-                    sr.studentId === sub.assignmentStudentId &&
-                    sr.gradedAt
-            );
-            if (alreadyGraded) continue;
-            const rubric = rubrics.find((r) => r.id === sub.assignmentRubricId);
-            const student = students.find((s) => s.id === sub.assignmentStudentId);
-            if (!rubric || !student) continue;
-            const cls = classes.find((c) => c.id === student.classId);
-            const existing = byKey.get(key);
-            if (existing && existing.submittedAt >= sub.submittedAt) continue;
-            byKey.set(key, {
-                studentId: student.id,
-                studentName: student.name,
-                rubricId: rubric.id,
-                rubricName: rubric.name,
-                className: cls?.name,
-                submittedAt: sub.submittedAt,
-            });
-        }
-        return Array.from(byKey.values()).sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
-    }, [essaySubmissions, allStudentRubrics, rubrics, students, classes]);
+        const items = findToGrade({
+            students,
+            tests,
+            studentTests,
+            essayAssignments,
+            essaySubmissions,
+            studentRubrics: allStudentRubrics,
+            rubrics,
+        });
+        return items.map((item) => {
+            const student = students.find((s) => s.id === item.studentId);
+            return {
+                item,
+                studentName: student?.name ?? item.studentId,
+                className: classes.find((c) => c.id === student?.classId)?.name,
+            };
+        });
+    }, [students, tests, studentTests, essayAssignments, essaySubmissions, allStudentRubrics, rubrics, classes]);
 
     // "This week" trend counts feeding the stat-card badges — real counts, not fabricated percentages
     const weeklyTrends = useMemo(
@@ -267,7 +249,7 @@ export default function Dashboard() {
             rubrics: rubrics.filter((r) => isWithinLastWeek(r.createdAt)).length,
             students: students.filter((s) => isWithinLastWeek(s.updatedAt)).length,
             grades: studentRubrics.filter((sr) => isWithinLastWeek(sr.gradedAt)).length,
-            needsGrading: needsGrading.filter((n) => isWithinLastWeek(n.submittedAt)).length,
+            needsGrading: needsGrading.filter((n) => isWithinLastWeek(n.item.submittedAt)).length,
         }),
         [rubrics, students, studentRubrics, needsGrading]
     );
@@ -594,9 +576,9 @@ export default function Dashboard() {
                 className="card hoverable"
                 role="button"
                 tabIndex={0}
-                onClick={() => navigate('/rubrics')}
+                onClick={() => navigate('/to-grade')}
                 onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') navigate('/rubrics');
+                    if (e.key === 'Enter' || e.key === ' ') navigate('/to-grade');
                 }}
                 style={{ borderTop: '3px solid var(--yellow)', cursor: 'pointer' }}
             >
@@ -732,9 +714,9 @@ export default function Dashboard() {
                     role="button"
                     tabIndex={0}
                     style={{ fontWeight: 600, cursor: 'pointer' }}
-                    onClick={() => navigate('/rubrics')}
+                    onClick={() => navigate('/to-grade')}
                     onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') navigate('/rubrics');
+                        if (e.key === 'Enter' || e.key === ' ') navigate('/to-grade');
                     }}
                 >
                     {t('dashboard.view_queue')}
@@ -744,9 +726,9 @@ export default function Dashboard() {
                 <div className="text-muted text-sm">{t('dashboard.needs_grading_empty')}</div>
             ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    {needsGrading.slice(0, 6).map((item) => (
+                    {needsGrading.slice(0, 6).map(({ item, studentName, className }) => (
                         <div
-                            key={`${item.rubricId}_${item.studentId}`}
+                            key={`${item.groupKey}_${item.studentId}_${item.studentTestId ?? ''}`}
                             className="hoverable"
                             role="button"
                             tabIndex={0}
@@ -758,10 +740,9 @@ export default function Dashboard() {
                                 borderRadius: 10,
                                 cursor: 'pointer',
                             }}
-                            onClick={() => navigate(gradeStudentPath(item.rubricId, item.studentId, herePath))}
+                            onClick={() => navigate(toGradePath(item, herePath))}
                             onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ')
-                                    navigate(gradeStudentPath(item.rubricId, item.studentId, herePath));
+                                if (e.key === 'Enter' || e.key === ' ') navigate(toGradePath(item, herePath));
                             }}
                         >
                             <div
@@ -779,7 +760,7 @@ export default function Dashboard() {
                                     flexShrink: 0,
                                 }}
                             >
-                                {item.studentName
+                                {studentName
                                     .split(' ')
                                     .map((p) => p[0])
                                     .join('')
@@ -787,15 +768,15 @@ export default function Dashboard() {
                                     .toUpperCase()}
                             </div>
                             <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>{item.studentName}</div>
+                                <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>{studentName}</div>
                                 <div
                                     className="text-muted text-xs"
                                     style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                                 >
-                                    {item.rubricName}
+                                    {item.groupTitle}
                                 </div>
                             </div>
-                            {item.className && (
+                            {className && (
                                 <span
                                     className="text-muted text-xs"
                                     style={{
@@ -805,7 +786,7 @@ export default function Dashboard() {
                                         flexShrink: 0,
                                     }}
                                 >
-                                    {item.className}
+                                    {className}
                                 </span>
                             )}
                             <span className="text-muted text-xs" style={{ flexShrink: 0 }}>

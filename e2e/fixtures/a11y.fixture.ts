@@ -397,6 +397,7 @@ export const A11Y_ROUTES: readonly A11yRoute[] = [
     { path: '/statistics', label: 'Statistics' },
     { path: '/activity-dashboard', label: 'Activity dashboard' },
     { path: '/moderation', label: 'Moderation queue' },
+    { path: '/to-grade', label: 'To grade' },
     { path: '/notifications', label: 'Notifications' },
     { path: '/messages', label: 'Messages' },
     { path: '/comments', label: 'Comment bank' },

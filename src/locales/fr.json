@@ -634,7 +634,8 @@
         "question_bank": "Banque de questions",
         "notifications": "Notifications",
         "live_writing": "Écriture en direct",
-        "privacy": "Confidentialité et RGPD"
+        "privacy": "Confidentialité et RGPD",
+        "to_grade": "À corriger"
     },
     "dashboard": {
         "title": "Tableau de bord",
@@ -6844,7 +6845,10 @@
         "da_settings_item_standards": "Enseignement → Intégration des référentiels — votre propre clé API Common Standards Project, pour lier CCSS, NGSS et d'autres référentiels aux critères de grille, aux questions de test et aux objectifs de maîtrise. Chaque invite « ajoutez une clé » renvoie directement ici.",
         "gr_queue_return": "Retour sur l'écran de notation ramène à l'endroit d'où vous l'avez ouvert — le tableau de bord, le profil d'un élève, la liste des élèves, un devoir de rédaction, la file de modération ou la recherche — et ne revient à la file de notation de la grille que si vous y avez commencé ou ouvert une note en favori. Enregistrer et suivant conserve cette destination, donc le dernier élève vous y ramène aussi.",
         "gr_queue_modes": "Le bouton principal d'une carte de grille est Noter les élèves, qui ouvre cette file. La barre Mode de notation en haut de la file permet de passer à la notation un par un, à la notation comparative (pour la classe choisie dans la file), à la notation de groupe, à une séance d'oral ou à une auto-évaluation pour un élève — sans jamais revenir à la liste des grilles. L'auto-évaluation n'apparaît que pour les grilles liées à des descripteurs CECRL.",
-        "gs_palette_pages": "La recherche (Ctrl/Cmd-K ou la loupe de la barre supérieure) trouve aussi chaque page et les principales actions de création par leur nom : tapez « export », « modération », « barèmes » ou « nouveau test » pour y aller directement. Choisir une classe la sélectionne et ouvre la liste des élèves ; choisir une actualité l'ouvre en modification ; une note ouverte depuis la recherche vous ramène ensuite à la page où vous étiez."
+        "gs_palette_pages": "La recherche (Ctrl/Cmd-K ou la loupe de la barre supérieure) trouve aussi chaque page et les principales actions de création par leur nom : tapez « export », « modération », « barèmes » ou « nouveau test » pour y aller directement. Choisir une classe la sélectionne et ouvre la liste des élèves ; choisir une actualité l'ouvre en modification ; une note ouverte depuis la recherche vous ramène ensuite à la page où vous étiez.",
+        "route_to_grade_label": "À corriger",
+        "route_to_grade_desc": "Tout ce qui a été rendu et pas encore noté, regroupé par devoir",
+        "gr_to_grade": "À corriger (barre latérale, ou la tuile À corriger du tableau de bord) liste tout ce qui a été rendu et pas encore noté — rédactions, tests avec des réponses à corriger et doubles corrections en désaccord — regroupé par devoir et filtrable par classe. Chaque élève s'ouvre directement dans le bon écran de notation, et Retour vous ramène à la liste."
     },
     "studentProfile": {
         "tab_overview": "Aperçu",
@@ -7988,7 +7992,7 @@
             "news_flashes_2_title": "News Flashes",
             "news_flashes_2_desc": "See a chronological timeline of articles, books, and videos your teacher shares — with an unread badge that clears once you open one.",
             "quick_search_title": "Quick Search",
-            "quick_search_desc": "Press Ctrl/Cmd+K from anywhere to instantly find a rubric, test, student, class, or essay — filter by school year or VO track, or type a student's name with a rubric's name to jump straight to grading.",
+            "quick_search_desc": "Appuyez sur Ctrl/Cmd+K n'importe où pour trouver aussitôt une grille, un test, un élève, une classe ou une rédaction, ouvrir n'importe quelle page ou créer quelque chose — filtrez par année ou filière VO, ou tapez le nom d'un élève avec celui d'une grille pour noter directement.",
             "peer_review_title": "Peer Review",
             "peer_review_desc": "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
             "live_writing_title": "Écriture en direct",
@@ -7998,7 +8002,9 @@
             "live_writing_student_title": "Écriture en direct",
             "live_writing_student_desc": "Rejoignez un sprint d’écriture de classe avec un code, choisissez votre nom, écrivez avec le minuteur et les indices de l’enseignant, puis auto-évaluez-vous et votez pour deux textes anonymes. Aucun compte requis.",
             "proofreading_marks_title": "Signes de correction",
-            "proofreading_marks_desc": "Ouvrez un commentaire sur une copie avec les codes de correction que vous utilisez déjà — sp, del, tr, caps et d'autres. Le code apparaît comme une petite marque sur les mots surlignés, liée à votre commentaire complet ci-dessous, et ne change jamais un mot du texte de l'élève."
+            "proofreading_marks_desc": "Ouvrez un commentaire sur une copie avec les codes de correction que vous utilisez déjà — sp, del, tr, caps et d'autres. Le code apparaît comme une petite marque sur les mots surlignés, liée à votre commentaire complet ci-dessous, et ne change jamais un mot du texte de l'élève.",
+            "to_grade_title": "À corriger",
+            "to_grade_desc": "Chaque rédaction et chaque test encore en attente de note dans une seule liste, chacun à un clic de son écran de notation."
         }
     },
     "liveWriting": {
@@ -8319,5 +8325,23 @@
         "label": "Portée du groupe",
         "mine": "Mes classes",
         "school": "Toute l'école"
+    },
+    "toGrade": {
+        "title": "À corriger",
+        "intro": "Tout ce qui a été rendu et pas encore noté : rédactions en attente d'une note sur grille, tests avec des réponses à corriger et doubles corrections en désaccord.",
+        "class_filter": "Classe",
+        "all_classes": "Toutes les classes",
+        "total_one": "{{count}} travail à corriger",
+        "total_other": "{{count}} travaux à corriger",
+        "waiting_count_one": "{{count}} en attente",
+        "waiting_count_other": "{{count}} en attente",
+        "handed_in": "Rendu le {{date}}",
+        "section_essays": "Rédactions",
+        "section_tests": "Tests à corriger",
+        "section_moderation": "Modération",
+        "disputed_count_one": "{{count}} note à concilier",
+        "disputed_count_other": "{{count}} notes à concilier",
+        "empty_title": "Tout est à jour",
+        "empty_desc": "Aucun travail rendu n'attend de note."
     }
 }

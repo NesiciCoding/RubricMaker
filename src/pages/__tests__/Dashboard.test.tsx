@@ -265,6 +265,7 @@ function makeStore(): Record<string, unknown> {
         ],
         studentTests: [],
         tests: [],
+        essayAssignments: [],
         essaySubmissions: [
             submission({
                 id: 'e2',
@@ -278,12 +279,12 @@ function makeStore(): Record<string, unknown> {
                 assignmentStudentId: 's4',
                 submittedAt: '2026-06-22T00:00:00Z',
             }),
-            // Already graded (r1/s1 has a graded StudentRubric) → skipped.
+            // Graded since it was handed in (r1/s1 has a later graded StudentRubric) → skipped.
             submission({
                 id: 'e3',
                 assignmentRubricId: 'r1',
                 assignmentStudentId: 's1',
-                submittedAt: '2026-06-26T00:00:00Z',
+                submittedAt: '2026-06-16T00:00:00Z',
             }),
             // Older duplicate of e4's key → skipped by the byKey dedup.
             submission({
@@ -595,21 +596,21 @@ describe('Dashboard page', () => {
         fireEvent.click(screen.getByText('dashboard.grades_submitted'));
         expect(mockNavigate).toHaveBeenCalledWith('/export');
         fireEvent.click(screen.getAllByText('dashboard.needs_grading')[0]);
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics');
+        expect(mockNavigate).toHaveBeenCalledWith('/to-grade');
         fireEvent.keyDown(screen.getAllByText('dashboard.needs_grading')[0], { key: 'Enter' });
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics');
+        expect(mockNavigate).toHaveBeenNthCalledWith(5, '/to-grade');
         fireEvent.keyDown(screen.getAllByText('dashboard.needs_grading')[0], { key: 'a' });
         expect(mockNavigate).toHaveBeenCalledTimes(5);
     });
 
-    it('navigates to /rubrics/new from the Topbar action and the view-queue link', async () => {
+    it('navigates to /rubrics/new from the Topbar action and the view-queue link to To grade', async () => {
         await renderPage();
         fireEvent.click(screen.getByText('dashboard.new_rubric'));
         expect(mockNavigate).toHaveBeenCalledWith('/rubrics/new');
         fireEvent.click(screen.getByText('dashboard.view_queue'));
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics');
+        expect(mockNavigate).toHaveBeenCalledWith('/to-grade');
         fireEvent.keyDown(screen.getByText('dashboard.view_queue'), { key: 'Enter' });
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics');
+        expect(mockNavigate).toHaveBeenCalledWith('/to-grade');
         fireEvent.keyDown(screen.getByText('dashboard.view_queue'), { key: 'a' });
         expect(mockNavigate).toHaveBeenCalledTimes(3);
     });
@@ -659,6 +660,43 @@ describe('Dashboard page', () => {
         expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r5\/grade\/s1\?from=/));
         fireEvent.keyDown(row, { key: 'a' });
         expect(mockNavigate).toHaveBeenCalledTimes(2);
+    });
+
+    it('counts tests waiting for marking and opens their results', async () => {
+        store = {
+            ...makeStore(),
+            essaySubmissions: [],
+            tests: [{ id: 't1', name: 'Unit quiz', mode: 'assessment', questions: [] }],
+            studentTests: [
+                {
+                    id: 'st1',
+                    testId: 't1',
+                    studentId: 's1',
+                    status: 'submitted',
+                    submittedAt: '2026-06-25T00:00:00Z',
+                },
+            ],
+        };
+        await renderPage();
+        const row = screen.getByRole('button', { name: /Unit quiz/ });
+        fireEvent.click(row);
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/tests\/t1\/results\/st1\?from=/));
+    });
+
+    it('lists an essay handed in again after it was graded', async () => {
+        store = {
+            ...makeStore(),
+            essaySubmissions: [
+                submission({
+                    id: 'e-again',
+                    assignmentRubricId: 'r1',
+                    assignmentStudentId: 's1',
+                    submittedAt: '2026-06-26T00:00:00Z',
+                }),
+            ],
+        };
+        await renderPage();
+        expect(screen.queryByText('dashboard.needs_grading_empty')).not.toBeInTheDocument();
     });
 
     it('shows the needs-grading empty state when everything is graded', async () => {

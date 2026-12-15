@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, XCircle, Award, Languages, ShieldAlert, Clock, BookOpen, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { TWO_PART_KEYS, twoPartSubQuestion, twoPartSubValue } from '../utils/twoPart';
@@ -32,6 +32,7 @@ import { stripHtmlTags } from '../utils/exportDataPrep';
 import { renderClozeSegments, parseHotTextFragments } from '../utils/clozeParse';
 import { formatGivenAnswer, matchingRightById } from '../utils/testAnswerText';
 import { isAnonymousQuestion } from '../utils/ratingScale';
+import { FROM_QUEUE_PARAM, returnPathFromParam } from '../utils/gradingQueue';
 import {
     alignDictation,
     answersMatch,
@@ -576,6 +577,8 @@ export default function TestResultsPage() {
     const tour = usePageTourState('tresults');
     const navigate = useNavigate();
     const { testId, studentTestId } = useParams<{ testId: string; studentTestId: string }>();
+    const [searchParams] = useSearchParams();
+    const returnTo = returnPathFromParam(searchParams.get(FROM_QUEUE_PARAM));
     const {
         students: allStudents,
         gradeScales,
@@ -904,8 +907,8 @@ export default function TestResultsPage() {
                                 {student.name}
                             </button>
                         )}
-                        <button className="btn btn-secondary btn-sm" onClick={() => navigate('/tests')}>
-                            <ArrowLeft size={14} /> {t('tests.back_to_list')}
+                        <button className="btn btn-secondary btn-sm" onClick={() => navigate(returnTo ?? '/tests')}>
+                            <ArrowLeft size={14} /> {returnTo ? t('common.back') : t('tests.back_to_list')}
                         </button>
                     </>
                 }

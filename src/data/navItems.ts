@@ -22,6 +22,7 @@ import {
     Library,
     Bell,
     SpellCheck,
+    ListChecks,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -71,8 +72,10 @@ export const NAV_DOMAINS: NavDomain[] = [
             '/grade-comparative',
             '/speaking',
             '/moderation',
+            '/to-grade',
         ],
         items: [
+            { to: '/to-grade', icon: ListChecks, labelKey: 'navigation.to_grade' },
             { to: '/rubrics', icon: BookOpen, labelKey: 'navigation.rubrics' },
             { to: '/tests', icon: ClipboardCheck, labelKey: 'navigation.tests' },
             { to: '/essays', icon: PenLine, labelKey: 'navigation.essays' },

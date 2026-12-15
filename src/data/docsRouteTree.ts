@@ -383,6 +383,12 @@ export function getRouteTree(t: TFunction): RouteNode[] {
             color: '#0ea5e9',
         },
         {
+            path: '/to-grade',
+            label: t('docs.route_to_grade_label'),
+            description: t('docs.route_to_grade_desc'),
+            color: '#f59e0b',
+        },
+        {
             path: '/moderation',
             label: t('docs.route_moderation_label'),
             description: t('docs.route_moderation_desc'),

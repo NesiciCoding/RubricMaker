@@ -375,6 +375,7 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `/statistics`                                      | Statistics dashboard                                                 |
 | `/activity-dashboard`                              | Activity Dashboard                                                   |
 | `/moderation`                                      | Moderation queue                                                     |
+| `/to-grade`                                        | To grade: everything handed in and not yet graded                    |
 | `/messages`                                        | Messages inbox                                                       |
 | `/notifications`                                   | Notification Center                                                  |
 | `/export`                                          | Export page                                                          |
@@ -463,6 +464,7 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `src/utils/userRole.ts` | `resolveUserRole`: the one role the Settings badge, sidebar and route guards act on (legacy `user` → teacher, unset → local owner/admin) |
 | `src/hooks/useActiveClassCohorts.ts` | Cohort-chip selection kept two-way in sync with the topbar class selector (`settings.activeClassId`; one class or unset = all) |
 | `src/utils/pendingGrading.ts` | Overdue grading: handed-in tests and essays still ungraded past the threshold, grouped per test/essay (mirrored server-side by `get_overdue_grading_count`, migration 086) |
+| `src/utils/toGrade.ts` | The To grade list: every handed-in essay and test still ungraded, whatever its age, grouped per assignment, with the screen that grades each |
 | `src/utils/clozeHtml.ts` | Formatted (HTML) cloze prompts: plain-text view, gaps printed as blanks, the gap markers the student renderer splits on, and prompt-safe escaping |
 | `src/utils/clozeGenerators.ts` | Deterministic cloze-gap generators for the test builder: fixed-ratio, C-test, part-of-speech (compromise), above-CEFR-level and academic (AWL/NAWL) vocabulary |
 | `src/components/Tests/LimitedAudio.tsx` | Listening stimulus player with a play limit (file or browser voice) and the per-option audio button |

@@ -634,7 +634,8 @@
         "question_bank": "Question Bank",
         "notifications": "Notifications",
         "live_writing": "Live writing",
-        "privacy": "Privacy & AVG"
+        "privacy": "Privacy & AVG",
+        "to_grade": "To grade"
     },
     "dashboard": {
         "title": "Dashboard",
@@ -6844,7 +6845,10 @@
         "da_settings_item_standards": "Teaching → Standards Integration — your own Common Standards Project API key, used to link CCSS, NGSS and other standards to rubric criteria, test questions and mastery targets. Every \"add a key\" prompt links straight here.",
         "gr_queue_return": "Back on the grading screen returns to wherever you opened it from — the Dashboard, a student's profile, the Students list, an essay assignment, the moderation queue or search — and only falls back to the rubric's grading queue when you started there or opened a bookmarked grade. Save & Next keeps that destination, so the last student still brings you back.",
         "gr_queue_modes": "The rubric card's main button is Grade students, which opens this queue. The Grading mode bar at the top of the queue switches between grading one by one, comparative grading (for the class chosen in the queue), group grading, a speaking session or a self-assessment for one student — so you never have to go back to the rubric list to change how you grade. Self-assessment only appears for rubrics with linked CEFR descriptors.",
-        "gs_palette_pages": "Search (Ctrl/Cmd-K or the magnifier in the top bar) also finds every page and the main create actions by name: type “export”, “moderation”, “grade scales” or “new test” to jump straight there. Picking a class selects it and opens the roster; picking a news flash opens it for editing; a grade opened from search returns to the page you were on."
+        "gs_palette_pages": "Search (Ctrl/Cmd-K or the magnifier in the top bar) also finds every page and the main create actions by name: type “export”, “moderation”, “grade scales” or “new test” to jump straight there. Picking a class selects it and opens the roster; picking a news flash opens it for editing; a grade opened from search returns to the page you were on.",
+        "route_to_grade_label": "To grade",
+        "route_to_grade_desc": "Everything handed in and not yet graded, grouped by assignment",
+        "gr_to_grade": "To grade (sidebar, or the Needs grading tile on the Dashboard) lists everything handed in and not yet graded — essays, tests with answers to mark and disputed second-marker grades — grouped by assignment and filterable by class. Each student opens straight in the right grading screen, and Back brings you back to the list."
     },
     "studentProfile": {
         "tab_overview": "Overview",
@@ -7988,7 +7992,7 @@
             "news_flashes_2_title": "News Flashes",
             "news_flashes_2_desc": "See a chronological timeline of articles, books, and videos your teacher shares — with an unread badge that clears once you open one.",
             "quick_search_title": "Quick Search",
-            "quick_search_desc": "Press Ctrl/Cmd+K from anywhere to instantly find a rubric, test, student, class, or essay — filter by school year or VO track, or type a student's name with a rubric's name to jump straight to grading.",
+            "quick_search_desc": "Press Ctrl/Cmd+K from anywhere to instantly find a rubric, test, student, class, or essay, open any page or start something new — filter by school year or VO track, or type a student's name with a rubric's name to jump straight to grading.",
             "peer_review_title": "Peer Review",
             "peer_review_desc": "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
             "live_writing_title": "Live Writing",
@@ -7998,7 +8002,9 @@
             "live_writing_student_title": "Live Writing",
             "live_writing_student_desc": "Join a class writing sprint with a code, pick your name, write with the class timer and teacher hints, then self-check and vote on two anonymous texts. No account needed.",
             "proofreading_marks_title": "Proofreading Marks",
-            "proofreading_marks_desc": "Open a comment on a submission with the proofreading codes you already use — sp, del, tr, caps and more. The code shows as a small mark on the highlighted words, linked to your full comment below, and never changes a word of the student's text."
+            "proofreading_marks_desc": "Open a comment on a submission with the proofreading codes you already use — sp, del, tr, caps and more. The code shows as a small mark on the highlighted words, linked to your full comment below, and never changes a word of the student's text.",
+            "to_grade_title": "To Grade",
+            "to_grade_desc": "Every essay and test still waiting for a grade in one list, each one a click away from its grading screen."
         }
     },
     "liveWriting": {
@@ -8319,5 +8325,23 @@
         "label": "Roster scope",
         "mine": "My classes",
         "school": "Whole school"
+    },
+    "toGrade": {
+        "title": "To grade",
+        "intro": "Everything handed in and not yet graded: essays waiting for a rubric grade, tests with answers to mark, and second-marker grades that disagree.",
+        "class_filter": "Class",
+        "all_classes": "All classes",
+        "total_one": "{{count}} piece of work to grade",
+        "total_other": "{{count}} pieces of work to grade",
+        "waiting_count_one": "{{count}} waiting",
+        "waiting_count_other": "{{count}} waiting",
+        "handed_in": "Handed in {{date}}",
+        "section_essays": "Essays",
+        "section_tests": "Tests to mark",
+        "section_moderation": "Moderation",
+        "disputed_count_one": "{{count}} grade to reconcile",
+        "disputed_count_other": "{{count}} grades to reconcile",
+        "empty_title": "All caught up",
+        "empty_desc": "Nothing handed in is waiting for a grade."
     }
 }

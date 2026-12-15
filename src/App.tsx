@@ -71,6 +71,7 @@ const DocsPage = lazy(() => import('./pages/DocsPage'));
 const ActivityDashboardPage = lazy(() => import('./pages/ActivityDashboardPage'));
 const MarketplacePage = lazy(() => import('./pages/MarketplacePage'));
 const ModerationQueuePage = lazy(() => import('./pages/ModerationQueuePage'));
+const ToGradePage = lazy(() => import('./pages/ToGradePage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 const MessagesPage = lazy(() => import('./pages/MessagesPage'));
 const FlashcardsPage = lazy(() => import('./pages/FlashcardsPage'));
@@ -413,6 +414,7 @@ export default function App() {
                                     <Route path="/statistics" element={<StatisticsPage />} />
                                     <Route path="/activity-dashboard" element={<ActivityDashboardPage />} />
                                     <Route path="/moderation" element={<ModerationQueuePage />} />
+                                    <Route path="/to-grade" element={<ToGradePage />} />
                                     <Route path="/notifications" element={<NotificationsPage />} />
                                     <Route path="/messages" element={<MessagesPage />} />
                                     <Route path="/comments" element={<CommentBankPage />} />

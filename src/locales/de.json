@@ -634,7 +634,8 @@
         "question_bank": "Fragenbank",
         "notifications": "Benachrichtigungen",
         "live_writing": "Live-Schreiben",
-        "privacy": "Datenschutz & DSGVO"
+        "privacy": "Datenschutz & DSGVO",
+        "to_grade": "Zu bewerten"
     },
     "dashboard": {
         "title": "Dashboard",
@@ -6844,7 +6845,10 @@
         "da_settings_item_standards": "Unterricht → Standards-Integration — Ihr eigener Common Standards Project API-Schlüssel, um CCSS, NGSS und andere Standards mit Rubrik-Kriterien, Testfragen und Beherrschungszielen zu verknüpfen. Jeder Hinweis „Schlüssel hinzufügen“ führt direkt hierher.",
         "gr_queue_return": "Zurück auf dem Bewertungsbildschirm führt dorthin, wo Sie ihn geöffnet haben — Dashboard, Schülerprofil, Schülerliste, Aufsatzaufgabe, Moderationswarteschlange oder Suche — und nur dann zur Bewertungswarteschlange der Rubrik, wenn Sie dort begonnen oder ein Lesezeichen geöffnet haben. Speichern & Weiter behält dieses Ziel bei, sodass auch der letzte Schüler Sie dorthin zurückbringt.",
         "gr_queue_modes": "Die Hauptschaltfläche einer Rubrik-Karte ist Schüler bewerten, die diese Warteschlange öffnet. Die Leiste Bewertungsmodus oben in der Warteschlange wechselt zwischen Einzelbewertung, vergleichender Bewertung (für die in der Warteschlange gewählte Klasse), Gruppenbewertung, einer Sprechsitzung oder einer Selbsteinschätzung für einen Schüler — Sie müssen also nie zur Rubrikliste zurück, um anders zu bewerten. Selbsteinschätzung erscheint nur bei Rubriken mit verknüpften GER-Deskriptoren.",
-        "gs_palette_pages": "Die Suche (Strg/Cmd-K oder die Lupe in der oberen Leiste) findet auch jede Seite und die wichtigsten Erstellen-Aktionen nach Namen: Tippen Sie „Export“, „Moderation“, „Notenskalen“ oder „neuer Test“, um direkt dorthin zu springen. Eine Klasse auswählen wählt sie aus und öffnet die Schülerliste; eine Neuigkeit auswählen öffnet sie zum Bearbeiten; eine aus der Suche geöffnete Bewertung führt danach zur vorherigen Seite zurück."
+        "gs_palette_pages": "Die Suche (Strg/Cmd-K oder die Lupe in der oberen Leiste) findet auch jede Seite und die wichtigsten Erstellen-Aktionen nach Namen: Tippen Sie „Export“, „Moderation“, „Notenskalen“ oder „neuer Test“, um direkt dorthin zu springen. Eine Klasse auswählen wählt sie aus und öffnet die Schülerliste; eine Neuigkeit auswählen öffnet sie zum Bearbeiten; eine aus der Suche geöffnete Bewertung führt danach zur vorherigen Seite zurück.",
+        "route_to_grade_label": "Zu bewerten",
+        "route_to_grade_desc": "Alles Abgegebene, noch nicht Bewertete, nach Aufgabe gruppiert",
+        "gr_to_grade": "Zu bewerten (Seitenleiste oder die Kachel Zu bewerten im Dashboard) listet alles Abgegebene, noch nicht Bewertete — Aufsätze, Tests mit zu korrigierenden Antworten und abweichende Zweitkorrekturen — nach Aufgabe gruppiert und nach Klasse filterbar. Jede Schülerin und jeder Schüler öffnet sich direkt im richtigen Bewertungsbildschirm, und Zurück bringt Sie zur Liste."
     },
     "studentProfile": {
         "tab_overview": "Übersicht",
@@ -7988,7 +7992,7 @@
             "news_flashes_2_title": "News Flashes",
             "news_flashes_2_desc": "See a chronological timeline of articles, books, and videos your teacher shares — with an unread badge that clears once you open one.",
             "quick_search_title": "Quick Search",
-            "quick_search_desc": "Press Ctrl/Cmd+K from anywhere to instantly find a rubric, test, student, class, or essay — filter by school year or VO track, or type a student's name with a rubric's name to jump straight to grading.",
+            "quick_search_desc": "Drücken Sie überall Strg/Cmd+K, um sofort eine Rubrik, einen Test, Schüler, eine Klasse oder einen Aufsatz zu finden, jede Seite zu öffnen oder etwas Neues zu beginnen — filtern Sie nach Schuljahr oder VO-Zweig, oder tippen Sie den Namen eines Schülers mit dem einer Rubrik, um direkt zu bewerten.",
             "peer_review_title": "Peer Review",
             "peer_review_desc": "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
             "live_writing_title": "Live-Schreiben",
@@ -7998,7 +8002,9 @@
             "live_writing_student_title": "Live-Schreiben",
             "live_writing_student_desc": "Tritt einem Schreibsprint der Klasse mit einem Code bei, wähle deinen Namen, schreibe mit dem Klassentimer und den Hinweisen der Lehrkraft und stimme danach über zwei anonyme Texte ab. Kein Konto nötig.",
             "proofreading_marks_title": "Korrekturzeichen",
-            "proofreading_marks_desc": "Öffne bei einer Abgabe einen Kommentar mit den Korrekturcodes, die du schon kennst — sp, del, tr, caps und weitere. Der Code erscheint als kleine Markierung auf den hervorgehobenen Wörtern, verknüpft mit deinem vollständigen Kommentar darunter, und ändert nie ein Wort im Text der Schülerin oder des Schülers."
+            "proofreading_marks_desc": "Öffne bei einer Abgabe einen Kommentar mit den Korrekturcodes, die du schon kennst — sp, del, tr, caps und weitere. Der Code erscheint als kleine Markierung auf den hervorgehobenen Wörtern, verknüpft mit deinem vollständigen Kommentar darunter, und ändert nie ein Wort im Text der Schülerin oder des Schülers.",
+            "to_grade_title": "Zu bewerten",
+            "to_grade_desc": "Jeder Aufsatz und jeder Test, der noch auf eine Bewertung wartet, in einer Liste – jeweils einen Klick vom Bewertungsbildschirm entfernt."
         }
     },
     "liveWriting": {
@@ -8319,5 +8325,23 @@
         "label": "Klassenbereich",
         "mine": "Meine Klassen",
         "school": "Ganze Schule"
+    },
+    "toGrade": {
+        "title": "Zu bewerten",
+        "intro": "Alles, was abgegeben und noch nicht bewertet wurde: Aufsätze, die auf eine Rubrik-Bewertung warten, Tests mit zu korrigierenden Antworten und abweichende Zweitkorrekturen.",
+        "class_filter": "Klasse",
+        "all_classes": "Alle Klassen",
+        "total_one": "{{count}} Arbeit zu bewerten",
+        "total_other": "{{count}} Arbeiten zu bewerten",
+        "waiting_count_one": "{{count}} wartend",
+        "waiting_count_other": "{{count}} wartend",
+        "handed_in": "Abgegeben am {{date}}",
+        "section_essays": "Aufsätze",
+        "section_tests": "Zu korrigierende Tests",
+        "section_moderation": "Moderation",
+        "disputed_count_one": "{{count}} Bewertung abzustimmen",
+        "disputed_count_other": "{{count}} Bewertungen abzustimmen",
+        "empty_title": "Alles erledigt",
+        "empty_desc": "Keine abgegebene Arbeit wartet auf eine Bewertung."
     }
 }
