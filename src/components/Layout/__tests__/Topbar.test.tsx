@@ -51,6 +51,7 @@ vi.mock('../NotificationBell', () => ({
 
 vi.mock('react-router-dom', () => ({
     useNavigate: () => vi.fn(),
+    useLocation: () => ({ pathname: '/', search: '' }),
 }));
 
 describe('Topbar', () => {

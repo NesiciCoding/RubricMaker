@@ -28,7 +28,7 @@ function getNewsFlashPlainText(f: NewsFlash): string | undefined {
 }
 
 export type SearchResultType =
-    'rubric' | 'test' | 'student' | 'class' | 'essay' | 'grade' | 'flashcardDeck' | 'newsFlash';
+    'action' | 'page' | 'rubric' | 'test' | 'student' | 'class' | 'essay' | 'grade' | 'flashcardDeck' | 'newsFlash';
 
 export interface SearchResult {
     type: SearchResultType;
@@ -450,7 +450,13 @@ export function searchAll(query: string, data: SearchableData, cachedIndex?: Sea
     if (!modeFilter && !areaFilter && (!typeFilter || typeFilter === 'newsFlash')) {
         for (const { item: f, normTitle, normSummary, normPlain, normTags } of idx.news) {
             if (matchesText(normTitle, normSummary, normPlain, ...normTags)) {
-                addResult({ type: 'newsFlash', id: f.id, label: f.title, sublabel: f.summary, route: '/news-flashes' });
+                addResult({
+                    type: 'newsFlash',
+                    id: f.id,
+                    label: f.title,
+                    sublabel: f.summary,
+                    route: `/news-flashes?edit=${encodeURIComponent(f.id)}`,
+                });
             }
         }
     }

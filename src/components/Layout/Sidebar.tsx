@@ -1,34 +1,7 @@
 import React, { useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import {
-    LayoutDashboard,
-    BookOpen,
-    Users,
-    FileText,
-    Settings,
-    Download,
-    MessageSquare,
-    BarChart3,
-    Layers,
-    Shield,
-    X,
-    GraduationCap,
-    HelpCircle,
-    Compass,
-    Languages,
-    ClipboardCheck,
-    PenLine,
-    Radio,
-    LayoutGrid,
-    Store,
-    UserCheck,
-    Folder,
-    Mail,
-    Newspaper,
-    Library,
-    Bell,
-    LogOut,
-} from 'lucide-react';
+import { Settings, Layers, Shield, X, HelpCircle, Compass, LogOut } from 'lucide-react';
+import { NAV_DOMAINS } from '../../data/navItems';
 import { useTranslation } from 'react-i18next';
 import { useStoreSelector } from '../../context/useStore';
 import { DEFAULT_MODERATION_THRESHOLD_PERCENT, getModerationQueue } from '../../utils/coGradingModerationQueue';
@@ -111,92 +84,26 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [location]);
 
-    const domains: Domain[] = [
-        {
-            key: 'overview',
-            icon: LayoutDashboard,
-            label: t('sidebar.domain_overview'),
-            matchPrefixes: ['/', '/activity-dashboard'],
-            items: [
-                { to: '/', icon: LayoutDashboard, label: t('navigation.dashboard'), end: true },
-                { to: '/activity-dashboard', icon: LayoutGrid, label: t('navigation.activity_dashboard') },
-            ],
+    const badges: Record<string, Pick<SubItem, 'badge' | 'badgeLabelKey'>> = {
+        '/moderation': { badge: moderationPendingCount > 0 ? moderationPendingCount : undefined },
+        '/notifications': {
+            badge: notificationCount > 0 ? notificationCount : undefined,
+            badgeLabelKey: 'sidebar.notifications_badge',
         },
-        {
-            key: 'assessments',
-            icon: BookOpen,
-            label: t('sidebar.domain_assessments'),
-            matchPrefixes: [
-                '/rubrics',
-                '/tests',
-                '/essays',
-                '/live',
-                '/flashcards',
-                '/news-flashes',
-                '/marketplace',
-                '/peer-analytics',
-                '/grade-comparative',
-                '/speaking',
-                '/moderation',
-            ],
-            items: [
-                { to: '/rubrics', icon: BookOpen, label: t('navigation.rubrics') },
-                { to: '/tests', icon: ClipboardCheck, label: t('navigation.tests') },
-                { to: '/essays', icon: PenLine, label: t('navigation.essays') },
-                { to: '/live', icon: Radio, label: t('navigation.live_writing') },
-                { to: '/flashcards', icon: Layers, label: t('navigation.flashcards') },
-                { to: '/news-flashes', icon: Newspaper, label: t('navigation.news_flashes') },
-                { to: '/marketplace', icon: Store, label: t('navigation.marketplace') },
-                {
-                    to: '/moderation',
-                    icon: UserCheck,
-                    label: t('navigation.moderation'),
-                    badge: moderationPendingCount > 0 ? moderationPendingCount : undefined,
-                },
-            ],
-        },
-        {
-            key: 'students',
-            icon: Users,
-            label: t('sidebar.domain_students'),
-            matchPrefixes: ['/students', '/cefr-overview', '/grammar-overview', '/vocabulary', '/messages'],
-            items: [
-                { to: '/students', icon: Users, label: t('navigation.students') },
-                { to: '/cefr-overview', icon: GraduationCap, label: t('navigation.cefr_overview') },
-                { to: '/grammar-overview', icon: Languages, label: t('navigation.grammar_overview') },
-                { to: '/vocabulary', icon: Languages, label: t('navigation.vocabulary') },
-                { to: '/messages', icon: Mail, label: t('navigation.messages') },
-            ],
-        },
-        {
-            key: 'insights',
-            icon: BarChart3,
-            label: t('sidebar.domain_insights'),
-            matchPrefixes: ['/statistics', '/export', '/notifications'],
-            items: [
-                { to: '/statistics', icon: BarChart3, label: t('navigation.statistics') },
-                { to: '/export', icon: Download, label: t('navigation.export') },
-                {
-                    to: '/notifications',
-                    icon: Bell,
-                    label: t('navigation.notifications'),
-                    badge: notificationCount > 0 ? notificationCount : undefined,
-                    badgeLabelKey: 'sidebar.notifications_badge',
-                },
-            ],
-        },
-        {
-            key: 'library',
-            icon: Folder,
-            label: t('sidebar.domain_library'),
-            matchPrefixes: ['/comments', '/attachments', '/question-bank'],
-            items: [
-                { to: '/comments', icon: MessageSquare, label: t('navigation.comment_bank') },
-                { to: '/question-bank', icon: Library, label: t('navigation.question_bank') },
-                { to: '/attachments', icon: FileText, label: t('navigation.attachments') },
-            ],
-        },
-    ];
+    };
+    const domains: Domain[] = NAV_DOMAINS.map((d) => ({
+        key: d.key,
+        icon: d.icon,
+        label: t(d.labelKey),
+        matchPrefixes: d.matchPrefixes,
+        items: d.items.map((item) => ({
+            to: item.to,
+            icon: item.icon,
+            label: t(item.labelKey),
+            end: item.end,
+            ...badges[item.to],
+        })),
+    }));
 
     const matchedDomain = domains.find((d) =>
         d.matchPrefixes.some((p) => (p === '/' ? location.pathname === '/' : location.pathname.startsWith(p)))
@@ -320,7 +227,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
                         )}
                         <NavLink to="/privacy" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
                             <Shield size={16} aria-hidden="true" />
-                            Privacy & AVG
+                            {t('navigation.privacy')}
                         </NavLink>
                         {!isLocalMode() && (
                             <button

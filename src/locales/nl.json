@@ -633,7 +633,8 @@
         "news_flashes": "Nieuwsflitsen",
         "question_bank": "Vragenbank",
         "notifications": "Meldingen",
-        "live_writing": "Live schrijven"
+        "live_writing": "Live schrijven",
+        "privacy": "Privacy & AVG"
     },
     "dashboard": {
         "title": "Dashboard",
@@ -6842,7 +6843,8 @@
         "lw_teacher_item_portal": "Portaldeelname is per sessie optioneel: staat het aan, dan vult een ingelogde leerling de code in het portal in en doet mee als zichzelf, zonder namenlijst.",
         "da_settings_item_standards": "Lesgeven → Standaardenintegratie — je eigen Common Standards Project API-sleutel, waarmee je CCSS, NGSS en andere standaarden koppelt aan rubriccriteria, toetsvragen en beheersingsdoelen. Elke melding 'voeg een sleutel toe' linkt direct hierheen.",
         "gr_queue_return": "Terug op het beoordelingsscherm brengt je terug naar waar je het opende — het dashboard, een leerlingprofiel, de leerlingenlijst, een essayopdracht, de moderatiewachtrij of de zoekfunctie — en gaat alleen naar de beoordelingswachtrij van de rubric als je daar begon of een bladwijzer opende. Opslaan & volgende onthoudt die bestemming, dus ook de laatste leerling brengt je terug.",
-        "gr_queue_modes": "De hoofdknop op een rubrickaart is Leerlingen beoordelen, die deze wachtrij opent. De balk Beoordelingsmodus bovenaan de wachtrij wisselt tussen één voor één beoordelen, vergelijkend beoordelen (voor de klas die in de wachtrij is gekozen), groepsbeoordeling, een spreeksessie of een zelfbeoordeling voor één leerling — zo hoef je nooit terug naar de rubriclijst om anders te beoordelen. Zelfbeoordeling verschijnt alleen bij rubrics met gekoppelde ERK-descriptoren."
+        "gr_queue_modes": "De hoofdknop op een rubrickaart is Leerlingen beoordelen, die deze wachtrij opent. De balk Beoordelingsmodus bovenaan de wachtrij wisselt tussen één voor één beoordelen, vergelijkend beoordelen (voor de klas die in de wachtrij is gekozen), groepsbeoordeling, een spreeksessie of een zelfbeoordeling voor één leerling — zo hoef je nooit terug naar de rubriclijst om anders te beoordelen. Zelfbeoordeling verschijnt alleen bij rubrics met gekoppelde ERK-descriptoren.",
+        "gs_palette_pages": "Zoeken (Ctrl/Cmd-K of het vergrootglas in de bovenbalk) vindt ook elke pagina en de belangrijkste maak-acties op naam: typ ‘export’, ‘moderatie’, ‘beoordelingsschalen’ of ‘nieuwe toets’ om er direct heen te gaan. Een klas kiezen selecteert die klas en opent de leerlingenlijst; een nieuwsflits kiezen opent hem om te bewerken; een beoordeling uit de zoekfunctie brengt je daarna terug naar de pagina waar je was."
     },
     "studentProfile": {
         "tab_overview": "Overzicht",
@@ -7181,7 +7183,7 @@
     },
     "search": {
         "placeholder": "Zoek rubrics, toetsen, leerlingen… (probeer type:test, class:5A)",
-        "hint": "Typ om te zoeken, of gebruik type:/class:/year:/track: filters",
+        "hint": "Typ een pagina, een actie zoals ‘nieuwe toets’ of iets wat je hebt gemaakt — of gebruik type:/class:/year:/track: filters",
         "no_results": "Geen resultaten",
         "open_search": "Zoeken (Ctrl/Cmd+K)",
         "results_count_one": "{{count}} resultaat",
@@ -7203,7 +7205,9 @@
         "active_class_label": "Actieve klas",
         "all_classes": "Alle klassen",
         "practice_badge": "Oefening",
-        "placement_badge": "Plaatsing"
+        "placement_badge": "Plaatsing",
+        "type_action": "Maken",
+        "type_page": "Pagina"
     },
     "flashcards": {
         "list_title": "Flashcards",

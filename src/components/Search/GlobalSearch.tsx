@@ -1,15 +1,33 @@
 import React, { useEffect, useMemo, useRef, useState, useDeferredValue } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Search, FileText, ClipboardList, User, Users, BookOpen, GraduationCap, Layers, Newspaper } from 'lucide-react';
+import {
+    Search,
+    FileText,
+    ClipboardList,
+    User,
+    Users,
+    BookOpen,
+    GraduationCap,
+    Layers,
+    Newspaper,
+    ArrowRight,
+    Plus,
+} from 'lucide-react';
 import Modal from '../ui/Modal';
 import { useStoreSelector } from '../../context/useStore';
 import { buildSearchIndex, searchAll, type SearchResult, type SearchResultType } from '../../utils/globalSearch';
 import { EmptyState } from '../ui/EmptyState';
 import { useHerePath } from '../../hooks/useHerePath';
 import { FROM_QUEUE_PARAM } from '../../utils/gradingQueue';
+import { buildPaletteCommands, matchPaletteCommands } from '../../utils/paletteCommands';
+import { useSettings } from '../../context/AppContext';
+import { canOpenAdmin } from '../../utils/userRole';
+import { isLocalMode } from '../../store/storage';
 
 const TYPE_ICONS: Record<SearchResultType, React.ComponentType<{ size?: number }>> = {
+    action: Plus,
+    page: ArrowRight,
     rubric: FileText,
     test: ClipboardList,
     student: User,
@@ -22,6 +40,8 @@ const TYPE_ICONS: Record<SearchResultType, React.ComponentType<{ size?: number }
 
 /** Fixed group order for the palette; within a group the searchAll ranking is preserved. */
 const GROUP_ORDER: SearchResultType[] = [
+    'action',
+    'page',
     'rubric',
     'test',
     'student',
@@ -75,6 +95,8 @@ export default function GlobalSearch({ onClose, growFrom }: Props) {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const herePath = useHerePath();
+    const { settings, updateSettings } = useSettings();
+    const isAdmin = canOpenAdmin(settings.userRole, isLocalMode());
     const {
         students: allStudents,
         classes,
@@ -116,10 +138,17 @@ export default function GlobalSearch({ onClose, growFrom }: Props) {
     );
     const searchIndex = useMemo(() => buildSearchIndex(searchData), [searchData]);
 
-    const results = useMemo(
-        () => searchAll(deferredQuery, searchData, searchIndex),
-        [deferredQuery, searchData, searchIndex]
-    );
+    // Pages and create actions (#1508) come first, so a feature is findable by its name.
+    const commands = useMemo(() => buildPaletteCommands(t, { isAdmin }), [t, isAdmin]);
+    const results = useMemo(() => {
+        const commandHits: SearchResult[] = matchPaletteCommands(deferredQuery, commands).map((c) => ({
+            type: c.kind,
+            id: c.id,
+            label: c.label,
+            route: c.route,
+        }));
+        return [...commandHits, ...searchAll(deferredQuery, searchData, searchIndex)];
+    }, [deferredQuery, commands, searchData, searchIndex]);
 
     // ── Recents (#890): last-opened results, validated against the live corpus ──
     const [recents, setRecents] = useState<RecentEntry[]>(loadRecents);
@@ -129,7 +158,10 @@ export default function GlobalSearch({ onClose, growFrom }: Props) {
         // query would keep showing the pre-anonymization name.
         const studentIds = new Set(students.filter((s) => !s.anonymizedAt).map((s) => s.id));
         const rubricIds = new Set(rubrics.map((r) => r.id));
+        const commandIds = new Set(commands.map((c) => c.id));
         const ids: Record<SearchResultType, Set<string> | null> = {
+            action: commandIds,
+            page: commandIds,
             rubric: rubricIds,
             test: new Set(tests.map((x) => x.id)),
             student: studentIds,
@@ -140,20 +172,27 @@ export default function GlobalSearch({ onClose, growFrom }: Props) {
             newsFlash: new Set(newsFlashes.map((x) => x.id)),
         };
         return { ids, studentIds, rubricIds };
-    }, [students, rubrics, tests, classes, essayAssignments, flashcardDecks, newsFlashes]);
+    }, [students, rubrics, tests, classes, essayAssignments, flashcardDecks, newsFlashes, commands]);
 
     const validRecents = useMemo(() => {
         const { ids, studentIds, rubricIds } = validIds;
-        return recents
-            .filter((r) => {
-                if (r.type === 'grade') {
-                    const [sid, rid] = r.id.split(':');
-                    return !!sid && !!rid && studentIds.has(sid) && rubricIds.has(rid);
-                }
-                return ids[r.type]?.has(r.id) ?? false;
-            })
-            .slice(0, MAX_RECENTS);
-    }, [recents, validIds]);
+        return (
+            recents
+                .filter((r) => {
+                    if (r.type === 'grade') {
+                        const [sid, rid] = r.id.split(':');
+                        return !!sid && !!rid && studentIds.has(sid) && rubricIds.has(rid);
+                    }
+                    return ids[r.type]?.has(r.id) ?? false;
+                })
+                // A recent page keeps its current label, so it follows a language switch.
+                .map((r) => {
+                    const command = commands.find((c) => c.id === r.id);
+                    return command ? { ...r, label: command.label, route: command.route } : r;
+                })
+                .slice(0, MAX_RECENTS)
+        );
+    }, [recents, validIds, commands]);
 
     function recordRecent(result: SearchResult) {
         const entry: RecentEntry = {
@@ -181,6 +220,8 @@ export default function GlobalSearch({ onClose, growFrom }: Props) {
 
     function go(result: SearchResult) {
         recordRecent(result);
+        // The roster filters by the active class, so a class result selects it before opening it.
+        if (result.type === 'class') updateSettings({ activeClassId: result.id });
         // A grade opened from search returns to the page the palette was opened on (#1510).
         navigate(
             result.type === 'grade'

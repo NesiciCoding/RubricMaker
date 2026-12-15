@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import {
@@ -98,7 +99,7 @@ export default function NewsFlashesPage() {
         setUrlError(false);
     }
 
-    function openEdit(flash: NewsFlash) {
+    const openEdit = useCallback((flash: NewsFlash) => {
         setUrlError(false);
         setDraft({
             id: flash.id,
@@ -112,7 +113,18 @@ export default function NewsFlashesPage() {
             linkedResourceType: flash.linkedResourceType ?? '',
             linkedResourceId: flash.linkedResourceId ?? '',
         });
-    }
+    }, []);
+
+    // ?edit=<id> (a news flash picked in search) opens that flash, once it has loaded.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const editId = searchParams.get('edit');
+    useEffect(() => {
+        if (!editId) return;
+        const flash = newsFlashes.find((f) => f.id === editId);
+        if (!flash) return;
+        openEdit(flash);
+        setSearchParams({}, { replace: true });
+    }, [editId, newsFlashes, openEdit, setSearchParams]);
 
     function handleSave() {
         /* v8 ignore next -- the Save button is disabled while the title is empty */

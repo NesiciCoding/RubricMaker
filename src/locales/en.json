@@ -633,7 +633,8 @@
         "news_flashes": "News Flashes",
         "question_bank": "Question Bank",
         "notifications": "Notifications",
-        "live_writing": "Live writing"
+        "live_writing": "Live writing",
+        "privacy": "Privacy & AVG"
     },
     "dashboard": {
         "title": "Dashboard",
@@ -6842,7 +6843,8 @@
         "lw_teacher_item_portal": "Portal join is opt-in per session: when it is on, a signed-in student can enter the code in their portal and join as themselves, skipping the name picker.",
         "da_settings_item_standards": "Teaching → Standards Integration — your own Common Standards Project API key, used to link CCSS, NGSS and other standards to rubric criteria, test questions and mastery targets. Every \"add a key\" prompt links straight here.",
         "gr_queue_return": "Back on the grading screen returns to wherever you opened it from — the Dashboard, a student's profile, the Students list, an essay assignment, the moderation queue or search — and only falls back to the rubric's grading queue when you started there or opened a bookmarked grade. Save & Next keeps that destination, so the last student still brings you back.",
-        "gr_queue_modes": "The rubric card's main button is Grade students, which opens this queue. The Grading mode bar at the top of the queue switches between grading one by one, comparative grading (for the class chosen in the queue), group grading, a speaking session or a self-assessment for one student — so you never have to go back to the rubric list to change how you grade. Self-assessment only appears for rubrics with linked CEFR descriptors."
+        "gr_queue_modes": "The rubric card's main button is Grade students, which opens this queue. The Grading mode bar at the top of the queue switches between grading one by one, comparative grading (for the class chosen in the queue), group grading, a speaking session or a self-assessment for one student — so you never have to go back to the rubric list to change how you grade. Self-assessment only appears for rubrics with linked CEFR descriptors.",
+        "gs_palette_pages": "Search (Ctrl/Cmd-K or the magnifier in the top bar) also finds every page and the main create actions by name: type “export”, “moderation”, “grade scales” or “new test” to jump straight there. Picking a class selects it and opens the roster; picking a news flash opens it for editing; a grade opened from search returns to the page you were on."
     },
     "studentProfile": {
         "tab_overview": "Overview",
@@ -7181,7 +7183,7 @@
     },
     "search": {
         "placeholder": "Search rubrics, tests, students… (try type:test, class:5A)",
-        "hint": "Type to search, or use type:/class:/year:/track: filters",
+        "hint": "Type a page, an action such as “new test”, or anything you made — or use type:/class:/year:/track: filters",
         "no_results": "No results",
         "open_search": "Search (Ctrl/Cmd+K)",
         "results_count_one": "{{count}} result",
@@ -7203,7 +7205,9 @@
         "active_class_label": "Active class",
         "all_classes": "All classes",
         "practice_badge": "Practice",
-        "placement_badge": "Placement"
+        "placement_badge": "Placement",
+        "type_action": "Create",
+        "type_page": "Page"
     },
     "flashcards": {
         "list_title": "Flashcards",

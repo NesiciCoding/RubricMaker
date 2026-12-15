@@ -224,6 +224,17 @@ describe('NewsFlashesPage', () => {
         expect(mockAddNewsFlash).not.toHaveBeenCalled();
     });
 
+    it('opens the flash named by ?edit= (a search result)', () => {
+        renderWithRouter(<NewsFlashesPageComp />, { initialRoute: '/news-flashes?edit=f2' });
+        expect(screen.getByText('newsFlashes.edit_title')).toBeInTheDocument();
+        expect(screen.getByLabelText('newsFlashes.field_title')).toHaveValue('Reading Club');
+    });
+
+    it('ignores ?edit= for a flash that does not exist', () => {
+        renderWithRouter(<NewsFlashesPageComp />, { initialRoute: '/news-flashes?edit=missing' });
+        expect(screen.queryByText('newsFlashes.edit_title')).not.toBeInTheDocument();
+    });
+
     it('deletes after confirming and keeps the flash when cancelled', async () => {
         renderPage();
         fireEvent.click(screen.getAllByLabelText('newsFlashes.action_delete')[0]);

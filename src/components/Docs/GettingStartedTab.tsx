@@ -147,6 +147,7 @@ export default function GettingStartedTab() {
                 <FeatureList
                     items={[
                         t('docs.gs_search_item_types'),
+                        t('docs.gs_palette_pages'),
                         t('docs.gs_search_item_filters'),
                         t('docs.gs_search_item_year_track'),
                         t('docs.gs_search_item_grade_shortcut'),

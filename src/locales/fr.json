@@ -633,7 +633,8 @@
         "news_flashes": "Actualités",
         "question_bank": "Banque de questions",
         "notifications": "Notifications",
-        "live_writing": "Écriture en direct"
+        "live_writing": "Écriture en direct",
+        "privacy": "Confidentialité et RGPD"
     },
     "dashboard": {
         "title": "Tableau de bord",
@@ -6842,7 +6843,8 @@
         "lw_teacher_item_portal": "La connexion via le portail est optionnelle par séance : activée, elle permet à un élève connecté de saisir le code dans son portail et de rejoindre la séance sous sa propre identité, sans choisir de nom.",
         "da_settings_item_standards": "Enseignement → Intégration des référentiels — votre propre clé API Common Standards Project, pour lier CCSS, NGSS et d'autres référentiels aux critères de grille, aux questions de test et aux objectifs de maîtrise. Chaque invite « ajoutez une clé » renvoie directement ici.",
         "gr_queue_return": "Retour sur l'écran de notation ramène à l'endroit d'où vous l'avez ouvert — le tableau de bord, le profil d'un élève, la liste des élèves, un devoir de rédaction, la file de modération ou la recherche — et ne revient à la file de notation de la grille que si vous y avez commencé ou ouvert une note en favori. Enregistrer et suivant conserve cette destination, donc le dernier élève vous y ramène aussi.",
-        "gr_queue_modes": "Le bouton principal d'une carte de grille est Noter les élèves, qui ouvre cette file. La barre Mode de notation en haut de la file permet de passer à la notation un par un, à la notation comparative (pour la classe choisie dans la file), à la notation de groupe, à une séance d'oral ou à une auto-évaluation pour un élève — sans jamais revenir à la liste des grilles. L'auto-évaluation n'apparaît que pour les grilles liées à des descripteurs CECRL."
+        "gr_queue_modes": "Le bouton principal d'une carte de grille est Noter les élèves, qui ouvre cette file. La barre Mode de notation en haut de la file permet de passer à la notation un par un, à la notation comparative (pour la classe choisie dans la file), à la notation de groupe, à une séance d'oral ou à une auto-évaluation pour un élève — sans jamais revenir à la liste des grilles. L'auto-évaluation n'apparaît que pour les grilles liées à des descripteurs CECRL.",
+        "gs_palette_pages": "La recherche (Ctrl/Cmd-K ou la loupe de la barre supérieure) trouve aussi chaque page et les principales actions de création par leur nom : tapez « export », « modération », « barèmes » ou « nouveau test » pour y aller directement. Choisir une classe la sélectionne et ouvre la liste des élèves ; choisir une actualité l'ouvre en modification ; une note ouverte depuis la recherche vous ramène ensuite à la page où vous étiez."
     },
     "studentProfile": {
         "tab_overview": "Aperçu",
@@ -7181,7 +7183,7 @@
     },
     "search": {
         "placeholder": "Rechercher rubriques, tests, élèves… (essayez type:test, class:5A)",
-        "hint": "Tapez pour rechercher, ou utilisez les filtres type:/class:/year:/track:",
+        "hint": "Tapez une page, une action comme « nouveau test » ou tout ce que vous avez créé — ou utilisez les filtres type:/class:/year:/track:",
         "no_results": "Aucun résultat",
         "open_search": "Rechercher (Ctrl/Cmd+K)",
         "results_count_one": "{{count}} résultat",
@@ -7203,7 +7205,9 @@
         "active_class_label": "Classe active",
         "all_classes": "Toutes les classes",
         "practice_badge": "Entraînement",
-        "placement_badge": "Positionnement"
+        "placement_badge": "Positionnement",
+        "type_action": "Créer",
+        "type_page": "Page"
     },
     "flashcards": {
         "list_title": "Cartes mémoire",
