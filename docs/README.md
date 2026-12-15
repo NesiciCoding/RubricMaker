@@ -35,6 +35,7 @@ Point-in-time reviews. Their findings were filed as issues; code comments and mi
 | [UX_AUDIT.md](UX_AUDIT.md)                                   | June 2026     |
 | [STACK_AUDIT_2026-10.md](STACK_AUDIT_2026-10.md)             | October 2026  |
 | [PERFORMANCE_AUDIT_2026-11.md](PERFORMANCE_AUDIT_2026-11.md) | November 2026 |
+| [NAVIGATION_AUDIT_2026-12.md](NAVIGATION_AUDIT_2026-12.md)   | December 2026 |
 
 ## Design plans and research
 
