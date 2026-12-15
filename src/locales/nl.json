@@ -51,7 +51,7 @@
         "pt_vocab_2_content": "Filter op klas, kies een ERK-niveau en exporteer de resultaten als CSV.",
         "pt_moderation_1_title": "Moderatiedrempel",
         "pt_moderation_1_content": "Stel het scoreverschil in dat bepaalt welk gezamenlijk beoordeeld werk in de wachtrij verschijnt.",
-        "pt_moderation_2_title": "Moderatiewachtrij",
+        "pt_moderation_2_title": "Afwijkende tweede beoordelingen",
         "pt_moderation_2_content": "Werk dat nog eens bekeken moet worden staat hier, zodat je het kunt nakijken en afhandelen.",
         "pt_news_1_title": "Plaats een nieuwsflits",
         "pt_news_1_content": "Maak een nieuwsflits om een mededeling met je leerlingen te delen.",
@@ -84,7 +84,7 @@
         "pt_monitor_2_title": "Volgorde",
         "pt_monitor_2_content": "Wijzig in welke volgorde leerlingen op het scherm staan.",
         "pt_admin_1_title": "Beheergebieden",
-        "pt_admin_1_content": "Het beheerdashboard is verdeeld in tabbladen: gebruikers, scholen, database, integraties, gegevens, bewaartermijnen, audit en archief. Kies een tabblad om dat gebied te beheren.",
+        "pt_admin_1_content": "Het beheerdashboard is verdeeld in tabbladen: gebruikers, scholen, database, gegevens, bewaartermijnen, audit en archief. Kies een tabblad om dat gebied te beheren.",
         "pt_admin_2_title": "Inhoud van het tabblad",
         "pt_admin_2_content": "De hulpmiddelen van het gekozen tabblad staan hier. Sommige tabbladen hebben een databaseverbinding nodig en melden het als die ontbreekt.",
         "pt_peerreview_1_title": "Peer review",
@@ -289,7 +289,8 @@
         "refresh": "Vernieuwen",
         "password": "Wachtwoord",
         "unknown_error": "Onbekende fout",
-        "done": "Klaar"
+        "done": "Klaar",
+        "opens_new_tab": "(opent in een nieuw tabblad)"
     },
     "auth": {
         "sign_in_with_google": "Inloggen met Google",
@@ -348,7 +349,8 @@
         "notifications_badge_one": "{{count}} melding",
         "notifications_badge_other": "{{count}} meldingen",
         "domain_insights": "Inzichten",
-        "domain_library": "Bibliotheek"
+        "domain_library": "Bibliotheek",
+        "cloud_only": "Vereist een cloudverbinding"
     },
     "settings": {
         "title": "Instellingen",
@@ -531,7 +533,7 @@
         "digest_messages_label": "Ongelezen leerlingberichten",
         "digest_messages_help": "Stuurt je een e-mail wanneer leerlingen berichten hebben gestuurd die je nog niet hebt gelezen.",
         "digest_label": "Openstaande moderatiegeschillen",
-        "digest_help": "Stuurt je een e-mail wanneer er openstaande tweede-beoordelaarsgeschillen zijn in de Beoordelingswachtrij.",
+        "digest_help": "Stuurt je een e-mail wanneer er openstaande verschillen zijn onder Tweede beoordeling.",
         "role_admin_label": "Beheerder",
         "role_admin_description": "Volledige toegang tot alle instellingen, inclusief database, integraties en back-up/herstel.",
         "role_teacher_label": "Leraar",
@@ -601,7 +603,7 @@
         "admin_password_required": "Wachtwoord vereist",
         "admin_no_pin_warning": "Er is geen beheerderswachtwoord ingesteld — iedereen kan naar Beheerder overschakelen. Stel een wachtwoord in op het <2>tabblad Beheer</2> om de toegang te beperken.",
         "sample_template": "Voorbeeldsjabloon",
-        "admin_card_desc": "Beheer gebruikers, scholen, databasesynchronisatie, integraties en gegevensbewaring.",
+        "admin_card_desc": "Beheer gebruikers, scholen, databasesynchronisatie en gegevensbewaring.",
         "import_backup_warning": "Een back-up importeren <1>overschrijft alle huidige gegevens</1>. Deze actie kan niet ongedaan worden gemaakt.",
         "role_current": "Huidig",
         "admin_pin_dialog_desc": "Voer het beheerderswachtwoord in om over te schakelen naar de rol Beheerder.",
@@ -669,13 +671,15 @@
         "docs": "Documentatie",
         "activity_dashboard": "Activiteitenoverzicht",
         "marketplace": "Marktplaats",
-        "moderation": "Moderatie",
+        "moderation": "Tweede beoordeling",
         "messages": "Berichten",
         "flashcards": "Flashcards",
         "news_flashes": "Nieuwsflitsen",
         "question_bank": "Vragenbank",
         "notifications": "Meldingen",
-        "live_writing": "Live schrijven"
+        "live_writing": "Live schrijven",
+        "privacy": "Privacy & AVG",
+        "to_grade": "Na te kijken"
     },
     "dashboard": {
         "title": "Dashboard",
@@ -705,7 +709,6 @@
         "quick_actions": "Snelle Acties",
         "action_create_rubric": "Maak Nieuwe Rubriek",
         "action_add_student": "Leerling Toevoegen",
-        "action_upload_attachment": "Bijlage Uploaden",
         "action_export_pdf": "Exporteren naar PDF",
         "recent_activity": "Recente Activiteit",
         "activity_graded": "Beoordeeld {{student}} — {{rubric}}",
@@ -773,7 +776,8 @@
         "snapshot_legend_needs_work": "Werk nodig",
         "snapshot_legend_developing": "In ontwikkeling",
         "snapshot_legend_strong": "Sterk",
-        "snapshot_legend_needs_attention": "Gemarkeerd voor opvolging"
+        "snapshot_legend_needs_attention": "Gemarkeerd voor opvolging",
+        "action_new_news_flash": "Nieuwe nieuwsflits"
     },
     "rubricList": {
         "title": "Rubrieken",
@@ -859,7 +863,9 @@
         "levels_badge_other": "{{count}} niveaus",
         "students_graded_badge_one": "{{count}} leerling beoordeeld",
         "students_graded_badge_other": "{{count}} leerlingen beoordeeld",
-        "variant_name_label": "De variant krijgt de naam:"
+        "variant_name_label": "De variant krijgt de naam:",
+        "chooser_marketplace_title": "Uit de Marktplaats",
+        "chooser_marketplace_desc": "Kopieer een rubric die een collega van je school heeft gedeeld."
     },
     "tests": {
         "matrix_columns": {
@@ -1287,7 +1293,7 @@
         "elo_rating_help": "Bepaalt binnen dit ERK-niveau welke vraag een staircase-plaatsingstoets als eerste aanbiedt — een lagere score betekent dat de vraag relatief makkelijker is binnen het niveau, een hogere score dat hij moeilijker is. Laat leeg om dit door zelfkalibratie (op basis van hoe leerlingen de vraag daadwerkelijk beantwoorden) te laten bepalen.",
         "elo_rating_range_hint": "Gebruikelijk bereik voor dit niveau: {{min}}–{{max}}.",
         "elo_rating_no_level": "Wijs deze vraag toe aan een sectie met een ERK-niveau om een Elo-score in te stellen (gebruikt door staircase-plaatsingstoetsen).",
-        "standards_api_key_required": "Voeg een Common Standards Project API-key toe bij Instellingen → Standaardenintegratie om leerdoelen te koppelen.",
+        "standards_api_key_required": "Voeg een Common Standards Project API-key toe bij Instellingen → Lesgeven → Standaardenintegratie om leerdoelen te koppelen.",
         "assignment_modal_title": "Toets toewijzen — {{name}}",
         "assignment_class_label": "Klas",
         "assignment_deadline_label": "Deadline",
@@ -3642,7 +3648,8 @@
         "last_edited_you": "jou",
         "view_only_class": "Deze klas is met je gedeeld als ‘Kan bekijken’: je kunt deze cijfers en resultaten zien, maar niet wijzigen.",
         "action_save_next_named": "Opslaan en naar {{name}}",
-        "next_not_handed_in_title": "Volgende leerling is niet ingeleverd: er is geen ander werk meer in deze weergave"
+        "next_not_handed_in_title": "Volgende leerling is niet ingeleverd: er is geen ander werk meer in deze weergave",
+        "manage_attachments": "Bestanden uploaden of beheren"
     },
     "gradingQueue": {
         "title": "Leerlingen beoordelen",
@@ -3834,7 +3841,7 @@
         "standards_step_register": "Registreer op <2>commonstandardsproject.com</2>",
         "standards_step_copy": "Kopieer je API-sleutel uit het ontwikkelaarsdashboard",
         "standards_step_cors": "Voeg je app-URL toe aan de <1>CORS Allowed Origins</1>-lijst",
-        "standards_step_paste": "Plak de sleutel in <1>Instellingen → Standaardenintegratie</1>",
+        "standards_step_paste": "Plak de sleutel in <1>Instellingen → Lesgeven → Standaardenintegratie</1>",
         "not_found": "Deze rubriek is niet gevonden. Mogelijk is hij verwijderd.",
         "label_cefr_skill": "ERK-vaardigheid:",
         "label_level_description": "Beschrijving van het niveau",
@@ -3934,7 +3941,8 @@
         "tiered_pairing_tier": "Leerlingen binnen hun niveau koppelen",
         "tiered_pairing_tier_help": "Beide leerlingen worden langs dezelfde uitspraken beoordeeld.",
         "tiered_pairing_all": "Leerlingen over niveaus heen koppelen",
-        "tiered_pairing_all_help": "Elke twee leerlingen uit de klas; ieder ziet nog steeds de uitspraken van het eigen niveau."
+        "tiered_pairing_all_help": "Elke twee leerlingen uit de klas; ieder ziet nog steeds de uitspraken van het eigen niveau.",
+        "manage_grade_scales": "Beoordelingsschalen beheren in Instellingen"
     },
     "rubricQueue": {
         "group_edit_title": "Groep bewerken",
@@ -3995,7 +4003,11 @@
         "bulk_restore_done_one": "{{count}} leerling hersteld",
         "bulk_restore_done_other": "{{count}} leerlingen hersteld",
         "next_not_handed_in_hint": "Alleen niet-ingeleverde leerlingen over",
-        "no_next_in_view": "Niets te beoordelen in deze weergave"
+        "no_next_in_view": "Niets te beoordelen in deze weergave",
+        "mode_label": "Beoordelingsmodus",
+        "mode_one_by_one": "Eén voor één",
+        "mode_speaking": "Spreeksessie…",
+        "mode_self_assess": "Zelfbeoordeling…"
     },
     "peerReviewRoster": {
         "title": "{{name}} — peerfeedback",
@@ -4021,11 +4033,11 @@
     "coGrading": {
         "action_co_grade": "Tweede beoordelaar",
         "modal_title": "Versturen voor tweede beoordeling",
-        "modal_desc": "Een collega beoordeelt dit werk onafhankelijk. Verschillen boven de moderatiedrempel verschijnen in de moderatiewachtrij.",
+        "modal_desc": "Een collega beoordeelt dit werk onafhankelijk. Verschillen boven de moderatiedrempel verschijnen onder Tweede beoordeling.",
         "colleague_label": "Collega",
         "colleague_placeholder": "bijv. j.smith@school.org",
         "action_start": "Start tweede beoordeling",
-        "moderation_title": "Moderatiewachtrij",
+        "moderation_title": "Afwijkende tweede beoordelingen",
         "threshold_label": "Markeer verschillen vanaf dit % van het maximale aantal punten van de rubric",
         "moderation_empty": "Geen betwiste beoordelingen",
         "moderation_empty_desc": "Tweede-beoordeelde inzendingen met een verschil op of boven de drempel verschijnen hier.",
@@ -4073,7 +4085,9 @@
         "usage_count_label": "{{count}}× gebruikt",
         "sidebar_all_comments": "Alle opmerkingen",
         "tag_group_cefr": "CEFR-niveau",
-        "tag_group_other": "Labels"
+        "tag_group_other": "Labels",
+        "open_page": "Open de pagina Opmerkingenbank",
+        "use_while_grading": "Gebruiken bij het nakijken"
     },
     "questionBank": {
         "new_button": "Nieuwe vraag",
@@ -4169,7 +4183,8 @@
         "pagination_prev": "Vorige pagina",
         "pagination_next": "Volgende pagina",
         "move_question_up": "Vraag omhoog verplaatsen",
-        "move_question_down": "Vraag omlaag verplaatsen"
+        "move_question_down": "Vraag omlaag verplaatsen",
+        "build_test": "Toets samenstellen"
     },
     "generateTest": {
         "entry_point": "Genereren uit bank",
@@ -4702,7 +4717,7 @@
         "flashcards_section_title": "Toegewezen flashcards",
         "tab_home": "Start",
         "tab_assignments": "Opdrachten",
-        "tab_feedback": "Feedback",
+        "tab_feedback": "Cijfers & feedback",
         "tab_progress": "Voortgang",
         "tab_panel_announcement": "Nu zichtbaar: {{tab}}",
         "toggle_theme": "Thema wisselen",
@@ -4956,7 +4971,8 @@
             "criterion": "Criterium",
             "items_title": "Kwaliteit per criterium",
             "items_help": "P-waarde: deel van de punten behaald (laag = moeilijk, hoog = makkelijk). Rit: samenhang van het criterium met de totaalscore. Rir: samenhang met de overige criteria. Discriminatie: hoeveel beter de hoogste scoorders het deden dan de laagste."
-        }
+        },
+        "peer_analytics_link": "Analyse van peerbeoordelingen voor deze rubric"
     },
     "activityDashboard": {
         "title": "Activiteitenoverzicht",
@@ -5090,9 +5106,8 @@
         "export_word_template": "Word Exporteren ({{template}})",
         "export_word_default": "Word Exporteren (standaard)",
         "template_default_option": "— Standaard (geen sjabloon) —",
-        "no_templates_help": "Geen sjablonen opgeslagen. Upload er een via Instellingen → Exportsjablonen.",
         "no_templates_help_prefix": "Geen sjablonen opgeslagen. Upload er een via",
-        "no_templates_help_location": "Instellingen → Exportsjablonen",
+        "no_templates_help_location": "Instellingen → Lesgeven → Exportsjablonen",
         "download_sample": "Download Voorbeeldsjabloon",
         "csv_label": "Spreadsheet Exporteren (CSV)",
         "csv_select_prompt": "Selecteer leerlingen om CSV te exporteren",
@@ -5213,7 +5228,8 @@
         "csv_document_title": "Spreadsheet (CSV)",
         "csv_document_help": "Elk criterium, commentaar en cijfer — één rij per leerling.",
         "assignment_label": "Opdracht",
-        "exam_key_help": "De beoordelingssleutel gaat altijd apart mee."
+        "exam_key_help": "De beoordelingssleutel gaat altijd apart mee.",
+        "manage_templates": "Exportsjablonen beheren"
     },
     "reportCard": {
         "title": "Rapport",
@@ -5518,7 +5534,6 @@
         "tab_users": "Gebruikers",
         "tab_schools": "Scholen",
         "tab_database": "Database",
-        "tab_integrations": "Integraties",
         "tab_data": "Gegevens",
         "tab_retention": "Retentie",
         "tab_audit": "Auditlog",
@@ -5678,7 +5693,8 @@
         "anonymize_done": "Leerling geanonimiseerd.",
         "delete_student_done": "Leerling verwijderd.",
         "data_class_filter": "Filteren op klas",
-        "data_all_classes": "Alle klassen"
+        "data_all_classes": "Alle klassen",
+        "open_settings": "Beheerinstellingen"
     },
     "essay_assignment": {
         "modal_title": "Essay-opdracht — {{name}}",
@@ -5994,7 +6010,7 @@
         "route_statistics_desc": "Cijferverdelingen, prestaties per criterium, klasvergelijking en trendanalyse.",
         "route_activity_dashboard_label": "Activiteitendashboard",
         "route_activity_dashboard_desc": "Overzicht van alle rubrieken, toetsen en essays versus klassen — koppel, wijs toe en volg beoordeelde voortgang, gemiddelde scores en ERK in één oogopslag. Rijen kunnen versleept worden en niet-beoordeelde cellen kunnen als beoordelingstaak aan een specifieke docent worden toegewezen.",
-        "route_moderation_label": "Moderatie",
+        "route_moderation_label": "Tweede beoordeling",
         "route_moderation_desc": "Wachtrij van mede-beoordeelde inzendingen waar twee docenten minstens een instelbaar percentage van het rubricmaximum (standaard 10%) van mening verschillen — vergelijk verschillen per criterium en houd het oorspronkelijke cijfer of accepteer dat van de tweede beoordelaar na een bevestiging die het cijfer ervoor en erna toont.",
         "route_messages_label": "Berichten",
         "route_messages_desc": "Postvak met vragen van leerlingen over een rubriek, toets of essay — reageer direct, of start zelf een nieuw gesprek met een leerling. Alleen voor leerlingen met een portalaccount.",
@@ -6005,7 +6021,7 @@
         "route_settings_label": "Instellingen",
         "route_settings_desc": "Thema, accentkleur, cijferschalen, taal en backup/herstel.",
         "route_admin_label": "Adminpaneel",
-        "route_admin_desc": "Gebruikersrollen, schoolbeheer, databaseverbinding, integraties, gegevensbewaring.",
+        "route_admin_desc": "Gebruikersrollen, schoolbeheer, databaseverbinding, gegevensbewaring.",
         "route_privacy_label": "Privacyverklaring",
         "route_privacy_desc": "Volledig privacybeleid voor de applicatie.",
         "route_map_intro": "Alle applicatieroutes en hun ouder-kindrelaties. Routes gemarkeerd met",
@@ -6257,7 +6273,7 @@
         "gr_peer_title": "Peerbeoordeling & zelfbeoordeling",
         "gr_peer_item_peer_review": "Peerbeoordeling — deel een URL met een leerling om het werk van een klasgenoot te beoordelen. De paginatitel noemt de beoordelaar en de beoordeelde leerling (of toont Zelfbeoordeling als de link geen beoordelaar bevat). Bij het wisselen of toevoegen van een ronde met niet-opgeslagen wijzigingen wordt eerst om bevestiging gevraagd.",
         "gr_peer_item_self_assess": "Zelfbeoordeling — leerlingen beoordelen zichzelf aan de hand van ERK Can-Do-uitspraken. Resultaten worden samen met de docentscores opgeslagen.",
-        "gr_peer_item_analytics": "Peerbeoordeling Analytics (/peer-analytics/:rubricId) — open vanaf het peerbeoordelingsscherm om consistentiescores te zien die peerscores vergelijken met je basislijn, een feedback-heatmap van welke criteria de meeste opmerkingen krijgen, en trends per ronde. Beoordelingen worden gekoppeld aan beoordelaars via hun leerling-ID; oudere records zonder ID worden weergegeven als \"Anonieme beoordelaar\".",
+        "gr_peer_item_analytics": "Peerbeoordeling Analytics (/rubrics/:rubricId/peer-analytics) — open vanaf het peerbeoordelingsscherm om consistentiescores te zien die peerscores vergelijken met je basislijn, een feedback-heatmap van welke criteria de meeste opmerkingen krijgen, en trends per ronde. Beoordelingen worden gekoppeld aan beoordelaars via hun leerling-ID; oudere records zonder ID worden weergegeven als \"Anonieme beoordelaar\".",
         "gr_cograding_title": "Mede-beoordelen & moderatie",
         "gr_cograding_body_prefix": "Klik op",
         "gr_cograding_button": "Mede-beoordelen",
@@ -6267,7 +6283,7 @@
         "gr_cograding_reconcile_body_prefix": "Een derde optie,",
         "gr_cograding_reconcile_button": "Verzoenen (gemiddelde)",
         "gr_cograding_reconcile_body_suffix": "opent een voorbeeld van het samengevoegde cijfer — het gemiddelde van de punten per afwijkend criterium — om te bevestigen voordat het wordt toegepast, in plaats van het cijfer van één beoordelaar volledig te kiezen.",
-        "gr_cograding_pending_note": "De link Moderatie in de zijbalk toont een aantal openstaande geschillen, en elk item in de wachtrij toont hoeveel dagen het al wacht — oudste eerst.",
+        "gr_cograding_pending_note": "De link Tweede beoordeling in de zijbalk toont een aantal openstaande geschillen, en elk item in de wachtrij toont hoeveel dagen het al wacht — oudste eerst.",
         "gr_cograding_digest_note": "Bij zelf gehoste installaties kun je een dagelijkse e-mailherinnering over openstaande geschillen inschakelen — zet \"Openstaande moderatiegeschillen\" aan onder Instellingen → E-mailoverzicht (vereist dat de scheduled-digest-serverjob is ingesteld, zie docs/SELF_HOSTING_OPS.md).",
         "gr_messages_title": "Berichten",
         "gr_messages_body_prefix": "Elke vraag die een leerling vanuit het portaal stelt over een rubriek, toets of essay komt in je",
@@ -6634,7 +6650,6 @@
         "da_admin_item_users": "Tabblad Gebruikers — wijs rollen toe (admin, docent, leerling), nodig collega's uit. Rolwijzigingen vragen om bevestiging en de laatste beheerder kan niet worden gedegradeerd — maak eerst iemand anders beheerder. Kan geen enkele beheerder meer inloggen, dan kan een serverbeheerder er een herstellen (zie de handleiding voor zelf hosten). Met Wachtwoord instellen geef je een gebruiker een tijdelijk wachtwoord en markeer je het e-mailadres als bevestigd, voor als de inlogmail niet aankomt.",
         "da_admin_item_schools": "Tabblad Scholen — maak scholen aan, stel per school de bewaartermijn in en beheer de leden. De maker van een school kan die ook wijzigen of verwijderen; een lid verwijderen vraagt om bevestiging en elke actie meldt of ze gelukt is.",
         "da_admin_item_database": "Tabblad Database — configureer Supabase-verbinding, push/pull gegevens, beheer delen.",
-        "da_admin_item_integrations": "Tabblad Integraties — Standards API-sleutel.",
         "da_admin_item_data": "Tabblad Gegevens — anonimiseer leerlinggegevens, bulkverwijdering, compliancetools.",
         "da_admin_item_retention": "Tabblad Bewaartermijn — legt de bewaarregel uit. Met een gekoppelde database anonimiseert een nachtelijke taak leerlingen van wie de laatste beoordeling ouder is dan de bewaartermijn van hun school; in lokale modus gebeurt er niets automatisch, dus anonimiseer of verwijder leerlingen zelf via het tabblad Gegevens (zoeken en klasfilter).",
         "da_admin_item_audit": "Tabblad Auditlog — filterbaar logboek per pagina met wie wat deed, inclusief details: rolwijzigingen, schoollidmaatschap en schoolwijzigingen, delen van rubrics/klassen, wijzigingen in site-instellingen, wachtwoordresets, \"Al mijn databasegegevens verwijderen\", opgeslagen cijfers en exports. Gevoelige wijzigingen worden door de database zelf vastgelegd, alleen als de wijziging echt is doorgevoerd. Beheerders zien alle regels, docenten alleen hun eigen. Regels worden 3 jaar (beheer), 1 jaar (cijfers) of 1 maand (export/inloggen) bewaard en daarna automatisch verwijderd.",
@@ -6698,7 +6713,7 @@
         "gr_layout_menu_note": "Klik met de rechtermuisknop op een criterium (of druk op Shift+F10) voor de acties: niveau instellen, opmerkingenbank openen, feedback kopiëren of de feedback van de vorige leerling hergebruiken. Elk daarvan heeft ook een zichtbare knop.",
         "gr_keyboard_title": "Sneltoetsen",
         "gr_keyboard_body": "Druk op cijfertoetsen 1–5 om een niveau te kiezen voor het gefocuste criterium. Druk op een criteriumletter en dan een cijfer — A+1, B+2 — om direct naar een criterium te springen en het niveau in te stellen. Is een criterium geselecteerd, dan wisselen ↑ / ↓ tussen criteria (Tab en Shift+Tab gaan zoals gewoonlijk langs alle knoppen en velden), Ctrl+S slaat op en blijft bij de leerling, Ctrl+Enter slaat op en gaat naar de volgende leerling, en ? toont alle sneltoetsen. Opslaan & volgende vervangt de pagina in je geschiedenis, zodat Terug je terugbrengt naar waar je begon, en als je de laatste onbeoordeelde leerling opslaat zie je de melding 'Alle leerlingen zijn beoordeeld'.",
-        "gr_portal_tabs_body": "Het portaal is verdeeld over vier tabbladen — Start (nieuws en meldingen), Opdrachten (essays, toetsen en flashcardsets), Feedback (cijfers, reacties van de docent en peerreviews) en Voortgang (cijfergeschiedenis, ERK en oefentips). Een logo, themaknop en de avatar van de leerling staan in de kop.",
+        "gr_portal_tabs_body": "Het portaal is verdeeld over vier tabbladen — Start (nieuws en meldingen), Opdrachten (essays, toetsen en flashcardsets), Cijfers & feedback (elk cijfer met de feedback, de grafiek met cijfergeschiedenis, door de docent nagekeken essays, peerreviews en reacties van de docent) en Voortgang (ERK, vaardigheden en oefentips). Elk tabblad heeft een eigen link (?tab=feedback, ?tab=progress), zodat een docent een leerling er direct heen kan sturen. Een logo, themaknop en de avatar van de leerling staan in de kop.",
         "ce_flashcards_item_fields": "Woordkaarten kunnen een fonetische weergave (uitspraak/IPA) en woordsoort bevatten — direct getypt in de set-editor of geïmporteerd als optionele 4e en 5e kolom. Leerlingen zien ze op de kaart tijdens het studeren, naast een voortgangsbalk en een zijbalk met de woordenlijst van de set.",
         "ce_flashcards_item_editor": "Opgemaakte tekst en voorbeeld: vink boven de kaartenlijst Opgemaakte tekst aan om voor- en achterkanten met opmaak te schrijven (vet, cursief, lijsten, kopjes en meer); alleen de kaart waaraan je werkt opent zijn editors, en kaarten die al opmaak hebben houden hun editor ook als de optie uit staat. Kaartvoorbeeld toont de voor- en achterkant van die kaart naast de lijst, zoals leerlingen hem zien in de oefenmodus. Beide keuzes worden onthouden voor al je decks.",
         "ce_flashcards_item_styles": "Kaartstijl: kies onder Kaartstijl een vooraf ingestelde stijl voor het deck (Klassiek, Systeemkaart, Schoolbord, Opvallend, Verhalenboek of Nacht) en pas via Aanpassen de kleuren, het lettertype, de tekstgrootte, de uitlijning, de hoeken, de rand en het achtergrondpatroon aan. Het kaartvoorbeeld en de oefenmodus gebruiken de stijl meteen, een contrastmelding waarschuwt als tekst moeilijk leesbaar wordt, en Terug zet de vooraf ingestelde stijl terug. Klassiek volgt het lichte en donkere thema van de app. Leerlingen kunnen in hun portaal ook een stijl kiezen voor decks die ze zelf maken.",
@@ -6886,7 +6901,27 @@
         "lw_share_item_unpublish": "Publicatie intrekken haalt de vermelding uit het overzicht; sessies die er al van zijn gekloond blijven ongewijzigd.",
         "rb_marketplace_live_prompt_note": "Live schrijfopdrachten worden gepubliceerd vanuit een sessieconsole en verschijnen op dezelfde marktplaats, filterbaar op vak en ERK-niveau.",
         "lw_local_mode_info": "Lokale modus en de functiegrens: live schrijven heeft het gedeelde Supabase-backend nodig. Zonder dat tonen /live en /join een korte melding dat een cloudverbinding nodig is, in plaats van te falen of lokaal te doen alsof. Er is geen aparte schakelaar per school — elke sessie wordt door de docent aangemaakt, en \"Vergrendelen na start\" stopt late deelnames met een code zodra een ronde loopt.",
-        "lw_teacher_item_portal": "Portaldeelname is per sessie optioneel: staat het aan, dan vult een ingelogde leerling de code in het portal in en doet mee als zichzelf, zonder namenlijst."
+        "lw_teacher_item_portal": "Portaldeelname is per sessie optioneel: staat het aan, dan vult een ingelogde leerling de code in het portal in en doet mee als zichzelf, zonder namenlijst.",
+        "da_settings_item_standards": "Lesgeven → Standaardenintegratie — je eigen Common Standards Project API-sleutel, waarmee je CCSS, NGSS en andere standaarden koppelt aan rubriccriteria, toetsvragen en beheersingsdoelen. Elke melding 'voeg een sleutel toe' linkt direct hierheen.",
+        "gr_queue_return": "Terug op het beoordelingsscherm brengt je terug naar waar je het opende — het dashboard, een leerlingprofiel, de leerlingenlijst, een essayopdracht, de moderatiewachtrij of de zoekfunctie — en gaat alleen naar de beoordelingswachtrij van de rubric als je daar begon of een bladwijzer opende. Opslaan & volgende onthoudt die bestemming, dus ook de laatste leerling brengt je terug.",
+        "gr_queue_modes": "De hoofdknop op een rubrickaart is Leerlingen beoordelen, die deze wachtrij opent. De balk Beoordelingsmodus bovenaan de wachtrij wisselt tussen één voor één beoordelen, vergelijkend beoordelen (voor de klas die in de wachtrij is gekozen), groepsbeoordeling, een spreeksessie of een zelfbeoordeling voor één leerling — zo hoef je nooit terug naar de rubriclijst om anders te beoordelen. Zelfbeoordeling verschijnt alleen bij rubrics met gekoppelde ERK-descriptoren.",
+        "gs_palette_pages": "Zoeken (Ctrl/Cmd-K of het vergrootglas in de bovenbalk) vindt ook elke pagina en de belangrijkste maak-acties op naam: typ ‘export’, ‘moderatie’, ‘beoordelingsschalen’ of ‘nieuwe toets’ om er direct heen te gaan. Een klas kiezen selecteert die klas en opent de leerlingenlijst; een nieuwsflits kiezen opent hem om te bewerken; een beoordeling uit de zoekfunctie brengt je daarna terug naar de pagina waar je was.",
+        "route_to_grade_label": "Na te kijken",
+        "route_to_grade_desc": "Alles wat is ingeleverd en nog niet beoordeeld, gegroepeerd per opdracht",
+        "gr_to_grade": "Na te kijken (zijbalk, of de tegel Nog na te kijken op het dashboard) toont alles wat is ingeleverd en nog niet beoordeeld — essays, toetsen met antwoorden om na te kijken en afwijkende tweede beoordelingen — gegroepeerd per opdracht en te filteren op klas. Elke leerling opent direct in het juiste beoordelingsscherm, en Terug brengt je naar de lijst.",
+        "gs_mode_cloud_marker": "In de lokale modus hebben zijbalkpagina's die een cloudverbinding nodig hebben (Live schrijven, Marktplaats) een doorgestreept wolkje, zodat je het weet voordat je ze opent.",
+        "gs_tab_links": "Het geopende tabblad van Instellingen, het Beheerdashboard, Documentatie, het leerlingenportaal en het profiel van een leerling staat in het paginaadres, zodat een bladwijzer of gedeelde link dat tabblad opent en vernieuwen het bewaart. Wisselen van tabblad voegt geen Terug-stappen toe: Terug verlaat de pagina.",
+        "gs_dashboard_quick_actions": "Snelle Acties op het dashboard openen direct een nieuwe rubric, toets, essay of livesessie, en Leerling Toevoegen opent het toevoegvenster op de pagina Leerlingen. De kaart Klas CEFR — Schrijven linkt naar het CEFR Overzicht van de klas die bovenaan is gekozen.",
+        "gs_shortcuts_between_pages": "Verwante pagina's linken naar elkaar: de keuze van de beoordelingsschaal in de rubricmaker en de sjabloonkeuze op de exportpagina openen hun kaart in Instellingen, het venster van de opmerkingenbank opent de volledige pagina in een nieuw tabblad, Statistieken linkt naar het CEFR-overzicht en naar de analyse van peerbeoordelingen van een rubric, toetskaarten en Na te kijken openen de beoordelingswachtrij van een toets, Berichten linkt naar Nieuwsflitsen, en Nieuwe rubric en de pagina Toetsen kunnen beginnen vanuit de Marktplaats (met een cloudverbinding).",
+        "route_comparative_class_label": "Vergelijkende beoordeling voor een klas",
+        "route_comparative_class_desc": "Opent meteen de sessie naast elkaar voor één klas; zonder klas vraagt de pagina welke.",
+        "route_map_click_hint": "Klik op een route zonder parameter (zoals /rubrics) om die te openen.",
+        "gs_more_shortcuts": "Nog meer: het Dashboard linkt naar het Activiteitenoverzicht; het bestandenpaneel in het nakijkscherm opent Bijlagen met die leerling en rubric al gekozen; de opmerkingenbank linkt naar Na te kijken, de vragenbank naar een nieuwe toets en de beheerpagina terug naar haar instellingen; de gekoppelde set, toets of rubric van een nieuwsflits opent die. Vergelijkend beoordelen, spreeksessies, zelfbeoordeling en de peerbeoordeling keren, net als het nakijkscherm, terug naar de pagina waar ze geopend werden.",
+        "route_portal_peer_review_label": "Peerfeedback schrijven",
+        "route_portal_peer_review_desc": "Een leerling beoordeelt het werk van een klasgenoot met de rubric die de docent toewees, vanuit het tabblad Opdrachten van het portaal.",
+        "gr_peer_item_portal": "Peerfeedback in het portaal — kies op de Peerfeedbackpagina van een rubric Wijs beoordelaars toe binnen elke klas. Elke leerling krijgt in het tabblad Opdrachten van het portaal klasgenoten om te beoordelen (1–3, nooit zichzelf), met jouw instructies en een optionele inleverdatum. Beoordelingen verschijnen op dezelfde pagina als Ingestuurd; je leest ze en geeft ze vrij (of alle ingestuurde tegelijk) voordat de klasgenoot ze ziet in het tabblad Cijfers & feedback, met naam of als “een klasgenoot” als de beoordelaar verborgen is. Een gewijzigde beoordeling wacht opnieuw op vrijgave. Vereist een cloudverbinding.",
+        "gr_portal_peer_title": "Peerfeedback",
+        "gr_portal_peer_body": "Als je peerfeedback toewijst bij een rubric, toont het tabblad Opdrachten welke klasgenoten een leerling moet beoordelen. De leerling kiest per criterium een niveau, voegt opmerkingen toe en stuurt de beoordeling naar jou. Vrijgegeven beoordelingen van hun eigen werk verschijnen in het tabblad Cijfers & feedback."
     },
     "studentProfile": {
         "tab_overview": "Overzicht",
@@ -7225,7 +7260,7 @@
     },
     "search": {
         "placeholder": "Zoek rubrics, toetsen, leerlingen… (probeer type:test, class:5A)",
-        "hint": "Typ om te zoeken, of gebruik type:/class:/year:/track: filters",
+        "hint": "Typ een pagina, een actie zoals ‘nieuwe toets’ of iets wat je hebt gemaakt — of gebruik type:/class:/year:/track: filters",
         "no_results": "Geen resultaten",
         "open_search": "Zoeken (Ctrl/Cmd+K)",
         "results_count_one": "{{count}} resultaat",
@@ -7247,7 +7282,9 @@
         "active_class_label": "Actieve klas",
         "all_classes": "Alle klassen",
         "practice_badge": "Oefening",
-        "placement_badge": "Plaatsing"
+        "placement_badge": "Plaatsing",
+        "type_action": "Maken",
+        "type_page": "Pagina"
     },
     "flashcards": {
         "list_title": "Flashcards",
@@ -8008,7 +8045,7 @@
             "news_flashes_title": "News Flashes",
             "news_flashes_desc": "Curate an article, book, or video and share it with every student — with an optional link to a flashcard deck, test, or rubric.",
             "view_feedback_title": "View Feedback",
-            "view_feedback_desc": "See your grades, teacher comments, the checklist points your teacher ticked, and attached files via your personal portal link — organised into Home, Assignments, Feedback, and Progress tabs, no login needed.",
+            "view_feedback_desc": "Bekijk je cijfers, opmerkingen van je docent, de afgevinkte checklistpunten en bijgevoegde bestanden via je persoonlijke portaallink — verdeeld over de tabbladen Start, Opdrachten, Cijfers & feedback en Voortgang, zonder in te loggen.",
             "submit_essays_title": "Submit Essays",
             "submit_essays_desc": "Write in a distraction-free rich-text A4 editor with the prompt, word target, and a writing tip beside you — your draft autosaves and you submit with a code your teacher gives you. No account required.",
             "self_assessment_title": "Self-Assessment",
@@ -8028,9 +8065,9 @@
             "news_flashes_2_title": "News Flashes",
             "news_flashes_2_desc": "See a chronological timeline of articles, books, and videos your teacher shares — with an unread badge that clears once you open one.",
             "quick_search_title": "Quick Search",
-            "quick_search_desc": "Press Ctrl/Cmd+K from anywhere to instantly find a rubric, test, student, class, or essay — filter by school year or VO track, or type a student's name with a rubric's name to jump straight to grading.",
-            "peer_review_title": "Peer Review",
-            "peer_review_desc": "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
+            "quick_search_desc": "Druk overal op Ctrl/Cmd+K om direct een rubric, toets, leerling, klas of essay te vinden, elke pagina te openen of iets nieuws te beginnen — filter op leerjaar of VO-niveau, of typ de naam van een leerling met die van een rubric om meteen te beoordelen.",
+            "peer_review_title": "Peerfeedback",
+            "peer_review_desc": "Beoordeel in je portaal het werk van een klasgenoot met de rubric van je docent, en lees wat klasgenoten over jouw werk schreven.",
             "live_writing_title": "Live schrijven",
             "live_writing_desc": "Start een getimede schrijfsessie in de klas: leerlingen nemen deel met een korte code, kiezen hun naam en schrijven — zonder account en zonder AI.",
             "proofreading_marks_title": "Proefleesmarkeringen",
@@ -8038,7 +8075,9 @@
             "live_writing_student_title": "Live schrijven",
             "live_writing_student_desc": "Doe mee met een schrijfsprint van de klas via een code, kies je naam, schrijf met de klassentimer en docenthints, en doe daarna een zelfcheck en stem op twee anonieme teksten. Geen account nodig.",
             "proofreading_marks_title": "Correctietekens",
-            "proofreading_marks_desc": "Open een opmerking bij een inzending met de correctiecodes die je al gebruikt — sp, del, tr, caps en meer. De code verschijnt als klein merkteken op de gemarkeerde woorden, gekoppeld aan je volledige opmerking eronder, en past geen woord van de tekst van de leerling aan."
+            "proofreading_marks_desc": "Open een opmerking bij een inzending met de correctiecodes die je al gebruikt — sp, del, tr, caps en meer. De code verschijnt als klein merkteken op de gemarkeerde woorden, gekoppeld aan je volledige opmerking eronder, en past geen woord van de tekst van de leerling aan.",
+            "to_grade_title": "Na te kijken",
+            "to_grade_desc": "Elk essay en elke toets die nog op een beoordeling wacht in één lijst, elk één klik van het beoordelingsscherm."
         }
     },
     "liveWriting": {
@@ -8359,5 +8398,84 @@
         "label": "Rosterbereik",
         "mine": "Mijn klassen",
         "school": "Hele school"
+    },
+    "toGrade": {
+        "title": "Na te kijken",
+        "intro": "Alles wat is ingeleverd en nog niet is beoordeeld: essays die op een rubricbeoordeling wachten, toetsen met antwoorden om na te kijken en tweede beoordelingen die van de eerste afwijken.",
+        "class_filter": "Klas",
+        "all_classes": "Alle klassen",
+        "total_one": "{{count}} werk na te kijken",
+        "total_other": "{{count}} werken na te kijken",
+        "waiting_count_one": "{{count}} wachtend",
+        "waiting_count_other": "{{count}} wachtend",
+        "handed_in": "Ingeleverd {{date}}",
+        "section_essays": "Essays",
+        "section_tests": "Toetsen om na te kijken",
+        "section_moderation": "Tweede beoordeling",
+        "disputed_count_one": "{{count}} beoordeling om af te stemmen",
+        "disputed_count_other": "{{count}} beoordelingen om af te stemmen",
+        "empty_title": "Alles bijgewerkt",
+        "empty_desc": "Er wacht geen ingeleverd werk op een beoordeling."
+    },
+    "peerAssign": {
+        "title": "Peerfeedback in het leerlingportaal",
+        "intro": "Laat leerlingen elkaar beoordelen in hun portaal. Beoordelaars worden per klas gekoppeld, en jij leest elke beoordeling voordat je hem vrijgeeft aan de klasgenoot over wie hij gaat.",
+        "offline": "Leerlingen schrijven peerfeedback in hun portaal, en daarvoor is een cloudverbinding nodig. Maak verbinding met de database om beoordelaars toe te wijzen.",
+        "per_student": "Beoordelingen per leerling",
+        "due": "Inleverdatum (optioneel)",
+        "anonymous": "Verberg de naam van de beoordelaar voor de klasgenoot",
+        "instructions": "Instructies voor beoordelaars (optioneel)",
+        "instructions_placeholder": "Bijvoorbeeld: noem één sterk punt en één verbeterpunt.",
+        "assign": "Wijs beoordelaars toe binnen elke klas",
+        "nothing_new": "Elke leerling heeft al zijn beoordelingen voor deze ronde.",
+        "assigned_one": "{{count}} beoordeling toegewezen",
+        "assigned_other": "{{count}} beoordelingen toegewezen",
+        "released_one": "{{count}} beoordeling vrijgegeven",
+        "released_other": "{{count}} beoordelingen vrijgegeven",
+        "save_failed": "Dat is niet gelukt. Controleer je verbinding en probeer het opnieuw.",
+        "load_failed": "De toegewezen beoordelingen konden niet worden geladen.",
+        "list_title": "Toegewezen beoordelingen",
+        "release_all": "Alle ingestuurde vrijgeven ({{count}})",
+        "col_reviewer": "Beoordelaar",
+        "col_reviewee": "Beoordeelt het werk van",
+        "col_status": "Status",
+        "status_waiting": "Nog niet ingestuurd",
+        "status_submitted": "Ingestuurd — niet vrijgegeven",
+        "status_released": "Vrijgegeven",
+        "due_on": "uiterlijk {{date}}",
+        "read": "Lezen",
+        "read_label": "Lees de beoordeling die {{reviewer}} schreef over {{reviewee}}",
+        "release": "Vrijgeven",
+        "release_label": "Geef de beoordeling van {{reviewer}} vrij aan {{reviewee}}",
+        "remove_label": "Verwijder de beoordeling die {{reviewer}} over {{reviewee}} moest schrijven",
+        "unknown_student": "Onbekende leerling"
+    },
+    "portalPeerReview": {
+        "section_title": "Peerfeedback om te schrijven",
+        "review_of": "Beoordeel het werk van {{name}}",
+        "due_on": "uiterlijk {{date}}",
+        "sent": "Ingestuurd",
+        "write": "Beoordeling schrijven",
+        "edit": "Beoordeling wijzigen",
+        "write_label": "Schrijf je beoordeling van het werk van {{name}}",
+        "edit_label": "Wijzig je beoordeling van het werk van {{name}}",
+        "back": "Terug naar mijn opdrachten",
+        "loading": "De beoordeling wordt geladen…",
+        "load_failed": "De beoordeling kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
+        "not_found_title": "Beoordeling niet gevonden",
+        "not_found_body": "Misschien heeft je docent deze beoordeling verwijderd, of je bent niet ingelogd.",
+        "instructions": "Van je docent",
+        "privacy_anonymous": "Je docent leest je beoordeling eerst. {{name}} ziet hem zonder je naam.",
+        "privacy_named": "Je docent leest je beoordeling eerst. {{name}} ziet hem met je naam.",
+        "released_note": "Je docent heeft deze beoordeling doorgegeven. Als je hem wijzigt, leest je docent hem opnieuw voordat hij wordt doorgegeven.",
+        "comment_label": "Je opmerking (optioneel)",
+        "overall_label": "Algemene feedback",
+        "send": "Beoordeling insturen",
+        "send_again": "Wijzigingen insturen",
+        "send_failed": "Je beoordeling kon niet worden ingestuurd. Controleer je verbinding en probeer het opnieuw.",
+        "sent_toast": "Je beoordeling van het werk van {{name}} is naar je docent gestuurd",
+        "progress": "{{done}} van {{total}} criteria beoordeeld",
+        "from_named": "Van {{name}}",
+        "from_anonymous": "Van een klasgenoot"
     }
 }

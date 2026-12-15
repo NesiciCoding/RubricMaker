@@ -51,7 +51,7 @@
         "pt_vocab_2_content": "Filtrez par classe, choisissez un niveau CECR et exportez les résultats en CSV.",
         "pt_moderation_1_title": "Seuil de modération",
         "pt_moderation_1_content": "Définissez l'écart de notes qui détermine quels travaux co-notés apparaissent dans la file.",
-        "pt_moderation_2_title": "File de modération",
+        "pt_moderation_2_title": "Désaccords de double correction",
         "pt_moderation_2_content": "Les travaux à revoir sont listés ici pour que vous puissiez les examiner et les traiter.",
         "pt_news_1_title": "Publier une actualité",
         "pt_news_1_content": "Créez une actualité pour partager une annonce avec vos élèves.",
@@ -84,7 +84,7 @@
         "pt_monitor_2_title": "Ordre de tri",
         "pt_monitor_2_content": "Modifiez l'ordre d'affichage des élèves à l'écran.",
         "pt_admin_1_title": "Espaces d'administration",
-        "pt_admin_1_content": "Le tableau de bord d'administration est divisé en onglets : utilisateurs, écoles, base de données, intégrations, données, conservation, audit et archives. Choisissez un onglet pour gérer cet espace.",
+        "pt_admin_1_content": "Le tableau de bord d'administration est divisé en onglets : utilisateurs, écoles, base de données, données, conservation, audit et archives. Choisissez un onglet pour gérer cet espace.",
         "pt_admin_2_title": "Contenu de l'onglet",
         "pt_admin_2_content": "Les outils de l'onglet choisi apparaissent ici. Certains onglets nécessitent une connexion à la base de données et l'indiquent quand elle manque.",
         "pt_peerreview_1_title": "Évaluation par les pairs",
@@ -289,7 +289,8 @@
         "refresh": "Actualiser",
         "password": "Mot de passe",
         "unknown_error": "Erreur inconnue",
-        "done": "Terminé"
+        "done": "Terminé",
+        "opens_new_tab": "(s'ouvre dans un nouvel onglet)"
     },
     "auth": {
         "sign_in_with_google": "Se connecter avec Google",
@@ -348,7 +349,8 @@
         "notifications_badge_one": "{{count}} notification",
         "notifications_badge_other": "{{count}} notifications",
         "domain_insights": "Analyses",
-        "domain_library": "Bibliothèque"
+        "domain_library": "Bibliothèque",
+        "cloud_only": "Nécessite une connexion cloud"
     },
     "settings": {
         "title": "Paramètres",
@@ -531,7 +533,7 @@
         "digest_messages_label": "Messages d'élèves non lus",
         "digest_messages_help": "Vous envoie un e-mail lorsque des élèves ont envoyé des messages que vous n'avez pas encore lus.",
         "digest_label": "Litiges de modération en attente",
-        "digest_help": "Vous envoie un e-mail lorsque des litiges de double correction sont en attente dans la file de modération.",
+        "digest_help": "Vous envoie un e-mail lorsque des litiges de double correction sont en attente sous Double correction.",
         "role_admin_label": "Administrateur",
         "role_admin_description": "Accès complet à tous les paramètres : base de données, intégrations et sauvegarde/restauration.",
         "role_teacher_label": "Enseignant",
@@ -601,7 +603,7 @@
         "admin_password_required": "Mot de passe requis",
         "admin_no_pin_warning": "Aucun mot de passe administrateur n'est défini — n'importe qui peut passer en Administrateur. Définissez un mot de passe dans l'<2>onglet Administration</2> pour restreindre l'accès.",
         "sample_template": "Modèle d'exemple",
-        "admin_card_desc": "Gérez les utilisateurs, les écoles, la synchronisation de la base de données, les intégrations et la conservation des données.",
+        "admin_card_desc": "Gérez les utilisateurs, les écoles, la synchronisation de la base de données et la conservation des données.",
         "import_backup_warning": "L'importation d'une sauvegarde <1>écrase toutes les données actuelles</1>. Cette action est irréversible.",
         "role_current": "Actuel",
         "admin_pin_dialog_desc": "Saisissez le mot de passe administrateur pour passer au rôle Administrateur.",
@@ -669,13 +671,15 @@
         "docs": "Documentation",
         "activity_dashboard": "Tableau des activités",
         "marketplace": "Place de marché",
-        "moderation": "Modération",
+        "moderation": "Double correction",
         "messages": "Messages",
         "flashcards": "Cartes mémoire",
         "news_flashes": "Actualités",
         "question_bank": "Banque de questions",
         "notifications": "Notifications",
-        "live_writing": "Écriture en direct"
+        "live_writing": "Écriture en direct",
+        "privacy": "Confidentialité et RGPD",
+        "to_grade": "À corriger"
     },
     "dashboard": {
         "title": "Tableau de bord",
@@ -705,7 +709,6 @@
         "quick_actions": "Actions rapides",
         "action_create_rubric": "Créer une nouvelle rubrique",
         "action_add_student": "Ajouter un élève",
-        "action_upload_attachment": "Importer une pièce jointe",
         "action_export_pdf": "Exporter en PDF",
         "recent_activity": "Activité récente",
         "activity_graded": "Noté {{student}} — {{rubric}}",
@@ -773,7 +776,8 @@
         "snapshot_legend_needs_work": "À travailler",
         "snapshot_legend_developing": "En progrès",
         "snapshot_legend_strong": "Solide",
-        "snapshot_legend_needs_attention": "Signalé pour suivi"
+        "snapshot_legend_needs_attention": "Signalé pour suivi",
+        "action_new_news_flash": "Nouveau flash info"
     },
     "rubricList": {
         "title": "Rubriques",
@@ -859,7 +863,9 @@
         "levels_badge_other": "{{count}} niveaux",
         "students_graded_badge_one": "{{count}} élève noté",
         "students_graded_badge_other": "{{count}} élèves notés",
-        "variant_name_label": "La variante s'appellera :"
+        "variant_name_label": "La variante s'appellera :",
+        "chooser_marketplace_title": "Depuis la Place de marché",
+        "chooser_marketplace_desc": "Clonez une grille partagée par un collègue de votre établissement."
     },
     "tests": {
         "matrix_columns": {
@@ -1287,7 +1293,7 @@
         "elo_rating_help": "Affine la question servie en premier au sein de ce niveau CECR pour un test de placement en escalier — un score plus bas signifie que la question est relativement plus facile dans le niveau, un score plus élevé qu'elle est plus difficile. Laissez vide pour que l'auto-calibration (basée sur les réponses réelles des élèves) le détermine avec le temps.",
         "elo_rating_range_hint": "Plage habituelle pour ce niveau : {{min}}–{{max}}.",
         "elo_rating_no_level": "Attribuez cette question à une section ayant un niveau CECR pour définir son score Elo (utilisé par les tests de placement en escalier).",
-        "standards_api_key_required": "Ajoutez une clé API Common Standards Project dans Paramètres → Intégration des référentiels pour lier des objectifs d'apprentissage.",
+        "standards_api_key_required": "Ajoutez une clé API Common Standards Project dans Paramètres → Enseignement → Intégration des référentiels pour lier des objectifs d'apprentissage.",
         "assignment_modal_title": "Attribuer le test — {{name}}",
         "assignment_class_label": "Classe",
         "assignment_deadline_label": "Date limite",
@@ -3642,7 +3648,8 @@
         "last_edited_you": "vous",
         "view_only_class": "Cette classe est partagée avec vous en « Peut consulter » : vous voyez ces notes et résultats sans pouvoir les modifier.",
         "action_save_next_named": "Enregistrer et passer à {{name}}",
-        "next_not_handed_in_title": "L'élève suivant n'a rien rendu : il ne reste aucun autre travail dans cette vue"
+        "next_not_handed_in_title": "L'élève suivant n'a rien rendu : il ne reste aucun autre travail dans cette vue",
+        "manage_attachments": "Ajouter ou gérer des fichiers"
     },
     "gradingQueue": {
         "title": "Noter les élèves",
@@ -3834,7 +3841,7 @@
         "standards_step_register": "Inscrivez-vous sur <2>commonstandardsproject.com</2>",
         "standards_step_copy": "Copiez votre clé API depuis le tableau de bord développeur",
         "standards_step_cors": "Ajoutez l'URL de votre application à la liste <1>CORS Allowed Origins</1>",
-        "standards_step_paste": "Collez la clé dans <1>Paramètres → Intégration des référentiels</1>",
+        "standards_step_paste": "Collez la clé dans <1>Paramètres → Enseignement → Intégration des référentiels</1>",
         "not_found": "Cette rubrique est introuvable. Elle a peut-être été supprimée.",
         "label_cefr_skill": "Compétence CECRL :",
         "label_level_description": "Description du niveau",
@@ -3934,7 +3941,8 @@
         "tiered_pairing_tier": "Associer les élèves au sein de leur niveau",
         "tiered_pairing_tier_help": "Les deux élèves sont évalués selon les mêmes énoncés.",
         "tiered_pairing_all": "Associer les élèves entre niveaux",
-        "tiered_pairing_all_help": "N'importe quels deux élèves de la classe ; chacun voit toujours les énoncés de son niveau."
+        "tiered_pairing_all_help": "N'importe quels deux élèves de la classe ; chacun voit toujours les énoncés de son niveau.",
+        "manage_grade_scales": "Gérer les barèmes dans Paramètres"
     },
     "rubricQueue": {
         "group_edit_title": "Modifier le groupe",
@@ -3995,7 +4003,11 @@
         "bulk_restore_done_one": "{{count}} élève restauré",
         "bulk_restore_done_other": "{{count}} élèves restaurés",
         "next_not_handed_in_hint": "Il ne reste que des élèves n'ayant rien rendu",
-        "no_next_in_view": "Rien à noter dans cette vue"
+        "no_next_in_view": "Rien à noter dans cette vue",
+        "mode_label": "Mode de notation",
+        "mode_one_by_one": "Un par un",
+        "mode_speaking": "Séance d'oral…",
+        "mode_self_assess": "Auto-évaluation…"
     },
     "peerReviewRoster": {
         "title": "{{name}} — évaluation par les pairs",
@@ -4021,11 +4033,11 @@
     "coGrading": {
         "action_co_grade": "Double correction",
         "modal_title": "Envoyer pour une seconde correction",
-        "modal_desc": "Un collègue corrige cette copie indépendamment. Tout désaccord supérieur au seuil de modération apparaîtra dans la file de modération.",
+        "modal_desc": "Un collègue corrige cette copie indépendamment. Tout désaccord supérieur au seuil de modération apparaîtra sous Double correction.",
         "colleague_label": "Collègue",
         "colleague_placeholder": "ex. j.smith@school.org",
         "action_start": "Démarrer la double correction",
-        "moderation_title": "File de modération",
+        "moderation_title": "Désaccords de double correction",
         "threshold_label": "Signaler les désaccords à partir de ce % du maximum de points de la grille",
         "moderation_empty": "Aucune correction contestée",
         "moderation_empty_desc": "Les copies en double correction avec un écart au moins égal au seuil apparaîtront ici.",
@@ -4073,7 +4085,9 @@
         "usage_count_label": "Utilisé {{count}}×",
         "sidebar_all_comments": "Tous les commentaires",
         "tag_group_cefr": "Niveau CECR",
-        "tag_group_other": "Étiquettes"
+        "tag_group_other": "Étiquettes",
+        "open_page": "Ouvrir la page Banque de commentaires",
+        "use_while_grading": "Utiliser en corrigeant"
     },
     "questionBank": {
         "new_button": "Nouvelle question",
@@ -4169,7 +4183,8 @@
         "pagination_prev": "Page précédente",
         "pagination_next": "Page suivante",
         "move_question_up": "Déplacer la question vers le haut",
-        "move_question_down": "Déplacer la question vers le bas"
+        "move_question_down": "Déplacer la question vers le bas",
+        "build_test": "Créer un test"
     },
     "generateTest": {
         "entry_point": "Générer depuis la banque",
@@ -4702,7 +4717,7 @@
         "flashcards_section_title": "Cartes mémoire attribuées",
         "tab_home": "Accueil",
         "tab_assignments": "Devoirs",
-        "tab_feedback": "Retours",
+        "tab_feedback": "Notes et retours",
         "tab_progress": "Progrès",
         "tab_panel_announcement": "Affichage de : {{tab}}",
         "toggle_theme": "Changer de thème",
@@ -4956,7 +4971,8 @@
             "criterion": "Critère",
             "items_title": "Qualité par critère",
             "items_help": "Valeur P : part des points obtenus (faible = difficile, élevée = facile). Rit : corrélation du critère avec le score total. Rir : corrélation avec les autres critères. Discrimination : écart entre les meilleurs et les plus faibles."
-        }
+        },
+        "peer_analytics_link": "Analyse des évaluations par les pairs de cette grille"
     },
     "activityDashboard": {
         "title": "Tableau des activités",
@@ -5090,9 +5106,8 @@
         "export_word_template": "Exporter Word ({{template}})",
         "export_word_default": "Exporter Word (défaut)",
         "template_default_option": "— Défaut (sans modèle) —",
-        "no_templates_help": "Aucun modèle enregistré. Importez-en un dans Paramètres → Modèles d'export.",
         "no_templates_help_prefix": "Aucun modèle enregistré. Importez-en un dans",
-        "no_templates_help_location": "Paramètres → Modèles d'export",
+        "no_templates_help_location": "Paramètres → Enseignement → Modèles d'export",
         "download_sample": "Télécharger un modèle exemple",
         "csv_label": "Export tableur (CSV)",
         "csv_select_prompt": "Sélectionner les élèves à exporter",
@@ -5213,7 +5228,8 @@
         "csv_document_title": "Tableur (CSV)",
         "csv_document_help": "Chaque critère, commentaire et note — une ligne par élève.",
         "assignment_label": "Devoir",
-        "exam_key_help": "Le corrigé est toujours exporté séparément."
+        "exam_key_help": "Le corrigé est toujours exporté séparément.",
+        "manage_templates": "Gérer les modèles d'export"
     },
     "reportCard": {
         "title": "Bulletin",
@@ -5615,7 +5631,6 @@
         "tab_users": "Utilisateurs",
         "tab_schools": "Établissements",
         "tab_database": "Base de données",
-        "tab_integrations": "Intégrations",
         "tab_data": "Données",
         "tab_retention": "Conservation",
         "tab_audit": "Journal d'audit",
@@ -5775,7 +5790,8 @@
         "anonymize_done": "Élève anonymisé.",
         "delete_student_done": "Élève supprimé.",
         "data_class_filter": "Filtrer par classe",
-        "data_all_classes": "Toutes les classes"
+        "data_all_classes": "Toutes les classes",
+        "open_settings": "Paramètres d'administration"
     },
     "essay": {
         "email_gate_title": "Entrez votre adresse email scolaire",
@@ -5994,7 +6010,7 @@
         "route_statistics_desc": "Répartitions des notes, performance par critère, comparaison de classes et analyse de tendances.",
         "route_activity_dashboard_label": "Tableau d'activité",
         "route_activity_dashboard_desc": "Grille de toutes les rubriques, tests et rédactions par rapport aux classes — lier, assigner et suivre la progression corrigée, les scores moyens et le CECRL en un coup d'œil. Les lignes peuvent être réordonnées par glisser-déposer, et les cellules non corrigées peuvent être attribuées à un enseignant spécifique comme tâche de notation.",
-        "route_moderation_label": "Modération",
+        "route_moderation_label": "Double correction",
         "route_moderation_desc": "File d'attente des soumissions co-notées où deux enseignants sont en désaccord d'au moins un pourcentage configurable du maximum de la grille (10 % par défaut) — comparer les écarts par critère et conserver ou accepter la note du second correcteur après une confirmation indiquant la note avant et après.",
         "route_messages_label": "Messages",
         "route_messages_desc": "Boîte de réception des questions des élèves sur une rubrique, un test ou un essai — répondez directement, ou lancez vous-même un nouveau fil vers un élève. Réservé aux élèves connectés au portail.",
@@ -6005,7 +6021,7 @@
         "route_settings_label": "Paramètres",
         "route_settings_desc": "Thème, couleur d'accent, barèmes, langue et sauvegarde/restauration.",
         "route_admin_label": "Panneau d'administration",
-        "route_admin_desc": "Rôles utilisateurs, gestion d'établissement, connexion à la base de données, intégrations, conservation des données.",
+        "route_admin_desc": "Rôles utilisateurs, gestion d'établissement, connexion à la base de données, conservation des données.",
         "route_privacy_label": "Déclaration de confidentialité",
         "route_privacy_desc": "Politique de confidentialité complète de l'application.",
         "route_map_intro": "Toutes les routes de l'application et leurs relations parent-enfant. Les routes marquées",
@@ -6257,7 +6273,7 @@
         "gr_peer_title": "Évaluation par les pairs & autoévaluation",
         "gr_peer_item_peer_review": "Évaluation par les pairs — partagez une URL avec un élève pour évaluer le travail d'un camarade. Le titre de la page indique l'évaluateur et l'élève évalué (ou Auto-évaluation si le lien ne contient pas d'évaluateur). Changer ou ajouter un tour avec des modifications non enregistrées demande d'abord une confirmation.",
         "gr_peer_item_self_assess": "Autoévaluation — les élèves s'évaluent eux-mêmes selon les énoncés Can-Do du CECRL. Les résultats sont stockés avec les notes de l'enseignant.",
-        "gr_peer_item_analytics": "Analytique de l'évaluation par les pairs (/peer-analytics/:rubricId) — ouvrez depuis l'écran d'évaluation par les pairs pour voir des scores de cohérence comparant les notes des pairs à votre référence, une carte de chaleur de feedback indiquant quels critères reçoivent le plus de commentaires, et des tendances de round en round. Les évaluations sont associées aux évaluateurs via leur identifiant d'élève ; les anciens enregistrements sans identifiant sont affichés comme « Évaluateur anonyme ».",
+        "gr_peer_item_analytics": "Analytique de l'évaluation par les pairs (/rubrics/:rubricId/peer-analytics) — ouvrez depuis l'écran d'évaluation par les pairs pour voir des scores de cohérence comparant les notes des pairs à votre référence, une carte de chaleur de feedback indiquant quels critères reçoivent le plus de commentaires, et des tendances de round en round. Les évaluations sont associées aux évaluateurs via leur identifiant d'élève ; les anciens enregistrements sans identifiant sont affichés comme « Évaluateur anonyme ».",
         "gr_cograding_title": "Co-notation & modération",
         "gr_cograding_body_prefix": "Cliquez sur",
         "gr_cograding_button": "Co-noter",
@@ -6267,7 +6283,7 @@
         "gr_cograding_reconcile_body_prefix": "Une troisième option,",
         "gr_cograding_reconcile_button": "Concilier (moyenne)",
         "gr_cograding_reconcile_body_suffix": "ouvre un aperçu de la note fusionnée — la moyenne des points sur chaque critère divergent — à confirmer avant application, plutôt que de choisir entièrement la note d'un correcteur.",
-        "gr_cograding_pending_note": "Le lien Modération de la barre latérale affiche le nombre de litiges en attente, et chaque élément de la file indique depuis combien de jours il attend — les plus anciens en premier.",
+        "gr_cograding_pending_note": "Le lien Double correction de la barre latérale affiche le nombre de litiges en attente, et chaque élément de la file indique depuis combien de jours il attend — les plus anciens en premier.",
         "gr_cograding_digest_note": "Les déploiements auto-hébergés peuvent activer un rappel quotidien par e-mail sur les litiges en attente — activez « Litiges de modération en attente » dans Paramètres → Résumé par e-mail (nécessite la mise en place de la tâche serveur scheduled-digest, voir docs/SELF_HOSTING_OPS.md).",
         "gr_messages_title": "Messages",
         "gr_messages_body_prefix": "Chaque question posée par un élève depuis le portail à propos d'une rubrique, d'un test ou d'un essai arrive dans votre",
@@ -6634,7 +6650,6 @@
         "da_admin_item_users": "Onglet Utilisateurs — attribuer des rôles (admin, enseignant, élève), inviter des collègues. Les changements de rôle demandent une confirmation et le dernier administrateur ne peut pas être rétrogradé — nommez d'abord quelqu'un d'autre. Si plus aucun administrateur ne peut se connecter, un opérateur du serveur peut en rétablir un (voir le guide d'exploitation auto-hébergée). Définir le mot de passe donne un mot de passe temporaire à un utilisateur et marque son e-mail comme confirmé, lorsque l'e-mail de connexion n'arrive pas.",
         "da_admin_item_schools": "Onglet Écoles — créez des écoles, définissez la période de conservation de chaque école et gérez ses membres. Le créateur d'une école peut aussi la modifier ou la supprimer ; retirer un membre demande une confirmation et chaque action indique si elle a réussi.",
         "da_admin_item_database": "Onglet Base de données — configurer la connexion Supabase, envoyer/récupérer des données, gérer le partage.",
-        "da_admin_item_integrations": "Onglet Intégrations — clé API Standards.",
         "da_admin_item_data": "Onglet Données — anonymiser les données des élèves, suppression en masse, outils de conformité.",
         "da_admin_item_retention": "Onglet Conservation — explique la règle de conservation. Avec une base de données connectée, une tâche nocturne anonymise les élèves dont la dernière note est plus ancienne que la période de conservation de leur école ; en mode local rien n'est automatique : utilisez l'onglet Données (recherche et filtre par classe) pour anonymiser ou supprimer vous-même les élèves.",
         "da_admin_item_audit": "Onglet Journal d'audit — journal filtrable et paginé indiquant qui a fait quoi, avec les détails : changements de rôle, adhésion et modifications d'école, partage de grilles/classes, modifications des paramètres du site, réinitialisations de mot de passe, « Supprimer toutes mes données », notes enregistrées et exports. Les changements sensibles sont enregistrés par la base de données elle-même, uniquement s'ils ont réellement eu lieu. Les admins voient toutes les entrées, les enseignants les leurs. Conservation : 3 ans (admin), 1 an (notes), 1 mois (export/authentification), puis suppression automatique.",
@@ -6698,7 +6713,7 @@
         "gr_layout_menu_note": "Un clic droit sur un critère (ou Maj+F10) ouvre ses actions : définir le niveau, ouvrir la banque de commentaires, copier le commentaire ou reprendre celui de l'élève précédent. Chacune existe aussi sous forme de bouton visible.",
         "gr_keyboard_title": "Raccourcis clavier",
         "gr_keyboard_body": "Appuyez sur les touches 1–5 pour choisir un niveau pour le critère ciblé. Appuyez sur une lettre de critère puis un chiffre — A+1, B+2 — pour accéder directement à un critère et définir son niveau. Une fois un critère sélectionné, ↑ / ↓ passent d'un critère à l'autre (Tab et Maj+Tab parcourent tous les boutons et champs comme d'habitude), Ctrl+S enregistre et reste sur l'élève, Ctrl+Entrée enregistre et passe à l'élève suivant, et ? liste tous les raccourcis. Enregistrer & suivant remplace la page dans votre historique, donc Retour vous ramène là où vous avez commencé, et enregistrer le dernier élève non noté affiche le message « Tous les élèves sont notés ».",
-        "gr_portal_tabs_body": "Le portail est organisé en quatre onglets — Accueil (actualités et avis), Devoirs (rédactions, tests et paquets de cartes à étudier), Retours (notes, réponses de l’enseignant et évaluations par les pairs) et Progrès (historique des notes, CECR et suggestions d’entraînement). Un logo, un sélecteur de thème et l’avatar de l’élève figurent dans l’en-tête.",
+        "gr_portal_tabs_body": "Le portail est organisé en quatre onglets — Accueil (actualités et avis), Devoirs (rédactions, tests et paquets de cartes à étudier), Notes et retours (chaque note avec ses retours, le graphique de l’historique des notes, les rédactions annotées par l’enseignant, les évaluations par les pairs et les réponses de l’enseignant) et Progrès (CECR, compétences et suggestions d’entraînement). Chaque onglet a son propre lien (?tab=feedback, ?tab=progress) : un enseignant peut y envoyer un élève directement. Un logo, un sélecteur de thème et l’avatar de l’élève figurent dans l’en-tête.",
         "ce_flashcards_item_fields": "Les cartes de vocabulaire peuvent inclure une phonétique (prononciation/API) et une nature de mot — saisies directement dans l’éditeur de jeu ou importées en 4e et 5e colonnes facultatives. Les élèves les voient sur la carte pendant l’étude, avec une barre de progression et une liste des mots du paquet en barre latérale.",
         "ce_flashcards_item_editor": "Texte enrichi et aperçu : cochez Éditeur de texte enrichi au-dessus de la liste des cartes pour rédiger recto et verso avec mise en forme (gras, italique, listes, titres et plus) ; seule la carte en cours ouvre ses éditeurs, et les cartes déjà mises en forme gardent leur éditeur même option désactivée. Aperçu de la carte montre le recto et le verso de cette carte à côté de la liste, tels que les élèves les voient en mode entraînement. Les deux choix sont mémorisés pour tous vos paquets.",
         "ce_flashcards_item_styles": "Style des cartes : choisissez un style prédéfini pour le paquet (Classique, Fiche bristol, Tableau noir, Contrasté, Livre de contes ou Nuit) sous Style des cartes, puis utilisez Personnaliser pour modifier les couleurs, la police, la taille du texte, l'alignement, les coins, la bordure et le motif d'arrière-plan. L'aperçu de la carte et le mode entraînement appliquent le style aussitôt, une note de contraste avertit quand le texte devient difficile à lire, et Revenir rétablit le style prédéfini. Classique suit le thème clair et sombre de l'application. Les élèves peuvent aussi choisir un style pour les paquets qu'ils créent eux-mêmes dans leur portail.",
@@ -6886,7 +6901,27 @@
         "lw_share_item_unpublish": "Dépublier retire l’annonce de la navigation ; les sessions déjà clonées ne sont pas affectées.",
         "rb_marketplace_live_prompt_note": "Les sujets d’écriture en direct sont publiés depuis la console de session et apparaissent sur la même place de marché, filtrables par matière et niveau CECRL.",
         "lw_local_mode_info": "Mode local et activation : l’écriture en direct nécessite le backend Supabase partagé. Sans lui, /live et /join affichent un court message « connexion cloud requise » au lieu d’échouer ou de simuler un fonctionnement local. Il n’existe pas d’interrupteur par établissement — chaque session est créée par l’enseignant, et « Verrouiller après le départ » bloque les arrivées tardives par code une fois la manche lancée.",
-        "lw_teacher_item_portal": "La connexion via le portail est optionnelle par séance : activée, elle permet à un élève connecté de saisir le code dans son portail et de rejoindre la séance sous sa propre identité, sans choisir de nom."
+        "lw_teacher_item_portal": "La connexion via le portail est optionnelle par séance : activée, elle permet à un élève connecté de saisir le code dans son portail et de rejoindre la séance sous sa propre identité, sans choisir de nom.",
+        "da_settings_item_standards": "Enseignement → Intégration des référentiels — votre propre clé API Common Standards Project, pour lier CCSS, NGSS et d'autres référentiels aux critères de grille, aux questions de test et aux objectifs de maîtrise. Chaque invite « ajoutez une clé » renvoie directement ici.",
+        "gr_queue_return": "Retour sur l'écran de notation ramène à l'endroit d'où vous l'avez ouvert — le tableau de bord, le profil d'un élève, la liste des élèves, un devoir de rédaction, la file de modération ou la recherche — et ne revient à la file de notation de la grille que si vous y avez commencé ou ouvert une note en favori. Enregistrer et suivant conserve cette destination, donc le dernier élève vous y ramène aussi.",
+        "gr_queue_modes": "Le bouton principal d'une carte de grille est Noter les élèves, qui ouvre cette file. La barre Mode de notation en haut de la file permet de passer à la notation un par un, à la notation comparative (pour la classe choisie dans la file), à la notation de groupe, à une séance d'oral ou à une auto-évaluation pour un élève — sans jamais revenir à la liste des grilles. L'auto-évaluation n'apparaît que pour les grilles liées à des descripteurs CECRL.",
+        "gs_palette_pages": "La recherche (Ctrl/Cmd-K ou la loupe de la barre supérieure) trouve aussi chaque page et les principales actions de création par leur nom : tapez « export », « modération », « barèmes » ou « nouveau test » pour y aller directement. Choisir une classe la sélectionne et ouvre la liste des élèves ; choisir une actualité l'ouvre en modification ; une note ouverte depuis la recherche vous ramène ensuite à la page où vous étiez.",
+        "route_to_grade_label": "À corriger",
+        "route_to_grade_desc": "Tout ce qui a été rendu et pas encore noté, regroupé par devoir",
+        "gr_to_grade": "À corriger (barre latérale, ou la tuile À corriger du tableau de bord) liste tout ce qui a été rendu et pas encore noté — rédactions, tests avec des réponses à corriger et doubles corrections en désaccord — regroupé par devoir et filtrable par classe. Chaque élève s'ouvre directement dans le bon écran de notation, et Retour vous ramène à la liste.",
+        "gs_mode_cloud_marker": "En mode local, les pages de la barre latérale qui nécessitent une connexion cloud (Écriture en direct, Place de marché) portent une icône de nuage barré, pour le savoir avant de les ouvrir.",
+        "gs_tab_links": "L'onglet ouvert dans Paramètres, le Tableau de bord administrateur, Documentation, le portail élève et le profil d'un élève fait partie de l'adresse de la page : un favori ou un lien partagé ouvre cet onglet et une actualisation le conserve. Changer d'onglet n'ajoute pas d'étape Retour : Retour quitte la page.",
+        "gs_dashboard_quick_actions": "Les Actions rapides du tableau de bord ouvrent directement une nouvelle grille, un test, une rédaction ou une session en direct, et Ajouter un élève ouvre la fenêtre d'ajout sur la page Élèves. La carte CEFR de la classe — Écriture renvoie à l'Aperçu CECR de la classe choisie en haut.",
+        "gs_shortcuts_between_pages": "Les pages liées renvoient les unes aux autres : le choix du barème dans l'éditeur de grilles et le choix du modèle sur la page Export ouvrent leur carte dans Paramètres, la fenêtre de la banque de commentaires ouvre la page complète dans un nouvel onglet, Statistiques renvoie à l'aperçu CECR et à l'analyse des évaluations par les pairs d'une grille, les cartes de test et À corriger ouvrent la file de correction d'un test, Messages renvoie aux flashs info, et Nouvelle grille ainsi que la page Tests peuvent partir de la Place de marché (avec une connexion cloud).",
+        "route_comparative_class_label": "Notation comparative pour une classe",
+        "route_comparative_class_desc": "Ouvre directement la séance côte à côte pour une classe ; sans classe, la page demande laquelle.",
+        "route_map_click_hint": "Cliquez sur une route sans paramètre (comme /rubrics) pour l'ouvrir.",
+        "gs_more_shortcuts": "Et encore : le tableau de bord renvoie au Tableau des activités ; le panneau de fichiers de l'écran de correction ouvre Pièces jointes avec cet élève et cette grille déjà choisis ; la banque de commentaires renvoie à À corriger, la banque de questions à un nouveau test et la page d'administration à ses paramètres ; le paquet, le test ou la grille lié à une actualité s'ouvre d'un clic. La notation comparative, les séances d'oral, l'auto-évaluation et la vue d'évaluation par les pairs reviennent, comme l'écran de correction, à la page d'où elles ont été ouvertes.",
+        "route_portal_peer_review_label": "Rédiger une évaluation par les pairs",
+        "route_portal_peer_review_desc": "Un élève évalue le travail d’un camarade avec la grille attribuée par l’enseignant, depuis l’onglet Devoirs du portail.",
+        "gr_peer_item_portal": "Évaluation par les pairs dans le portail — sur la page Évaluation par les pairs d’une grille, choisissez Attribuer des évaluateurs dans chaque classe. Chaque élève reçoit dans l’onglet Devoirs de son portail des camarades à évaluer (1 à 3, jamais lui-même), avec vos consignes et une date limite facultative. Les évaluations arrivent sur la même page comme Envoyées ; vous les lisez et les transmettez (une par une ou toutes à la fois) avant que le camarade les voie dans son onglet Notes et retours, avec le nom ou comme « un camarade » si l’évaluateur est masqué. Une évaluation modifiée attend une nouvelle transmission. Nécessite une connexion au cloud.",
+        "gr_portal_peer_title": "Évaluations par les pairs",
+        "gr_portal_peer_body": "Lorsque vous attribuez une évaluation par les pairs sur une grille, l’onglet Devoirs liste les camarades qu’un élève doit évaluer. Il choisit un niveau par critère, ajoute des commentaires et vous envoie l’évaluation. Les évaluations transmises sur son propre travail apparaissent dans l’onglet Notes et retours."
     },
     "studentProfile": {
         "tab_overview": "Aperçu",
@@ -7225,7 +7260,7 @@
     },
     "search": {
         "placeholder": "Rechercher rubriques, tests, élèves… (essayez type:test, class:5A)",
-        "hint": "Tapez pour rechercher, ou utilisez les filtres type:/class:/year:/track:",
+        "hint": "Tapez une page, une action comme « nouveau test » ou tout ce que vous avez créé — ou utilisez les filtres type:/class:/year:/track:",
         "no_results": "Aucun résultat",
         "open_search": "Rechercher (Ctrl/Cmd+K)",
         "results_count_one": "{{count}} résultat",
@@ -7247,7 +7282,9 @@
         "active_class_label": "Classe active",
         "all_classes": "Toutes les classes",
         "practice_badge": "Entraînement",
-        "placement_badge": "Positionnement"
+        "placement_badge": "Positionnement",
+        "type_action": "Créer",
+        "type_page": "Page"
     },
     "flashcards": {
         "list_title": "Cartes mémoire",
@@ -8008,7 +8045,7 @@
             "news_flashes_title": "News Flashes",
             "news_flashes_desc": "Curate an article, book, or video and share it with every student — with an optional link to a flashcard deck, test, or rubric.",
             "view_feedback_title": "View Feedback",
-            "view_feedback_desc": "See your grades, teacher comments, the checklist points your teacher ticked, and attached files via your personal portal link — organised into Home, Assignments, Feedback, and Progress tabs, no login needed.",
+            "view_feedback_desc": "Consulte tes notes, les commentaires de ton enseignant, les points de la liste cochés et les fichiers joints via ton lien de portail personnel — répartis entre les onglets Accueil, Devoirs, Notes et retours et Progrès, sans connexion.",
             "submit_essays_title": "Submit Essays",
             "submit_essays_desc": "Write in a distraction-free rich-text A4 editor with the prompt, word target, and a writing tip beside you — your draft autosaves and you submit with a code your teacher gives you. No account required.",
             "self_assessment_title": "Self-Assessment",
@@ -8028,9 +8065,9 @@
             "news_flashes_2_title": "News Flashes",
             "news_flashes_2_desc": "See a chronological timeline of articles, books, and videos your teacher shares — with an unread badge that clears once you open one.",
             "quick_search_title": "Quick Search",
-            "quick_search_desc": "Press Ctrl/Cmd+K from anywhere to instantly find a rubric, test, student, class, or essay — filter by school year or VO track, or type a student's name with a rubric's name to jump straight to grading.",
-            "peer_review_title": "Peer Review",
-            "peer_review_desc": "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
+            "quick_search_desc": "Appuyez sur Ctrl/Cmd+K n'importe où pour trouver aussitôt une grille, un test, un élève, une classe ou une rédaction, ouvrir n'importe quelle page ou créer quelque chose — filtrez par année ou filière VO, ou tapez le nom d'un élève avec celui d'une grille pour noter directement.",
+            "peer_review_title": "Évaluation par les pairs",
+            "peer_review_desc": "Évalue le travail d’un camarade dans ton portail avec la grille de ton enseignant, et lis ce que tes camarades ont écrit sur le tien.",
             "live_writing_title": "Écriture en direct",
             "live_writing_desc": "Lancez une session d'écriture chronométrée en classe : les élèves rejoignent avec un code court, choisissent leur nom et écrivent — sans compte et sans IA.",
             "proofreading_marks_title": "Marques de correction",
@@ -8038,7 +8075,9 @@
             "live_writing_student_title": "Écriture en direct",
             "live_writing_student_desc": "Rejoignez un sprint d’écriture de classe avec un code, choisissez votre nom, écrivez avec le minuteur et les indices de l’enseignant, puis auto-évaluez-vous et votez pour deux textes anonymes. Aucun compte requis.",
             "proofreading_marks_title": "Signes de correction",
-            "proofreading_marks_desc": "Ouvrez un commentaire sur une copie avec les codes de correction que vous utilisez déjà — sp, del, tr, caps et d'autres. Le code apparaît comme une petite marque sur les mots surlignés, liée à votre commentaire complet ci-dessous, et ne change jamais un mot du texte de l'élève."
+            "proofreading_marks_desc": "Ouvrez un commentaire sur une copie avec les codes de correction que vous utilisez déjà — sp, del, tr, caps et d'autres. Le code apparaît comme une petite marque sur les mots surlignés, liée à votre commentaire complet ci-dessous, et ne change jamais un mot du texte de l'élève.",
+            "to_grade_title": "À corriger",
+            "to_grade_desc": "Chaque rédaction et chaque test encore en attente de note dans une seule liste, chacun à un clic de son écran de notation."
         }
     },
     "liveWriting": {
@@ -8359,5 +8398,84 @@
         "label": "Portée du groupe",
         "mine": "Mes classes",
         "school": "Toute l'école"
+    },
+    "toGrade": {
+        "title": "À corriger",
+        "intro": "Tout ce qui a été rendu et pas encore noté : rédactions en attente d'une note sur grille, tests avec des réponses à corriger et doubles corrections en désaccord.",
+        "class_filter": "Classe",
+        "all_classes": "Toutes les classes",
+        "total_one": "{{count}} travail à corriger",
+        "total_other": "{{count}} travaux à corriger",
+        "waiting_count_one": "{{count}} en attente",
+        "waiting_count_other": "{{count}} en attente",
+        "handed_in": "Rendu le {{date}}",
+        "section_essays": "Rédactions",
+        "section_tests": "Tests à corriger",
+        "section_moderation": "Double correction",
+        "disputed_count_one": "{{count}} note à concilier",
+        "disputed_count_other": "{{count}} notes à concilier",
+        "empty_title": "Tout est à jour",
+        "empty_desc": "Aucun travail rendu n'attend de note."
+    },
+    "peerAssign": {
+        "title": "Évaluation par les pairs dans le portail élève",
+        "intro": "Laissez les élèves s’évaluer entre eux dans leur portail. Les évaluateurs sont associés au sein de chaque classe, et vous lisez chaque évaluation avant de la transmettre au camarade concerné.",
+        "offline": "Les élèves rédigent les évaluations dans leur portail, qui nécessite une connexion au cloud. Connectez-vous à la base de données pour attribuer des évaluateurs.",
+        "per_student": "Évaluations par élève",
+        "due": "Date limite (facultatif)",
+        "anonymous": "Masquer le nom de l’évaluateur au camarade",
+        "instructions": "Consignes pour les évaluateurs (facultatif)",
+        "instructions_placeholder": "Par exemple : citez un point fort et un point à améliorer.",
+        "assign": "Attribuer des évaluateurs dans chaque classe",
+        "nothing_new": "Chaque élève a déjà ses évaluations pour cette série.",
+        "assigned_one": "{{count}} évaluation attribuée",
+        "assigned_other": "{{count}} évaluations attribuées",
+        "released_one": "{{count}} évaluation transmise",
+        "released_other": "{{count}} évaluations transmises",
+        "save_failed": "Cela n’a pas fonctionné. Vérifiez votre connexion et réessayez.",
+        "load_failed": "Les évaluations attribuées n’ont pas pu être chargées.",
+        "list_title": "Évaluations attribuées",
+        "release_all": "Transmettre toutes les évaluations envoyées ({{count}})",
+        "col_reviewer": "Évaluateur",
+        "col_reviewee": "Évalue le travail de",
+        "col_status": "Statut",
+        "status_waiting": "Pas encore envoyée",
+        "status_submitted": "Envoyée — non transmise",
+        "status_released": "Transmise",
+        "due_on": "pour le {{date}}",
+        "read": "Lire",
+        "read_label": "Lire l’évaluation de {{reviewer}} sur {{reviewee}}",
+        "release": "Transmettre",
+        "release_label": "Transmettre l’évaluation de {{reviewer}} à {{reviewee}}",
+        "remove_label": "Supprimer l’évaluation que {{reviewer}} devait rédiger sur {{reviewee}}",
+        "unknown_student": "Élève inconnu"
+    },
+    "portalPeerReview": {
+        "section_title": "Évaluations à rédiger",
+        "review_of": "Évaluer le travail de {{name}}",
+        "due_on": "pour le {{date}}",
+        "sent": "Envoyée",
+        "write": "Rédiger l’évaluation",
+        "edit": "Modifier l’évaluation",
+        "write_label": "Rédiger ton évaluation du travail de {{name}}",
+        "edit_label": "Modifier ton évaluation du travail de {{name}}",
+        "back": "Retour à mes devoirs",
+        "loading": "Chargement de l’évaluation…",
+        "load_failed": "L’évaluation n’a pas pu être chargée. Vérifie ta connexion et réessaie.",
+        "not_found_title": "Évaluation introuvable",
+        "not_found_body": "Ton enseignant a peut-être supprimé cette évaluation, ou tu n’es pas connecté.",
+        "instructions": "De ton enseignant",
+        "privacy_anonymous": "Ton enseignant lit ton évaluation en premier. {{name}} la voit sans ton nom.",
+        "privacy_named": "Ton enseignant lit ton évaluation en premier. {{name}} la voit avec ton nom.",
+        "released_note": "Ton enseignant a transmis cette évaluation. Si tu la modifies, il la relira avant de la transmettre.",
+        "comment_label": "Ton commentaire (facultatif)",
+        "overall_label": "Commentaire général",
+        "send": "Envoyer l’évaluation",
+        "send_again": "Envoyer les modifications",
+        "send_failed": "Ton évaluation n’a pas pu être envoyée. Vérifie ta connexion et réessaie.",
+        "sent_toast": "Ton évaluation du travail de {{name}} a été envoyée à ton enseignant",
+        "progress": "{{done}} critères notés sur {{total}}",
+        "from_named": "De {{name}}",
+        "from_anonymous": "D’un camarade"
     }
 }

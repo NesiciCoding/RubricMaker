@@ -51,7 +51,7 @@
         "pt_vocab_2_content": "Filter by class, choose a CEFR band and export the results as CSV.",
         "pt_moderation_1_title": "Moderation threshold",
         "pt_moderation_1_content": "Set the score difference that decides which co-graded work shows up in the queue.",
-        "pt_moderation_2_title": "Moderation queue",
+        "pt_moderation_2_title": "Second-marking disputes",
         "pt_moderation_2_content": "Work that needs a second look is listed here so you can review and resolve it.",
         "pt_news_1_title": "Post a news flash",
         "pt_news_1_content": "Create a news flash to share an announcement with your students.",
@@ -84,7 +84,7 @@
         "pt_monitor_2_title": "Sort order",
         "pt_monitor_2_content": "Change how students are ordered on the screen.",
         "pt_admin_1_title": "Admin areas",
-        "pt_admin_1_content": "The admin dashboard is split into tabs: users, schools, database, integrations, data, retention, audit and archive. Pick a tab to manage that area.",
+        "pt_admin_1_content": "The admin dashboard is split into tabs: users, schools, database, data, retention, audit and archive. Pick a tab to manage that area.",
         "pt_admin_2_title": "Tab content",
         "pt_admin_2_content": "The tools for the selected tab appear here. Some tabs need a database connection and tell you when one isn't available.",
         "pt_peerreview_1_title": "Peer review",
@@ -289,7 +289,8 @@
         "refresh": "Refresh",
         "password": "Password",
         "unknown_error": "Unknown error",
-        "done": "Done"
+        "done": "Done",
+        "opens_new_tab": "(opens in a new tab)"
     },
     "auth": {
         "sign_in_with_google": "Sign in with Google",
@@ -348,7 +349,8 @@
         "notifications_badge_one": "{{count}} notification",
         "notifications_badge_other": "{{count}} notifications",
         "domain_insights": "Insights",
-        "domain_library": "Library"
+        "domain_library": "Library",
+        "cloud_only": "Needs a cloud connection"
     },
     "settings": {
         "title": "Settings",
@@ -531,7 +533,7 @@
         "digest_messages_label": "Unread student messages",
         "digest_messages_help": "Sends you an email when students have sent messages you haven’t read yet.",
         "digest_label": "Pending moderation disputes",
-        "digest_help": "Sends you an email when you have pending second-marker disputes on the Moderation Queue.",
+        "digest_help": "Sends you an email when you have pending second-marker disputes under Second marking.",
         "role_admin_label": "Administrator",
         "role_admin_description": "Full access to all settings including database, integrations, and backup/restore.",
         "role_teacher_label": "Teacher",
@@ -601,7 +603,7 @@
         "admin_password_required": "Password required",
         "admin_no_pin_warning": "No admin password is set — anyone can switch to Administrator. Set a password in the <2>Administration tab</2> to restrict access.",
         "sample_template": "Sample template",
-        "admin_card_desc": "Manage users, schools, database sync, integrations, and data retention.",
+        "admin_card_desc": "Manage users, schools, database sync and data retention.",
         "import_backup_warning": "Importing a backup will <1>overwrite all current data</1>. This action cannot be undone.",
         "role_current": "Current",
         "admin_pin_dialog_desc": "Enter the admin password to switch to the Administrator role.",
@@ -669,13 +671,15 @@
         "docs": "Docs",
         "activity_dashboard": "Activity Dashboard",
         "marketplace": "Marketplace",
-        "moderation": "Moderation",
+        "moderation": "Second marking",
         "messages": "Messages",
         "flashcards": "Flashcards",
         "news_flashes": "News Flashes",
         "question_bank": "Question Bank",
         "notifications": "Notifications",
-        "live_writing": "Live writing"
+        "live_writing": "Live writing",
+        "privacy": "Privacy & AVG",
+        "to_grade": "To grade"
     },
     "dashboard": {
         "title": "Dashboard",
@@ -705,7 +709,6 @@
         "quick_actions": "Quick Actions",
         "action_create_rubric": "Create New Rubric",
         "action_add_student": "Add Student",
-        "action_upload_attachment": "Upload Attachment",
         "action_export_pdf": "Export to PDF",
         "recent_activity": "Recent Activity",
         "activity_graded": "Graded {{student}} — {{rubric}}",
@@ -773,7 +776,8 @@
         "snapshot_legend_needs_work": "Needs work",
         "snapshot_legend_developing": "Developing",
         "snapshot_legend_strong": "Strong",
-        "snapshot_legend_needs_attention": "Flagged for follow-up"
+        "snapshot_legend_needs_attention": "Flagged for follow-up",
+        "action_new_news_flash": "New news flash"
     },
     "rubricList": {
         "title": "Rubrics",
@@ -859,7 +863,9 @@
         "levels_badge_other": "{{count}} levels",
         "students_graded_badge_one": "{{count}} student graded",
         "students_graded_badge_other": "{{count}} students graded",
-        "variant_name_label": "Variant will be named:"
+        "variant_name_label": "Variant will be named:",
+        "chooser_marketplace_title": "From the Marketplace",
+        "chooser_marketplace_desc": "Clone a rubric a colleague at your school has shared."
     },
     "tests": {
         "matrix_columns": {
@@ -1287,7 +1293,7 @@
         "elo_rating_help": "Fine-tunes which question within this CEFR level a staircase placement test serves first — a lower rating means the question tends to be easier within the level, a higher rating means harder. Leave blank to let self-calibration (based on how students actually answer it) set this over time.",
         "elo_rating_range_hint": "Typical range for this level: {{min}}–{{max}}.",
         "elo_rating_no_level": "Assign this question to a section with a CEFR level to set its Elo rating (used by staircase placement tests).",
-        "standards_api_key_required": "Add a Common Standards Project API key in Settings → Standards Integration to link academic standards.",
+        "standards_api_key_required": "Add a Common Standards Project API key in Settings → Teaching → Standards Integration to link academic standards.",
         "assignment_modal_title": "Assign test — {{name}}",
         "assignment_class_label": "Class",
         "assignment_deadline_label": "Deadline",
@@ -3642,7 +3648,8 @@
         "last_edited_you": "you",
         "view_only_class": "This class is shared with you as “Can view”: you can see these grades and results, but not change them.",
         "action_save_next_named": "Save and go to {{name}}",
-        "next_not_handed_in_title": "Next student is one marked not handed in: no other work is left in this view"
+        "next_not_handed_in_title": "Next student is one marked not handed in: no other work is left in this view",
+        "manage_attachments": "Upload or manage files"
     },
     "gradingQueue": {
         "title": "Grade students",
@@ -3834,7 +3841,7 @@
         "standards_step_register": "Register at <2>commonstandardsproject.com</2>",
         "standards_step_copy": "Copy your API key from the developer dashboard",
         "standards_step_cors": "Add your app URL to the <1>CORS Allowed Origins</1> list",
-        "standards_step_paste": "Paste the key in <1>Settings → Standards Integration</1>",
+        "standards_step_paste": "Paste the key in <1>Settings → Teaching → Standards Integration</1>",
         "not_found": "This rubric could not be found. It may have been deleted.",
         "label_cefr_skill": "CEFR skill:",
         "label_level_description": "Level description",
@@ -3934,7 +3941,8 @@
         "tiered_pairing_tier": "Pair students within their tier",
         "tiered_pairing_tier_help": "Both students are judged against the same statements.",
         "tiered_pairing_all": "Pair students across tiers",
-        "tiered_pairing_all_help": "Any two students of the class; each still sees their own tier's statements."
+        "tiered_pairing_all_help": "Any two students of the class; each still sees their own tier's statements.",
+        "manage_grade_scales": "Manage grade scales in Settings"
     },
     "rubricQueue": {
         "group_edit_title": "Edit group",
@@ -3995,7 +4003,11 @@
         "bulk_restore_done_one": "Restored {{count}} student",
         "bulk_restore_done_other": "Restored {{count}} students",
         "next_not_handed_in_hint": "Only not-handed-in students are left",
-        "no_next_in_view": "Nothing to grade in this view"
+        "no_next_in_view": "Nothing to grade in this view",
+        "mode_label": "Grading mode",
+        "mode_one_by_one": "One by one",
+        "mode_speaking": "Speaking session…",
+        "mode_self_assess": "Self-assessment…"
     },
     "peerReviewRoster": {
         "title": "{{name}} — peer review",
@@ -4021,11 +4033,11 @@
     "coGrading": {
         "action_co_grade": "Co-grade",
         "modal_title": "Send for second marking",
-        "modal_desc": "A colleague grades this submission independently. Any disagreement above the moderation threshold will show up in the Moderation queue.",
+        "modal_desc": "A colleague grades this submission independently. Any disagreement above the moderation threshold will show up under Second marking.",
         "colleague_label": "Colleague",
         "colleague_placeholder": "e.g. j.smith@school.org",
         "action_start": "Start co-grading",
-        "moderation_title": "Moderation queue",
+        "moderation_title": "Second-marking disputes",
         "threshold_label": "Flag disagreements of at least this % of the rubric's maximum points",
         "moderation_empty": "No disputed gradings",
         "moderation_empty_desc": "Co-graded submissions with a point disagreement at or above the threshold will appear here.",
@@ -4073,7 +4085,9 @@
         "usage_count_label": "Used {{count}}×",
         "sidebar_all_comments": "All comments",
         "tag_group_cefr": "CEFR level",
-        "tag_group_other": "Tags"
+        "tag_group_other": "Tags",
+        "open_page": "Open the Comment Bank page",
+        "use_while_grading": "Use while grading"
     },
     "questionBank": {
         "new_button": "New question",
@@ -4169,7 +4183,8 @@
         "pagination_prev": "Previous page",
         "pagination_next": "Next page",
         "move_question_up": "Move question up",
-        "move_question_down": "Move question down"
+        "move_question_down": "Move question down",
+        "build_test": "Build a test"
     },
     "generateTest": {
         "entry_point": "Generate from bank",
@@ -4702,7 +4717,7 @@
         "flashcards_section_title": "Assigned flashcards",
         "tab_home": "Home",
         "tab_assignments": "Assignments",
-        "tab_feedback": "Feedback",
+        "tab_feedback": "Grades & feedback",
         "tab_progress": "Progress",
         "tab_panel_announcement": "Now showing: {{tab}}",
         "toggle_theme": "Toggle theme",
@@ -4956,7 +4971,8 @@
             "criterion": "Criterion",
             "items_title": "Criterion quality",
             "items_help": "P-value: share of the points earned (low = hard, high = easy). Rit: correlation of the criterion with the total score. Rir: correlation with the other criteria. Discrimination: how much better the top scorers did than the bottom ones."
-        }
+        },
+        "peer_analytics_link": "Peer review analytics for this rubric"
     },
     "activityDashboard": {
         "title": "Activity Dashboard",
@@ -5090,9 +5106,8 @@
         "export_word_template": "Export Word ({{template}})",
         "export_word_default": "Export Word (default)",
         "template_default_option": "— Default (no template) —",
-        "no_templates_help": "No templates saved. Upload one in Settings → Export Templates.",
         "no_templates_help_prefix": "No templates saved. Upload one in",
-        "no_templates_help_location": "Settings → Export Templates",
+        "no_templates_help_location": "Settings → Teaching → Export Templates",
         "download_sample": "Download Sample Template",
         "csv_label": "Spreadsheet Export (CSV)",
         "csv_select_prompt": "Select students to export CSV",
@@ -5213,7 +5228,8 @@
         "csv_document_title": "Spreadsheet (CSV)",
         "csv_document_help": "Every criterion, comment and grade — one row per student.",
         "assignment_label": "Assignment",
-        "exam_key_help": "The grading key is always exported separately."
+        "exam_key_help": "The grading key is always exported separately.",
+        "manage_templates": "Manage export templates"
     },
     "reportCard": {
         "title": "Report Card",
@@ -5518,7 +5534,6 @@
         "tab_users": "Users",
         "tab_schools": "Schools",
         "tab_database": "Database",
-        "tab_integrations": "Integrations",
         "tab_data": "Data",
         "tab_retention": "Retention",
         "tab_audit": "Audit Log",
@@ -5678,7 +5693,8 @@
         "anonymize_done": "Student anonymized.",
         "delete_student_done": "Student deleted.",
         "data_class_filter": "Filter by class",
-        "data_all_classes": "All classes"
+        "data_all_classes": "All classes",
+        "open_settings": "Administration settings"
     },
     "essay_assignment": {
         "modal_title": "Essay Assignment — {{name}}",
@@ -5994,7 +6010,7 @@
         "route_statistics_desc": "Grade distributions, per-criterion performance, class comparison, and trend analysis.",
         "route_activity_dashboard_label": "Activity Dashboard",
         "route_activity_dashboard_desc": "Grid of all rubrics, tests, and essays vs classes — link, assign, and track graded progress, average scores and CEFR at a glance. Rows can be drag-reordered, and ungraded cells can be assigned to a specific teacher as a grading task.",
-        "route_moderation_label": "Moderation",
+        "route_moderation_label": "Second marking",
         "route_moderation_desc": "Queue of co-graded submissions where two teachers disagree by at least a configurable percentage of the rubric's maximum (10% by default) — compare per-criterion deltas and keep or accept the second marker's grade after a confirmation that shows the grade before and after.",
         "route_messages_label": "Messages",
         "route_messages_desc": "Inbox of student questions about a rubric, test, or essay — reply inline, or start a new thread to a student yourself. Portal-authenticated students only.",
@@ -6005,7 +6021,7 @@
         "route_settings_label": "Settings",
         "route_settings_desc": "Theme, accent colour, grade scales, language, and backup/restore.",
         "route_admin_label": "Admin Panel",
-        "route_admin_desc": "User roles, school management, database connection, integrations, data retention.",
+        "route_admin_desc": "User roles, school management, database connection, data retention.",
         "route_privacy_label": "Privacy Statement",
         "route_privacy_desc": "Full privacy policy for the application.",
         "route_map_intro": "All application routes and their parent-child relationships. Routes marked",
@@ -6255,7 +6271,7 @@
         "gr_peer_title": "Peer review & self-assessment",
         "gr_peer_item_peer_review": "Peer Review — share a URL with a student to review a classmate's work. The page title names the reviewer and the reviewed student (or says Self-review when there is no reviewer in the link). Switching or adding a round with unsaved changes asks before discarding them.",
         "gr_peer_item_self_assess": "Self-Assessment — students rate themselves against CEFR Can-Do statements. Results are stored alongside teacher scores.",
-        "gr_peer_item_analytics": "Peer Review Analytics (/peer-analytics/:rubricId) — open from the Peer Review screen to see consistency scores comparing peer grades to your baseline, a feedback heatmap of which criteria get the most comments, and round-over-round trends. Reviews are matched to reviewers via their student ID; older records without one are shown as \"Anonymous reviewer\".",
+        "gr_peer_item_analytics": "Peer Review Analytics (/rubrics/:rubricId/peer-analytics) — open from the Peer Review screen to see consistency scores comparing peer grades to your baseline, a feedback heatmap of which criteria get the most comments, and round-over-round trends. Reviews are matched to reviewers via their student ID; older records without one are shown as \"Anonymous reviewer\".",
         "gr_cograding_title": "Co-grading & moderation",
         "gr_cograding_body_prefix": "Click",
         "gr_cograding_button": "Co-grade",
@@ -6265,7 +6281,7 @@
         "gr_cograding_reconcile_body_prefix": "A third option,",
         "gr_cograding_reconcile_button": "Reconcile (average)",
         "gr_cograding_reconcile_body_suffix": "opens a preview of the merged grade — averaging the points on each diverging criterion — to confirm before applying, instead of picking one marker's grade outright.",
-        "gr_cograding_pending_note": "The sidebar's Moderation link shows a count of pending disputes, and each queue item shows how many days it's been waiting — oldest first.",
+        "gr_cograding_pending_note": "The sidebar's Second marking link shows a count of pending disputes, and each queue item shows how many days it's been waiting — oldest first.",
         "gr_cograding_digest_note": "Self-hosted deployments can opt into a nightly email reminder about pending disputes — enable \"Pending moderation disputes\" under Settings → Email Digest (requires the scheduled-digest server job to be set up, see docs/SELF_HOSTING_OPS.md).",
         "gr_messages_title": "Messages",
         "gr_messages_body_prefix": "Every question a student asks from their portal about a rubric, test, or essay lands in your",
@@ -6632,7 +6648,6 @@
         "da_admin_item_users": "Users tab — assign roles (admin, teacher, student), invite colleagues. Role changes ask for confirmation, and the last administrator can't be demoted — promote someone else first. If no administrator can sign in any more, a server operator can restore one (see the self-hosting operations guide). Set password gives a user a temporary password and marks their email confirmed, for when sign-in mail does not arrive.",
         "da_admin_item_schools": "Schools tab — create schools, set each school's retention period and manage its members. A school's creator can also change or delete it; removing a member asks for confirmation, and every action reports whether it worked.",
         "da_admin_item_database": "Database tab — configure Supabase connection, push/pull data, manage sharing.",
-        "da_admin_item_integrations": "Integrations tab — Standards API key.",
         "da_admin_item_data": "Data tab — anonymise student data, bulk delete, compliance tools.",
         "da_admin_item_retention": "Retention tab — explains the retention rule. With a database connected, a nightly job anonymizes students whose latest grade is older than their school's retention period; in local mode nothing happens automatically, so use the Data tab (search and class filter) to anonymize or delete students yourself.",
         "da_admin_item_audit": "Audit Log tab — filterable, paginated log showing who did what, with details: role changes, school membership and school changes, rubric/class sharing, site settings changes, password resets, \"Delete all my database data\", grade saves and exports. Sensitive changes are recorded by the database itself, only when the change actually took effect. Admins see all entries, teachers see their own. Entries are retained for 3 years (admin), 1 year (grade), 1 month (export/auth) then automatically purged.",
@@ -6696,7 +6711,7 @@
         "gr_layout_menu_note": "Right-click a criterion (or press Shift+F10) for its actions: set the level, open the comment bank, copy the feedback, or reuse the previous student's feedback on the same criterion. Each of those also has a visible control.",
         "gr_keyboard_title": "Keyboard shortcuts",
         "gr_keyboard_body": "Press number keys 1–5 to pick a level for the focused criterion. Press a criterion letter then a number — A+1, B+2 — to jump straight to any criterion and set its level. Once a criterion is selected, ↑ / ↓ move between criteria (Tab and Shift+Tab move through every button and field as usual), Ctrl+S saves and stays on the student, Ctrl+Enter saves and moves to the next student, and ? lists every shortcut. Save & Next replaces the page in your history, so Back returns to where you started grading, and saving the last ungraded student shows an 'All students are graded' message.",
-        "gr_portal_tabs_body": "The portal is organised into four tabs — Home (news and notices), Assignments (essays, tests and flashcard decks to do), Feedback (grades, teacher replies and peer reviews), and Progress (score history, CEFR and practice suggestions). A logo, theme toggle and the student’s avatar sit in the header.",
+        "gr_portal_tabs_body": "The portal is organised into four tabs — Home (news and notices), Assignments (essays, tests and flashcard decks to do), Grades & feedback (every grade with its feedback, the grade history chart, essays the teacher marked up, peer reviews and teacher replies), and Progress (CEFR, skills and practice suggestions). Each tab has its own link (?tab=feedback, ?tab=progress), so a teacher can send a student straight to it. A logo, theme toggle and the student’s avatar sit in the header.",
         "ce_flashcards_item_fields": "Vocabulary cards can include a phonetic (pronunciation/IPA) and part of speech — typed inline in the deck editor, or imported as optional 4th and 5th columns. Students see them on the card during study, alongside a session progress bar and a deck word-list sidebar.",
         "ce_flashcards_item_editor": "Rich text and preview: tick Rich text editor above the card list to write fronts and backs with formatting (bold, italics, lists, headings and more); only the card you are working on opens its editors, and cards that already have formatting keep their editor even with the option off. Card preview shows that card's front and back side by side, as students see it in practice mode. Both choices are remembered for all your decks.",
         "ce_flashcards_item_styles": "Card style: pick a preset look for the deck (Classic, Index card, Chalkboard, Bold, Storybook or Night) under Card style, then use Customise to change its colours, font, text size, alignment, corners, border and background pattern. The card preview and practice mode use the style straight away, a contrast note warns when text would be hard to read, and Reset brings back the preset. Classic follows the app's light and dark theme. Students can also pick a style for the decks they make themselves in their portal.",
@@ -6886,7 +6901,27 @@
         "lw_share_item_unpublish": "Unpublishing removes the listing from browsing; sessions already cloned from it are unaffected.",
         "rb_marketplace_live_prompt_note": "Live writing prompts are published from a session console and appear in the same marketplace, filterable by subject and CEFR level.",
         "lw_local_mode_info": "Local mode and the feature gate: live writing needs the shared Supabase backend. Without it, /live and /join show a short \"cloud connection required\" state instead of failing or pretending to run locally. There is no separate per-school switch — every session is teacher-created, and \"Lock after start\" stops late code joins once a round is running.",
-        "lw_teacher_item_portal": "Portal join is opt-in per session: when it is on, a signed-in student can enter the code in their portal and join as themselves, skipping the name picker."
+        "lw_teacher_item_portal": "Portal join is opt-in per session: when it is on, a signed-in student can enter the code in their portal and join as themselves, skipping the name picker.",
+        "da_settings_item_standards": "Teaching → Standards Integration — your own Common Standards Project API key, used to link CCSS, NGSS and other standards to rubric criteria, test questions and mastery targets. Every \"add a key\" prompt links straight here.",
+        "gr_queue_return": "Back on the grading screen returns to wherever you opened it from — the Dashboard, a student's profile, the Students list, an essay assignment, the moderation queue or search — and only falls back to the rubric's grading queue when you started there or opened a bookmarked grade. Save & Next keeps that destination, so the last student still brings you back.",
+        "gr_queue_modes": "The rubric card's main button is Grade students, which opens this queue. The Grading mode bar at the top of the queue switches between grading one by one, comparative grading (for the class chosen in the queue), group grading, a speaking session or a self-assessment for one student — so you never have to go back to the rubric list to change how you grade. Self-assessment only appears for rubrics with linked CEFR descriptors.",
+        "gs_palette_pages": "Search (Ctrl/Cmd-K or the magnifier in the top bar) also finds every page and the main create actions by name: type “export”, “moderation”, “grade scales” or “new test” to jump straight there. Picking a class selects it and opens the roster; picking a news flash opens it for editing; a grade opened from search returns to the page you were on.",
+        "route_to_grade_label": "To grade",
+        "route_to_grade_desc": "Everything handed in and not yet graded, grouped by assignment",
+        "gr_to_grade": "To grade (sidebar, or the Needs grading tile on the Dashboard) lists everything handed in and not yet graded — essays, tests with answers to mark and disputed second-marker grades — grouped by assignment and filterable by class. Each student opens straight in the right grading screen, and Back brings you back to the list.",
+        "gs_mode_cloud_marker": "In local mode, sidebar pages that need a cloud connection (Live writing, Marketplace) carry a crossed-out cloud icon, so you know before opening them.",
+        "gs_tab_links": "The open tab on Settings, the Admin Dashboard, Docs, the student portal and a student's profile is part of the page address, so a bookmark or a shared link opens that tab and a refresh keeps it. Switching tabs adds no Back steps: Back leaves the page.",
+        "gs_dashboard_quick_actions": "Quick Actions on the Dashboard open a new rubric, test, essay or live session directly, and Add Student opens the add-student dialog on the Students page. The Class CEFR — Writing card links to the CEFR Overview for the class selected at the top.",
+        "gs_shortcuts_between_pages": "Related pages link to each other: the rubric builder's grade scale picker and the Export page's template picker open their Settings card, the comment bank dialog opens the full Comment Bank page in a new tab, Statistics links to the CEFR overview and to a rubric's peer review analytics, test cards and To grade open a test's grading queue, Messages links to News flashes, and New rubric and the Tests page can start from the Marketplace (with a cloud connection).",
+        "route_comparative_class_label": "Comparative grading for a class",
+        "route_comparative_class_desc": "Opens the side-by-side session for one class straight away; without a class the page asks which one.",
+        "route_map_click_hint": "Click a route without a parameter (such as /rubrics) to open it.",
+        "gs_more_shortcuts": "More of them: the Dashboard links to the Activity dashboard; the grading screen's file panel opens Attachments with that student and rubric already chosen; the Comment Bank links to To grade, the Question Bank to a new test and the admin page back to its settings; a news flash's linked deck, test or rubric opens it. Comparative grading, speaking sessions, self-assessment and the peer review view return to the page they were opened from, like the grading screen.",
+        "route_portal_peer_review_label": "Write a peer review",
+        "route_portal_peer_review_desc": "A student rates a classmate’s work against the rubric their teacher assigned, from the portal’s Assignments tab.",
+        "gr_peer_item_portal": "Peer review in the portal — on a rubric’s Peer review page, choose Assign reviewers within each class. Every student gets classmates to review (1–3, never themselves) in the Assignments tab of their portal, with your instructions and an optional due date. Reviews arrive on the same page as Sent; you read each one and Release it (or Release all sent) before the classmate sees it in their Grades & feedback tab, by name or as “a classmate” when the reviewer is hidden. A changed review waits for your release again. Needs a cloud connection.",
+        "gr_portal_peer_title": "Peer reviews",
+        "gr_portal_peer_body": "When you assign peer review on a rubric, the Assignments tab lists the classmates a student should review. They rate each criterion, add comments and send the review to you. Released reviews of their own work appear in the Grades & feedback tab."
     },
     "studentProfile": {
         "tab_overview": "Overview",
@@ -7225,7 +7260,7 @@
     },
     "search": {
         "placeholder": "Search rubrics, tests, students… (try type:test, class:5A)",
-        "hint": "Type to search, or use type:/class:/year:/track: filters",
+        "hint": "Type a page, an action such as “new test”, or anything you made — or use type:/class:/year:/track: filters",
         "no_results": "No results",
         "open_search": "Search (Ctrl/Cmd+K)",
         "results_count_one": "{{count}} result",
@@ -7247,7 +7282,9 @@
         "active_class_label": "Active class",
         "all_classes": "All classes",
         "practice_badge": "Practice",
-        "placement_badge": "Placement"
+        "placement_badge": "Placement",
+        "type_action": "Create",
+        "type_page": "Page"
     },
     "flashcards": {
         "list_title": "Flashcards",
@@ -8008,7 +8045,7 @@
             "news_flashes_title": "News Flashes",
             "news_flashes_desc": "Curate an article, book, or video and share it with every student — with an optional link to a flashcard deck, test, or rubric.",
             "view_feedback_title": "View Feedback",
-            "view_feedback_desc": "See your grades, teacher comments, the checklist points your teacher ticked, and attached files via your personal portal link — organised into Home, Assignments, Feedback, and Progress tabs, no login needed.",
+            "view_feedback_desc": "See your grades, teacher comments, the checklist points your teacher ticked, and attached files via your personal portal link — organised into Home, Assignments, Grades & feedback, and Progress tabs, no login needed.",
             "submit_essays_title": "Submit Essays",
             "submit_essays_desc": "Write in a distraction-free rich-text A4 editor with the prompt, word target, and a writing tip beside you — your draft autosaves and you submit with a code your teacher gives you. No account required.",
             "self_assessment_title": "Self-Assessment",
@@ -8028,9 +8065,9 @@
             "news_flashes_2_title": "News Flashes",
             "news_flashes_2_desc": "See a chronological timeline of articles, books, and videos your teacher shares — with an unread badge that clears once you open one.",
             "quick_search_title": "Quick Search",
-            "quick_search_desc": "Press Ctrl/Cmd+K from anywhere to instantly find a rubric, test, student, class, or essay — filter by school year or VO track, or type a student's name with a rubric's name to jump straight to grading.",
+            "quick_search_desc": "Press Ctrl/Cmd+K from anywhere to instantly find a rubric, test, student, class, or essay, open any page or start something new — filter by school year or VO track, or type a student's name with a rubric's name to jump straight to grading.",
             "peer_review_title": "Peer Review",
-            "peer_review_desc": "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
+            "peer_review_desc": "Review a classmate's work in your portal with your teacher's rubric, and read what classmates wrote about yours.",
             "live_writing_title": "Live Writing",
             "live_writing_desc": "Run a timed in-class writing session: students join with a short code, pick their name, and write — no accounts and no AI.",
             "proofreading_marks_title": "Proofreading Marks",
@@ -8038,7 +8075,9 @@
             "live_writing_student_title": "Live Writing",
             "live_writing_student_desc": "Join a class writing sprint with a code, pick your name, write with the class timer and teacher hints, then self-check and vote on two anonymous texts. No account needed.",
             "proofreading_marks_title": "Proofreading Marks",
-            "proofreading_marks_desc": "Open a comment on a submission with the proofreading codes you already use — sp, del, tr, caps and more. The code shows as a small mark on the highlighted words, linked to your full comment below, and never changes a word of the student's text."
+            "proofreading_marks_desc": "Open a comment on a submission with the proofreading codes you already use — sp, del, tr, caps and more. The code shows as a small mark on the highlighted words, linked to your full comment below, and never changes a word of the student's text.",
+            "to_grade_title": "To Grade",
+            "to_grade_desc": "Every essay and test still waiting for a grade in one list, each one a click away from its grading screen."
         }
     },
     "liveWriting": {
@@ -8359,5 +8398,84 @@
         "label": "Roster scope",
         "mine": "My classes",
         "school": "Whole school"
+    },
+    "toGrade": {
+        "title": "To grade",
+        "intro": "Everything handed in and not yet graded: essays waiting for a rubric grade, tests with answers to mark, and second-marker grades that disagree.",
+        "class_filter": "Class",
+        "all_classes": "All classes",
+        "total_one": "{{count}} piece of work to grade",
+        "total_other": "{{count}} pieces of work to grade",
+        "waiting_count_one": "{{count}} waiting",
+        "waiting_count_other": "{{count}} waiting",
+        "handed_in": "Handed in {{date}}",
+        "section_essays": "Essays",
+        "section_tests": "Tests to mark",
+        "section_moderation": "Second marking",
+        "disputed_count_one": "{{count}} grade to reconcile",
+        "disputed_count_other": "{{count}} grades to reconcile",
+        "empty_title": "All caught up",
+        "empty_desc": "Nothing handed in is waiting for a grade."
+    },
+    "peerAssign": {
+        "title": "Peer review in the student portal",
+        "intro": "Let students review each other in their portal. Reviewers are paired within each class, and you read every review before you release it to the classmate it is about.",
+        "offline": "Students write peer reviews in their portal, which needs a cloud connection. Connect to the database to assign reviewers.",
+        "per_student": "Reviews per student",
+        "due": "Due date (optional)",
+        "anonymous": "Hide the reviewer’s name from the classmate",
+        "instructions": "Instructions for reviewers (optional)",
+        "instructions_placeholder": "For example: name one strength and one thing to improve.",
+        "assign": "Assign reviewers within each class",
+        "nothing_new": "Every student already has their reviews for this round.",
+        "assigned_one": "{{count}} review assigned",
+        "assigned_other": "{{count}} reviews assigned",
+        "released_one": "{{count}} review released",
+        "released_other": "{{count}} reviews released",
+        "save_failed": "That didn’t work. Check your connection and try again.",
+        "load_failed": "The assigned reviews could not be loaded.",
+        "list_title": "Assigned reviews",
+        "release_all": "Release all sent ({{count}})",
+        "col_reviewer": "Reviewer",
+        "col_reviewee": "Reviews the work of",
+        "col_status": "Status",
+        "status_waiting": "Not sent yet",
+        "status_submitted": "Sent — not released",
+        "status_released": "Released",
+        "due_on": "due {{date}}",
+        "read": "Read",
+        "read_label": "Read the review {{reviewer}} wrote about {{reviewee}}",
+        "release": "Release",
+        "release_label": "Release the review {{reviewer}} wrote to {{reviewee}}",
+        "remove_label": "Remove the review {{reviewer}} was asked to write about {{reviewee}}",
+        "unknown_student": "Unknown student"
+    },
+    "portalPeerReview": {
+        "section_title": "Peer reviews to write",
+        "review_of": "Review {{name}}’s work",
+        "due_on": "due {{date}}",
+        "sent": "Sent",
+        "write": "Write review",
+        "edit": "Change review",
+        "write_label": "Write your review of {{name}}’s work",
+        "edit_label": "Change your review of {{name}}’s work",
+        "back": "Back to my assignments",
+        "loading": "Loading the review…",
+        "load_failed": "The review could not be loaded. Check your connection and try again.",
+        "not_found_title": "Review not found",
+        "not_found_body": "Your teacher may have removed this review, or you are not signed in.",
+        "instructions": "From your teacher",
+        "privacy_anonymous": "Your teacher reads your review first. {{name}} sees it without your name.",
+        "privacy_named": "Your teacher reads your review first. {{name}} sees it with your name.",
+        "released_note": "Your teacher has passed this review on. If you change it, your teacher reads it again before it is passed on.",
+        "comment_label": "Your comment (optional)",
+        "overall_label": "Overall feedback",
+        "send": "Send review",
+        "send_again": "Send changes",
+        "send_failed": "Your review could not be sent. Check your connection and try again.",
+        "sent_toast": "Your review of {{name}}’s work was sent to your teacher",
+        "progress": "{{done}} of {{total}} criteria rated",
+        "from_named": "From {{name}}",
+        "from_anonymous": "From a classmate"
     }
 }

@@ -114,7 +114,7 @@ function renderPage(initialEntries: string[]) {
         <MemoryRouter initialEntries={initialEntries}>
             <Routes>
                 <Route path="/tests/:testId/monitor" element={<LiveMonitorPage kind="test" />} />
-                <Route path="/essays/:assignmentId/monitor" element={<LiveMonitorPage kind="essay" />} />
+                <Route path="/essays/:teacherKey/monitor" element={<LiveMonitorPage kind="essay" />} />
             </Routes>
         </MemoryRouter>
     );

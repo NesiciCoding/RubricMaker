@@ -189,6 +189,7 @@ vi.mock('../../context/useStore', (importOriginal) =>
                 selector({
                     standardMasteryTargets: [],
                     essayAssignments: [],
+                    peerReviews: [],
                     ...mockAppValue,
                 } as never),
         }),
@@ -204,6 +205,7 @@ vi.mock('../../context/useStore', (importOriginal) =>
                                 cached = selector({
                                     standardMasteryTargets: [],
                                     essayAssignments: [],
+                                    peerReviews: [],
                                     ...mockAppValue2,
                                 } as never);
                                 cacheVersion = h.version;
@@ -998,6 +1000,7 @@ const mockAppValue2: Record<string, unknown> = {
     essayAssignments: [],
     attachments: [],
     documentMarks: [],
+    peerReviews: [],
 };
 
 function renderPage2() {

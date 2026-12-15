@@ -265,6 +265,7 @@ function makeStore(): Record<string, unknown> {
         ],
         studentTests: [],
         tests: [],
+        essayAssignments: [],
         essaySubmissions: [
             submission({
                 id: 'e2',
@@ -278,12 +279,12 @@ function makeStore(): Record<string, unknown> {
                 assignmentStudentId: 's4',
                 submittedAt: '2026-06-22T00:00:00Z',
             }),
-            // Already graded (r1/s1 has a graded StudentRubric) → skipped.
+            // Graded since it was handed in (r1/s1 has a later graded StudentRubric) → skipped.
             submission({
                 id: 'e3',
                 assignmentRubricId: 'r1',
                 assignmentStudentId: 's1',
-                submittedAt: '2026-06-26T00:00:00Z',
+                submittedAt: '2026-06-16T00:00:00Z',
             }),
             // Older duplicate of e4's key → skipped by the byKey dedup.
             submission({
@@ -595,23 +596,31 @@ describe('Dashboard page', () => {
         fireEvent.click(screen.getByText('dashboard.grades_submitted'));
         expect(mockNavigate).toHaveBeenCalledWith('/export');
         fireEvent.click(screen.getAllByText('dashboard.needs_grading')[0]);
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics');
+        expect(mockNavigate).toHaveBeenCalledWith('/to-grade');
         fireEvent.keyDown(screen.getAllByText('dashboard.needs_grading')[0], { key: 'Enter' });
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics');
+        expect(mockNavigate).toHaveBeenNthCalledWith(5, '/to-grade');
         fireEvent.keyDown(screen.getAllByText('dashboard.needs_grading')[0], { key: 'a' });
         expect(mockNavigate).toHaveBeenCalledTimes(5);
     });
 
-    it('navigates to /rubrics/new from the Topbar action and the view-queue link', async () => {
+    it('navigates to /rubrics/new from the Topbar action and the view-queue link to To grade', async () => {
         await renderPage();
         fireEvent.click(screen.getByText('dashboard.new_rubric'));
         expect(mockNavigate).toHaveBeenCalledWith('/rubrics/new');
         fireEvent.click(screen.getByText('dashboard.view_queue'));
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics');
+        expect(mockNavigate).toHaveBeenCalledWith('/to-grade');
         fireEvent.keyDown(screen.getByText('dashboard.view_queue'), { key: 'Enter' });
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics');
+        expect(mockNavigate).toHaveBeenCalledWith('/to-grade');
         fireEvent.keyDown(screen.getByText('dashboard.view_queue'), { key: 'a' });
         expect(mockNavigate).toHaveBeenCalledTimes(3);
+    });
+
+    it('links the Topbar to the activity dashboard', async () => {
+        await renderPage();
+        expect(screen.getByRole('link', { name: /navigation\.activity_dashboard/ })).toHaveAttribute(
+            'href',
+            '/activity-dashboard'
+        );
     });
 
     it('shows trend badges for items created within the last week', async () => {
@@ -654,11 +663,48 @@ describe('Dashboard page', () => {
         const rows = screen.getAllByRole('button', { name: /Fresh Essay/ });
         const row = rows[rows.length - 1];
         fireEvent.click(row);
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r5/grade/s1');
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r5\/grade\/s1\?from=/));
         fireEvent.keyDown(row, { key: 'Enter' });
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r5/grade/s1');
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r5\/grade\/s1\?from=/));
         fireEvent.keyDown(row, { key: 'a' });
         expect(mockNavigate).toHaveBeenCalledTimes(2);
+    });
+
+    it('counts tests waiting for marking and opens their results', async () => {
+        store = {
+            ...makeStore(),
+            essaySubmissions: [],
+            tests: [{ id: 't1', name: 'Unit quiz', mode: 'assessment', questions: [] }],
+            studentTests: [
+                {
+                    id: 'st1',
+                    testId: 't1',
+                    studentId: 's1',
+                    status: 'submitted',
+                    submittedAt: '2026-06-25T00:00:00Z',
+                },
+            ],
+        };
+        await renderPage();
+        const row = screen.getByRole('button', { name: /Unit quiz/ });
+        fireEvent.click(row);
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/tests\/t1\/results\/st1\?from=/));
+    });
+
+    it('lists an essay handed in again after it was graded', async () => {
+        store = {
+            ...makeStore(),
+            essaySubmissions: [
+                submission({
+                    id: 'e-again',
+                    assignmentRubricId: 'r1',
+                    assignmentStudentId: 's1',
+                    submittedAt: '2026-06-26T00:00:00Z',
+                }),
+            ],
+        };
+        await renderPage();
+        expect(screen.queryByText('dashboard.needs_grading_empty')).not.toBeInTheDocument();
     });
 
     it('shows the needs-grading empty state when everything is graded', async () => {
@@ -736,7 +782,7 @@ describe('Dashboard page', () => {
         await renderPage();
         // The list is worst-first: Dana's recent grades average lowest, so she is listed first.
         fireEvent.click(screen.getAllByTitle('Go to grading')[0]);
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r3/grade/s4');
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r3\/grade\/s4\?from=/));
     });
 
     it('assigns the recommended grammar deck to an at-risk student', async () => {
@@ -830,7 +876,7 @@ describe('Dashboard page', () => {
         const resumes = screen.getAllByText('dashboard.action_resume');
         // Newest-first feed: the s1/r1 grading item is last.
         fireEvent.click(resumes[resumes.length - 1]);
-        expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1/grade/s1');
+        expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/rubrics\/r1\/grade\/s1\?from=/));
         fireEvent.click(screen.getAllByText('dashboard.action_open')[0]);
         expect(mockNavigate).toHaveBeenCalledWith('/rubrics/r1');
     });
@@ -869,10 +915,22 @@ describe('Dashboard page', () => {
         await renderPage();
         fireEvent.click(screen.getByText('dashboard.action_create_rubric'));
         expect(mockNavigate).toHaveBeenCalledWith('/rubrics/new');
+        fireEvent.click(screen.getByText('tests.new_test'));
+        expect(mockNavigate).toHaveBeenCalledWith('/tests/new');
+        fireEvent.click(screen.getByText('essays.new_essay'));
+        expect(mockNavigate).toHaveBeenCalledWith('/essays/new');
+        fireEvent.click(screen.getByText('liveWriting.new_session'));
+        expect(mockNavigate).toHaveBeenCalledWith('/live/new');
         fireEvent.click(screen.getByText('dashboard.action_add_student'));
-        expect(mockNavigate).toHaveBeenCalledWith('/students');
-        fireEvent.click(screen.getByText('dashboard.action_upload_attachment'));
-        expect(mockNavigate).toHaveBeenCalledWith('/attachments');
+        expect(mockNavigate).toHaveBeenCalledWith('/students?add=1');
+    });
+
+    it('links the class CEFR card to the CEFR overview', async () => {
+        await renderPage();
+        expect(screen.getByRole('link', { name: 'navigation.cefr_overview' })).toHaveAttribute(
+            'href',
+            '/cefr-overview'
+        );
     });
 
     it('navigates with a template from a saved user template', async () => {

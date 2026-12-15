@@ -577,7 +577,7 @@ describe('ComparativeGrading — a11y', () => {
 
     it('has no axe violations', async () => {
         const { default: ComparativeGrading } = await import('../ComparativeGrading');
-        renderPage(<ComparativeGrading />, '/grade-comparative/c1/r1', '/grade-comparative/:classId/:rubricId');
+        renderPage(<ComparativeGrading />, '/rubrics/r1/compare/c1', '/rubrics/:rubricId/compare/:classId?');
         const results = await axe(document.body, axeOptions);
         expect(results.violations).toHaveLength(0);
     });
@@ -763,7 +763,7 @@ describe('PeerReviewAnalyticsPage — a11y', () => {
 
     it('has no axe violations', async () => {
         const { default: PeerReviewAnalyticsPage } = await import('../PeerReviewAnalyticsPage');
-        renderPage(<PeerReviewAnalyticsPage />, '/peer-analytics/r1', '/peer-analytics/:rubricId');
+        renderPage(<PeerReviewAnalyticsPage />, '/rubrics/r1/peer-analytics', '/rubrics/:rubricId/peer-analytics');
         const results = await axe(document.body, axeOptions);
         expect(results.violations).toHaveLength(0);
     });
@@ -815,7 +815,7 @@ describe('SpeakingSession — a11y', () => {
 
     it('has no axe violations', async () => {
         const { default: SpeakingSession } = await import('../SpeakingSession');
-        renderPage(<SpeakingSession />, '/speaking/r1/s1', '/speaking/:rubricId/:studentId');
+        renderPage(<SpeakingSession />, '/rubrics/r1/speaking/s1', '/rubrics/:rubricId/speaking/:studentId');
         const results = await axe(document.body, axeOptions);
         expect(results.violations).toHaveLength(0);
     });

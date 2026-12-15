@@ -50,7 +50,7 @@ function renderProjector(search = '') {
     return render(
         <MemoryRouter initialEntries={[`/essays/essay-1/monitor/project/student-1${search}`]}>
             <Routes>
-                <Route path="/essays/:assignmentId/monitor/project/:studentId" element={<EssayDraftProjectorPage />} />
+                <Route path="/essays/:teacherKey/monitor/project/:studentId" element={<EssayDraftProjectorPage />} />
             </Routes>
         </MemoryRouter>
     );

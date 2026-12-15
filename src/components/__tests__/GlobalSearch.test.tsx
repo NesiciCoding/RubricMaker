@@ -44,7 +44,10 @@ const emptyArr: never[] = [];
 
 const mockTestsArr: Test[] = [];
 
-const mockAppValue: Partial<StoreData> = {
+const mockUpdateSettings = vi.fn();
+const mockAppValue: Partial<StoreData> & { updateSettings: typeof mockUpdateSettings } = {
+    settings: { userRole: 'teacher' } as StoreData['settings'],
+    updateSettings: mockUpdateSettings,
     rubrics: mockRubricsArr,
     tests: mockTestsArr,
     students: mockStudentsArr,
@@ -201,7 +204,7 @@ describe('GlobalSearch command palette (#890)', () => {
     it('selects the first result with Enter without moving', () => {
         const onClose = vi.fn();
         renderSearch(onClose);
-        const input = typeQuery('Essay');
+        const input = typeQuery('Essay Rubric');
         expect(input).toHaveAttribute('aria-activedescendant', 'gs-opt-0');
         fireEvent.keyDown(input, { key: 'Enter' });
         expect(mockNavigate).toHaveBeenCalledWith(expect.stringContaining('r1'));
@@ -230,5 +233,59 @@ describe('GlobalSearch command palette (#890)', () => {
         renderSearch();
         expect(screen.queryByText('search.recent_title')).not.toBeInTheDocument();
         expect(screen.getByText('search.hint')).toBeInTheDocument();
+    });
+});
+
+describe('GlobalSearch pages and actions (#1508)', () => {
+    beforeEach(() => {
+        mockNavigate.mockClear();
+        mockUpdateSettings.mockClear();
+        localStorage.clear();
+        mockAppValue.settings = { userRole: 'teacher' } as StoreData['settings'];
+    });
+
+    function typeQuery(value: string) {
+        const input = screen.getByRole('combobox');
+        fireEvent.change(input, { target: { value } });
+        return input;
+    }
+
+    it('opens a page by its sidebar name', () => {
+        const onClose = vi.fn();
+        renderSearch(onClose);
+        typeQuery('navigation.moderation');
+        expect(screen.getByText('search.type_page')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('navigation.moderation'));
+        expect(mockNavigate).toHaveBeenCalledWith('/moderation');
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers create actions ahead of pages', () => {
+        renderSearch();
+        typeQuery('tests.new_test');
+        const options = screen.getAllByRole('option');
+        expect(options[0]).toHaveTextContent('tests.new_test');
+        fireEvent.click(options[0]);
+        expect(mockNavigate).toHaveBeenCalledWith('/tests/new');
+    });
+
+    it('lists the admin page only for admins', () => {
+        const { unmount } = renderSearch();
+        typeQuery('admin.title');
+        expect(screen.queryByText('admin.title')).not.toBeInTheDocument();
+        unmount();
+
+        mockAppValue.settings = { userRole: 'admin' } as StoreData['settings'];
+        renderSearch();
+        typeQuery('admin.title');
+        expect(screen.getByText('admin.title')).toBeInTheDocument();
+    });
+
+    it('makes a class result the active class', () => {
+        renderSearch();
+        typeQuery('Class A');
+        fireEvent.click(screen.getByText('Class A'));
+        expect(mockUpdateSettings).toHaveBeenCalledWith({ activeClassId: 'c1' });
+        expect(mockNavigate).toHaveBeenCalled();
     });
 });

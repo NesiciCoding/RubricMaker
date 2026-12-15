@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { ExternalLink, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Modal from '../ui/Modal';
 import CommentBankManager from './CommentBankManager';
@@ -23,6 +23,17 @@ export default function CommentBankModal({ onClose, onSelect, suggestedTags }: C
         >
             <div className="modal-header">
                 <h3 id="comment-bank-title">{t('commentBank.title')}</h3>
+                {/* A new tab, so a grade in progress behind the dialog is not left. The app uses a hash router. */}
+                <a
+                    href="#/comments"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-ghost btn-sm"
+                    style={{ marginLeft: 'auto' }}
+                >
+                    <ExternalLink size={13} aria-hidden="true" /> {t('commentBank.open_page')}
+                    <span className="sr-only">{t('common.opens_new_tab')}</span>
+                </a>
                 <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label={t('common.close')}>
                     <X size={18} />
                 </button>

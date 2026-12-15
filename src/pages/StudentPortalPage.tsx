@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
+import { useTabParam } from '../hooks/useTabParam';
 import { Link, useParams } from 'react-router-dom';
 import {
     BookOpen,
@@ -94,6 +95,8 @@ import { useToast } from '../hooks/useToast';
 import { useDbStatus } from '../hooks/useDbStatus';
 import PortalLiveWritingJoin from '../components/Students/PortalLiveWritingJoin';
 import { EmptyState } from '../components/ui/EmptyState';
+import { usePortalPeerReviews } from '../hooks/usePortalPeerReviews';
+import { PortalPeerReviewsToWrite } from '../components/Students/PortalPeerReviewsToWrite';
 
 // Sections scroll to just below the sticky tab bar, whose height grows when the tabs wrap on phones.
 const SECTION_SCROLL_MARGIN = 'calc(var(--portal-nav-h, 62px) + 8px)';
@@ -140,7 +143,8 @@ function buildTitleAveragedRadarData(
     }));
 }
 
-type PortalTab = 'home' | 'assignments' | 'feedback' | 'progress';
+const PORTAL_TABS = ['home', 'assignments', 'feedback', 'progress'] as const;
+type PortalTab = (typeof PORTAL_TABS)[number];
 
 /** Which portal tab each scroll section belongs to (Phase 41.1). */
 const SECTION_TAB: Record<string, PortalTab> = {
@@ -150,11 +154,12 @@ const SECTION_TAB: Record<string, PortalTab> = {
     'portal-section-moderation': 'home',
     'portal-section-work': 'assignments',
     'portal-section-flashcards': 'assignments',
+    'portal-section-peer-reviews-to-write': 'assignments',
     'portal-section-my-decks': 'assignments',
     'portal-section-messages': 'feedback',
     'portal-section-peer-reviews': 'feedback',
     'portal-section-feedback': 'feedback',
-    'portal-section-grades': 'progress',
+    'portal-section-grades': 'feedback',
     'portal-section-cefr': 'progress',
     'portal-section-progress': 'progress',
     'portal-section-learning-path': 'progress',
@@ -240,12 +245,16 @@ export default function StudentPortalPage() {
     const { t, i18n } = useTranslation();
     const { showToast } = useToast();
     const dbStatus = useDbStatus();
+    const classmateReviews = usePortalPeerReviews(
+        studentId,
+        dbStatus.isConnected && !isLocalMode() && settings.userRole === 'student'
+    );
     // Grammar items only carry Dutch and English labels (labelNl / labelEn); other languages show English.
     const lang = i18n.language.startsWith('nl') ? 'nl' : 'en';
     const [linkCopied, setLinkCopied] = useState(false);
     const [portalQuery, setPortalQuery] = useState('');
     const [openSelfAssessId, setOpenSelfAssessId] = useState<string | null>(null);
-    const [activeTab, setActiveTab] = useState<PortalTab>('home');
+    const [activeTab, setActiveTab] = useTabParam(PORTAL_TABS, 'home');
     const [navEl, setNavEl] = useState<HTMLElement | null>(null);
     const [navHeight, setNavHeight] = useState<number | null>(null);
     useEffect(() => {
@@ -552,7 +561,13 @@ export default function StudentPortalPage() {
     // up to the student looking like an ordinary classmate peer review.
     const receivedPeerReviews = useMemo(
         () =>
-            peerReviews.filter((pr) => pr.studentId === studentId && pr.gradedAt && !isSecondMarkerEntry(pr, students)),
+            peerReviews.filter(
+                (pr) =>
+                    pr.studentId === studentId &&
+                    pr.gradedAt &&
+                    !isSecondMarkerEntry(pr, students) &&
+                    !(pr.peerAssignmentId && !pr.peerReleasedAt)
+            ),
         [peerReviews, studentId, students]
     );
 
@@ -932,7 +947,7 @@ export default function StudentPortalPage() {
         // Assignments always has the "My flashcards" authoring section (Phase 41.4).
         assignments: true,
         feedback: true,
-        progress: scoredHistory.length > 1 || cefrProgress.length > 0 || hasRadar || hasLearningPath,
+        progress: cefrProgress.length > 0 || hasRadar || hasLearningPath,
     };
 
     const isTeacherPreview = settings.userRole !== 'student';
@@ -1233,15 +1248,6 @@ export default function StudentPortalPage() {
                     </div>
                 )}
 
-                {/* Grade history chart */}
-                {scoredHistory.length > 1 && isTab('progress') && (
-                    <Section id="portal-section-grades" title={t('studentPortal.grade_history')}>
-                        <Suspense fallback={<ChartSkeleton height="200px" />}>
-                            <PortalGradeHistoryChart history={scoredHistory} />
-                        </Suspense>
-                    </Section>
-                )}
-
                 {/* CEFR progress */}
                 {cefrProgress.length > 0 && isTab('progress') && (
                     <Section id="portal-section-cefr" title={t('studentPortal.cefr_progress')}>
@@ -1277,8 +1283,6 @@ export default function StudentPortalPage() {
                             <PortalLiveWritingJoin />
                         </Section>
                     )}
-
-                {isTab('assignments') && <MarkedEssaysLink studentId={student.id} />}
 
                 {(hasWork || workLoading) && isTab('assignments') && (
                     <Section id="portal-section-work" title={t('studentPortal.my_work')}>
@@ -1331,6 +1335,12 @@ export default function StudentPortalPage() {
                                 )}
                             </div>
                         )}
+                    </Section>
+                )}
+
+                {classmateReviews.toWrite.length > 0 && isTab('assignments') && (
+                    <Section id="portal-section-peer-reviews-to-write" title={t('portalPeerReview.section_title')}>
+                        <PortalPeerReviewsToWrite studentId={student.id} assignments={classmateReviews.toWrite} />
                     </Section>
                 )}
 
@@ -1425,6 +1435,216 @@ export default function StudentPortalPage() {
                     </Section>
                 )}
 
+                {/* Rubric grades list */}
+                {history.length > 0 && isTab('feedback') && (
+                    <Section id="portal-section-feedback" title={t('studentPortal.rubric_grades')}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                            {[...history].reverse().map((h) => (
+                                <div
+                                    key={h.sr.id}
+                                    style={{
+                                        background: 'var(--bg-elevated)',
+                                        border: '1px solid var(--border)',
+                                        borderRadius: 10,
+                                        padding: '14px 16px',
+                                    }}
+                                >
+                                    <div
+                                        style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            gap: 8,
+                                            flexWrap: 'wrap',
+                                            marginBottom: 6,
+                                        }}
+                                    >
+                                        <div>
+                                            <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{h.rubric.name}</div>
+                                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                                                {h.dateStr}
+                                            </div>
+                                        </div>
+                                        {h.sr.feedbackOnly ? (
+                                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                                {t('studentPortal.grade_withheld')}
+                                            </div>
+                                        ) : (
+                                            <div style={{ textAlign: 'right' }}>
+                                                <div style={{ fontWeight: 700, fontSize: '1.1rem' }}>
+                                                    {percentFormat.format(h.summary.modifiedPercentage)}%
+                                                </div>
+                                                {h.summary.letterGrade && (
+                                                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                                        {h.summary.verdict
+                                                            ? h.summary.letterGrade
+                                                            : letterGradeExplanation(h.summary.letterGrade, h.scale)}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                    {h.sr.overallComment && (
+                                        <div style={{ marginTop: 8 }}>
+                                            <PassageReadAloud contentHtml={h.sr.overallComment} lang={i18n.language} />
+                                            <div
+                                                style={{
+                                                    fontSize: '0.82rem',
+                                                    color: 'var(--text-muted)',
+                                                    display: 'flex',
+                                                    gap: 6,
+                                                    alignItems: 'flex-start',
+                                                }}
+                                            >
+                                                <MessageSquare size={13} style={{ flexShrink: 0, marginTop: 2 }} />
+                                                <span>{h.sr.overallComment}</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                    <PortalCriterionFeedback
+                                        rubric={h.rubric}
+                                        entries={h.sr.entries}
+                                        studentRubricId={h.sr.id}
+                                        tierId={h.sr.tierId}
+                                    />
+
+                                    {/* Self-assessment */}
+                                    {!h.sr.notHandedIn && (
+                                        <div style={{ marginTop: 10 }}>
+                                            <div
+                                                style={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: 8,
+                                                    flexWrap: 'wrap',
+                                                }}
+                                            >
+                                                <button
+                                                    className="btn btn-ghost btn-sm"
+                                                    style={{ fontSize: 12 }}
+                                                    onClick={() =>
+                                                        setOpenSelfAssessId((id) => (id === h.sr.id ? null : h.sr.id))
+                                                    }
+                                                >
+                                                    <ClipboardCheck size={13} />
+                                                    {openSelfAssessId === h.sr.id
+                                                        ? t('common.cancel')
+                                                        : h.sr.selfAssessedAt
+                                                          ? t('studentPortal.self_assess_edit_btn')
+                                                          : t('studentPortal.self_assess_btn')}
+                                                </button>
+                                                {h.sr.selfAssessedAt && openSelfAssessId !== h.sr.id && (
+                                                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                                                        {t('studentPortal.self_assessed_on', {
+                                                            date: new Date(h.sr.selfAssessedAt).toLocaleDateString(),
+                                                        })}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {openSelfAssessId === h.sr.id && (
+                                                <RubricSelfAssessPanel
+                                                    sr={h.sr}
+                                                    rubric={h.rubric}
+                                                    onSave={(levels, reflection) => {
+                                                        saveRubricSelfAssessment(h.sr.id, levels, reflection);
+                                                    }}
+                                                />
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </Section>
+                )}
+
+                {/* Grade history chart */}
+                {scoredHistory.length > 1 && isTab('feedback') && (
+                    <Section id="portal-section-grades" title={t('studentPortal.grade_history')}>
+                        <Suspense fallback={<ChartSkeleton height="200px" />}>
+                            <PortalGradeHistoryChart history={scoredHistory} />
+                        </Suspense>
+                    </Section>
+                )}
+
+                {isTab('feedback') && <MarkedEssaysLink studentId={student.id} />}
+
+                {/* Peer reviews received */}
+                {isTab('feedback') &&
+                    (() => {
+                        const items = [
+                            ...receivedPeerReviews.flatMap((pr) => {
+                                const rubric = rubrics.find((r) => r.id === pr.rubricId);
+                                if (!rubric) return [];
+                                return [
+                                    {
+                                        id: pr.id,
+                                        title: rubric.name,
+                                        date: pr.gradedAt,
+                                        comment: pr.overallComment || pr.entries.find((e) => e.comment)?.comment || '',
+                                        from: undefined as string | undefined,
+                                    },
+                                ];
+                            }),
+                            ...classmateReviews.received.map((r) => ({
+                                id: r.id,
+                                title: r.rubricName,
+                                date: r.releasedAt ?? r.gradedAt,
+                                comment: r.overallComment || r.entries.find((e) => e.comment)?.comment || '',
+                                from: r.reviewerName
+                                    ? t('portalPeerReview.from_named', { name: r.reviewerName })
+                                    : t('portalPeerReview.from_anonymous'),
+                            })),
+                        ];
+                        if (items.length === 0) return null;
+                        return (
+                            <Section
+                                id="portal-section-peer-reviews"
+                                title={t('studentPortal.peer_reviews_received', 'Peer Reviews')}
+                            >
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                    {items.map((item) => (
+                                        <div
+                                            key={item.id}
+                                            style={{
+                                                background: 'var(--bg)',
+                                                border: '1px solid var(--border)',
+                                                borderRadius: 10,
+                                                padding: '12px 14px',
+                                            }}
+                                        >
+                                            <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: 4 }}>
+                                                {item.title}
+                                            </div>
+                                            <div
+                                                style={{
+                                                    fontSize: '0.78rem',
+                                                    color: 'var(--text-muted)',
+                                                    marginBottom: 6,
+                                                }}
+                                            >
+                                                {[item.from, item.date && new Date(item.date).toLocaleDateString()]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
+                                            </div>
+                                            {item.comment && (
+                                                <div
+                                                    style={{
+                                                        fontSize: '0.82rem',
+                                                        color: 'var(--text)',
+                                                        fontStyle: 'italic',
+                                                    }}
+                                                >
+                                                    {item.comment}
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </Section>
+                        );
+                    })()}
+
                 {isTab('feedback') && (
                     <Section id="portal-section-messages" title={t('studentPortal.messages_section_title')}>
                         {messageLoading ? (
@@ -1493,66 +1713,6 @@ export default function StudentPortalPage() {
                         </Suspense>
                     </Section>
                 )}
-
-                {/* Peer reviews received */}
-                {isTab('feedback') &&
-                    (() => {
-                        const received = receivedPeerReviews;
-                        if (received.length === 0) return null;
-                        return (
-                            <Section
-                                id="portal-section-peer-reviews"
-                                title={t('studentPortal.peer_reviews_received', 'Peer Reviews')}
-                            >
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                    {received.map((pr) => {
-                                        const rubric = rubrics.find((r) => r.id === pr.rubricId);
-                                        if (!rubric) return null;
-                                        const hasComment = pr.entries.some((e) => e.comment) || pr.overallComment;
-                                        return (
-                                            <div
-                                                key={pr.id}
-                                                style={{
-                                                    background: 'var(--bg)',
-                                                    border: '1px solid var(--border)',
-                                                    borderRadius: 10,
-                                                    padding: '12px 14px',
-                                                }}
-                                            >
-                                                <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: 4 }}>
-                                                    {rubric.name}
-                                                </div>
-                                                <div
-                                                    style={{
-                                                        fontSize: '0.78rem',
-                                                        color: 'var(--text-muted)',
-                                                        marginBottom: 6,
-                                                    }}
-                                                >
-                                                    {pr.gradedAt && new Date(pr.gradedAt).toLocaleDateString()}
-                                                </div>
-                                                {hasComment && (
-                                                    <div
-                                                        style={{
-                                                            fontSize: '0.82rem',
-                                                            color: 'var(--text)',
-                                                            fontStyle: 'italic',
-                                                        }}
-                                                    >
-                                                        {/* v8 ignore start -- rendered only when hasComment is true, so both sources can't be empty */}
-                                                        {pr.overallComment ||
-                                                            pr.entries.find((e) => e.comment)?.comment ||
-                                                            ''}
-                                                        {/* v8 ignore stop */}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </Section>
-                        );
-                    })()}
 
                 {/* Pending co-grading moderation — deliberately vague: no delta/score details or
                     reviewer identity, since a dispute isn't resolved yet and this is a read-only
@@ -1693,129 +1853,6 @@ export default function StudentPortalPage() {
                                 ))}
                             </div>
                         )}
-                    </Section>
-                )}
-
-                {/* Rubric grades list */}
-                {history.length > 0 && isTab('feedback') && (
-                    <Section id="portal-section-feedback" title={t('studentPortal.rubric_grades')}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                            {[...history].reverse().map((h) => (
-                                <div
-                                    key={h.sr.id}
-                                    style={{
-                                        background: 'var(--bg-elevated)',
-                                        border: '1px solid var(--border)',
-                                        borderRadius: 10,
-                                        padding: '14px 16px',
-                                    }}
-                                >
-                                    <div
-                                        style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between',
-                                            gap: 8,
-                                            flexWrap: 'wrap',
-                                            marginBottom: 6,
-                                        }}
-                                    >
-                                        <div>
-                                            <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{h.rubric.name}</div>
-                                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                                                {h.dateStr}
-                                            </div>
-                                        </div>
-                                        {h.sr.feedbackOnly ? (
-                                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                                                {t('studentPortal.grade_withheld')}
-                                            </div>
-                                        ) : (
-                                            <div style={{ textAlign: 'right' }}>
-                                                <div style={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                                                    {percentFormat.format(h.summary.modifiedPercentage)}%
-                                                </div>
-                                                {h.summary.letterGrade && (
-                                                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                                                        {h.summary.verdict
-                                                            ? h.summary.letterGrade
-                                                            : letterGradeExplanation(h.summary.letterGrade, h.scale)}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
-                                    {h.sr.overallComment && (
-                                        <div style={{ marginTop: 8 }}>
-                                            <PassageReadAloud contentHtml={h.sr.overallComment} lang={i18n.language} />
-                                            <div
-                                                style={{
-                                                    fontSize: '0.82rem',
-                                                    color: 'var(--text-muted)',
-                                                    display: 'flex',
-                                                    gap: 6,
-                                                    alignItems: 'flex-start',
-                                                }}
-                                            >
-                                                <MessageSquare size={13} style={{ flexShrink: 0, marginTop: 2 }} />
-                                                <span>{h.sr.overallComment}</span>
-                                            </div>
-                                        </div>
-                                    )}
-                                    <PortalCriterionFeedback
-                                        rubric={h.rubric}
-                                        entries={h.sr.entries}
-                                        studentRubricId={h.sr.id}
-                                        tierId={h.sr.tierId}
-                                    />
-
-                                    {/* Self-assessment */}
-                                    {!h.sr.notHandedIn && (
-                                        <div style={{ marginTop: 10 }}>
-                                            <div
-                                                style={{
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    gap: 8,
-                                                    flexWrap: 'wrap',
-                                                }}
-                                            >
-                                                <button
-                                                    className="btn btn-ghost btn-sm"
-                                                    style={{ fontSize: 12 }}
-                                                    onClick={() =>
-                                                        setOpenSelfAssessId((id) => (id === h.sr.id ? null : h.sr.id))
-                                                    }
-                                                >
-                                                    <ClipboardCheck size={13} />
-                                                    {openSelfAssessId === h.sr.id
-                                                        ? t('common.cancel')
-                                                        : h.sr.selfAssessedAt
-                                                          ? t('studentPortal.self_assess_edit_btn')
-                                                          : t('studentPortal.self_assess_btn')}
-                                                </button>
-                                                {h.sr.selfAssessedAt && openSelfAssessId !== h.sr.id && (
-                                                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                                                        {t('studentPortal.self_assessed_on', {
-                                                            date: new Date(h.sr.selfAssessedAt).toLocaleDateString(),
-                                                        })}
-                                                    </span>
-                                                )}
-                                            </div>
-                                            {openSelfAssessId === h.sr.id && (
-                                                <RubricSelfAssessPanel
-                                                    sr={h.sr}
-                                                    rubric={h.rubric}
-                                                    onSave={(levels, reflection) => {
-                                                        saveRubricSelfAssessment(h.sr.id, levels, reflection);
-                                                    }}
-                                                />
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
                     </Section>
                 )}
             </div>

@@ -9,9 +9,12 @@ import {
     CheckSquare,
     Download,
     FileText,
+    GitCompare,
     LayoutGrid,
     List,
     Search,
+    ClipboardCheck,
+    Users,
     UserRoundCheck,
     UsersRound,
 } from 'lucide-react';
@@ -22,6 +25,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import ClassFilterChips from '../components/ui/ClassFilterChips';
 import SegmentedToggle from '../components/ui/SegmentedToggle';
 import GroupGradeModal from '../components/Rubric/GroupGradeModal';
+import SpeakingStudentMenu from '../components/Rubric/SpeakingStudentMenu';
 import GradingQueueCard from '../components/Rubric/GradingQueueCard';
 import GradingQueueRow from '../components/Rubric/GradingQueueRow';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -35,6 +39,8 @@ import { pickNextStudent, type QueueStatusFilter } from '../utils/gradingQueue';
 import { clearNotHandedIn, hasAnyScore, markNotHandedIn } from '../utils/notHandedIn';
 import { nanoid } from '../utils/nanoid';
 import type { ScoreEntry, StudentRubric } from '../types';
+import { comparePath, selfAssessPath, speakingPath } from '../utils/rubricPaths';
+import { useHerePath } from '../hooks/useHerePath';
 
 type QueueFilter = QueueStatusFilter;
 
@@ -82,6 +88,7 @@ const chipStyle = (active: boolean): CSSProperties => ({
 export default function RubricGradingQueuePage() {
     const { rubricId } = useParams<{ rubricId: string }>();
     const navigate = useNavigate();
+    const herePath = useHerePath();
     const { t } = useTranslation();
     const tour = usePageTourState('rubricqueue');
     const { students } = useStudents();
@@ -324,6 +331,8 @@ export default function RubricGradingQueuePage() {
     }
 
     const layout = settings.gradeQueueLayout ?? 'cards';
+    // Self-assessment rates the rubric's linked CEFR descriptors; without any there is nothing to rate.
+    const hasCefrDescriptors = rubric.criteria.some((c) => (c.cefrDescriptors ?? []).length > 0);
     const statusChips: { id: QueueFilter; label: string }[] = [
         { id: 'all', label: t('rubricQueue.status_all') },
         { id: 'graded', label: t('rubricQueue.graded') },
@@ -348,15 +357,6 @@ export default function RubricGradingQueuePage() {
                             <ArrowLeft size={15} />{' '}
                             <span className="queue-action-label">{t('rubricQueue.back_to_rubric')}</span>
                         </Link>
-                        <button
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => setGroupModalOpen(true)}
-                            aria-label={t('rubricList.action_group_grade')}
-                            title={t('rubricList.action_group_grade')}
-                        >
-                            <UsersRound size={15} />{' '}
-                            <span className="queue-action-label">{t('rubricList.action_group_grade')}</span>
-                        </button>
                         <Link
                             to={`/rubrics/${rubric.id}/peer-review`}
                             className="btn btn-secondary btn-sm"
@@ -389,6 +389,47 @@ export default function RubricGradingQueuePage() {
             />
             <div className="page-content fade-in">
                 <div ref={scrollRef} />
+                {/* Every way to grade this rubric, so switching mode never means going back to the list (#1511). */}
+                <div
+                    role="group"
+                    aria-label={t('rubricQueue.mode_label')}
+                    data-tour="queue-modes"
+                    style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 16 }}
+                >
+                    <span className="text-muted text-sm" style={{ fontWeight: 600 }} aria-hidden="true">
+                        {t('rubricQueue.mode_label')}
+                    </span>
+                    <span className="btn btn-primary btn-sm" aria-current="true" style={{ cursor: 'default' }}>
+                        <Users size={14} aria-hidden="true" /> {t('rubricQueue.mode_one_by_one')}
+                    </span>
+                    <Link to={comparePath(rubric.id, filters.classId, herePath)} className="btn btn-secondary btn-sm">
+                        <GitCompare size={14} aria-hidden="true" /> {t('rubricList.action_compare')}
+                    </Link>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setGroupModalOpen(true)}>
+                        <UsersRound size={14} aria-hidden="true" /> {t('rubricList.action_group_grade')}
+                    </button>
+                    {scopedRoster.length > 0 && (
+                        <div style={{ flex: '0 0 auto' }}>
+                            <SpeakingStudentMenu
+                                rubricId={rubric.id}
+                                students={scopedRoster}
+                                label={t('rubricQueue.mode_speaking')}
+                                onSelect={(rid, sid) => navigate(speakingPath(rid, sid, herePath))}
+                            />
+                        </div>
+                    )}
+                    {scopedRoster.length > 0 && hasCefrDescriptors && (
+                        <div style={{ flex: '0 0 auto' }}>
+                            <SpeakingStudentMenu
+                                rubricId={rubric.id}
+                                students={scopedRoster}
+                                label={t('rubricQueue.mode_self_assess')}
+                                icon={ClipboardCheck}
+                                onSelect={(rid, sid) => navigate(selfAssessPath(rid, sid, herePath))}
+                            />
+                        </div>
+                    )}
+                </div>
                 <section
                     className="card"
                     data-tour="rq-summary"

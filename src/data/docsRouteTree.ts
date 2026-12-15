@@ -67,7 +67,7 @@ export function getRouteTree(t: TFunction): RouteNode[] {
                             badge: 'student',
                         },
                         {
-                            path: '/peer-analytics/:rubricId',
+                            path: '/rubrics/:rubricId/peer-analytics',
                             label: t('docs.route_peer_analytics_label'),
                             description: t('docs.route_peer_analytics_desc'),
                             color: '#8b5cf6',
@@ -79,13 +79,27 @@ export function getRouteTree(t: TFunction): RouteNode[] {
                             color: '#8b5cf6',
                             badge: 'student',
                         },
+                        {
+                            path: '/rubrics/:rubricId/compare',
+                            label: t('docs.route_comparative_grading_label'),
+                            description: t('docs.route_comparative_grading_desc'),
+                            color: '#06b6d4',
+                            children: [
+                                {
+                                    path: '/rubrics/:rubricId/compare/:classId',
+                                    label: t('docs.route_comparative_class_label'),
+                                    description: t('docs.route_comparative_class_desc'),
+                                    color: '#06b6d4',
+                                },
+                            ],
+                        },
+                        {
+                            path: '/rubrics/:rubricId/speaking/:studentId',
+                            label: t('docs.route_speaking_session_label'),
+                            description: t('docs.route_speaking_session_desc'),
+                            color: '#f59e0b',
+                        },
                     ],
-                },
-                {
-                    path: '/grade-comparative/:classId/:rubricId',
-                    label: t('docs.route_comparative_grading_label'),
-                    description: t('docs.route_comparative_grading_desc'),
-                    color: '#06b6d4',
                 },
             ],
         },
@@ -108,7 +122,7 @@ export function getRouteTree(t: TFunction): RouteNode[] {
                     color: '#3b82f6',
                 },
                 {
-                    path: '/tests/:id',
+                    path: '/tests/:testId',
                     label: t('docs.route_test_builder_label'),
                     description: t('docs.route_test_builder_desc'),
                     color: '#3b82f6',
@@ -134,7 +148,7 @@ export function getRouteTree(t: TFunction): RouteNode[] {
                     color: '#3b82f6',
                 },
                 {
-                    path: '/tests/:id/scores',
+                    path: '/tests/:testId/scores',
                     label: t('docs.route_test_scores_label'),
                     description: t('docs.route_test_scores_desc'),
                     color: '#3b82f6',
@@ -160,13 +174,13 @@ export function getRouteTree(t: TFunction): RouteNode[] {
                     color: '#6366f1',
                     children: [
                         {
-                            path: '/essays/:assignmentId/monitor',
+                            path: '/essays/:teacherKey/monitor',
                             label: t('docs.route_essay_monitor_label'),
                             description: t('docs.route_essay_monitor_desc'),
                             color: '#8b5cf6',
                             children: [
                                 {
-                                    path: '/essays/:assignmentId/monitor/project/:studentId',
+                                    path: '/essays/:teacherKey/monitor/project/:studentId',
                                     label: t('docs.route_essay_projector_label'),
                                     description: t('docs.route_essay_projector_desc'),
                                     color: '#8b5cf6',
@@ -276,12 +290,6 @@ export function getRouteTree(t: TFunction): RouteNode[] {
             color: '#f59e0b',
         },
         {
-            path: '/speaking/:rubricId/:studentId',
-            label: t('docs.route_speaking_session_label'),
-            description: t('docs.route_speaking_session_desc'),
-            color: '#f59e0b',
-        },
-        {
             path: '/flashcards',
             label: t('docs.route_flashcards_label'),
             description: t('docs.route_flashcards_desc'),
@@ -319,6 +327,13 @@ export function getRouteTree(t: TFunction): RouteNode[] {
                     path: '/portal/:studentId/flashcards/:deckId',
                     label: t('docs.route_flashcard_study_label'),
                     description: t('docs.route_flashcard_study_desc'),
+                    color: '#06b6d4',
+                    badge: 'student',
+                },
+                {
+                    path: '/portal/:studentId/peer-review/:assignmentId',
+                    label: t('docs.route_portal_peer_review_label'),
+                    description: t('docs.route_portal_peer_review_desc'),
                     color: '#06b6d4',
                     badge: 'student',
                 },
@@ -381,6 +396,12 @@ export function getRouteTree(t: TFunction): RouteNode[] {
             label: t('docs.route_activity_dashboard_label'),
             description: t('docs.route_activity_dashboard_desc'),
             color: '#0ea5e9',
+        },
+        {
+            path: '/to-grade',
+            label: t('docs.route_to_grade_label'),
+            description: t('docs.route_to_grade_desc'),
+            color: '#f59e0b',
         },
         {
             path: '/moderation',

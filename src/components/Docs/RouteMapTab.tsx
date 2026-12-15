@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getRouteTree, type RouteNode } from '../../data/docsRouteTree';
 
@@ -6,6 +7,11 @@ const BADGE_LABEL_KEYS: Record<NonNullable<RouteNode['badge']>, string> = {
     student: 'docs.badge_student',
     admin: 'docs.badge_admin',
 };
+
+/** A path with no parameter can be opened as it stands; one with `:id` needs a real record. */
+function isOpenable(path: string): boolean {
+    return !path.includes(':') && !path.includes('*');
+}
 
 function RouteCard({ node, depth = 0 }: { node: RouteNode; depth?: number }) {
     const { t } = useTranslation();
@@ -40,7 +46,15 @@ function RouteCard({ node, depth = 0 }: { node: RouteNode; depth?: number }) {
                         >
                             {node.path}
                         </code>
-                        <span style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text)' }}>{node.label}</span>
+                        {isOpenable(node.path) ? (
+                            <Link to={node.path} style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text)' }}>
+                                {node.label}
+                            </Link>
+                        ) : (
+                            <span style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text)' }}>
+                                {node.label}
+                            </span>
+                        )}
                         {node.badge && (
                             <span
                                 style={{
@@ -104,7 +118,7 @@ export default function RouteMapTab() {
                 <strong style={{ color: '#1d4ed8' }}>{t('docs.route_map_intro_public')}</strong>{' '}
                 {t('docs.route_map_intro_middle')}{' '}
                 <strong style={{ color: '#dc2626' }}>{t('docs.route_map_intro_admin')}</strong>{' '}
-                {t('docs.route_map_intro_suffix')}
+                {t('docs.route_map_intro_suffix')} {t('docs.route_map_click_hint')}
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {routeTree.map((node) => (

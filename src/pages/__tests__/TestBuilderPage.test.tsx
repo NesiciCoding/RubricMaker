@@ -13,7 +13,7 @@ function renderBuilder(TestBuilderPage: React.ComponentType, route = '/tests/new
     const router = createMemoryRouter(
         [
             { path: '/tests/new', element: <TestBuilderPage /> },
-            { path: '/tests/:id', element: <TestBuilderPage /> },
+            { path: '/tests/:testId', element: <TestBuilderPage /> },
             { path: '/tests', element: <div data-testid="tests-list" /> },
         ],
         { initialEntries: [route] }
@@ -30,14 +30,14 @@ function pickNewQuestionType(type: TestQuestion['type'] = 'multiple-choice') {
 // Mirrors the App.tsx wiring, which remounts the builder whenever the :id changes (#612).
 function renderKeyedBuilder(TestBuilderPage: React.ComponentType, route: string) {
     const element = (
-        <RemountOnParam param="id">
+        <RemountOnParam param="testId">
             <TestBuilderPage />
         </RemountOnParam>
     );
     const router = createMemoryRouter(
         [
             { path: '/tests/new', element },
-            { path: '/tests/:id', element },
+            { path: '/tests/:testId', element },
             { path: '/tests', element: <div data-testid="tests-list" /> },
         ],
         { initialEntries: [route] }
@@ -616,7 +616,7 @@ function renderBuilder2(route = '/tests/new', state?: Record<string, unknown>) {
     const router = createMemoryRouter(
         [
             { path: '/tests/new', element: <TestBuilderPageComp /> },
-            { path: '/tests/:id', element: <TestBuilderPageComp /> },
+            { path: '/tests/:testId', element: <TestBuilderPageComp /> },
             { path: '/tests', element: <div /> },
             { path: '*', element: <div /> },
         ],

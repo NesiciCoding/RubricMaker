@@ -51,7 +51,7 @@
         "pt_vocab_2_content": "Filtern Sie nach Klasse, wählen Sie ein GER-Niveau und exportieren Sie die Ergebnisse als CSV.",
         "pt_moderation_1_title": "Moderationsschwelle",
         "pt_moderation_1_content": "Legen Sie die Punktedifferenz fest, die bestimmt, welche gemeinsam bewerteten Arbeiten in der Warteschlange erscheinen.",
-        "pt_moderation_2_title": "Moderationswarteschlange",
+        "pt_moderation_2_title": "Abweichende Zweitkorrekturen",
         "pt_moderation_2_content": "Arbeiten, die einen zweiten Blick brauchen, werden hier aufgelistet, damit Sie sie prüfen und abschließen können.",
         "pt_news_1_title": "Neuigkeit veröffentlichen",
         "pt_news_1_content": "Erstellen Sie eine Neuigkeit, um eine Mitteilung mit Ihren Schülern zu teilen.",
@@ -84,7 +84,7 @@
         "pt_monitor_2_title": "Sortierung",
         "pt_monitor_2_content": "Ändern Sie die Reihenfolge, in der die Schüler angezeigt werden.",
         "pt_admin_1_title": "Admin-Bereiche",
-        "pt_admin_1_content": "Das Admin-Dashboard ist in Tabs gegliedert: Benutzer, Schulen, Datenbank, Integrationen, Daten, Aufbewahrung, Audit und Archiv. Wählen Sie einen Tab, um diesen Bereich zu verwalten.",
+        "pt_admin_1_content": "Das Admin-Dashboard ist in Tabs gegliedert: Benutzer, Schulen, Datenbank, Daten, Aufbewahrung, Audit und Archiv. Wählen Sie einen Tab, um diesen Bereich zu verwalten.",
         "pt_admin_2_title": "Tab-Inhalt",
         "pt_admin_2_content": "Die Werkzeuge des gewählten Tabs erscheinen hier. Manche Tabs benötigen eine Datenbankverbindung und weisen darauf hin, wenn keine besteht.",
         "pt_peerreview_1_title": "Peer-Review",
@@ -289,7 +289,8 @@
         "refresh": "Aktualisieren",
         "password": "Passwort",
         "unknown_error": "Unbekannter Fehler",
-        "done": "Fertig"
+        "done": "Fertig",
+        "opens_new_tab": "(öffnet in einem neuen Tab)"
     },
     "auth": {
         "sign_in_with_google": "Mit Google anmelden",
@@ -348,7 +349,8 @@
         "notifications_badge_one": "{{count}} Benachrichtigung",
         "notifications_badge_other": "{{count}} Benachrichtigungen",
         "domain_insights": "Einblicke",
-        "domain_library": "Bibliothek"
+        "domain_library": "Bibliothek",
+        "cloud_only": "Erfordert eine Cloud-Verbindung"
     },
     "settings": {
         "title": "Einstellungen",
@@ -531,7 +533,7 @@
         "digest_messages_label": "Ungelesene Schülernachrichten",
         "digest_messages_help": "Sendet Ihnen eine E-Mail, wenn Schüler Nachrichten gesendet haben, die Sie noch nicht gelesen haben.",
         "digest_label": "Offene Moderationskonflikte",
-        "digest_help": "Sendet Ihnen eine E-Mail, wenn in der Moderationswarteschlange offene Zweitkorrektur-Streitfälle vorliegen.",
+        "digest_help": "Sendet Ihnen eine E-Mail, wenn unter Zweitkorrektur offene Streitfälle vorliegen.",
         "role_admin_label": "Administrator",
         "role_admin_description": "Vollständiger Zugriff auf alle Einstellungen inkl. Datenbank, Integrationen und Backup/Wiederherstellung.",
         "role_teacher_label": "Lehrer",
@@ -601,7 +603,7 @@
         "admin_password_required": "Passwort erforderlich",
         "admin_no_pin_warning": "Es ist kein Administratorpasswort festgelegt — jeder kann zu Administrator wechseln. Legen Sie im <2>Tab Verwaltung</2> ein Passwort fest, um den Zugriff einzuschränken.",
         "sample_template": "Beispielvorlage",
-        "admin_card_desc": "Verwalten Sie Benutzer, Schulen, Datenbanksynchronisierung, Integrationen und Datenaufbewahrung.",
+        "admin_card_desc": "Verwalten Sie Benutzer, Schulen, Datenbanksynchronisierung und Datenaufbewahrung.",
         "import_backup_warning": "Das Importieren einer Sicherung <1>überschreibt alle aktuellen Daten</1>. Diese Aktion kann nicht rückgängig gemacht werden.",
         "role_current": "Aktuell",
         "admin_pin_dialog_desc": "Geben Sie das Administratorpasswort ein, um zur Rolle Administrator zu wechseln.",
@@ -669,13 +671,15 @@
         "docs": "Dokumentation",
         "activity_dashboard": "Aktivitätsdashboard",
         "marketplace": "Marktplatz",
-        "moderation": "Moderation",
+        "moderation": "Zweitkorrektur",
         "messages": "Nachrichten",
         "flashcards": "Karteikarten",
         "news_flashes": "Neuigkeiten",
         "question_bank": "Fragenbank",
         "notifications": "Benachrichtigungen",
-        "live_writing": "Live-Schreiben"
+        "live_writing": "Live-Schreiben",
+        "privacy": "Datenschutz & DSGVO",
+        "to_grade": "Zu bewerten"
     },
     "dashboard": {
         "title": "Dashboard",
@@ -705,7 +709,6 @@
         "quick_actions": "Schnellaktionen",
         "action_create_rubric": "Neue Rubrik erstellen",
         "action_add_student": "Schüler hinzufügen",
-        "action_upload_attachment": "Anhang hochladen",
         "action_export_pdf": "Als PDF exportieren",
         "recent_activity": "Letzte Aktivitäten",
         "activity_graded": "Benotet {{student}} — {{rubric}}",
@@ -773,7 +776,8 @@
         "snapshot_legend_needs_work": "Braucht Übung",
         "snapshot_legend_developing": "In Entwicklung",
         "snapshot_legend_strong": "Stark",
-        "snapshot_legend_needs_attention": "Zur Nachverfolgung markiert"
+        "snapshot_legend_needs_attention": "Zur Nachverfolgung markiert",
+        "action_new_news_flash": "Neue Kurzmeldung"
     },
     "rubricList": {
         "title": "Rubriken",
@@ -859,7 +863,9 @@
         "levels_badge_other": "{{count}} Stufen",
         "students_graded_badge_one": "{{count}} Schüler benotet",
         "students_graded_badge_other": "{{count}} Schüler benotet",
-        "variant_name_label": "Die Variante heißt:"
+        "variant_name_label": "Die Variante heißt:",
+        "chooser_marketplace_title": "Aus dem Marktplatz",
+        "chooser_marketplace_desc": "Eine Rubrik übernehmen, die eine Lehrkraft Ihrer Schule geteilt hat."
     },
     "tests": {
         "matrix_columns": {
@@ -1287,7 +1293,7 @@
         "elo_rating_help": "Steuert innerhalb dieses GER-Niveaus, welche Frage ein Staircase-Einstufungstest zuerst stellt — ein niedrigerer Wert bedeutet, dass die Frage innerhalb des Niveaus eher leichter ist, ein höherer Wert, dass sie schwerer ist. Leer lassen, damit die Selbstkalibrierung (basierend auf den tatsächlichen Antworten der Schüler) den Wert mit der Zeit festlegt.",
         "elo_rating_range_hint": "Üblicher Bereich für dieses Niveau: {{min}}–{{max}}.",
         "elo_rating_no_level": "Weise dieser Frage einen Abschnitt mit einem GER-Niveau zu, um einen Elo-Wert festzulegen (wird von Staircase-Einstufungstests genutzt).",
-        "standards_api_key_required": "Füge in Einstellungen → Standards-Integration einen Common Standards Project API-Schlüssel hinzu, um Lernziele zu verknüpfen.",
+        "standards_api_key_required": "Füge in Einstellungen → Unterricht → Standards-Integration einen Common Standards Project API-Schlüssel hinzu, um Lernziele zu verknüpfen.",
         "assignment_modal_title": "Test zuweisen — {{name}}",
         "assignment_class_label": "Klasse",
         "assignment_deadline_label": "Frist",
@@ -3642,7 +3648,8 @@
         "last_edited_you": "dir",
         "view_only_class": "Diese Klasse ist mit dir als „Kann ansehen“ geteilt: Du siehst diese Noten und Ergebnisse, kannst sie aber nicht ändern.",
         "action_save_next_named": "Speichern und weiter zu {{name}}",
-        "next_not_handed_in_title": "Nächste Person hat nicht abgegeben: In dieser Ansicht ist keine andere Arbeit übrig"
+        "next_not_handed_in_title": "Nächste Person hat nicht abgegeben: In dieser Ansicht ist keine andere Arbeit übrig",
+        "manage_attachments": "Dateien hochladen oder verwalten"
     },
     "gradingQueue": {
         "title": "Schüler benoten",
@@ -3834,7 +3841,7 @@
         "standards_step_register": "Registrieren Sie sich auf <2>commonstandardsproject.com</2>",
         "standards_step_copy": "Kopieren Sie Ihren API-Schlüssel aus dem Entwickler-Dashboard",
         "standards_step_cors": "Fügen Sie Ihre App-URL zur <1>CORS Allowed Origins</1>-Liste hinzu",
-        "standards_step_paste": "Fügen Sie den Schlüssel unter <1>Einstellungen → Standards-Integration</1> ein",
+        "standards_step_paste": "Fügen Sie den Schlüssel unter <1>Einstellungen → Unterricht → Standards-Integration</1> ein",
         "not_found": "Diese Rubrik wurde nicht gefunden. Möglicherweise wurde sie gelöscht.",
         "label_cefr_skill": "GER-Fertigkeit:",
         "label_level_description": "Beschreibung der Stufe",
@@ -3934,7 +3941,8 @@
         "tiered_pairing_tier": "Schüler innerhalb ihres Niveaus paaren",
         "tiered_pairing_tier_help": "Beide Schüler werden an denselben Aussagen gemessen.",
         "tiered_pairing_all": "Schüler über Niveaus hinweg paaren",
-        "tiered_pairing_all_help": "Beliebige zwei Schüler der Klasse; jeder sieht weiterhin die Aussagen seines Niveaus."
+        "tiered_pairing_all_help": "Beliebige zwei Schüler der Klasse; jeder sieht weiterhin die Aussagen seines Niveaus.",
+        "manage_grade_scales": "Notenskalen in den Einstellungen verwalten"
     },
     "rubricQueue": {
         "group_edit_title": "Gruppe bearbeiten",
@@ -3995,7 +4003,11 @@
         "bulk_restore_done_one": "{{count}} Lernende:r wiederhergestellt",
         "bulk_restore_done_other": "{{count}} Lernende wiederhergestellt",
         "next_not_handed_in_hint": "Nur noch nicht abgegebene Arbeiten übrig",
-        "no_next_in_view": "In dieser Ansicht gibt es nichts zu bewerten"
+        "no_next_in_view": "In dieser Ansicht gibt es nichts zu bewerten",
+        "mode_label": "Bewertungsmodus",
+        "mode_one_by_one": "Einzeln",
+        "mode_speaking": "Sprechsitzung…",
+        "mode_self_assess": "Selbsteinschätzung…"
     },
     "peerReviewRoster": {
         "title": "{{name}} — Peer-Feedback",
@@ -4021,11 +4033,11 @@
     "coGrading": {
         "action_co_grade": "Zweitkorrektur",
         "modal_title": "Zur Zweitkorrektur senden",
-        "modal_desc": "Eine Kollegin oder ein Kollege bewertet diese Abgabe unabhängig. Abweichungen über dem Moderationsschwellenwert erscheinen in der Moderationswarteschlange.",
+        "modal_desc": "Eine Kollegin oder ein Kollege bewertet diese Abgabe unabhängig. Abweichungen über dem Moderationsschwellenwert erscheinen unter Zweitkorrektur.",
         "colleague_label": "Kollegin/Kollege",
         "colleague_placeholder": "z. B. j.smith@school.org",
         "action_start": "Zweitkorrektur starten",
-        "moderation_title": "Moderationswarteschlange",
+        "moderation_title": "Abweichende Zweitkorrekturen",
         "threshold_label": "Abweichungen ab diesem % der maximalen Punktzahl des Rasters markieren",
         "moderation_empty": "Keine strittigen Bewertungen",
         "moderation_empty_desc": "Zweitkorrigierte Abgaben mit einer Abweichung ab dem Schwellenwert erscheinen hier.",
@@ -4073,7 +4085,9 @@
         "usage_count_label": "{{count}}× verwendet",
         "sidebar_all_comments": "Alle Kommentare",
         "tag_group_cefr": "CEFR-Niveau",
-        "tag_group_other": "Schlagwörter"
+        "tag_group_other": "Schlagwörter",
+        "open_page": "Seite Kommentarbank öffnen",
+        "use_while_grading": "Beim Bewerten verwenden"
     },
     "questionBank": {
         "new_button": "Neue Frage",
@@ -4169,7 +4183,8 @@
         "pagination_prev": "Vorherige Seite",
         "pagination_next": "Nächste Seite",
         "move_question_up": "Frage nach oben verschieben",
-        "move_question_down": "Frage nach unten verschieben"
+        "move_question_down": "Frage nach unten verschieben",
+        "build_test": "Test erstellen"
     },
     "generateTest": {
         "entry_point": "Aus Bank generieren",
@@ -4702,7 +4717,7 @@
         "flashcards_section_title": "Zugewiesene Karteikarten",
         "tab_home": "Start",
         "tab_assignments": "Aufgaben",
-        "tab_feedback": "Feedback",
+        "tab_feedback": "Noten & Feedback",
         "tab_progress": "Fortschritt",
         "tab_panel_announcement": "Jetzt angezeigt: {{tab}}",
         "toggle_theme": "Thema wechseln",
@@ -4956,7 +4971,8 @@
             "criterion": "Kriterium",
             "items_title": "Qualität je Kriterium",
             "items_help": "P-Wert: Anteil der erreichten Punkte (niedrig = schwer, hoch = leicht). Rit: Zusammenhang des Kriteriums mit der Gesamtpunktzahl. Rir: Zusammenhang mit den übrigen Kriterien. Trennschärfe: wie viel besser die besten als die schwächsten Bewertungen abschneiden."
-        }
+        },
+        "peer_analytics_link": "Peer-Review-Auswertung für diese Rubrik"
     },
     "activityDashboard": {
         "title": "Aktivitätsdashboard",
@@ -5090,9 +5106,8 @@
         "export_word_template": "Word exportieren ({{template}})",
         "export_word_default": "Word exportieren (Standard)",
         "template_default_option": "— Standard (ohne Vorlage) —",
-        "no_templates_help": "Keine Vorlagen gespeichert. Laden Sie eine in Einstellungen → Exportvorlagen hoch.",
         "no_templates_help_prefix": "Keine Vorlagen gespeichert. Laden Sie eine hoch in",
-        "no_templates_help_location": "Einstellungen → Exportvorlagen",
+        "no_templates_help_location": "Einstellungen → Unterricht → Exportvorlagen",
         "download_sample": "Beispielvorlage herunterladen",
         "csv_label": "Tabellenexport (CSV)",
         "csv_select_prompt": "Schüler für CSV-Export auswählen",
@@ -5213,7 +5228,8 @@
         "csv_document_title": "Tabelle (CSV)",
         "csv_document_help": "Jedes Kriterium, jeder Kommentar und jede Note — eine Zeile pro Schüler:in.",
         "assignment_label": "Aufgabe",
-        "exam_key_help": "Der Bewertungsschlüssel wird immer separat exportiert."
+        "exam_key_help": "Der Bewertungsschlüssel wird immer separat exportiert.",
+        "manage_templates": "Exportvorlagen verwalten"
     },
     "reportCard": {
         "title": "Zeugnis",
@@ -5615,7 +5631,6 @@
         "tab_users": "Benutzer",
         "tab_schools": "Schulen",
         "tab_database": "Datenbank",
-        "tab_integrations": "Integrationen",
         "tab_data": "Daten",
         "tab_retention": "Aufbewahrung",
         "tab_audit": "Prüfprotokoll",
@@ -5775,7 +5790,8 @@
         "anonymize_done": "Schüler anonymisiert.",
         "delete_student_done": "Schüler gelöscht.",
         "data_class_filter": "Nach Klasse filtern",
-        "data_all_classes": "Alle Klassen"
+        "data_all_classes": "Alle Klassen",
+        "open_settings": "Verwaltungseinstellungen"
     },
     "essay": {
         "email_gate_title": "Geben Sie Ihre Schul-E-Mail-Adresse ein",
@@ -5994,7 +6010,7 @@
         "route_statistics_desc": "Notenverteilungen, Leistung pro Kriterium, Klassenvergleich und Trendanalyse.",
         "route_activity_dashboard_label": "Aktivitäts-Dashboard",
         "route_activity_dashboard_desc": "Übersicht aller Rubriken, Tests und Aufsätze im Vergleich zu Klassen — verknüpfen, zuweisen und bewerteten Fortschritt, Durchschnitt und CEFR auf einen Blick verfolgen. Zeilen können per Drag-and-Drop neu sortiert werden, und unbewertete Zellen können einem bestimmten Lehrer als Bewertungsaufgabe zugewiesen werden.",
-        "route_moderation_label": "Moderation",
+        "route_moderation_label": "Zweitkorrektur",
         "route_moderation_desc": "Warteschlange von mitbewerteten Einreichungen, bei denen sich zwei Lehrer um mindestens einen konfigurierbaren Prozentsatz der Rastermaximalpunktzahl (standardmäßig 10 %) uneinig sind — Unterschiede pro Kriterium vergleichen und die ursprüngliche Note behalten oder die des zweiten Prüfers akzeptieren, nach einer Bestätigung mit der Note vorher und nachher.",
         "route_messages_label": "Nachrichten",
         "route_messages_desc": "Posteingang mit Schülerfragen zu einer Rubrik, einem Test oder einem Aufsatz — direkt antworten oder selbst einen neuen Nachrichtenverlauf mit einem Schüler beginnen. Nur für Schüler mit Portal-Zugang.",
@@ -6005,7 +6021,7 @@
         "route_settings_label": "Einstellungen",
         "route_settings_desc": "Theme, Akzentfarbe, Notenskalen, Sprache sowie Sichern/Wiederherstellen.",
         "route_admin_label": "Admin-Bereich",
-        "route_admin_desc": "Benutzerrollen, Schulverwaltung, Datenbankverbindung, Integrationen, Datenaufbewahrung.",
+        "route_admin_desc": "Benutzerrollen, Schulverwaltung, Datenbankverbindung, Datenaufbewahrung.",
         "route_privacy_label": "Datenschutzerklärung",
         "route_privacy_desc": "Vollständige Datenschutzerklärung für die Anwendung.",
         "route_map_intro": "Alle Anwendungsrouten und ihre Eltern-Kind-Beziehungen. Mit",
@@ -6257,7 +6273,7 @@
         "gr_peer_title": "Peer-Review & Selbstbeurteilung",
         "gr_peer_item_peer_review": "Peer-Review — teile eine URL mit einem Schüler, um die Arbeit eines Mitschülers zu bewerten. Der Seitentitel nennt den Bewertenden und den bewerteten Schüler (oder zeigt Selbstbewertung, wenn der Link keinen Bewertenden enthält). Beim Wechseln oder Hinzufügen einer Runde mit ungespeicherten Änderungen wird zuerst nachgefragt.",
         "gr_peer_item_self_assess": "Selbstbeurteilung — Schüler bewerten sich selbst anhand von GER Can-Do-Aussagen. Ergebnisse werden zusammen mit den Lehrerbewertungen gespeichert.",
-        "gr_peer_item_analytics": "Peer-Review-Analytics (/peer-analytics/:rubricId) — vom Peer-Review-Bildschirm aus öffnen, um Konsistenzwerte im Vergleich zur Baseline, eine Feedback-Heatmap der am häufigsten kommentierten Kriterien und rundenübergreifende Trends zu sehen. Bewertungen werden Bewertern über deren Schüler-ID zugeordnet; ältere Datensätze ohne ID werden als „Anonymer Bewerter“ angezeigt.",
+        "gr_peer_item_analytics": "Peer-Review-Analytics (/rubrics/:rubricId/peer-analytics) — vom Peer-Review-Bildschirm aus öffnen, um Konsistenzwerte im Vergleich zur Baseline, eine Feedback-Heatmap der am häufigsten kommentierten Kriterien und rundenübergreifende Trends zu sehen. Bewertungen werden Bewertern über deren Schüler-ID zugeordnet; ältere Datensätze ohne ID werden als „Anonymer Bewerter“ angezeigt.",
         "gr_cograding_title": "Mitbewertung & Moderation",
         "gr_cograding_body_prefix": "Klicke auf",
         "gr_cograding_button": "Mitbewerten",
@@ -6267,7 +6283,7 @@
         "gr_cograding_reconcile_body_prefix": "Eine dritte Option,",
         "gr_cograding_reconcile_button": "Ausgleichen (Mittelwert)",
         "gr_cograding_reconcile_body_suffix": "öffnet eine Vorschau der zusammengeführten Bewertung — den Mittelwert der Punkte bei jedem abweichenden Kriterium — zur Bestätigung vor der Anwendung, statt die Bewertung eines Prüfers vollständig zu übernehmen.",
-        "gr_cograding_pending_note": "Der Link „Moderation“ in der Seitenleiste zeigt die Anzahl ausstehender Konflikte, und jeder Eintrag in der Warteschlange zeigt, wie viele Tage er schon wartet — älteste zuerst.",
+        "gr_cograding_pending_note": "Der Link „Zweitkorrektur“ in der Seitenleiste zeigt die Anzahl ausstehender Konflikte, und jeder Eintrag in der Warteschlange zeigt, wie viele Tage er schon wartet — älteste zuerst.",
         "gr_cograding_digest_note": "Selbst gehostete Installationen können eine nächtliche E-Mail-Erinnerung zu ausstehenden Konflikten aktivieren — schalten Sie „Offene Moderationskonflikte“ unter Einstellungen → E-Mail-Zusammenfassung ein (erfordert die Einrichtung des scheduled-digest-Serverjobs, siehe docs/SELF_HOSTING_OPS.md).",
         "gr_messages_title": "Nachrichten",
         "gr_messages_body_prefix": "Jede Frage, die ein Schüler über das Portal zu einer Rubrik, einem Test oder einem Aufsatz stellt, landet in Ihrem",
@@ -6634,7 +6650,6 @@
         "da_admin_item_users": "Tab Benutzer — Rollen zuweisen (Admin, Lehrer, Schüler), Kollegen einladen. Rollenänderungen müssen bestätigt werden, und der letzte Administrator kann nicht herabgestuft werden — mache zuerst jemand anderen zum Administrator. Kann sich kein Administrator mehr anmelden, kann ein Server-Betreiber einen wiederherstellen (siehe Self-Hosting-Betriebshandbuch). Mit Passwort festlegen erhält eine Person ein temporäres Passwort und ihre E-Mail-Adresse gilt als bestätigt, falls die Anmelde-E-Mail nicht ankommt.",
         "da_admin_item_schools": "Tab Schulen — Schulen anlegen, die Aufbewahrungsfrist pro Schule festlegen und Mitglieder verwalten. Der Ersteller einer Schule kann sie auch ändern oder löschen; das Entfernen eines Mitglieds muss bestätigt werden, und jede Aktion meldet, ob sie geklappt hat.",
         "da_admin_item_database": "Tab Datenbank — Supabase-Verbindung konfigurieren, Daten push/pull, Freigabe verwalten.",
-        "da_admin_item_integrations": "Tab Integrationen — Standards-API-Schlüssel.",
         "da_admin_item_data": "Tab Daten — Schülerdaten anonymisieren, Massenlöschung, Compliance-Tools.",
         "da_admin_item_retention": "Tab Aufbewahrung — erklärt die Aufbewahrungsregel. Mit verbundener Datenbank anonymisiert ein nächtlicher Job Schüler, deren letzte Note älter als die Aufbewahrungsfrist ihrer Schule ist; im lokalen Modus passiert nichts automatisch, daher anonymisieren oder löschen Sie Schüler selbst im Tab Daten (Suche und Klassenfilter).",
         "da_admin_item_audit": "Registerkarte Audit-Protokoll — filterbares, seitenweises Protokoll, wer was getan hat, mit Details: Rollenänderungen, Schulmitgliedschaft und Schuländerungen, Freigabe von Rastern/Klassen, Änderungen der Website-Einstellungen, Passwort-Zurücksetzungen, „Alle meine Datenbankdaten löschen“, gespeicherte Bewertungen und Exporte. Sensible Änderungen protokolliert die Datenbank selbst, nur wenn die Änderung tatsächlich wirksam wurde. Admins sehen alle Einträge, Lehrkräfte nur ihre eigenen. Aufbewahrung: 3 Jahre (Admin), 1 Jahr (Noten), 1 Monat (Export/Anmeldung), danach automatische Löschung.",
@@ -6698,7 +6713,7 @@
         "gr_layout_menu_note": "Rechtsklick auf ein Kriterium (oder Umschalt+F10) öffnet seine Aktionen: Niveau festlegen, Kommentarbank öffnen, Feedback kopieren oder das Feedback der vorherigen Schülerin bzw. des vorherigen Schülers übernehmen. Alles davon gibt es auch als sichtbare Schaltfläche.",
         "gr_keyboard_title": "Tastaturkürzel",
         "gr_keyboard_body": "Drücken Sie die Zifferntasten 1–5, um eine Stufe für das fokussierte Kriterium zu wählen. Drücken Sie einen Kriteriumsbuchstaben und dann eine Ziffer — A+1, B+2 — um direkt zu einem Kriterium zu springen und seine Stufe festzulegen. Ist ein Kriterium ausgewählt, wechseln ↑ / ↓ zwischen Kriterien (Tab und Umschalt+Tab gehen wie gewohnt durch alle Schaltflächen und Felder), Strg+S speichert und bleibt beim Schüler, Strg+Enter speichert und wechselt zum nächsten Schüler, und ? listet alle Kürzel auf. Speichern & Weiter ersetzt die Seite im Verlauf, sodass Zurück Sie dorthin bringt, wo Sie mit dem Bewerten begonnen haben, und beim Speichern des letzten unbewerteten Schülers erscheint die Meldung „Alle Schüler sind bewertet“.",
-        "gr_portal_tabs_body": "Das Portal ist in vier Registerkarten gegliedert — Start (Neuigkeiten und Hinweise), Aufgaben (Aufsätze, Tests und Karteikarten-Stapel), Feedback (Noten, Lehrerantworten und Peer-Reviews) und Fortschritt (Notenverlauf, GER und Übungsvorschläge). Logo, Themenumschalter und der Avatar der Lernenden befinden sich im Kopfbereich.",
+        "gr_portal_tabs_body": "Das Portal ist in vier Registerkarten gegliedert — Start (Neuigkeiten und Hinweise), Aufgaben (Aufsätze, Tests und Karteikarten-Stapel), Noten & Feedback (jede Note mit ihrem Feedback, das Diagramm zum Notenverlauf, von der Lehrkraft korrigierte Aufsätze, Peer-Reviews und Lehrerantworten) und Fortschritt (GER, Fertigkeiten und Übungsvorschläge). Jede Registerkarte hat einen eigenen Link (?tab=feedback, ?tab=progress), sodass eine Lehrkraft Lernende direkt dorthin schicken kann. Logo, Themenumschalter und der Avatar der Lernenden befinden sich im Kopfbereich.",
         "ce_flashcards_item_fields": "Vokabelkarten können eine Phonetik (Aussprache/IPA) und Wortart enthalten — direkt im Deck-Editor eingegeben oder als optionale 4. und 5. Spalte importiert. Lernende sehen sie beim Lernen auf der Karte, zusammen mit einer Fortschrittsleiste und einer Seitenleiste mit der Wortliste des Decks.",
         "ce_flashcards_item_editor": "Rich Text und Vorschau: Aktiviere über der Kartenliste Rich-Text-Editor, um Vorder- und Rückseiten mit Formatierung zu schreiben (fett, kursiv, Listen, Überschriften und mehr); nur die Karte, an der du arbeitest, öffnet ihre Editoren, und bereits formatierte Karten behalten ihren Editor auch bei ausgeschalteter Option. Kartenvorschau zeigt Vorder- und Rückseite dieser Karte neben der Liste, so wie Lernende sie im Übungsmodus sehen. Beide Einstellungen gelten für alle deine Decks.",
         "ce_flashcards_item_styles": "Kartenstil: Wähle unter Kartenstil eine Vorlage für das Deck (Klassisch, Karteikarte, Tafel, Kräftig, Märchenbuch oder Nacht) und ändere über Anpassen Farben, Schriftart, Textgröße, Ausrichtung, Ecken, Rahmen und Hintergrundmuster. Kartenvorschau und Übungsmodus übernehmen den Stil sofort, ein Kontrasthinweis warnt, wenn Text schwer lesbar wird, und Zurücksetzen stellt die Vorlage wieder her. Klassisch folgt dem hellen und dunklen Design der App. Lernende können in ihrem Portal auch für selbst erstellte Decks einen Stil wählen.",
@@ -6886,7 +6901,27 @@
         "lw_share_item_unpublish": "Das Zurückziehen entfernt den Eintrag aus der Übersicht; bereits geklonte Sitzungen bleiben unberührt.",
         "rb_marketplace_live_prompt_note": "Live-Schreibaufträge werden aus einer Sitzungskonsole veröffentlicht und erscheinen im selben Marktplatz, filterbar nach Fach und GER-Niveau.",
         "lw_local_mode_info": "Lokaler Modus und Funktionsgrenze: Live-Schreiben braucht das gemeinsame Supabase-Backend. Ohne es zeigen /live und /join einen kurzen Hinweis, dass eine Cloud-Verbindung nötig ist, statt zu scheitern oder lokal etwas vorzutäuschen. Einen eigenen Schalter pro Schule gibt es nicht — jede Sitzung wird von der Lehrkraft erstellt, und „Nach dem Start sperren“ verhindert späte Code-Beitritte, sobald eine Runde läuft.",
-        "lw_teacher_item_portal": "Der Portal-Beitritt ist pro Sitzung optional: Ist er aktiv, gibt ein angemeldeter Schüler den Code im Portal ein und nimmt ohne Namensauswahl als er selbst teil."
+        "lw_teacher_item_portal": "Der Portal-Beitritt ist pro Sitzung optional: Ist er aktiv, gibt ein angemeldeter Schüler den Code im Portal ein und nimmt ohne Namensauswahl als er selbst teil.",
+        "da_settings_item_standards": "Unterricht → Standards-Integration — Ihr eigener Common Standards Project API-Schlüssel, um CCSS, NGSS und andere Standards mit Rubrik-Kriterien, Testfragen und Beherrschungszielen zu verknüpfen. Jeder Hinweis „Schlüssel hinzufügen“ führt direkt hierher.",
+        "gr_queue_return": "Zurück auf dem Bewertungsbildschirm führt dorthin, wo Sie ihn geöffnet haben — Dashboard, Schülerprofil, Schülerliste, Aufsatzaufgabe, Moderationswarteschlange oder Suche — und nur dann zur Bewertungswarteschlange der Rubrik, wenn Sie dort begonnen oder ein Lesezeichen geöffnet haben. Speichern & Weiter behält dieses Ziel bei, sodass auch der letzte Schüler Sie dorthin zurückbringt.",
+        "gr_queue_modes": "Die Hauptschaltfläche einer Rubrik-Karte ist Schüler bewerten, die diese Warteschlange öffnet. Die Leiste Bewertungsmodus oben in der Warteschlange wechselt zwischen Einzelbewertung, vergleichender Bewertung (für die in der Warteschlange gewählte Klasse), Gruppenbewertung, einer Sprechsitzung oder einer Selbsteinschätzung für einen Schüler — Sie müssen also nie zur Rubrikliste zurück, um anders zu bewerten. Selbsteinschätzung erscheint nur bei Rubriken mit verknüpften GER-Deskriptoren.",
+        "gs_palette_pages": "Die Suche (Strg/Cmd-K oder die Lupe in der oberen Leiste) findet auch jede Seite und die wichtigsten Erstellen-Aktionen nach Namen: Tippen Sie „Export“, „Moderation“, „Notenskalen“ oder „neuer Test“, um direkt dorthin zu springen. Eine Klasse auswählen wählt sie aus und öffnet die Schülerliste; eine Neuigkeit auswählen öffnet sie zum Bearbeiten; eine aus der Suche geöffnete Bewertung führt danach zur vorherigen Seite zurück.",
+        "route_to_grade_label": "Zu bewerten",
+        "route_to_grade_desc": "Alles Abgegebene, noch nicht Bewertete, nach Aufgabe gruppiert",
+        "gr_to_grade": "Zu bewerten (Seitenleiste oder die Kachel Zu bewerten im Dashboard) listet alles Abgegebene, noch nicht Bewertete — Aufsätze, Tests mit zu korrigierenden Antworten und abweichende Zweitkorrekturen — nach Aufgabe gruppiert und nach Klasse filterbar. Jede Schülerin und jeder Schüler öffnet sich direkt im richtigen Bewertungsbildschirm, und Zurück bringt Sie zur Liste.",
+        "gs_mode_cloud_marker": "Im lokalen Modus tragen Seiten der Seitenleiste, die eine Cloud-Verbindung brauchen (Live-Schreiben, Marktplatz), ein durchgestrichenes Wolkensymbol, damit Sie es vor dem Öffnen wissen.",
+        "gs_tab_links": "Der geöffnete Tab in Einstellungen, dem Admin-Dashboard, der Dokumentation, dem Schülerportal und dem Profil eines Schülers ist Teil der Seitenadresse: Ein Lesezeichen oder geteilter Link öffnet diesen Tab, und ein Neuladen behält ihn. Ein Tabwechsel fügt keine Zurück-Schritte hinzu: Zurück verlässt die Seite.",
+        "gs_dashboard_quick_actions": "Die Schnellaktionen im Dashboard öffnen direkt eine neue Rubrik, einen Test, einen Aufsatz oder eine Live-Sitzung, und Schüler hinzufügen öffnet den Hinzufügen-Dialog auf der Schülerseite. Die Karte Klassen-CEFR — Schreiben verlinkt auf die GER-Übersicht der oben gewählten Klasse.",
+        "gs_shortcuts_between_pages": "Verwandte Seiten verlinken aufeinander: Die Notenskalen-Auswahl im Rubrik-Editor und die Vorlagenauswahl auf der Exportseite öffnen ihre Karte in den Einstellungen, der Dialog der Kommentarbank öffnet die vollständige Seite in einem neuen Tab, Statistiken verlinkt auf die GER-Übersicht und auf die Peer-Review-Auswertung einer Rubrik, Testkarten und Zu bewerten öffnen die Bewertungswarteschlange eines Tests, Nachrichten verlinkt auf Kurzmeldungen, und Neue Rubrik sowie die Testseite können vom Marktplatz aus starten (mit Cloud-Verbindung).",
+        "route_comparative_class_label": "Vergleichende Bewertung für eine Klasse",
+        "route_comparative_class_desc": "Öffnet sofort die Sitzung im Direktvergleich für eine Klasse; ohne Klasse fragt die Seite, welche.",
+        "route_map_click_hint": "Klicken Sie auf eine Route ohne Parameter (etwa /rubrics), um sie zu öffnen.",
+        "gs_more_shortcuts": "Außerdem: Das Dashboard verlinkt auf das Aktivitätsdashboard; der Dateibereich im Bewertungsbildschirm öffnet Anhänge mit diesem Lernenden und dieser Rubrik bereits ausgewählt; die Kommentarbank verlinkt auf Zu bewerten, die Fragenbank auf einen neuen Test und die Admin-Seite zurück zu ihren Einstellungen; der verknüpfte Stapel, Test oder die Rubrik einer Neuigkeit öffnet sich per Klick. Vergleichende Bewertung, Sprechsitzungen, Selbsteinschätzung und die Peer-Review-Ansicht kehren wie der Bewertungsbildschirm zur Seite zurück, von der aus sie geöffnet wurden.",
+        "route_portal_peer_review_label": "Peer-Feedback schreiben",
+        "route_portal_peer_review_desc": "Eine Schülerin oder ein Schüler bewertet vom Tab „Aufgaben“ des Portals aus die Arbeit einer anderen Person mit dem zugewiesenen Raster.",
+        "gr_peer_item_portal": "Peer-Feedback im Portal — wählen Sie auf der Peer-Feedback-Seite eines Rasters „Bewertende innerhalb jeder Klasse zuweisen“. Alle bekommen im Tab „Aufgaben“ ihres Portals Mitschülerinnen und Mitschüler zum Bewerten (1–3, nie sich selbst), mit Ihren Hinweisen und optionalem Fälligkeitsdatum. Bewertungen erscheinen auf derselben Seite als eingereicht; Sie lesen jede und geben sie frei (einzeln oder alle eingereichten), bevor die bewertete Person sie im Tab „Noten & Feedback“ sieht – mit Namen oder als „Mitschülerin oder Mitschüler“, wenn der Name verborgen ist. Eine geänderte Bewertung wartet erneut auf Freigabe. Benötigt eine Cloud-Verbindung.",
+        "gr_portal_peer_title": "Peer-Feedback",
+        "gr_portal_peer_body": "Wenn Sie zu einem Raster Peer-Feedback zuweisen, listet der Tab „Aufgaben“ die Personen auf, die jemand bewerten soll. Pro Kriterium wird eine Stufe gewählt, Kommentare ergänzt und die Bewertung an Sie geschickt. Freigegebene Bewertungen der eigenen Arbeit erscheinen im Tab „Noten & Feedback“."
     },
     "studentProfile": {
         "tab_overview": "Übersicht",
@@ -7225,7 +7260,7 @@
     },
     "search": {
         "placeholder": "Rubriken, Tests, Schüler suchen… (z. B. type:test, class:5A)",
-        "hint": "Tippen zum Suchen oder type:/class:/year:/track: Filter verwenden",
+        "hint": "Tippen Sie eine Seite, eine Aktion wie „neuer Test“ oder etwas, das Sie erstellt haben — oder verwenden Sie type:/class:/year:/track: Filter",
         "no_results": "Keine Ergebnisse",
         "open_search": "Suchen (Strg/Cmd+K)",
         "results_count_one": "{{count}} Ergebnis",
@@ -7247,7 +7282,9 @@
         "active_class_label": "Aktive Klasse",
         "all_classes": "Alle Klassen",
         "practice_badge": "Übung",
-        "placement_badge": "Einstufung"
+        "placement_badge": "Einstufung",
+        "type_action": "Erstellen",
+        "type_page": "Seite"
     },
     "flashcards": {
         "list_title": "Karteikarten",
@@ -8008,7 +8045,7 @@
             "news_flashes_title": "News Flashes",
             "news_flashes_desc": "Curate an article, book, or video and share it with every student — with an optional link to a flashcard deck, test, or rubric.",
             "view_feedback_title": "View Feedback",
-            "view_feedback_desc": "See your grades, teacher comments, the checklist points your teacher ticked, and attached files via your personal portal link — organised into Home, Assignments, Feedback, and Progress tabs, no login needed.",
+            "view_feedback_desc": "Sieh dir deine Noten, Kommentare deiner Lehrkraft, die abgehakten Checklistenpunkte und angehängte Dateien über deinen persönlichen Portal-Link an — aufgeteilt in die Registerkarten Start, Aufgaben, Noten & Feedback und Fortschritt, ohne Anmeldung.",
             "submit_essays_title": "Submit Essays",
             "submit_essays_desc": "Write in a distraction-free rich-text A4 editor with the prompt, word target, and a writing tip beside you — your draft autosaves and you submit with a code your teacher gives you. No account required.",
             "self_assessment_title": "Self-Assessment",
@@ -8028,9 +8065,9 @@
             "news_flashes_2_title": "News Flashes",
             "news_flashes_2_desc": "See a chronological timeline of articles, books, and videos your teacher shares — with an unread badge that clears once you open one.",
             "quick_search_title": "Quick Search",
-            "quick_search_desc": "Press Ctrl/Cmd+K from anywhere to instantly find a rubric, test, student, class, or essay — filter by school year or VO track, or type a student's name with a rubric's name to jump straight to grading.",
-            "peer_review_title": "Peer Review",
-            "peer_review_desc": "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
+            "quick_search_desc": "Drücken Sie überall Strg/Cmd+K, um sofort eine Rubrik, einen Test, Schüler, eine Klasse oder einen Aufsatz zu finden, jede Seite zu öffnen oder etwas Neues zu beginnen — filtern Sie nach Schuljahr oder VO-Zweig, oder tippen Sie den Namen eines Schülers mit dem einer Rubrik, um direkt zu bewerten.",
+            "peer_review_title": "Peer-Feedback",
+            "peer_review_desc": "Bewerte im Portal die Arbeit einer Mitschülerin oder eines Mitschülers mit dem Raster deiner Lehrkraft und lies, was andere über deine Arbeit geschrieben haben.",
             "live_writing_title": "Live-Schreiben",
             "live_writing_desc": "Starte eine zeitlich begrenzte Schreibsession im Unterricht: Schüler treten mit einem kurzen Code bei, wählen ihren Namen und schreiben — ohne Konto und ohne KI.",
             "proofreading_marks_title": "Korrekturzeichen",
@@ -8038,7 +8075,9 @@
             "live_writing_student_title": "Live-Schreiben",
             "live_writing_student_desc": "Tritt einem Schreibsprint der Klasse mit einem Code bei, wähle deinen Namen, schreibe mit dem Klassentimer und den Hinweisen der Lehrkraft und stimme danach über zwei anonyme Texte ab. Kein Konto nötig.",
             "proofreading_marks_title": "Korrekturzeichen",
-            "proofreading_marks_desc": "Öffne bei einer Abgabe einen Kommentar mit den Korrekturcodes, die du schon kennst — sp, del, tr, caps und weitere. Der Code erscheint als kleine Markierung auf den hervorgehobenen Wörtern, verknüpft mit deinem vollständigen Kommentar darunter, und ändert nie ein Wort im Text der Schülerin oder des Schülers."
+            "proofreading_marks_desc": "Öffne bei einer Abgabe einen Kommentar mit den Korrekturcodes, die du schon kennst — sp, del, tr, caps und weitere. Der Code erscheint als kleine Markierung auf den hervorgehobenen Wörtern, verknüpft mit deinem vollständigen Kommentar darunter, und ändert nie ein Wort im Text der Schülerin oder des Schülers.",
+            "to_grade_title": "Zu bewerten",
+            "to_grade_desc": "Jeder Aufsatz und jeder Test, der noch auf eine Bewertung wartet, in einer Liste – jeweils einen Klick vom Bewertungsbildschirm entfernt."
         }
     },
     "liveWriting": {
@@ -8359,5 +8398,84 @@
         "label": "Klassenbereich",
         "mine": "Meine Klassen",
         "school": "Ganze Schule"
+    },
+    "toGrade": {
+        "title": "Zu bewerten",
+        "intro": "Alles, was abgegeben und noch nicht bewertet wurde: Aufsätze, die auf eine Rubrik-Bewertung warten, Tests mit zu korrigierenden Antworten und abweichende Zweitkorrekturen.",
+        "class_filter": "Klasse",
+        "all_classes": "Alle Klassen",
+        "total_one": "{{count}} Arbeit zu bewerten",
+        "total_other": "{{count}} Arbeiten zu bewerten",
+        "waiting_count_one": "{{count}} wartend",
+        "waiting_count_other": "{{count}} wartend",
+        "handed_in": "Abgegeben am {{date}}",
+        "section_essays": "Aufsätze",
+        "section_tests": "Zu korrigierende Tests",
+        "section_moderation": "Zweitkorrektur",
+        "disputed_count_one": "{{count}} Bewertung abzustimmen",
+        "disputed_count_other": "{{count}} Bewertungen abzustimmen",
+        "empty_title": "Alles erledigt",
+        "empty_desc": "Keine abgegebene Arbeit wartet auf eine Bewertung."
+    },
+    "peerAssign": {
+        "title": "Peer-Feedback im Schülerportal",
+        "intro": "Lassen Sie Schülerinnen und Schüler sich gegenseitig im Portal bewerten. Die Paare werden innerhalb jeder Klasse gebildet, und Sie lesen jede Bewertung, bevor Sie sie für die betroffene Person freigeben.",
+        "offline": "Schülerinnen und Schüler schreiben Peer-Feedback im Portal, das eine Cloud-Verbindung braucht. Verbinden Sie sich mit der Datenbank, um Bewertende zuzuweisen.",
+        "per_student": "Bewertungen pro Person",
+        "due": "Fällig am (optional)",
+        "anonymous": "Namen der bewertenden Person vor der bewerteten verbergen",
+        "instructions": "Hinweise für Bewertende (optional)",
+        "instructions_placeholder": "Zum Beispiel: Nenne eine Stärke und einen Verbesserungsvorschlag.",
+        "assign": "Bewertende innerhalb jeder Klasse zuweisen",
+        "nothing_new": "Alle haben für diese Runde bereits ihre Bewertungen.",
+        "assigned_one": "{{count}} Bewertung zugewiesen",
+        "assigned_other": "{{count}} Bewertungen zugewiesen",
+        "released_one": "{{count}} Bewertung freigegeben",
+        "released_other": "{{count}} Bewertungen freigegeben",
+        "save_failed": "Das hat nicht geklappt. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+        "load_failed": "Die zugewiesenen Bewertungen konnten nicht geladen werden.",
+        "list_title": "Zugewiesene Bewertungen",
+        "release_all": "Alle eingereichten freigeben ({{count}})",
+        "col_reviewer": "Bewertet von",
+        "col_reviewee": "Bewertet die Arbeit von",
+        "col_status": "Status",
+        "status_waiting": "Noch nicht eingereicht",
+        "status_submitted": "Eingereicht — nicht freigegeben",
+        "status_released": "Freigegeben",
+        "due_on": "fällig am {{date}}",
+        "read": "Lesen",
+        "read_label": "Bewertung von {{reviewer}} zu {{reviewee}} lesen",
+        "release": "Freigeben",
+        "release_label": "Bewertung von {{reviewer}} für {{reviewee}} freigeben",
+        "remove_label": "Bewertung entfernen, die {{reviewer}} zu {{reviewee}} schreiben sollte",
+        "unknown_student": "Unbekannte Person"
+    },
+    "portalPeerReview": {
+        "section_title": "Zu schreibende Peer-Feedback",
+        "review_of": "Arbeit von {{name}} bewerten",
+        "due_on": "fällig am {{date}}",
+        "sent": "Eingereicht",
+        "write": "Bewertung schreiben",
+        "edit": "Bewertung ändern",
+        "write_label": "Deine Bewertung der Arbeit von {{name}} schreiben",
+        "edit_label": "Deine Bewertung der Arbeit von {{name}} ändern",
+        "back": "Zurück zu meinen Aufgaben",
+        "loading": "Bewertung wird geladen …",
+        "load_failed": "Die Bewertung konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+        "not_found_title": "Bewertung nicht gefunden",
+        "not_found_body": "Vielleicht hat deine Lehrkraft diese Bewertung entfernt, oder du bist nicht angemeldet.",
+        "instructions": "Von deiner Lehrkraft",
+        "privacy_anonymous": "Deine Lehrkraft liest deine Bewertung zuerst. {{name}} sieht sie ohne deinen Namen.",
+        "privacy_named": "Deine Lehrkraft liest deine Bewertung zuerst. {{name}} sieht sie mit deinem Namen.",
+        "released_note": "Deine Lehrkraft hat diese Bewertung weitergegeben. Wenn du sie änderst, liest deine Lehrkraft sie erneut, bevor sie weitergegeben wird.",
+        "comment_label": "Dein Kommentar (optional)",
+        "overall_label": "Gesamtrückmeldung",
+        "send": "Bewertung einreichen",
+        "send_again": "Änderungen einreichen",
+        "send_failed": "Deine Bewertung konnte nicht eingereicht werden. Prüfe deine Verbindung und versuche es erneut.",
+        "sent_toast": "Deine Bewertung der Arbeit von {{name}} wurde an deine Lehrkraft geschickt",
+        "progress": "{{done}} von {{total}} Kriterien bewertet",
+        "from_named": "Von {{name}}",
+        "from_anonymous": "Von einer Mitschülerin oder einem Mitschüler"
     }
 }

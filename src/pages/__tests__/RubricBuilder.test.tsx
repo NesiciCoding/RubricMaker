@@ -1945,7 +1945,7 @@ describe('RubricBuilder', () => {
         expect(screen.getByText('rubricBuilder.standards_modal_title')).toBeInTheDocument();
         // Open settings from the modal.
         fireEvent.click(screen.getByText('rubricBuilder.action_open_settings'));
-        expect(mockNavigate).toHaveBeenCalledWith('/settings');
+        expect(mockNavigate).toHaveBeenCalledWith('/settings?tab=teaching#settings-standards');
         // Reopen and use the footer close + header close buttons.
         fireEvent.click(screen.getByText('rubricBuilder.action_link_standard'));
         fireEvent.click(screen.getByText('rubricBuilder.action_close'));

@@ -134,7 +134,7 @@ describe('searchAll', () => {
                 id: 'nf1',
                 label: 'Grammar tips for irregular verbs',
                 sublabel: 'A short article on common irregular verb mistakes.',
-                route: '/news-flashes',
+                route: '/news-flashes?edit=nf1',
             },
         ]);
     });

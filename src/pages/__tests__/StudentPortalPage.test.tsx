@@ -369,6 +369,9 @@ vi.mock('../../components/Students/StudentDecksSection', () => ({
     default: () => React.createElement('div', { 'data-testid': 'student-decks' }),
 }));
 vi.mock('../../components/Statistics/CefrProgressChart', () => ({ default: () => null }));
+vi.mock('../../components/Students/MarkedEssaysLink', () => ({
+    default: ({ studentId }: { studentId: string }) => <a href={`#/portal/${studentId}/marks`}>marked-essays</a>,
+}));
 vi.mock('../../components/Students/RubricSelfAssessPanel', (importOriginal) =>
     suiteMocks.pick(importOriginal, () => ({ default: () => null }), {
         1: () => ({
@@ -413,6 +416,13 @@ vi.mock('react-i18next', (importOriginal) =>
         }
     )
 );
+
+const mockClassmateReviews: {
+    toWrite: import('../../types').MyPeerReviewAssignment[];
+    received: import('../../types').ReceivedPeerReview[];
+    loading: boolean;
+} = { toWrite: [], received: [], loading: false };
+vi.mock('../../hooks/usePortalPeerReviews', () => ({ usePortalPeerReviews: () => mockClassmateReviews }));
 
 vi.mock('../../hooks/useToast', (importOriginal) =>
     suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
@@ -548,6 +558,27 @@ describe('StudentPortalPage', () => {
         ).toBeInTheDocument();
     });
 
+    it('opens the tab named by ?tab= and records the tab in the URL', () => {
+        const router = createMemoryRouter([{ path: '/portal/:studentId', element: <StudentPortalPageComp /> }], {
+            initialEntries: ['/portal/s1?tab=progress'],
+        });
+        render(<RouterProvider router={router} />);
+        expect(screen.getByRole('tab', { name: /studentPortal.tab_progress/ })).toHaveAttribute(
+            'aria-selected',
+            'true'
+        );
+        fireEvent.click(screen.getByRole('tab', { name: /studentPortal.tab_feedback/ }));
+        expect(router.state.location.search).toBe('?tab=feedback');
+    });
+
+    it('keeps marked essays with the grades on the Grades & feedback tab', () => {
+        renderAt('s1');
+        switchTab('assignments');
+        expect(screen.queryByText('marked-essays')).not.toBeInTheDocument();
+        switchTab('feedback');
+        expect(screen.getByText('marked-essays')).toHaveAttribute('href', '#/portal/s1/marks');
+    });
+
     it('moves roving tabindex and selection with arrow keys, wrapping at the ends (#709)', () => {
         renderAt('s1');
         const homeTab = screen.getByRole('tab', { name: /studentPortal.tab_home/ });
@@ -634,12 +665,11 @@ describe('StudentPortalPage', () => {
     it('renders grade history section when graded studentRubrics exist', () => {
         mockAppValue.studentRubrics = mockGradedStudentRubricsArr;
         renderAt('s1');
-        // Grade history chart lives on the Progress tab.
         switchTab('progress');
-        expect(screen.getAllByText('studentPortal.grade_history').length).toBeGreaterThan(0);
-        // The rubric grades list lives on the Feedback tab.
+        expect(screen.queryByText('studentPortal.grade_history')).not.toBeInTheDocument();
         switchTab('feedback');
         expect(screen.getAllByText('studentPortal.rubric_grades').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('studentPortal.grade_history').length).toBeGreaterThan(0);
         // Rubric name appears in the grade list
         expect(screen.getAllByText('Essay Rubric').length).toBeGreaterThan(0);
         // overallComment from first graded record renders
@@ -676,9 +706,8 @@ describe('StudentPortalPage', () => {
         mockAppValue.studentRubrics = hidden;
         renderAt('s1');
         expect(screen.queryByText('studentPortal.stat_average')).not.toBeInTheDocument();
-        switchTab('progress');
-        expect(screen.queryByText('studentPortal.grade_history')).not.toBeInTheDocument();
         switchTab('feedback');
+        expect(screen.queryByText('studentPortal.grade_history')).not.toBeInTheDocument();
         expect(screen.getAllByText('studentPortal.grade_withheld')).toHaveLength(2);
         expect(screen.queryByText(/%$/)).not.toBeInTheDocument();
         expect(screen.getByText('Well done!')).toBeInTheDocument();
@@ -691,6 +720,81 @@ describe('StudentPortalPage', () => {
         switchTab('feedback');
         expect(screen.getByText('Nice peer review')).toBeInTheDocument();
         mockAppValue.peerReviews = emptyArr;
+    });
+
+    it('lists the peer reviews a student has to write on the Assignments tab (#1521)', () => {
+        mockClassmateReviews.toWrite = [
+            {
+                id: 'pa1',
+                reviewerStudentId: 's1',
+                rubricName: 'Essay Rubric',
+                criteria: [],
+                revieweeName: 'Bram',
+                round: 1,
+                anonymous: true,
+            },
+            {
+                id: 'pa2',
+                reviewerStudentId: 's1',
+                rubricName: 'Essay Rubric',
+                criteria: [],
+                revieweeName: 'Cas',
+                round: 2,
+                anonymous: true,
+                submittedAt: '2026-12-15T12:00:00.000Z',
+            },
+        ];
+        renderAt('s1');
+        switchTab('assignments');
+        expect(screen.getByText('portalPeerReview.section_title')).toBeInTheDocument();
+        expect(
+            screen.getByRole('link', { name: 'portalPeerReview.write_label:{"name":"Bram"}' }).getAttribute('href')
+        ).toBe('/portal/s1/peer-review/pa1');
+        expect(
+            screen.getByRole('link', { name: 'portalPeerReview.edit_label:{"name":"Cas"}' }).getAttribute('href')
+        ).toBe('/portal/s1/peer-review/pa2');
+        mockClassmateReviews.toWrite = [];
+    });
+
+    it('shows released classmate reviews, named or not, and hides unreleased ones (#1521)', () => {
+        mockClassmateReviews.received = [
+            {
+                id: 'pr_pa9',
+                studentId: 's1',
+                rubricId: 'r1',
+                rubricName: 'Essay Rubric',
+                round: 1,
+                entries: [],
+                overallComment: 'Strong opening',
+                releasedAt: '2026-12-15T12:00:00.000Z',
+                reviewerName: 'Anna',
+            },
+            {
+                id: 'pr_pa8',
+                studentId: 's1',
+                rubricId: 'r1',
+                rubricName: 'Essay Rubric',
+                round: 1,
+                entries: [{ criterionId: 'c1', levelId: null, comment: 'Check the spelling' }],
+                overallComment: '',
+            },
+        ];
+        mockAppValue.peerReviews = [{ ...mockPeerReview, id: 'pr_pa7', peerAssignmentId: 'pa7', gradedBy: 'x' }];
+        renderAt('s1');
+        switchTab('feedback');
+        expect(screen.getByText('Strong opening')).toBeInTheDocument();
+        expect(screen.getByText(/portalPeerReview\.from_named:\{"name":"Anna"\}/)).toBeInTheDocument();
+        expect(screen.getByText('Check the spelling')).toBeInTheDocument();
+        expect(screen.getByText(/portalPeerReview\.from_anonymous/)).toBeInTheDocument();
+        expect(screen.queryByText('Nice peer review')).not.toBeInTheDocument();
+        mockClassmateReviews.received = [];
+        mockAppValue.peerReviews = emptyArr;
+    });
+
+    it('hides the peer review sections when there is nothing to write or read', () => {
+        renderAt('s1');
+        switchTab('assignments');
+        expect(screen.queryByText('portalPeerReview.section_title')).not.toBeInTheDocument();
     });
 
     it('shows a pending-moderation notice and excludes the second-marker entry from peer reviews', () => {
@@ -2199,9 +2303,9 @@ describe('StudentPortalPage', () => {
         mockAppValue2.peerReviews = [mockGhostPeerReview];
         renderAt('s1');
         switchTab('feedback');
-        // Section header still renders; the card itself is skipped (no crash).
-        expect(screen.getByText('Peer Reviews')).toBeInTheDocument();
+        // The card is skipped (no crash), and with no card left the section is not shown at all.
         expect(screen.queryByText('Old Rubric')).not.toBeInTheDocument();
+        expect(screen.queryByText('Peer Reviews')).not.toBeInTheDocument();
     });
 
     // ── Progress: CEFR chart, radar, learning path ───────────────────────────

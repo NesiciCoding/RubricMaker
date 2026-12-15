@@ -65,6 +65,13 @@ describe('DocsPage', () => {
         expect(screen.getAllByText(tabKey).length).toBeGreaterThan(before);
     });
 
+    it('lets the route map open every page that needs no record id', () => {
+        renderWithRouter(<DocsPage />, { initialRoute: '/docs?section=route-map' });
+        expect(screen.getByRole('link', { name: 'docs.route_rubrics_label' })).toHaveAttribute('href', '/rubrics');
+        expect(screen.queryByRole('link', { name: 'docs.route_rubric_builder_label' })).not.toBeInTheDocument();
+        expect(screen.getByText('docs.route_rubric_builder_label')).toBeInTheDocument();
+    });
+
     it('renders the builder shortcut list instead of only describing it', () => {
         renderWithRouter(<DocsPage />);
         fireEvent.click(screen.getByText('docs.tab_rubrics'));

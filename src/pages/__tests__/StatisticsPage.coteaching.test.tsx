@@ -75,7 +75,7 @@ const mockAppValue = {
 
 vi.mock('../../context/useStore', () => ({
     useStoreSelector: (selector: (state: unknown) => unknown) =>
-        selector({ standardMasteryTargets: [], essayAssignments: [], ...mockAppValue }),
+        selector({ standardMasteryTargets: [], essayAssignments: [], peerReviews: [], ...mockAppValue }),
 }));
 
 vi.mock('../../context/AppContext', () => ({

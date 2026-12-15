@@ -50,7 +50,7 @@ async function insertRow(table: string, row: Record<string, unknown>): Promise<v
 /**
  * Seed a class + student + essay_assignments row for one monitor test, mirroring
  * what EssayAssignmentModal's "Save to DB" persists. The essay_assignments row id
- * IS the teacherKey (the student's share code and the /essays/:assignmentId/monitor
+ * IS the teacherKey (the student's share code and the /essays/:teacherKey/monitor
  * route param). Kept ≤ 40 chars: StudentEssayPage treats longer strings as legacy
  * (non-short-code) links and rejects them as invalid.
  */
@@ -132,7 +132,7 @@ test.describe('Live monitor — essay kind', () => {
             name: 'Monitor Essay Student',
         });
         // The essay_assignments row id IS the teacherKey (what the student's
-        // share code resolves to) and the /essays/:assignmentId/monitor route
+        // share code resolves to) and the /essays/:teacherKey/monitor route
         // param — mirrors what EssayAssignmentModal's "Save to DB" persists.
         // Keep it ≤ 40 chars: StudentEssayPage treats longer strings as legacy
         // (non-short-code) links and rejects them as invalid.

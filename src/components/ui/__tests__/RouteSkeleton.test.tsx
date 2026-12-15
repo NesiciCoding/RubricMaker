@@ -42,9 +42,11 @@ describe('getRouteSkeleton', () => {
         ['/rubrics/r1/grade/s1', GradingSkeleton],
         ['/rubrics/r1/peer-review/s1', GradingSkeleton],
         ['/rubrics/r1/self-assess/s1', GradingSkeleton],
-        ['/speaking/r1/s1', GradingSkeleton],
-        ['/grade-comparative/c1/r1', GradingSkeleton],
-        ['/peer-analytics/r1', DashboardSkeleton],
+        ['/rubrics/r1/speaking/s1', GradingSkeleton],
+        ['/rubrics/r1/compare', GradingSkeleton],
+        ['/rubrics/r1/compare/c1', GradingSkeleton],
+        ['/rubrics/r1/peer-analytics', DashboardSkeleton],
+        ['/rubrics/r1/compare-notes', BuilderPageSkeleton],
 
         ['/students', TablePageSkeleton],
         ['/students/s1', ProfilePageSkeleton],
@@ -70,6 +72,7 @@ describe('getRouteSkeleton', () => {
 
         ['/portal/s1', PortalSkeleton],
         ['/portal/s1/flashcards/d1', FlashcardCardSkeleton],
+        ['/portal/s1/peer-review/a1', DocumentSkeleton],
 
         ['/attachments', TablePageSkeleton],
         ['/export', TablePageSkeleton],

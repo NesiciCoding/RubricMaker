@@ -205,9 +205,9 @@ async function renderPage(route = '/tests/t1/scores') {
     return render(
         <MemoryRouter initialEntries={[route]}>
             <Routes>
-                <Route path="/tests/:id/scores" element={<Page />} />
+                <Route path="/tests/:testId/scores" element={<Page />} />
                 <Route path="/tests" element={<div>tests-list</div>} />
-                <Route path="/tests/:id" element={<div>builder</div>} />
+                <Route path="/tests/:testId" element={<div>builder</div>} />
             </Routes>
         </MemoryRouter>
     );

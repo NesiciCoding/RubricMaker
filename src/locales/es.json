@@ -51,7 +51,7 @@
         "pt_vocab_2_content": "Filtra por clase, elige un nivel MCER y exporta los resultados como CSV.",
         "pt_moderation_1_title": "Umbral de moderación",
         "pt_moderation_1_content": "Define la diferencia de puntuación que decide qué trabajos calificados en conjunto aparecen en la cola.",
-        "pt_moderation_2_title": "Cola de moderación",
+        "pt_moderation_2_title": "Desacuerdos de segunda corrección",
         "pt_moderation_2_content": "Los trabajos que necesitan una segunda revisión aparecen aquí para que los revises y resuelvas.",
         "pt_news_1_title": "Publicar una novedad",
         "pt_news_1_content": "Crea una novedad para compartir un anuncio con tus estudiantes.",
@@ -84,7 +84,7 @@
         "pt_monitor_2_title": "Orden",
         "pt_monitor_2_content": "Cambia el orden en que se muestran los estudiantes en pantalla.",
         "pt_admin_1_title": "Áreas de administración",
-        "pt_admin_1_content": "El panel de administración se divide en pestañas: usuarios, centros, base de datos, integraciones, datos, retención, auditoría y archivo. Elige una pestaña para gestionar esa área.",
+        "pt_admin_1_content": "El panel de administración se divide en pestañas: usuarios, centros, base de datos, datos, retención, auditoría y archivo. Elige una pestaña para gestionar esa área.",
         "pt_admin_2_title": "Contenido de la pestaña",
         "pt_admin_2_content": "Las herramientas de la pestaña elegida aparecen aquí. Algunas pestañas necesitan conexión a la base de datos y avisan cuando no hay.",
         "pt_peerreview_1_title": "Revisión entre iguales",
@@ -289,7 +289,8 @@
         "refresh": "Actualizar",
         "password": "Contraseña",
         "unknown_error": "Error desconocido",
-        "done": "Listo"
+        "done": "Listo",
+        "opens_new_tab": "(se abre en una pestaña nueva)"
     },
     "auth": {
         "sign_in_with_google": "Iniciar sesión con Google",
@@ -348,7 +349,8 @@
         "notifications_badge_one": "{{count}} notificación",
         "notifications_badge_other": "{{count}} notificaciones",
         "domain_insights": "Estadísticas",
-        "domain_library": "Biblioteca"
+        "domain_library": "Biblioteca",
+        "cloud_only": "Requiere conexión a la nube"
     },
     "settings": {
         "title": "Ajustes",
@@ -531,7 +533,7 @@
         "digest_messages_label": "Mensajes de estudiantes sin leer",
         "digest_messages_help": "Te envía un correo cuando los estudiantes han enviado mensajes que aún no has leído.",
         "digest_label": "Disputas de moderación pendientes",
-        "digest_help": "Te envía un correo cuando hay disputas de segunda corrección pendientes en la Cola de moderación.",
+        "digest_help": "Te envía un correo cuando hay disputas de segunda corrección pendientes en Segunda corrección.",
         "role_admin_label": "Administrador",
         "role_admin_description": "Acceso completo a todos los ajustes: base de datos, integraciones y copia de seguridad/restauración.",
         "role_teacher_label": "Profesor",
@@ -601,7 +603,7 @@
         "admin_password_required": "Contraseña requerida",
         "admin_no_pin_warning": "No hay contraseña de administrador — cualquiera puede cambiar a Administrador. Establezca una contraseña en la <2>pestaña Administración</2> para restringir el acceso.",
         "sample_template": "Plantilla de ejemplo",
-        "admin_card_desc": "Gestione usuarios, escuelas, sincronización de la base de datos, integraciones y retención de datos.",
+        "admin_card_desc": "Gestione usuarios, escuelas, sincronización de la base de datos y retención de datos.",
         "import_backup_warning": "Importar una copia de seguridad <1>sobrescribirá todos los datos actuales</1>. Esta acción no se puede deshacer.",
         "role_current": "Actual",
         "admin_pin_dialog_desc": "Introduzca la contraseña de administrador para cambiar al rol de Administrador.",
@@ -669,13 +671,15 @@
         "docs": "Documentación",
         "activity_dashboard": "Panel de actividades",
         "marketplace": "Mercado",
-        "moderation": "Moderación",
+        "moderation": "Segunda corrección",
         "messages": "Mensajes",
         "flashcards": "Tarjetas",
         "news_flashes": "Novedades",
         "question_bank": "Banco de preguntas",
         "notifications": "Notificaciones",
-        "live_writing": "Escritura en vivo"
+        "live_writing": "Escritura en vivo",
+        "privacy": "Privacidad y RGPD",
+        "to_grade": "Por calificar"
     },
     "dashboard": {
         "title": "Panel",
@@ -705,7 +709,6 @@
         "quick_actions": "Acciones Rápidas",
         "action_create_rubric": "Crear Nueva Rúbrica",
         "action_add_student": "Añadir Estudiante",
-        "action_upload_attachment": "Subir Archivo adjunto",
         "action_export_pdf": "Exportar a PDF",
         "recent_activity": "Actividad Reciente",
         "activity_graded": "Calificado {{student}} — {{rubric}}",
@@ -773,7 +776,8 @@
         "snapshot_legend_needs_work": "Necesita trabajo",
         "snapshot_legend_developing": "En desarrollo",
         "snapshot_legend_strong": "Sólido",
-        "snapshot_legend_needs_attention": "Marcado para seguimiento"
+        "snapshot_legend_needs_attention": "Marcado para seguimiento",
+        "action_new_news_flash": "Nueva noticia breve"
     },
     "rubricList": {
         "title": "Rúbricas",
@@ -859,7 +863,9 @@
         "levels_badge_other": "{{count}} niveles",
         "students_graded_badge_one": "{{count}} estudiante calificado",
         "students_graded_badge_other": "{{count}} estudiantes calificados",
-        "variant_name_label": "La variante se llamará:"
+        "variant_name_label": "La variante se llamará:",
+        "chooser_marketplace_title": "Desde el Mercado",
+        "chooser_marketplace_desc": "Clona una rúbrica que haya compartido un colega de tu centro."
     },
     "tests": {
         "matrix_columns": {
@@ -1287,7 +1293,7 @@
         "elo_rating_help": "Ajusta qué pregunta dentro de este nivel MCER se ofrece primero en un test de colocación en escalera — una puntuación más baja indica que la pregunta es relativamente más fácil dentro del nivel, una más alta que es más difícil. Déjalo en blanco para que la autocalibración (basada en cómo responden realmente los estudiantes) lo determine con el tiempo.",
         "elo_rating_range_hint": "Rango habitual para este nivel: {{min}}–{{max}}.",
         "elo_rating_no_level": "Asigna esta pregunta a una sección con un nivel MCER para establecer su puntuación Elo (usada por los tests de colocación en escalera).",
-        "standards_api_key_required": "Añade una clave de API de Common Standards Project en Configuración → Integración de estándares para vincular objetivos de aprendizaje.",
+        "standards_api_key_required": "Añade una clave de API de Common Standards Project en Ajustes → Docencia → Integración de estándares para vincular objetivos de aprendizaje.",
         "assignment_modal_title": "Asignar prueba — {{name}}",
         "assignment_class_label": "Clase",
         "assignment_deadline_label": "Fecha límite",
@@ -3642,7 +3648,8 @@
         "last_edited_you": "ti",
         "view_only_class": "Esta clase está compartida contigo como «Puede ver»: puedes ver estas notas y resultados, pero no cambiarlos.",
         "action_save_next_named": "Guardar e ir a {{name}}",
-        "next_not_handed_in_title": "El siguiente estudiante no entregó: no queda otro trabajo en esta vista"
+        "next_not_handed_in_title": "El siguiente estudiante no entregó: no queda otro trabajo en esta vista",
+        "manage_attachments": "Subir o gestionar archivos"
     },
     "gradingQueue": {
         "title": "Calificar estudiantes",
@@ -3834,7 +3841,7 @@
         "standards_step_register": "Regístrate en <2>commonstandardsproject.com</2>",
         "standards_step_copy": "Copia tu clave API desde el panel de desarrollador",
         "standards_step_cors": "Añade la URL de tu app a la lista <1>CORS Allowed Origins</1>",
-        "standards_step_paste": "Pega la clave en <1>Ajustes → Integración de estándares</1>",
+        "standards_step_paste": "Pega la clave en <1>Ajustes → Docencia → Integración de estándares</1>",
         "not_found": "No se ha encontrado esta rúbrica. Puede que se haya eliminado.",
         "label_cefr_skill": "Destreza MCER:",
         "label_level_description": "Descripción del nivel",
@@ -3934,7 +3941,8 @@
         "tiered_pairing_tier": "Emparejar alumnos dentro de su nivel",
         "tiered_pairing_tier_help": "Ambos alumnos se evalúan con los mismos enunciados.",
         "tiered_pairing_all": "Emparejar alumnos entre niveles",
-        "tiered_pairing_all_help": "Dos alumnos cualesquiera de la clase; cada uno sigue viendo los enunciados de su nivel."
+        "tiered_pairing_all_help": "Dos alumnos cualesquiera de la clase; cada uno sigue viendo los enunciados de su nivel.",
+        "manage_grade_scales": "Gestionar escalas de calificación en Ajustes"
     },
     "rubricQueue": {
         "group_edit_title": "Editar grupo",
@@ -3995,7 +4003,11 @@
         "bulk_restore_done_one": "{{count}} estudiante restaurado",
         "bulk_restore_done_other": "{{count}} estudiantes restaurados",
         "next_not_handed_in_hint": "Solo quedan estudiantes sin entrega",
-        "no_next_in_view": "Nada que calificar en esta vista"
+        "no_next_in_view": "Nada que calificar en esta vista",
+        "mode_label": "Modo de calificación",
+        "mode_one_by_one": "Uno a uno",
+        "mode_speaking": "Sesión oral…",
+        "mode_self_assess": "Autoevaluación…"
     },
     "peerReviewRoster": {
         "title": "{{name}} — evaluación entre iguales",
@@ -4021,11 +4033,11 @@
     "coGrading": {
         "action_co_grade": "Segunda corrección",
         "modal_title": "Enviar para segunda corrección",
-        "modal_desc": "Un colega corrige esta entrega de forma independiente. Cualquier discrepancia por encima del umbral de moderación aparecerá en la cola de moderación.",
+        "modal_desc": "Un colega corrige esta entrega de forma independiente. Cualquier discrepancia por encima del umbral de moderación aparecerá en Segunda corrección.",
         "colleague_label": "Colega",
         "colleague_placeholder": "p. ej. j.smith@school.org",
         "action_start": "Iniciar segunda corrección",
-        "moderation_title": "Cola de moderación",
+        "moderation_title": "Desacuerdos de segunda corrección",
         "threshold_label": "Marcar discrepancias a partir de este % de la puntuación máxima de la rúbrica",
         "moderation_empty": "Sin correcciones en disputa",
         "moderation_empty_desc": "Las entregas con segunda corrección con una discrepancia igual o superior al umbral aparecerán aquí.",
@@ -4073,7 +4085,9 @@
         "usage_count_label": "Usado {{count}}×",
         "sidebar_all_comments": "Todos los comentarios",
         "tag_group_cefr": "Nivel MCER",
-        "tag_group_other": "Etiquetas"
+        "tag_group_other": "Etiquetas",
+        "open_page": "Abrir la página Banco de comentarios",
+        "use_while_grading": "Usar al calificar"
     },
     "questionBank": {
         "new_button": "Nueva pregunta",
@@ -4169,7 +4183,8 @@
         "pagination_prev": "Página anterior",
         "pagination_next": "Página siguiente",
         "move_question_up": "Mover pregunta hacia arriba",
-        "move_question_down": "Mover pregunta hacia abajo"
+        "move_question_down": "Mover pregunta hacia abajo",
+        "build_test": "Crear una prueba"
     },
     "generateTest": {
         "entry_point": "Generar desde el banco",
@@ -4702,7 +4717,7 @@
         "flashcards_section_title": "Tarjetas de memoria asignadas",
         "tab_home": "Inicio",
         "tab_assignments": "Tareas",
-        "tab_feedback": "Comentarios",
+        "tab_feedback": "Notas y comentarios",
         "tab_progress": "Progreso",
         "tab_panel_announcement": "Mostrando ahora: {{tab}}",
         "toggle_theme": "Cambiar tema",
@@ -4956,7 +4971,8 @@
             "criterion": "Criterio",
             "items_title": "Calidad por criterio",
             "items_help": "Valor P: proporción de puntos obtenidos (bajo = difícil, alto = fácil). Rit: correlación del criterio con la puntuación total. Rir: correlación con los demás criterios. Discriminación: cuánto mejor rinden los alumnos con más puntuación frente a los de menos."
-        }
+        },
+        "peer_analytics_link": "Análisis de la evaluación entre pares de esta rúbrica"
     },
     "activityDashboard": {
         "title": "Panel de actividades",
@@ -5090,9 +5106,8 @@
         "export_word_template": "Exportar Word ({{template}})",
         "export_word_default": "Exportar Word (predeterminado)",
         "template_default_option": "— Predeterminado (sin plantilla) —",
-        "no_templates_help": "No hay plantillas guardadas. Sube una en Ajustes → Plantillas de Exportación.",
         "no_templates_help_prefix": "No hay plantillas guardadas. Sube una en",
-        "no_templates_help_location": "Ajustes → Plantillas de Exportación",
+        "no_templates_help_location": "Ajustes → Docencia → Plantillas de Exportación",
         "download_sample": "Descargar Plantilla de Muestra",
         "csv_label": "Exportación a Hoja de Cálculo (CSV)",
         "csv_select_prompt": "Seleccionar estudiantes para exportar CSV",
@@ -5213,7 +5228,8 @@
         "csv_document_title": "Hoja de cálculo (CSV)",
         "csv_document_help": "Cada criterio, comentario y nota: una fila por estudiante.",
         "assignment_label": "Tarea",
-        "exam_key_help": "La clave de corrección siempre se exporta por separado."
+        "exam_key_help": "La clave de corrección siempre se exporta por separado.",
+        "manage_templates": "Gestionar plantillas de exportación"
     },
     "reportCard": {
         "title": "Boletín",
@@ -5518,7 +5534,6 @@
         "tab_users": "Usuarios",
         "tab_schools": "Escuelas",
         "tab_database": "Base de datos",
-        "tab_integrations": "Integraciones",
         "tab_data": "Datos",
         "tab_retention": "Retención",
         "tab_audit": "Registro de auditoría",
@@ -5678,7 +5693,8 @@
         "anonymize_done": "Estudiante anonimizado.",
         "delete_student_done": "Estudiante eliminado.",
         "data_class_filter": "Filtrar por clase",
-        "data_all_classes": "Todas las clases"
+        "data_all_classes": "Todas las clases",
+        "open_settings": "Ajustes de administración"
     },
     "essay_assignment": {
         "modal_title": "Tarea de ensayo — {{name}}",
@@ -5994,7 +6010,7 @@
         "route_statistics_desc": "Distribuciones de notas, rendimiento por criterio, comparación de clases y análisis de tendencias.",
         "route_activity_dashboard_label": "Panel de actividad",
         "route_activity_dashboard_desc": "Cuadrícula de todas las rúbricas, pruebas y redacciones frente a las clases — vincula, asigna y sigue el progreso calificado, las puntuaciones medias y el MCER de un vistazo. Las filas se pueden reordenar arrastrando, y las celdas sin calificar se pueden asignar a un profesor específico como tarea de calificación.",
-        "route_moderation_label": "Moderación",
+        "route_moderation_label": "Segunda corrección",
         "route_moderation_desc": "Cola de entregas co-calificadas donde dos profesores discrepan en al menos un porcentaje configurable del máximo de la rúbrica (10 % por defecto) — comparar diferencias por criterio y mantener o aceptar la nota del segundo evaluador tras una confirmación que muestra la nota antes y después.",
         "route_messages_label": "Mensajes",
         "route_messages_desc": "Bandeja de entrada con preguntas de estudiantes sobre una rúbrica, prueba o ensayo — responde directamente o inicia tú mismo un nuevo hilo con un estudiante. Solo para estudiantes con acceso al portal.",
@@ -6005,7 +6021,7 @@
         "route_settings_label": "Configuración",
         "route_settings_desc": "Tema, color de acento, escalas de notas, idioma y copia de seguridad/restauración.",
         "route_admin_label": "Panel de administración",
-        "route_admin_desc": "Roles de usuario, gestión del centro, conexión a la base de datos, integraciones, retención de datos.",
+        "route_admin_desc": "Roles de usuario, gestión del centro, conexión a la base de datos, retención de datos.",
         "route_privacy_label": "Declaración de privacidad",
         "route_privacy_desc": "Política de privacidad completa de la aplicación.",
         "route_map_intro": "Todas las rutas de la aplicación y sus relaciones padre-hijo. Las rutas marcadas como",
@@ -6257,7 +6273,7 @@
         "gr_peer_title": "Evaluación entre compañeros y autoevaluación",
         "gr_peer_item_peer_review": "Evaluación entre compañeros — comparte una URL con un alumno para evaluar el trabajo de un compañero. El título de la página indica quién revisa y a quién se revisa (o muestra Autoevaluación si el enlace no incluye revisor). Cambiar o añadir una ronda con cambios sin guardar pide confirmación primero.",
         "gr_peer_item_self_assess": "Autoevaluación — los alumnos se evalúan a sí mismos según los enunciados Can-Do del MCER. Los resultados se almacenan junto con las puntuaciones del profesor.",
-        "gr_peer_item_analytics": "Analítica de evaluación entre compañeros (/peer-analytics/:rubricId) — ábrela desde la pantalla de evaluación entre compañeros para ver puntuaciones de consistencia que comparan las calificaciones de los compañeros con tu referencia, un mapa de calor de retroalimentación de qué criterios reciben más comentarios y tendencias entre rondas. Las evaluaciones se vinculan a los evaluadores mediante su ID de alumno; los registros antiguos sin ID se muestran como «Evaluador anónimo».",
+        "gr_peer_item_analytics": "Analítica de evaluación entre compañeros (/rubrics/:rubricId/peer-analytics) — ábrela desde la pantalla de evaluación entre compañeros para ver puntuaciones de consistencia que comparan las calificaciones de los compañeros con tu referencia, un mapa de calor de retroalimentación de qué criterios reciben más comentarios y tendencias entre rondas. Las evaluaciones se vinculan a los evaluadores mediante su ID de alumno; los registros antiguos sin ID se muestran como «Evaluador anónimo».",
         "gr_cograding_title": "Co-calificación y moderación",
         "gr_cograding_body_prefix": "Haz clic en",
         "gr_cograding_button": "Co-calificar",
@@ -6267,7 +6283,7 @@
         "gr_cograding_reconcile_body_prefix": "Una tercera opción,",
         "gr_cograding_reconcile_button": "Reconciliar (promedio)",
         "gr_cograding_reconcile_body_suffix": "abre una vista previa de la calificación combinada — el promedio de los puntos en cada criterio divergente — para confirmar antes de aplicarla, en lugar de elegir por completo la calificación de un evaluador.",
-        "gr_cograding_pending_note": "El enlace de Moderación en la barra lateral muestra un recuento de disputas pendientes, y cada elemento de la cola muestra cuántos días lleva esperando — las más antiguas primero.",
+        "gr_cograding_pending_note": "El enlace de Segunda corrección en la barra lateral muestra un recuento de disputas pendientes, y cada elemento de la cola muestra cuántos días lleva esperando — las más antiguas primero.",
         "gr_cograding_digest_note": "Las instalaciones autoalojadas pueden activar un recordatorio nocturno por correo sobre disputas pendientes — activa \"Disputas de moderación pendientes\" en Configuración → Resumen por correo (requiere configurar la tarea de servidor scheduled-digest, ver docs/SELF_HOSTING_OPS.md).",
         "gr_messages_title": "Mensajes",
         "gr_messages_body_prefix": "Cada pregunta que un estudiante hace desde el portal sobre una rúbrica, prueba o ensayo llega a tu",
@@ -6634,7 +6650,6 @@
         "da_admin_item_users": "Pestaña Usuarios — asignar roles (admin, profesor, alumno), invitar a colegas. Los cambios de rol piden confirmación y el último administrador no puede ser degradado: primero nombra a otra persona. Si ya ningún administrador puede iniciar sesión, un operador del servidor puede restaurar uno (consulta la guía de operación autoalojada). Establecer contraseña da a un usuario una contraseña temporal y marca su correo como confirmado, para cuando el correo de inicio de sesión no llega.",
         "da_admin_item_schools": "Pestaña Escuelas: cree escuelas, defina el período de retención de cada una y gestione sus miembros. Quien crea una escuela también puede cambiarla o eliminarla; quitar un miembro pide confirmación y cada acción indica si ha funcionado.",
         "da_admin_item_database": "Pestaña Base de datos — configurar la conexión a Supabase, enviar/recibir datos, gestionar la compartición.",
-        "da_admin_item_integrations": "Pestaña Integraciones — clave de API de Standards.",
         "da_admin_item_data": "Pestaña Datos — anonimizar datos de alumnos, eliminación masiva, herramientas de cumplimiento.",
         "da_admin_item_retention": "Pestaña Retención: explica la regla de retención. Con una base de datos conectada, una tarea nocturna anonimiza a los estudiantes cuya última calificación sea anterior al período de retención de su escuela; en modo local no ocurre nada automáticamente, así que use la pestaña Datos (búsqueda y filtro por clase) para anonimizar o eliminar estudiantes usted mismo.",
         "da_admin_item_audit": "Pestaña Registro de auditoría — registro filtrable y paginado de quién hizo qué, con detalles: cambios de rol, pertenencia y cambios de centro, uso compartido de rúbricas/clases, cambios en la configuración del sitio, restablecimientos de contraseña, «Eliminar todos mis datos», calificaciones guardadas y exportaciones. Los cambios sensibles los registra la propia base de datos, solo cuando el cambio se ha aplicado de verdad. Los administradores ven todas las entradas; el profesorado, solo las suyas. Se conservan 3 años (admin), 1 año (calificaciones) o 1 mes (exportación/acceso) y luego se eliminan automáticamente.",
@@ -6698,7 +6713,7 @@
         "gr_layout_menu_note": "Haz clic derecho en un criterio (o pulsa Mayús+F10) para ver sus acciones: establecer el nivel, abrir el banco de comentarios, copiar el comentario o reutilizar el del alumno anterior. Todas tienen también un botón visible.",
         "gr_keyboard_title": "Atajos de teclado",
         "gr_keyboard_body": "Pulsa las teclas 1–5 para elegir un nivel para el criterio enfocado. Pulsa una letra de criterio y luego un número — A+1, B+2 — para saltar directamente a un criterio y fijar su nivel. Con un criterio seleccionado, ↑ / ↓ pasan de un criterio a otro (Tab y Mayús+Tab recorren todos los botones y campos como siempre), Ctrl+S guarda y se queda en el estudiante, Ctrl+Intro guarda y pasa al siguiente estudiante, y ? muestra todos los atajos. Guardar y siguiente reemplaza la página en tu historial, así que Atrás te devuelve a donde empezaste a calificar, y al guardar el último estudiante sin calificar verás el mensaje «Todos los estudiantes están calificados».",
-        "gr_portal_tabs_body": "El portal se organiza en cuatro pestañas: Inicio (noticias y avisos), Tareas (redacciones, exámenes y mazos de tarjetas), Comentarios (calificaciones, respuestas del profesor y revisiones entre pares) y Progreso (historial de notas, MCER y sugerencias de práctica). En la cabecera se muestran un logotipo, el conmutador de tema y el avatar del estudiante.",
+        "gr_portal_tabs_body": "El portal se organiza en cuatro pestañas: Inicio (noticias y avisos), Tareas (redacciones, exámenes y mazos de tarjetas), Notas y comentarios (cada nota con sus comentarios, el gráfico del historial de notas, las redacciones corregidas por el profesor, las revisiones entre pares y las respuestas del profesor) y Progreso (MCER, destrezas y sugerencias de práctica). Cada pestaña tiene su propio enlace (?tab=feedback, ?tab=progress), así que un profesor puede enviar a un estudiante directamente a ella. En la cabecera se muestran un logotipo, el conmutador de tema y el avatar del estudiante.",
         "ce_flashcards_item_fields": "Las tarjetas de vocabulario pueden incluir fonética (pronunciación/AFI) y categoría gramatical, escritas directamente en el editor del mazo o importadas como 4.ª y 5.ª columnas opcionales. Los estudiantes las ven en la tarjeta durante el estudio, junto a una barra de progreso y una barra lateral con la lista de palabras del mazo.",
         "ce_flashcards_item_editor": "Texto enriquecido y vista previa: marca Editor de texto enriquecido encima de la lista de tarjetas para escribir anversos y reversos con formato (negrita, cursiva, listas, títulos y más); solo la tarjeta en la que trabajas abre sus editores, y las tarjetas que ya tienen formato conservan su editor aunque la opción esté desactivada. Vista previa de la tarjeta muestra el anverso y el reverso de esa tarjeta junto a la lista, tal como los alumnos la ven en el modo de práctica. Ambas opciones se recuerdan para todos tus mazos.",
         "ce_flashcards_item_styles": "Estilo de tarjeta: elige un estilo predefinido para el mazo (Clásico, Ficha, Pizarra, Llamativo, Libro de cuentos o Noche) en Estilo de tarjeta y usa Personalizar para cambiar los colores, la fuente, el tamaño del texto, la alineación, las esquinas, el borde y el patrón de fondo. La vista previa de la tarjeta y el modo de práctica aplican el estilo al instante, un aviso de contraste advierte cuando el texto sería difícil de leer y Volver restaura el estilo predefinido. Clásico sigue el tema claro y oscuro de la aplicación. Los alumnos también pueden elegir un estilo para los mazos que crean ellos mismos en su portal.",
@@ -6886,7 +6901,27 @@
         "lw_share_item_unpublish": "Retirar la publicación la quita del listado; las sesiones ya clonadas no se ven afectadas.",
         "rb_marketplace_live_prompt_note": "Las consignas de escritura en vivo se publican desde la consola de sesión y aparecen en el mismo mercado, filtrables por asignatura y nivel MCER.",
         "lw_local_mode_info": "Modo local y límite de la función: la escritura en vivo necesita el backend compartido de Supabase. Sin él, /live y /join muestran un breve aviso de que se requiere conexión en la nube en lugar de fallar o simular que funciona en local. No hay un interruptor por centro — cada sesión la crea el docente, y «Bloquear tras el inicio» impide unirse tarde con el código una vez que la ronda está en marcha.",
-        "lw_teacher_item_portal": "La entrada desde el portal es opcional en cada sesión: si está activa, el alumnado con sesión iniciada escribe el código en su portal y entra como él mismo, sin elegir nombre."
+        "lw_teacher_item_portal": "La entrada desde el portal es opcional en cada sesión: si está activa, el alumnado con sesión iniciada escribe el código en su portal y entra como él mismo, sin elegir nombre.",
+        "da_settings_item_standards": "Docencia → Integración de estándares — tu propia clave de API de Common Standards Project, para vincular CCSS, NGSS y otros estándares a criterios de rúbrica, preguntas de prueba y objetivos de dominio. Cada aviso de «añade una clave» lleva directamente aquí.",
+        "gr_queue_return": "Atrás en la pantalla de calificación vuelve a donde la abriste — el panel, el perfil de un estudiante, la lista de estudiantes, una tarea de redacción, la cola de moderación o la búsqueda — y solo vuelve a la cola de calificación de la rúbrica si empezaste allí o abriste una calificación guardada. Guardar y siguiente conserva ese destino, así que el último estudiante también te devuelve allí.",
+        "gr_queue_modes": "El botón principal de una tarjeta de rúbrica es Calificar estudiantes, que abre esta cola. La barra Modo de calificación en la parte superior de la cola cambia entre calificar uno a uno, calificación comparativa (para la clase elegida en la cola), calificación en grupo, una sesión oral o una autoevaluación para un estudiante — así nunca tienes que volver a la lista de rúbricas para cambiar la forma de calificar. La autoevaluación solo aparece en rúbricas con descriptores MCER vinculados.",
+        "gs_palette_pages": "La búsqueda (Ctrl/Cmd-K o la lupa de la barra superior) también encuentra cada página y las principales acciones de creación por su nombre: escribe «exportar», «moderación», «escalas de calificación» o «nueva prueba» para ir directamente. Elegir una clase la selecciona y abre la lista de estudiantes; elegir una novedad la abre para editarla; una calificación abierta desde la búsqueda te devuelve después a la página en la que estabas.",
+        "route_to_grade_label": "Por calificar",
+        "route_to_grade_desc": "Todo lo entregado y sin calificar, agrupado por tarea",
+        "gr_to_grade": "Por calificar (barra lateral, o el mosaico Por calificar del panel) muestra todo lo entregado y sin calificar — redacciones, pruebas con respuestas por corregir y segundas correcciones en desacuerdo — agrupado por tarea y filtrable por clase. Cada alumno se abre directamente en la pantalla de calificación correcta, y Volver te devuelve a la lista.",
+        "gs_mode_cloud_marker": "En modo local, las páginas de la barra lateral que necesitan conexión a la nube (Escritura en vivo, Mercado) llevan un icono de nube tachada, para que lo sepas antes de abrirlas.",
+        "gs_tab_links": "La pestaña abierta en Ajustes, el Panel de Administración, Documentación, el portal del alumno y el perfil de un alumno forma parte de la dirección de la página, así que un marcador o un enlace compartido abre esa pestaña y al recargar se mantiene. Cambiar de pestaña no añade pasos de Atrás: Atrás sale de la página.",
+        "gs_dashboard_quick_actions": "Las Acciones Rápidas del panel abren directamente una nueva rúbrica, prueba, redacción o sesión en vivo, y Añadir Estudiante abre el diálogo de alta en la página de estudiantes. La tarjeta CEFR de la clase — Escritura enlaza con el Resumen MCER de la clase elegida arriba.",
+        "gs_shortcuts_between_pages": "Las páginas relacionadas se enlazan entre sí: el selector de escala del editor de rúbricas y el de plantilla de la página Exportar abren su tarjeta en Ajustes, el diálogo del banco de comentarios abre la página completa en una pestaña nueva, Estadísticas enlaza con el resumen MCER y con el análisis de evaluación entre pares de una rúbrica, las tarjetas de prueba y Por calificar abren la cola de calificación de una prueba, Mensajes enlaza con las noticias breves, y Nueva rúbrica y la página Pruebas pueden empezar desde el Mercado (con conexión a la nube).",
+        "route_comparative_class_label": "Calificación comparativa para una clase",
+        "route_comparative_class_desc": "Abre directamente la sesión lado a lado para una clase; sin clase, la página pregunta cuál.",
+        "route_map_click_hint": "Haga clic en una ruta sin parámetro (como /rubrics) para abrirla.",
+        "gs_more_shortcuts": "Y además: el Panel enlaza con el Panel de actividades; el panel de archivos de la pantalla de calificación abre Archivos adjuntos con ese estudiante y esa rúbrica ya elegidos; el banco de comentarios enlaza con Por calificar, el banco de preguntas con una prueba nueva y la página de administración con sus ajustes; el mazo, la prueba o la rúbrica vinculados a una novedad se abren con un clic. La calificación comparativa, las sesiones orales, la autoevaluación y la vista de evaluación entre pares vuelven, como la pantalla de calificación, a la página desde la que se abrieron.",
+        "route_portal_peer_review_label": "Escribir una evaluación entre iguales",
+        "route_portal_peer_review_desc": "Un alumno valora el trabajo de un compañero con la rúbrica asignada por el docente, desde la pestaña Tareas del portal.",
+        "gr_peer_item_portal": "Evaluación entre iguales en el portal — en la página Evaluación entre iguales de una rúbrica, elige Asignar evaluadores dentro de cada clase. Cada alumno recibe en la pestaña Tareas de su portal compañeros a evaluar (1–3, nunca a sí mismo), con tus instrucciones y una fecha límite opcional. Las evaluaciones llegan a la misma página como Enviadas; las lees y las entregas (una a una o todas las enviadas) antes de que el compañero las vea en su pestaña Notas y comentarios, con nombre o como «un compañero» si el evaluador está oculto. Una evaluación modificada vuelve a esperar tu entrega. Requiere conexión a la nube.",
+        "gr_portal_peer_title": "Evaluaciones entre iguales",
+        "gr_portal_peer_body": "Cuando asignas evaluación entre iguales en una rúbrica, la pestaña Tareas muestra los compañeros que un alumno debe evaluar. Elige un nivel por criterio, añade comentarios y te envía la evaluación. Las evaluaciones entregadas sobre su propio trabajo aparecen en la pestaña Notas y comentarios."
     },
     "studentProfile": {
         "tab_overview": "Resumen",
@@ -7225,7 +7260,7 @@
     },
     "search": {
         "placeholder": "Buscar rúbricas, pruebas, alumnos… (prueba type:test, class:5A)",
-        "hint": "Escribe para buscar, o usa filtros type:/class:/year:/track:",
+        "hint": "Escribe una página, una acción como «nueva prueba» o cualquier cosa que hayas creado — o usa filtros type:/class:/year:/track:",
         "no_results": "Sin resultados",
         "open_search": "Buscar (Ctrl/Cmd+K)",
         "results_count_one": "{{count}} resultado",
@@ -7247,7 +7282,9 @@
         "active_class_label": "Clase activa",
         "all_classes": "Todas las clases",
         "practice_badge": "Práctica",
-        "placement_badge": "Colocación"
+        "placement_badge": "Colocación",
+        "type_action": "Crear",
+        "type_page": "Página"
     },
     "flashcards": {
         "list_title": "Tarjetas de memoria",
@@ -8008,7 +8045,7 @@
             "news_flashes_title": "News Flashes",
             "news_flashes_desc": "Curate an article, book, or video and share it with every student — with an optional link to a flashcard deck, test, or rubric.",
             "view_feedback_title": "View Feedback",
-            "view_feedback_desc": "See your grades, teacher comments, the checklist points your teacher ticked, and attached files via your personal portal link — organised into Home, Assignments, Feedback, and Progress tabs, no login needed.",
+            "view_feedback_desc": "Consulta tus notas, los comentarios de tu profesor, los puntos de la lista que marcó y los archivos adjuntos con tu enlace personal al portal, organizados en las pestañas Inicio, Tareas, Notas y comentarios y Progreso, sin iniciar sesión.",
             "submit_essays_title": "Submit Essays",
             "submit_essays_desc": "Write in a distraction-free rich-text A4 editor with the prompt, word target, and a writing tip beside you — your draft autosaves and you submit with a code your teacher gives you. No account required.",
             "self_assessment_title": "Self-Assessment",
@@ -8028,9 +8065,9 @@
             "news_flashes_2_title": "News Flashes",
             "news_flashes_2_desc": "See a chronological timeline of articles, books, and videos your teacher shares — with an unread badge that clears once you open one.",
             "quick_search_title": "Quick Search",
-            "quick_search_desc": "Press Ctrl/Cmd+K from anywhere to instantly find a rubric, test, student, class, or essay — filter by school year or VO track, or type a student's name with a rubric's name to jump straight to grading.",
-            "peer_review_title": "Peer Review",
-            "peer_review_desc": "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
+            "quick_search_desc": "Pulsa Ctrl/Cmd+K desde cualquier lugar para encontrar al instante una rúbrica, prueba, alumno, clase o redacción, abrir cualquier página o crear algo nuevo — filtra por curso o itinerario VO, o escribe el nombre de un alumno con el de una rúbrica para ir directo a calificar.",
+            "peer_review_title": "Evaluación entre iguales",
+            "peer_review_desc": "Evalúa en tu portal el trabajo de un compañero con la rúbrica de tu docente y lee lo que tus compañeros escribieron sobre el tuyo.",
             "live_writing_title": "Escritura en vivo",
             "live_writing_desc": "Lanza una sesión de escritura cronometrada en clase: los estudiantes entran con un código corto, eligen su nombre y escriben, sin cuentas y sin IA.",
             "proofreading_marks_title": "Marcas de corrección",
@@ -8038,7 +8075,9 @@
             "live_writing_student_title": "Escritura en vivo",
             "live_writing_student_desc": "Únete a un sprint de escritura de la clase con un código, elige tu nombre, escribe con el temporizador y las pistas del docente, y después autoevalúate y vota por dos textos anónimos. No hace falta cuenta.",
             "proofreading_marks_title": "Marcas de corrección",
-            "proofreading_marks_desc": "Abre un comentario en una entrega con los códigos de corrección que ya usas — sp, del, tr, caps y otros. El código aparece como una pequeña marca sobre las palabras resaltadas, enlazada a tu comentario completo debajo, y nunca cambia una palabra del texto del alumno."
+            "proofreading_marks_desc": "Abre un comentario en una entrega con los códigos de corrección que ya usas — sp, del, tr, caps y otros. El código aparece como una pequeña marca sobre las palabras resaltadas, enlazada a tu comentario completo debajo, y nunca cambia una palabra del texto del alumno.",
+            "to_grade_title": "Por calificar",
+            "to_grade_desc": "Cada redacción y prueba que aún espera calificación en una sola lista, cada una a un clic de su pantalla de calificación."
         }
     },
     "liveWriting": {
@@ -8359,5 +8398,84 @@
         "label": "Ámbito del alumnado",
         "mine": "Mis clases",
         "school": "Todo el centro"
+    },
+    "toGrade": {
+        "title": "Por calificar",
+        "intro": "Todo lo entregado y aún sin calificar: redacciones pendientes de una nota con rúbrica, pruebas con respuestas por corregir y segundas correcciones que no coinciden.",
+        "class_filter": "Clase",
+        "all_classes": "Todas las clases",
+        "total_one": "{{count}} trabajo por calificar",
+        "total_other": "{{count}} trabajos por calificar",
+        "waiting_count_one": "{{count}} pendiente",
+        "waiting_count_other": "{{count}} pendientes",
+        "handed_in": "Entregado el {{date}}",
+        "section_essays": "Redacciones",
+        "section_tests": "Pruebas por corregir",
+        "section_moderation": "Segunda corrección",
+        "disputed_count_one": "{{count}} nota por conciliar",
+        "disputed_count_other": "{{count}} notas por conciliar",
+        "empty_title": "Todo al día",
+        "empty_desc": "Ningún trabajo entregado espera calificación."
+    },
+    "peerAssign": {
+        "title": "Evaluación entre iguales en el portal del alumno",
+        "intro": "Deja que el alumnado se evalúe entre sí en su portal. Los evaluadores se emparejan dentro de cada clase y tú lees cada evaluación antes de entregarla al compañero al que se refiere.",
+        "offline": "El alumnado escribe las evaluaciones en su portal, que necesita conexión a la nube. Conéctate a la base de datos para asignar evaluadores.",
+        "per_student": "Evaluaciones por alumno",
+        "due": "Fecha límite (opcional)",
+        "anonymous": "Ocultar el nombre del evaluador al compañero",
+        "instructions": "Instrucciones para los evaluadores (opcional)",
+        "instructions_placeholder": "Por ejemplo: menciona un punto fuerte y algo que mejorar.",
+        "assign": "Asignar evaluadores dentro de cada clase",
+        "nothing_new": "Cada alumno ya tiene sus evaluaciones para esta ronda.",
+        "assigned_one": "{{count}} evaluación asignada",
+        "assigned_other": "{{count}} evaluaciones asignadas",
+        "released_one": "{{count}} evaluación entregada",
+        "released_other": "{{count}} evaluaciones entregadas",
+        "save_failed": "No ha funcionado. Comprueba la conexión y vuelve a intentarlo.",
+        "load_failed": "No se pudieron cargar las evaluaciones asignadas.",
+        "list_title": "Evaluaciones asignadas",
+        "release_all": "Entregar todas las enviadas ({{count}})",
+        "col_reviewer": "Evaluador",
+        "col_reviewee": "Evalúa el trabajo de",
+        "col_status": "Estado",
+        "status_waiting": "Aún no enviada",
+        "status_submitted": "Enviada — no entregada",
+        "status_released": "Entregada",
+        "due_on": "para el {{date}}",
+        "read": "Leer",
+        "read_label": "Leer la evaluación de {{reviewer}} sobre {{reviewee}}",
+        "release": "Entregar",
+        "release_label": "Entregar a {{reviewee}} la evaluación de {{reviewer}}",
+        "remove_label": "Quitar la evaluación que {{reviewer}} debía escribir sobre {{reviewee}}",
+        "unknown_student": "Alumno desconocido"
+    },
+    "portalPeerReview": {
+        "section_title": "Evaluaciones por escribir",
+        "review_of": "Evalúa el trabajo de {{name}}",
+        "due_on": "para el {{date}}",
+        "sent": "Enviada",
+        "write": "Escribir evaluación",
+        "edit": "Cambiar evaluación",
+        "write_label": "Escribe tu evaluación del trabajo de {{name}}",
+        "edit_label": "Cambia tu evaluación del trabajo de {{name}}",
+        "back": "Volver a mis tareas",
+        "loading": "Cargando la evaluación…",
+        "load_failed": "No se pudo cargar la evaluación. Comprueba la conexión y vuelve a intentarlo.",
+        "not_found_title": "Evaluación no encontrada",
+        "not_found_body": "Puede que tu docente haya quitado esta evaluación o que no hayas iniciado sesión.",
+        "instructions": "De tu docente",
+        "privacy_anonymous": "Tu docente lee primero tu evaluación. {{name}} la verá sin tu nombre.",
+        "privacy_named": "Tu docente lee primero tu evaluación. {{name}} la verá con tu nombre.",
+        "released_note": "Tu docente ya ha entregado esta evaluación. Si la cambias, la volverá a leer antes de entregarla.",
+        "comment_label": "Tu comentario (opcional)",
+        "overall_label": "Comentario general",
+        "send": "Enviar evaluación",
+        "send_again": "Enviar cambios",
+        "send_failed": "No se pudo enviar tu evaluación. Comprueba la conexión y vuelve a intentarlo.",
+        "sent_toast": "Tu evaluación del trabajo de {{name}} se ha enviado a tu docente",
+        "progress": "{{done}} de {{total}} criterios valorados",
+        "from_named": "De {{name}}",
+        "from_anonymous": "De un compañero"
     }
 }

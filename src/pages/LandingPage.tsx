@@ -32,6 +32,7 @@ import {
     Bell,
     ScanLine,
     Table2,
+    Inbox,
 } from 'lucide-react';
 import { usePlatform } from '../context/AppContext';
 import { loadSupabaseConfig } from '../services/database/supabaseConfig';
@@ -65,6 +66,13 @@ const TEACHER_FEATURES = [
         key: 'smart_grading',
         title: 'Smart Grading',
         desc: 'Grade quickly with a comment bank, voice dictation, keyboard shortcuts, anchored inline comments on submissions, audio feedback, and a card or grid view — plus side-by-side and group grading. The rubric grading queue switches between cards and a list, filters by class, and remembers that choice for you. Search by name, class or group, filter by status or group, and mark several students as not handed in at once.',
+        color: '#8b5cf6',
+    },
+    {
+        icon: Inbox,
+        key: 'to_grade',
+        title: 'To Grade',
+        desc: 'Every essay and test still waiting for a grade in one list, each one a click away from its grading screen.',
         color: '#8b5cf6',
     },
     {
@@ -162,7 +170,7 @@ const TEACHER_FEATURES = [
         icon: Search,
         key: 'quick_search',
         title: 'Quick Search',
-        desc: "Press Ctrl/Cmd+K from anywhere to instantly find a rubric, test, student, class, or essay — filter by school year or VO track, or type a student's name with a rubric's name to jump straight to grading.",
+        desc: "Press Ctrl/Cmd+K from anywhere to instantly find a rubric, test, student, class, or essay, open any page or start something new — filter by school year or VO track, or type a student's name with a rubric's name to jump straight to grading.",
         color: '#f59e0b',
     },
     {
@@ -242,7 +250,7 @@ const STUDENT_FEATURES = [
         icon: MessageSquare,
         key: 'peer_review',
         title: 'Peer Review',
-        desc: "Leave structured feedback on a classmate's work using the same rubric your teacher uses.",
+        desc: "Review a classmate's work in your portal with your teacher's rubric, and read what classmates wrote about yours.",
         color: '#8b5cf6',
     },
     {

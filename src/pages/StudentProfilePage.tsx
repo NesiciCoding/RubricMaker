@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState, lazy, Suspense } from 'react';
+import { useTabParam } from '../hooks/useTabParam';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
     ArrowLeft,
@@ -66,14 +67,20 @@ import type { GradeScale, Rubric, SessionRecording, StudentRubric } from '../typ
 import { textOnTheme } from '../utils/contrastCheck';
 import PartSourcesNote from '../components/Grammar/PartSourcesNote';
 import { EmptyState } from '../components/ui/EmptyState';
+import { useHerePath } from '../hooks/useHerePath';
+import { gradeStudentPath } from '../utils/gradingQueue';
+import { peerReviewPath, selfAssessPath, speakingPath } from '../utils/rubricPaths';
 /** Safety valve: calibrating scans every student's evidence, so cap a huge school to a stable slice. */
 const CALIBRATION_COHORT_LIMIT = 200;
 /** Frozen fallback for classes without a cohort, so it stays a stable `useMemo` dependency. */
 const STANDARD_GRAMMAR_CALIBRATION = standardGrammarCalibration();
 
+const PROFILE_VIEWS = ['overview', 'portfolio'] as const;
+
 export default function StudentProfilePage() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const herePath = useHerePath();
     const {
         students: allStudents,
         studentRubrics: allStudentRubrics,
@@ -125,7 +132,7 @@ export default function StudentProfilePage() {
     const [showSpeakingPicker, setShowSpeakingPicker] = useState(false);
     const speakingBtnRef = useRef<HTMLButtonElement>(null);
     const closeSpeakingPicker = useCallback(() => setShowSpeakingPicker(false), []);
-    const [activeTab, setActiveTab] = useState<'overview' | 'portfolio'>('overview');
+    const [activeTab, setActiveTab] = useTabParam(PROFILE_VIEWS, 'overview', 'view');
     const [tourRun, setTourRun] = useState(false);
     const { t, i18n } = useTranslation();
     const { showToast } = useToast();
@@ -472,7 +479,7 @@ export default function StudentProfilePage() {
     const percentFormat = new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
     function handleCopySALink(rubricId: string) {
-        const url = `${window.location.origin}/rubrics/${rubricId}/self-assess/${student!.id}`;
+        const url = `${window.location.href.split('#')[0]}#${selfAssessPath(rubricId, student!.id)}`;
         navigator.clipboard.writeText(url);
         setCopiedSALink(rubricId);
         setTimeout(() => setCopiedSALink(null), 2000);
@@ -517,7 +524,7 @@ export default function StudentProfilePage() {
                             aria-expanded={rubrics.length > 1 ? showSpeakingPicker : undefined}
                             onClick={() => {
                                 if (rubrics.length === 1) {
-                                    navigate(`/speaking/${rubrics[0].id}/${student.id}`);
+                                    navigate(speakingPath(rubrics[0].id, student.id, herePath));
                                 } else {
                                     setShowSpeakingPicker((o) => !o);
                                 }
@@ -554,7 +561,7 @@ export default function StudentProfilePage() {
                                     style={{ justifyContent: 'flex-start' }}
                                     onClick={() => {
                                         setShowSpeakingPicker(false);
-                                        navigate(`/speaking/${r.id}/${student.id}`);
+                                        navigate(speakingPath(r.id, student.id, herePath));
                                     }}
                                 >
                                     <Mic size={13} /> {r.name}
@@ -640,7 +647,7 @@ export default function StudentProfilePage() {
                         paddingBottom: 0,
                     }}
                 >
-                    {(['overview', 'portfolio'] as const).map((tab) => (
+                    {PROFILE_VIEWS.map((tab) => (
                         <button
                             key={tab}
                             role="tab"
@@ -797,7 +804,11 @@ export default function StudentProfilePage() {
                                                                 className="btn btn-ghost btn-sm no-print"
                                                                 onClick={() =>
                                                                     navigate(
-                                                                        `/rubrics/${entry.rubricId}/grade/${student.id}`
+                                                                        gradeStudentPath(
+                                                                            entry.rubricId,
+                                                                            student.id,
+                                                                            herePath
+                                                                        )
                                                                     )
                                                                 }
                                                             >
@@ -833,7 +844,11 @@ export default function StudentProfilePage() {
                                                                 className="btn btn-ghost btn-sm no-print"
                                                                 onClick={() =>
                                                                     navigate(
-                                                                        `/speaking/${entry.rubricId}/${student.id}`
+                                                                        speakingPath(
+                                                                            entry.rubricId,
+                                                                            student.id,
+                                                                            herePath
+                                                                        )
                                                                     )
                                                                 }
                                                             >
@@ -856,7 +871,11 @@ export default function StudentProfilePage() {
                                                                 className="btn btn-ghost btn-sm no-print"
                                                                 onClick={() =>
                                                                     navigate(
-                                                                        `/rubrics/${entry.rubricId}/self-assess/${student.id}`
+                                                                        selfAssessPath(
+                                                                            entry.rubricId,
+                                                                            student.id,
+                                                                            herePath
+                                                                        )
                                                                     )
                                                                 }
                                                             >
@@ -1295,7 +1314,11 @@ export default function StudentProfilePage() {
                                                                 style={{ fontSize: 12 }}
                                                                 onClick={() =>
                                                                     navigate(
-                                                                        `/rubrics/${sa.rubricId}/self-assess/${student.id}`
+                                                                        selfAssessPath(
+                                                                            sa.rubricId,
+                                                                            student.id,
+                                                                            herePath
+                                                                        )
                                                                     )
                                                                 }
                                                             >
@@ -1402,7 +1425,9 @@ export default function StudentProfilePage() {
                                                                 className="btn btn-ghost btn-icon btn-sm"
                                                                 onClick={() =>
                                                                     navigate(
-                                                                        `/rubrics/${h.rubric.id}/peer-review/${student.id}`
+                                                                        peerReviewPath(h.rubric.id, student.id, {
+                                                                            origin: herePath,
+                                                                        })
                                                                     )
                                                                 }
                                                                 title={t('tooltips.self_peer_review')}
@@ -1414,7 +1439,11 @@ export default function StudentProfilePage() {
                                                                 className="btn btn-ghost btn-icon btn-sm"
                                                                 onClick={() =>
                                                                     navigate(
-                                                                        `/rubrics/${h.rubric.id}/grade/${student.id}`
+                                                                        gradeStudentPath(
+                                                                            h.rubric.id,
+                                                                            student.id,
+                                                                            herePath
+                                                                        )
                                                                     )
                                                                 }
                                                                 title={t('tooltips.edit_grade')}
@@ -1651,7 +1680,7 @@ export default function StudentProfilePage() {
                                         className="btn btn-secondary btn-sm no-print"
                                         onClick={() => {
                                             if (rubrics.length === 1) {
-                                                navigate(`/speaking/${rubrics[0].id}/${student.id}`);
+                                                navigate(speakingPath(rubrics[0].id, student.id, herePath));
                                             } else {
                                                 setShowSpeakingPicker((o) => !o);
                                             }
@@ -1795,7 +1824,11 @@ export default function StudentProfilePage() {
                                                             className="btn btn-ghost btn-sm"
                                                             onClick={() =>
                                                                 navigate(
-                                                                    `/speaking/${session.rubricId}/${session.studentId}`
+                                                                    speakingPath(
+                                                                        session.rubricId,
+                                                                        session.studentId,
+                                                                        herePath
+                                                                    )
                                                                 )
                                                             }
                                                         >

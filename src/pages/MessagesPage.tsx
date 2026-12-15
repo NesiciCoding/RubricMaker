@@ -2,7 +2,8 @@ import { useCallback, useMemo, useState } from 'react';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { useTranslation } from 'react-i18next';
-import { Mail, Plus, Search, Send, X } from 'lucide-react';
+import { Mail, Newspaper, Plus, Search, Send, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import Topbar from '../components/Layout/Topbar';
 import { useEssays, useSettings, useStudents } from '../context/AppContext';
 import { nanoid } from '../utils/nanoid';
@@ -140,9 +141,14 @@ export default function MessagesPage() {
             <Topbar
                 title={t('messages.page_title')}
                 actions={
-                    <button className="btn btn-ghost btn-sm" onClick={tour.start}>
-                        {t('tutorial.page_tour_button')}
-                    </button>
+                    <>
+                        <button className="btn btn-ghost btn-sm" onClick={tour.start}>
+                            {t('tutorial.page_tour_button')}
+                        </button>
+                        <Link to="/news-flashes" className="btn btn-secondary btn-sm">
+                            <Newspaper size={15} aria-hidden="true" /> {t('navigation.news_flashes')}
+                        </Link>
+                    </>
                 }
             />
             <div className="page-content fade-in" data-tour="msg-content">

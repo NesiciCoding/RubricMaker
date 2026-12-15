@@ -694,12 +694,16 @@ describe('SpeakingSession — interactions', () => {
     });
 
     it('renders criterion grading UI', () => {
-        const { container } = renderPage(<SpeakingSession />, '/speaking/r1/s1', '/speaking/:rubricId/:studentId');
+        const { container } = renderPage(
+            <SpeakingSession />,
+            '/rubrics/r1/speaking/s1',
+            '/rubrics/:rubricId/speaking/:studentId'
+        );
         expect(container.firstChild).toBeTruthy();
     });
 
     it('can interact with level buttons', () => {
-        renderPage(<SpeakingSession />, '/speaking/r1/s1', '/speaking/:rubricId/:studentId');
+        renderPage(<SpeakingSession />, '/rubrics/r1/speaking/s1', '/rubrics/:rubricId/speaking/:studentId');
         const btns = screen.getAllByRole('button');
         if (btns.length > 0) {
             fireEvent.click(btns[0]);
@@ -1137,7 +1141,7 @@ describe('SpeakingSession — save handler', () => {
     });
 
     it('save button exists and does not crash', () => {
-        renderPage(<SpeakingSession />, '/speaking/r1/s1', '/speaking/:rubricId/:studentId');
+        renderPage(<SpeakingSession />, '/rubrics/r1/speaking/s1', '/rubrics/:rubricId/speaking/:studentId');
         const saveBtn = screen.queryAllByRole('button').find((b) => b.textContent?.match(/save/i));
         if (saveBtn) {
             fireEvent.click(saveBtn);
@@ -1146,7 +1150,7 @@ describe('SpeakingSession — save handler', () => {
     });
 
     it('criterion level buttons work', () => {
-        renderPage(<SpeakingSession />, '/speaking/r1/s1', '/speaking/:rubricId/:studentId');
+        renderPage(<SpeakingSession />, '/rubrics/r1/speaking/s1', '/rubrics/:rubricId/speaking/:studentId');
         const btns = screen.getAllByRole('button');
         const levelBtn = btns.find((b) => b.textContent?.includes('Excellent') || b.textContent?.includes('Good'));
         if (levelBtn) {

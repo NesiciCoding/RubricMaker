@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
+import { useTabParam } from '../hooks/useTabParam';
 import SharingControl from '../components/Sharing/SharingControl';
 import { PRIVATE_SHARING } from '../utils/materialSharing';
 import { resolvePassThreshold } from '../utils/passThreshold';
@@ -40,12 +41,16 @@ import { hashPin, verifyPin, isHashed } from '../utils/pinHash';
 import GradeScalesCard from '../components/Settings/GradeScalesCard';
 import MasteryColorsCard from '../components/Settings/MasteryColorsCard';
 import MasteryTargetsCard from '../components/Settings/MasteryTargetsCard';
+import StandardsKeyCard from '../components/Settings/StandardsKeyCard';
 import ExportTemplatesCard from '../components/Settings/ExportTemplatesCard';
 import DisplaySettingsCard from '../components/Settings/DisplaySettingsCard';
 import AdminPasswordCard from '../components/Settings/AdminPasswordCard';
 import { BackupExportCard, BackupRestoreCard } from '../components/Settings/BackupCards';
 
 type Tab = 'general' | 'teaching' | 'administration';
+
+const ALL_TABS: readonly Tab[] = ['general', 'teaching', 'administration'];
+const STUDENT_TABS: readonly Tab[] = ['general'];
 
 // ─── Role helpers ──────────────────────────────────────────────────────────────
 
@@ -100,12 +105,15 @@ export default function SettingsPage() {
     const isAdmin = role === 'admin';
     const isUserPlus = role === 'admin' || role === 'teacher'; // teaching features
 
-    const [activeTab, setActiveTab] = useState<Tab>('general');
+    const location = useLocation();
+    const [activeTab, setActiveTab] = useTabParam(isUserPlus ? ALL_TABS : STUDENT_TABS, 'general');
 
-    // Downgrade active tab when role changes to one that can't see it
+    // A link such as /settings?tab=teaching#settings-standards opens the tab and brings the card into view.
     useEffect(() => {
-        if (!isUserPlus && activeTab !== 'general') setActiveTab('general');
-    }, [isUserPlus, activeTab]);
+        const id = location.hash.slice(1);
+        if (!id) return;
+        requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
+    }, [location.hash, activeTab]);
 
     // Role switch dialog (password-protected admin access)
     const [showPinDialog, setShowPinDialog] = useState(false);
@@ -828,6 +836,8 @@ export default function SettingsPage() {
                                 </div>
                             </div>
                         </div>
+
+                        <StandardsKeyCard />
 
                         <MasteryTargetsCard />
 

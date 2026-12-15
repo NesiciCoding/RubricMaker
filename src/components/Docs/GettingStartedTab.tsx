@@ -57,6 +57,7 @@ export default function GettingStartedTab() {
                         t('docs.gs_snapshot_item_colors'),
                         t('docs.gs_snapshot_item_filter'),
                         t('docs.gs_snapshot_item_drilldown'),
+                        t('docs.gs_dashboard_quick_actions'),
                     ]}
                 />
             </FeatureSection>
@@ -99,6 +100,9 @@ export default function GettingStartedTab() {
                         </div>
                     ))}
                 </div>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginTop: 12 }}>
+                    {t('docs.gs_mode_cloud_marker')}
+                </p>
             </FeatureSection>
 
             <FeatureSection icon={Settings} title={t('docs.gs_themes_title')} color="#ec4899">
@@ -150,6 +154,10 @@ export default function GettingStartedTab() {
                 <FeatureList
                     items={[
                         t('docs.gs_search_item_types'),
+                        t('docs.gs_palette_pages'),
+                        t('docs.gs_tab_links'),
+                        t('docs.gs_shortcuts_between_pages'),
+                        t('docs.gs_more_shortcuts'),
                         t('docs.gs_search_item_filters'),
                         t('docs.gs_search_item_year_track'),
                         t('docs.gs_search_item_grade_shortcut'),

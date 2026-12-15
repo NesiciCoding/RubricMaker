@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SETTINGS_SECTION_IDS } from '../../utils/settingsLinks';
 import { useTranslation, Trans } from 'react-i18next';
 import { Trash2, Download, Upload, Layout, Star } from 'lucide-react';
 import TemplateUploadModal from '../Rubric/TemplateUploadModal';
@@ -15,7 +16,11 @@ export default function ExportTemplatesCard() {
     return (
         <>
             {/* Export Templates */}
-            <div className="card" style={{ marginBottom: 24, borderLeft: '4px solid var(--accent)' }}>
+            <div
+                id={SETTINGS_SECTION_IDS.exportTemplates}
+                className="card"
+                style={{ marginBottom: 24, borderLeft: '4px solid var(--accent)' }}
+            >
                 <div
                     style={{
                         display: 'flex',

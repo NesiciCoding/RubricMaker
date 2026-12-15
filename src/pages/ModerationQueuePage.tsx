@@ -23,11 +23,14 @@ import { calcGradeSummary } from '../utils/gradeCalc';
 import type { DbUser } from '../services/database';
 import type { StudentRubric } from '../types';
 import { EmptyState } from '../components/ui/EmptyState';
+import { useHerePath } from '../hooks/useHerePath';
+import { gradeStudentPath } from '../utils/gradingQueue';
 
 export default function ModerationQueuePage() {
     const { t } = useTranslation();
     const tour = usePageTourState('moderation');
     const navigate = useNavigate();
+    const herePath = useHerePath();
     const {
         students: allStudents,
         studentRubrics: allStudentRubrics,
@@ -327,7 +330,7 @@ export default function ModerationQueuePage() {
                                             type="button"
                                             className="btn btn-secondary btn-sm"
                                             onClick={() =>
-                                                navigate(`/rubrics/${item.rubricId}/grade/${item.studentId}`)
+                                                navigate(gradeStudentPath(item.rubricId, item.studentId, herePath))
                                             }
                                         >
                                             {t('coGrading.action_view_baseline')}

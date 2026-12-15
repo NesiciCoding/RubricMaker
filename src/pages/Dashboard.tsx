@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import {
     BookOpen,
     Users,
-    FileText,
     Plus,
     ArrowRight,
     ArrowUpRight,
@@ -18,6 +17,11 @@ import {
     Mail,
     LayoutGrid,
     Check,
+    ClipboardCheck,
+    PenLine,
+    Radio,
+    Newspaper,
+    Activity,
 } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
 import StudentSnapshotTable from '../components/Dashboard/StudentSnapshotTable';
@@ -40,6 +44,9 @@ import { useActiveClassCohorts } from '../hooks/useActiveClassCohorts';
 import { EmptyState } from '../components/ui/EmptyState';
 import { type DashboardWidgetId, moveItem, resolveDashboardWidgetOrder } from '../utils/dashboardWidgets';
 import { dateGroupLabel } from '../utils/dateGroupLabel';
+import { useHerePath } from '../hooks/useHerePath';
+import { gradeStudentPath } from '../utils/gradingQueue';
+import { findToGrade, toGradePath } from '../utils/toGrade';
 
 function timeAgo(iso: string, t: TFunction): string {
     const diff = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -90,6 +97,7 @@ function TrendBadge({ count, t }: { count: number; t: TFunction }) {
 export default function Dashboard() {
     const { t, i18n } = useTranslation();
     const navigate = useNavigate();
+    const herePath = useHerePath();
     const { showToast } = useToast();
     // Data comes from the selector store so this page only re-renders when one of the
     // slices it actually renders changes (not on every change in a whole domain).
@@ -103,6 +111,7 @@ export default function Dashboard() {
         studentTests,
         tests,
         essaySubmissions,
+        essayAssignments,
         flashcardDecks,
         flashcardAssignments,
         flashcardReviews,
@@ -119,6 +128,7 @@ export default function Dashboard() {
         studentTests: s.studentTests,
         tests: s.tests,
         essaySubmissions: s.essaySubmissions,
+        essayAssignments: s.essayAssignments,
         flashcardDecks: s.flashcardDecks,
         flashcardAssignments: s.flashcardAssignments,
         flashcardReviews: s.flashcardReviews,
@@ -216,47 +226,26 @@ export default function Dashboard() {
         }).length;
     }, [studentRubrics, rubrics]);
 
-    // Submitted essays awaiting a grade: an EssaySubmission with no corresponding graded StudentRubric yet
+    // Handed-in essays and tests still to grade: the same list as the To grade page, oldest first.
     const needsGrading = useMemo(() => {
-        const byKey = new Map<
-            string,
-            {
-                studentId: string;
-                studentName: string;
-                rubricId: string;
-                rubricName: string;
-                className?: string;
-                submittedAt: string;
-            }
-        >();
-        for (const sub of essaySubmissions) {
-            const key = `${sub.assignmentRubricId}_${sub.assignmentStudentId}`;
-            // Any live graded record counts, not just the deduplicated one analytics uses.
-            const alreadyGraded = allStudentRubrics.some(
-                (sr) =>
-                    !sr.deletedAt &&
-                    sr.rubricId === sub.assignmentRubricId &&
-                    sr.studentId === sub.assignmentStudentId &&
-                    sr.gradedAt
-            );
-            if (alreadyGraded) continue;
-            const rubric = rubrics.find((r) => r.id === sub.assignmentRubricId);
-            const student = students.find((s) => s.id === sub.assignmentStudentId);
-            if (!rubric || !student) continue;
-            const cls = classes.find((c) => c.id === student.classId);
-            const existing = byKey.get(key);
-            if (existing && existing.submittedAt >= sub.submittedAt) continue;
-            byKey.set(key, {
-                studentId: student.id,
-                studentName: student.name,
-                rubricId: rubric.id,
-                rubricName: rubric.name,
-                className: cls?.name,
-                submittedAt: sub.submittedAt,
-            });
-        }
-        return Array.from(byKey.values()).sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
-    }, [essaySubmissions, allStudentRubrics, rubrics, students, classes]);
+        const items = findToGrade({
+            students,
+            tests,
+            studentTests,
+            essayAssignments,
+            essaySubmissions,
+            studentRubrics: allStudentRubrics,
+            rubrics,
+        });
+        return items.map((item) => {
+            const student = students.find((s) => s.id === item.studentId);
+            return {
+                item,
+                studentName: student?.name ?? item.studentId,
+                className: classes.find((c) => c.id === student?.classId)?.name,
+            };
+        });
+    }, [students, tests, studentTests, essayAssignments, essaySubmissions, allStudentRubrics, rubrics, classes]);
 
     // "This week" trend counts feeding the stat-card badges — real counts, not fabricated percentages
     const weeklyTrends = useMemo(
@@ -264,7 +253,7 @@ export default function Dashboard() {
             rubrics: rubrics.filter((r) => isWithinLastWeek(r.createdAt)).length,
             students: students.filter((s) => isWithinLastWeek(s.updatedAt)).length,
             grades: studentRubrics.filter((sr) => isWithinLastWeek(sr.gradedAt)).length,
-            needsGrading: needsGrading.filter((n) => isWithinLastWeek(n.submittedAt)).length,
+            needsGrading: needsGrading.filter((n) => isWithinLastWeek(n.item.submittedAt)).length,
         }),
         [rubrics, students, studentRubrics, needsGrading]
     );
@@ -591,9 +580,9 @@ export default function Dashboard() {
                 className="card hoverable"
                 role="button"
                 tabIndex={0}
-                onClick={() => navigate('/rubrics')}
+                onClick={() => navigate('/to-grade')}
                 onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') navigate('/rubrics');
+                    if (e.key === 'Enter' || e.key === ' ') navigate('/to-grade');
                 }}
                 style={{ borderTop: '3px solid var(--yellow)', cursor: 'pointer' }}
             >
@@ -633,7 +622,7 @@ export default function Dashboard() {
                                 type="button"
                                 className="btn btn-secondary btn-sm"
                                 title={t('dashboard.at_risk_go_to_grading', 'Go to grading')}
-                                onClick={() => navigate(`/rubrics/${rubricId}/grade/${student.id}`)}
+                                onClick={() => navigate(gradeStudentPath(rubricId, student.id, herePath))}
                                 style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
                             >
                                 <span style={{ fontWeight: 600 }}>{student.name}</span>
@@ -729,9 +718,9 @@ export default function Dashboard() {
                     role="button"
                     tabIndex={0}
                     style={{ fontWeight: 600, cursor: 'pointer' }}
-                    onClick={() => navigate('/rubrics')}
+                    onClick={() => navigate('/to-grade')}
                     onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') navigate('/rubrics');
+                        if (e.key === 'Enter' || e.key === ' ') navigate('/to-grade');
                     }}
                 >
                     {t('dashboard.view_queue')}
@@ -741,9 +730,9 @@ export default function Dashboard() {
                 <div className="text-muted text-sm">{t('dashboard.needs_grading_empty')}</div>
             ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    {needsGrading.slice(0, 6).map((item) => (
+                    {needsGrading.slice(0, 6).map(({ item, studentName, className }) => (
                         <div
-                            key={`${item.rubricId}_${item.studentId}`}
+                            key={`${item.groupKey}_${item.studentId}_${item.studentTestId ?? ''}`}
                             className="hoverable"
                             role="button"
                             tabIndex={0}
@@ -755,10 +744,9 @@ export default function Dashboard() {
                                 borderRadius: 10,
                                 cursor: 'pointer',
                             }}
-                            onClick={() => navigate(`/rubrics/${item.rubricId}/grade/${item.studentId}`)}
+                            onClick={() => navigate(toGradePath(item, herePath))}
                             onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ')
-                                    navigate(`/rubrics/${item.rubricId}/grade/${item.studentId}`);
+                                if (e.key === 'Enter' || e.key === ' ') navigate(toGradePath(item, herePath));
                             }}
                         >
                             <div
@@ -776,7 +764,7 @@ export default function Dashboard() {
                                     flexShrink: 0,
                                 }}
                             >
-                                {item.studentName
+                                {studentName
                                     .split(' ')
                                     .map((p) => p[0])
                                     .join('')
@@ -784,15 +772,15 @@ export default function Dashboard() {
                                     .toUpperCase()}
                             </div>
                             <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>{item.studentName}</div>
+                                <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>{studentName}</div>
                                 <div
                                     className="text-muted text-xs"
                                     style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                                 >
-                                    {item.rubricName}
+                                    {item.groupTitle}
                                 </div>
                             </div>
-                            {item.className && (
+                            {className && (
                                 <span
                                     className="text-muted text-xs"
                                     style={{
@@ -802,7 +790,7 @@ export default function Dashboard() {
                                         flexShrink: 0,
                                     }}
                                 >
-                                    {item.className}
+                                    {className}
                                 </span>
                             )}
                             <span className="text-muted text-xs" style={{ flexShrink: 0 }}>
@@ -938,7 +926,7 @@ export default function Dashboard() {
                                         style={{ flexShrink: 0, fontSize: '0.75rem', padding: '3px 8px' }}
                                         onClick={() =>
                                             item.type === 'grading'
-                                                ? navigate(`/rubrics/${item.rubricId}/grade/${item.studentId}`)
+                                                ? navigate(gradeStudentPath(item.rubricId, item.studentId, herePath))
                                                 : navigate(`/rubrics/${item.rubricId}`)
                                         }
                                     >
@@ -958,7 +946,12 @@ export default function Dashboard() {
 
     const classCefrWidget = (
         <div className="card">
-            <h3 style={{ marginBottom: 4 }}>{t('dashboard.class_cefr_title')}</h3>
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+                <h3 style={{ marginBottom: 4 }}>{t('dashboard.class_cefr_title')}</h3>
+                <Link to="/cefr-overview" className="text-xs" style={{ fontWeight: 600, color: 'var(--accent-text)' }}>
+                    {t('navigation.cefr_overview')}
+                </Link>
+            </div>
             <div className="text-muted text-sm" style={{ marginBottom: 14 }}>
                 {classCriterionAverages.rubric
                     ? t(activeClassName ? 'dashboard.class_cefr_sub_class' : 'dashboard.class_cefr_sub_all', {
@@ -1018,16 +1011,34 @@ export default function Dashboard() {
                         path: '/rubrics/new',
                     },
                     {
+                        label: t('tests.new_test'),
+                        icon: ClipboardCheck,
+                        color: 'var(--yellow-text)',
+                        path: '/tests/new',
+                    },
+                    {
+                        label: t('essays.new_essay'),
+                        icon: PenLine,
+                        color: 'var(--purple-text)',
+                        path: '/essays/new',
+                    },
+                    {
+                        label: t('liveWriting.new_session'),
+                        icon: Radio,
+                        color: 'var(--red-text)',
+                        path: '/live/new',
+                    },
+                    {
+                        label: t('dashboard.action_new_news_flash'),
+                        icon: Newspaper,
+                        color: 'var(--accent-text)',
+                        path: '/news-flashes?new=1',
+                    },
+                    {
                         label: t('dashboard.action_add_student'),
                         icon: Users,
                         color: 'var(--green-text)',
-                        path: '/students',
-                    },
-                    {
-                        label: t('dashboard.action_upload_attachment'),
-                        icon: FileText,
-                        color: 'var(--purple-text)',
-                        path: '/attachments',
+                        path: '/students?add=1',
                     },
                 ].map(({ label, icon: Icon, color, path }) => (
                     <button
@@ -1167,6 +1178,9 @@ export default function Dashboard() {
                 title={t('dashboard.title')}
                 actions={
                     <div style={{ display: 'flex', gap: 8 }}>
+                        <Link to="/activity-dashboard" className="btn btn-ghost btn-sm">
+                            <Activity size={15} aria-hidden="true" /> {t('navigation.activity_dashboard')}
+                        </Link>
                         <button
                             type="button"
                             className="btn btn-secondary btn-sm"

@@ -79,6 +79,12 @@ describe('isSecondMarkerEntry', () => {
         expect(isSecondMarkerEntry(entry, students)).toBe(false);
     });
 
+    it('returns false for a review written in the portal, even by a reviewer not on the list (#1521)', () => {
+        const entry: StudentRubric = { ...secondMarker('l1'), gradedBy: 'classmate', peerAssignmentId: 'pa1' };
+        expect(isSecondMarkerEntry(entry, students)).toBe(false);
+        expect(isSecondMarkerEntry(entry, students, ['classmate'])).toBe(false);
+    });
+
     describe('with a known colleague directory (exact id matching)', () => {
         const colleagueIds = ['colleague-uuid-1', 'colleague-uuid-2'];
 

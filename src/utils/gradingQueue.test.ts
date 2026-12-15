@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Student, StudentRubric } from '../types';
 import { queueStatus } from '../components/Rubric/gradingQueueStatus';
-import { buildQueueView, parseQueueParams, pickNextStudent, queueFilterParams } from './gradingQueue';
+import {
+    buildQueueView,
+    gradeStudentPath,
+    parseQueueParams,
+    pickNextStudent,
+    queueFilterParams,
+    returnPathFromParam,
+} from './gradingQueue';
 
 const sr = (studentId: string, levels: (string | null)[], extra: Partial<StudentRubric> = {}): StudentRubric => ({
     id: `sr-${studentId}`,
@@ -172,4 +179,25 @@ describe('pickNextStudent', () => {
     it('returns null for an empty view', () => {
         expect(pickNextStudent([], '1', statusOf)).toBeNull();
     });
+});
+
+describe('gradeStudentPath / returnPathFromParam (#1510)', () => {
+    it('builds the grading route with and without an origin', () => {
+        expect(gradeStudentPath('r1', 's1')).toBe('/rubrics/r1/grade/s1');
+        expect(gradeStudentPath('r1', 's1', '/students/s1?tab=cefr')).toBe(
+            '/rubrics/r1/grade/s1?from=%2Fstudents%2Fs1%3Ftab%3Dcefr'
+        );
+    });
+
+    it('round-trips an origin through the URL', () => {
+        const url = new URL(gradeStudentPath('r1', 's1', '/essays/k1'), 'https://app.test');
+        expect(returnPathFromParam(url.searchParams.get('from'))).toBe('/essays/k1');
+    });
+
+    it.each([null, '', 'queue', 'https://evil.example', '//evil.example', '/\\evil.example', 'students'])(
+        'rejects %j',
+        (value) => {
+            expect(returnPathFromParam(value)).toBeUndefined();
+        }
+    );
 });

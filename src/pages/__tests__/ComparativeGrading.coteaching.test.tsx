@@ -113,7 +113,7 @@ vi.mock('react-i18next', () => ({
 
 function renderAt(path: string) {
     const router = createMemoryRouter(
-        [{ path: '/grade-comparative/:classId/:rubricId', element: <ComparativeGradingDefault /> }],
+        [{ path: '/rubrics/:rubricId/compare/:classId?', element: <ComparativeGradingDefault /> }],
         { initialEntries: [path] }
     );
     return render(<RouterProvider router={router} />);
@@ -128,13 +128,13 @@ describe('ComparativeGrading — a colleague’s shared/co-taught rubric', () =>
     });
 
     it('runs a comparative-grading session with the colleague’s rubric', () => {
-        renderAt('/grade-comparative/c1/colleague-r');
+        renderAt('/rubrics/colleague-r/compare/c1');
         expect(screen.getAllByText('Alice').length).toBeGreaterThan(0);
         expect(screen.getAllByText('Bob').length).toBeGreaterThan(0);
     });
 
     it('disables the pairing control — a session setting that writes the rubric — for a rubric we don’t own', () => {
-        renderAt('/grade-comparative/c1/colleague-r');
+        renderAt('/rubrics/colleague-r/compare/c1');
         const pairingSelect = screen.getByDisplayValue('comparativeGrading.pairing_tier');
         expect(pairingSelect).toBeDisabled();
         fireEvent.change(pairingSelect, { target: { value: 'all' } });
@@ -142,7 +142,7 @@ describe('ComparativeGrading — a colleague’s shared/co-taught rubric', () =>
     });
 
     it('never persists the per-student matchup limit back to a colleague’s rubric', () => {
-        renderAt('/grade-comparative/c1/colleague-r');
+        renderAt('/rubrics/colleague-r/compare/c1');
         const limitInput = screen.getByTitle('comparativeGrading.per_student_limit_hint');
         fireEvent.change(limitInput, { target: { value: '5' } });
         fireEvent.blur(limitInput);

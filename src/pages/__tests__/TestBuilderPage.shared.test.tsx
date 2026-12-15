@@ -111,7 +111,7 @@ vi.mock('../../components/Editor/EssayEditor', () => ({ default: () => null }));
 
 async function renderAt(path: string) {
     const { default: TestBuilderPage } = await import('../TestBuilderPage');
-    const router = createMemoryRouter([{ path: '/tests/:id', element: <TestBuilderPage /> }], {
+    const router = createMemoryRouter([{ path: '/tests/:testId', element: <TestBuilderPage /> }], {
         initialEntries: [path],
     });
     return render(<RouterProvider router={router} />);

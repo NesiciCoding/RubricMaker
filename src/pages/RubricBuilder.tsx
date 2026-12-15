@@ -90,7 +90,10 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { useSharedMaterials } from '../hooks/useSharedMaterials';
 import type { SharedEntry } from '../utils/materialSharing';
 import { cloneRubricForCopy } from '../utils/rubricClone';
+import { STANDARDS_KEY_SETTINGS_PATH, teachingSettingsPath } from '../utils/settingsLinks';
 import SharedMaterialBanner from '../components/Sharing/SharedMaterialBanner';
+import { useHerePath } from '../hooks/useHerePath';
+import { gradeStudentPath } from '../utils/gradingQueue';
 
 function newLevel(min = 0, max = 0, label = ''): RubricLevel {
     return {
@@ -177,6 +180,7 @@ export default function RubricBuilder() {
 
 function RubricBuilderEditor({ shared }: { shared?: SharedEntry<Rubric> }) {
     const navigate = useNavigate();
+    const herePath = useHerePath();
     const { id } = useParams();
     const location = useLocation();
     const {
@@ -1138,7 +1142,7 @@ function RubricBuilderEditor({ shared }: { shared?: SharedEntry<Rubric> }) {
                             existing.criteria
                         );
                         setGroupGradeOpen(false);
-                        if (srs[0]) navigate(`/rubrics/${existing.id}/grade/${srs[0].studentId}`);
+                        if (srs[0]) navigate(gradeStudentPath(existing.id, srs[0].studentId, herePath));
                     }}
                 />
             )}
@@ -1403,6 +1407,13 @@ function RubricBuilderEditor({ shared }: { shared?: SharedEntry<Rubric> }) {
                                             </option>
                                         ))}
                                     </select>
+                                    <Link
+                                        to={teachingSettingsPath('gradeScales')}
+                                        className="text-xs"
+                                        style={{ display: 'inline-block', marginTop: 6, color: 'var(--accent-text)' }}
+                                    >
+                                        {t('rubricBuilder.manage_grade_scales')}
+                                    </Link>
                                 </div>
                             </div>
 
@@ -2351,7 +2362,7 @@ function RubricBuilderEditor({ shared }: { shared?: SharedEntry<Rubric> }) {
                                 </li>
                                 <li>
                                     <Trans i18nKey="rubricBuilder.standards_step_paste">
-                                        Paste the key in <strong>Settings → Standards Integration</strong>
+                                        Paste the key in <strong>Settings → Teaching → Standards Integration</strong>
                                     </Trans>
                                 </li>
                             </ol>
@@ -2364,7 +2375,7 @@ function RubricBuilderEditor({ shared }: { shared?: SharedEntry<Rubric> }) {
                                 className="btn btn-primary"
                                 onClick={() => {
                                     setPickingStandardFor(null);
-                                    navigate('/settings');
+                                    navigate(STANDARDS_KEY_SETTINGS_PATH);
                                 }}
                             >
                                 {t('rubricBuilder.action_open_settings')}

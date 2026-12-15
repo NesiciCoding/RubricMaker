@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import PageTour from '../components/Tour/PageTour';
 import { getSpeakingTourSteps } from '../data/TutorialSteps';
@@ -10,6 +10,7 @@ import { calcEntryPoints, calcGradeSummary, criterionMaxPoints } from '../utils/
 import { nanoid } from '../utils/nanoid';
 import RecordingControls from '../components/Recordings/RecordingControls';
 import { loadSupabaseConfig } from '../services/database';
+import { useGoBack } from '../hooks/useGoBack';
 import type {
     ScoreEntry,
     PronunciationErrorType,
@@ -39,7 +40,7 @@ const ERROR_TYPES: PronunciationErrorType[] = [
 
 export default function SpeakingSession() {
     const { rubricId, studentId } = useParams<{ rubricId: string; studentId: string }>();
-    const navigate = useNavigate();
+    const goBack = useGoBack();
     const { t } = useTranslation();
     const {
         students: allStudents,
@@ -289,7 +290,7 @@ export default function SpeakingSession() {
         return (
             <div className="page-content">
                 <p>{t('gradeStudent.error_not_found')}</p>
-                <button className="btn btn-secondary" onClick={() => navigate(-1)}>
+                <button className="btn btn-secondary" onClick={() => goBack()}>
                     {t('gradeStudent.action_back')}
                 </button>
             </div>
@@ -311,7 +312,7 @@ export default function SpeakingSession() {
                         <button className="btn btn-ghost btn-sm" onClick={() => setTourRun(true)}>
                             {t('tutorial.sp_tour_button')}
                         </button>
-                        <button className="btn btn-ghost btn-sm" onClick={() => navigate(-1)}>
+                        <button className="btn btn-ghost btn-sm" onClick={() => goBack()}>
                             <ArrowLeft size={14} /> {t('gradeStudent.action_back')}
                         </button>
                         <button

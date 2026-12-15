@@ -97,8 +97,8 @@ vi.mock('../../utils/fileToDataUrl', () => ({
 
 let AttachmentsPageComp: React.ComponentType;
 
-function renderPage() {
-    return renderWithRouter(<AttachmentsPageComp />);
+function renderPage(initialRoute = '/') {
+    return renderWithRouter(<AttachmentsPageComp />, { initialRoute });
 }
 
 describe('AttachmentsPage', () => {
@@ -124,6 +124,18 @@ describe('AttachmentsPage', () => {
         expect(screen.getByDisplayValue('attachments.any_class')).toBeInTheDocument();
         expect(screen.getByDisplayValue('attachments.no_student')).toBeInTheDocument();
         expect(screen.getByText('Alice')).toBeInTheDocument();
+    });
+
+    it('preselects the rubric and student named in the URL', () => {
+        renderPage('/attachments?rubric=r1&student=s1');
+        expect(screen.getByDisplayValue('Essay Rubric')).toBeInTheDocument();
+        expect(screen.getByDisplayValue('Class A')).toBeInTheDocument();
+        expect(screen.getByDisplayValue('Alice')).toBeInTheDocument();
+    });
+
+    it('ignores a rubric or student in the URL that does not exist', () => {
+        renderPage('/attachments?rubric=gone&student=gone');
+        expect(screen.getByDisplayValue('attachments.no_rubric')).toBeInTheDocument();
     });
 
     it('filters students by selected class', () => {

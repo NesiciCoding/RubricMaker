@@ -10,6 +10,12 @@ import type {
     LinkedFrameworkDescriptor,
 } from '../../../types';
 
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', async () => ({
+    ...(await vi.importActual<object>('react-router-dom')),
+    useNavigate: () => mockNavigate,
+}));
+
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (key: string, opts?: Record<string, unknown>) => {
@@ -684,6 +690,8 @@ describe('QuestionEditor', () => {
         fireEvent.click(screen.getByText('tests.more_tags'));
         fireEvent.click(screen.getByText('tests.link_standard'));
         expect(screen.getByText('tests.standards_api_key_required')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('rubricBuilder.action_open_settings'));
+        expect(mockNavigate).toHaveBeenCalledWith('/settings?tab=teaching#settings-standards');
     });
 
     it('renders linked standard badge', () => {

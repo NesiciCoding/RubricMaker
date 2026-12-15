@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, FileText, LayoutTemplate, Upload, X } from 'lucide-react';
+import { ArrowLeft, FileText, LayoutTemplate, Store, Upload, X } from 'lucide-react';
 import Modal from '../ui/Modal';
 import { QUICK_START_TEMPLATES } from '../../data/templates';
 import type { Rubric, UserTemplate } from '../../types';
@@ -11,6 +11,8 @@ interface Props {
     onBlank: () => void;
     onImport: () => void;
     onPickTemplate: (template: Partial<Rubric>) => void;
+    /** Left out where the marketplace can't work (local mode). */
+    onMarketplace?: () => void;
 }
 
 function ChoiceButton({
@@ -71,7 +73,14 @@ function TemplateRow({ name, subject, onClick }: { name: string; subject?: strin
 
 /** Entry point for "New Rubric": offers a blank rubric, a saved/built-in template, or
  *  importing from a file/share code, instead of always jumping straight to a blank form. */
-export default function NewRubricChooserModal({ userTemplates, onClose, onBlank, onImport, onPickTemplate }: Props) {
+export default function NewRubricChooserModal({
+    userTemplates,
+    onClose,
+    onBlank,
+    onImport,
+    onPickTemplate,
+    onMarketplace,
+}: Props) {
     const { t } = useTranslation();
     const [showTemplates, setShowTemplates] = useState(false);
 
@@ -198,6 +207,14 @@ export default function NewRubricChooserModal({ userTemplates, onClose, onBlank,
                     description={t('rubricList.chooser_import_desc')}
                     onClick={onImport}
                 />
+                {onMarketplace && (
+                    <ChoiceButton
+                        icon={Store}
+                        title={t('rubricList.chooser_marketplace_title')}
+                        description={t('rubricList.chooser_marketplace_desc')}
+                        onClick={onMarketplace}
+                    />
+                )}
             </div>
         </Modal>
     );

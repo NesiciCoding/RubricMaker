@@ -19,8 +19,26 @@ export interface QueueGroup {
     memberIds: string[];
 }
 
-/** Marks the grading route as opened from the queue, so it follows the queue's view. */
+/**
+ * Where the grading route was opened from: `queue` (follow the queue's view), or an in-app path such
+ * as `/students/s1?tab=cefr` that Back and the last-student exits return to (#1510).
+ */
 export const FROM_QUEUE_PARAM = 'from';
+
+/** The grading route for one student; `origin` is the page to return to when grading is left. */
+export function gradeStudentPath(rubricId: string, studentId: string, origin?: string): string {
+    const path = `/rubrics/${rubricId}/grade/${studentId}`;
+    return origin ? `${path}?${FROM_QUEUE_PARAM}=${encodeURIComponent(origin)}` : path;
+}
+
+/**
+ * The page a `from` value names, or undefined for the queue, no value, or anything other than a
+ * same-origin path: the value comes from the URL, so it must not become an off-site redirect.
+ */
+export function returnPathFromParam(value: string | null): string | undefined {
+    if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return undefined;
+    return value;
+}
 
 /**
  * Reads the queue filters out of a query string. Unknown or stale values (a deleted class, a typo

@@ -191,6 +191,20 @@ describe('RubricCard', () => {
         expect(screen.queryByLabelText('voTrack.differentiate_title')).toBeNull();
     });
 
+    it('leads with grading and labels every secondary action (#1511)', () => {
+        render(<Harness />);
+        const grade = screen.getAllByText('rubricList.grade_students')[0].closest('button');
+        expect(grade).toHaveClass('btn-primary');
+        expect(screen.getAllByText('rubricList.edit_rubric')[0].closest('button')).not.toHaveClass('btn-primary');
+        for (const key of [
+            'rubricList.action_peer_review',
+            'rubricList.action_statistics',
+            'rubricList.action_export',
+        ]) {
+            expect(screen.getAllByRole('button', { name: key }).length).toBe(2);
+        }
+    });
+
     it('shows the graded-students count passed in as a prop', () => {
         render(<Harness />);
         expect(screen.getAllByText('rubricList.students_graded_badge:{"count":0}').length).toBe(2);

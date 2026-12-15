@@ -223,6 +223,14 @@ describe('CommentBankPage', () => {
         expect(screen.getByText('commentBank.empty_state')).toBeInTheDocument();
     });
 
+    it('links to the To grade view, where the bank is used', () => {
+        renderPage(<CommentBankPage />);
+        expect(screen.getByRole('link', { name: /commentBank\.use_while_grading/ })).toHaveAttribute(
+            'href',
+            '/to-grade'
+        );
+    });
+
     it('shows items when present', () => {
         currentApp = makeApp({
             commentBank: [{ id: 'c1', text: 'Well done!', tags: ['positive'], createdAt: '2026-01-01T00:00:00.000Z' }],

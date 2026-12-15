@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { isLocalMode } from '../store/storage';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { useNavigate } from 'react-router-dom';
@@ -18,6 +19,7 @@ import {
     Share2,
     FileJson,
     X,
+    Store,
 } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import { useTranslation } from 'react-i18next';
@@ -381,6 +383,14 @@ export default function TestListPage() {
                         <button className="btn btn-secondary btn-sm" onClick={() => setShowImportTest(true)}>
                             <FileJson size={15} /> {t('importTest.import_button')}
                         </button>
+                        {!isLocalMode() && (
+                            <button
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => navigate('/marketplace?kind=test')}
+                            >
+                                <Store size={15} aria-hidden="true" /> {t('navigation.marketplace')}
+                            </button>
+                        )}
                         <button
                             data-tour="tl-new"
                             className="btn btn-primary btn-sm"
@@ -679,6 +689,7 @@ export default function TestListPage() {
                                                         resultsOpen={resultsTestId === test.id}
                                                         onOpen={() => navigate(`/tests/${test.id}`)}
                                                         onOpenScores={() => navigate(`/tests/${test.id}/scores`)}
+                                                        onOpenGradeQueue={() => navigate(`/tests/${test.id}/grade`)}
                                                         onOpenResults={() =>
                                                             setResultsTestId(resultsTestId === test.id ? null : test.id)
                                                         }

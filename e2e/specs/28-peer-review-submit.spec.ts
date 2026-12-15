@@ -73,6 +73,6 @@ test.describe('Peer review submission', () => {
         await page.goto(rubric.id, student.id);
         await page.goToAnalytics();
 
-        await expect(appPage).toHaveURL(new RegExp(`/peer-analytics/${rubric.id}`));
+        await expect(appPage).toHaveURL(new RegExp(`/rubrics/${rubric.id}/peer-analytics`));
     });
 });

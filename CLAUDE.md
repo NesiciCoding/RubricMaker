@@ -146,20 +146,20 @@ Secondary contexts: `ToastContext` (notifications), `MobileMenuContext` (nav sta
 
 Pages are lazy-loaded from `src/pages/`. Key routes:
 
-| Path                                    | Page                    |
-| --------------------------------------- | ----------------------- |
-| `/`                                     | LandingPage             |
-| `/rubrics`                              | RubricList              |
-| `/rubrics/:id`                          | RubricBuilder           |
-| `/rubrics/:id/grade`                    | RubricGradingQueuePage  |
-| `/rubrics/:id/grade/:studentId`         | GradeStudent            |
-| `/grade-comparative/:classId/:rubricId` | ComparativeGrading      |
-| `/students`                             | StudentsPage            |
-| `/students/:id`                         | StudentProfilePage      |
-| `/students/cefr-overview`               | StudentCefrOverviewPage |
-| `/statistics`                           | StatisticsPage          |
-| `/export`                               | ExportPage              |
-| `/settings`                             | SettingsPage            |
+| Path                            | Page                    |
+| ------------------------------- | ----------------------- |
+| `/`                             | LandingPage             |
+| `/rubrics`                      | RubricList              |
+| `/rubrics/:id`                  | RubricBuilder           |
+| `/rubrics/:id/grade`            | RubricGradingQueuePage  |
+| `/rubrics/:id/grade/:studentId` | GradeStudent            |
+| `/rubrics/:id/compare/:classId` | ComparativeGrading      |
+| `/students`                     | StudentsPage            |
+| `/students/:id`                 | StudentProfilePage      |
+| `/students/cefr-overview`       | StudentCefrOverviewPage |
+| `/statistics`                   | StatisticsPage          |
+| `/export`                       | ExportPage              |
+| `/settings`                     | SettingsPage            |
 
 ## Directory structure
 

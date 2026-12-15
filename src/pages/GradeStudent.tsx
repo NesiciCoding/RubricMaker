@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
     ArrowLeft,
     Save,
@@ -79,7 +79,7 @@ import { useConfirm } from '../hooks/useConfirm';
 import { isLeftSwipe, isSwipeSafeTarget } from '../utils/swipeGesture';
 import { clearNotHandedIn, clearNotHandedInIfScored, hasAnyScore, markNotHandedIn } from '../utils/notHandedIn';
 import { gradeLinkSearch, useGradingQueueView } from '../hooks/useGradingQueueView';
-import { pickNextStudent } from '../utils/gradingQueue';
+import { FROM_QUEUE_PARAM, pickNextStudent, returnPathFromParam } from '../utils/gradingQueue';
 import { queueStatus } from '../components/Rubric/gradingQueueStatus';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import TiptapEditor, { type TiptapEditorHandle } from '../components/Editor/TiptapEditor';
@@ -101,6 +101,8 @@ import { storageSync } from '../services/database';
 import { getGradingTourSteps } from '../data/TutorialSteps';
 import { fileToDataUrl } from '../utils/fileToDataUrl';
 import { resolveScanOcrSettings } from '../utils/scanSettings';
+import { peerReviewPath } from '../utils/rubricPaths';
+import { useHerePath } from '../hooks/useHerePath';
 
 const formatPoints = (n: number) => String(Math.round(n * 100) / 100);
 
@@ -125,6 +127,7 @@ function GradeStudentEditor() {
     const lang = i18n.language.startsWith('nl') ? 'nl' : 'en';
     const { rubricId, studentId } = useParams();
     const navigate = useNavigate();
+    const herePath = useHerePath();
     const {
         students: allStudents,
         studentRubrics: allStudentRubrics,
@@ -481,8 +484,16 @@ function GradeStudentEditor() {
             nextReason: next?.reason ?? null,
         };
     }, [student, students, classes, studentId, studentRubrics, rubricId, navScope, queueCtx]);
-    const queueSearch = queueCtx.fromQueue ? gradeLinkSearch(queueCtx.filterQuery()) : '';
-    const queueBackPath = `/rubrics/${rubricId}/grade${queueCtx.fromQueue ? `?${queueCtx.filterQuery()}` : ''}`;
+    const [searchParams] = useSearchParams();
+    const origin = queueCtx.fromQueue ? undefined : returnPathFromParam(searchParams.get(FROM_QUEUE_PARAM));
+    // Save & Next keeps whichever origin grading was opened from, so the last exit still returns there.
+    const queueSearch = queueCtx.fromQueue
+        ? gradeLinkSearch(queueCtx.filterQuery())
+        : origin
+          ? `?${FROM_QUEUE_PARAM}=${encodeURIComponent(origin)}`
+          : '';
+    const queueBackPath =
+        origin ?? `/rubrics/${rubricId}/grade${queueCtx.fromQueue ? `?${queueCtx.filterQuery()}` : ''}`;
 
     const handleSave = useCallback(async () => {
         /* v8 ignore next -- the not-found render above gates on sr/rubric */
@@ -1156,8 +1167,8 @@ function GradeStudentEditor() {
                 title={`${t('gradeStudent.title_prefix')} ${student.name}`}
                 actions={
                     <>
-                        {/* Always the rubric's grading queue: one named destination that survives a
-                            bookmark, a shared link or a refreshed tab, where navigate(-1) did not. */}
+                        {/* The page grading was opened from (carried in ?from=), else the rubric's grading
+                            queue: a named destination that survives a bookmark or refresh, where navigate(-1) did not. */}
                         <button className="btn btn-ghost btn-sm" onClick={() => navigate(queueBackPath)}>
                             <ArrowLeft size={15} /> {t('gradeStudent.action_back')}
                         </button>
@@ -2266,7 +2277,23 @@ function GradeStudentEditor() {
                 {/* Attachments panel */}
                 {showAttachPanel && (
                     <div className="card" style={{ marginTop: 16 }}>
-                        <h3>{t('gradeStudent.attachments_title')}</h3>
+                        <div
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: 8,
+                                flexWrap: 'wrap',
+                            }}
+                        >
+                            <h3 style={{ margin: 0 }}>{t('gradeStudent.attachments_title')}</h3>
+                            <Link
+                                to={`/attachments?rubric=${encodeURIComponent(rubricId ?? '')}&student=${encodeURIComponent(studentId ?? '')}`}
+                                className="btn btn-ghost btn-sm"
+                            >
+                                <Paperclip size={14} aria-hidden="true" /> {t('gradeStudent.manage_attachments')}
+                            </Link>
+                        </div>
                         {studentAttachments.length > 0 && (
                             <>
                                 <p
@@ -2608,9 +2635,7 @@ function GradeStudentEditor() {
                                     dbStatus.isConnected && settings.schoolId
                                         ? selectedColleagueId
                                         : coGraderName.trim();
-                                navigate(
-                                    `/rubrics/${rubricId}/peer-review/${studentId}?reviewerId=${encodeURIComponent(reviewerId)}`
-                                );
+                                navigate(peerReviewPath(rubricId!, studentId!, { reviewerId, origin: herePath }));
                             }}
                         >
                             <UserCheck size={15} /> {t('coGrading.action_start')}

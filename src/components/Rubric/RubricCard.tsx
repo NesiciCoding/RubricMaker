@@ -306,16 +306,18 @@ function RubricCard({
                     )}
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        <button className="btn btn-primary btn-sm" onClick={() => actions.onEdit(rubric.id)}>
-                            <Edit2 size={14} /> {t('rubricList.edit_rubric')}
+                        {/* Grading is what a teacher comes back to a rubric for most, so it leads; the
+                            queue it opens offers every other grading mode too (#1511). */}
+                        <button className="btn btn-primary btn-sm" onClick={() => actions.onGradeStudents(rubric.id)}>
+                            <Users size={14} /> {t('rubricList.grade_students')}
                         </button>
                         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                             <button
                                 className="btn btn-secondary btn-sm"
                                 style={{ flex: '1 1 auto' }}
-                                onClick={() => actions.onGradeStudents(rubric.id)}
+                                onClick={() => actions.onEdit(rubric.id)}
                             >
-                                <Users size={14} /> {t('rubricList.grade_students')}
+                                <Edit2 size={14} /> {t('rubricList.edit_rubric')}
                             </button>
                             <button
                                 className="btn btn-secondary btn-sm compare-btn-tutorial"
@@ -336,7 +338,6 @@ function RubricCard({
                             >
                                 <UsersRound size={14} /> {t('rubricList.action_group_grade')}
                             </button>
-                            {/* Speaking session launcher */}
                             {classStudents.length > 0 && (
                                 <SpeakingStudentMenu
                                     rubricId={rubric.id}
@@ -344,41 +345,37 @@ function RubricCard({
                                     onSelect={actions.onSpeakingSelect}
                                 />
                             )}
+                        </div>
+                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                             <button
-                                className="btn btn-ghost btn-icon btn-sm"
-                                title={t('rubricList.action_peer_review')}
-                                aria-label={t('rubricList.action_peer_review')}
+                                className="btn btn-ghost btn-sm"
                                 aria-describedby={`rubric-card-name-${rubric.id}`}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     actions.onPeerReview(rubric.id);
                                 }}
                             >
-                                <UserRoundCheck size={14} />
+                                <UserRoundCheck size={14} aria-hidden="true" /> {t('rubricList.action_peer_review')}
                             </button>
                             <button
-                                className="btn btn-ghost btn-icon btn-sm"
-                                title={t('rubricList.action_statistics')}
-                                aria-label={t('rubricList.action_statistics')}
+                                className="btn btn-ghost btn-sm"
                                 aria-describedby={`rubric-card-name-${rubric.id}`}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     actions.onStatistics(rubric.id);
                                 }}
                             >
-                                <BarChart3 size={14} />
+                                <BarChart3 size={14} aria-hidden="true" /> {t('rubricList.action_statistics')}
                             </button>
                             <button
-                                className="btn btn-ghost btn-icon btn-sm"
-                                title={t('rubricList.action_export')}
-                                aria-label={t('rubricList.action_export')}
+                                className="btn btn-ghost btn-sm"
                                 aria-describedby={`rubric-card-name-${rubric.id}`}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     actions.onExport(rubric.id);
                                 }}
                             >
-                                <Download size={14} />
+                                <Download size={14} aria-hidden="true" /> {t('rubricList.action_export')}
                             </button>
                         </div>
                     </div>
