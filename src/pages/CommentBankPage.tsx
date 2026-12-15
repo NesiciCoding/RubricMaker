@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ListChecks } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
+import LibraryTabs from '../components/Library/LibraryTabs';
 import CommentBankManager from '../components/Comments/CommentBankManager';
 
 export default function CommentBankPage() {
@@ -14,7 +15,7 @@ export default function CommentBankPage() {
         <>
             <PageTour {...tour.tourProps} />
             <Topbar
-                title={t('commentBank.title')}
+                title={t('library.page_title')}
                 actions={
                     <div style={{ display: 'flex', gap: 8 }}>
                         <Link to="/to-grade" className="btn btn-secondary btn-sm">
@@ -27,6 +28,7 @@ export default function CommentBankPage() {
                 }
             />
             <div className="page-content fade-in" data-tour="cb-manager">
+                <LibraryTabs active="comments" />
                 <CommentBankManager fullPage />
             </div>
         </>

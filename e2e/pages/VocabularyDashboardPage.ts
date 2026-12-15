@@ -7,7 +7,7 @@ export class VocabularyDashboardPage extends BasePage {
     }
 
     async goto(): Promise<void> {
-        await this.navigate('/vocabulary');
+        await this.navigate('/progress?tab=vocabulary');
     }
 
     async filterByClass(className: string): Promise<void> {

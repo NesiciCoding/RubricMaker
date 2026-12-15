@@ -6,6 +6,7 @@ import { Plus, Edit2, Trash2, Archive, FileText, Radio } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import { useTranslation } from 'react-i18next';
 import Topbar from '../components/Layout/Topbar';
+import WritingTabs from '../components/Writing/WritingTabs';
 import { useAuthoring, useClasses, useEssays, useStudents } from '../context/AppContext';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import CardGrid from '../components/ui/CardGrid';
@@ -197,7 +198,7 @@ export default function EssayListPage() {
         <>
             <PageTour {...tour.tourProps} />
             <Topbar
-                title={t('essays.list_title')}
+                title={t('writing.page_title')}
                 actions={
                     <>
                         <button className="btn btn-ghost btn-sm" onClick={tour.start}>
@@ -214,6 +215,7 @@ export default function EssayListPage() {
                 }
             />
             <div className="page-content fade-in">
+                <WritingTabs active="essays" />
                 <div data-tour="el-filters" style={{ display: 'flex', gap: 12, marginBottom: 20, flexWrap: 'wrap' }}>
                     <CohortFilter classes={classes} value={cohortFilter} onChange={setCohortFilter} />
                 </div>

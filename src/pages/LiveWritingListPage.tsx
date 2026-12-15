@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { CopyPlus, Plus, Radio, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Topbar from '../components/Layout/Topbar';
+import WritingTabs from '../components/Writing/WritingTabs';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -92,7 +93,7 @@ export default function LiveWritingListPage() {
         <>
             <PageTour {...tour.tourProps} />
             <Topbar
-                title={t('liveWriting.title')}
+                title={t('writing.page_title')}
                 actions={
                     <button
                         className="btn btn-primary btn-sm"
@@ -104,6 +105,7 @@ export default function LiveWritingListPage() {
                 }
             />
             <div className="page-content fade-in">
+                <WritingTabs active="live" />
                 <p className="text-muted" style={{ marginTop: -8, marginBottom: 20, maxWidth: 640 }}>
                     {t('liveWriting.subtitle')}
                 </p>

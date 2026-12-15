@@ -23,6 +23,9 @@ import { isLocalMode } from './store/storage';
 import { canOpenAdmin, resolveUserRole } from './utils/userRole';
 import { RemountOnParam } from './components/ui/RemountOnParam';
 import { LegacyRedirect } from './components/ui/LegacyRedirect';
+import { progressPath } from './utils/progressTabs';
+import { libraryPath } from './utils/libraryTabs';
+import { dashboardPath } from './utils/dashboardTabs';
 import { comparePath, peerAnalyticsPath, speakingPath } from './utils/rubricPaths';
 import { useLongPressContextMenu } from './hooks/useLongPressContextMenu';
 import { useRevealKeyboardFocus } from './hooks/useRevealKeyboardFocus';
@@ -31,7 +34,7 @@ import { useRevealKeyboardFocus } from './hooks/useRevealKeyboardFocus';
 // page — lazy so its ~800KB isn't parsed on every load. No default export, so re-wrap it.
 const PageTour = lazy(() => import('./components/Tour/PageTour'));
 
-const Dashboard = lazy(() => import('./pages/Dashboard'));
+const HomePage = lazy(() => import('./pages/HomePage'));
 const RubricList = lazy(() => import('./pages/RubricList'));
 const RubricBuilder = lazy(() => import('./pages/RubricBuilder'));
 const RubricImportPage = lazy(() => import('./pages/RubricImportPage'));
@@ -39,11 +42,9 @@ const GradeStudent = lazy(() => import('./pages/GradeStudent'));
 const RubricGradingQueuePage = lazy(() => import('./pages/RubricGradingQueuePage'));
 const PeerReviewRosterPage = lazy(() => import('./pages/PeerReviewRosterPage'));
 const StudentsPage = lazy(() => import('./pages/StudentsPage'));
-const AttachmentsPage = lazy(() => import('./pages/AttachmentsPage'));
 const ExportPage = lazy(() => import('./pages/ExportPage'));
 const StatisticsPage = lazy(() => import('./pages/StatisticsPage'));
-const CommentBankPage = lazy(() => import('./pages/CommentBankPage'));
-const QuestionBankPage = lazy(() => import('./pages/QuestionBankPage'));
+const LibraryPage = lazy(() => import('./pages/LibraryPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const StudentWorkspacePage = lazy(() => import('./pages/StudentWorkspacePage'));
 const ComparativeGrading = lazy(() => import('./pages/ComparativeGrading'));
@@ -52,9 +53,7 @@ const PeerReviewAnalyticsPage = lazy(() => import('./pages/PeerReviewAnalyticsPa
 const SelfAssessPage = lazy(() => import('./pages/SelfAssessPage'));
 const SpeakingSession = lazy(() => import('./pages/SpeakingSession'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
-const CefrOverviewPage = lazy(() => import('./pages/CefrOverviewPage'));
-const GrammarOverviewPage = lazy(() => import('./pages/GrammarOverviewPage'));
-const VocabularyDashboardPage = lazy(() => import('./pages/VocabularyDashboardPage'));
+const ProgressPage = lazy(() => import('./pages/ProgressPage'));
 const TestListPage = lazy(() => import('./pages/TestListPage'));
 const TestBuilderPage = lazy(() => import('./pages/TestBuilderPage'));
 const EssayListPage = lazy(() => import('./pages/EssayListPage'));
@@ -70,11 +69,9 @@ const StudentPortalPage = lazy(() => import('./pages/StudentPortalPage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const DocsPage = lazy(() => import('./pages/DocsPage'));
-const ActivityDashboardPage = lazy(() => import('./pages/ActivityDashboardPage'));
 const MarketplacePage = lazy(() => import('./pages/MarketplacePage'));
 const ModerationQueuePage = lazy(() => import('./pages/ModerationQueuePage'));
 const ToGradePage = lazy(() => import('./pages/ToGradePage'));
-const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 const MessagesPage = lazy(() => import('./pages/MessagesPage'));
 const FlashcardsPage = lazy(() => import('./pages/FlashcardsPage'));
 const FlashcardDeckPage = lazy(() => import('./pages/FlashcardDeckPage'));
@@ -314,7 +311,7 @@ export default function App() {
                         <ErrorBoundary>
                             <Suspense fallback={<RouteSkeleton />}>
                                 <Routes>
-                                    <Route path="/" element={<Dashboard />} />
+                                    <Route path="/" element={<HomePage />} />
                                     <Route path="/rubrics" element={<RubricList />} />
                                     <Route path="/rubrics/new" element={<RubricBuilder />} />
                                     <Route path="/rubrics/import/:code" element={<RubricImportPage />} />
@@ -378,13 +375,23 @@ export default function App() {
                                         path="/students/:id/learning-path"
                                         element={<StudentTabRedirect tab="path" />}
                                     />
-                                    <Route path="/cefr-overview" element={<CefrOverviewPage />} />
+                                    <Route path="/progress" element={<ProgressPage />} />
+                                    <Route
+                                        path="/cefr-overview"
+                                        element={<LegacyRedirect to={() => progressPath('cefr')} />}
+                                    />
                                     <Route
                                         path="/students/:id/grammar-overview"
                                         element={<StudentTabRedirect tab="grammar" />}
                                     />
-                                    <Route path="/grammar-overview" element={<GrammarOverviewPage />} />
-                                    <Route path="/vocabulary" element={<VocabularyDashboardPage />} />
+                                    <Route
+                                        path="/grammar-overview"
+                                        element={<LegacyRedirect to={() => progressPath('grammar')} />}
+                                    />
+                                    <Route
+                                        path="/vocabulary"
+                                        element={<LegacyRedirect to={() => progressPath('vocabulary')} />}
+                                    />
                                     <Route path="/tests" element={<TestListPage />} />
                                     <Route
                                         path="/tests/new"
@@ -458,16 +465,32 @@ export default function App() {
                                         path="/portal/:studentId/peer-review/:assignmentId"
                                         element={<StudentPeerReviewPage />}
                                     />
-                                    <Route path="/attachments" element={<AttachmentsPage />} />
+                                    <Route
+                                        path="/attachments"
+                                        element={<LegacyRedirect to={() => libraryPath('attachments')} />}
+                                    />
                                     <Route path="/export" element={<ExportPage />} />
                                     <Route path="/statistics" element={<StatisticsPage />} />
-                                    <Route path="/activity-dashboard" element={<ActivityDashboardPage />} />
+                                    <Route
+                                        path="/activity-dashboard"
+                                        element={<LegacyRedirect to={() => dashboardPath('activity')} />}
+                                    />
                                     <Route path="/moderation" element={<ModerationQueuePage />} />
                                     <Route path="/to-grade" element={<ToGradePage />} />
-                                    <Route path="/notifications" element={<NotificationsPage />} />
+                                    <Route
+                                        path="/notifications"
+                                        element={<LegacyRedirect to={() => '/messages?notifications=open'} />}
+                                    />
                                     <Route path="/messages" element={<MessagesPage />} />
-                                    <Route path="/comments" element={<CommentBankPage />} />
-                                    <Route path="/question-bank" element={<QuestionBankPage />} />
+                                    <Route path="/library" element={<LibraryPage />} />
+                                    <Route
+                                        path="/comments"
+                                        element={<LegacyRedirect to={() => libraryPath('comments')} />}
+                                    />
+                                    <Route
+                                        path="/question-bank"
+                                        element={<LegacyRedirect to={() => libraryPath('questions')} />}
+                                    />
                                     <Route path="/marketplace" element={<MarketplacePage />} />
                                     <Route path="/settings" element={<SettingsPage />} />
                                     <Route

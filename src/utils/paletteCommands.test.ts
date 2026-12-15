@@ -27,6 +27,16 @@ describe('buildPaletteCommands', () => {
         expect(admin.some((c) => c.route === '/admin')).toBe(true);
     });
 
+    it('keeps the tabs of merged pages and the notifications feed findable by their old names', () => {
+        const byLabel = new Map(buildPaletteCommands(t, { isAdmin: false }).map((c) => [c.label, c.route]));
+        expect(byLabel.get('navigation.progress › navigation.grammar_overview')).toBe('/progress?tab=grammar');
+        expect(byLabel.get('navigation.progress › navigation.vocabulary')).toBe('/progress?tab=vocabulary');
+        expect(byLabel.get('navigation.library › navigation.question_bank')).toBe('/library?tab=questions');
+        expect(byLabel.get('navigation.library › navigation.attachments')).toBe('/library?tab=attachments');
+        expect(byLabel.get('navigation.dashboard › navigation.activity_dashboard')).toBe('/?tab=activity');
+        expect(byLabel.get('navigation.notifications')).toBe('/messages?notifications=open');
+    });
+
     it('sends the standards key entry to its settings section', () => {
         const standards = buildPaletteCommands(t, { isAdmin: false }).find((c) => c.id === 'page:settings-standards');
         expect(standards?.route).toBe('/settings?tab=teaching#settings-standards');

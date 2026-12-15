@@ -13,12 +13,12 @@
       "violations": []
     },
     {
-      "route": "/activity-dashboard",
+      "route": "/?tab=activity",
       "theme": "dark",
       "violations": []
     },
     {
-      "route": "/activity-dashboard",
+      "route": "/?tab=activity",
       "theme": "light",
       "violations": []
     },
@@ -29,36 +29,6 @@
     },
     {
       "route": "/admin",
-      "theme": "light",
-      "violations": []
-    },
-    {
-      "route": "/attachments",
-      "theme": "dark",
-      "violations": []
-    },
-    {
-      "route": "/attachments",
-      "theme": "light",
-      "violations": []
-    },
-    {
-      "route": "/cefr-overview",
-      "theme": "dark",
-      "violations": []
-    },
-    {
-      "route": "/cefr-overview",
-      "theme": "light",
-      "violations": []
-    },
-    {
-      "route": "/comments",
-      "theme": "dark",
-      "violations": []
-    },
-    {
-      "route": "/comments",
       "theme": "light",
       "violations": []
     },
@@ -153,16 +123,6 @@
       "violations": []
     },
     {
-      "route": "/grammar-overview",
-      "theme": "dark",
-      "violations": []
-    },
-    {
-      "route": "/grammar-overview",
-      "theme": "light",
-      "violations": []
-    },
-    {
       "route": "/join",
       "theme": "dark",
       "violations": []
@@ -179,6 +139,36 @@
     },
     {
       "route": "/join/RM-ABC123",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/library",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/library",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/library?tab=attachments",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/library?tab=attachments",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/library?tab=questions",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/library?tab=questions",
       "theme": "light",
       "violations": []
     },
@@ -263,16 +253,6 @@
       "violations": []
     },
     {
-      "route": "/notifications",
-      "theme": "dark",
-      "violations": []
-    },
-    {
-      "route": "/notifications",
-      "theme": "light",
-      "violations": []
-    },
-    {
       "route": "/portal/student-a11y-1",
       "theme": "dark",
       "violations": []
@@ -323,12 +303,32 @@
       "violations": []
     },
     {
-      "route": "/question-bank",
+      "route": "/progress",
       "theme": "dark",
       "violations": []
     },
     {
-      "route": "/question-bank",
+      "route": "/progress",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/progress?tab=grammar",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/progress?tab=grammar",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/progress?tab=vocabulary",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/progress?tab=vocabulary",
       "theme": "light",
       "violations": []
     },
@@ -589,16 +589,6 @@
     },
     {
       "route": "/to-grade",
-      "theme": "light",
-      "violations": []
-    },
-    {
-      "route": "/vocabulary",
-      "theme": "dark",
-      "violations": []
-    },
-    {
-      "route": "/vocabulary",
       "theme": "light",
       "violations": []
     }

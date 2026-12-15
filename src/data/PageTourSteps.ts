@@ -21,7 +21,6 @@ export const PAGE_TOURS = {
     moderation: [{ target: 'mod-threshold' }, { target: 'mod-content' }],
     news: [{ target: 'nf-new' }, { target: 'nf-content' }],
     market: [{ target: 'mp-intro' }, { target: 'mp-publish' }],
-    notifications: [{ target: 'nt-filters' }, { target: 'nt-content' }],
     scefr: [{ target: 'scefr-header' }, { target: 'scefr-grid' }],
     lpath: [{ target: 'slp-header' }, { target: 'slp-recs' }],
     tresults: [{ target: 'tr-summary' }, { target: 'tr-integrity' }, { target: 'tr-questions' }],

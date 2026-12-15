@@ -272,21 +272,9 @@ export function getRouteTree(t: TFunction): RouteNode[] {
             ],
         },
         {
-            path: '/cefr-overview',
-            label: t('docs.route_cefr_overview_label'),
-            description: t('docs.route_cefr_overview_desc'),
-            color: '#f59e0b',
-        },
-        {
-            path: '/grammar-overview',
-            label: t('docs.route_grammar_overview_label'),
-            description: t('docs.route_grammar_overview_desc'),
-            color: '#f59e0b',
-        },
-        {
-            path: '/vocabulary',
-            label: t('docs.route_vocabulary_label'),
-            description: t('docs.route_vocabulary_desc'),
+            path: '/progress',
+            label: t('docs.route_progress_label'),
+            description: t('docs.route_progress_desc'),
             color: '#f59e0b',
         },
         {
@@ -368,21 +356,9 @@ export function getRouteTree(t: TFunction): RouteNode[] {
             badge: 'student',
         },
         {
-            path: '/attachments',
-            label: t('docs.route_attachments_label'),
-            description: t('docs.route_attachments_desc'),
-            color: '#64748b',
-        },
-        {
-            path: '/comments',
-            label: t('docs.route_comments_label'),
-            description: t('docs.route_comments_desc'),
-            color: '#64748b',
-        },
-        {
-            path: '/question-bank',
-            label: t('docs.route_question_bank_label'),
-            description: t('docs.route_question_bank_desc'),
+            path: '/library',
+            label: t('docs.route_library_label'),
+            description: t('docs.route_library_desc'),
             color: '#64748b',
         },
         {
@@ -390,12 +366,6 @@ export function getRouteTree(t: TFunction): RouteNode[] {
             label: t('docs.route_statistics_label'),
             description: t('docs.route_statistics_desc'),
             color: '#64748b',
-        },
-        {
-            path: '/activity-dashboard',
-            label: t('docs.route_activity_dashboard_label'),
-            description: t('docs.route_activity_dashboard_desc'),
-            color: '#0ea5e9',
         },
         {
             path: '/to-grade',
@@ -413,12 +383,6 @@ export function getRouteTree(t: TFunction): RouteNode[] {
             path: '/messages',
             label: t('docs.route_messages_label'),
             description: t('docs.route_messages_desc'),
-            color: '#f59e0b',
-        },
-        {
-            path: '/notifications',
-            label: t('docs.route_notifications_label'),
-            description: t('docs.route_notifications_desc'),
             color: '#f59e0b',
         },
         {

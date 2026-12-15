@@ -53,6 +53,6 @@ test.describe('Student CEFR detail', () => {
 
         await appPage.goBack();
         await page.goToVocabulary();
-        await expect(appPage).toHaveURL(/\/vocabulary/);
+        await expect(appPage).toHaveURL(/\/progress\?tab=vocabulary/);
     });
 });

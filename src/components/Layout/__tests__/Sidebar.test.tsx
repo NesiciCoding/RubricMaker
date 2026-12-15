@@ -6,7 +6,6 @@ import type { StoreData } from '../../../store/storage';
 import Sidebar from '../Sidebar';
 
 let mockUserRole: string | undefined = 'user';
-let mockNotificationCount = 0;
 let mockModerationCount = 0;
 const mockSignOut = vi.fn();
 
@@ -27,10 +26,6 @@ const makeAppContextMock = (): Partial<StoreData> => ({
     peerReviews: [],
     students: [],
 });
-
-vi.mock('../../../hooks/useNotificationFeed', () => ({
-    useNotificationFeed: () => ({ count: mockNotificationCount, items: [] }),
-}));
 
 vi.mock('../../../utils/coGradingModerationQueue', () => ({
     DEFAULT_MODERATION_THRESHOLD_PERCENT: 10,
@@ -76,25 +71,26 @@ describe('Sidebar', () => {
 
     it('renders the domain rail', () => {
         renderSidebar();
-        expect(screen.getAllByText('sidebar.domain_overview').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('navigation.dashboard').length).toBeGreaterThan(0);
         expect(screen.getByText('sidebar.domain_assessments')).toBeInTheDocument();
         expect(screen.getByText('sidebar.domain_students')).toBeInTheDocument();
         expect(screen.getByText('sidebar.domain_insights')).toBeInTheDocument();
         expect(screen.getByText('sidebar.domain_library')).toBeInTheDocument();
     });
 
-    it('shows the Overview domain sub-items, including Activity Dashboard, by default at /', () => {
+    it('shows the Dashboard alone at /, with the activity grid as one of its tabs instead of a page', () => {
         renderSidebar('/');
-        expect(screen.getByText('navigation.dashboard')).toBeInTheDocument();
-        expect(screen.getByText('navigation.activity_dashboard')).toBeInTheDocument();
+        expect(screen.getAllByText('navigation.dashboard').length).toBeGreaterThan(0);
+        expect(screen.queryByText('navigation.activity_dashboard')).not.toBeInTheDocument();
+        expect(screen.queryByText('navigation.statistics')).not.toBeInTheDocument();
     });
 
-    it('shows Activity Dashboard under Overview, not Insights', () => {
-        renderSidebar('/activity-dashboard');
-        expect(screen.getByText('navigation.activity_dashboard')).toBeInTheDocument();
-        expect(screen.getByText('navigation.dashboard')).toBeInTheDocument();
-        expect(screen.queryByText('navigation.statistics')).not.toBeInTheDocument();
-        expect(screen.queryByText('navigation.export')).not.toBeInTheDocument();
+    it('lists one Library page and no Notifications page', () => {
+        renderSidebar('/library');
+        expect(screen.getAllByText('navigation.library').length).toBeGreaterThan(0);
+        expect(screen.queryByText('navigation.comment_bank')).not.toBeInTheDocument();
+        renderSidebar('/statistics');
+        expect(screen.queryByText('navigation.notifications')).not.toBeInTheDocument();
     });
 
     it('shows moderation under Assessments and messages under Students', () => {
@@ -113,7 +109,7 @@ describe('Sidebar', () => {
         localStorage.setItem('rm_local_mode', 'true');
         renderSidebar('/rubrics');
         expect(screen.getByRole('link', { name: /navigation\.marketplace/ })).toHaveTextContent('sidebar.cloud_only');
-        expect(screen.getByRole('link', { name: /navigation\.live_writing/ })).toHaveTextContent('sidebar.cloud_only');
+        expect(screen.getByRole('link', { name: /navigation\.writing/ })).not.toHaveTextContent('sidebar.cloud_only');
         expect(screen.getByRole('link', { name: /navigation\.rubrics/ })).not.toHaveTextContent('sidebar.cloud_only');
         localStorage.removeItem('rm_local_mode');
     });
@@ -122,15 +118,27 @@ describe('Sidebar', () => {
         renderSidebar('/rubrics');
         expect(screen.getByText('navigation.rubrics')).toBeInTheDocument();
         expect(screen.getByText('navigation.tests')).toBeInTheDocument();
-        expect(screen.getByText('navigation.essays')).toBeInTheDocument();
+        expect(screen.getByText('navigation.writing')).toBeInTheDocument();
+        expect(screen.queryByText('navigation.live_writing')).not.toBeInTheDocument();
         expect(screen.getByText('navigation.marketplace')).toBeInTheDocument();
+    });
+
+    it('keeps Writing active on the live writing list, which is one of its tabs', () => {
+        renderSidebar('/live');
+        expect(screen.getByRole('link', { name: 'navigation.writing' })).toHaveClass('active');
     });
 
     it('shows the Students domain sub-items when on a students route', () => {
         renderSidebar('/students');
         expect(screen.getByText('navigation.students')).toBeInTheDocument();
-        expect(screen.getByText('navigation.cefr_overview')).toBeInTheDocument();
-        expect(screen.getByText('navigation.vocabulary')).toBeInTheDocument();
+        expect(screen.getByText('navigation.progress')).toBeInTheDocument();
+        expect(screen.queryByText('navigation.cefr_overview')).not.toBeInTheDocument();
+    });
+
+    it('keeps the Students domain open on the Progress page', () => {
+        renderSidebar('/progress');
+        expect(screen.getByText('navigation.progress')).toBeInTheDocument();
+        expect(screen.getByText('navigation.students')).toBeInTheDocument();
     });
 
     it('renders settings nav link', () => {
@@ -169,17 +177,17 @@ describe('Sidebar', () => {
 
     it('keeps a domain highlighted on a footer route with no matching domain', () => {
         renderSidebar('/settings');
-        // Footer routes match no domain — the previously-active (Overview) domain stays highlighted
-        expect(screen.getByText('navigation.dashboard')).toBeInTheDocument();
+        // Footer routes match no domain — the previously-active (Dashboard) domain stays highlighted
+        const rail = screen.getAllByRole('link', { name: 'navigation.dashboard' });
+        expect(rail.some((link) => link.classList.contains('nav-rail-item') && link.classList.contains('active'))).toBe(
+            true
+        );
     });
 
-    it('shows moderation and notification badges when counts are non-zero', () => {
+    it('shows the moderation badge when the count is non-zero', () => {
         mockModerationCount = 2;
-        mockNotificationCount = 3;
         renderSidebar('/moderation');
         expect(screen.getByLabelText('sidebar.moderation_pending_badge')).toBeInTheDocument();
-        renderSidebar('/notifications');
-        expect(screen.getByLabelText('sidebar.notifications_badge')).toBeInTheDocument();
     });
 
     it('marks the active sub-item and footer links with the active class', () => {

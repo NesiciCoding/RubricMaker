@@ -22,6 +22,7 @@ import { ALL_FOLDERS, filterByFolder, foldersForKind, nextFolderOrder } from '..
 import { resolveListDrop } from '../utils/folderDrop';
 import { UNTITLED_DECK_NAMES } from '../utils/flashcardDecks';
 import type { Folder } from '../types';
+import { progressPath } from '../utils/progressTabs';
 
 export default function FlashcardsPage() {
     const { t, i18n } = useTranslation();
@@ -158,7 +159,7 @@ export default function FlashcardsPage() {
                         <button className="btn btn-ghost btn-sm" onClick={tour.start}>
                             {t('tutorial.page_tour_button')}
                         </button>
-                        <button className="btn btn-ghost btn-sm" onClick={() => navigate('/vocabulary')}>
+                        <button className="btn btn-ghost btn-sm" onClick={() => navigate(progressPath('vocabulary'))}>
                             <Languages size={15} /> {t('navigation.vocabulary')}
                         </button>
                         <button data-tour="fc-new" className="btn btn-primary btn-sm" onClick={handleCreate}>

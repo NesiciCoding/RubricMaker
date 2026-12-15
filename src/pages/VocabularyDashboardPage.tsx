@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +8,8 @@ import Papa from 'papaparse';
 import { CSV_UNPARSE_OPTIONS } from '../utils/csvOptions';
 import { downloadCsv } from '../utils/csvDownload';
 import Topbar from '../components/Layout/Topbar';
+import ProgressTabs from '../components/Progress/ProgressTabs';
+import { useClassFilterParam } from '../hooks/useClassFilterParam';
 import CefrBadge from '../components/CEFR/CefrBadge';
 import ClassFilterChips from '../components/ui/ClassFilterChips';
 import SegmentedToggle from '../components/ui/SegmentedToggle';
@@ -28,10 +30,9 @@ export default function VocabularyDashboardPage() {
     const { students } = useStudents();
     const { classes } = useClasses();
 
-    const { rubrics, analysisResults, settings } = useStoreSelector((s) => ({
+    const { rubrics, analysisResults } = useStoreSelector((s) => ({
         rubrics: s.rubrics,
         analysisResults: s.analysisResults,
-        settings: s.settings,
     }));
     const { addFlashcardDeck } = useStoreActions();
 
@@ -42,13 +43,7 @@ export default function VocabularyDashboardPage() {
 
     const [view, setView] = useState<'reading' | 'flashcards' | 'screen'>('reading');
     // F15: follow the global Topbar class selector like the other insight pages.
-    const [selectedClassId, setSelectedClassId] = useState<string>(() =>
-        settings.activeClassId && classes.some((c) => c.id === settings.activeClassId) ? settings.activeClassId : 'all'
-    );
-    useEffect(() => {
-        if (!settings.activeClassId) setSelectedClassId('all');
-        else if (classes.some((c) => c.id === settings.activeClassId)) setSelectedClassId(settings.activeClassId);
-    }, [settings.activeClassId, classes]);
+    const [selectedClassId, setSelectedClassId] = useClassFilterParam(classes);
     const [exportBand, setExportBand] = useState<'all' | CefrLevel>('all');
     const [targetLevel, setTargetLevel] = useState<CefrLevel>('B1');
 
@@ -136,7 +131,7 @@ export default function VocabularyDashboardPage() {
         <>
             <PageTour {...tour.tourProps} />
             <Topbar
-                title={t('vocabProfile.page_title')}
+                title={t('progress.page_title')}
                 actions={
                     <>
                         <button className="btn btn-ghost btn-sm" onClick={tour.start}>
@@ -149,6 +144,7 @@ export default function VocabularyDashboardPage() {
                 }
             />
             <div className="page-content fade-in">
+                <ProgressTabs active="vocabulary" />
                 <p className="text-muted text-sm" style={{ marginTop: 0, marginBottom: 20 }}>
                     {t('vocabProfile.page_subtitle')}
                 </p>

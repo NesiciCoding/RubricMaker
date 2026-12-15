@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
+import LibraryTabs from '../components/Library/LibraryTabs';
 import QuestionBankManager from '../components/Tests/QuestionBankManager';
 
 export default function QuestionBankPage() {
@@ -14,7 +15,7 @@ export default function QuestionBankPage() {
         <>
             <PageTour {...tour.tourProps} />
             <Topbar
-                title={t('questionBank.title')}
+                title={t('library.page_title')}
                 actions={
                     <div style={{ display: 'flex', gap: 8 }}>
                         <Link to="/tests/new" className="btn btn-secondary btn-sm">
@@ -27,6 +28,7 @@ export default function QuestionBankPage() {
                 }
             />
             <div className="page-content fade-in" style={{ display: 'flex', flexDirection: 'column' }}>
+                <LibraryTabs active="questions" />
                 <p className="text-muted text-xs" style={{ marginBottom: 16 }}>
                     {t('questionBank.page_intro')}
                 </p>

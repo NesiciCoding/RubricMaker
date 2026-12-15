@@ -124,7 +124,7 @@ export default function AnalyticsTab() {
             <FeatureSection icon={Languages} title={t('docs.an_vocab_title')} color="#f59e0b">
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 16 }}>
                     {t('docs.an_vocab_intro_prefix')}
-                    <code>/vocabulary</code>
+                    <code>/progress?tab=vocabulary</code>
                     {t('docs.an_vocab_intro_suffix')}
                 </p>
                 <FeatureList

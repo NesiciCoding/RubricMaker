@@ -184,7 +184,7 @@ const TEACHER_FEATURES = [
         icon: Bell,
         key: 'notification_center',
         title: 'Notification Center',
-        desc: 'One bell for overdue grading, unread messages, and pending moderation reviews, with a full filterable history and optional nightly email digests per category.',
+        desc: 'One bell for overdue grading, unread messages and pending moderation reviews: open, dismiss or mark read right from its list, with optional nightly email digests per category.',
         color: '#f59e0b',
     },
     {

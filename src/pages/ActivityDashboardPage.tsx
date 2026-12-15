@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import PageTour from '../components/Tour/PageTour';
 import { getActivityDashboardTourSteps } from '../data/TutorialSteps';
 import Topbar from '../components/Layout/Topbar';
+import DashboardTabs from '../components/Dashboard/DashboardTabs';
 import { useStoreActions, useStoreSelector } from '../context/useStore';
 import { getActivityRows, buildDashboardMatrix, summarizeDashboardMatrix } from '../utils/activityDashboardAggregator';
 import ActivityDashboardGrid from '../components/ActivityDashboard/ActivityDashboardGrid';
@@ -272,8 +273,9 @@ export default function ActivityDashboardPage() {
     if (activities.length === 0) {
         return (
             <>
-                <Topbar title={t('activityDashboard.title')} />
+                <Topbar title={t('dashboard.title')} />
                 <div className="page-content fade-in">
+                    <DashboardTabs active="activity" />
                     <EmptyState
                         icon={LayoutGrid}
                         description={t('activityDashboard.empty')}
@@ -297,7 +299,7 @@ export default function ActivityDashboardPage() {
                 onStartRequest={() => setTourRun(true)}
             />
             <Topbar
-                title={t('activityDashboard.title')}
+                title={t('dashboard.title')}
                 actions={
                     <button className="btn btn-ghost btn-sm" onClick={() => setTourRun(true)}>
                         {t('tutorial.ad_tour_button')}
@@ -305,6 +307,7 @@ export default function ActivityDashboardPage() {
                 }
             />
             <div className="page-content fade-in">
+                <DashboardTabs active="activity" />
                 <div className="ad-page-head">
                     <div className="ad-filters">
                         {yearOptions.length > 0 && (

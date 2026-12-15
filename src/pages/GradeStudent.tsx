@@ -103,6 +103,7 @@ import { fileToDataUrl } from '../utils/fileToDataUrl';
 import { resolveScanOcrSettings } from '../utils/scanSettings';
 import { peerReviewPath } from '../utils/rubricPaths';
 import { useHerePath } from '../hooks/useHerePath';
+import { libraryPath } from '../utils/libraryTabs';
 
 const formatPoints = (n: number) => String(Math.round(n * 100) / 100);
 
@@ -2288,7 +2289,7 @@ function GradeStudentEditor() {
                         >
                             <h3 style={{ margin: 0 }}>{t('gradeStudent.attachments_title')}</h3>
                             <Link
-                                to={`/attachments?rubric=${encodeURIComponent(rubricId ?? '')}&student=${encodeURIComponent(studentId ?? '')}`}
+                                to={libraryPath('attachments', { rubric: rubricId ?? '', student: studentId ?? '' })}
                                 className="btn btn-ghost btn-sm"
                             >
                                 <Paperclip size={14} aria-hidden="true" /> {t('gradeStudent.manage_attachments')}

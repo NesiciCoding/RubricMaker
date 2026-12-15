@@ -126,9 +126,9 @@ vi.mock('react-i18next', async () => {
 
 function renderClassPage() {
     return render(
-        <MemoryRouter initialEntries={['/grammar-overview']}>
+        <MemoryRouter initialEntries={['/progress?tab=grammar']}>
             <Routes>
-                <Route path="/grammar-overview" element={<GrammarOverviewPage />} />
+                <Route path="/progress" element={<GrammarOverviewPage />} />
             </Routes>
         </MemoryRouter>
     );
@@ -148,7 +148,8 @@ describe('GrammarOverviewPage', () => {
     it('opens on the class track band and can switch to all levels', () => {
         renderClassPage();
 
-        expect(screen.getAllByText('Grammar standards overview').length).toBeGreaterThan(0);
+        expect(screen.getByRole('heading', { level: 1, name: 'Progress' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Grammar' })).toHaveAttribute('aria-pressed', 'true');
         expect(screen.getAllByText('Ava de Vries').length).toBeGreaterThan(0);
 
         // HAVO maps to the B1 band, so the A1 present-simple evidence is filtered out at first.

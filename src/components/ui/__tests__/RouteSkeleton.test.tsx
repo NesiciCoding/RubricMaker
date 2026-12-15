@@ -52,8 +52,7 @@ describe('getRouteSkeleton', () => {
         ['/students/s1', ProfilePageSkeleton],
         ['/students/s1/cefr-overview', ProfilePageSkeleton],
         ['/students/s1/learning-path', ListPageSkeleton],
-        ['/cefr-overview', DashboardSkeleton],
-        ['/vocabulary', DashboardSkeleton],
+        ['/progress', DashboardSkeleton],
 
         ['/tests', TablePageSkeleton],
         ['/tests/new', BuilderPageSkeleton],
@@ -74,15 +73,11 @@ describe('getRouteSkeleton', () => {
         ['/portal/s1/flashcards/d1', FlashcardCardSkeleton],
         ['/portal/s1/peer-review/a1', DocumentSkeleton],
 
-        ['/attachments', TablePageSkeleton],
         ['/export', TablePageSkeleton],
         ['/statistics', DashboardSkeleton],
-        ['/activity-dashboard', DashboardSkeleton],
         ['/moderation', ListPageSkeleton],
-        ['/notifications', ListPageSkeleton],
         ['/messages', ListPageSkeleton],
-        ['/comments', ListPageSkeleton],
-        ['/question-bank', ListPageSkeleton],
+        ['/library', ListPageSkeleton],
 
         ['/marketplace', CardGridSkeleton],
 

@@ -26,13 +26,13 @@ const SECTION_BY_PATH: [RegExp, DocsSectionId][] = [
     [/^\/(to-grade|grade-comparative)(\/|$)/, 'grading'],
     [/^\/tests\/[^/]+\/(grade|results|scores)(\/|$)/, 'grading'],
     [/^\/(rubrics|tests|marketplace)(\/|$)/, 'rubrics'],
-    [/^\/(comments|question-bank|messages|notifications|moderation|portal|attachments)(\/|$)/, 'grading'],
+    [/^\/(library|messages|moderation|portal)(\/|$)/, 'grading'],
     [/^\/students\/[^/]+\/(cefr-overview|learning-path|grammar-overview)$/, 'cefr'],
-    [/^\/(cefr-overview|grammar-overview|speaking|flashcards|news-flashes)(\/|$)/, 'cefr'],
+    [/^\/(progress|speaking|flashcards|news-flashes)(\/|$)/, 'cefr'],
     [/^\/(students)?(\/|$)/, 'getting-started'],
     [/^\/essays(\/|$)/, 'essays'],
     [/^\/live(\/|$)/, 'live-writing'],
-    [/^\/(statistics|activity-dashboard|export|vocabulary|peer-analytics)(\/|$)/, 'analytics'],
+    [/^\/(statistics|export|peer-analytics)(\/|$)/, 'analytics'],
     [/^\/(settings|admin)(\/|$)/, 'data'],
 ];
 

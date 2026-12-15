@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Users, ChevronRight } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
+import ProgressTabs from '../components/Progress/ProgressTabs';
+import { useClassFilterParam } from '../hooks/useClassFilterParam';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import Avatar from '../components/ui/Avatar';
@@ -11,7 +13,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import GrammarBandFilter from '../components/Grammar/GrammarBandFilter';
 import GrammarOverviewMatrix, { type GrammarMatrixStudent } from '../components/Grammar/GrammarOverviewMatrix';
 import { GrammarAccuracyBar } from '../components/Grammar/GrammarScoreBadge';
-import { useAssessment, useAuthoring, useClasses, useGrading, useSettings, useStudents } from '../context/AppContext';
+import { useAssessment, useAuthoring, useClasses, useGrading, useStudents } from '../context/AppContext';
 import { getClassVoTracks, getEffectiveVoTrack, VO_TRACK_LABELS } from '../data/voTracks';
 import {
     GRAMMAR_SECURE_PCT,
@@ -40,16 +42,9 @@ export default function GrammarOverviewPage() {
     const { studentRubrics } = useGrading();
     const { rubrics } = useAuthoring();
     const { tests, studentTests } = useAssessment();
-    const { settings } = useSettings();
 
     // Follow the global Topbar class selector, like the CEFR overview does.
-    const [selectedClassId, setSelectedClassId] = useState<string>(() =>
-        settings.activeClassId && classes.some((c) => c.id === settings.activeClassId) ? settings.activeClassId : 'all'
-    );
-    useEffect(() => {
-        if (!settings.activeClassId) setSelectedClassId('all');
-        else if (classes.some((c) => c.id === settings.activeClassId)) setSelectedClassId(settings.activeClassId);
-    }, [settings.activeClassId, classes]);
+    const [selectedClassId, setSelectedClassId] = useClassFilterParam(classes);
 
     const activeClass = classes.find((cls) => cls.id === selectedClassId);
     const classTracks = getClassVoTracks(activeClass);
@@ -129,7 +124,7 @@ export default function GrammarOverviewPage() {
         <>
             <PageTour {...tour.tourProps} />
             <Topbar
-                title={t('grammarOverview.page_title')}
+                title={t('progress.page_title')}
                 actions={
                     <span className="text-muted text-sm">
                         {t('grammarOverview.assessed_of', {
@@ -140,6 +135,7 @@ export default function GrammarOverviewPage() {
                 }
             />
             <div className="page-content fade-in">
+                <ProgressTabs active="grammar" />
                 <div
                     data-tour="go-filters"
                     style={{

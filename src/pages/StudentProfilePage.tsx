@@ -70,6 +70,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { useHerePath } from '../hooks/useHerePath';
 import { gradeStudentPath } from '../utils/gradingQueue';
 import { peerReviewPath, selfAssessPath, speakingPath } from '../utils/rubricPaths';
+import { progressPath } from '../utils/progressTabs';
 /** Safety valve: calibrating scans every student's evidence, so cap a huge school to a stable slice. */
 const CALIBRATION_COHORT_LIMIT = 200;
 /** Frozen fallback for classes without a cohort, so it stays a stable `useMemo` dependency. */
@@ -1115,7 +1116,7 @@ export default function StudentProfilePage() {
                                     >
                                         <button
                                             className="btn btn-secondary btn-sm"
-                                            onClick={() => navigate('/vocabulary')}
+                                            onClick={() => navigate(progressPath('vocabulary'))}
                                             style={{ display: 'flex', alignItems: 'center', gap: 6 }}
                                         >
                                             <Languages size={14} />

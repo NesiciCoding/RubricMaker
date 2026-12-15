@@ -28,6 +28,7 @@ import { VO_TRACK_LABELS, VO_TRACK_DEFAULT_CEFR, getTrackBadgeColor, getEffectiv
 import { getEffectiveSchoolYear } from '../data/schoolYears';
 import { CEFR_SKILL_LABELS } from '../data/cefrDescriptors';
 import { EmptyState } from '../components/ui/EmptyState';
+import { progressPath } from '../utils/progressTabs';
 
 // Module-scope selector: stable identity so useStoreSelector's snapshot cache
 // never treats the selection as changed between unrelated renders.
@@ -305,7 +306,7 @@ export default function StudentCefrOverviewPage() {
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
                     <button
                         className="btn btn-ghost btn-sm"
-                        onClick={() => navigate('/vocabulary')}
+                        onClick={() => navigate(progressPath('vocabulary'))}
                         style={{ display: 'flex', alignItems: 'center', gap: 6 }}
                     >
                         <ExternalLink size={14} /> {t('navigation.vocabulary')}

@@ -170,7 +170,8 @@ describe('VocabularyDashboardPage', () => {
     it('renders without crashing showing class distribution', async () => {
         const { default: VocabularyDashboardPage } = await import('../VocabularyDashboardPage');
         renderWithRouter(<VocabularyDashboardPage />);
-        expect(screen.getByText('vocabProfile.page_title')).toBeInTheDocument();
+        expect(screen.getByText('progress.page_title')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'progress.tab_vocabulary' })).toHaveAttribute('aria-pressed', 'true');
         expect(screen.getByText('vocabProfile.class_distribution_title')).toBeInTheDocument();
     });
 

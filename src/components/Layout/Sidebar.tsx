@@ -5,7 +5,6 @@ import { NAV_DOMAINS } from '../../data/navItems';
 import { useTranslation } from 'react-i18next';
 import { useStoreSelector } from '../../context/useStore';
 import { DEFAULT_MODERATION_THRESHOLD_PERCENT, getModerationQueue } from '../../utils/coGradingModerationQueue';
-import { useNotificationFeed } from '../../hooks/useNotificationFeed';
 import { usePageTourRegistry } from '../../context/TourContext';
 import { usePlatform } from '../../context/AppContext';
 import { isLocalMode } from '../../store/storage';
@@ -23,8 +22,8 @@ interface SubItem {
     label: string;
     end?: boolean;
     badge?: number;
-    badgeLabelKey?: string;
     cloudOnly?: boolean;
+    activePrefixes?: string[];
 }
 
 interface Domain {
@@ -72,11 +71,6 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
         [rubrics, studentRubrics, peerReviews, students]
     );
 
-    // Deliberately a separate computation from useNotificationFeed's own (dismissal-
-    // filtered) moderationItems count above: a teacher snoozing a moderation notification
-    // shouldn't make this page's own queue-depth badge under-report real pending work.
-    const { count: notificationCount } = useNotificationFeed();
-
     // Auto-close mobile drawer on navigation
     useEffect(() => {
         if (mobileOpen && onMobileClose) {
@@ -86,12 +80,8 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [location]);
 
-    const badges: Record<string, Pick<SubItem, 'badge' | 'badgeLabelKey'>> = {
+    const badges: Record<string, Pick<SubItem, 'badge'>> = {
         '/moderation': { badge: moderationPendingCount > 0 ? moderationPendingCount : undefined },
-        '/notifications': {
-            badge: notificationCount > 0 ? notificationCount : undefined,
-            badgeLabelKey: 'sidebar.notifications_badge',
-        },
     };
     const domains: Domain[] = NAV_DOMAINS.map((d) => ({
         key: d.key,
@@ -104,6 +94,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
             label: t(item.labelKey),
             end: item.end,
             cloudOnly: item.cloudOnly,
+            activePrefixes: item.activePrefixes,
             ...badges[item.to],
         })),
     }));
@@ -122,12 +113,14 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
     const activeDomain = matchedDomain ?? domains.find((d) => d.key === lastDomainKey) ?? domains[0];
 
     const localMode = isLocalMode();
-    const renderNavLink = ({ to, icon: Icon, label, end, badge, badgeLabelKey, cloudOnly }: SubItem) => (
+    const renderNavLink = ({ to, icon: Icon, label, end, badge, cloudOnly, activePrefixes }: SubItem) => (
         <NavLink
             key={to}
             to={to}
             end={end}
-            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+            className={({ isActive }) =>
+                `nav-item ${isActive || activePrefixes?.some((p) => location.pathname.startsWith(p)) ? 'active' : ''}`
+            }
             data-tour={to}
         >
             <Icon size={16} aria-hidden="true" />
@@ -146,7 +139,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
                 <span
                     className="badge badge-orange"
                     style={{ marginLeft: 'auto', fontSize: '0.7rem', flexShrink: 0 }}
-                    aria-label={t(badgeLabelKey ?? 'sidebar.moderation_pending_badge', { count: badge })}
+                    aria-label={t('sidebar.moderation_pending_badge', { count: badge })}
                 >
                     {badge}
                 </span>

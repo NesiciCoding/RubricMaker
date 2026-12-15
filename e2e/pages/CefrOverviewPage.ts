@@ -7,7 +7,7 @@ export class CefrOverviewPage extends BasePage {
     }
 
     async goto(): Promise<void> {
-        await this.navigate('/cefr-overview');
+        await this.navigate('/progress');
     }
 
     async filterByClass(className: string): Promise<void> {

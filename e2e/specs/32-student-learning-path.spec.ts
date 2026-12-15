@@ -34,7 +34,7 @@ test.describe('Student learning path', () => {
 
         await appPage.goBack();
         await page.goToVocabulary();
-        await expect(appPage).toHaveURL(/\/vocabulary/);
+        await expect(appPage).toHaveURL(/\/progress\?tab=vocabulary/);
     });
 
     test('shows an empty state when the student cannot be found', async ({ appPage, seedStorage }) => {

@@ -2,6 +2,9 @@ import type { TFunction } from 'i18next';
 import { NAV_DOMAINS } from '../data/navItems';
 import { matchesSearch } from './searchMatch';
 import { STANDARDS_KEY_SETTINGS_PATH, teachingSettingsPath } from './settingsLinks';
+import { progressPath } from './progressTabs';
+import { libraryPath } from './libraryTabs';
+import { dashboardPath } from './dashboardTabs';
 
 export interface PaletteCommand {
     kind: 'page' | 'action';
@@ -33,7 +36,28 @@ export function buildPaletteCommands(t: TFunction, { isAdmin }: { isAdmin: boole
             route: item.to,
         }))
     );
+    // The tabs of the pages that absorbed former sidebar pages (#1468-#1472) stay findable by their old names.
+    const tabPages: [string, string, string][] = [
+        ['navigation.progress', 'navigation.cefr_overview', progressPath('cefr')],
+        ['navigation.progress', 'navigation.grammar_overview', progressPath('grammar')],
+        ['navigation.progress', 'navigation.vocabulary', progressPath('vocabulary')],
+        ['navigation.library', 'navigation.comment_bank', libraryPath('comments')],
+        ['navigation.library', 'navigation.question_bank', libraryPath('questions')],
+        ['navigation.library', 'navigation.attachments', libraryPath('attachments')],
+        ['navigation.dashboard', 'navigation.activity_dashboard', dashboardPath('activity')],
+        ['navigation.writing', 'navigation.essays', '/essays'],
+        ['navigation.writing', 'navigation.live_writing', '/live'],
+    ];
+    for (const [pageKey, tabKey, route] of tabPages) {
+        pages.push({ kind: 'page', id: `page:${route}#${tabKey}`, label: `${t(pageKey)} › ${t(tabKey)}`, route });
+    }
     pages.push(
+        {
+            kind: 'page',
+            id: 'page:notifications',
+            label: t('navigation.notifications'),
+            route: '/messages?notifications=open',
+        },
         { kind: 'page', id: 'page:/settings', label: settings, route: '/settings' },
         {
             kind: 'page',

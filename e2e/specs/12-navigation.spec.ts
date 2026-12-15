@@ -9,7 +9,7 @@ const navItems = [
     { tour: '/students', label: 'Students', url: '/students', rail: 'rail:students' },
     { tour: '/export', label: 'Export', url: '/export', rail: 'rail:insights' },
     { tour: '/statistics', label: 'Statistics', url: '/statistics', rail: 'rail:insights' },
-    { tour: '/comments', label: 'Comments', url: '/comments', rail: 'rail:library' },
+    { tour: '/library', label: 'Library', url: '/library', rail: 'rail:library' },
     { tour: '/settings', label: 'Settings', url: '/settings', rail: null }, // footer link, not domain-gated
 ];
 
@@ -148,5 +148,57 @@ test.describe('To grade (#1507)', () => {
         await expect(appPage).toHaveURL(/#\/tests\/test-mark\/results\/attempt-mark\?from=/, { timeout: 10_000 });
         await appPage.getByRole('button', { name: 'Back', exact: true }).click();
         await expect(appPage).toHaveURL(/#\/to-grade$/, { timeout: 10_000 });
+    });
+});
+
+test.describe('Merged pages (#1468-#1472)', () => {
+    test('old addresses redirect to the tab that replaced them, keeping their query', async ({ appPage }) => {
+        const cases: [string, RegExp][] = [
+            ['/cefr-overview', /#\/progress$/],
+            ['/grammar-overview?class=all', /#\/progress\?class=all&tab=grammar$/],
+            ['/vocabulary', /#\/progress\?tab=vocabulary$/],
+            ['/comments', /#\/library$/],
+            ['/question-bank', /#\/library\?tab=questions$/],
+            ['/attachments?rubric=r1&student=s1', /#\/library\?rubric=r1&student=s1&tab=attachments$/],
+            ['/activity-dashboard', /#\/\?tab=activity$/],
+        ];
+        for (const [from, to] of cases) {
+            await appPage.goto(`/#${from}`);
+            await expect(appPage).toHaveURL(to, { timeout: 10_000 });
+        }
+    });
+
+    test('the old Notifications page opens the bell over Messages', async ({ appPage }) => {
+        await appPage.goto('/#/notifications');
+        await expect(appPage).toHaveURL(/#\/messages$/, { timeout: 10_000 });
+        await expect(appPage.getByRole('region', { name: /notifications/i })).toBeVisible();
+    });
+
+    test('switching Progress tabs keeps the chosen class', async ({ appPage, seedStorage }) => {
+        const cls = buildClass({ name: 'Progress Class' });
+        await seedStorage({ rm_classes: [cls, buildClass({ name: 'Other Class' })] });
+        await appPage.goto('/#/progress');
+        await appPage.reload();
+        await appPage.getByRole('button', { name: 'Progress Class', exact: true }).click();
+        await appPage.getByRole('button', { name: 'Grammar', exact: true }).click();
+        await expect(appPage).toHaveURL(new RegExp(`class=${cls.id}.*tab=grammar|tab=grammar.*class=${cls.id}`));
+        await expect(appPage.getByRole('button', { name: 'Progress Class', exact: true })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
+        await expect(appPage.getByRole('button', { name: 'Grammar', exact: true })).toBeFocused();
+    });
+
+    test('Writing switches between the essay and live writing lists', async ({ appPage }) => {
+        await appPage.goto('/#/essays');
+        await appPage.getByRole('button', { name: 'Live writing', exact: true }).click();
+        await expect(appPage).toHaveURL(/#\/live$/);
+        // The URL changes before the lazily loaded list replaces the essay list.
+        await expect(appPage.getByRole('button', { name: 'Live writing', exact: true })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
+        await appPage.getByRole('button', { name: 'Essays', exact: true }).click();
+        await expect(appPage).toHaveURL(/#\/essays$/);
     });
 });

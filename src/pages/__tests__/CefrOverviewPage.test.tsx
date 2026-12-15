@@ -571,10 +571,11 @@ describe('CefrOverviewPage', () => {
         expect(container.firstChild).toBeTruthy();
     });
 
-    it('renders the page title key', async () => {
+    it('renders under the Progress title with the CEFR tab chosen', async () => {
         const { default: CefrOverviewPage } = await import('../CefrOverviewPage');
         renderPage(<CefrOverviewPage />);
-        expect(screen.getByText('cefrOverview.page_title')).toBeInTheDocument();
+        expect(screen.getByText('progress.page_title')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'progress.tab_cefr' })).toHaveAttribute('aria-pressed', 'true');
     });
 
     it('renders class filter dropdown', async () => {

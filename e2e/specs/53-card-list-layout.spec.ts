@@ -323,7 +323,7 @@ test.describe('Card lists stay inside the page and keep their tile width', () =>
             ],
         });
 
-        await appPage.goto('/#/activity-dashboard');
+        await appPage.goto('/#/?tab=activity');
         await appPage.reload();
         await appPage.waitForSelector('.main-area');
 

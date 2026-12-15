@@ -396,7 +396,7 @@ describe('StudentCefrOverviewPage', () => {
     it('navigates to the vocabulary dashboard and, from the tab bar, to the other student tabs', () => {
         renderAt();
         fireEvent.click(screen.getByText('navigation.vocabulary'));
-        expect(mockNavigate).toHaveBeenCalledWith('/vocabulary');
+        expect(mockNavigate).toHaveBeenCalledWith('/progress?tab=vocabulary');
         fireEvent.click(screen.getByText('learningPath.nav_label'));
         expect(mockNavigate).toHaveBeenCalledWith('/students/s1?tab=path');
         fireEvent.click(screen.getByText('tooltips.student_profile'));
