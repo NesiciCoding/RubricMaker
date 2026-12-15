@@ -1,7 +1,7 @@
 import type { LinkedFrameworkDescriptor, TestQuestion, TestQuestionType } from '../types';
 import { grammarItemToFrameworkDescriptor } from '../data/grammarStandards';
 import { getQuestionGrammarIds, withGrammarIds } from './grammarLinks';
-import { READ_ALOUD_DEFAULT_SECONDS } from '../../supabase/functions/_shared/testScoring';
+import { READ_ALOUD_DEFAULT_SECONDS } from '@shared/testScoring';
 import { defaultRatingScale } from './ratingScale';
 import {
     DEFAULT_MAX_RECORDING_SECONDS,

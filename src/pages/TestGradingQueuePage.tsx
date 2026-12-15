@@ -65,7 +65,7 @@ import {
     type GradeQueueSessionState,
 } from '../utils/gradeQueueSession';
 import { scoreTestAnswer } from '../utils/testCalc';
-import { eiPoints, isScoredType } from '../../supabase/functions/_shared/testScoring';
+import { eiPoints, isScoredType } from '@shared/testScoring';
 import { scoreStudentTest } from '../utils/studentTestScore';
 import {
     answerReviewState,

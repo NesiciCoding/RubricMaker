@@ -26,7 +26,7 @@ import {
     parseRateSampleResponse,
     parseGjtResponse,
     scorableGjtItems,
-} from '../../supabase/functions/_shared/testScoring';
+} from '@shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
 import { CONFIDENCE_LABEL_KEYS, canDoText, parseCanDoRatings } from './canDoRating';
 import { isAnonymousQuestion, parseRatingScaleResponse, ratingAnchor } from './ratingScale';

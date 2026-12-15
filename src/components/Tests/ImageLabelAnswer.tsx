@@ -1,7 +1,7 @@
 import { useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { withAnswer } from '../../utils/answerMap';
-import { imageLabelChoices, parseImageLabelResponse } from '../../../supabase/functions/_shared/testScoring';
+import { imageLabelChoices, parseImageLabelResponse } from '@shared/testScoring';
 import ImageLabelOverlay, { IMAGE_LABEL_MIN_TARGET_PX, ZoneNumber, zoneName } from './ImageLabelOverlay';
 import type { TestQuestion } from '../../types';
 

@@ -861,8 +861,8 @@ jobs:
       # to the system ssh for the actual connection (sftp:connect-program), so the key and
       # host-key handling below mirror the drift-check step further down.
       # deploy/.htaccess is copied into dist/ first so one mirror pass carries both — it's
-      # not the same file Vite would otherwise copy from public/.htaccess (that one's stale;
-      # deploy/.htaccess has this deployment's real CSP and the asset-404 rewrite).
+      # not the same file Vite would otherwise copy from public/.htaccess (that generic one has no
+      # CSP; deploy/.htaccess carries this deployment's real CSP).
       # mirror's default (no --delete-first) deletes extraneous remote files only *after*
       # transferring new/changed ones, matching rsync's --delete-after: nobody loading the
       # site mid-deploy gets an index.html pointing at assets that aren't there yet.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { secretsMatch } from '../../supabase/functions/_shared/secureCompare';
+import { secretsMatch } from '@shared/secureCompare';
 
 describe('secretsMatch', () => {
     it('matches equal strings', () => {

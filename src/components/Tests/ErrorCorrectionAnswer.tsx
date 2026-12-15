@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { parseErrorPassage, stripErrorKey } from '../../../supabase/functions/_shared/testScoring';
+import { parseErrorPassage, stripErrorKey } from '@shared/testScoring';
 import type { TestQuestion } from '../../types';
 
 interface Props {

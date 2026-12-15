@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { withAnswer } from '../../utils/answerMap';
 import type { TestQuestion } from '../../types';
-import { parseMatrixPicks } from '../../../supabase/functions/_shared/testScoring';
+import { parseMatrixPicks } from '@shared/testScoring';
 
 interface Props {
     question: TestQuestion;

@@ -6,7 +6,7 @@
  */
 
 import type { TestQuestion } from '../types';
-import { paradigmGaps, parseClozeGaps, parseErrorPassage } from '../../supabase/functions/_shared/testScoring';
+import { paradigmGaps, parseClozeGaps, parseErrorPassage } from '@shared/testScoring';
 import { paradigmRowLabel } from './paradigmTable';
 
 export interface WrittenPart {

@@ -11,7 +11,7 @@ import {
     renderSebConfigXml,
     sebQuitUrl,
     sebStartUrl,
-} from '../../supabase/functions/_shared/sebConfig.ts';
+} from '@shared/sebConfig.ts';
 
 async function savedBytes(): Promise<Uint8Array> {
     const [blob] = vi.mocked(saveAs).mock.calls[0];

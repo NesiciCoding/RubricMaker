@@ -6,7 +6,7 @@ import {
     parseClozeGaps,
     scoreCloze,
     splitClozeOptions,
-} from '../../supabase/functions/_shared/testScoring';
+} from '@shared/testScoring';
 import { addDropdownCorrectAnswer, addDropdownDistractor, plainQuestionPromptText } from './clozeParse';
 import { testQuestionIssues } from './testQuestionIssues';
 import { markAdoptedAnswersCorrect, withAdoptedAnswer } from './answerKey';

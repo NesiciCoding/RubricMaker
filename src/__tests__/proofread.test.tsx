@@ -13,7 +13,7 @@ import {
     scoreProofread,
     stripProofKey,
     type ScorableQuestion,
-} from '../../supabase/functions/_shared/testScoring';
+} from '@shared/testScoring';
 import { PROOF_MARKS } from '../data/proofMarks';
 import { withAdoptedAnswer } from '../utils/answerKey';
 import { answerSpaceFor, paperInstructions, proofreadBookletText } from '../utils/testExamContent';

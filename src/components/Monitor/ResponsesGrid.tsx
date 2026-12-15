@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { cellState, cellPoints, isAnswered, type CellState } from '../../utils/responseCells';
 import { parseClozeGaps, parseHotTextFragments, plainQuestionPromptText } from '../../utils/clozeParse';
 import { parseErrorPicks, parsePlacedWords } from '../../utils/answerResponseParsers';
-import { builderJoin, parseErrorPassage, vocabChecklistResult } from '../../../supabase/functions/_shared/testScoring';
+import { builderJoin, parseErrorPassage, vocabChecklistResult } from '@shared/testScoring';
 import { vocabProfileText } from '../../utils/vocabChecklist';
 import { readAloudSummary } from '../../utils/readAloud';
 import { paradigmResponseText } from '../../utils/paradigmTable';

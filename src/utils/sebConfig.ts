@@ -1,10 +1,5 @@
 import { saveAs } from 'file-saver';
-import {
-    normalizeAppBase,
-    renderSebConfigBytes,
-    sebFileSlug,
-    sebQuitUrl,
-} from '../../supabase/functions/_shared/sebConfig.ts';
+import { normalizeAppBase, renderSebConfigBytes, sebFileSlug, sebQuitUrl } from '@shared/sebConfig.ts';
 
 function appBaseFromLocation(): string {
     return normalizeAppBase(`${window.location.origin}${window.location.pathname}`) ?? window.location.origin;

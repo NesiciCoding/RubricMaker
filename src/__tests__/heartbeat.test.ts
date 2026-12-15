@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { pingHeartbeat } from '../../supabase/functions/_shared/heartbeat';
+import { pingHeartbeat } from '@shared/heartbeat';
 
 const read = (p: string) => readFileSync(resolve(__dirname, '../..', p), 'utf8');
 

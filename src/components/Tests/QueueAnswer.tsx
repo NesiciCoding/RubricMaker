@@ -4,11 +4,7 @@ import type { ReadingMark, TestQuestion } from '../../types';
 import { gapCorrectAnswers, renderClozeSegments } from '../../utils/clozeParse';
 import { stripHtmlTags } from '../../utils/exportDataPrep';
 import { parseClozeAnswers, parsePlacedWords } from '../../utils/answerResponseParsers';
-import {
-    builderTargetTiles,
-    clozeGapsOverLimit,
-    compositePartCorrectness,
-} from '../../../supabase/functions/_shared/testScoring';
+import { builderTargetTiles, clozeGapsOverLimit, compositePartCorrectness } from '@shared/testScoring';
 import { TWO_PART_KEYS, twoPartSubQuestion, twoPartSubValue } from '../../utils/twoPart';
 import { adoptionUnitFor, type PartCreditChoices } from '../../utils/answerKeyParts';
 import { formatCorrectAnswer, formatGivenAnswer } from '../../utils/testAnswerText';

@@ -1,5 +1,5 @@
 import type { TestQuestion } from '../types';
-import { matrixRowKey } from '../../supabase/functions/_shared/testScoring.ts';
+import { matrixRowKey } from '@shared/testScoring.ts';
 
 /**
  * The patch that switches a matrix between one answer per row and every column that applies. Turning

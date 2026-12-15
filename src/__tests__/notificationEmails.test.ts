@@ -6,7 +6,7 @@ import {
     renderGradedEmail,
     renderMessageEmail,
     safeHttpUrl,
-} from '../../supabase/functions/_shared/notificationEmails.ts';
+} from '@shared/notificationEmails.ts';
 
 describe('safeHttpUrl', () => {
     it('keeps http(s) links and drops everything else', () => {

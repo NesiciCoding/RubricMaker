@@ -1,10 +1,6 @@
 /** Student responses are stored as strings, so valid JSON of the wrong shape must read as "no answer", not throw. */
 
-import {
-    parseTwoPartResponse,
-    type TwoPartResponse,
-    type TwoPartSpec,
-} from '../../supabase/functions/_shared/testScoring.ts';
+import { parseTwoPartResponse, type TwoPartResponse, type TwoPartSpec } from '@shared/testScoring.ts';
 
 function parse(response: string): unknown {
     try {
@@ -40,7 +36,7 @@ export function parsePlacedWords(response: string): string[] {
     return Array.isArray(value) ? value.filter((w): w is string => typeof w === 'string') : [];
 }
 
-export type { TwoPartResponse } from '../../supabase/functions/_shared/testScoring.ts';
+export type { TwoPartResponse } from '@shared/testScoring.ts';
 
 /**
  * A composite answer as its named parts: one JSON object with fixed keys, never nested. Missing keys

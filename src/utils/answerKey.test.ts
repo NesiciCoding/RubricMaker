@@ -13,8 +13,8 @@ import {
     withAdoptedMarks,
     withClozeGapCredits,
 } from './answerKey';
-import { clozeGapCredits, scoreCloze } from '../../supabase/functions/_shared/testScoring';
-import { autoGradeVerdict, autoScoreResponse } from '../../supabase/functions/_shared/testScoring';
+import { clozeGapCredits, scoreCloze } from '@shared/testScoring';
+import { autoGradeVerdict, autoScoreResponse } from '@shared/testScoring';
 
 const shortAnswer: TestQuestion = {
     id: 'q1',

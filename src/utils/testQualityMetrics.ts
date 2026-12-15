@@ -1,6 +1,6 @@
 import type { StudentTest, Test, TestAnswer, TestQuestion } from '../types';
 import { scoreTestAnswer } from './testCalc';
-import { isScoredType } from '../../supabase/functions/_shared/testScoring.ts';
+import { isScoredType } from '@shared/testScoring.ts';
 import { calcTestItemAnalysis } from './testSummaryAggregator';
 import { chosenMemberId, variantFamilies } from './variantDelivery';
 

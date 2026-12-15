@@ -1,8 +1,8 @@
 import type { TestOption, TestQuestion, TwoPartQuestion } from '../types';
 import { nanoid } from './nanoid';
-import { parseTwoPartResponse, type TwoPartKey } from '../../supabase/functions/_shared/testScoring.ts';
+import { parseTwoPartResponse, type TwoPartKey } from '@shared/testScoring.ts';
 
-export { TWO_PART_KEYS, type TwoPartKey } from '../../supabase/functions/_shared/testScoring.ts';
+export { TWO_PART_KEYS, type TwoPartKey } from '@shared/testScoring.ts';
 
 function isMulti(question: TestQuestion, part: TwoPartKey): boolean {
     return part === 'a' ? !!question.twoPart?.a.multi : !!question.twoPart?.b.multi;

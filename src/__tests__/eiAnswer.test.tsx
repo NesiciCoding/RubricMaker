@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n';
 import type { TestQuestion } from '../types';
 import EiAnswer from '../components/Tests/EiAnswer';
-import { parseEiRecordings } from '../../supabase/functions/_shared/testScoring';
+import { parseEiRecordings } from '@shared/testScoring';
 
 const recorder = {
     status: 'idle',

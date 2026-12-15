@@ -5,13 +5,7 @@ import { describe, expect, it } from 'vitest';
 import '../i18n';
 import type { TestQuestion } from '../types';
 import EiMarker from '../components/Tests/EiMarker';
-import {
-    autoGradeVerdict,
-    autoScoreResponse,
-    eiPoints,
-    parseEiRecordings,
-    stripEiKey,
-} from '../../supabase/functions/_shared/testScoring';
+import { autoGradeVerdict, autoScoreResponse, eiPoints, parseEiRecordings, stripEiKey } from '@shared/testScoring';
 import { eiRecordSeconds, importEiSentences } from '../utils/eiImport';
 import { formatGivenAnswer } from '../utils/testAnswerText';
 import { testQuestionIssues } from '../utils/testQuestionIssues';

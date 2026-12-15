@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initTestI18n } from '../test-utils/initI18n';
-import { stripParadigmKey } from '../../supabase/functions/_shared/testScoring';
+import { stripParadigmKey } from '@shared/testScoring';
 import {
     acceptText,
     importParadigmTable,

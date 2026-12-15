@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { parseErrorPassage } from '../../../supabase/functions/_shared/testScoring';
+import { parseErrorPassage } from '@shared/testScoring';
 import type { TestQuestion } from '../../types';
 import AnswerToleranceFields from './AnswerToleranceFields';
 import ErrorPassageEditor from './ErrorPassageEditor';

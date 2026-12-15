@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { markingPointsCap } from '../../../supabase/functions/_shared/testScoring';
+import { markingPointsCap } from '@shared/testScoring';
 import type { MarkingPointSpec, TestQuestion } from '../../types';
 import { nanoid } from '../../utils/nanoid';
 import AnswerToleranceFields from './AnswerToleranceFields';

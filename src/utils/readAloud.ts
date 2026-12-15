@@ -4,7 +4,7 @@ import {
     readAloudMeasures,
     readAloudPoints,
     type ReadAloudMeasures,
-} from '../../supabase/functions/_shared/testScoring';
+} from '@shared/testScoring';
 import { parseAudioResponse } from './audioResponseCode';
 
 /**

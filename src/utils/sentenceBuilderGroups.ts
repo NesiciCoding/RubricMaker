@@ -1,8 +1,4 @@
-import {
-    builderTargetTiles,
-    sentenceBuilderChunks,
-    type BuilderUnit,
-} from '../../supabase/functions/_shared/testScoring';
+import { builderTargetTiles, sentenceBuilderChunks, type BuilderUnit } from '@shared/testScoring';
 
 const normalise = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
 

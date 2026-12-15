@@ -1,11 +1,7 @@
 import type { Test, TestQuestion, CefrLevel, StaircaseStep } from '../types';
-import { isAutoScorable } from '../../supabase/functions/_shared/testScoring.ts';
-import { seededShuffle } from '../../supabase/functions/_shared/seededShuffle.ts';
-import {
-    computeStaircaseState,
-    pickNearestEloItem,
-    LEVEL_TO_ELO,
-} from '../../supabase/functions/_shared/placementStaircase.ts';
+import { isAutoScorable } from '@shared/testScoring.ts';
+import { seededShuffle } from '@shared/seededShuffle.ts';
+import { computeStaircaseState, pickNearestEloItem, LEVEL_TO_ELO } from '@shared/placementStaircase.ts';
 
 export {
     STAIRCASE_START_LEVEL,
@@ -22,8 +18,8 @@ export {
     cefrMidpoint,
     computeStaircaseState,
     pickNearestEloItem,
-} from '../../supabase/functions/_shared/placementStaircase.ts';
-export type { StaircaseState, StaircaseRunConfig } from '../../supabase/functions/_shared/placementStaircase.ts';
+} from '@shared/placementStaircase.ts';
+export type { StaircaseState, StaircaseRunConfig } from '@shared/placementStaircase.ts';
 
 /** Shape needed by the staircase helpers below — narrower than `Test` so builder-in-progress state can reuse them directly. */
 type SectionedTest = Pick<Test, 'questions' | 'sections'>;

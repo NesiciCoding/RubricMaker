@@ -14,7 +14,7 @@ import {
     paradigmGaps,
     translationChunkSets,
     usableMarkingPoints,
-} from '../../supabase/functions/_shared/testScoring.ts';
+} from '@shared/testScoring.ts';
 import { stripHtmlTags } from './exportDataPrep';
 import { TWO_PART_KEYS, twoPartSubQuestion } from './twoPart';
 

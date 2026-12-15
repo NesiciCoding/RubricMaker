@@ -14,7 +14,7 @@ import {
     builderUnitOf,
     scoreCloze,
     adoptProofMarks,
-} from '../../supabase/functions/_shared/testScoring';
+} from '@shared/testScoring';
 import { parseClozeAnswers, parsePlacedWords } from './answerResponseParsers';
 
 /**

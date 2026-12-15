@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isMetadataOnlyRow, isPurgeableRow } from '../../supabase/functions/_shared/attachmentPurgeGuard';
+import { isMetadataOnlyRow, isPurgeableRow } from '@shared/attachmentPurgeGuard';
 
 const OWNER = '123e4567-e89b-42d3-a456-426614174000';
 const OTHER = '99999999-e89b-42d3-a456-426614174000';

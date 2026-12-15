@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { stripGjtKey } from '../../supabase/functions/_shared/testScoring';
+import { stripGjtKey } from '@shared/testScoring';
 
 const FUNCTIONS = ['get-test-assignment', 'next-placement-question'];
 

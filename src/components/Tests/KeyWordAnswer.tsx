@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { answerWordCount, isSentenceCombining, keyWordLimit } from '../../../supabase/functions/_shared/testScoring';
+import { answerWordCount, isSentenceCombining, keyWordLimit } from '@shared/testScoring';
 import type { TestQuestion } from '../../types';
 
 interface Props {

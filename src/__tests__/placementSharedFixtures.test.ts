@@ -4,13 +4,9 @@ import {
     scoreSectionPct,
     type RoutableQuestion,
     type RoutableTest,
-} from '../../supabase/functions/_shared/placementRouting.ts';
-import {
-    computeStaircaseState,
-    replayStaircaseLevels,
-    updateItemElo,
-} from '../../supabase/functions/_shared/placementStaircase.ts';
-import { seededShuffle } from '../../supabase/functions/_shared/seededShuffle.ts';
+} from '@shared/placementRouting.ts';
+import { computeStaircaseState, replayStaircaseLevels, updateItemElo } from '@shared/placementStaircase.ts';
+import { seededShuffle } from '@shared/seededShuffle.ts';
 
 // Golden values for the shared placement logic. The same functions drive the student's client-side
 // routing/staircase, submit-test's forged-path rejection and next-placement-question's live run,

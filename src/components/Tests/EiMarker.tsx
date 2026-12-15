@@ -1,10 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import {
-    EI_MAX_MARK,
-    eiPoints,
-    parseEiRecordings,
-    scorableEiSentences,
-} from '../../../supabase/functions/_shared/testScoring';
+import { EI_MAX_MARK, eiPoints, parseEiRecordings, scorableEiSentences } from '@shared/testScoring';
 import { safeAudioSrc } from '../../utils/safeMediaSrc';
 import type { TestQuestion } from '../../types';
 

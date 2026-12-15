@@ -72,7 +72,7 @@ import GjtFields from './GjtFields';
 import RatingScaleFields from './RatingScaleFields';
 import CanDoFields from './CanDoFields';
 import TwoPartFields from './TwoPartFields';
-import { UNSCORED_TYPES } from '../../../supabase/functions/_shared/testScoring';
+import { UNSCORED_TYPES } from '@shared/testScoring';
 import ListeningControlsFields from './ListeningControlsFields';
 import ClozeBankFields from './ClozeBankFields';
 import MatrixEditor from './MatrixEditor';

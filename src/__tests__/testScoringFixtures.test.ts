@@ -43,7 +43,7 @@ import {
     stripNumberLineKey,
     type MarkingPoint,
     type ScorableQuestion,
-} from '../../supabase/functions/_shared/testScoring.ts';
+} from '@shared/testScoring.ts';
 
 // Golden scores for every auto-scored question type. The same function scores the client view,
 // submit-test's placement replay and next-placement-question's live run, so a change here changes

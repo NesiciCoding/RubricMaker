@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CefrLevel, TestQuestion } from '../types';
-import { vocabChecklistResult } from '../../supabase/functions/_shared/testScoring';
+import { vocabChecklistResult } from '@shared/testScoring';
 import {
     buildVocabChecklist,
     importVocabChecklistItems,

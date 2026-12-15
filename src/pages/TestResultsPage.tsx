@@ -45,7 +45,7 @@ import {
     matrixRowKey,
     parseMatrixPicks,
     eiPoints,
-} from '../../supabase/functions/_shared/testScoring';
+} from '@shared/testScoring';
 import { calcTestTimeOnTask } from '../utils/proctorAggregator';
 import { parseAudioResponse } from '../utils/audioResponseCode';
 import { parseErrorPicks, parsePlacedWords } from '../utils/answerResponseParsers';

@@ -12,7 +12,7 @@
 
 import type { TestQuestion } from '../../types';
 import type { ImportWarning } from '../questionBankImport';
-import type { AnswerTolerance } from '../../../supabase/functions/_shared/testScoring.ts';
+import type { AnswerTolerance } from '@shared/testScoring.ts';
 import { splitAlternatives } from './answerKey';
 import { repairLigatures } from './sheetImport';
 import { BLANK_RUN, type DraftItem, type TestDraft } from './testStructure';

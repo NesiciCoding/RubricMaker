@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { sanitisedRichClozeBody, splitGapMarkers } from '../../utils/clozeHtml';
 import { seededShuffle } from '../../utils/seededShuffle';
 import type { ClozeGap } from '../../utils/clozeParse';
-import { activeGapWordLimit, gapAnswerOverLimit } from '../../../supabase/functions/_shared/testScoring';
+import { activeGapWordLimit, gapAnswerOverLimit } from '@shared/testScoring';
 import { GapWordCount } from './GapWordLimit';
 import { gapWordLimitRuleId } from '../../utils/gapWordLimit';
 import type { TestQuestion } from '../../types';

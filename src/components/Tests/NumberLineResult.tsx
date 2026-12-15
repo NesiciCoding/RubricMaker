@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { numberLineMarks } from '../../../supabase/functions/_shared/testScoring';
+import { numberLineMarks } from '@shared/testScoring';
 import { formatScaleValue } from '../../utils/numberLineScale';
 import NumberLineScaleView, { type ScaleMarker } from './NumberLineScaleView';
 import { numberLineTargetName } from './NumberLineAnswer';

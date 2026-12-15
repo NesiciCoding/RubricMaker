@@ -209,7 +209,9 @@ Non-exhaustive — pointers to the modules most likely to matter across files. F
 
 ### TypeScript
 
-Strict mode is on. All domain types live in `src/types/index.ts`. Do not create ad-hoc inline types for data shapes already defined there.
+Strict mode is on. All domain types live in `src/types/`, one file per domain (`rubric.ts`, `roster.ts`, `tests.ts`, `cefr.ts`, …), re-exported by the `src/types/index.ts` barrel. Import from the barrel (`'../types'`), add a new type to the file of its domain, and do not create ad-hoc inline types for data shapes already defined there.
+
+Path aliases (tsconfig `paths` + `resolve.alias` in `vite.config.ts`): `@/…` is `src/…` and `@shared/…` is `supabase/functions/_shared/…`. Import the edge-shared modules through `@shared/`, never a `../../../supabase/…` chain.
 
 ### i18n
 

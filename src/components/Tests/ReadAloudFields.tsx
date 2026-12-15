@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { TestQuestion } from '../../types';
-import { READ_ALOUD_DEFAULT_SECONDS, readAloudWords } from '../../../supabase/functions/_shared/testScoring';
+import { READ_ALOUD_DEFAULT_SECONDS, readAloudWords } from '@shared/testScoring';
 import HelpPopover from './HelpPopover';
 
 interface Props {

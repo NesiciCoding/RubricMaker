@@ -1,7 +1,7 @@
 import type { StoreData, PendingWrite } from '../store/storage';
 import type { StudentRubric, StudentTest } from '../types';
 import { deepEqual } from './deepEqual';
-import { carryTeacherAuthoredTestFields } from '../../supabase/functions/_shared/teacherAuthoredTestFields';
+import { carryTeacherAuthoredTestFields } from '@shared/teacherAuthoredTestFields';
 
 export interface MergeCollectionOptions<T> {
     getId(x: T): string;

@@ -13,7 +13,7 @@ import {
     ratingScaleTrend,
     serializeRatingScaleResponse,
 } from '../utils/ratingScale';
-import { autoGradeVerdict, autoScoreResponse, isScoredType } from '../../supabase/functions/_shared/testScoring';
+import { autoGradeVerdict, autoScoreResponse, isScoredType } from '@shared/testScoring';
 import { answerSpaceFor, paperInstructions, ratingScaleBookletData } from '../utils/testExamContent';
 import { buildExamBookletHtml } from '../utils/testExamExportHtml';
 import { DEFAULT_EXAM_EXPORT_OPTIONS } from '../utils/testExamContent';

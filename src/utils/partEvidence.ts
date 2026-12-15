@@ -7,7 +7,7 @@ import {
     translationChunkSets,
     translationMarks,
     usableMarkingPoints,
-} from '../../supabase/functions/_shared/testScoring';
+} from '@shared/testScoring';
 import { getQuestionGrammarIds } from './grammarLinks';
 import { resolveGrammarItemId } from '../data/grammarStandards';
 

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { gjtItemMarks, parseGjtResponse, scorableGjtItems } from '../../../supabase/functions/_shared/testScoring';
+import { gjtItemMarks, parseGjtResponse, scorableGjtItems } from '@shared/testScoring';
 import type { TestQuestion } from '../../types';
 
 interface Props {

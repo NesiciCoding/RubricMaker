@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { parseNumberLineResponse } from '../../../supabase/functions/_shared/testScoring';
+import { parseNumberLineResponse } from '@shared/testScoring';
 import { numberLineTargetName } from './NumberLineAnswer';
 import type { TestQuestion } from '../../types';
 

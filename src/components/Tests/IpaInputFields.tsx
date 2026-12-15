@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { IpaTolerance } from '../../../supabase/functions/_shared/testScoring';
+import type { IpaTolerance } from '@shared/testScoring';
 
 const FLAGS = ['ignoreStress', 'ignoreLength', 'rhoticEquivalent'] as const;
 

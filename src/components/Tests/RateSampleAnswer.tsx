@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import RichContent from '../Editor/RichContent';
-import { parseRateSampleResponse, type RateSampleResponse } from '../../../supabase/functions/_shared/testScoring';
+import { parseRateSampleResponse, type RateSampleResponse } from '@shared/testScoring';
 import type { TestQuestion } from '../../types';
 
 interface Props {

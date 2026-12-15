@@ -1,11 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MiscueCode, ReadingMark, TestQuestion } from '../../types';
-import {
-    READ_ALOUD_DEFAULT_SECONDS,
-    readAloudMeasures,
-    readAloudWords,
-} from '../../../supabase/functions/_shared/testScoring';
+import { READ_ALOUD_DEFAULT_SECONDS, readAloudMeasures, readAloudWords } from '@shared/testScoring';
 import { parseAudioResponse } from '../../utils/audioResponseCode';
 import { withReadingMark } from '../../utils/readAloud';
 import { safeAudioSrc } from '../../utils/safeMediaSrc';

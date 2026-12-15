@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { gapAnswerOverLimit } from '../../../supabase/functions/_shared/testScoring';
+import { gapAnswerOverLimit } from '@shared/testScoring';
 import { gapLimitUsed, gapWordLimitRuleId } from '../../utils/gapWordLimit';
 import type { GapWordLimit } from '../../types';
 

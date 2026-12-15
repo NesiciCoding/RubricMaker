@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { PROOF_TEXT_SYMBOLS, parseProofPassage } from '../../../supabase/functions/_shared/testScoring';
+import { PROOF_TEXT_SYMBOLS, parseProofPassage } from '@shared/testScoring';
 import { PROOF_MARK_IDS } from '../../data/proofMarks';
 import type { TestQuestion } from '../../types';
 
