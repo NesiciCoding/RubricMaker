@@ -32,6 +32,18 @@ export const PAGE_TOURS = {
     peeranalytics: [{ target: 'pa-header' }, { target: 'pa-heatmap' }],
     deck: [{ target: 'fd-settings' }, { target: 'fd-cards' }],
     studyflash: [{ target: 'sf-header' }, { target: 'sf-progress' }, { target: 'sf-session' }],
+    rubricqueue: [{ target: 'rq-summary' }, { target: 'rq-classes' }, { target: 'rq-filters' }],
+    testqueue: [{ target: 'tq-views' }, { target: 'tq-groups' }, { target: 'tq-detail' }, { target: 'tq-keys' }],
+    scoresheet: [{ target: 'ss-controls' }, { target: 'ss-norm' }, { target: 'ss-grid' }],
+    grammar: [{ target: 'go-filters' }, { target: 'go-matrix' }, { target: 'go-reteach' }],
+    livelist: [{ target: 'lwl-new' }, { target: 'lwl-sessions' }],
+    livesession: [
+        { target: 'lws-setup' },
+        { target: 'lws-actions' },
+        { target: 'lws-join' },
+        { target: 'lws-projector' },
+    ],
+    peerroster: [{ target: 'prr-table' }, { target: 'prr-analytics' }],
 } satisfies Record<string, StepDef[]>;
 
 export type PageTourId = keyof typeof PAGE_TOURS;

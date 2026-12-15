@@ -16,6 +16,8 @@ import {
     X,
 } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
+import PageTour from '../components/Tour/PageTour';
+import { usePageTourState } from '../hooks/usePageTourState';
 import { EmptyState } from '../components/ui/EmptyState';
 import Modal from '../components/ui/Modal';
 import SegmentedToggle from '../components/ui/SegmentedToggle';
@@ -119,6 +121,7 @@ function shortPrompt(q: TestQuestion, index: number): string {
 export default function TestGradingQueuePage() {
     const { testId } = useParams<{ testId: string }>();
     const { t, i18n } = useTranslation();
+    const tour = usePageTourState('testqueue');
     const lang = i18n?.language?.startsWith('nl') ? 'nl' : 'en';
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
@@ -1022,7 +1025,11 @@ export default function TestGradingQueuePage() {
     function renderDetailCard(showClose: boolean) {
         if (!detailStep) return null;
         return (
-            <article className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12, margin: 0 }}>
+            <article
+                className="card"
+                data-tour="tq-detail"
+                style={{ display: 'flex', flexDirection: 'column', gap: 12, margin: 0 }}
+            >
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                     <h3 id="queue-grade-title" style={{ margin: 0, fontSize: '1rem' }}>
                         {view === 'student'
@@ -1231,6 +1238,7 @@ export default function TestGradingQueuePage() {
 
     return (
         <>
+            <PageTour {...tour.tourProps} />
             <Topbar
                 title={t('tests.queue.title_with_name', { name: test.name })}
                 actions={
@@ -1247,7 +1255,7 @@ export default function TestGradingQueuePage() {
                 }
             />
             <div className="page-content fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+                <div data-tour="tq-views" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                     <SegmentedToggle
                         ariaLabel={t('tests.queue.direction_label')}
                         value={view}
@@ -1305,7 +1313,12 @@ export default function TestGradingQueuePage() {
                     }}
                 >
                     {!inMatrix && (
-                        <nav aria-label={t('tests.queue.groups_label')} className="card" style={{ padding: 8 }}>
+                        <nav
+                            aria-label={t('tests.queue.groups_label')}
+                            className="card"
+                            data-tour="tq-groups"
+                            style={{ padding: 8 }}
+                        >
                             {(view === 'question'
                                 ? test.questions.map((q, i) => shortPrompt(q, i))
                                 : groups.map((g) => g.label)
@@ -1621,7 +1634,11 @@ export default function TestGradingQueuePage() {
                     </Modal>
                 )}
 
-                <p className="text-muted text-xs" style={{ margin: 0, display: 'flex', gap: 6, alignItems: 'center' }}>
+                <p
+                    className="text-muted text-xs"
+                    data-tour="tq-keys"
+                    style={{ margin: 0, display: 'flex', gap: 6, alignItems: 'center' }}
+                >
                     <Keyboard size={13} />{' '}
                     {characterKeyShortcutsEnabled(settings)
                         ? t('tests.queue.keyboard_hint')

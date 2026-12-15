@@ -19,6 +19,8 @@ import {
     UsersRound,
 } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
+import PageTour from '../components/Tour/PageTour';
+import { usePageTourState } from '../hooks/usePageTourState';
 import { EmptyState } from '../components/ui/EmptyState';
 import ClassFilterChips from '../components/ui/ClassFilterChips';
 import SegmentedToggle from '../components/ui/SegmentedToggle';
@@ -88,6 +90,7 @@ export default function RubricGradingQueuePage() {
     const navigate = useNavigate();
     const herePath = useHerePath();
     const { t } = useTranslation();
+    const tour = usePageTourState('rubricqueue');
     const { students } = useStudents();
     const { classes } = useClasses();
     const { gradeScales = [] } = useAuthoring();
@@ -340,6 +343,7 @@ export default function RubricGradingQueuePage() {
 
     return (
         <>
+            <PageTour {...tour.tourProps} />
             <Topbar
                 title={t('rubricQueue.title', { name: rubric.name })}
                 actions={
@@ -428,6 +432,7 @@ export default function RubricGradingQueuePage() {
                 </div>
                 <section
                     className="card"
+                    data-tour="rq-summary"
                     aria-labelledby="queue-summary-title"
                     style={{ marginBottom: 16, padding: 24 }}
                 >
@@ -617,6 +622,7 @@ export default function RubricGradingQueuePage() {
                 )}
 
                 <div
+                    data-tour="rq-classes"
                     style={{
                         display: 'flex',
                         flexWrap: 'wrap',
@@ -650,6 +656,7 @@ export default function RubricGradingQueuePage() {
                 </div>
 
                 <div
+                    data-tour="rq-filters"
                     style={{
                         display: 'flex',
                         flexWrap: 'wrap',

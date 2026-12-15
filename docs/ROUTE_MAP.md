@@ -10,7 +10,7 @@ How to read them:
 - A dotted arrow is a redirect, or a _Back_ that returns to the page grading was opened from (`?from=`).
 - ☁ marks pages that need a cloud connection. In local mode the sidebar marks them too.
 
-The sidebar, the command palette (Ctrl/Cmd+K) and the notification bell reach the pages in chart 1 from anywhere. So does the route map in the in-app docs (`/docs?tab=route-map`): every path in it without a `:parameter` is a link. Charts 2–5 show only the links _inside_ pages, so an arrow that is missing there is a click a teacher can only make through the sidebar or the palette.
+The sidebar, the command palette (Ctrl/Cmd+K) and the notification bell reach the pages in chart 1 from anywhere. So does the route map in the in-app docs (`/docs?section=route-map`): every path in it without a `:parameter` is a link. Charts 2–5 show only the links _inside_ pages, so an arrow that is missing there is a click a teacher can only make through the sidebar or the palette.
 
 1. [Global navigation](#1-global-navigation): [sidebar and bell](#1a-sidebar-and-notification-bell), [command palette](#1b-command-palette-ctrlcmdk)
 2. [Grading](#2-grading) ([2b. Test grading](#2b-test-grading))
@@ -453,7 +453,7 @@ Fixed:
     - `/question-bank` links to a new test.
     - `/news-flashes` badges open the linked deck, test or rubric.
     - `/admin` links to Settings → Administration.
-- **The in-app route map was not clickable.** In `/docs?tab=route-map`, every path without a `:parameter` is now a link.
+- **The in-app route map was not clickable.** In `/docs?section=route-map`, every path without a `:parameter` is now a link.
 - **Grading screens without a `?from=` return path.** These four screens now go _Back_ to the page that opened them:
     - comparative grading (also kept through the class picker)
     - speaking

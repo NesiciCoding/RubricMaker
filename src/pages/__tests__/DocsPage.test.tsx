@@ -1,4 +1,4 @@
-import { screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { renderWithRouter } from '../../test-utils/renderWithProviders';
 import { DEFAULT_FORMAT } from '../../types';
@@ -66,20 +66,10 @@ describe('DocsPage', () => {
     });
 
     it('lets the route map open every page that needs no record id', () => {
-        renderWithRouter(<DocsPage />, { initialRoute: '/docs?tab=route-map' });
+        renderWithRouter(<DocsPage />, { initialRoute: '/docs?section=route-map' });
         expect(screen.getByRole('link', { name: 'docs.route_rubrics_label' })).toHaveAttribute('href', '/rubrics');
         expect(screen.queryByRole('link', { name: 'docs.route_rubric_builder_label' })).not.toBeInTheDocument();
         expect(screen.getByText('docs.route_rubric_builder_label')).toBeInTheDocument();
-    });
-
-    it('opens the tab named by ?tab= and records the tab in the URL', () => {
-        renderWithRouter(<DocsPage />, { initialRoute: '/docs?tab=grading' });
-        expect(screen.getByRole('button', { name: /docs\.tab_grading/ })).toHaveAttribute('aria-current', 'true');
-        renderWithRouter(<DocsPage />, { initialRoute: '/docs?tab=nope' });
-        expect(screen.getAllByRole('button', { name: /docs\.tab_getting_started/ }).at(-1)).toHaveAttribute(
-            'aria-current',
-            'true'
-        );
     });
 
     it('renders the builder shortcut list instead of only describing it', () => {
@@ -90,5 +80,45 @@ describe('DocsPage', () => {
         expect(list).toHaveTextContent('Alt+↓');
         expect(list).toHaveTextContent('Ctrl+K');
         expect(list).toHaveTextContent('tests.shortcut_quick_jump');
+    });
+});
+
+describe('DocsPage deep links and search', () => {
+    const sectionNav = () => within(screen.getByRole('navigation', { name: 'docs.sections_nav_label' }));
+
+    it('opens the section named in the URL', () => {
+        renderWithRouter(<DocsPage />, { initialRoute: '/docs?section=grading' });
+        expect(sectionNav().getByRole('button', { name: 'docs.tab_grading' })).toHaveAttribute('aria-current', 'true');
+    });
+
+    it('falls back to getting started for an unknown section', () => {
+        renderWithRouter(<DocsPage />, { initialRoute: '/docs?section=nope' });
+        expect(sectionNav().getByRole('button', { name: 'docs.tab_getting_started' })).toHaveAttribute(
+            'aria-current',
+            'true'
+        );
+    });
+
+    it('searches the text of every section, not only the section names', () => {
+        renderWithRouter(<DocsPage />);
+        fireEvent.change(screen.getByRole('searchbox', { name: 'docs.filter_label' }), {
+            target: { value: 'gr_comment_bank_title' },
+        });
+        const nav = sectionNav();
+        expect(nav.getByText('docs.tab_grading')).toBeInTheDocument();
+        expect(nav.queryByText('docs.tab_rubrics')).not.toBeInTheDocument();
+        expect(nav.queryByText('docs.tab_getting_started')).not.toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent('docs.search_other_sections');
+
+        fireEvent.click(nav.getByText('docs.tab_grading'));
+        expect(screen.getByRole('status')).toHaveTextContent('docs.search_position');
+    });
+
+    it('says so when nothing matches', () => {
+        renderWithRouter(<DocsPage />);
+        fireEvent.change(screen.getByRole('searchbox', { name: 'docs.filter_label' }), {
+            target: { value: 'zzz-no-such-text' },
+        });
+        expect(screen.getByText('docs.filter_empty')).toBeInTheDocument();
     });
 });

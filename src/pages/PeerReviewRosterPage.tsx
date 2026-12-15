@@ -4,6 +4,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BarChart3, FileText, Search, UserRoundCheck } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
+import PageTour from '../components/Tour/PageTour';
+import { usePageTourState } from '../hooks/usePageTourState';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useAssessment, useAuthoring, useClasses, useStudents } from '../context/AppContext';
 import { useRubricPool } from '../hooks/useMaterialPool';
@@ -19,6 +21,7 @@ export default function PeerReviewRosterPage() {
     const navigate = useNavigate();
     const herePath = useHerePath();
     const { t } = useTranslation();
+    const tour = usePageTourState('peerroster');
     const { students } = useStudents();
     const { classes } = useClasses();
     const { rubrics: ownRubrics } = useAuthoring();
@@ -75,6 +78,7 @@ export default function PeerReviewRosterPage() {
 
     return (
         <>
+            <PageTour {...tour.tourProps} />
             <Topbar
                 title={t('peerReviewRoster.title', { name: rubric.name })}
                 actions={
@@ -85,7 +89,11 @@ export default function PeerReviewRosterPage() {
                         <Link to={`/rubrics/${rubric.id}/grade`} className="btn btn-ghost btn-sm">
                             <UserRoundCheck size={15} /> {t('rubricQueue.title_short')}
                         </Link>
-                        <Link to={peerAnalyticsPath(rubric.id)} className="btn btn-secondary btn-sm">
+                        <Link
+                            to={peerAnalyticsPath(rubric.id)}
+                            className="btn btn-secondary btn-sm"
+                            data-tour="prr-analytics"
+                        >
                             <BarChart3 size={15} /> {t('peerReview.view_analytics')}
                         </Link>
                     </>
@@ -121,7 +129,7 @@ export default function PeerReviewRosterPage() {
                         description={t('rubricQueue.no_students_hint')}
                     />
                 ) : (
-                    <div style={{ overflowX: 'auto' }}>
+                    <div data-tour="prr-table" style={{ overflowX: 'auto' }}>
                         <table className="data-table">
                             <thead>
                                 <tr>

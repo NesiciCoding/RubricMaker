@@ -39,6 +39,9 @@ export default function GettingStartedTab() {
                     <strong>&ldquo;{t('tutorial.rb_tour_button')}&rdquo;</strong>{' '}
                     {t('docs.guided_tour_page_tours_suffix')}
                 </InfoBox>
+                <InfoBox>
+                    <strong>{t('docs.gs_finding_help_label')}</strong> {t('docs.gs_finding_help_body')}
+                </InfoBox>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6, marginTop: 12 }}>
                     {t('docs.gs_palette_body')}
                 </p>
