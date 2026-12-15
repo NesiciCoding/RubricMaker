@@ -393,6 +393,50 @@ describe('rubric grading queue and peer-review roster', () => {
         );
     });
 
+    it('offers every grading mode from the queue (#1511)', () => {
+        renderAt('/rubrics/r1/grade', <QueuePage />, '/rubrics/:rubricId/grade');
+        const modes = screen.getByRole('group', { name: 'rubricQueue.mode_label' });
+        expect(within(modes).getByText('rubricQueue.mode_one_by_one')).toHaveAttribute('aria-current', 'true');
+        expect(within(modes).getByRole('link', { name: /rubricList\.action_compare/ })).toHaveAttribute(
+            'href',
+            '/grade-comparative/all/r1'
+        );
+        expect(within(modes).getByRole('button', { name: /rubricList\.action_group_grade/ })).toBeInTheDocument();
+        fireEvent.click(within(modes).getByRole('button', { name: 'rubricQueue.mode_speaking' }));
+        expect(screen.getByRole('menuitem', { name: /Alice/ })).toBeInTheDocument();
+        // No linked CEFR descriptors: there is nothing for a self-assessment to rate.
+        expect(within(modes).queryByRole('button', { name: 'rubricQueue.mode_self_assess' })).not.toBeInTheDocument();
+    });
+
+    it('compares the class chosen in the queue and offers self-assessment for CEFR-linked rubrics', () => {
+        mockAppValue.rubrics = [
+            {
+                ...rubric,
+                criteria: [
+                    {
+                        ...rubric.criteria[0],
+                        cefrDescriptors: [
+                            {
+                                descriptorId: 'd1',
+                                level: 'B1',
+                                skill: 'writing',
+                                descriptionEn: 'Can write',
+                                descriptionNl: 'Kan schrijven',
+                            },
+                        ],
+                    },
+                ],
+            },
+        ];
+        renderAt('/rubrics/r1/grade?class=c1', <QueuePage />, '/rubrics/:rubricId/grade');
+        const modes = screen.getByRole('group', { name: 'rubricQueue.mode_label' });
+        expect(within(modes).getByRole('link', { name: /rubricList\.action_compare/ })).toHaveAttribute(
+            'href',
+            '/grade-comparative/c1/r1'
+        );
+        expect(within(modes).getByRole('button', { name: 'rubricQueue.mode_self_assess' })).toBeInTheDocument();
+    });
+
     it('shows a not-found state for a rubric that no longer exists', () => {
         mockAppValue.rubrics = [];
         renderAt('/rubrics/gone/grade', <QueuePage />, '/rubrics/:rubricId/grade');

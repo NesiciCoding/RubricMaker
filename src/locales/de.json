@@ -3953,7 +3953,11 @@
         "bulk_restore_done_one": "{{count}} Lernende:r wiederhergestellt",
         "bulk_restore_done_other": "{{count}} Lernende wiederhergestellt",
         "next_not_handed_in_hint": "Nur noch nicht abgegebene Arbeiten übrig",
-        "no_next_in_view": "In dieser Ansicht gibt es nichts zu bewerten"
+        "no_next_in_view": "In dieser Ansicht gibt es nichts zu bewerten",
+        "mode_label": "Bewertungsmodus",
+        "mode_one_by_one": "Einzeln",
+        "mode_speaking": "Sprechsitzung…",
+        "mode_self_assess": "Selbsteinschätzung…"
     },
     "peerReviewRoster": {
         "title": "{{name}} — Peer-Feedback",
@@ -6837,7 +6841,8 @@
         "lw_local_mode_info": "Lokaler Modus und Funktionsgrenze: Live-Schreiben braucht das gemeinsame Supabase-Backend. Ohne es zeigen /live und /join einen kurzen Hinweis, dass eine Cloud-Verbindung nötig ist, statt zu scheitern oder lokal etwas vorzutäuschen. Einen eigenen Schalter pro Schule gibt es nicht — jede Sitzung wird von der Lehrkraft erstellt, und „Nach dem Start sperren“ verhindert späte Code-Beitritte, sobald eine Runde läuft.",
         "lw_teacher_item_portal": "Der Portal-Beitritt ist pro Sitzung optional: Ist er aktiv, gibt ein angemeldeter Schüler den Code im Portal ein und nimmt ohne Namensauswahl als er selbst teil.",
         "da_settings_item_standards": "Unterricht → Standards-Integration — Ihr eigener Common Standards Project API-Schlüssel, um CCSS, NGSS und andere Standards mit Rubrik-Kriterien, Testfragen und Beherrschungszielen zu verknüpfen. Jeder Hinweis „Schlüssel hinzufügen“ führt direkt hierher.",
-        "gr_queue_return": "Zurück auf dem Bewertungsbildschirm führt dorthin, wo Sie ihn geöffnet haben — Dashboard, Schülerprofil, Schülerliste, Aufsatzaufgabe, Moderationswarteschlange oder Suche — und nur dann zur Bewertungswarteschlange der Rubrik, wenn Sie dort begonnen oder ein Lesezeichen geöffnet haben. Speichern & Weiter behält dieses Ziel bei, sodass auch der letzte Schüler Sie dorthin zurückbringt."
+        "gr_queue_return": "Zurück auf dem Bewertungsbildschirm führt dorthin, wo Sie ihn geöffnet haben — Dashboard, Schülerprofil, Schülerliste, Aufsatzaufgabe, Moderationswarteschlange oder Suche — und nur dann zur Bewertungswarteschlange der Rubrik, wenn Sie dort begonnen oder ein Lesezeichen geöffnet haben. Speichern & Weiter behält dieses Ziel bei, sodass auch der letzte Schüler Sie dorthin zurückbringt.",
+        "gr_queue_modes": "Die Hauptschaltfläche einer Rubrik-Karte ist Schüler bewerten, die diese Warteschlange öffnet. Die Leiste Bewertungsmodus oben in der Warteschlange wechselt zwischen Einzelbewertung, vergleichender Bewertung (für die in der Warteschlange gewählte Klasse), Gruppenbewertung, einer Sprechsitzung oder einer Selbsteinschätzung für einen Schüler — Sie müssen also nie zur Rubrikliste zurück, um anders zu bewerten. Selbsteinschätzung erscheint nur bei Rubriken mit verknüpften GER-Deskriptoren."
     },
     "studentProfile": {
         "tab_overview": "Übersicht",

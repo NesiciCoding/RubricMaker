@@ -3953,7 +3953,11 @@
         "bulk_restore_done_one": "{{count}} leerling hersteld",
         "bulk_restore_done_other": "{{count}} leerlingen hersteld",
         "next_not_handed_in_hint": "Alleen niet-ingeleverde leerlingen over",
-        "no_next_in_view": "Niets te beoordelen in deze weergave"
+        "no_next_in_view": "Niets te beoordelen in deze weergave",
+        "mode_label": "Beoordelingsmodus",
+        "mode_one_by_one": "Eén voor één",
+        "mode_speaking": "Spreeksessie…",
+        "mode_self_assess": "Zelfbeoordeling…"
     },
     "peerReviewRoster": {
         "title": "{{name}} — peerfeedback",
@@ -6837,7 +6841,8 @@
         "lw_local_mode_info": "Lokale modus en de functiegrens: live schrijven heeft het gedeelde Supabase-backend nodig. Zonder dat tonen /live en /join een korte melding dat een cloudverbinding nodig is, in plaats van te falen of lokaal te doen alsof. Er is geen aparte schakelaar per school — elke sessie wordt door de docent aangemaakt, en \"Vergrendelen na start\" stopt late deelnames met een code zodra een ronde loopt.",
         "lw_teacher_item_portal": "Portaldeelname is per sessie optioneel: staat het aan, dan vult een ingelogde leerling de code in het portal in en doet mee als zichzelf, zonder namenlijst.",
         "da_settings_item_standards": "Lesgeven → Standaardenintegratie — je eigen Common Standards Project API-sleutel, waarmee je CCSS, NGSS en andere standaarden koppelt aan rubriccriteria, toetsvragen en beheersingsdoelen. Elke melding 'voeg een sleutel toe' linkt direct hierheen.",
-        "gr_queue_return": "Terug op het beoordelingsscherm brengt je terug naar waar je het opende — het dashboard, een leerlingprofiel, de leerlingenlijst, een essayopdracht, de moderatiewachtrij of de zoekfunctie — en gaat alleen naar de beoordelingswachtrij van de rubric als je daar begon of een bladwijzer opende. Opslaan & volgende onthoudt die bestemming, dus ook de laatste leerling brengt je terug."
+        "gr_queue_return": "Terug op het beoordelingsscherm brengt je terug naar waar je het opende — het dashboard, een leerlingprofiel, de leerlingenlijst, een essayopdracht, de moderatiewachtrij of de zoekfunctie — en gaat alleen naar de beoordelingswachtrij van de rubric als je daar begon of een bladwijzer opende. Opslaan & volgende onthoudt die bestemming, dus ook de laatste leerling brengt je terug.",
+        "gr_queue_modes": "De hoofdknop op een rubrickaart is Leerlingen beoordelen, die deze wachtrij opent. De balk Beoordelingsmodus bovenaan de wachtrij wisselt tussen één voor één beoordelen, vergelijkend beoordelen (voor de klas die in de wachtrij is gekozen), groepsbeoordeling, een spreeksessie of een zelfbeoordeling voor één leerling — zo hoef je nooit terug naar de rubriclijst om anders te beoordelen. Zelfbeoordeling verschijnt alleen bij rubrics met gekoppelde ERK-descriptoren."
     },
     "studentProfile": {
         "tab_overview": "Overzicht",

@@ -3953,7 +3953,11 @@
         "bulk_restore_done_one": "Restored {{count}} student",
         "bulk_restore_done_other": "Restored {{count}} students",
         "next_not_handed_in_hint": "Only not-handed-in students are left",
-        "no_next_in_view": "Nothing to grade in this view"
+        "no_next_in_view": "Nothing to grade in this view",
+        "mode_label": "Grading mode",
+        "mode_one_by_one": "One by one",
+        "mode_speaking": "Speaking session…",
+        "mode_self_assess": "Self-assessment…"
     },
     "peerReviewRoster": {
         "title": "{{name}} — peer review",
@@ -6837,7 +6841,8 @@
         "lw_local_mode_info": "Local mode and the feature gate: live writing needs the shared Supabase backend. Without it, /live and /join show a short \"cloud connection required\" state instead of failing or pretending to run locally. There is no separate per-school switch — every session is teacher-created, and \"Lock after start\" stops late code joins once a round is running.",
         "lw_teacher_item_portal": "Portal join is opt-in per session: when it is on, a signed-in student can enter the code in their portal and join as themselves, skipping the name picker.",
         "da_settings_item_standards": "Teaching → Standards Integration — your own Common Standards Project API key, used to link CCSS, NGSS and other standards to rubric criteria, test questions and mastery targets. Every \"add a key\" prompt links straight here.",
-        "gr_queue_return": "Back on the grading screen returns to wherever you opened it from — the Dashboard, a student's profile, the Students list, an essay assignment, the moderation queue or search — and only falls back to the rubric's grading queue when you started there or opened a bookmarked grade. Save & Next keeps that destination, so the last student still brings you back."
+        "gr_queue_return": "Back on the grading screen returns to wherever you opened it from — the Dashboard, a student's profile, the Students list, an essay assignment, the moderation queue or search — and only falls back to the rubric's grading queue when you started there or opened a bookmarked grade. Save & Next keeps that destination, so the last student still brings you back.",
+        "gr_queue_modes": "The rubric card's main button is Grade students, which opens this queue. The Grading mode bar at the top of the queue switches between grading one by one, comparative grading (for the class chosen in the queue), group grading, a speaking session or a self-assessment for one student — so you never have to go back to the rubric list to change how you grade. Self-assessment only appears for rubrics with linked CEFR descriptors."
     },
     "studentProfile": {
         "tab_overview": "Overview",

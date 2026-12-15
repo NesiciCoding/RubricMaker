@@ -1,21 +1,27 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Mic, Search } from 'lucide-react';
+import { ChevronDown, Mic, Search, type LucideIcon } from 'lucide-react';
 import DropdownMenu from '../ui/DropdownMenu';
 import type { Student } from '../../types';
 
 /** Rubric-side half of the speaking launcher: pick the student here, the rubric is already known.
- *  Searchable, unlike the native select it replaces, because a class roster is routinely 30+. */
+ *  Searchable, unlike the native select it replaces, because a class roster is routinely 30+.
+ *  `label` and `icon` reuse it for other per-student modes, such as self-assessment. */
 export default function SpeakingStudentMenu({
     rubricId,
     students,
     onSelect,
+    label,
+    icon: Icon = Mic,
 }: {
     rubricId: string;
     students: Student[];
     onSelect: (rubricId: string, studentId: string) => void;
+    label?: string;
+    icon?: LucideIcon;
 }) {
     const { t } = useTranslation();
+    const buttonLabel = label ?? t('rubricList.speaking_select_student');
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
     const anchorRef = useRef<HTMLButtonElement>(null);
@@ -39,19 +45,13 @@ export default function SpeakingStudentMenu({
                 style={{ width: '100%' }}
                 aria-haspopup="menu"
                 aria-expanded={open}
-                aria-label={t('rubricList.speaking_select_student')}
+                aria-label={buttonLabel}
                 onClick={() => setOpen((o) => !o)}
             >
-                <Mic size={14} /> {t('rubricList.speaking_select_student')}
+                <Icon size={14} aria-hidden="true" /> {buttonLabel}
                 <ChevronDown size={12} />
             </button>
-            <DropdownMenu
-                open={open}
-                onClose={close}
-                anchorRef={anchorRef}
-                minWidth={220}
-                ariaLabel={t('rubricList.speaking_select_student')}
-            >
+            <DropdownMenu open={open} onClose={close} anchorRef={anchorRef} minWidth={220} ariaLabel={buttonLabel}>
                 <div style={{ position: 'relative', padding: 4 }}>
                     <Search
                         size={13}
@@ -92,7 +92,7 @@ export default function SpeakingStudentMenu({
                             onSelect(rubricId, s.id);
                         }}
                     >
-                        <Mic size={13} /> {s.name}
+                        <Icon size={13} aria-hidden="true" /> {s.name}
                     </button>
                 ))}
             </DropdownMenu>
