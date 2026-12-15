@@ -3,7 +3,7 @@ import { calcEntryPoints, calcMaxRawScore } from './gradeCalc';
 
 // Shared with StudentPortalPage.tsx so the student-facing "under review" notice and the
 // teacher-facing moderation queue agree on what counts as a dispute by default. The teacher can
-// still raise/lower this per-session via the number input on /moderation (local UI state, not
+// still raise/lower this per-session via the number input on /second-marking (local UI state, not
 // persisted), so full agreement isn't guaranteed once they do — only the shared starting point is.
 // A percentage of the rubric's maximum rather than raw points, so a rounding difference on a
 // 100-point rubric isn't a dispute while a 2-point gap on a 10-point rubric still is.

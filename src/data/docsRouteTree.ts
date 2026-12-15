@@ -36,7 +36,7 @@ export function getRouteTree(t: TFunction): RouteNode[] {
                     color: '#3b82f6',
                 },
                 {
-                    path: '/rubrics/:id',
+                    path: '/rubrics/:rubricId',
                     label: t('docs.route_rubric_builder_label'),
                     description: t('docs.route_rubric_builder_desc'),
                     color: '#3b82f6',
@@ -374,7 +374,7 @@ export function getRouteTree(t: TFunction): RouteNode[] {
             color: '#f59e0b',
         },
         {
-            path: '/moderation',
+            path: '/second-marking',
             label: t('docs.route_moderation_label'),
             description: t('docs.route_moderation_desc'),
             color: '#f59e0b',

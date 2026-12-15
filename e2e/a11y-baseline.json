@@ -233,16 +233,6 @@
       "violations": []
     },
     {
-      "route": "/moderation",
-      "theme": "dark",
-      "violations": []
-    },
-    {
-      "route": "/moderation",
-      "theme": "light",
-      "violations": []
-    },
-    {
       "route": "/news-flashes",
       "theme": "dark",
       "violations": []
@@ -439,6 +429,16 @@
     },
     {
       "route": "/rubrics/rubric2-a11y-1/speaking/student-a11y-1",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/second-marking",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/second-marking",
       "theme": "light",
       "violations": []
     },

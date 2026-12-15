@@ -51,7 +51,7 @@ async function renderImport(code: string) {
     const router = createMemoryRouter(
         [
             { path: '/rubrics/import/:code', element: <RubricImportPage /> },
-            { path: '/rubrics/:id', element: <h1>Rubric builder</h1> },
+            { path: '/rubrics/:rubricId', element: <h1>Rubric builder</h1> },
             { path: '/rubrics', element: <h1>Rubric list</h1> },
         ],
         { initialEntries: [`/rubrics/import/${code}`] }

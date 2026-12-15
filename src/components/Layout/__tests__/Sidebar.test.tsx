@@ -6,7 +6,7 @@ import type { StoreData } from '../../../store/storage';
 import Sidebar from '../Sidebar';
 
 let mockUserRole: string | undefined = 'user';
-let mockModerationCount = 0;
+let mockToGradeCount = 0;
 const mockSignOut = vi.fn();
 
 const makeAppContextMock = (): Partial<StoreData> => ({
@@ -27,9 +27,8 @@ const makeAppContextMock = (): Partial<StoreData> => ({
     students: [],
 });
 
-vi.mock('../../../utils/coGradingModerationQueue', () => ({
-    DEFAULT_MODERATION_THRESHOLD_PERCENT: 10,
-    getModerationQueue: () => Array.from({ length: mockModerationCount }),
+vi.mock('../../../hooks/useToGradeWork', () => ({
+    useToGradeWork: () => ({ total: mockToGradeCount }),
 }));
 vi.mock('../../../context/AppContext', () => ({
     useRoster: () => makeAppContextMock(),
@@ -93,9 +92,13 @@ describe('Sidebar', () => {
         expect(screen.queryByText('navigation.notifications')).not.toBeInTheDocument();
     });
 
-    it('shows moderation under Assessments and messages under Students', () => {
-        renderSidebar('/moderation');
-        expect(screen.getByText('navigation.moderation')).toBeInTheDocument();
+    it('keeps Second marking out of the sidebar but lights To grade on it (#1528)', () => {
+        const { container } = renderSidebar('/second-marking');
+        expect(screen.queryByText('navigation.moderation')).not.toBeInTheDocument();
+        expect(container.querySelector('.nav-item.active')).toHaveTextContent('navigation.to_grade');
+    });
+
+    it('shows messages under Students', () => {
         renderSidebar('/messages');
         expect(screen.getByText('navigation.messages')).toBeInTheDocument();
     });
@@ -184,10 +187,13 @@ describe('Sidebar', () => {
         );
     });
 
-    it('shows the moderation badge when the count is non-zero', () => {
-        mockModerationCount = 2;
-        renderSidebar('/moderation');
-        expect(screen.getByLabelText('sidebar.moderation_pending_badge')).toBeInTheDocument();
+    it('badges To grade with the To grade count', () => {
+        mockToGradeCount = 0;
+        renderSidebar('/to-grade');
+        expect(screen.queryByLabelText('sidebar.to_grade_badge')).not.toBeInTheDocument();
+        mockToGradeCount = 3;
+        renderSidebar('/to-grade');
+        expect(screen.getByLabelText('sidebar.to_grade_badge')).toHaveTextContent('3');
     });
 
     it('marks the active sub-item and footer links with the active class', () => {

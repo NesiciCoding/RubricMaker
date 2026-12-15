@@ -127,7 +127,7 @@ vi.mock('../../services/database/AuditLogger', () => ({ logAuditEvent: vi.fn() }
 
 async function renderAt(path: string) {
     const { default: RubricBuilder } = await import('../RubricBuilder');
-    const router = createMemoryRouter([{ path: '/rubrics/:id', element: <RubricBuilder /> }], {
+    const router = createMemoryRouter([{ path: '/rubrics/:rubricId', element: <RubricBuilder /> }], {
         initialEntries: [path],
     });
     return render(<RouterProvider router={router} />);

@@ -329,7 +329,7 @@ describe('ModerationQueuePage — a11y', () => {
 
     it('has no axe violations', async () => {
         const { default: ModerationQueuePage } = await import('../ModerationQueuePage');
-        renderPage(<ModerationQueuePage />, '/moderation', '/moderation');
+        renderPage(<ModerationQueuePage />, '/second-marking', '/second-marking');
         const results = await axe(document.body, axeOptions);
         expect(results.violations).toHaveLength(0);
     });

@@ -144,7 +144,7 @@ function newCriterion(weight: number): RubricCriterion {
 }
 
 export default function RubricBuilder() {
-    const { id } = useParams();
+    const { rubricId: id } = useParams();
     const navigate = useNavigate();
     const { t } = useTranslation();
     const found = useStoreSelector((s) => !id || s.rubrics.some((r) => r.id === id));
@@ -181,7 +181,7 @@ export default function RubricBuilder() {
 function RubricBuilderEditor({ shared }: { shared?: SharedEntry<Rubric> }) {
     const navigate = useNavigate();
     const herePath = useHerePath();
-    const { id } = useParams();
+    const { rubricId: id } = useParams();
     const location = useLocation();
     const {
         studentRubrics: allStudentRubrics,

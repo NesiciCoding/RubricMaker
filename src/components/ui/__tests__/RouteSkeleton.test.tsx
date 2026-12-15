@@ -75,7 +75,7 @@ describe('getRouteSkeleton', () => {
 
         ['/export', TablePageSkeleton],
         ['/statistics', DashboardSkeleton],
-        ['/moderation', ListPageSkeleton],
+        ['/second-marking', ListPageSkeleton],
         ['/messages', ListPageSkeleton],
         ['/library', ListPageSkeleton],
 

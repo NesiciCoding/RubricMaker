@@ -34,6 +34,7 @@ describe('buildPaletteCommands', () => {
         expect(byLabel.get('navigation.library › navigation.question_bank')).toBe('/library?tab=questions');
         expect(byLabel.get('navigation.library › navigation.attachments')).toBe('/library?tab=attachments');
         expect(byLabel.get('navigation.dashboard › navigation.activity_dashboard')).toBe('/?tab=activity');
+        expect(byLabel.get('navigation.to_grade › navigation.moderation')).toBe('/second-marking');
         expect(byLabel.get('navigation.notifications')).toBe('/messages?notifications=open');
     });
 

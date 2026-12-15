@@ -469,7 +469,7 @@ describe('RubricBuilder', () => {
     }
 
     function renderEdit() {
-        const router = createMemoryRouter([{ path: '/rubrics/:id', element: <RubricBuilderLazy /> }], {
+        const router = createMemoryRouter([{ path: '/rubrics/:rubricId', element: <RubricBuilderLazy /> }], {
             initialEntries: ['/rubrics/r1'],
         });
         return render(<RouterProvider router={router} />);
@@ -486,7 +486,7 @@ describe('RubricBuilder', () => {
     }
 
     it('shows a not-found state instead of the editor for an unknown id (#720)', () => {
-        const router = createMemoryRouter([{ path: '/rubrics/:id', element: <RubricBuilderLazy /> }], {
+        const router = createMemoryRouter([{ path: '/rubrics/:rubricId', element: <RubricBuilderLazy /> }], {
             initialEntries: ['/rubrics/doesnotexist'],
         });
         render(<RouterProvider router={router} />);
@@ -563,7 +563,7 @@ describe('RubricBuilder', () => {
     it('stays clean under StrictMode, where effects run twice on mount', () => {
         // The dev double-invoke used to flip the mount-skip ref and mark a pristine form dirty,
         // so leaving an untouched rubric raised the 'unsaved changes' dialog.
-        const router = createMemoryRouter([{ path: '/rubrics/:id', element: <RubricBuilderLazy /> }], {
+        const router = createMemoryRouter([{ path: '/rubrics/:rubricId', element: <RubricBuilderLazy /> }], {
             initialEntries: ['/rubrics/r1'],
         });
         render(
@@ -2501,7 +2501,7 @@ describe('RubricBuilder — tiered rubrics', () => {
 
     function renderTieredEdit(studentRubrics: StudentRubric[] = []) {
         appOverrides = { rubrics: [tieredRubric], studentRubrics, peerReviews: [] };
-        const router = createMemoryRouter([{ path: '/rubrics/:id', element: <RubricBuilderLazy /> }], {
+        const router = createMemoryRouter([{ path: '/rubrics/:rubricId', element: <RubricBuilderLazy /> }], {
             initialEntries: ['/rubrics/r1'],
         });
         const result = render(<RouterProvider router={router} />);
@@ -2540,7 +2540,7 @@ describe('RubricBuilder — tiered rubrics', () => {
     });
 
     it('switches a standard rubric to tiered after confirming, and back again', async () => {
-        const router = createMemoryRouter([{ path: '/rubrics/:id', element: <RubricBuilderLazy /> }], {
+        const router = createMemoryRouter([{ path: '/rubrics/:rubricId', element: <RubricBuilderLazy /> }], {
             initialEntries: ['/rubrics/r1'],
         });
         render(<RouterProvider router={router} />);
@@ -2612,7 +2612,7 @@ describe('RubricBuilder — tiered rubrics', () => {
                 },
             ],
         };
-        const router = createMemoryRouter([{ path: '/rubrics/:id', element: <RubricBuilderLazy /> }], {
+        const router = createMemoryRouter([{ path: '/rubrics/:rubricId', element: <RubricBuilderLazy /> }], {
             initialEntries: ['/rubrics/r1'],
         });
         render(<RouterProvider router={router} />);

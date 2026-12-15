@@ -2,12 +2,12 @@ import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Student, StudentRubric, StudentTest } from '../../types';
 import { useConfirm } from '../useConfirm';
-import { usePendingGrading } from '../usePendingGrading';
+import { useToGradeWork } from '../useToGradeWork';
 import { useDbStatus } from '../useDbStatus';
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
-// Mutable state consumed by the AppContext mock (usePendingGrading)
+// Mutable state consumed by the store mock (useToGradeWork)
 let mockStudents: Student[] = [];
 let mockStudentRubrics: StudentRubric[] = [];
 let mockStudentTests: StudentTest[] = [];
@@ -17,8 +17,13 @@ const makeAppContextMock = () => ({
     students: mockStudents,
     studentRubrics: mockStudentRubrics,
     studentTests: mockStudentTests,
+    tests: [{ id: 't1', name: 'Unit test' }],
     settings: { overdueReminderThreshold: mockThreshold },
 });
+vi.mock('../../context/useStore', () => ({
+    useStoreSelector: <T>(selector: (state: ReturnType<typeof makeAppContextMock>) => T): T =>
+        selector(makeAppContextMock()),
+}));
 vi.mock('../../context/AppContext', () => ({
     useRoster: () => makeAppContextMock(),
     useStudents: () => makeAppContextMock(),
@@ -130,13 +135,13 @@ describe('useConfirm', () => {
     });
 });
 
-// ─── usePendingGrading ────────────────────────────────────────────────────────
+// ─── useToGradeWork ───────────────────────────────────────────────────────────
 
 function daysAgo(n: number): string {
     return new Date(Date.now() - n * 86_400_000).toISOString();
 }
 
-describe('usePendingGrading', () => {
+describe('useToGradeWork', () => {
     beforeEach(() => {
         mockStudents = [];
         mockStudentRubrics = [];
@@ -144,28 +149,33 @@ describe('usePendingGrading', () => {
         mockThreshold = 7;
     });
 
-    it('returns no groups when nothing has been handed in', () => {
+    it('has no work when nothing has been handed in', () => {
         mockStudents = [{ id: 's1', name: 'Alice', classId: 'c1' }];
         mockStudentRubrics = [{ id: 'sr1', rubricId: 'r1', studentId: 's1', gradedAt: daysAgo(30) } as StudentRubric];
-        const { result } = renderHook(() => usePendingGrading());
-        expect(result.current.pendingGroups).toEqual([]);
+        const { result } = renderHook(() => useToGradeWork());
+        expect(result.current.total).toBe(0);
+        expect(result.current.overdue).toEqual([]);
     });
 
     it('returns the configured threshold, defaulting to 7', () => {
         mockThreshold = 14;
-        expect(renderHook(() => usePendingGrading()).result.current.threshold).toBe(14);
+        expect(renderHook(() => useToGradeWork()).result.current.threshold).toBe(14);
         mockThreshold = undefined as unknown as number;
-        expect(renderHook(() => usePendingGrading()).result.current.threshold).toBe(7);
+        expect(renderHook(() => useToGradeWork()).result.current.threshold).toBe(7);
     });
 
-    it('groups submitted tests that waited past the threshold', () => {
-        mockStudents = [{ id: 's1', name: 'Alice', classId: 'c1' }];
+    it('counts every hand-in and marks the ones past the threshold as overdue', () => {
+        mockStudents = [
+            { id: 's1', name: 'Alice', classId: 'c1' },
+            { id: 's2', name: 'Bob', classId: 'c1' },
+        ];
         mockStudentTests = [
             { id: 'st1', testId: 't1', studentId: 's1', status: 'submitted', submittedAt: daysAgo(9) } as StudentTest,
+            { id: 'st2', testId: 't1', studentId: 's2', status: 'submitted', submittedAt: daysAgo(1) } as StudentTest,
         ];
-        const { result } = renderHook(() => usePendingGrading());
-        expect(result.current.pendingGroups).toHaveLength(1);
-        expect(result.current.pendingGroups[0]).toMatchObject({ key: 'test:t1', studentIds: ['s1'] });
+        const { result } = renderHook(() => useToGradeWork());
+        expect(result.current.total).toBe(2);
+        expect(result.current.overdue.map((item) => item.studentId)).toEqual(['s1']);
     });
 });
 

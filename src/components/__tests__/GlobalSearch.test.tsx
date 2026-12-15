@@ -253,10 +253,10 @@ describe('GlobalSearch pages and actions (#1508)', () => {
     it('opens a page by its sidebar name', () => {
         const onClose = vi.fn();
         renderSearch(onClose);
-        typeQuery('navigation.moderation');
+        typeQuery('navigation.messages');
         expect(screen.getByText('search.type_page')).toBeInTheDocument();
-        fireEvent.click(screen.getByText('navigation.moderation'));
-        expect(mockNavigate).toHaveBeenCalledWith('/moderation');
+        fireEvent.click(screen.getByText('navigation.messages'));
+        expect(mockNavigate).toHaveBeenCalledWith('/messages');
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 

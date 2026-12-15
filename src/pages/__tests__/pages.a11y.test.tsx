@@ -551,7 +551,7 @@ describe('RubricBuilder — a11y', () => {
 
     it('has no axe violations', async () => {
         const { default: RubricBuilder } = await import('../RubricBuilder');
-        renderPage(<RubricBuilder />, '/rubrics/r1', '/rubrics/:id');
+        renderPage(<RubricBuilder />, '/rubrics/r1', '/rubrics/:rubricId');
         const results = await axe(document.body, axeOptions);
         expect(results.violations).toHaveLength(0);
     }, 15000);

@@ -234,7 +234,7 @@ describe('ModerationQueuePage', () => {
         appOverrides = { settings: { ...mockSettings, schoolId: 'school-1' } };
         const { default: ModerationQueuePage } = await import('../ModerationQueuePage');
         const html = renderToStaticMarkup(
-            <MemoryRouter initialEntries={['/moderation']}>
+            <MemoryRouter initialEntries={['/second-marking']}>
                 <ModerationQueuePage />
             </MemoryRouter>
         );
@@ -278,7 +278,7 @@ describe('ModerationQueuePage', () => {
         // Static server rendering runs the component but never its effects, so this is the
         // first paint. A flag seeded to false would show the queue (or the empty state) here.
         const html = renderToStaticMarkup(
-            <MemoryRouter initialEntries={['/moderation']}>
+            <MemoryRouter initialEntries={['/second-marking']}>
                 <ModerationQueuePage />
             </MemoryRouter>
         );

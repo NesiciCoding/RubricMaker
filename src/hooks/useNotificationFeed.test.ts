@@ -37,6 +37,10 @@ const makeAppContextMock = () => ({
     dismissNotification: mockDismissNotification,
     markMessageReadByTeacher: mockMarkMessageReadByTeacher,
 });
+vi.mock('../context/useStore', () => ({
+    useStoreSelector: <T>(selector: (state: ReturnType<typeof makeAppContextMock>) => T): T =>
+        selector(makeAppContextMock()),
+}));
 vi.mock('../context/AppContext', () => ({
     useRoster: () => makeAppContextMock(),
     useStudents: () => makeAppContextMock(),
@@ -112,34 +116,31 @@ describe('useNotificationFeed', () => {
         mockMarkMessageReadByTeacher.mockClear();
     });
 
+    const submitted = (id: string, studentId: string, submittedAt: string): StudentTest =>
+        ({ id, testId: 't1', studentId, status: 'submitted', submittedAt }) as StudentTest;
+
     it('returns an empty feed when there is nothing to surface', () => {
         const { result } = renderHook(() => useNotificationFeed());
-        expect(result.current.items).toEqual([]);
+        expect(result.current.toGrade.total).toBe(0);
+        expect(result.current.overdueReminder).toEqual([]);
+        expect(result.current.messageItems).toEqual([]);
         expect(result.current.count).toBe(0);
     });
 
-    describe('overdue grading', () => {
-        const submitted = (id: string, studentId: string, submittedAt: string): StudentTest =>
-            ({ id, testId: 't1', studentId, status: 'submitted', submittedAt }) as StudentTest;
-
-        it('surfaces handed-in work waiting past the threshold, one item per test', () => {
+    describe('to grade (#1528)', () => {
+        it('counts every handed-in attempt, however recent, like the To grade page', () => {
             mockStudents = [
                 { id: 's1', name: 'Alice', classId: 'c1' },
                 { id: 's2', name: 'Bob', classId: 'c1' },
             ];
-            mockStudentTests = [submitted('st1', 's1', daysAgo(10)), submitted('st2', 's2', daysAgo(8))];
+            mockStudentTests = [submitted('st1', 's1', daysAgo(10)), submitted('st2', 's2', daysAgo(0))];
             const { result } = renderHook(() => useNotificationFeed());
-            expect(result.current.overdueItems).toHaveLength(1);
-            expect(result.current.overdueItems[0]).toMatchObject({
-                title: 'Unit test',
-                waitingCount: 2,
-                daysSince: 10,
-                path: '/tests/t1/results/st1',
-            });
-            expect(result.current.count).toBe(1);
+            expect(result.current.toGrade.items).toHaveLength(2);
+            expect(result.current.toGrade.total).toBe(2);
+            expect(result.current.count).toBe(2);
         });
 
-        it('does not flag students who were graded long ago but have nothing handed in (#665)', () => {
+        it('does not count students who were graded long ago but have nothing handed in (#665)', () => {
             mockStudents = [{ id: 's1', name: 'Alice', classId: 'c1' }];
             mockStudentRubrics = [
                 {
@@ -150,11 +151,43 @@ describe('useNotificationFeed', () => {
                     gradedAt: daysAgo(30),
                 } as StudentRubric,
             ];
-            const { result } = renderHook(() => useNotificationFeed());
-            expect(result.current.overdueItems).toHaveLength(0);
+            expect(renderHook(() => useNotificationFeed()).result.current.count).toBe(0);
         });
 
-        it('hides a dismissed group until more work is handed in', () => {
+        it('counts a disputed second mark as grading work', () => {
+            mockStudents = [{ id: 's1', name: 'Alice', classId: 'c1' }];
+            mockRubrics = [rubric];
+            mockStudentRubrics = [baseline];
+            mockPeerReviews = [secondMarker];
+            const { result } = renderHook(() => useNotificationFeed());
+            expect(result.current.toGrade.disputes).toHaveLength(1);
+            expect(result.current.toGrade.total).toBe(1);
+            expect(result.current.count).toBe(1);
+        });
+
+        it('respects the persisted moderation threshold', () => {
+            mockStudents = [{ id: 's1', name: 'Alice', classId: 'c1' }];
+            mockRubrics = [rubric];
+            mockStudentRubrics = [baseline];
+            mockPeerReviews = [secondMarker];
+            mockModerationThreshold = 90;
+            expect(renderHook(() => useNotificationFeed()).result.current.toGrade.disputes).toHaveLength(0);
+        });
+    });
+
+    describe('overdue reminder', () => {
+        it('lists only work waiting past the threshold', () => {
+            mockStudents = [
+                { id: 's1', name: 'Alice', classId: 'c1' },
+                { id: 's2', name: 'Bob', classId: 'c1' },
+            ];
+            mockStudentTests = [submitted('st1', 's1', daysAgo(10)), submitted('st2', 's2', daysAgo(2))];
+            const { result } = renderHook(() => useNotificationFeed());
+            expect(result.current.overdueReminder.map((item) => item.studentId)).toEqual(['s1']);
+            expect(result.current.toGrade.threshold).toBe(7);
+        });
+
+        it('stays hidden until more work passes the threshold, while the work still counts', () => {
             mockStudents = [
                 { id: 's1', name: 'Alice', classId: 'c1' },
                 { id: 's2', name: 'Bob', classId: 'c1' },
@@ -162,20 +195,25 @@ describe('useNotificationFeed', () => {
             const first = daysAgo(10);
             mockStudentTests = [submitted('st1', 's1', first)];
             mockNotificationDismissals = [
-                { id: 'overdue_grading:test:t1', type: 'overdue_grading', entityId: 'test:t1', fingerprint: first },
+                { id: 'overdue_grading:to-grade', type: 'overdue_grading', entityId: 'to-grade', fingerprint: first },
             ];
-            expect(renderHook(() => useNotificationFeed()).result.current.overdueItems).toHaveLength(0);
+            const hidden = renderHook(() => useNotificationFeed()).result.current;
+            expect(hidden.overdueReminder).toHaveLength(0);
+            expect(hidden.count).toBe(1);
             mockStudentTests = [submitted('st1', 's1', first), submitted('st2', 's2', daysAgo(8))];
-            expect(renderHook(() => useNotificationFeed()).result.current.overdueItems).toHaveLength(1);
+            expect(renderHook(() => useNotificationFeed()).result.current.overdueReminder).toHaveLength(2);
         });
 
-        it('dismiss() calls dismissNotification with the item type, entityId, and fingerprint', () => {
-            mockStudents = [{ id: 's1', name: 'Alice', classId: 'c1' }];
-            const submittedAt = daysAgo(10);
-            mockStudentTests = [submitted('st1', 's1', submittedAt)];
+        it('hideOverdueReminder() snoozes against the newest overdue hand-in', () => {
+            mockStudents = [
+                { id: 's1', name: 'Alice', classId: 'c1' },
+                { id: 's2', name: 'Bob', classId: 'c1' },
+            ];
+            const newest = daysAgo(8);
+            mockStudentTests = [submitted('st1', 's1', daysAgo(10)), submitted('st2', 's2', newest)];
             const { result } = renderHook(() => useNotificationFeed());
-            result.current.dismiss(result.current.overdueItems[0]);
-            expect(mockDismissNotification).toHaveBeenCalledWith('overdue_grading', 'test:t1', submittedAt);
+            result.current.hideOverdueReminder();
+            expect(mockDismissNotification).toHaveBeenCalledWith('overdue_grading', 'to-grade', newest);
         });
     });
 
@@ -218,8 +256,73 @@ describe('useNotificationFeed', () => {
                     readByStudent: true,
                 },
             ];
+            expect(renderHook(() => useNotificationFeed()).result.current.messageItems).toHaveLength(0);
+        });
+
+        it('keeps unknown and archived students out of the badge', () => {
+            mockStudents = [{ id: 's2', name: 'Gone', classId: 'c1', archivedAt: daysAgo(3) }];
+            mockMessages = [
+                {
+                    id: 'm1',
+                    studentId: 'ghost',
+                    contextType: 'general',
+                    contextId: null,
+                    contextLabel: null,
+                    sender: 'student',
+                    body: 'help',
+                    createdAt: daysAgo(1),
+                    readByTeacher: false,
+                    readByStudent: true,
+                },
+                {
+                    id: 'm2',
+                    studentId: 's2',
+                    contextType: 'general',
+                    contextId: null,
+                    contextLabel: null,
+                    sender: 'student',
+                    body: 'help',
+                    createdAt: daysAgo(1),
+                    readByTeacher: false,
+                    readByStudent: true,
+                },
+            ];
+            expect(renderHook(() => useNotificationFeed()).result.current.count).toBe(0);
+        });
+
+        it('sorts threads oldest first', () => {
+            mockStudents = [
+                { id: 's1', name: 'Alice', classId: 'c1' },
+                { id: 's2', name: 'Bob', classId: 'c1' },
+            ];
+            mockMessages = [
+                {
+                    id: 'm-new',
+                    studentId: 's1',
+                    contextType: 'general',
+                    contextId: null,
+                    contextLabel: null,
+                    sender: 'student',
+                    body: 'newer',
+                    createdAt: daysAgo(1),
+                    readByTeacher: false,
+                    readByStudent: true,
+                },
+                {
+                    id: 'm-old',
+                    studentId: 's2',
+                    contextType: 'general',
+                    contextId: null,
+                    contextLabel: null,
+                    sender: 'student',
+                    body: 'older',
+                    createdAt: daysAgo(5),
+                    readByTeacher: false,
+                    readByStudent: true,
+                },
+            ];
             const { result } = renderHook(() => useNotificationFeed());
-            expect(result.current.messageItems).toHaveLength(0);
+            expect(result.current.messageItems.map((m) => m.studentName)).toEqual(['Bob', 'Alice']);
         });
 
         it('markThreadRead marks every unread-by-teacher message in the thread', () => {
@@ -256,265 +359,40 @@ describe('useNotificationFeed', () => {
             expect(mockMarkMessageReadByTeacher).toHaveBeenCalledWith('m2');
             expect(mockMarkMessageReadByTeacher).toHaveBeenCalledTimes(2);
         });
-    });
 
-    describe('moderation pending', () => {
-        it('surfaces a pending second-marker review above the default threshold', () => {
-            mockStudents = [{ id: 's1', name: 'Alice', classId: 'c1' }];
-            mockRubrics = [rubric];
-            mockStudentRubrics = [baseline];
-            mockPeerReviews = [secondMarker];
-            const { result } = renderHook(() => useNotificationFeed());
-            expect(result.current.moderationItems).toHaveLength(1);
-            expect(result.current.moderationItems[0].studentName).toBe('Alice');
-            expect(result.current.moderationItems[0].entityId).toBe('sr-second');
-            expect(result.current.count).toBe(1);
-        });
-
-        it('respects the persisted moderation threshold', () => {
-            mockStudents = [{ id: 's1', name: 'Alice', classId: 'c1' }];
-            mockRubrics = [rubric];
-            mockStudentRubrics = [baseline];
-            mockPeerReviews = [secondMarker];
-            mockModerationThreshold = 90;
-            const { result } = renderHook(() => useNotificationFeed());
-            expect(result.current.moderationItems).toHaveLength(0);
-        });
-
-        it('hides a moderation item that has been dismissed against its current fingerprint', () => {
-            mockStudents = [{ id: 's1', name: 'Alice', classId: 'c1' }];
-            mockRubrics = [rubric];
-            mockStudentRubrics = [baseline];
-            mockPeerReviews = [secondMarker];
-            mockNotificationDismissals = [
+        it('markAllMessagesRead marks every unread thread', () => {
+            mockStudents = [
+                { id: 's1', name: 'Alice', classId: 'c1' },
+                { id: 's2', name: 'Bob', classId: 'c1' },
+            ];
+            mockMessages = [
                 {
-                    id: 'moderation_pending:sr-second',
-                    type: 'moderation_pending',
-                    entityId: 'sr-second',
-                    fingerprint: secondMarker.gradedAt!,
+                    id: 'm1',
+                    studentId: 's1',
+                    contextType: 'general',
+                    contextId: null,
+                    contextLabel: null,
+                    sender: 'student',
+                    body: 'help',
+                    createdAt: daysAgo(2),
+                    readByTeacher: false,
+                    readByStudent: true,
+                },
+                {
+                    id: 'm2',
+                    studentId: 's2',
+                    contextType: 'general',
+                    contextId: null,
+                    contextLabel: null,
+                    sender: 'student',
+                    body: 'help',
+                    createdAt: daysAgo(1),
+                    readByTeacher: false,
+                    readByStudent: true,
                 },
             ];
-            const { result } = renderHook(() => useNotificationFeed());
-            expect(result.current.moderationItems).toHaveLength(0);
+            renderHook(() => useNotificationFeed()).result.current.markAllMessagesRead();
+            expect(mockMarkMessageReadByTeacher).toHaveBeenCalledTimes(2);
         });
-
-        it('dismissAll("overdue_grading") dismisses every currently-visible overdue item', () => {
-            mockStudents = [{ id: 's1', name: 'Alice', classId: 'c1' }];
-            const submittedAt = daysAgo(10);
-            mockStudentTests = [
-                { id: 'st1', testId: 't1', studentId: 's1', status: 'submitted', submittedAt } as StudentTest,
-            ];
-            const { result } = renderHook(() => useNotificationFeed());
-            result.current.dismissAll('overdue_grading');
-            expect(mockDismissNotification).toHaveBeenCalledWith('overdue_grading', 'test:t1', submittedAt);
-        });
-
-        it('dismissAll("moderation_pending") dismisses every currently-visible moderation item', () => {
-            mockStudents = [{ id: 's1', name: 'Alice', classId: 'c1' }];
-            mockRubrics = [rubric];
-            mockStudentRubrics = [baseline];
-            mockPeerReviews = [secondMarker];
-            const { result } = renderHook(() => useNotificationFeed());
-            result.current.dismissAll('moderation_pending');
-            expect(mockDismissNotification).toHaveBeenCalledWith(
-                'moderation_pending',
-                'sr-second',
-                secondMarker.gradedAt
-            );
-        });
-    });
-
-    it('keeps unknown or archived students out of the message badge but still lists their moderation items', () => {
-        mockMessages = [
-            {
-                id: 'm1',
-                studentId: 'ghost',
-                contextType: 'general',
-                contextId: null,
-                contextLabel: null,
-                sender: 'student',
-                body: 'hello',
-                createdAt: daysAgo(1),
-                readByTeacher: false,
-                readByStudent: true,
-            },
-        ];
-        mockRubrics = [rubric];
-        mockStudentRubrics = [
-            {
-                id: 'sr-base-ghost',
-                rubricId: 'r1',
-                studentId: 'ghost',
-                entries: [{ criterionId: 'crit1', levelId: 'lvl1', checkedSubItems: [], comment: '' }],
-                overallComment: '',
-                isPeerReview: false,
-            },
-        ];
-        mockPeerReviews = [
-            {
-                id: 'sr-ghost',
-                rubricId: 'r1',
-                studentId: 'ghost',
-                entries: [{ criterionId: 'crit1', levelId: 'lvl2', checkedSubItems: [], comment: '' }],
-                overallComment: '',
-                isPeerReview: true,
-                gradedBy: 'colleague-2',
-            },
-        ];
-        const { result } = renderHook(() => useNotificationFeed());
-
-        expect(result.current.messageItems).toHaveLength(0);
-        expect(result.current.moderationItems).toHaveLength(1);
-        expect(result.current.moderationItems[0].studentName).toBe('ghost');
-        expect(result.current.moderationItems[0].pendingDays).toBeNull();
-        expect(result.current.moderationItems[0].fingerprint).toBe('');
-    });
-
-    it('sorts message threads, overdue students, and moderation items by recency', () => {
-        mockStudents = [
-            { id: 's1', name: 'Alice', classId: 'c1' },
-            { id: 's2', name: 'Bob', classId: 'c1' },
-            { id: 's3', name: 'Cara', classId: 'c1' },
-            { id: 's4', name: 'Dan', classId: 'c1' },
-        ];
-        mockMessages = [
-            {
-                id: 'm-old',
-                studentId: 's2',
-                contextType: 'general',
-                contextId: null,
-                contextLabel: null,
-                sender: 'student',
-                body: 'older',
-                createdAt: daysAgo(5),
-                readByTeacher: false,
-                readByStudent: true,
-            },
-            {
-                id: 'm-new',
-                studentId: 's1',
-                contextType: 'general',
-                contextId: null,
-                contextLabel: null,
-                sender: 'student',
-                body: 'newer',
-                createdAt: daysAgo(1),
-                readByTeacher: false,
-                readByStudent: true,
-            },
-        ];
-        mockRubrics = [rubric];
-        mockStudentRubrics = [
-            baseline,
-            {
-                id: 'sr-base-s2',
-                rubricId: 'r1',
-                studentId: 's2',
-                entries: [{ criterionId: 'crit1', levelId: 'lvl1', checkedSubItems: [], comment: '' }],
-                overallComment: '',
-                isPeerReview: false,
-            },
-            {
-                id: 'sr-overdue-1',
-                rubricId: 'r1',
-                studentId: 's3',
-                entries: [],
-                overallComment: '',
-                isPeerReview: false,
-                gradedAt: daysAgo(20),
-            } as StudentRubric,
-            {
-                id: 'sr-overdue-2',
-                rubricId: 'r1',
-                studentId: 's4',
-                entries: [],
-                overallComment: '',
-                isPeerReview: false,
-                gradedAt: daysAgo(30),
-            } as StudentRubric,
-        ];
-        mockPeerReviews = [
-            secondMarker,
-            {
-                id: 'sr-third',
-                rubricId: 'r1',
-                studentId: 's2',
-                entries: [{ criterionId: 'crit1', levelId: 'lvl2', checkedSubItems: [], comment: '' }],
-                overallComment: '',
-                gradedAt: daysAgo(1),
-                isPeerReview: true,
-                gradedBy: 'colleague-3',
-            },
-        ];
-        const { result } = renderHook(() => useNotificationFeed());
-        expect(result.current.messageItems[0].studentId).toBe('s2');
-        expect(result.current.moderationItems[0].studentId).toBe('s1');
-        mockStudentTests = [
-            {
-                id: 'st-new',
-                testId: 't1',
-                studentId: 's3',
-                status: 'submitted',
-                submittedAt: daysAgo(8),
-            } as StudentTest,
-        ];
-        mockEssaySubmissions = [
-            { teacherKey: 'k1', assignmentStudentId: 's4', assignmentRubricId: 'r9', submittedAt: daysAgo(15) },
-        ];
-        const { result: withOverdue } = renderHook(() => useNotificationFeed());
-        expect(withOverdue.current.overdueItems.map((i) => i.entityId)).toEqual(['essay:k1', 'test:t1']);
-    });
-
-    it('markAllMessagesRead marks every thread read', () => {
-        mockStudents = [{ id: 's1', name: 'Alice', classId: 'c1' }];
-        mockMessages = [
-            {
-                id: 'm1',
-                studentId: 's1',
-                contextType: 'general',
-                contextId: null,
-                contextLabel: null,
-                sender: 'student',
-                body: 'help',
-                createdAt: daysAgo(1),
-                readByTeacher: false,
-                readByStudent: true,
-            },
-        ];
-        const { result } = renderHook(() => useNotificationFeed());
-        result.current.markAllMessagesRead();
-        expect(mockMarkMessageReadByTeacher).toHaveBeenCalledWith('m1');
-    });
-
-    it('merges all three sources into one sorted feed', () => {
-        mockStudents = [
-            { id: 's1', name: 'Alice', classId: 'c1' },
-            { id: 's2', name: 'Bob', classId: 'c1' },
-        ];
-        mockRubrics = [rubric];
-        mockStudentRubrics = [baseline];
-        mockStudentTests = [
-            { id: 'st1', testId: 't1', studentId: 's2', status: 'submitted', submittedAt: daysAgo(10) } as StudentTest,
-        ];
-        mockPeerReviews = [secondMarker];
-        mockMessages = [
-            {
-                id: 'm1',
-                studentId: 's1',
-                contextType: 'general',
-                contextId: null,
-                contextLabel: null,
-                sender: 'student',
-                body: 'help',
-                createdAt: daysAgo(1),
-                readByTeacher: false,
-                readByStudent: true,
-            },
-        ];
-        const { result } = renderHook(() => useNotificationFeed());
-        expect(result.current.count).toBe(3);
-        expect(result.current.items).toHaveLength(3);
-        const types = result.current.items.map((i) => i.type).sort();
-        expect(types).toEqual(['moderation_pending', 'overdue_grading', 'unread_message']);
     });
 });

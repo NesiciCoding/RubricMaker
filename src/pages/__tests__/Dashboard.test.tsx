@@ -203,6 +203,7 @@ function makeStore(): Record<string, unknown> {
     } as unknown as FlashcardDeck;
 
     return {
+        peerReviews: [],
         students: [studentA, studentB, archivedStudent, studentDana, studentEve],
         studentRubrics: [
             lowGradeA,

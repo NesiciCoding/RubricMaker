@@ -4,7 +4,7 @@ import { Settings, Layers, Shield, X, HelpCircle, Compass, LogOut, CloudOff, Loc
 import { NAV_DOMAINS } from '../../data/navItems';
 import { useTranslation } from 'react-i18next';
 import { useStoreSelector } from '../../context/useStore';
-import { DEFAULT_MODERATION_THRESHOLD_PERCENT, getModerationQueue } from '../../utils/coGradingModerationQueue';
+import { useToGradeWork } from '../../hooks/useToGradeWork';
 import { usePageTourRegistry } from '../../context/TourContext';
 import { usePlatform } from '../../context/AppContext';
 import { isLocalMode } from '../../store/storage';
@@ -39,37 +39,11 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
     const { t } = useTranslation();
     const { hasPageTour, startPageTour } = usePageTourRegistry();
     const { signOutFromDatabase } = usePlatform();
-    const {
-        students: allStudents,
-        studentRubrics: allStudentRubrics,
-        rubrics,
-        peerReviews,
-        userRole,
-    } = useStoreSelector((s) => ({
-        students: s.students,
-        studentRubrics: s.studentRubrics,
-        rubrics: s.rubrics,
-        peerReviews: s.peerReviews,
-        userRole: s.settings.userRole,
-    }));
+    const userRole = useStoreSelector((s) => s.settings.userRole);
+    const toGradeCount = useToGradeWork().total;
 
     const isAdmin = canOpenAdmin(userRole, isLocalMode());
     const location = useLocation();
-
-    // Same active-filtering the roster domain hooks applied: soft-deleted (archived)
-    // students and soft-deleted student rubrics must not count toward pending work.
-    const students = React.useMemo(() => allStudents.filter((s) => !s.archivedAt), [allStudents]);
-    const studentRubrics = React.useMemo(() => allStudentRubrics.filter((sr) => !sr.deletedAt), [allStudentRubrics]);
-
-    // Same default threshold as ModerationQueuePage's own initial state; colleagueIds is
-    // left undefined here (falls back to the "not a known student id" heuristic) since
-    // fetching the school directory is async and page-specific — good enough for a count.
-    const moderationPendingCount = React.useMemo(
-        () =>
-            getModerationQueue(rubrics, studentRubrics, peerReviews, students, DEFAULT_MODERATION_THRESHOLD_PERCENT)
-                .length,
-        [rubrics, studentRubrics, peerReviews, students]
-    );
 
     // Auto-close mobile drawer on navigation
     useEffect(() => {
@@ -81,7 +55,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
     }, [location]);
 
     const badges: Record<string, Pick<SubItem, 'badge'>> = {
-        '/moderation': { badge: moderationPendingCount > 0 ? moderationPendingCount : undefined },
+        '/to-grade': { badge: toGradeCount > 0 ? toGradeCount : undefined },
     };
     const domains: Domain[] = NAV_DOMAINS.map((d) => ({
         key: d.key,
@@ -139,7 +113,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
                 <span
                     className="badge badge-orange"
                     style={{ marginLeft: 'auto', fontSize: '0.7rem', flexShrink: 0 }}
-                    aria-label={t('sidebar.moderation_pending_badge', { count: badge })}
+                    aria-label={t('sidebar.to_grade_badge', { count: badge })}
                 >
                     {badge}
                 </span>

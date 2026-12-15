@@ -146,20 +146,24 @@ Secondary contexts: `ToastContext` (notifications), `MobileMenuContext` (nav sta
 
 Pages are lazy-loaded from `src/pages/`. Key routes:
 
-| Path                            | Page                    |
-| ------------------------------- | ----------------------- |
-| `/`                             | LandingPage             |
-| `/rubrics`                      | RubricList              |
-| `/rubrics/:id`                  | RubricBuilder           |
-| `/rubrics/:id/grade`            | RubricGradingQueuePage  |
-| `/rubrics/:id/grade/:studentId` | GradeStudent            |
-| `/rubrics/:id/compare/:classId` | ComparativeGrading      |
-| `/students`                     | StudentsPage            |
-| `/students/:id`                 | StudentProfilePage      |
-| `/students/cefr-overview`       | StudentCefrOverviewPage |
-| `/statistics`                   | StatisticsPage          |
-| `/export`                       | ExportPage              |
-| `/settings`                     | SettingsPage            |
+| Path                                  | Page                                                        |
+| ------------------------------------- | ----------------------------------------------------------- |
+| `/`                                   | HomePage (Dashboard and Activity tabs)                      |
+| `/rubrics`                            | RubricList                                                  |
+| `/rubrics/:rubricId`                  | RubricBuilder                                               |
+| `/rubrics/:rubricId/grade`            | RubricGradingQueuePage                                      |
+| `/rubrics/:rubricId/grade/:studentId` | GradeStudent                                                |
+| `/rubrics/:rubricId/compare`          | ComparativeGrading                                          |
+| `/students`                           | StudentsPage                                                |
+| `/students/:id`                       | StudentWorkspacePage                                        |
+| `/students/:id/cefr-overview`         | StudentCefrOverviewPage                                     |
+| `/progress`                           | ProgressPage (CEFR, grammar, vocabulary tabs)               |
+| `/library`                            | LibraryPage (comment bank, question bank, attachments tabs) |
+| `/to-grade`                           | ToGradePage                                                 |
+| `/second-marking`                     | ModerationQueuePage                                         |
+| `/statistics`                         | StatisticsPage                                              |
+| `/export`                             | ExportPage                                                  |
+| `/settings`                           | SettingsPage                                                |
 
 ## Directory structure
 

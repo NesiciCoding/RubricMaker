@@ -26,7 +26,7 @@ const SECTION_BY_PATH: [RegExp, DocsSectionId][] = [
     [/^\/(to-grade|grade-comparative)(\/|$)/, 'grading'],
     [/^\/tests\/[^/]+\/(grade|results|scores)(\/|$)/, 'grading'],
     [/^\/(rubrics|tests|marketplace)(\/|$)/, 'rubrics'],
-    [/^\/(library|messages|moderation|portal)(\/|$)/, 'grading'],
+    [/^\/(library|messages|second-marking|portal)(\/|$)/, 'grading'],
     [/^\/students\/[^/]+\/(cefr-overview|learning-path|grammar-overview)$/, 'cefr'],
     [/^\/(progress|speaking|flashcards|news-flashes)(\/|$)/, 'cefr'],
     [/^\/(students)?(\/|$)/, 'getting-started'],

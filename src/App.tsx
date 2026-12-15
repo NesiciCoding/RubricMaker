@@ -315,7 +315,7 @@ export default function App() {
                                     <Route path="/rubrics" element={<RubricList />} />
                                     <Route path="/rubrics/new" element={<RubricBuilder />} />
                                     <Route path="/rubrics/import/:code" element={<RubricImportPage />} />
-                                    <Route path="/rubrics/:id" element={<RubricBuilder />} />
+                                    <Route path="/rubrics/:rubricId" element={<RubricBuilder />} />
                                     <Route path="/rubrics/:rubricId/grade" element={<RubricGradingQueuePage />} />
                                     <Route path="/rubrics/:rubricId/grade/:studentId" element={<GradeStudentRoute />} />
                                     <Route path="/rubrics/:rubricId/peer-review" element={<PeerReviewRosterPage />} />
@@ -475,7 +475,11 @@ export default function App() {
                                         path="/activity-dashboard"
                                         element={<LegacyRedirect to={() => dashboardPath('activity')} />}
                                     />
-                                    <Route path="/moderation" element={<ModerationQueuePage />} />
+                                    <Route path="/second-marking" element={<ModerationQueuePage />} />
+                                    <Route
+                                        path="/moderation"
+                                        element={<LegacyRedirect to={() => '/second-marking'} />}
+                                    />
                                     <Route path="/to-grade" element={<ToGradePage />} />
                                     <Route
                                         path="/notifications"
