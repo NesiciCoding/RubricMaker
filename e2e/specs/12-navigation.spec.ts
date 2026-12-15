@@ -96,7 +96,11 @@ test.describe('Grading returns to where it was opened (#1510)', () => {
 });
 
 test.describe('To grade (#1507)', () => {
-    test('lists a handed-in test and returns to the list from its marking screen', async ({ appPage, seedStorage }) => {
+    test('lists a handed-in test and returns to the list from its marking screen', async ({
+        appPage,
+        seedStorage,
+        isMobile,
+    }) => {
         const cls = buildClass({ name: 'Marking Class' });
         const student = buildStudent(cls.id, { id: 'student-mark', name: 'Marking Student' });
         const now = new Date().toISOString();
@@ -128,7 +132,14 @@ test.describe('To grade (#1507)', () => {
 
         await appPage.goto('/#/');
         await appPage.reload();
+        const openDrawer = async () => {
+            await appPage.locator('.topbar-menu-btn').click();
+            await expect(appPage.locator('.sidebar')).toHaveClass(/mobile-open/);
+        };
+        if (isMobile) await openDrawer();
         await appPage.click('[data-tour="rail:assessments"]');
+        // Switching domains navigates, which closes the mobile drawer.
+        if (isMobile) await openDrawer();
         await appPage.getByRole('link', { name: 'To grade' }).click();
         await expect(appPage).toHaveURL(/#\/to-grade$/);
         await expect(appPage.getByRole('heading', { name: /Marking Quiz/ })).toBeVisible();
