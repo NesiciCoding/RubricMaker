@@ -9,7 +9,7 @@ export function isMobileViewport(): boolean {
         : false;
 }
 
-export function isElementVisible(element: HTMLElement): boolean {
+function isElementVisible(element: HTMLElement): boolean {
     let current: HTMLElement | null = element;
     while (current) {
         if (current === document.body) break;
@@ -24,7 +24,7 @@ export function isElementVisible(element: HTMLElement): boolean {
  * Steps with a `before` hook can make their target appear (tab switches).
  * Other steps whose target is missing or hidden would stall the tour and are dropped.
  */
-export function selectAvailableSteps(steps: Step[], autoPlacement: boolean): Step[] {
+function selectAvailableSteps(steps: Step[], autoPlacement: boolean): Step[] {
     return steps
         .filter((step) => {
             if (step.before) return true;
