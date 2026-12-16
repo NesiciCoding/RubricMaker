@@ -140,6 +140,11 @@ describe('StudentFeedbackPage — valid feedback code', () => {
         expect(screen.getByText('Essay Rubric')).toBeInTheDocument();
     });
 
+    it('offers a way to the start page, which is the portal for a signed-in student (#1526)', () => {
+        renderPage(<StudentFeedbackPage />, `/feedback/${validCode}`, '/feedback/:code');
+        expect(screen.getByRole('link', { name: 'sharedPages.go_start' })).toHaveAttribute('href', '/');
+    });
+
     it('renders letter grade', () => {
         renderPage(<StudentFeedbackPage />, `/feedback/${validCode}`, '/feedback/:code');
         // Grade should be A (level l1 = Excellent = 90-100 pts)
@@ -177,6 +182,8 @@ describe('StudentFeedbackPage — valid feedback code', () => {
     it('falls back to the invalid-link view when no code is provided', () => {
         renderPage(<StudentFeedbackPage />, '/feedback', '/feedback/:code?');
         expect(screen.getByRole('heading', { name: 'sharedFeedback.invalid_title' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'sharedPages.go_start' })).toBeInTheDocument();
+        expect(screen.queryByText('notFound.go_dashboard')).not.toBeInTheDocument();
     });
 
     it('applies default colors when format fields are missing and shows student email', () => {

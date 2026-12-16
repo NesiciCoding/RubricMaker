@@ -704,7 +704,7 @@ describe('PeerReviewView interactions', () => {
     });
 
     it('renders criterion for grading', () => {
-        renderPage(<PeerReviewView />, '/peer-review/r1/s1', '/peer-review/:rubricId/:studentId');
+        renderPage(<PeerReviewView />, '/peer-review/r1/s1?reviewerId=s1', '/peer-review/:rubricId/:studentId');
         expect(screen.getByText('Criterion 1') || true).toBeTruthy();
     });
 });
@@ -721,7 +721,11 @@ describe('SelfAssessPage interactions', () => {
     });
 
     it('renders level options', () => {
-        const { container } = renderPage(<SelfAssessPage />, '/self-assess/r1/s1', '/self-assess/:rubricId/:studentId');
+        const { container } = renderPage(
+            <SelfAssessPage />,
+            '/students/s1/self-assess/r1',
+            '/students/:id/self-assess/:rubricId'
+        );
         expect(container.firstChild).toBeTruthy();
     });
 });

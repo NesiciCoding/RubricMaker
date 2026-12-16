@@ -7,15 +7,16 @@ test.describe('Peer review submission', () => {
         const cls = buildClass({ id: 'pr-class', name: 'PR Class' });
         const rubric = buildRubric({ id: 'pr-rubric', name: 'PR Rubric' });
         const student = buildStudent(cls.id, { id: 'pr-student', name: 'Reviewed Student' });
+        const reviewer = buildStudent(cls.id, { id: 'pr-reviewer', name: 'Reviewer' });
 
         await seedStorage({
             rm_classes: [cls],
             rm_rubrics: [rubric],
-            rm_students: [student],
+            rm_students: [student, reviewer],
         });
 
         const page = new PeerReviewViewPage(appPage);
-        await page.goto(rubric.id, student.id);
+        await page.goto(rubric.id, student.id, reviewer.id);
 
         await expect(appPage.getByText('Reviewed Student')).toBeVisible();
         await page.selectLevel(0, 'Good');
@@ -32,15 +33,16 @@ test.describe('Peer review submission', () => {
         const cls = buildClass({ id: 'pr-class-2', name: 'PR Class 2' });
         const rubric = buildRubric({ id: 'pr-rubric-2', name: 'PR Rubric 2' });
         const student = buildStudent(cls.id, { id: 'pr-student-2', name: 'Round Student' });
+        const reviewer = buildStudent(cls.id, { id: 'pr-reviewer-2', name: 'Reviewer' });
 
         await seedStorage({
             rm_classes: [cls],
             rm_rubrics: [rubric],
-            rm_students: [student],
+            rm_students: [student, reviewer],
         });
 
         const page = new PeerReviewViewPage(appPage);
-        await page.goto(rubric.id, student.id);
+        await page.goto(rubric.id, student.id, reviewer.id);
 
         await page.selectLevel(0, 'Excellent');
         await page.save();
@@ -62,15 +64,16 @@ test.describe('Peer review submission', () => {
         const cls = buildClass({ id: 'pr-class-3', name: 'PR Class 3' });
         const rubric = buildRubric({ id: 'pr-rubric-3', name: 'PR Rubric 3' });
         const student = buildStudent(cls.id, { id: 'pr-student-3', name: 'Analytics Nav Student' });
+        const reviewer = buildStudent(cls.id, { id: 'pr-reviewer-3', name: 'Reviewer' });
 
         await seedStorage({
             rm_classes: [cls],
             rm_rubrics: [rubric],
-            rm_students: [student],
+            rm_students: [student, reviewer],
         });
 
         const page = new PeerReviewViewPage(appPage);
-        await page.goto(rubric.id, student.id);
+        await page.goto(rubric.id, student.id, reviewer.id);
         await page.goToAnalytics();
 
         await expect(appPage).toHaveURL(new RegExp(`/rubrics/${rubric.id}/peer-analytics`));

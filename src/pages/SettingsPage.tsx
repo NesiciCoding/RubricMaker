@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
@@ -21,7 +21,6 @@ import {
     Settings,
     Eye,
     EyeOff,
-    Sparkles,
 } from 'lucide-react';
 import CommentBankModal from '../components/Comments/CommentBankModal';
 import Modal from '../components/ui/Modal';
@@ -45,7 +44,10 @@ import StandardsKeyCard from '../components/Settings/StandardsKeyCard';
 import ExportTemplatesCard from '../components/Settings/ExportTemplatesCard';
 import DisplaySettingsCard from '../components/Settings/DisplaySettingsCard';
 import AdminPasswordCard from '../components/Settings/AdminPasswordCard';
-import { BackupExportCard, BackupRestoreCard } from '../components/Settings/BackupCards';
+import { BackupExportCard } from '../components/Settings/BackupCards';
+import { RoleBadge } from '../components/Settings/RoleReferenceCard';
+import { ROLE_META } from '../utils/roleMeta';
+import { adminPath } from '../utils/adminTabs';
 
 type Tab = 'general' | 'teaching' | 'administration';
 
@@ -53,30 +55,6 @@ const ALL_TABS: readonly Tab[] = ['general', 'teaching', 'administration'];
 const STUDENT_TABS: readonly Tab[] = ['general'];
 
 // ─── Role helpers ──────────────────────────────────────────────────────────────
-
-const ROLE_META: Record<
-    UserRole,
-    { labelKey: string; icon: React.ReactNode; badgeClass: string; descriptionKey: string }
-> = {
-    admin: {
-        labelKey: 'settings.role_admin_label',
-        icon: <Shield size={13} />,
-        badgeClass: 'role-badge-admin',
-        descriptionKey: 'settings.role_admin_description',
-    },
-    teacher: {
-        labelKey: 'settings.role_teacher_label',
-        icon: <User size={13} />,
-        badgeClass: 'role-badge-teacher',
-        descriptionKey: 'settings.role_teacher_description',
-    },
-    student: {
-        labelKey: 'settings.role_student_label',
-        icon: <GraduationCap size={13} />,
-        badgeClass: 'role-badge-student',
-        descriptionKey: 'settings.role_student_description',
-    },
-};
 
 /**
  * Render the settings page with tabs for General, Teaching, and Administration, including role-based access,
@@ -174,14 +152,6 @@ export default function SettingsPage() {
 
     // ─── Other handlers ──────────────────────────────────────────────────────────
 
-    async function handleLoadSampleData() {
-        // On demand: the button only renders in dev builds, and the demo dataset (including the
-        // proof-mark essay fixture) must not land in the production Settings chunk.
-        const { seedDemoData } = await import('../utils/seedDemoData');
-        seedDemoData();
-        window.location.reload();
-    }
-
     function getScaleName(gs: GradeScale): string {
         const key = `settings.scale_name_${gs.id.replace(/-/g, '_')}`;
         const translated = t(key);
@@ -278,9 +248,7 @@ export default function SettingsPage() {
                                 <h2 className="card-heading" style={{ margin: 0 }}>
                                     {t('settings.role_access')}
                                 </h2>
-                                <span className={`role-badge ${ROLE_META[role].badgeClass}`} style={{ marginLeft: 4 }}>
-                                    {ROLE_META[role].icon} {t(ROLE_META[role].labelKey)}
-                                </span>
+                                <RoleBadge role={role} style={{ marginLeft: 4 }} />
                             </div>
 
                             <p className="text-muted text-sm" style={{ marginBottom: 16 }}>
@@ -954,7 +922,6 @@ export default function SettingsPage() {
                             </div>
                         ) : (
                             <>
-                                {/* Admin Dashboard link */}
                                 <div
                                     className="card"
                                     style={{ marginBottom: 24, display: 'flex', alignItems: 'center', gap: 16 }}
@@ -971,75 +938,22 @@ export default function SettingsPage() {
                                         </p>
                                     </div>
                                     <Link
+                                        to={adminPath('backup')}
+                                        className="btn btn-secondary btn-sm"
+                                        style={{ textDecoration: 'none', flexShrink: 0 }}
+                                    >
+                                        {t('admin.tab_backup')}
+                                    </Link>
+                                    <Link
                                         to="/admin"
                                         className="btn btn-primary btn-sm"
                                         style={{ textDecoration: 'none', flexShrink: 0 }}
                                     >
-                                        {t('settings.open_admin_dashboard', 'Open')}
+                                        {t('settings.open_admin_dashboard')}
                                     </Link>
                                 </div>
 
-                                <BackupRestoreCard />
-
-                                {/* Dev-only: seed demo data for design/UX review — never shown in production builds */}
-                                {import.meta.env.DEV && (
-                                    <div className="card" style={{ marginBottom: 24 }}>
-                                        <h2 style={{ marginBottom: 16 }}>{t('settings.dev_sample_title')}</h2>
-                                        <button className="btn btn-secondary" onClick={handleLoadSampleData}>
-                                            <Sparkles size={16} aria-hidden="true" /> {t('settings.dev_sample_load')}
-                                        </button>
-                                        <p className="text-muted text-sm" style={{ marginTop: 12 }}>
-                                            {t('settings.dev_sample_desc')}
-                                        </p>
-                                    </div>
-                                )}
-
                                 <AdminPasswordCard />
-
-                                {/* Role management summary */}
-                                <div className="card">
-                                    <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 16 }}>
-                                        <User size={20} style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
-                                        <h2 style={{ margin: 0 }}>{t('settings.role_reference')}</h2>
-                                    </div>
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                                        {(['admin', 'teacher', 'student'] as UserRole[]).map((r) => (
-                                            <div
-                                                key={r}
-                                                style={{
-                                                    display: 'flex',
-                                                    alignItems: 'flex-start',
-                                                    gap: 12,
-                                                    padding: '12px 14px',
-                                                    background: 'var(--bg-elevated)',
-                                                    borderRadius: 10,
-                                                    border:
-                                                        role === r
-                                                            ? '1.5px solid var(--accent)'
-                                                            : '1px solid var(--border)',
-                                                }}
-                                            >
-                                                <span
-                                                    className={`role-badge ${ROLE_META[r].badgeClass}`}
-                                                    style={{ flexShrink: 0, marginTop: 1 }}
-                                                >
-                                                    {ROLE_META[r].icon} {t(ROLE_META[r].labelKey)}
-                                                </span>
-                                                <p className="text-muted text-sm" style={{ margin: 0 }}>
-                                                    {t(ROLE_META[r].descriptionKey)}
-                                                </p>
-                                                {role === r && (
-                                                    <span
-                                                        className="badge badge-blue"
-                                                        style={{ marginLeft: 'auto', flexShrink: 0 }}
-                                                    >
-                                                        {t('settings.role_current')}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
                             </>
                         )}
                     </>

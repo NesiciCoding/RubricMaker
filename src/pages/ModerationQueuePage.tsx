@@ -99,22 +99,13 @@ export default function ModerationQueuePage() {
         return colleague ? colleague.displayName || colleague.email || reviewerId : reviewerId;
     }
 
-    const colleagueIds = useMemo(() => colleagues.map((c) => c.id), [colleagues]);
-
     const queue = useMemo(() => {
-        const items = getModerationQueue(
-            rubrics,
-            studentRubrics,
-            peerReviews,
-            students,
-            threshold,
-            colleagueIds.length > 0 ? colleagueIds : undefined
-        );
+        const items = getModerationQueue(rubrics, studentRubrics, peerReviews, threshold);
         // Oldest-pending-first: the longest-waiting disputes are the most urgent.
         return [...items].sort((a, b) =>
             (a.secondMarkerEntry.gradedAt ?? '').localeCompare(b.secondMarkerEntry.gradedAt ?? '')
         );
-    }, [rubrics, studentRubrics, peerReviews, students, threshold, colleagueIds]);
+    }, [rubrics, studentRubrics, peerReviews, threshold]);
 
     // Re-resolved from the live queue on every render (by the second-marker entry's stable
     // id) rather than a snapshot taken when the modal opened. Changes update the live preview;

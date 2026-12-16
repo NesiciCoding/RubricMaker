@@ -27,7 +27,7 @@ export const ROUTE_SKELETON_RULES: ReadonlyArray<readonly [RegExp, SkeletonShape
     [/^\/rubrics$/, TablePageSkeleton],
     [/^\/rubrics\/new$/, BuilderPageSkeleton],
     [/^\/rubrics\/[^/]+\/peer-review\//, GradingSkeleton],
-    [/^\/rubrics\/[^/]+\/self-assess\//, GradingSkeleton],
+    [/^\/students\/[^/]+\/self-assess\//, GradingSkeleton],
     [/^\/rubrics\/[^/]+\/grade$/, TablePageSkeleton],
     [/^\/rubrics\/[^/]+\/grade\//, GradingSkeleton],
     [/^\/rubrics\/[^/]+\/peer-analytics$/, DashboardSkeleton],
@@ -63,7 +63,7 @@ export const ROUTE_SKELETON_RULES: ReadonlyArray<readonly [RegExp, SkeletonShape
 
     [/^\/export/, TablePageSkeleton],
     [/^\/statistics/, DashboardSkeleton],
-    [/^\/moderation/, ListPageSkeleton],
+    [/^\/second-marking/, ListPageSkeleton],
     [/^\/to-grade/, ListPageSkeleton],
     [/^\/messages/, ListPageSkeleton],
     [/^\/library$/, ListPageSkeleton],

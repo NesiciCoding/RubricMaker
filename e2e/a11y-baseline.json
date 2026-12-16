@@ -233,16 +233,6 @@
       "violations": []
     },
     {
-      "route": "/moderation",
-      "theme": "dark",
-      "violations": []
-    },
-    {
-      "route": "/moderation",
-      "theme": "light",
-      "violations": []
-    },
-    {
       "route": "/news-flashes",
       "theme": "dark",
       "violations": []
@@ -413,22 +403,12 @@
       "violations": []
     },
     {
-      "route": "/rubrics/rubric-a11y-1/peer-review/student-a11y-1",
+      "route": "/rubrics/rubric-a11y-1/peer-review/student-a11y-1?reviewerId=student-a11y-2",
       "theme": "dark",
       "violations": []
     },
     {
-      "route": "/rubrics/rubric-a11y-1/peer-review/student-a11y-1",
-      "theme": "light",
-      "violations": []
-    },
-    {
-      "route": "/rubrics/rubric-a11y-1/self-assess/student-a11y-1",
-      "theme": "dark",
-      "violations": []
-    },
-    {
-      "route": "/rubrics/rubric-a11y-1/self-assess/student-a11y-1",
+      "route": "/rubrics/rubric-a11y-1/peer-review/student-a11y-1?reviewerId=student-a11y-2",
       "theme": "light",
       "violations": []
     },
@@ -439,6 +419,16 @@
     },
     {
       "route": "/rubrics/rubric2-a11y-1/speaking/student-a11y-1",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/second-marking",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/second-marking",
       "theme": "light",
       "violations": []
     },
@@ -509,6 +499,16 @@
     },
     {
       "route": "/students/student-a11y-1/learning-path",
+      "theme": "light",
+      "violations": []
+    },
+    {
+      "route": "/students/student-a11y-1/self-assess/rubric-a11y-1",
+      "theme": "dark",
+      "violations": []
+    },
+    {
+      "route": "/students/student-a11y-1/self-assess/rubric-a11y-1",
       "theme": "light",
       "violations": []
     },

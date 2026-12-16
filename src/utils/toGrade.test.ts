@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { findToGrade, groupToGrade, toGradePath } from './toGrade';
+import type { Rubric, Student, StudentRubric } from '../types';
+import { findToGrade, findToGradeWork, groupToGrade, overdueToGrade, toGradePath } from './toGrade';
 
 type Input = Parameters<typeof findToGrade>[0];
 
@@ -156,5 +157,86 @@ describe('toGradePath', () => {
         const [essayItem] = run({ essaySubmissions: [essay('s1', '2026-12-01T00:00:00Z')] });
         expect(toGradePath(testItem, '/to-grade')).toBe('/tests/t1/results/a1?from=%2Fto-grade');
         expect(toGradePath(essayItem, '/to-grade')).toBe('/rubrics/r1/grade/s1?from=%2Fto-grade');
+    });
+});
+
+describe('findToGradeWork (#1528)', () => {
+    const rubric = {
+        id: 'r1',
+        name: 'Essay rubric',
+        criteria: [
+            {
+                id: 'c1',
+                title: 'Argument',
+                description: '',
+                weight: 100,
+                levels: [
+                    { id: 'low', label: 'Low', minPoints: 1, maxPoints: 1, description: '', subItems: [] },
+                    { id: 'high', label: 'High', minPoints: 4, maxPoints: 4, description: '', subItems: [] },
+                ],
+            },
+        ],
+        totalMaxPoints: 4,
+        scoringMode: 'weighted-percentage',
+    } as unknown as Rubric;
+    const grade = (
+        id: string,
+        studentId: string,
+        levelId: string,
+        extra: Partial<StudentRubric> = {}
+    ): StudentRubric => ({
+        id,
+        rubricId: 'r1',
+        studentId,
+        entries: [{ criterionId: 'c1', levelId, checkedSubItems: [], comment: '' }],
+        overallComment: '',
+        gradedAt: '2026-10-01T00:00:00Z',
+        isPeerReview: false,
+        ...extra,
+    });
+    const students: Student[] = [
+        { id: 's1', name: 'Ann', classId: 'a' },
+        { id: 's2', name: 'Bo', classId: 'b' },
+    ];
+    const input = {
+        ...base,
+        students,
+        rubrics: [rubric],
+        studentRubrics: [grade('g1', 's1', 'low'), grade('g2', 's2', 'low')],
+        peerReviews: [
+            grade('p1', 's1', 'high', { isPeerReview: true, gradedBy: 'colleague', markerRole: 'second' }),
+            grade('p2', 's2', 'high', { isPeerReview: true, gradedBy: 'colleague', markerRole: 'second' }),
+        ],
+        essaySubmissions: [essay('s1', '2026-10-05T00:00:00Z')],
+        moderationThresholdPercent: 10,
+    };
+
+    it('counts hand-ins and disputed second marks together', () => {
+        const work = findToGradeWork(input);
+        expect(work.items).toHaveLength(1);
+        expect(work.disputes.map((d) => d.studentId)).toEqual(['s1', 's2']);
+        expect(work.total).toBe(3);
+    });
+
+    it('narrows to a class without mistaking another class’s students for colleagues', () => {
+        const work = findToGradeWork(input, (id) => id === 's2');
+        expect(work.items).toEqual([]);
+        expect(work.disputes.map((d) => d.studentId)).toEqual(['s2']);
+        expect(work.total).toBe(1);
+    });
+
+    it('leaves a second mark below the threshold out', () => {
+        expect(findToGradeWork({ ...input, moderationThresholdPercent: 90 }).disputes).toEqual([]);
+    });
+});
+
+describe('overdueToGrade', () => {
+    it('keeps the items waiting at least the threshold', () => {
+        const now = Date.parse('2026-10-12T00:00:00Z');
+        const items = findToGrade({
+            ...base,
+            essaySubmissions: [essay('s1', '2026-10-01T00:00:00Z'), essay('s2', '2026-10-10T00:00:00Z')],
+        });
+        expect(overdueToGrade(items, 7, now).map((item) => item.studentId)).toEqual(['s1']);
     });
 });

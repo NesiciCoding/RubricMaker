@@ -307,6 +307,15 @@ describe('AdminPage — a11y', () => {
             '/settings?tab=administration'
         );
     });
+
+    it('opens backup and restore on the Backup tab (#1527)', async () => {
+        const { default: AdminPage } = await import('../AdminPage');
+        renderPage(<AdminPage />, '/admin?tab=backup', '/admin');
+        expect(screen.getByText('settings.action_import_backup')).toBeInTheDocument();
+        expect(screen.getByText('settings.role_reference')).toBeInTheDocument();
+        const results = await axe(document.body, axeOptions);
+        expect(results.violations).toHaveLength(0);
+    });
 });
 
 // ─── SettingsPage (roadmap 31.6) ─────────────────────────────────────────────────
@@ -329,7 +338,7 @@ describe('ModerationQueuePage — a11y', () => {
 
     it('has no axe violations', async () => {
         const { default: ModerationQueuePage } = await import('../ModerationQueuePage');
-        renderPage(<ModerationQueuePage />, '/moderation', '/moderation');
+        renderPage(<ModerationQueuePage />, '/second-marking', '/second-marking');
         const results = await axe(document.body, axeOptions);
         expect(results.violations).toHaveLength(0);
     });

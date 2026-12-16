@@ -7,7 +7,7 @@ export class ModerationQueuePage extends BasePage {
     }
 
     async goto(): Promise<void> {
-        await this.navigate('/moderation');
+        await this.navigate('/second-marking');
     }
 
     async setThreshold(value: number): Promise<void> {

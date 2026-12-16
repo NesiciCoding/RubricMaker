@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom';
 import { DEFAULT_FORMAT, type StudentRubric, type GradeScale } from '../../types';
 import type { AppSettings, Class, Rubric, Student } from '../../types';
 import { useTTS } from '../../hooks/useTTS';
@@ -325,7 +325,7 @@ let PeerReviewViewComp: React.ComponentType;
 function renderAt(rubricId: string, studentId: string) {
     const router = createMemoryRouter(
         [{ path: '/peer-review/:rubricId/:studentId', element: <PeerReviewViewComp /> }],
-        { initialEntries: [`/peer-review/${rubricId}/${studentId}`] }
+        { initialEntries: [`/peer-review/${rubricId}/${studentId}?reviewerId=${studentId}`] }
     );
     return render(<RouterProvider router={router} />);
 }
@@ -396,7 +396,7 @@ describe('PeerReviewView', () => {
 
     const peerReviews: StudentRubric[] = [];
 
-    function renderAt(rubricId: string, studentId: string, query = '') {
+    function renderAt(rubricId: string, studentId: string, query = `?reviewerId=${studentId}`) {
         const router = createMemoryRouter(
             [{ path: '/peer-review/:rubricId/:studentId', element: <PeerReviewViewComp /> }],
             { initialEntries: [`/peer-review/${rubricId}/${studentId}${query}`] }
@@ -668,12 +668,16 @@ describe('PeerReviewView', () => {
     });
 
     it('renders level selection for peer review', () => {
-        const { container } = renderPage(<PeerReviewView />, '/peer-review/r1/s1', '/peer-review/:rubricId/:studentId');
+        const { container } = renderPage(
+            <PeerReviewView />,
+            '/peer-review/r1/s1?reviewerId=s1',
+            '/peer-review/:rubricId/:studentId'
+        );
         expect(container.firstChild).toBeTruthy();
     });
 
     it('clicking Excellent level updates selection', () => {
-        renderPage(<PeerReviewView />, '/peer-review/r1/s1', '/peer-review/:rubricId/:studentId');
+        renderPage(<PeerReviewView />, '/peer-review/r1/s1?reviewerId=s1', '/peer-review/:rubricId/:studentId');
         const btns = screen.getAllByRole('button');
         const excellentBtn = btns.find((b) => b.textContent?.includes('Excellent'));
         if (excellentBtn) {
@@ -835,6 +839,11 @@ function makeApp(overrides = {}) {
 
 let currentApp = makeApp();
 
+function GradeProbe() {
+    const location = useLocation();
+    return <div data-testid="grade-probe">{location.pathname + location.search}</div>;
+}
+
 // A data router, so pages using useBlocker (unsaved-changes guard) can render.
 function renderPage(el: React.ReactElement, route = '/', path = '/') {
     const router = createMemoryRouter([{ path, element: el }], { initialEntries: [route] });
@@ -860,7 +869,7 @@ describe('PeerReviewView — save handler', () => {
     });
 
     it('level click and submit flow', () => {
-        renderPage(<PeerReviewView />, '/peer-review/r1/s1', '/peer-review/:rubricId/:studentId');
+        renderPage(<PeerReviewView />, '/peer-review/r1/s1?reviewerId=s1', '/peer-review/:rubricId/:studentId');
         const btns = screen.getAllByRole('button');
         const levelBtn = btns.find((b) => b.textContent?.includes('Excellent'));
         if (levelBtn) fireEvent.click(levelBtn);
@@ -883,17 +892,43 @@ describe('PeerReviewView — save handler', () => {
         });
     });
 
-    it('saving without reviewerId records a self-review (gradedBy = route student)', () => {
-        const savePeerReview = vi.fn();
-        currentApp = makeApp({ savePeerReview });
-        renderPage(<PeerReviewView />, '/peer-review/r1/s1', '/peer-review/:rubricId/:studentId');
-        const saveBtn = screen.getAllByRole('button').find((b) => b.textContent?.includes('gradeStudent.action_save'));
-        fireEvent.click(saveBtn!);
-        expect(savePeerReview).toHaveBeenCalledTimes(1);
-        expect(savePeerReview.mock.calls[0][0]).toMatchObject({
-            studentId: 's1',
-            isPeerReview: true,
-            gradedBy: 's1',
+    it('opens second marking for an old link to a colleague’s second mark', () => {
+        currentApp = makeApp({
+            peerReviews: [
+                {
+                    id: 'pr-2nd',
+                    rubricId: 'r1',
+                    studentId: 's1',
+                    entries: [],
+                    overallComment: '',
+                    isPeerReview: true,
+                    gradedBy: 'colleague-1',
+                    markerRole: 'second',
+                },
+            ],
         });
+        const router = createMemoryRouter(
+            [
+                { path: '/peer-review/:rubricId/:studentId', element: <PeerReviewView /> },
+                { path: '/rubrics/:rubricId/grade/:studentId', element: <GradeProbe /> },
+            ],
+            { initialEntries: ['/peer-review/r1/s1?reviewerId=colleague-1'] }
+        );
+        render(<RouterProvider router={router} />);
+        expect(screen.getByTestId('grade-probe')).toHaveTextContent('/rubrics/r1/grade/s1?secondMarker=colleague-1');
+    });
+
+    it('opens the grading screen for a link without a reviewer, keeping where it came from', () => {
+        currentApp = makeApp({});
+        const router = createMemoryRouter(
+            [
+                { path: '/peer-review/:rubricId/:studentId', element: <PeerReviewView /> },
+                { path: '/rubrics/:rubricId/grade/:studentId', element: <GradeProbe /> },
+            ],
+            { initialEntries: ['/peer-review/r1/s1?from=%2Fstudents%2Fs1'] }
+        );
+        render(<RouterProvider router={router} />);
+        expect(screen.getByTestId('grade-probe')).toHaveTextContent('/rubrics/r1/grade/s1?from=%2Fstudents%2Fs1');
+        expect(router.state.historyAction).toBe('REPLACE');
     });
 });

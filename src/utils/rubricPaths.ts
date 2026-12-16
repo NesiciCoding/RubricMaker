@@ -26,9 +26,14 @@ export function speakingPath(rubricId: string, studentId: string, origin?: strin
     return withParams(`/rubrics/${rubricId}/speaking/${studentId}`, { [FROM_QUEUE_PARAM]: origin });
 }
 
-/** A student's self-assessment on one rubric; `origin` is the page Back returns to. */
+/**
+ * A student's CEFR self-assessment against one rubric's can-do statements. It lives under the student,
+ * not the rubric, because it rates the student's language and not the graded work; the rubric
+ * self-assessment is a separate record the student writes in their portal. `origin` is the page Back
+ * returns to.
+ */
 export function selfAssessPath(rubricId: string, studentId: string, origin?: string): string {
-    return withParams(`/rubrics/${rubricId}/self-assess/${studentId}`, { [FROM_QUEUE_PARAM]: origin });
+    return withParams(`/students/${studentId}/self-assess/${rubricId}`, { [FROM_QUEUE_PARAM]: origin });
 }
 
 /** The peer review of one student, optionally as one reviewer; `origin` is the page Back returns to. */

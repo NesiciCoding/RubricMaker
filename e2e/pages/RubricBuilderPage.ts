@@ -47,7 +47,7 @@ export class RubricBuilderPage extends BasePage {
     }
 
     async waitForSaved(): Promise<void> {
-        // For NEW rubrics handleSave() calls navigate('/rubrics/:id') before the
+        // For NEW rubrics handleSave() calls navigate('/rubrics/:rubricId') before the
         // component re-renders with saved=true, so a fresh RubricBuilder instance
         // mounts with saved=false and the "Saved" text is never visible on the /new
         // page.  Accept either signal: the button text (edit flows) OR the URL

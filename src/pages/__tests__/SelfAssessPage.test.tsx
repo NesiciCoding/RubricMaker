@@ -281,8 +281,8 @@ let SelfAssessPageComp: React.ComponentType;
 
 function renderAt(rubricId: string, studentId: string) {
     const router = createMemoryRouter(
-        [{ path: '/rubrics/:rubricId/self-assess/:studentId', element: <SelfAssessPageComp /> }],
-        { initialEntries: [`/rubrics/${rubricId}/self-assess/${studentId}`] }
+        [{ path: '/students/:id/self-assess/:rubricId', element: <SelfAssessPageComp /> }],
+        { initialEntries: [`/students/${studentId}/self-assess/${rubricId}`] }
     );
     return render(<RouterProvider router={router} />);
 }
@@ -699,12 +699,16 @@ describe('SelfAssessPage', () => {
     });
 
     it('renders criterion with levels', () => {
-        const { container } = renderPage(<SelfAssessPage />, '/self-assess/r1/s1', '/self-assess/:rubricId/:studentId');
+        const { container } = renderPage(
+            <SelfAssessPage />,
+            '/students/s1/self-assess/r1',
+            '/students/:id/self-assess/:rubricId'
+        );
         expect(container.firstChild).toBeTruthy();
     });
 
     it('clicking a level marks it', () => {
-        renderPage(<SelfAssessPage />, '/self-assess/r1/s1', '/self-assess/:rubricId/:studentId');
+        renderPage(<SelfAssessPage />, '/students/s1/self-assess/r1', '/students/:id/self-assess/:rubricId');
         const btns = screen.getAllByRole('button');
         if (btns.length > 0) {
             fireEvent.click(btns[0]);
@@ -880,7 +884,7 @@ describe('SelfAssessPage — handlers', () => {
     });
 
     it('can click levels and submit', () => {
-        renderPage(<SelfAssessPage />, '/self-assess/r1/s1', '/self-assess/:rubricId/:studentId');
+        renderPage(<SelfAssessPage />, '/students/s1/self-assess/r1', '/students/:id/self-assess/:rubricId');
         const btns = screen.getAllByRole('button');
         if (btns.length > 0) {
             fireEvent.click(btns[0]);

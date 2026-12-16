@@ -2,18 +2,16 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type {
-    ModerationPendingNotification,
-    OverdueGradingNotification,
-    UnreadMessageNotification,
-} from '../../../hooks/useNotificationFeed';
+import type { UnreadMessageNotification } from '../../../hooks/useNotificationFeed';
+import type { ToGradeItem } from '../../../utils/toGrade';
+import type { ModerationQueueItem } from '../../../utils/coGradingModerationQueue';
 
 const feed = vi.hoisted(() => ({
-    overdueItems: [] as OverdueGradingNotification[],
+    items: [] as ToGradeItem[],
+    disputes: [] as ModerationQueueItem[],
+    overdueReminder: [] as ToGradeItem[],
     messageItems: [] as UnreadMessageNotification[],
-    moderationItems: [] as ModerationPendingNotification[],
-    dismiss: vi.fn(),
-    dismissAll: vi.fn(),
+    hideOverdueReminder: vi.fn(),
     markThreadRead: vi.fn(),
     markAllMessagesRead: vi.fn(),
 }));
@@ -25,34 +23,31 @@ vi.mock('react-i18next', () => ({
 }));
 
 vi.mock('../../../hooks/useNotificationFeed', () => ({
-    useNotificationFeed: () => ({
-        ...feed,
-        items: [...feed.overdueItems, ...feed.messageItems, ...feed.moderationItems],
-        count: feed.overdueItems.length + feed.messageItems.length + feed.moderationItems.length,
-        threshold: 7,
-    }),
+    useNotificationFeed: () => {
+        const total = feed.items.length + feed.disputes.length;
+        return {
+            ...feed,
+            toGrade: { items: feed.items, disputes: feed.disputes, total, overdue: feed.overdueReminder, threshold: 7 },
+            count: total + feed.messageItems.length,
+        };
+    },
 }));
 
-function overdue(n: number): OverdueGradingNotification {
+function item(n: number): ToGradeItem {
     return {
-        id: `o${n}`,
-        sortKey: `${n}`,
-        type: 'overdue_grading',
-        entityId: `test:t${n}`,
-        fingerprint: 'f',
         kind: 'test',
-        title: `Test ${n}`,
-        waitingCount: 2,
-        daysSince: 9,
-        path: `/tests/t${n}/grade`,
+        groupKey: 'test:t1',
+        groupTitle: 'Test 1',
+        studentId: `s${n}`,
+        submittedAt: '2026-01-01',
+        testId: 't1',
+        studentTestId: `st${n}`,
     };
 }
 
 function message(n: number): UnreadMessageNotification {
     return {
         id: `m${n}`,
-        sortKey: `${n}`,
-        type: 'unread_message',
         studentId: `s${n}`,
         studentName: `Student ${n}`,
         unreadCount: 1,
@@ -88,26 +83,52 @@ const panel = () => screen.getByRole('region', { name: 'notifications.panel_labe
 
 beforeEach(() => {
     vi.clearAllMocks();
-    feed.overdueItems = [];
+    feed.items = [];
+    feed.disputes = [];
+    feed.overdueReminder = [];
     feed.messageItems = [];
-    feed.moderationItems = [];
 });
 
 describe('NotificationBell', () => {
-    it('lists every item, not just the first five', async () => {
-        feed.overdueItems = Array.from({ length: 8 }, (_, i) => overdue(i + 1));
+    it('shows the To grade count, disputed second marks included, and opens To grade (#1528)', async () => {
+        feed.items = [item(1), item(2)];
+        feed.disputes = [{} as ModerationQueueItem];
         await renderAt();
+        expect(screen.getByRole('button', { name: 'notifications.bell_title' })).toHaveTextContent('3');
         fireEvent.click(screen.getByRole('button', { name: 'notifications.bell_title' }));
-        expect(within(panel()).getByText('Test 8')).toBeInTheDocument();
+        const row = within(panel()).getByRole('button', { name: /navigation\.to_grade/ });
+        expect(row).toHaveTextContent('3');
+        expect(row).toHaveTextContent('notifications.to_grade_disputes');
+        fireEvent.click(row);
+        expect(screen.getByTestId('where')).toHaveTextContent(/^\/to-grade$/);
+        expect(screen.queryByRole('region', { name: 'notifications.panel_label' })).not.toBeInTheDocument();
     });
 
-    it('dismisses one overdue item without opening it', async () => {
-        feed.overdueItems = [overdue(1), overdue(2)];
+    it('shows the overdue reminder and hides it without leaving the page', async () => {
+        feed.items = [item(1)];
+        feed.overdueReminder = [item(1)];
         await renderAt();
         fireEvent.click(screen.getByRole('button', { name: 'notifications.bell_title' }));
-        fireEvent.click(within(panel()).getByRole('button', { name: 'notifications.dismiss_item:Test 2' }));
-        expect(feed.dismiss).toHaveBeenCalledWith(feed.overdueItems[1]);
+        expect(within(panel()).getByText('notifications.overdue_reminder')).toBeInTheDocument();
+        fireEvent.click(within(panel()).getByRole('button', { name: 'notifications.hide_overdue_reminder' }));
+        expect(feed.hideOverdueReminder).toHaveBeenCalled();
         expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
+    });
+
+    it('offers no reminder to hide when nothing is overdue', async () => {
+        feed.items = [item(1)];
+        await renderAt();
+        fireEvent.click(screen.getByRole('button', { name: 'notifications.bell_title' }));
+        expect(within(panel()).queryByText('notifications.overdue_reminder')).not.toBeInTheDocument();
+        expect(
+            within(panel()).queryByRole('button', { name: 'notifications.hide_overdue_reminder' })
+        ).not.toBeInTheDocument();
+    });
+
+    it('says all is up to date when there is no work and no message', async () => {
+        await renderAt();
+        fireEvent.click(screen.getByRole('button', { name: 'notifications.bell_title' }));
+        expect(within(panel()).getByText('notifications.all_up_to_date')).toBeInTheDocument();
     });
 
     it('marks one thread read, or all of them, from the messages section', async () => {
@@ -120,15 +141,6 @@ describe('NotificationBell', () => {
         expect(feed.markAllMessagesRead).toHaveBeenCalled();
     });
 
-    it('opens an item and closes the panel', async () => {
-        feed.overdueItems = [overdue(1)];
-        await renderAt();
-        fireEvent.click(screen.getByRole('button', { name: 'notifications.bell_title' }));
-        fireEvent.click(within(panel()).getByRole('button', { name: /^Test 1/ }));
-        expect(screen.getByTestId('where')).toHaveTextContent('/tests/t1/grade');
-        expect(screen.queryByRole('region', { name: 'notifications.panel_label' })).not.toBeInTheDocument();
-    });
-
     it('links to the messages inbox', async () => {
         await renderAt();
         fireEvent.click(screen.getByRole('button', { name: 'notifications.bell_title' }));
@@ -137,14 +149,16 @@ describe('NotificationBell', () => {
     });
 
     it('opens itself for a link to the old Notifications page and tidies the address', async () => {
-        feed.overdueItems = [overdue(1)];
+        feed.items = [item(1)];
         await renderAt('/messages?notifications=open');
         expect(panel()).toBeInTheDocument();
         expect(screen.getByTestId('where')).toHaveTextContent(/^\/messages$/);
     });
 
     it('has no axe violations with the panel open', async () => {
-        feed.overdueItems = [overdue(1)];
+        feed.items = [item(1)];
+        feed.overdueReminder = [item(1)];
+        feed.disputes = [{} as ModerationQueueItem];
         feed.messageItems = [message(1)];
         await renderAt();
         fireEvent.click(screen.getByRole('button', { name: 'notifications.bell_title' }));

@@ -6,9 +6,10 @@ export class PeerReviewViewPage extends BasePage {
         super(page);
     }
 
-    async goto(rubricId: string, studentId: string, reviewerId?: string): Promise<void> {
-        const suffix = reviewerId ? `?reviewerId=${encodeURIComponent(reviewerId)}` : '';
-        await this.navigate(`/rubrics/${rubricId}/peer-review/${studentId}${suffix}`);
+    async goto(rubricId: string, studentId: string, reviewerId: string): Promise<void> {
+        await this.navigate(
+            `/rubrics/${rubricId}/peer-review/${studentId}?reviewerId=${encodeURIComponent(reviewerId)}`
+        );
     }
 
     async selectLevel(criterionIndex: number, levelLabel: string): Promise<void> {

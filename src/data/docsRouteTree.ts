@@ -36,7 +36,7 @@ export function getRouteTree(t: TFunction): RouteNode[] {
                     color: '#3b82f6',
                 },
                 {
-                    path: '/rubrics/:id',
+                    path: '/rubrics/:rubricId',
                     label: t('docs.route_rubric_builder_label'),
                     description: t('docs.route_rubric_builder_desc'),
                     color: '#3b82f6',
@@ -71,13 +71,6 @@ export function getRouteTree(t: TFunction): RouteNode[] {
                             label: t('docs.route_peer_analytics_label'),
                             description: t('docs.route_peer_analytics_desc'),
                             color: '#8b5cf6',
-                        },
-                        {
-                            path: '/rubrics/:rubricId/self-assess/:studentId',
-                            label: t('docs.route_self_assess_label'),
-                            description: t('docs.route_self_assess_desc'),
-                            color: '#8b5cf6',
-                            badge: 'student',
                         },
                         {
                             path: '/rubrics/:rubricId/compare',
@@ -250,6 +243,12 @@ export function getRouteTree(t: TFunction): RouteNode[] {
                     color: '#10b981',
                     children: [
                         {
+                            path: '/students/:id/self-assess/:rubricId',
+                            label: t('docs.route_self_assess_label'),
+                            description: t('docs.route_self_assess_desc'),
+                            color: '#10b981',
+                        },
+                        {
                             path: '/students/:id/cefr-overview',
                             label: t('docs.route_student_cefr_overview_label'),
                             description: t('docs.route_student_cefr_overview_desc'),
@@ -374,7 +373,7 @@ export function getRouteTree(t: TFunction): RouteNode[] {
             color: '#f59e0b',
         },
         {
-            path: '/moderation',
+            path: '/second-marking',
             label: t('docs.route_moderation_label'),
             description: t('docs.route_moderation_desc'),
             color: '#f59e0b',

@@ -20,13 +20,14 @@ export function isDocsSectionId(value: string | null | undefined): value is Docs
 
 // First match wins, so a page nested under a broader prefix (a test's grading queue under /tests) comes first.
 const SECTION_BY_PATH: [RegExp, DocsSectionId][] = [
-    [/^\/rubrics\/[^/]+\/(self-assess|speaking)\//, 'cefr'],
+    [/^\/rubrics\/[^/]+\/speaking\//, 'cefr'],
+    [/^\/students\/[^/]+\/self-assess\//, 'cefr'],
     [/^\/rubrics\/[^/]+\/peer-analytics$/, 'analytics'],
     [/^\/rubrics\/[^/]+\/(grade|peer-review|compare)(\/|$)/, 'grading'],
     [/^\/(to-grade|grade-comparative)(\/|$)/, 'grading'],
     [/^\/tests\/[^/]+\/(grade|results|scores)(\/|$)/, 'grading'],
     [/^\/(rubrics|tests|marketplace)(\/|$)/, 'rubrics'],
-    [/^\/(library|messages|moderation|portal)(\/|$)/, 'grading'],
+    [/^\/(library|messages|second-marking|portal)(\/|$)/, 'grading'],
     [/^\/students\/[^/]+\/(cefr-overview|learning-path|grammar-overview)$/, 'cefr'],
     [/^\/(progress|speaking|flashcards|news-flashes)(\/|$)/, 'cefr'],
     [/^\/(students)?(\/|$)/, 'getting-started'],

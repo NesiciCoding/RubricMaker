@@ -264,6 +264,7 @@ export function seedDemoData(): void {
             gradedAt: daysAgo(2),
             gradedBy: 'colleague@example.com',
             isPeerReview: true,
+            markerRole: 'second',
             round: 1,
         });
     }

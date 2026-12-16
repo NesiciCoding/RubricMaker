@@ -40,6 +40,7 @@ import {
     Archive,
     RotateCcw,
     Settings,
+    HardDriveDownload,
 } from 'lucide-react';
 import Topbar from '../components/Layout/Topbar';
 import HelpPopover from '../components/ui/HelpPopover';
@@ -50,8 +51,13 @@ import {
     useEssays,
     useGrading,
     usePlatform,
+    useSettings,
     useStudents,
 } from '../context/AppContext';
+import { BackupRestoreCard, SampleDataCard } from '../components/Settings/BackupCards';
+import { RoleReferenceCard } from '../components/Settings/RoleReferenceCard';
+import { resolveUserRole } from '../utils/userRole';
+import { ADMIN_TABS, type AdminTab } from '../utils/adminTabs';
 import { useToast } from '../hooks/useToast';
 import { useDbStatus } from '../hooks/useDbStatus';
 import { loadSupabaseConfig, storageSync } from '../services/database';
@@ -70,8 +76,7 @@ import type {
     EssayAssignment,
 } from '../types';
 
-const ADMIN_TABS = ['users', 'schools', 'database', 'data', 'retention', 'audit', 'archive'] as const;
-type Tab = (typeof ADMIN_TABS)[number];
+type Tab = AdminTab;
 
 // ─── Users tab ───────────────────────────────────────────────────────────────
 
@@ -2183,6 +2188,21 @@ export function ArchiveTab() {
 
 // ─── Admin page ───────────────────────────────────────────────────────────────
 
+/**
+ * Backup and restore, sample data in development builds, and what each role may do: the
+ * administration that used to sit in Settings → Administration (#1527).
+ */
+function BackupTab() {
+    const { settings } = useSettings();
+    return (
+        <>
+            <BackupRestoreCard />
+            {import.meta.env.DEV && <SampleDataCard />}
+            <RoleReferenceCard current={resolveUserRole(settings.userRole)} />
+        </>
+    );
+}
+
 export default function AdminPage() {
     const { t } = useTranslation();
     const tour = usePageTourState('admin');
@@ -2193,6 +2213,7 @@ export default function AdminPage() {
         { id: 'schools', label: t('admin.tab_schools'), Icon: School },
         { id: 'database', label: t('admin.tab_database'), Icon: Database },
         { id: 'data', label: t('admin.tab_data'), Icon: Clock },
+        { id: 'backup', label: t('admin.tab_backup'), Icon: HardDriveDownload },
         { id: 'retention', label: t('admin.tab_retention'), Icon: Clock },
         { id: 'audit', label: t('admin.tab_audit'), Icon: ScrollText },
         { id: 'archive', label: t('admin.tab_archive'), Icon: Archive },
@@ -2257,6 +2278,7 @@ export default function AdminPage() {
                     {tab === 'schools' && <SchoolsTab />}
                     {tab === 'database' && <DatabaseTab />}
                     {tab === 'data' && <DataTab />}
+                    {tab === 'backup' && <BackupTab />}
                     {tab === 'retention' && <RetentionTab />}
                     {tab === 'audit' && <AuditTab />}
                     {tab === 'archive' && <ArchiveTab />}

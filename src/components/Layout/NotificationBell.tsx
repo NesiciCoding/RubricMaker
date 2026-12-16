@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Bell, X, AlertCircle, CheckCircle2, Mail, UserCheck } from 'lucide-react';
+import { Bell, X, AlertCircle, CheckCircle2, ClipboardList, Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useNotificationFeed } from '../../hooks/useNotificationFeed';
@@ -10,17 +10,8 @@ const SESSION_NOTIF_KEY = 'rubricmaker_notif_shown';
 export default function NotificationBell() {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const {
-        overdueItems,
-        messageItems,
-        moderationItems,
-        count,
-        threshold,
-        dismiss,
-        dismissAll,
-        markThreadRead,
-        markAllMessagesRead,
-    } = useNotificationFeed();
+    const { toGrade, overdueReminder, messageItems, count, hideOverdueReminder, markThreadRead, markAllMessagesRead } =
+        useNotificationFeed();
     const [searchParams, setSearchParams] = useSearchParams();
     const [open, setOpen] = useState(false);
     const [permissionState, setPermissionState] = useState<NotificationPermission | 'unsupported'>('unsupported');
@@ -60,17 +51,17 @@ export default function NotificationBell() {
 
     // Fire a browser notification once per session if there are overdue items
     useEffect(() => {
-        if (overdueItems.length === 0) return;
+        if (overdueReminder.length === 0) return;
         if (!('Notification' in window)) return;
         if (Notification.permission !== 'granted') return;
         if (sessionStorage.getItem(SESSION_NOTIF_KEY)) return;
 
         sessionStorage.setItem(SESSION_NOTIF_KEY, '1');
         new Notification(t('notifications.browser_title'), {
-            body: t('notifications.browser_body', { count: overdueItems.length, threshold }),
+            body: t('notifications.browser_body', { count: overdueReminder.length, threshold: toGrade.threshold }),
             icon: '/favicon.ico',
         });
-    }, [overdueItems.length, threshold, t]);
+    }, [overdueReminder.length, toGrade.threshold, t]);
 
     // Close on outside click
     useEffect(() => {
@@ -95,13 +86,6 @@ export default function NotificationBell() {
         setOpen((v) => !v);
     };
 
-    // Bulk-clears the two dismissible types; unread messages aren't included since
-    // "clearing" one means marking it read, which has its own "Mark all read".
-    const clearAll = () => {
-        dismissAll('overdue_grading');
-        dismissAll('moderation_pending');
-    };
-
     const go = (path: string) => {
         navigate(path);
         setOpen(false);
@@ -121,16 +105,6 @@ export default function NotificationBell() {
             >
                 <span style={{ fontWeight: 600, fontSize: 14 }}>{t('notifications.panel_title')}</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                    {(overdueItems.length > 0 || moderationItems.length > 0) && (
-                        <button
-                            type="button"
-                            className="btn btn-ghost btn-sm"
-                            style={{ fontSize: 12, padding: '2px 8px' }}
-                            onClick={clearAll}
-                        >
-                            {t('notifications.clear_all')}
-                        </button>
-                    )}
                     <button
                         type="button"
                         className="btn btn-ghost btn-icon btn-sm"
@@ -160,54 +134,57 @@ export default function NotificationBell() {
                             margin: '0 auto 8px',
                         }}
                     />
-                    {t('notifications.all_up_to_date', { threshold })}
+                    {t('notifications.all_up_to_date')}
                 </div>
             ) : (
                 <>
-                    {/* Overdue grading */}
-                    {overdueItems.length > 0 && (
-                        <div style={{ maxHeight: 200, overflowY: 'auto' }}>
-                            <div
-                                style={{
-                                    padding: '8px 16px',
-                                    fontSize: 12,
-                                    color: 'var(--text-muted)',
-                                    background: 'color-mix(in srgb, #ef4444 8%, transparent)',
-                                    borderBottom: '1px solid var(--border)',
-                                }}
-                            >
-                                <AlertCircle
-                                    size={12}
-                                    style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }}
-                                />
-                                {t('notifications.overdue_subtitle', { count: overdueItems.length, threshold })}
-                            </div>
-                            {overdueItems.map((item) => (
-                                <div key={item.id} style={rowStyle}>
-                                    <button type="button" onClick={() => go(item.path)} style={rowButtonStyle}>
-                                        <span style={{ fontSize: 13, color: 'var(--text)', flex: 1, minWidth: 0 }}>
-                                            {item.title}
-                                            <span className="text-muted" style={{ fontSize: 12 }}>
-                                                {' · '}
-                                                {t('notifications.waiting_count', { count: item.waitingCount })}
-                                            </span>
+                    {toGrade.total > 0 && (
+                        <div style={rowStyle}>
+                            <button type="button" onClick={() => go('/to-grade')} style={rowButtonStyle}>
+                                <ClipboardList size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
+                                <span style={{ fontSize: 13, color: 'var(--text)', flex: 1, minWidth: 0 }}>
+                                    <span style={{ fontWeight: 600 }}>{t('navigation.to_grade')}</span>
+                                    {toGrade.disputes.length > 0 && (
+                                        <span className="text-muted" style={{ display: 'block', fontSize: 12 }}>
+                                            {t('notifications.to_grade_disputes', { count: toGrade.disputes.length })}
                                         </span>
+                                    )}
+                                    {overdueReminder.length > 0 && (
                                         <span
                                             style={{
-                                                ...pillStyle,
-                                                color: '#ef4444',
-                                                background: 'color-mix(in srgb, #ef4444 10%, transparent)',
+                                                display: 'block',
+                                                fontSize: 12,
+                                                color: 'var(--red-text)',
                                             }}
                                         >
-                                            {t('notifications.days_ago', { count: item.daysSince })}
+                                            <AlertCircle
+                                                size={12}
+                                                aria-hidden="true"
+                                                style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }}
+                                            />
+                                            {t('notifications.overdue_reminder', {
+                                                count: overdueReminder.length,
+                                                threshold: toGrade.threshold,
+                                            })}
                                         </span>
-                                    </button>
-                                    <RowAction
-                                        label={t('notifications.dismiss_item', { name: item.title })}
-                                        onClick={() => dismiss(item)}
-                                    />
-                                </div>
-                            ))}
+                                    )}
+                                </span>
+                                <span
+                                    style={{
+                                        ...pillStyle,
+                                        color: 'var(--accent-text)',
+                                        background: 'color-mix(in srgb, var(--accent) 10%, transparent)',
+                                    }}
+                                >
+                                    {toGrade.total}
+                                </span>
+                            </button>
+                            {overdueReminder.length > 0 && (
+                                <RowAction
+                                    label={t('notifications.hide_overdue_reminder')}
+                                    onClick={hideOverdueReminder}
+                                />
+                            )}
                         </div>
                     )}
 
@@ -256,51 +233,6 @@ export default function NotificationBell() {
                                     <RowAction
                                         label={t('notifications.mark_item_read', { name: item.studentName })}
                                         onClick={() => markThreadRead(item)}
-                                    />
-                                </div>
-                            ))}
-                        </div>
-                    )}
-
-                    {/* Pending moderation reviews */}
-                    {moderationItems.length > 0 && (
-                        <div style={{ maxHeight: 200, overflowY: 'auto', borderTop: '1px solid var(--border)' }}>
-                            <div
-                                style={{
-                                    padding: '8px 16px',
-                                    fontSize: 12,
-                                    color: 'var(--text-muted)',
-                                    background: 'color-mix(in srgb, #f59e0b 8%, transparent)',
-                                    borderBottom: '1px solid var(--border)',
-                                }}
-                            >
-                                <UserCheck
-                                    size={12}
-                                    style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }}
-                                />
-                                {t('notifications.moderation_subtitle', { count: moderationItems.length })}
-                            </div>
-                            {moderationItems.map((item) => (
-                                <div key={item.id} style={rowStyle}>
-                                    <button type="button" onClick={() => go('/moderation')} style={rowButtonStyle}>
-                                        <span style={{ fontSize: 13, color: 'var(--text)', flex: 1 }}>
-                                            {item.studentName}
-                                        </span>
-                                        {item.pendingDays !== null && (
-                                            <span
-                                                style={{
-                                                    ...pillStyle,
-                                                    color: '#f59e0b',
-                                                    background: 'color-mix(in srgb, #f59e0b 10%, transparent)',
-                                                }}
-                                            >
-                                                {t('coGrading.pending_days', { count: item.pendingDays })}
-                                            </span>
-                                        )}
-                                    </button>
-                                    <RowAction
-                                        label={t('notifications.dismiss_item', { name: item.studentName })}
-                                        onClick={() => dismiss(item)}
                                     />
                                 </div>
                             ))}

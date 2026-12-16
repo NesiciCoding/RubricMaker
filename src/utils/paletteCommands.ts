@@ -36,7 +36,7 @@ export function buildPaletteCommands(t: TFunction, { isAdmin }: { isAdmin: boole
             route: item.to,
         }))
     );
-    // The tabs of the pages that absorbed former sidebar pages (#1468-#1472) stay findable by their old names.
+    // Pages that left the sidebar for a tab or a link on another page (#1468-#1472, #1528) stay findable by name.
     const tabPages: [string, string, string][] = [
         ['navigation.progress', 'navigation.cefr_overview', progressPath('cefr')],
         ['navigation.progress', 'navigation.grammar_overview', progressPath('grammar')],
@@ -47,6 +47,7 @@ export function buildPaletteCommands(t: TFunction, { isAdmin }: { isAdmin: boole
         ['navigation.dashboard', 'navigation.activity_dashboard', dashboardPath('activity')],
         ['navigation.writing', 'navigation.essays', '/essays'],
         ['navigation.writing', 'navigation.live_writing', '/live'],
+        ['navigation.to_grade', 'navigation.moderation', '/second-marking'],
     ];
     for (const [pageKey, tabKey, route] of tabPages) {
         pages.push({ kind: 'page', id: `page:${route}#${tabKey}`, label: `${t(pageKey)} › ${t(tabKey)}`, route });

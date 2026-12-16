@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { saveAs } from 'file-saver';
 import { useTranslation, Trans } from 'react-i18next';
-import { Download, Upload, AlertCircle } from 'lucide-react';
+import { Download, Upload, AlertCircle, Sparkles } from 'lucide-react';
 import Modal from '../ui/Modal';
 import { usePlatform } from '../../context/AppContext';
 import { useStoreSelector } from '../../context/useStore';
@@ -315,5 +315,27 @@ export function BackupExportCard() {
                 </p>
             </div>
         </>
+    );
+}
+
+export function SampleDataCard() {
+    const { t } = useTranslation();
+    async function loadSampleData() {
+        // On demand: the card only renders in dev builds, and the demo dataset (including the
+        // proof-mark essay fixture) must not land in the production chunk.
+        const { seedDemoData } = await import('../../utils/seedDemoData');
+        seedDemoData();
+        window.location.reload();
+    }
+    return (
+        <div className="card" style={{ marginBottom: 24 }}>
+            <h2 style={{ marginBottom: 16 }}>{t('settings.dev_sample_title')}</h2>
+            <button className="btn btn-secondary" onClick={() => void loadSampleData()}>
+                <Sparkles size={16} aria-hidden="true" /> {t('settings.dev_sample_load')}
+            </button>
+            <p className="text-muted text-sm" style={{ marginTop: 12 }}>
+                {t('settings.dev_sample_desc')}
+            </p>
+        </div>
     );
 }

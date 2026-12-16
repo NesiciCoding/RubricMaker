@@ -54,7 +54,7 @@ import {
 import {
     DEFAULT_MODERATION_THRESHOLD_PERCENT,
     getModerationQueue,
-    isSecondMarkerEntry,
+    isStudentPeerReview,
 } from '../utils/coGradingModerationQueue';
 import { getStudentPortalTutorialSteps } from '../data/StudentPortalTutorialSteps';
 import RubricSelfAssessPanel from '../components/Students/RubricSelfAssessPanel';
@@ -97,6 +97,7 @@ import PortalLiveWritingJoin from '../components/Students/PortalLiveWritingJoin'
 import { EmptyState } from '../components/ui/EmptyState';
 import { usePortalPeerReviews } from '../hooks/usePortalPeerReviews';
 import { PortalPeerReviewsToWrite } from '../components/Students/PortalPeerReviewsToWrite';
+import { portalTaskPath } from '../utils/portalReturn';
 
 // Sections scroll to just below the sticky tab bar, whose height grows when the tabs wrap on phones.
 const SECTION_SCROLL_MARGIN = 'calc(var(--portal-nav-h, 62px) + 8px)';
@@ -556,33 +557,26 @@ export default function StudentPortalPage() {
 
     const selfAssess = selfAssessments.filter((sa) => sa.studentId === studentId);
 
-    // Second-marker co-grading entries reuse this same peerReviews array (isPeerReview: true,
-    // gradedBy: a colleague id) — excluded here so a pending moderation dispute doesn't show
-    // up to the student looking like an ordinary classmate peer review.
     const receivedPeerReviews = useMemo(
         () =>
             peerReviews.filter(
                 (pr) =>
                     pr.studentId === studentId &&
                     pr.gradedAt &&
-                    !isSecondMarkerEntry(pr, students) &&
+                    isStudentPeerReview(pr) &&
                     !(pr.peerAssignmentId && !pr.peerReleasedAt)
             ),
-        [peerReviews, studentId, students]
+        [peerReviews, studentId]
     );
 
     const pendingModeration = useMemo(
         () =>
             student
-                ? getModerationQueue(
-                      rubrics,
-                      studentRubrics,
-                      peerReviews,
-                      students,
-                      DEFAULT_MODERATION_THRESHOLD_PERCENT
-                  ).filter((item) => item.studentId === student.id)
+                ? getModerationQueue(rubrics, studentRubrics, peerReviews, DEFAULT_MODERATION_THRESHOLD_PERCENT).filter(
+                      (item) => item.studentId === student.id
+                  )
                 : [],
-        [student, rubrics, studentRubrics, peerReviews, students]
+        [student, rubrics, studentRubrics, peerReviews]
     );
 
     const cohortStudents = useMemo(() => (cls ? students.filter((s) => s.classId === cls.id) : []), [cls, students]);
@@ -707,7 +701,7 @@ export default function StudentPortalPage() {
             supabaseUrl: dbConfig?.supabaseUrl,
             supabaseAnonKey: dbConfig?.supabaseAnonKey,
         };
-        return `#/essay/${encodeEssayAssignment(assignment)}`;
+        return `#${portalTaskPath(`/essay/${encodeEssayAssignment(assignment)}`, row.studentId)}`;
     }
 
     /**
@@ -789,7 +783,7 @@ export default function StudentPortalPage() {
                 setTestOpenErrorKey(row.teacherKey);
                 return;
             }
-            window.location.hash = `/test/${code}`;
+            window.location.hash = portalTaskPath(`/test/${code}`, row.studentId);
         } catch {
             setTestOpenErrorKey(row.teacherKey);
         } finally {

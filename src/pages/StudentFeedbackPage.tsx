@@ -7,6 +7,7 @@ import { calcGradeSummary } from '../utils/gradeCalc';
 import { criteriaForTier } from '../utils/tieredRubric';
 import { audioDataUrlToBlob } from '../utils/safeUrl';
 import { SharedPageShell, SharedPageInvalid } from '../components/ui/SharedPageShell';
+import { LeaveTaskLink } from '../components/ui/LeaveTaskLink';
 import { sharedCardStyle } from '../components/ui/sharedCardStyle';
 import PassageReadAloud from '../components/Tests/PassageReadAloud';
 import SubItemFeedback from '../components/Students/SubItemFeedback';
@@ -41,7 +42,11 @@ export default function StudentFeedbackPage() {
 
     return (
         <SharedPageShell fontFamily={fmt?.fontFamily} maxWidth={760} footer={t('sharedFeedback.footer')}>
-            <div className="no-print" style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>
+            <div
+                className="no-print"
+                style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}
+            >
+                <LeaveTaskLink />
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => window.print()}>
                     <Printer size={14} /> {t('common.print')}
                 </button>

@@ -93,7 +93,7 @@ describe('ToGradePage', () => {
         ]);
         renderWithRouter(<ToGradePage />, { initialRoute: '/to-grade' });
         const link = screen.getByRole('link', { name: /toGrade\.disputed_count/ });
-        expect(link).toHaveAttribute('href', '/moderation');
+        expect(link).toHaveAttribute('href', '/second-marking');
         expect(link).toHaveTextContent('toGrade.disputed_count:{"count":2}');
     });
 

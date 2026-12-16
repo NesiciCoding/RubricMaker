@@ -150,10 +150,10 @@ const makeAssignment = (
     ...overrides,
 });
 
-function renderPage(assignment: TestAssignmentPayload & { test?: Test }) {
+function renderPage(assignment: TestAssignmentPayload & { test?: Test }, query = '') {
     const code = encodeTestAssignment(assignment as TestAssignmentPayload);
     render(
-        <MemoryRouter initialEntries={[`/test/${code}`]}>
+        <MemoryRouter initialEntries={[`/test/${code}${query}`]}>
             <Routes>
                 <Route path="/test/:code" element={<StudentTestPage />} />
             </Routes>
@@ -183,6 +183,32 @@ describe('StudentTestPage — decode and render', () => {
             </MemoryRouter>
         );
         expect(screen.getByText('tests.taking.invalid_link_title')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'sharedPages.go_start' })).toBeInTheDocument();
+    });
+
+    it('leads back to the portal after handing in a test opened from it (#1526)', async () => {
+        renderPage(makeAssignment(), '?from=%2Fportal%2Fs1%3Ftab%3Dassignments');
+        expect(screen.queryByRole('link', { name: 'sharedPages.back_to_portal' })).not.toBeInTheDocument();
+        fireEvent.click(screen.getByText('tests.taking.next'));
+        await act(async () => {
+            fireEvent.click(screen.getByText('tests.taking.submit_btn'));
+        });
+        await submitAnywayIfAsked();
+        expect(screen.getByRole('link', { name: 'sharedPages.back_to_portal' })).toHaveAttribute(
+            'href',
+            '/portal/s1?tab=assignments'
+        );
+    });
+
+    it('offers no portal link after handing in a test from a shared link', async () => {
+        renderPage(makeAssignment());
+        fireEvent.click(screen.getByText('tests.taking.next'));
+        await act(async () => {
+            fireEvent.click(screen.getByText('tests.taking.submit_btn'));
+        });
+        await submitAnywayIfAsked();
+        expect(screen.getByText(/tests\.taking\.submitted_title\b/)).toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'sharedPages.back_to_portal' })).not.toBeInTheDocument();
     });
 
     it('shows an expired message when the assignment has passed its expiry', () => {

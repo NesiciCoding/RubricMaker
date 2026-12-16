@@ -256,7 +256,7 @@ function ScoreSheetBody({
         }
         addFlashcardDeck(deck);
         showToast(t('tests.review_deck_created'), 'success', {
-            action: { label: t('tests.review_deck_open'), onClick: () => navigate('/flashcards') },
+            action: { label: t('tests.review_deck_open'), onClick: () => navigate(`/flashcards/${deck.id}`) },
         });
     }
 

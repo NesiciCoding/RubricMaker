@@ -2,7 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import { peerAnalyticsPath } from '../utils/rubricPaths';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { FROM_QUEUE_PARAM, gradeStudentPath, secondMarkingPath } from '../utils/gradingQueue';
+import { isSecondMarkerEntry } from '../utils/coGradingModerationQueue';
 import { useTranslation } from 'react-i18next';
 import { Save, FileText, BarChart3, AlertCircle } from 'lucide-react';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -16,12 +18,34 @@ import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useGoBack } from '../hooks/useGoBack';
 
+// A student's view of their own work is the rubric self-assessment in their portal, which the
+// grading screen shows; this page no longer writes self-reviews, so a link without a reviewer
+// (an old bookmark) opens the grading screen.
 export default function PeerReviewView() {
     const { rubricId, studentId } = useParams();
     const [searchParams] = useSearchParams();
-    // The reviewer arrives via ?reviewerId= when a peer reviews someone else;
-    // without it the review is a self-review by the route student.
-    const reviewerId = searchParams.get('reviewerId') ?? studentId;
+    const reviewerId = searchParams.get('reviewerId');
+    const { peerReviews } = useAssessment();
+    const origin = searchParams.get(FROM_QUEUE_PARAM) ?? undefined;
+    if (!reviewerId) {
+        return <Navigate replace to={gradeStudentPath(rubricId ?? '', studentId ?? '', origin)} />;
+    }
+    // Second marking used to open here too; a link to a colleague's mark now opens the grading screen.
+    const isSecondMark = peerReviews.some(
+        (pr) =>
+            pr.rubricId === rubricId &&
+            pr.studentId === studentId &&
+            pr.gradedBy === reviewerId &&
+            isSecondMarkerEntry(pr)
+    );
+    if (isSecondMark) {
+        return <Navigate replace to={secondMarkingPath(rubricId ?? '', studentId ?? '', reviewerId, origin)} />;
+    }
+    return <PeerReviewForm reviewerId={reviewerId} />;
+}
+
+function PeerReviewForm({ reviewerId }: { reviewerId: string }) {
+    const { rubricId, studentId } = useParams();
     const navigate = useNavigate();
     const goBack = useGoBack();
     const { t } = useTranslation();

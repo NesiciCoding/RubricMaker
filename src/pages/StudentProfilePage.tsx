@@ -10,7 +10,6 @@ import {
     Loader,
     BookOpen,
     Link,
-    CheckCircle,
     AlertTriangle,
     ClipboardCheck,
     ExternalLink,
@@ -69,7 +68,9 @@ import PartSourcesNote from '../components/Grammar/PartSourcesNote';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useHerePath } from '../hooks/useHerePath';
 import { gradeStudentPath } from '../utils/gradingQueue';
-import { peerReviewPath, selfAssessPath, speakingPath } from '../utils/rubricPaths';
+import { selfAssessPath, speakingPath } from '../utils/rubricPaths';
+import RubricSelfAssessmentSummary from '../components/Students/RubricSelfAssessmentSummary';
+import { rubricSelfAssessment } from '../utils/rubricSelfAssessment';
 import { progressPath } from '../utils/progressTabs';
 /** Safety valve: calibrating scans every student's evidence, so cap a huge school to a stable slice. */
 const CALIBRATION_COHORT_LIMIT = 200;
@@ -129,7 +130,6 @@ export default function StudentProfilePage() {
     const studentRubrics = useMemo(() => allStudentRubrics.filter((sr) => !sr.deletedAt), [allStudentRubrics]);
 
     const [exportingId, setExportingId] = useState<string | null>(null);
-    const [copiedSALink, setCopiedSALink] = useState<string | null>(null);
     const [showSpeakingPicker, setShowSpeakingPicker] = useState(false);
     const speakingBtnRef = useRef<HTMLButtonElement>(null);
     const closeSpeakingPicker = useCallback(() => setShowSpeakingPicker(false), []);
@@ -478,13 +478,6 @@ export default function StudentProfilePage() {
 
     const highestScore = timeline.length > 0 ? Math.max(...timeline.map((h) => h.score)) : 0;
     const percentFormat = new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-    function handleCopySALink(rubricId: string) {
-        const url = `${window.location.href.split('#')[0]}#${selfAssessPath(rubricId, student!.id)}`;
-        navigator.clipboard.writeText(url);
-        setCopiedSALink(rubricId);
-        setTimeout(() => setCopiedSALink(null), 2000);
-    }
 
     const handleExport = async (h: (typeof history)[number]) => {
         setExportingId(h.sr.id);
@@ -1354,7 +1347,20 @@ export default function StudentProfilePage() {
                                                     <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
                                                         {h.dateStr}
                                                     </td>
-                                                    <td style={{ fontWeight: 500 }}>{h.rubric.name}</td>
+                                                    <td>
+                                                        <span style={{ fontWeight: 500 }}>{h.rubric.name}</span>
+                                                        {rubricSelfAssessment(h.sr, h.rubric).hasAny && (
+                                                            <details style={{ marginTop: 4 }}>
+                                                                <summary className="text-xs text-muted">
+                                                                    {t('gradeStudent.self_assessment_title')}
+                                                                </summary>
+                                                                <RubricSelfAssessmentSummary
+                                                                    sr={h.sr}
+                                                                    rubric={h.rubric}
+                                                                />
+                                                            </details>
+                                                        )}
+                                                    </td>
                                                     <td>
                                                         {percentFormat.format(h.score)}%{' '}
                                                         <span className="text-muted text-xs">
@@ -1405,37 +1411,21 @@ export default function StudentProfilePage() {
                                                                 )) && (
                                                                 <button
                                                                     className="btn btn-ghost btn-icon btn-sm"
-                                                                    title={t('selfAssess.copy_link')}
-                                                                    aria-label={t('selfAssess.copy_link')}
-                                                                    style={{
-                                                                        color:
-                                                                            copiedSALink === h.rubric.id
-                                                                                ? 'var(--green, #22c55e)'
-                                                                                : undefined,
-                                                                    }}
-                                                                    onClick={() => handleCopySALink(h.rubric.id)}
+                                                                    title={t('selfAssess.open_on_device')}
+                                                                    aria-label={t('selfAssess.open_on_device')}
+                                                                    onClick={() =>
+                                                                        navigate(
+                                                                            selfAssessPath(
+                                                                                h.rubric.id,
+                                                                                student.id,
+                                                                                herePath
+                                                                            )
+                                                                        )
+                                                                    }
                                                                 >
-                                                                    {copiedSALink === h.rubric.id ? (
-                                                                        <CheckCircle size={14} />
-                                                                    ) : (
-                                                                        <ClipboardCheck size={14} />
-                                                                    )}
+                                                                    <ClipboardCheck size={14} />
                                                                 </button>
                                                             )}
-                                                            <button
-                                                                className="btn btn-ghost btn-icon btn-sm"
-                                                                onClick={() =>
-                                                                    navigate(
-                                                                        peerReviewPath(h.rubric.id, student.id, {
-                                                                            origin: herePath,
-                                                                        })
-                                                                    )
-                                                                }
-                                                                title={t('tooltips.self_peer_review')}
-                                                                aria-label={t('tooltips.self_peer_review')}
-                                                            >
-                                                                <User size={14} />
-                                                            </button>
                                                             <button
                                                                 className="btn btn-ghost btn-icon btn-sm"
                                                                 onClick={() =>

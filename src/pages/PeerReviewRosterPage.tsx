@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
+import { isStudentPeerReview } from '../utils/coGradingModerationQueue';
 import { peerAnalyticsPath, peerReviewPath } from '../utils/rubricPaths';
+import { gradeStudentPath } from '../utils/gradingQueue';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BarChart3, FileText, Search, UserRoundCheck } from 'lucide-react';
@@ -40,11 +42,15 @@ export default function PeerReviewRosterPage() {
     const studentById = useMemo(() => new Map(students.map((s) => [s.id, s])), [students]);
     const classById = useMemo(() => new Map(classes.map((c) => [c.id, c])), [classes]);
 
-    const rubricReviews = useMemo(() => peerReviews.filter((pr) => pr.rubricId === rubricId), [peerReviews, rubricId]);
+    const rubricReviews = useMemo(
+        () => peerReviews.filter((pr) => pr.rubricId === rubricId && isStudentPeerReview(pr)),
+        [peerReviews, rubricId]
+    );
 
     const reviewsByReviewee = useMemo(() => {
         const map = new Map<string, typeof peerReviews>();
         for (const pr of peerReviews) {
+            if (!isStudentPeerReview(pr)) continue;
             if (pr.rubricId !== rubricId) continue;
             const list = map.get(pr.studentId) ?? [];
             list.push(pr);
@@ -201,10 +207,10 @@ export default function PeerReviewRosterPage() {
                                             </td>
                                             <td>
                                                 <Link
-                                                    to={peerReviewPath(rubric.id, s.id, { origin: herePath })}
+                                                    to={gradeStudentPath(rubric.id, s.id, herePath)}
                                                     className="btn btn-secondary btn-sm"
                                                 >
-                                                    {t('peerReviewRoster.action_open')}
+                                                    {t('peerReviewRoster.action_grade')}
                                                 </Link>
                                             </td>
                                         </tr>

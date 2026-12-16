@@ -41,7 +41,7 @@ describe('getRouteSkeleton', () => {
         ['/rubrics/r1', BuilderPageSkeleton],
         ['/rubrics/r1/grade/s1', GradingSkeleton],
         ['/rubrics/r1/peer-review/s1', GradingSkeleton],
-        ['/rubrics/r1/self-assess/s1', GradingSkeleton],
+        ['/students/s1/self-assess/r1', GradingSkeleton],
         ['/rubrics/r1/speaking/s1', GradingSkeleton],
         ['/rubrics/r1/compare', GradingSkeleton],
         ['/rubrics/r1/compare/c1', GradingSkeleton],
@@ -75,7 +75,7 @@ describe('getRouteSkeleton', () => {
 
         ['/export', TablePageSkeleton],
         ['/statistics', DashboardSkeleton],
-        ['/moderation', ListPageSkeleton],
+        ['/second-marking', ListPageSkeleton],
         ['/messages', ListPageSkeleton],
         ['/library', ListPageSkeleton],
 

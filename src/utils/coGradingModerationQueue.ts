@@ -3,7 +3,7 @@ import { calcEntryPoints, calcMaxRawScore } from './gradeCalc';
 
 // Shared with StudentPortalPage.tsx so the student-facing "under review" notice and the
 // teacher-facing moderation queue agree on what counts as a dispute by default. The teacher can
-// still raise/lower this per-session via the number input on /moderation (local UI state, not
+// still raise/lower this per-session via the number input on /second-marking (local UI state, not
 // persisted), so full agreement isn't guaranteed once they do — only the shared starting point is.
 // A percentage of the rubric's maximum rather than raw points, so a rounding difference on a
 // 100-point rubric isn't a dispute while a 2-point gap on a 10-point rubric still is.
@@ -30,37 +30,44 @@ export interface ModerationQueueItem {
     deltaPercent: number;
 }
 
+/** A colleague's second marking of a teacher's grade, as opposed to a student's peer review. */
+export function isSecondMarkerEntry(entry: StudentRubric): boolean {
+    return entry.isPeerReview && entry.markerRole === 'second';
+}
+
+/** A review a student wrote of a classmate's work (or, in older data, of their own). */
+export function isStudentPeerReview(entry: StudentRubric): boolean {
+    return entry.isPeerReview && entry.markerRole !== 'second';
+}
+
 /**
- * A second-marker grade is stored as a StudentRubric with isPeerReview=true (reusing the
- * peer-review model end to end), distinguished from a real student peer review only by
- * `gradedBy` — there is no dedicated field for this.
- *
- * `gradedBy` is a colleague profile id (UUID, picked from the school directory) when one is
- * available, or free text (legacy entries / offline mode without a Supabase school) otherwise.
- * `colleagueIds`, when provided, lets callers do exact matching against the known directory
- * instead of the student-id heuristic. Without it (e.g. no Supabase session) this falls back
- * to "not a known student id", same as before. A review written in the student portal answers a
- * peer review assignment and is never a second marker's, even when the reviewer is a student the
- * caller can't see.
+ * Second marks saved before `markerRole` existed carried no marker: they were told apart from
+ * student reviews only by `gradedBy` not naming a known student. Migration 125 marks the cloud
+ * copies; this does the same once for data kept on this device. A portal review always answers
+ * a peer review assignment, so it is never a second mark.
  */
-export function isSecondMarkerEntry(entry: StudentRubric, students: Student[], colleagueIds?: string[]): boolean {
-    if (!entry.isPeerReview || !entry.gradedBy || entry.peerAssignmentId) return false;
-    if (colleagueIds) return colleagueIds.includes(entry.gradedBy);
-    return !students.some((s) => s.id === entry.gradedBy);
+export function markLegacySecondMarks(peerReviews: StudentRubric[], students: Pick<Student, 'id'>[]): StudentRubric[] {
+    const studentIds = new Set(students.map((s) => s.id));
+    let changed = false;
+    const next = peerReviews.map((entry) => {
+        if (entry.markerRole || !entry.isPeerReview || !entry.gradedBy || entry.peerAssignmentId) return entry;
+        if (studentIds.has(entry.gradedBy)) return entry;
+        changed = true;
+        return { ...entry, markerRole: 'second' as const };
+    });
+    return changed ? next : peerReviews;
 }
 
 export function getModerationQueue(
     rubrics: Rubric[],
     studentRubrics: StudentRubric[],
     peerReviews: StudentRubric[],
-    students: Student[],
-    thresholdPercent: number,
-    colleagueIds?: string[]
+    thresholdPercent: number
 ): ModerationQueueItem[] {
     const queue: ModerationQueueItem[] = [];
 
     for (const secondMarkerEntry of peerReviews) {
-        if (!isSecondMarkerEntry(secondMarkerEntry, students, colleagueIds)) continue;
+        if (!isSecondMarkerEntry(secondMarkerEntry) || !secondMarkerEntry.gradedBy) continue;
         if (secondMarkerEntry.moderationResolvedAt) continue;
         const rubric = rubrics.find((r) => r.id === secondMarkerEntry.rubricId);
         if (!rubric) continue;

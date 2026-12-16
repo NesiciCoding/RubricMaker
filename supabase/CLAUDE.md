@@ -89,6 +89,11 @@ The RLS recursion bug (fixed in `013_fix_rls_recursion.sql`) was caused by polic
 - The teacher releases with `release_peer_reviews(ids)` (SECURITY INVOKER, so RLS decides), which sets `peerReleasedAt` server-side instead of upserting the teacher's local copy over a newer version the reviewer sent.
 - `student_data_tables()` erases the reviews a student wrote (`is_peer_review AND data->>'gradedBy' = $1`) and every assignment naming them.
 
+## Second marking (125)
+
+- A colleague's second mark of a grade is a `student_rubrics` peer review row whose `data` carries `markerRole: 'second'` and `gradedBy` = the colleague's profile id (or a typed name offline). The grading screen writes it in second-marking mode (`/rubrics/:rubricId/grade/:studentId?secondMarker=…`); Second marking compares it with the grade. Student peer review screens, peer analytics and the portal's received reviews leave these rows out by the marker (`isSecondMarkerEntry` / `isStudentPeerReview` in `src/utils/coGradingModerationQueue.ts`), never by guessing from `gradedBy`.
+- 125 marks the rows saved before the marker existed (a peer review with a reviewer that is no student and answers no assignment) and bumps `data.updatedAt` so devices take the marked copy; `markLegacySecondMarks` does the same once for data kept on a device. The portal still reads second marks (`student_rubrics_self_by_email`), because its "under review" note is computed from them.
+
 ## Student erasure
 
 - `erase_student(p_student_id, p_storage_failures)` (084) deletes every row keyed to one student, walking `student_data_tables()`; `student_storage_objects(p_student_id)` lists their files (attachments, scans, recordings, essays, voice feedback) for the client to remove through the Storage API first (`SupabaseAdapter.eraseStudentData`). Only the student's teacher (`students.owner_id`) may erase them; that includes grades other teachers gave the student in a shared class. When the student row was never synced, only the caller's own rows go.

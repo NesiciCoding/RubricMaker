@@ -386,13 +386,21 @@ describe('Page smoke tests — render without crash', () => {
 
     it('SelfAssessPage renders with params', async () => {
         const { default: SelfAssessPage } = await import('../SelfAssessPage');
-        const { container } = renderPage(<SelfAssessPage />, '/self-assess/r1/s1', '/self-assess/:rubricId/:studentId');
+        const { container } = renderPage(
+            <SelfAssessPage />,
+            '/students/s1/self-assess/r1',
+            '/students/:id/self-assess/:rubricId'
+        );
         expect(container.firstChild).toBeTruthy();
     });
 
     it('PeerReviewView renders with params', async () => {
         const { default: PeerReviewView } = await import('../PeerReviewView');
-        const { container } = renderPage(<PeerReviewView />, '/peer-review/r1/s1', '/peer-review/:rubricId/:studentId');
+        const { container } = renderPage(
+            <PeerReviewView />,
+            '/peer-review/r1/s1?reviewerId=s1',
+            '/peer-review/:rubricId/:studentId'
+        );
         expect(container.firstChild).toBeTruthy();
     });
 

@@ -6,8 +6,8 @@ import Topbar from '../components/Layout/Topbar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useStoreSelector } from '../context/useStore';
 import { useHerePath } from '../hooks/useHerePath';
-import { DEFAULT_MODERATION_THRESHOLD_PERCENT, getModerationQueue } from '../utils/coGradingModerationQueue';
-import { findToGrade, groupToGrade, toGradePath, type ToGradeGroup } from '../utils/toGrade';
+import { DEFAULT_MODERATION_THRESHOLD_PERCENT } from '../utils/coGradingModerationQueue';
+import { findToGradeWork, groupToGrade, toGradePath, type ToGradeGroup } from '../utils/toGrade';
 
 const ALL_CLASSES = '';
 
@@ -34,43 +34,31 @@ export default function ToGradePage() {
         return students.filter((s) => s.classId === classId);
     }, [students, classId]);
 
-    const groups = useMemo(
-        () =>
-            groupToGrade(
-                findToGrade({
-                    students: inClass,
-                    tests: data.tests,
-                    studentTests: data.studentTests,
-                    essayAssignments: data.essayAssignments,
-                    essaySubmissions: data.essaySubmissions,
-                    studentRubrics: data.studentRubrics,
-                    rubrics: data.rubrics,
-                })
-            ),
-        [inClass, data]
-    );
+    const work = useMemo(() => {
+        const ids = new Set(inClass.map((s) => s.id));
+        return findToGradeWork(
+            {
+                ...data,
+                moderationThresholdPercent:
+                    data.settings.moderationThresholdPercent ?? DEFAULT_MODERATION_THRESHOLD_PERCENT,
+            },
+            (studentId) => ids.has(studentId)
+        );
+    }, [data, inClass]);
+    const groups = useMemo(() => groupToGrade(work.items), [work]);
 
     const moderation = useMemo(() => {
-        const liveGrades = data.studentRubrics.filter((sr) => !sr.deletedAt);
-        const queue = getModerationQueue(
-            data.rubrics,
-            liveGrades,
-            data.peerReviews,
-            students,
-            data.settings.moderationThresholdPercent ?? DEFAULT_MODERATION_THRESHOLD_PERCENT
-        ).filter((item) => inClass.some((s) => s.id === item.studentId));
         const byRubric = new Map<string, number>();
-        for (const item of queue) byRubric.set(item.rubricId, (byRubric.get(item.rubricId) ?? 0) + 1);
+        for (const item of work.disputes) byRubric.set(item.rubricId, (byRubric.get(item.rubricId) ?? 0) + 1);
         return [...byRubric].map(([rubricId, count]) => ({
             rubricId,
             count,
             title: data.rubrics.find((r) => r.id === rubricId)?.name ?? rubricId,
         }));
-    }, [data, students, inClass]);
+    }, [work, data.rubrics]);
 
     const studentName = (id: string) => students.find((s) => s.id === id)?.name ?? id;
     const date = (iso: string) => new Date(iso).toLocaleDateString(i18n.language);
-    const total = groups.reduce((n, g) => n + g.items.length, 0);
     const essayGroups = groups.filter((g) => g.kind === 'essay');
     const testGroups = groups.filter((g) => g.kind === 'test');
 
@@ -164,11 +152,11 @@ export default function ToGradePage() {
                         ))}
                     </select>
                     <span className="text-muted text-sm" role="status">
-                        {t('toGrade.total', { count: total })}
+                        {t('toGrade.total', { count: work.total })}
                     </span>
                 </div>
 
-                {total === 0 && moderation.length === 0 ? (
+                {work.total === 0 ? (
                     <EmptyState
                         icon={CheckCircle2}
                         title={t('toGrade.empty_title')}
@@ -191,7 +179,7 @@ export default function ToGradePage() {
                                     {moderation.map((m) => (
                                         <li key={m.rubricId}>
                                             <Link
-                                                to="/moderation"
+                                                to="/second-marking"
                                                 className="card hoverable"
                                                 style={{
                                                     display: 'flex',

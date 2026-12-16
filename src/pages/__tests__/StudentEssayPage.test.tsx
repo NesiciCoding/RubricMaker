@@ -85,12 +85,14 @@ const makeAssignment = (overrides: Partial<EssayAssignment> = {}): EssayAssignme
     ...overrides,
 });
 
-function renderPage(assignment: EssayAssignment) {
+function renderPage(assignment: EssayAssignment, query = '') {
     const code = encodeEssayAssignment(assignment);
     render(
-        <MemoryRouter initialEntries={[`/essay/${code}`]}>
+        <MemoryRouter initialEntries={[`/essay/${code}${query}`]}>
             <Routes>
                 <Route path="/essay/:code" element={<StudentEssayPage />} />
+                <Route path="/portal/:studentId" element={<p>portal-page</p>} />
+                <Route path="/" element={<p>start-page</p>} />
             </Routes>
         </MemoryRouter>
     );
@@ -103,6 +105,38 @@ function setContent(words: number) {
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
+
+describe('StudentEssayPage — Exit (#1526)', () => {
+    it('returns to the portal tab that opened the essay', async () => {
+        renderPage(makeAssignment(), '?from=%2Fportal%2Fs1%3Ftab%3Dassignments');
+        fireEvent.click(await screen.findByRole('button', { name: 'essay.exit' }));
+        expect(await screen.findByText('portal-page')).toBeInTheDocument();
+    });
+
+    it('goes to the start page from a shared link with nothing to go back to', async () => {
+        renderPage(makeAssignment());
+        fireEvent.click(await screen.findByRole('button', { name: 'essay.exit' }));
+        expect(await screen.findByText('start-page')).toBeInTheDocument();
+    });
+
+    it('ignores a from that is not a portal page', async () => {
+        renderPage(makeAssignment(), '?from=%2Fsettings');
+        fireEvent.click(await screen.findByRole('button', { name: 'essay.exit' }));
+        expect(await screen.findByText('start-page')).toBeInTheDocument();
+    });
+
+    it('offers no Exit inside Safe Exam Browser, where it would strand the student in the app', async () => {
+        const original = window.navigator.userAgent;
+        Object.defineProperty(window.navigator, 'userAgent', { value: 'Mozilla/5.0 SEB/3.10', configurable: true });
+        try {
+            renderPage(makeAssignment(), '?from=%2Fportal%2Fs1%3Ftab%3Dassignments');
+            await screen.findByTestId('essay-editor');
+            expect(screen.queryByRole('button', { name: 'essay.exit' })).toBeNull();
+        } finally {
+            Object.defineProperty(window.navigator, 'userAgent', { value: original, configurable: true });
+        }
+    });
+});
 
 describe('StudentEssayPage — submit button state', () => {
     beforeEach(() => {

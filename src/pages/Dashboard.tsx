@@ -45,6 +45,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { type DashboardWidgetId, moveItem, resolveDashboardWidgetOrder } from '../utils/dashboardWidgets';
 import { dateGroupLabel } from '../utils/dateGroupLabel';
 import { useHerePath } from '../hooks/useHerePath';
+import { useToGradeWork } from '../hooks/useToGradeWork';
 import { gradeStudentPath } from '../utils/gradingQueue';
 import { findToGrade, toGradePath } from '../utils/toGrade';
 import { progressPath } from '../utils/progressTabs';
@@ -227,7 +228,8 @@ export default function Dashboard() {
         }).length;
     }, [studentRubrics, rubrics]);
 
-    // Handed-in essays and tests still to grade: the same list as the To grade page, oldest first.
+    // The tile counts what To grade and the bell count (#1528); the widget lists the hand-ins among it.
+    const toGradeTotal = useToGradeWork().total;
     const needsGrading = useMemo(() => {
         const items = findToGrade({
             students,
@@ -592,7 +594,7 @@ export default function Dashboard() {
                         <ClipboardList size={20} style={{ color: 'var(--yellow-text)' }} />
                     </div>
                     <div>
-                        <div style={{ fontSize: '1.8rem', fontWeight: 700 }}>{needsGrading.length}</div>
+                        <div style={{ fontSize: '1.8rem', fontWeight: 700 }}>{toGradeTotal}</div>
                         <div className="text-muted text-sm">{t('dashboard.needs_grading')}</div>
                     </div>
                 </div>

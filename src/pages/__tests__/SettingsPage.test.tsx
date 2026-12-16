@@ -14,6 +14,7 @@ import type { AppSettings, GradeScale, StandardMasteryTarget } from '../../types
 import { THEME_BUNDLES, ACCENT_PRESETS } from '../../data/themes';
 import { createMemoryRouter, RouterProvider, MemoryRouter, Routes, Route } from 'react-router-dom';
 import { useTTS } from '../../hooks/useTTS';
+import { BackupRestoreCard, SampleDataCard } from '../../components/Settings/BackupCards';
 
 const mockGradeScale: GradeScale = {
     id: 'gs1',
@@ -624,6 +625,10 @@ function renderPage() {
     return renderWithRouter(<SettingsPageComp />);
 }
 
+function renderRestoreCard() {
+    return renderWithRouter(<BackupRestoreCard />);
+}
+
 describe('SettingsPage', () => {
     beforeEach(async () => {
         mockUpdateSettings.mockClear();
@@ -909,6 +914,20 @@ describe('SettingsPage', () => {
             expect(screen.getByText('admin.title')).toBeInTheDocument();
         });
 
+        it('points admins to the admin dashboard for backup and restore (#1527)', () => {
+            renderPage();
+            goToAdminTab();
+            expect(screen.getByRole('link', { name: /admin\.tab_backup/ })).toHaveAttribute(
+                'href',
+                '/admin?tab=backup'
+            );
+            expect(screen.getByRole('link', { name: /settings\.open_admin_dashboard/ })).toHaveAttribute(
+                'href',
+                '/admin'
+            );
+            expect(screen.queryByText('settings.action_import_backup')).not.toBeInTheDocument();
+        });
+
         it('switches to admin directly from the banner when no PIN is set', () => {
             mockSettings.userRole = 'teacher';
             renderPage();
@@ -926,8 +945,7 @@ describe('SettingsPage', () => {
 
         it('loads sample data and reloads the page', async () => {
             const reloadSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-            renderPage();
-            goToAdminTab();
+            renderWithRouter(<SampleDataCard />);
             fireEvent.click(findButtonByText('settings.dev_sample_load'));
             // The demo dataset is imported on demand so it never ships in the production chunk,
             // which makes the seed run a microtask after the click.
@@ -945,8 +963,7 @@ describe('SettingsPage', () => {
         }
 
         it('ignores a change event with no file selected', async () => {
-            renderPage();
-            goToAdminTab();
+            renderRestoreCard();
             await importBackupFile('{}', []);
             expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
             expect(mockShowToast).not.toHaveBeenCalled();
@@ -954,8 +971,7 @@ describe('SettingsPage', () => {
 
         it('shows an error toast when the import itself throws', async () => {
             mockImportBackup.mockRejectedValue(new Error('boom'));
-            renderPage();
-            goToAdminTab();
+            renderRestoreCard();
             await importBackupFile('{"rubrics":[]}');
             const dialog = await screen.findByRole('dialog');
             fireEvent.click(within(dialog).getByText('settings.action_confirm_import'));
@@ -963,8 +979,7 @@ describe('SettingsPage', () => {
         });
 
         it('closes the backup preview via its cancel and close buttons', async () => {
-            renderPage();
-            goToAdminTab();
+            renderRestoreCard();
             await importBackupFile('{"rubrics":[{}]}');
             let dialog = await screen.findByRole('dialog');
             fireEvent.click(within(dialog).getByText('common.cancel'));
@@ -1394,8 +1409,7 @@ describe('SettingsPage', () => {
         });
 
         it('imports a backup whose rubrics field is not an array', async () => {
-            renderPage();
-            goToAdminTab();
+            renderRestoreCard();
             const input = document.querySelector('input[type="file"]') as HTMLInputElement;
             fireEvent.change(input, {
                 target: {
@@ -1412,8 +1426,7 @@ describe('SettingsPage', () => {
         });
 
         it('closes the backup preview modal with the Escape key', async () => {
-            renderPage();
-            goToAdminTab();
+            renderRestoreCard();
             const input = document.querySelector('input[type="file"]') as HTMLInputElement;
             fireEvent.change(input, {
                 target: { files: [new File(['{"rubrics":[{}]}'], 'b.json', { type: 'application/json' })] },
@@ -2622,8 +2635,7 @@ describe('SettingsPage', () => {
 
         it('previews a valid backup and confirms the import', async () => {
             mockImportBackup.mockResolvedValue(true);
-            renderPage();
-            fireEvent.click(screen.getByText('settings.tab_administration'));
+            renderRestoreCard();
             await importBackupFile(
                 '{"rubrics":[{"id":"r1"}],"students":[{"id":"s1"}],"classes":[],"studentRubrics":[]}'
             );
@@ -2639,8 +2651,7 @@ describe('SettingsPage', () => {
         });
 
         it('lists the settings a restore changes and says the role in the backup is ignored (#633)', async () => {
-            renderPage();
-            fireEvent.click(screen.getByText('settings.tab_administration'));
+            renderRestoreCard();
             const theme = mockSettings.theme === 'dark' ? 'light' : 'dark';
             await importBackupFile(JSON.stringify({ settings: { ...mockSettings, theme, userRole: 'student' } }));
 
@@ -2653,8 +2664,7 @@ describe('SettingsPage', () => {
         });
 
         it('says no settings change when the backup has none', async () => {
-            renderPage();
-            fireEvent.click(screen.getByText('settings.tab_administration'));
+            renderRestoreCard();
             await importBackupFile('{"rubrics":[]}');
 
             const dialog = await screen.findByRole('dialog');
@@ -2663,8 +2673,7 @@ describe('SettingsPage', () => {
         });
 
         it('shows an error toast for invalid or non-object backup files', async () => {
-            renderPage();
-            fireEvent.click(screen.getByText('settings.tab_administration'));
+            renderRestoreCard();
             await importBackupFile('not json');
             await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('toast.import_error', 'error'));
 
@@ -2674,8 +2683,7 @@ describe('SettingsPage', () => {
 
         it('shows an error toast when the import itself fails', async () => {
             mockImportBackup.mockResolvedValue(false);
-            renderPage();
-            fireEvent.click(screen.getByText('settings.tab_administration'));
+            renderRestoreCard();
             await importBackupFile('{"rubrics":[]}');
 
             const dialog = await screen.findByRole('dialog');

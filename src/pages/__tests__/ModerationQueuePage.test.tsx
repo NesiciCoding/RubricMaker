@@ -61,6 +61,7 @@ const secondMarker: StudentRubric = {
     gradedAt: '2024-01-03T00:00:00Z',
     isPeerReview: true,
     gradedBy: 'colleague-1',
+    markerRole: 'second',
 };
 
 const mockGradeScale: GradeScale = {
@@ -234,7 +235,7 @@ describe('ModerationQueuePage', () => {
         appOverrides = { settings: { ...mockSettings, schoolId: 'school-1' } };
         const { default: ModerationQueuePage } = await import('../ModerationQueuePage');
         const html = renderToStaticMarkup(
-            <MemoryRouter initialEntries={['/moderation']}>
+            <MemoryRouter initialEntries={['/second-marking']}>
                 <ModerationQueuePage />
             </MemoryRouter>
         );
@@ -278,7 +279,7 @@ describe('ModerationQueuePage', () => {
         // Static server rendering runs the component but never its effects, so this is the
         // first paint. A flag seeded to false would show the queue (or the empty state) here.
         const html = renderToStaticMarkup(
-            <MemoryRouter initialEntries={['/moderation']}>
+            <MemoryRouter initialEntries={['/second-marking']}>
                 <ModerationQueuePage />
             </MemoryRouter>
         );
@@ -451,6 +452,7 @@ const item = (id: string, secondMarkerId: string, gradedAt: string | undefined, 
         overallComment: '',
         isPeerReview: true,
         gradedBy: secondMarkerId,
+        markerRole: 'second',
         ...(gradedAt ? { gradedAt } : {}),
     },
     secondMarkerId,
@@ -498,7 +500,7 @@ describe('ModerationQueuePage', () => {
         expect(mocks.fetchSchoolMembers).toHaveBeenCalledWith('school-1');
         // wait for the colleague fetch to resolve and re-render
         await waitFor(() => {
-            expect(mocks.getModerationQueue).toHaveBeenCalledWith([], [], [], students, 3, ['col1', 'col2', 'col3']);
+            expect(mocks.getModerationQueue).toHaveBeenCalledWith([], [], [], 3);
         });
         // reviewer names: displayName, email fallback, id fallback
         expect(screen.getAllByText(/Dr\. Doe/).length).toBeGreaterThan(0);
@@ -522,20 +524,19 @@ describe('ModerationQueuePage', () => {
         expect(screen.getAllByText('Style').length).toBeGreaterThan(0);
     });
 
-    it('passes colleague ids to the queue and clears colleagues without a school id', async () => {
+    it('builds the queue from the stored marks alone and shows a raw marker name without a school', async () => {
         const { default: ModerationQueuePage } = await import('../ModerationQueuePage');
         const r1 = renderWithRouter(<ModerationQueuePage />);
         await waitFor(() => {
-            expect(mocks.getModerationQueue).toHaveBeenCalledWith([], [], [], students, 3, ['col1', 'col2', 'col3']);
+            expect(mocks.getModerationQueue).toHaveBeenCalledWith([], [], [], 3);
         });
         r1.unmount();
 
-        // connected but no school id → colleagues cleared → colleagueIds undefined
         state.schoolId = '';
         mocks.getModerationQueue.mockReturnValue([item('sm5', 'solo', daysAgo(2))]);
         renderWithRouter(<ModerationQueuePage />);
         await waitFor(() => {
-            expect(mocks.getModerationQueue).toHaveBeenCalledWith([], [], [], students, 3, undefined);
+            expect(mocks.getModerationQueue).toHaveBeenCalledWith([], [], [], 3);
         });
         expect(screen.getAllByText(/solo/).length).toBeGreaterThan(0);
     });
@@ -605,6 +606,7 @@ describe('ModerationQueuePage', () => {
                 globalModifier: { type: 'points', value: -1, reason: '' },
                 isPeerReview: true,
                 gradedBy: 'col1',
+                markerRole: 'second',
                 gradedAt: daysAgo(10),
             },
         ];

@@ -325,12 +325,12 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `/rubrics`                                       | Rubric list                                                                     |
 | `/rubrics/new`                                   | New rubric                                                                      |
 | `/rubrics/import/:code`                          | Import a shared rubric                                                          |
-| `/rubrics/:id`                                   | Rubric builder                                                                  |
+| `/rubrics/:rubricId`                             | Rubric builder                                                                  |
 | `/rubrics/:rubricId/grade`                       | Grading queue for a rubric                                                      |
-| `/rubrics/:rubricId/grade/:studentId`            | Grade a student                                                                 |
+| `/rubrics/:rubricId/grade/:studentId`            | Grade a student (`?secondMarker=`: a colleague's second mark)                   |
 | `/rubrics/:rubricId/peer-review`                 | Peer review roster                                                              |
-| `/rubrics/:rubricId/peer-review/:studentId`      | Peer review view                                                                |
-| `/rubrics/:rubricId/self-assess/:studentId`      | Student self-assessment                                                         |
+| `/rubrics/:rubricId/peer-review/:studentId`      | Peer review view (`?reviewerId=`; without one it opens the grading screen)      |
+| `/rubrics/:rubricId/self-assess/:studentId`      | Redirects to `/students/:studentId/self-assess/:rubricId`                       |
 | `/rubrics/:rubricId/peer-analytics`              | Peer review analytics (old `/peer-analytics/:rubricId` redirects)               |
 | `/rubrics/:rubricId/compare`                     | Comparative grading: pick a class                                               |
 | `/rubrics/:rubricId/compare/:classId`            | Comparative grading (old `/grade-comparative/…` redirects)                      |
@@ -358,6 +358,7 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `/students/:id/cefr-overview`                    | Redirects to `?tab=cefr` (per-student CEFR overview)                            |
 | `/students/:id/grammar-overview`                 | Redirects to `?tab=grammar` (grammar standards overview)                        |
 | `/students/:id/learning-path`                    | Redirects to `?tab=path` (per-student learning path)                            |
+| `/students/:id/self-assess/:rubricId`            | CEFR self-assessment, on the teacher's device                                   |
 | `/progress`                                      | Progress: class CEFR, grammar and vocabulary tabs (`?tab=`, `?class=`)          |
 | `/cefr-overview`                                 | Redirects to `/progress`                                                        |
 | `/grammar-overview`                              | Redirects to `/progress?tab=grammar`                                            |
@@ -379,13 +380,14 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `/question-bank`                                 | Redirects to `/library?tab=questions`                                           |
 | `/statistics`                                    | Statistics dashboard                                                            |
 | `/activity-dashboard`                            | Redirects to `/?tab=activity`                                                   |
-| `/moderation`                                    | Moderation queue                                                                |
-| `/to-grade`                                      | To grade: everything handed in and not yet graded                               |
+| `/second-marking`                                | Second marking: disputed second marks (reached from To grade)                   |
+| `/moderation`                                    | Redirects to `/second-marking`                                                  |
+| `/to-grade`                                      | To grade: everything handed in and not yet graded, and disputed second marks    |
 | `/messages`                                      | Messages inbox                                                                  |
 | `/notifications`                                 | Redirects to `/messages` and opens the notification bell                        |
 | `/export`                                        | Export page                                                                     |
 | `/settings`                                      | Settings                                                                        |
-| `/admin`                                         | Admin panel (admin role only)                                                   |
+| `/admin`                                         | Admin panel (admin role only; `?tab=backup`: backup and restore)                |
 | `/privacy`                                       | Privacy statement                                                               |
 
 ### Key utility modules
@@ -441,7 +443,7 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `src/utils/pdfExport.ts` | PDF report generation |
 | `src/utils/testExamContent.ts` | Format-agnostic content/geometry for the CITO-style exam export: section grouping/numbering, partial-credit ladder derivation, hot-text passage rendering, and answer-sheet bubble-grid/fiducial-marker geometry |
 | `src/utils/testExamExportHtml.ts` / `testExamExportDocx.ts` | Renders the exam booklet, attachment, answer sheet, and grading sheet — and the test builder's live A4 preview (`buildTestPreviewSections`/`buildTestPreviewHtml`) — as PDF (print-to-PDF HTML) and DOCX, from `testExamContent.ts` |
-| `src/utils/gradingQueue.ts` | Grading-queue view (class/status/group/search filters, URL parsing) and next-student picking shared by the queue and `GradeStudent` |
+| `src/utils/gradingQueue.ts` | Grading-queue view (class/status/group/search filters, URL parsing), next-student picking shared by the queue and `GradeStudent`, and the second-marking path (`secondMarkingPath`) |
 | `src/utils/searchMatch.ts` | Accent-, case- and word-order-insensitive text matching |
 | `src/utils/textExtraction.ts` | OCR (Tesseract) + DOCX parsing (Mammoth); also DOCX→HTML conversion for the read-only grading document view, and `recognizeImage` (rich OCR result: text + per-word confidence) for the handwriting-scan flow |
 | `src/utils/preprocessScan.ts` | Pure RGBA scan-preprocessing primitives (grayscale, contrast stretch, Otsu threshold, projection-profile deskew, bilinear resize/upscale) |
@@ -538,7 +540,8 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `src/utils/atRiskStudents.ts` | Ranks students with 2+ of their last 3 grades below the pass mark, worst first, for the Dashboard at-risk list |
 | `src/utils/statsSections.ts` | Catalogue of Statistics cards the teacher can show/hide in the Customise panel |
 | `src/utils/liveStudentRubrics.ts` | One live grade per student and rubric for analytics: drops soft-deleted grades, archived students, deleted rubrics and duplicate records; scopes a rubric's grades to a class |
-| `src/utils/coGradingModerationQueue.ts` | Flags disputed co-graded submissions (delta above threshold) for the Moderation queue |
+| `src/utils/coGradingModerationQueue.ts` | Second marks (`markerRole: 'second'`) versus student peer reviews, and the disputed ones (delta above threshold) for Second marking |
+| `src/utils/rubricSelfAssessment.ts` | A student's portal rubric self-assessment on a grade, as the grading screen and the student profile show it |
 | `src/utils/flashcardRichText.ts` | Flashcard rich text: turns the card editor's HTML into the plain `front`/`back` every reader uses, keeping `frontHtml`/`backHtml` only when the side has formatting |
 | `src/utils/flashcardStyle.ts` | Flashcard card styles: validates a deck's stored style against the presets in `src/data/flashcardStyles.ts`, rates its text contrast and turns it into the card's inline CSS for practice mode and the preview |
 | `src/utils/flashcardSavedStyles.ts` | A teacher's saved flashcard card styles (synced in settings): validation, save/update/rename/delete, which saved style a deck came from, and the default style for new decks |
@@ -560,7 +563,7 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `src/utils/icsExport.ts` | Builds a minimal `.ics` calendar file from assignment deadlines |
 | `src/utils/messageThreads.ts` | Groups flat student/teacher `Message` rows into threads by student + context |
 | `src/utils/eraseStudent.ts` | Right to erasure: removes a student and every record keyed to them from local state (the client side of `erase_student()`, migration 084) |
-| `src/utils/backupSettings.ts` | Settings → Backup: keeps role, account email, admin PIN, school and API keys out of exports and restores, and diffs the settings a restore would change |
+| `src/utils/backupSettings.ts` | Backup export (Settings) and restore (`/admin?tab=backup`): keeps role, account email, admin PIN, school and API keys out of exports and restores, and diffs the settings a restore would change |
 | `src/utils/roleChangeError.ts` | Recognises the last-admin error raised by `protect_role_changes()` so Admin → Users and Onboarding can show a translated message |
 | `src/utils/commentTags.ts` | Comment bank tag labels: `humaniseTag` turns a hand-typed tag into its readable form, `displayTag` adds the raw tag when two would read the same |
 | `src/utils/dateGroupLabel.ts` | Today / Yesterday / short-date group heading for the dashboard's activity feed |

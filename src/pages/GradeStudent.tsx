@@ -33,6 +33,8 @@ import PageTour from '../components/Tour/PageTour';
 import Topbar from '../components/Layout/Topbar';
 import CommentBankModal from '../components/Comments/CommentBankModal';
 import RubricGrammarPanel from '../components/Grammar/RubricGrammarPanel';
+import RubricSelfAssessmentSummary from '../components/Students/RubricSelfAssessmentSummary';
+import { rubricSelfAssessment } from '../utils/rubricSelfAssessment';
 import AttachmentViewer from '../components/Attachments/AttachmentViewer';
 import DocumentAnalysisPanel from '../components/Essay/DocumentAnalysisPanel';
 import ScanCaptureModal from '../components/Grading/ScanCaptureModal';
@@ -79,7 +81,14 @@ import { useConfirm } from '../hooks/useConfirm';
 import { isLeftSwipe, isSwipeSafeTarget } from '../utils/swipeGesture';
 import { clearNotHandedIn, clearNotHandedInIfScored, hasAnyScore, markNotHandedIn } from '../utils/notHandedIn';
 import { gradeLinkSearch, useGradingQueueView } from '../hooks/useGradingQueueView';
-import { FROM_QUEUE_PARAM, pickNextStudent, returnPathFromParam } from '../utils/gradingQueue';
+import {
+    FROM_QUEUE_PARAM,
+    SECOND_MARKER_PARAM,
+    pickNextStudent,
+    returnPathFromParam,
+    secondMarkingPath,
+} from '../utils/gradingQueue';
+import { isSecondMarkerEntry } from '../utils/coGradingModerationQueue';
 import { queueStatus } from '../components/Rubric/gradingQueueStatus';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import TiptapEditor, { type TiptapEditorHandle } from '../components/Editor/TiptapEditor';
@@ -101,7 +110,6 @@ import { storageSync } from '../services/database';
 import { getGradingTourSteps } from '../data/TutorialSteps';
 import { fileToDataUrl } from '../utils/fileToDataUrl';
 import { resolveScanOcrSettings } from '../utils/scanSettings';
-import { peerReviewPath } from '../utils/rubricPaths';
 import { useHerePath } from '../hooks/useHerePath';
 import { libraryPath } from '../utils/libraryTabs';
 
@@ -123,14 +131,32 @@ export default function GradeStudent() {
     return <GradeStudentEditor />;
 }
 
+const SECOND_MARKING_HIDDEN_ACTIONS = new Set([
+    'essay-assign',
+    'essay-import',
+    'not-handed-in',
+    'co-grade',
+    'delete-grade',
+]);
+
+function withSecondMarker(search: string, marker: string | undefined): string {
+    if (!marker) return search;
+    const params = new URLSearchParams(search);
+    params.set(SECOND_MARKER_PARAM, marker);
+    return `?${params.toString()}`;
+}
+
 function GradeStudentEditor() {
     const { t, i18n } = useTranslation();
     const lang = i18n.language.startsWith('nl') ? 'nl' : 'en';
     const { rubricId, studentId } = useParams();
     const navigate = useNavigate();
     const herePath = useHerePath();
+    const [searchParams] = useSearchParams();
+    const secondMarker = searchParams.get(SECOND_MARKER_PARAM) || undefined;
     const {
         students: allStudents,
+        peerReviews,
         studentRubrics: allStudentRubrics,
         classes,
         attachments,
@@ -153,6 +179,7 @@ function GradeStudentEditor() {
         essayAssignments: s.essayAssignments,
         essayTemplates: s.essayTemplates,
         settings: s.settings,
+        peerReviews: s.peerReviews,
     }));
     // The roster domain exposes active (non-archived) students and non-deleted student
     // rubrics; the store exposes the raw collections, so apply the same filters here.
@@ -160,6 +187,7 @@ function GradeStudentEditor() {
     const studentRubrics = useMemo(() => allStudentRubrics.filter((sr) => !sr.deletedAt), [allStudentRubrics]);
     const {
         saveStudentRubric,
+        savePeerReview,
         addAttachment,
         deleteStudentRubric,
         addCommentBankItem,
@@ -179,14 +207,31 @@ function GradeStudentEditor() {
     // The server stamps lastEditedBy on every changed grade (migration 096); stamping it locally
     // too keeps the "last changed by" note right before the next hydrate.
     const saveGrade = useCallback(
-        (record: Parameters<typeof saveStudentRubric>[0]) =>
-            saveStudentRubric(
-                dbStatus.isConnected && dbStatus.userId ? { ...record, lastEditedBy: dbStatus.userId } : record
-            ),
-        [saveStudentRubric, dbStatus.isConnected, dbStatus.userId]
+        (record: Parameters<typeof saveStudentRubric>[0]) => {
+            const stamped =
+                dbStatus.isConnected && dbStatus.userId ? { ...record, lastEditedBy: dbStatus.userId } : record;
+            if (secondMarker) savePeerReview(stamped);
+            else saveStudentRubric(stamped);
+        },
+        [saveStudentRubric, savePeerReview, secondMarker, dbStatus.isConnected, dbStatus.userId]
     );
 
-    const existingSR = studentRubrics.find((sr) => sr.rubricId === rubricId && sr.studentId === studentId);
+    // In second-marking mode the record on screen is the colleague's second mark, never the grade.
+    const markRecordFor = useCallback(
+        (id: string | undefined) =>
+            secondMarker
+                ? peerReviews.find(
+                      (pr) =>
+                          !pr.deletedAt &&
+                          isSecondMarkerEntry(pr) &&
+                          pr.gradedBy === secondMarker &&
+                          pr.rubricId === rubricId &&
+                          pr.studentId === id
+                  )
+                : studentRubrics.find((sr) => sr.rubricId === rubricId && sr.studentId === id && !sr.isPeerReview),
+        [secondMarker, peerReviews, studentRubrics, rubricId]
+    );
+    const existingSR = markRecordFor(studentId);
     // A colleague's rubric (shared with us, or used in a class we co-teach) grades just like our own.
     const { item: liveRubric } = useOwnOrSharedItem(
         'rubric',
@@ -283,7 +328,8 @@ function GradeStudentEditor() {
             studentId: studentId!,
             entries,
             overallComment: '',
-            isPeerReview: false,
+            isPeerReview: !!secondMarker,
+            ...(secondMarker && { gradedBy: secondMarker, markerRole: 'second' as const, round: 1 }),
         };
     });
 
@@ -455,11 +501,7 @@ function GradeStudentEditor() {
     const queueCtx = useGradingQueueView(rubricId);
     const { nextStudent, hasOtherUngraded, nextReason } = useMemo(() => {
         if (!student) return { nextStudent: null, hasOtherUngraded: false, nextReason: null };
-        const statusOf = (id: string) =>
-            queueStatus(
-                studentRubrics.find((x) => x.rubricId === rubricId && x.studentId === id && !x.isPeerReview),
-                queueCtx.totalCriteria
-            );
+        const statusOf = (id: string) => queueStatus(markRecordFor(id), queueCtx.totalCriteria);
         let ordered: typeof students;
         if (queueCtx.fromQueue) {
             // Opened from the queue: walk the queue's own visible list, in the order it shows.
@@ -484,15 +526,18 @@ function GradeStudentEditor() {
             hasOtherUngraded: next?.reason === 'work',
             nextReason: next?.reason ?? null,
         };
-    }, [student, students, classes, studentId, studentRubrics, rubricId, navScope, queueCtx]);
-    const [searchParams] = useSearchParams();
+    }, [student, students, classes, studentId, rubricId, navScope, queueCtx, markRecordFor]);
     const origin = queueCtx.fromQueue ? undefined : returnPathFromParam(searchParams.get(FROM_QUEUE_PARAM));
-    // Save & Next keeps whichever origin grading was opened from, so the last exit still returns there.
-    const queueSearch = queueCtx.fromQueue
-        ? gradeLinkSearch(queueCtx.filterQuery())
-        : origin
-          ? `?${FROM_QUEUE_PARAM}=${encodeURIComponent(origin)}`
-          : '';
+    // Save & Next keeps whichever origin grading was opened from, so the last exit still returns there,
+    // and stays in second-marking mode for the same colleague.
+    const queueSearch = withSecondMarker(
+        queueCtx.fromQueue
+            ? gradeLinkSearch(queueCtx.filterQuery())
+            : origin
+              ? `?${FROM_QUEUE_PARAM}=${encodeURIComponent(origin)}`
+              : '',
+        secondMarker
+    );
     const queueBackPath =
         origin ?? `/rubrics/${rubricId}/grade${queueCtx.fromQueue ? `?${queueCtx.filterQuery()}` : ''}`;
 
@@ -517,6 +562,7 @@ function GradeStudentEditor() {
         });
         setSaved(true);
         setIsDirty(false);
+        if (secondMarker) return;
         if (!existingSR && !hasOtherUngraded) showToast(t('gradeStudent.all_students_graded'), 'success');
 
         if (settings.notifyStudentsOnGrade && student && studentId) {
@@ -541,6 +587,7 @@ function GradeStudentEditor() {
         hasOtherUngraded,
         showToast,
         t,
+        secondMarker,
     ]);
 
     const handleSaveAndNext = useCallback(async () => {
@@ -708,7 +755,7 @@ function GradeStudentEditor() {
     // Colleague picker for co-grading needs Supabase + a school; without either it
     // falls back to the free-text input (see CLAUDE.md storage rule).
     React.useEffect(() => {
-        if (!showCoGradeModal || !dbStatus.isConnected || !settings.schoolId) {
+        if ((!showCoGradeModal && !secondMarker) || !dbStatus.isConnected || !settings.schoolId) {
             setColleagues([]);
             return;
         }
@@ -720,7 +767,9 @@ function GradeStudentEditor() {
         return () => {
             cancelled = true;
         };
-    }, [showCoGradeModal, dbStatus.isConnected, dbStatus.userId, settings.schoolId, fetchSchoolMembers]);
+    }, [showCoGradeModal, secondMarker, dbStatus.isConnected, dbStatus.userId, settings.schoolId, fetchSchoolMembers]);
+    const secondMarkerColleague = colleagues.find((c) => c.id === secondMarker);
+    const secondMarkerName = secondMarkerColleague?.displayName || secondMarkerColleague?.email || secondMarker;
 
     // Keyboard shortcuts
     React.useEffect(() => {
@@ -1004,14 +1053,7 @@ function GradeStudentEditor() {
     const fmt = rubric.format;
     const orderedLevels = (c: (typeof rubric.criteria)[0]) => sharedOrderedLevels(c, fmt);
 
-    const selfAssessmentEntries = rubric.criteria.flatMap((criterion) => {
-        const levelId = sr?.selfAssessmentLevels?.[criterion.id];
-        if (!levelId) return [];
-        const level = criterion.levels.find((l) => l.id === levelId);
-        return level ? [{ criterion, level }] : [];
-    });
-    const hasSelfAssessment =
-        selfAssessmentEntries.length > 0 || !!sr?.selfAssessmentReflection?.trim() || !!sr?.selfAssessedAt;
+    const hasSelfAssessment = rubricSelfAssessment(sr, rubric).hasAny;
 
     // Helper to set a sub-item score
     function setSubItemScore(entry: ScoreEntry, subItemId: string, score: number) {
@@ -1037,7 +1079,7 @@ function GradeStudentEditor() {
 
     // Rarely-used header actions collapse behind the settings-cog menu (directive 3);
     // Back / Save / Save-&-Next stay surfaced in the Topbar.
-    const menuActions: GradingAction[] = [
+    const allMenuActions: GradingAction[] = [
         {
             key: 'voice',
             icon: voice.isListening ? <MicOff size={15} /> : <Mic size={15} />,
@@ -1142,6 +1184,11 @@ function GradeStudentEditor() {
               ]
             : []),
     ];
+    // A second mark is a colleague's view of the same work: it assigns nothing, records no hand-in
+    // and is deleted or settled on Second marking, not here.
+    const menuActions = secondMarker
+        ? allMenuActions.filter((a) => !SECOND_MARKING_HIDDEN_ACTIONS.has(a.key))
+        : allMenuActions;
 
     // Phase 1 group grading: other students sharing this groupId get this grade's scores/comment
     // copied to them on save (AppContext's SAVE_STUDENT_RUBRIC reducer case does the fan-out).
@@ -1253,6 +1300,35 @@ function GradeStudentEditor() {
                     >
                         <Eye size={16} style={{ color: 'var(--accent-text)', flexShrink: 0 }} aria-hidden="true" />
                         {t('gradeStudent.view_only_class')}
+                    </div>
+                )}
+                {secondMarker && (
+                    <div
+                        role="status"
+                        className="card no-print"
+                        data-testid="second-marking-banner"
+                        style={{
+                            marginBottom: 16,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 12,
+                            flexWrap: 'wrap',
+                            fontSize: '0.85rem',
+                            borderColor: 'var(--accent)',
+                            background: 'color-mix(in srgb, var(--accent) 8%, transparent)',
+                        }}
+                    >
+                        <UserCheck
+                            size={16}
+                            style={{ color: 'var(--accent-text)', flexShrink: 0 }}
+                            aria-hidden="true"
+                        />
+                        <span style={{ flex: 1, minWidth: 200 }}>
+                            {t('coGrading.second_marking_banner', { name: secondMarkerName })}
+                        </span>
+                        <Link to="/second-marking" className="btn btn-ghost btn-sm">
+                            {t('navigation.moderation')}
+                        </Link>
                     </div>
                 )}
                 {dbStatus.isConnected && (
@@ -2325,47 +2401,7 @@ function GradeStudentEditor() {
                                 </div>
                             </>
                         )}
-                        {hasSelfAssessment && (
-                            <>
-                                <p
-                                    className="text-xs text-muted"
-                                    style={{ margin: '12px 0 8px', fontWeight: 600, textTransform: 'uppercase' }}
-                                >
-                                    {t('gradeStudent.self_assessment_title')}
-                                    {sr?.selfAssessedAt && (
-                                        <span style={{ textTransform: 'none', fontWeight: 400 }}>
-                                            {' '}
-                                            &middot;{' '}
-                                            {t('gradeStudent.self_assessed_on', {
-                                                date: new Date(sr.selfAssessedAt).toLocaleDateString(i18n.language),
-                                            })}
-                                        </span>
-                                    )}
-                                </p>
-                                {selfAssessmentEntries.length > 0 && (
-                                    <ul style={{ margin: '0 0 8px', paddingLeft: 20 }}>
-                                        {selfAssessmentEntries.map(({ criterion, level }) => (
-                                            <li key={criterion.id} style={{ fontSize: '0.85rem' }}>
-                                                {criterion.title}: {level.label}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                                {sr?.selfAssessmentReflection && (
-                                    <div style={{ marginTop: 4 }}>
-                                        <p
-                                            className="text-xs text-muted"
-                                            style={{ margin: '0 0 4px', fontWeight: 600, textTransform: 'uppercase' }}
-                                        >
-                                            {t('gradeStudent.self_assessment_reflection_label')}
-                                        </p>
-                                        <p style={{ fontSize: '0.85rem', whiteSpace: 'pre-wrap' }}>
-                                            {sr.selfAssessmentReflection}
-                                        </p>
-                                    </div>
-                                )}
-                            </>
-                        )}
+                        <RubricSelfAssessmentSummary sr={sr} rubric={rubric} />
                         {studentAttachments.length === 0 && rubricAttachments.length === 0 && !hasSelfAssessment && (
                             <p className="text-muted text-sm" style={{ marginTop: 16 }}>
                                 {t('gradeStudent.no_attachments', 'No attachments.')}
@@ -2636,7 +2672,7 @@ function GradeStudentEditor() {
                                     dbStatus.isConnected && settings.schoolId
                                         ? selectedColleagueId
                                         : coGraderName.trim();
-                                navigate(peerReviewPath(rubricId!, studentId!, { reviewerId, origin: herePath }));
+                                navigate(secondMarkingPath(rubricId!, studentId!, reviewerId, herePath));
                             }}
                         >
                             <UserCheck size={15} /> {t('coGrading.action_start')}

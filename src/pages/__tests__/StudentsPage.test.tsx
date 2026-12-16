@@ -520,12 +520,13 @@ vi.mock('../../hooks/useNotificationFeed', (importOriginal) =>
     suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
         2: () => ({
             useNotificationFeed: () => ({
-                overdueItems: [],
+                toGrade: { items: [], disputes: [], total: 0, overdue: [], threshold: 5 },
+                overdueReminder: [],
                 messageItems: [],
-                moderationItems: [],
                 count: 0,
-                threshold: 5,
-                dismissAll: vi.fn(),
+                hideOverdueReminder: vi.fn(),
+                markThreadRead: vi.fn(),
+                markAllMessagesRead: vi.fn(),
             }),
         }),
     })

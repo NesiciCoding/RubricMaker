@@ -1,4 +1,5 @@
-import type { EssayAssignment, Rubric } from '../types';
+import type { EssayAssignment, Rubric, Student, StudentRubric } from '../types';
+import { getModerationQueue, type ModerationQueueItem } from './coGradingModerationQueue';
 import { FROM_QUEUE_PARAM, gradeStudentPath } from './gradingQueue';
 import { essaySubmissionAwaitsGrading, testAttemptAwaitsGrading, type PendingGradingInput } from './pendingGrading';
 
@@ -23,7 +24,7 @@ export interface ToGradeGroup {
     oldestSubmittedAt: string;
 }
 
-type ToGradeInput = Omit<PendingGradingInput, 'thresholdDays' | 'now' | 'essayAssignments'> & {
+type ToGradeInput = Omit<PendingGradingInput, 'essayAssignments'> & {
     essayAssignments: Pick<EssayAssignment, 'teacherKey' | 'title'>[];
     rubrics: Pick<Rubric, 'id' | 'name'>[];
 };
@@ -109,4 +110,43 @@ export function groupToGrade(items: ToGradeItem[]): ToGradeGroup[] {
 export function toGradePath(item: ToGradeItem, origin: string): string {
     if (item.kind === 'essay') return gradeStudentPath(item.rubricId!, item.studentId, origin);
     return `/tests/${item.testId}/results/${item.studentTestId}?${FROM_QUEUE_PARAM}=${encodeURIComponent(origin)}`;
+}
+
+export interface ToGradeWork {
+    items: ToGradeItem[];
+    /** Second marks that disagree with the first grade by at least the moderation threshold. */
+    disputes: ModerationQueueItem[];
+    total: number;
+}
+
+type ToGradeWorkInput = Omit<ToGradeInput, 'students' | 'studentRubrics' | 'rubrics'> & {
+    students: Student[];
+    studentRubrics: StudentRubric[];
+    peerReviews: StudentRubric[];
+    rubrics: Rubric[];
+    moderationThresholdPercent: number;
+};
+
+/**
+ * All grading work, the one list behind To grade, its sidebar badge, the bell and the Dashboard's
+ * Needs grading tile (#1528), so they cannot disagree on the count. `includeStudent` narrows the
+ * result (To grade's class filter) without narrowing the roster that tells a student's peer
+ * review from a colleague's second mark.
+ */
+export function findToGradeWork(
+    { peerReviews, moderationThresholdPercent, ...input }: ToGradeWorkInput,
+    includeStudent: (studentId: string) => boolean = () => true
+): ToGradeWork {
+    const students = input.students.filter((s) => !s.archivedAt);
+    const studentRubrics = input.studentRubrics.filter((sr) => !sr.deletedAt);
+    const items = findToGrade({ ...input, students, studentRubrics }).filter((item) => includeStudent(item.studentId));
+    const disputes = getModerationQueue(input.rubrics, studentRubrics, peerReviews, moderationThresholdPercent).filter(
+        (item) => includeStudent(item.studentId)
+    );
+    return { items, disputes, total: items.length + disputes.length };
+}
+
+/** Items handed in at least `thresholdDays` ago: the ones the bell's reminder is about. */
+export function overdueToGrade(items: ToGradeItem[], thresholdDays: number, now = Date.now()): ToGradeItem[] {
+    return items.filter((item) => now - new Date(item.submittedAt).getTime() >= thresholdDays * 86_400_000);
 }

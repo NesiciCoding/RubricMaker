@@ -1,5 +1,6 @@
 import { Suspense, lazy, useMemo, useState, useEffect } from 'react';
-import { Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
+import { SECOND_MARKER_PARAM } from './utils/gradingQueue';
 import Sidebar from './components/Layout/Sidebar';
 import { usePlatform, useSettings, useStudents } from './context/AppContext';
 import { MobileMenuContext } from './context/MobileMenuContext';
@@ -26,7 +27,7 @@ import { LegacyRedirect } from './components/ui/LegacyRedirect';
 import { progressPath } from './utils/progressTabs';
 import { libraryPath } from './utils/libraryTabs';
 import { dashboardPath } from './utils/dashboardTabs';
-import { comparePath, peerAnalyticsPath, speakingPath } from './utils/rubricPaths';
+import { comparePath, peerAnalyticsPath, selfAssessPath, speakingPath } from './utils/rubricPaths';
 import { useLongPressContextMenu } from './hooks/useLongPressContextMenu';
 import { useRevealKeyboardFocus } from './hooks/useRevealKeyboardFocus';
 
@@ -83,7 +84,10 @@ const NewsFlashesPage = lazy(() => import('./pages/NewsFlashesPage'));
 // Forces GradeStudent to remount when studentId changes so useState re-initialises.
 function GradeStudentRoute() {
     const { studentId } = useParams();
-    return <GradeStudent key={studentId} />;
+    const [searchParams] = useSearchParams();
+    // Grading a student and second-marking them edit different records, so switching between the
+    // two (or between second markers) must start a fresh editor rather than carry the draft over.
+    return <GradeStudent key={`${studentId}|${searchParams.get(SECOND_MARKER_PARAM) ?? ''}`} />;
 }
 
 function RouteAnnouncer() {
@@ -315,7 +319,7 @@ export default function App() {
                                     <Route path="/rubrics" element={<RubricList />} />
                                     <Route path="/rubrics/new" element={<RubricBuilder />} />
                                     <Route path="/rubrics/import/:code" element={<RubricImportPage />} />
-                                    <Route path="/rubrics/:id" element={<RubricBuilder />} />
+                                    <Route path="/rubrics/:rubricId" element={<RubricBuilder />} />
                                     <Route path="/rubrics/:rubricId/grade" element={<RubricGradingQueuePage />} />
                                     <Route path="/rubrics/:rubricId/grade/:studentId" element={<GradeStudentRoute />} />
                                     <Route path="/rubrics/:rubricId/peer-review" element={<PeerReviewRosterPage />} />
@@ -333,7 +337,11 @@ export default function App() {
                                     />
                                     <Route
                                         path="/rubrics/:rubricId/self-assess/:studentId"
-                                        element={<SelfAssessPage />}
+                                        element={
+                                            <LegacyRedirect
+                                                to={(p) => selfAssessPath(p.rubricId ?? '', p.studentId ?? '')}
+                                            />
+                                        }
                                     />
                                     <Route
                                         path="/rubrics/:rubricId/speaking/:studentId"
@@ -367,6 +375,7 @@ export default function App() {
                                     />
                                     <Route path="/students" element={<StudentsPage />} />
                                     <Route path="/students/:id" element={<StudentWorkspacePage />} />
+                                    <Route path="/students/:id/self-assess/:rubricId" element={<SelfAssessPage />} />
                                     <Route
                                         path="/students/:id/cefr-overview"
                                         element={<StudentTabRedirect tab="cefr" />}
@@ -475,7 +484,11 @@ export default function App() {
                                         path="/activity-dashboard"
                                         element={<LegacyRedirect to={() => dashboardPath('activity')} />}
                                     />
-                                    <Route path="/moderation" element={<ModerationQueuePage />} />
+                                    <Route path="/second-marking" element={<ModerationQueuePage />} />
+                                    <Route
+                                        path="/moderation"
+                                        element={<LegacyRedirect to={() => '/second-marking'} />}
+                                    />
                                     <Route path="/to-grade" element={<ToGradePage />} />
                                     <Route
                                         path="/notifications"
