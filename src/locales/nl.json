@@ -6639,6 +6639,7 @@
         "gs_search_item_active_class": "De klasselector in de bovenbalk stelt je actieve klas in. Hij staat op het Dashboard en de pagina's Leerlingen, Rubrieken, Toetsen en Statistieken, die hem volgen: de klaschips op het Dashboard en Leerlingen selecteren die klas, Statistieken filtert erop, en nieuwe toetstoewijzingen en klaslijstimports gebruiken hem standaard",
         "gs_search_item_portal": "Leerlingen krijgen hun eigen zoekfunctie op de portalpagina, beperkt tot hun eigen beoordeelde rubrics, toegewezen toetsen/essays en flashcarddecks",
         "an_stats_item_elo_chart": "In de leerlingweergave toont een plaatsingsvoortgangsgrafiek het geschatte ERK-niveau van de leerling over diens plaatsingspogingen op een Elo-schaal, met een gekleurde band per niveau.",
+        "an_stats_item_colleague": "De rubrickeuzelijsten tonen je eigen rubrics, en die van een collega alleen als jouw klassen ze gebruiken (ermee beoordeeld, of aan de klas gekoppeld); achter de titel van zo'n rubric staat de naam van de eigenaar.",
         "route_flashcards_label": "Flashcards",
         "route_flashcards_desc": "Maak en beheer woordenschat-flashcardsets.",
         "route_flashcard_deck_label": "Set-editor",

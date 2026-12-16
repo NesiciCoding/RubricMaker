@@ -32,7 +32,7 @@ import { getStatisticsTourSteps } from '../data/TutorialSteps';
 import ClassFilterChips from '../components/ui/ClassFilterChips';
 import { useSettings } from '../context/AppContext';
 import { useStoreSelector } from '../context/useStore';
-import { useRubricPool, useTestPool } from '../hooks/useMaterialPool';
+import { pickableFromPool, rubricIdsInUse, useRubricPool, useTestPool, withOwner } from '../hooks/useMaterialPool';
 import {
     calcGradeSummary,
     calcClassStats,
@@ -142,7 +142,7 @@ export default function StatisticsPage() {
     }));
     // Statistics and rubric filters/pickers also cover colleague rubrics/tests used in a
     // co-taught class, not just the teacher's own library.
-    const { rubrics } = useRubricPool(ownRubrics);
+    const { rubrics, isOwnRubric, ownerNameOf: rubricOwnerName } = useRubricPool(ownRubrics);
     const { tests } = useTestPool(ownTests);
     const students = useMemo(() => allStudents.filter((s) => !s.archivedAt), [allStudents]);
     const studentRubrics = useMemo(
@@ -198,21 +198,31 @@ export default function StatisticsPage() {
     const rubricParam = searchParams.get('rubric');
     const classParam = searchParams.get('class');
 
+    // The pool is everything shared with me (the whole school for an admin, every colleague's copy
+    // under school sharing); the pickers offer own rubrics plus the colleague ones my classes use.
+    const pickerRubrics = useMemo(() => {
+        const used = rubricIdsInUse(studentRubrics, classes);
+        if (rubricParam) used.add(rubricParam);
+        return pickableFromPool(rubrics, isOwnRubric, used);
+    }, [rubrics, isOwnRubric, studentRubrics, classes, rubricParam]);
+
     // ── Compare mode state ────────────────────────────────────────────────────
     const [compareClassIds, setCompareClassIds] = useState<string[]>([]);
-    const [compareRubricId, setCompareRubricId] = useState(rubricParam ?? rubrics[0]?.id ?? '');
+    const [compareRubricId, setCompareRubricId] = useState(rubricParam ?? pickerRubrics[0]?.id ?? '');
     const [insightsOpen, setInsightsOpen] = useState(false);
 
     // ── Rubric view state ─────────────────────────────────────────────────────
-    const [selectedRubricId, setSelectedRubricId] = useState(rubricParam ?? rubrics[0]?.id ?? '');
+    const [selectedRubricId, setSelectedRubricId] = useState(rubricParam ?? pickerRubrics[0]?.id ?? '');
     const [selectedClassId, setSelectedClassId] = useState<string>(classParam ?? settings.activeClassId ?? 'all');
     // useRubricPool's colleague rubrics arrive asynchronously, after these states' initial values
     // are already locked in — a co-teacher with no own rubrics would otherwise be stuck on ''
     // forever, even once their only selectable rubric (a colleague's) loads. Recomputed every render.
-    const activeRubricId = rubrics.some((r) => r.id === selectedRubricId) ? selectedRubricId : (rubrics[0]?.id ?? '');
-    const activeCompareRubricId = rubrics.some((r) => r.id === compareRubricId)
+    const activeRubricId = pickerRubrics.some((r) => r.id === selectedRubricId)
+        ? selectedRubricId
+        : (pickerRubrics[0]?.id ?? '');
+    const activeCompareRubricId = pickerRubrics.some((r) => r.id === compareRubricId)
         ? compareRubricId
-        : (rubrics[0]?.id ?? '');
+        : (pickerRubrics[0]?.id ?? '');
 
     const classWritingWeak = useMemo(() => {
         if (selectedClassId === 'all') return [];
@@ -895,9 +905,9 @@ export default function StatisticsPage() {
                                     value={activeRubricId}
                                     onChange={(e) => setSelectedRubricId(e.target.value)}
                                 >
-                                    {rubrics.map((r) => (
+                                    {pickerRubrics.map((r) => (
                                         <option key={r.id} value={r.id}>
-                                            {r.name}
+                                            {withOwner(r.name, rubricOwnerName(r.id))}
                                         </option>
                                     ))}
                                 </select>
@@ -976,9 +986,9 @@ export default function StatisticsPage() {
                                     value={activeCompareRubricId}
                                     onChange={(e) => setCompareRubricId(e.target.value)}
                                 >
-                                    {rubrics.map((r) => (
+                                    {pickerRubrics.map((r) => (
                                         <option key={r.id} value={r.id}>
-                                            {r.name}
+                                            {withOwner(r.name, rubricOwnerName(r.id))}
                                         </option>
                                     ))}
                                 </select>

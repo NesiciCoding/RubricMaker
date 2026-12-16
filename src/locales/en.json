@@ -6637,6 +6637,7 @@
         "gs_search_item_active_class": "The class selector in the top bar sets your active class. It appears on the Dashboard, Students, Rubrics, Tests and Statistics pages, which follow it: the class chips on the Dashboard and Students pages select that class, Statistics filters to it, and new test assignments and roster imports default to it",
         "gs_search_item_portal": "Students get their own search on the portal page, scoped to their own graded rubrics, assigned tests/essays, and flashcard decks",
         "an_stats_item_elo_chart": "In the student view, a placement-progress chart plots the student's estimated CEFR level across their placement-test attempts on an Elo-rating scale, with a colored band per level.",
+        "an_stats_item_colleague": "The rubric pickers list your own rubrics, plus a colleague's only when your classes use it (graded with it, or linked to the class); a colleague's rubric shows its owner's name after the title.",
         "route_flashcards_label": "Flashcards",
         "route_flashcards_desc": "Create and manage vocabulary flashcard decks.",
         "route_flashcard_deck_label": "Deck editor",

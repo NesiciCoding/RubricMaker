@@ -62,6 +62,7 @@ export default function AnalyticsTab() {
                         t('docs.an_stats_item_customize'),
                         t('docs.an_stats_item_filters'),
                         t('docs.an_stats_item_elo_chart'),
+                        t('docs.an_stats_item_colleague'),
                     ]}
                 />
                 <InfoBox color="#3b82f6">{t('docs.an_stats_tests_info')}</InfoBox>

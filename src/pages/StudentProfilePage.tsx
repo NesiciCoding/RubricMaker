@@ -30,7 +30,7 @@ import { ChartSkeleton } from '../components/ui/Skeleton';
 import { formatShortDate } from '../utils/dateInput';
 import { buildStudentTimeline, scoredTestResults } from '../utils/assessmentTimeline';
 import { useStoreSelector } from '../context/useStore';
-import { useRubricPool, useTestPool } from '../hooks/useMaterialPool';
+import { pickableFromPool, rubricIdsInUse, useRubricPool, useTestPool, withOwner } from '../hooks/useMaterialPool';
 import { useToast } from '../hooks/useToast';
 import { calcGradeSummary, type GradeSummary } from '../utils/gradeCalc';
 import { exportSinglePdf } from '../utils/pdfExport';
@@ -122,12 +122,19 @@ export default function StudentProfilePage() {
     }));
     // Naming/grouping and rubric filters also need colleague rubrics/tests used in a
     // co-taught class, not just the teacher's own library.
-    const { rubrics } = useRubricPool(ownRubrics);
+    const { rubrics, isOwnRubric, ownerNameOf: rubricOwnerName } = useRubricPool(ownRubrics);
     const { tests } = useTestPool(ownTests);
     // The roster domain exposes active (non-archived) students and non-deleted student
     // rubrics; the store exposes the raw collections, so apply the same filters here.
     const students = useMemo(() => allStudents.filter((s) => !s.archivedAt), [allStudents]);
     const studentRubrics = useMemo(() => allStudentRubrics.filter((sr) => !sr.deletedAt), [allStudentRubrics]);
+    // The speaking launcher offers own rubrics plus colleague ones my roster uses, not every
+    // colleague's copy in the shared pool.
+    const speakingRubrics = useMemo(() => {
+        const used = rubricIdsInUse(studentRubrics, classes);
+        for (const session of speakingSessions) used.add(session.rubricId);
+        return pickableFromPool(rubrics, isOwnRubric, used);
+    }, [rubrics, isOwnRubric, studentRubrics, classes, speakingSessions]);
 
     const [exportingId, setExportingId] = useState<string | null>(null);
     const [showSpeakingPicker, setShowSpeakingPicker] = useState(false);
@@ -514,21 +521,21 @@ export default function StudentProfilePage() {
                             ref={speakingBtnRef}
                             className="btn btn-secondary btn-sm no-print"
                             data-tour="sprofile-speaking"
-                            aria-haspopup={rubrics.length > 1 ? 'menu' : undefined}
-                            aria-expanded={rubrics.length > 1 ? showSpeakingPicker : undefined}
+                            aria-haspopup={speakingRubrics.length > 1 ? 'menu' : undefined}
+                            aria-expanded={speakingRubrics.length > 1 ? showSpeakingPicker : undefined}
                             onClick={() => {
-                                if (rubrics.length === 1) {
-                                    navigate(speakingPath(rubrics[0].id, student.id, herePath));
+                                if (speakingRubrics.length === 1) {
+                                    navigate(speakingPath(speakingRubrics[0].id, student.id, herePath));
                                 } else {
                                     setShowSpeakingPicker((o) => !o);
                                 }
                             }}
                         >
                             <Mic size={14} /> {t('speaking.launch_session')}
-                            {rubrics.length !== 1 && <ChevronDown size={12} />}
+                            {speakingRubrics.length !== 1 && <ChevronDown size={12} />}
                         </button>
                         <DropdownMenu
-                            open={showSpeakingPicker && rubrics.length > 1}
+                            open={showSpeakingPicker && speakingRubrics.length > 1}
                             onClose={closeSpeakingPicker}
                             anchorRef={speakingBtnRef}
                             minWidth={220}
@@ -547,7 +554,7 @@ export default function StudentProfilePage() {
                             >
                                 {t('speaking.choose_rubric')}
                             </div>
-                            {rubrics.map((r) => (
+                            {speakingRubrics.map((r) => (
                                 <button
                                     key={r.id}
                                     role="menuitem"
@@ -558,7 +565,7 @@ export default function StudentProfilePage() {
                                         navigate(speakingPath(r.id, student.id, herePath));
                                     }}
                                 >
-                                    <Mic size={13} /> {r.name}
+                                    <Mic size={13} /> {withOwner(r.name, rubricOwnerName(r.id))}
                                 </button>
                             ))}
                         </DropdownMenu>
@@ -1670,8 +1677,8 @@ export default function StudentProfilePage() {
                                     <button
                                         className="btn btn-secondary btn-sm no-print"
                                         onClick={() => {
-                                            if (rubrics.length === 1) {
-                                                navigate(speakingPath(rubrics[0].id, student.id, herePath));
+                                            if (speakingRubrics.length === 1) {
+                                                navigate(speakingPath(speakingRubrics[0].id, student.id, herePath));
                                             } else {
                                                 setShowSpeakingPicker((o) => !o);
                                             }

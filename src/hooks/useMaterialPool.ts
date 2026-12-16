@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useSharedMaterials } from './useSharedMaterials';
-import type { Rubric, Test } from '../types';
+import type { Class, Rubric, StudentRubric, Test } from '../types';
 
 /**
  * Own rubrics plus colleagues' rubrics reachable through `useSharedMaterials` (per-person shares,
@@ -60,4 +60,16 @@ export function pickableFromPool<T extends { id: string }>(
 ): T[] {
     const kept = pool.filter((item) => isOwn(item.id) || usedIds.has(item.id));
     return kept.length === pool.length ? pool : kept;
+}
+
+/** Rubrics my roster uses: graded with (`studentRubrics`) or linked to one of my classes. */
+export function rubricIdsInUse(studentRubrics: StudentRubric[], classes: Class[]): Set<string> {
+    const used = new Set(studentRubrics.map((sr) => sr.rubricId));
+    for (const cls of classes) cls.rubricIds?.forEach((id) => used.add(id));
+    return used;
+}
+
+/** A colleague's item can share its name with mine or another colleague's copy; the owner tells them apart. */
+export function withOwner(name: string, ownerName: string | undefined): string {
+    return ownerName ? `${name} — ${ownerName}` : name;
 }

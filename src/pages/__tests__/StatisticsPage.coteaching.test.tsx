@@ -1,5 +1,5 @@
 import React from 'react';
-import { screen, act } from '@testing-library/react';
+import { screen, act, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderWithRouter } from '../../test-utils/renderWithProviders';
 import { DEFAULT_FORMAT } from '../../types';
@@ -91,11 +91,14 @@ vi.mock('../../context/AppContext', () => ({
     usePlatform: () => mockAppValue,
 }));
 
+const annEntry = { item: colleagueRubric, ownerId: 'ann', ownerName: 'Ann', access: 'view' };
+let sharedRubricItems: { item: Rubric; ownerId: string; ownerName: string; access: string }[] = [annEntry];
+
 vi.mock('../../hooks/useSharedMaterials', () => ({
     useSharedMaterials: (kind: 'rubric' | 'test') => ({
         status: 'ready',
         connected: true,
-        items: kind === 'rubric' ? [{ item: colleagueRubric, ownerId: 'ann', ownerName: 'Ann', access: 'view' }] : [],
+        items: kind === 'rubric' ? sharedRubricItems : [],
         folders: [],
         refresh: vi.fn(),
         save: vi.fn(),
@@ -124,8 +127,22 @@ vi.mock('react-i18next', () => ({
 
 let StatisticsPageComp: React.ComponentType;
 
-function renderPage() {
-    return renderWithRouter(<StatisticsPageComp />);
+function renderPage(initialRoute = '/') {
+    return renderWithRouter(<StatisticsPageComp />, { initialRoute });
+}
+
+/** Every school colleague's own copy of one rubric, none of which my classes use. */
+const unusedCopies = ['bob', 'cleo'].map((owner) => ({
+    item: { ...colleagueRubric, id: `${owner}-copy`, name: 'Unit 3 Rubric' },
+    ownerId: owner,
+    ownerName: owner,
+    access: 'view',
+}));
+
+function rubricOptions() {
+    return within(screen.getByLabelText('statistics.label_rubric'))
+        .getAllByRole('option')
+        .map((o) => [o.getAttribute('value'), o.textContent]);
 }
 
 async function waitForCharts() {
@@ -136,6 +153,7 @@ async function waitForCharts() {
 
 describe('StatisticsPage — a colleague’s shared/co-taught rubric', () => {
     beforeEach(async () => {
+        sharedRubricItems = [annEntry];
         const mod = await import('../StatisticsPage');
         StatisticsPageComp = mod.default;
     });
@@ -143,6 +161,24 @@ describe('StatisticsPage — a colleague’s shared/co-taught rubric', () => {
     it('names and shows grades given with the class owner’s rubric, not just my own', async () => {
         renderPage();
         await waitForCharts();
-        expect(screen.getAllByText("Ann's Rubric").length).toBeGreaterThan(0);
+        expect(screen.getAllByText("Ann's Rubric — Ann").length).toBeGreaterThan(0);
+    });
+
+    it('leaves colleague rubrics my classes do not use out of the picker', async () => {
+        sharedRubricItems = [annEntry, ...unusedCopies];
+        renderPage();
+        await waitForCharts();
+        expect(rubricOptions()).toEqual([['colleague-r', "Ann's Rubric — Ann"]]);
+
+        fireEvent.click(screen.getByText('statistics.view_compare'));
+        expect(rubricOptions()).toEqual([['colleague-r', "Ann's Rubric — Ann"]]);
+    });
+
+    it('keeps a deep-linked colleague rubric selectable', async () => {
+        sharedRubricItems = [annEntry, ...unusedCopies];
+        renderPage('/?rubric=bob-copy');
+        await waitForCharts();
+        expect(rubricOptions().map(([id]) => id)).toEqual(['colleague-r', 'bob-copy']);
+        expect(screen.getByLabelText('statistics.label_rubric')).toHaveValue('bob-copy');
     });
 });
