@@ -168,6 +168,17 @@ test.describe('Merged pages (#1468-#1472)', () => {
         }
     });
 
+    test('renamed paths redirect to their new address (#1524, #1529)', async ({ appPage }) => {
+        const cases: [string, RegExp][] = [
+            ['/moderation', /#\/second-marking$/],
+            ['/rubrics/r1/self-assess/s1?from=%2Fstudents', /#\/students\/s1\/self-assess\/r1\?from=%2Fstudents$/],
+        ];
+        for (const [from, to] of cases) {
+            await appPage.goto(`/#${from}`);
+            await expect(appPage).toHaveURL(to, { timeout: 10_000 });
+        }
+    });
+
     test('the old Notifications page opens the bell over Messages', async ({ appPage }) => {
         await appPage.goto('/#/notifications');
         await expect(appPage).toHaveURL(/#\/messages$/, { timeout: 10_000 });
