@@ -522,7 +522,7 @@ flowchart LR
 
 A student who signs in only ever sees the portal routes: every other path redirects to their own portal. The two student pages inside the teacher app (the peer review view and the CEFR self-assessment) are opened by the teacher on their own device; there is no link to copy for them. A student reviews a classmate in the portal instead, once the teacher has assigned reviewers on the peer review roster: _Assignments_ lists the reviews to write, and released reviews of their own work appear under _Grades & feedback_. A student working at home self-assesses in the portal itself (the self-assessment button on a graded rubric under _Grades & feedback_), which needs no route of its own.
 
-Every student task page leads back: the portal opens tests and essays with `?from=` naming its _Assignments_ tab, so handing in a test and the essay's _Exit_ return there. The start page (`/`) is the portal for a signed-in student and the landing page otherwise; it is where the feedback page, an essay opened from a shared link, and the invalid-link screens send the student. Inside Safe Exam Browser none of these links apply: the exam config lets the browser open any page of the app but never quit, so a link into the app would strand the student. There the essay has no _Exit_, the invalid-link screens offer _Quit Safe Exam Browser_ instead of _Go to the start page_, and handing in quits the browser.
+Every student task page leads back: the portal opens tests and essays with `?from=` naming its _Assignments_ tab, so handing in a test and the essay's _Exit_ return there. The start page (`/`) is the portal for a signed-in student and the landing page otherwise; it is where the feedback page, an essay opened from a shared link, and the invalid-link screens send the student. Inside Safe Exam Browser none of these links apply: the exam config lets the browser open any page of the app but never quit, so a link into the app would strand the student. There the essay has no _Exit_, the invalid-link screens offer _Quit Safe Exam Browser_ instead of _Go to the start page_, and handing in quits the browser; the chart draws these exits as _Safe Exam Browser quits_.
 
 ```mermaid
 flowchart LR
@@ -546,6 +546,7 @@ flowchart LR
     LP["/live/:sessionId/project"]
     PRIV["/privacy"]
     HOME["/ (start page: the portal when signed in, else the landing page)"]
+    SEBQ(("Safe Exam Browser quits"))
     PRVW["/rubrics/:rubricId/peer-review/:studentId"]
     SA["/students/:id/self-assess/:rubricId"]
 
@@ -565,6 +566,8 @@ flowchart LR
     ESSAY -.->|"Exit"| POR
     ESSAY -.->|"Exit, opened from a shared link"| HOME
     ESSAY -->|"invalid link: Go to the start page"| HOME
+    TEST -->|"in Safe Exam Browser: hand-in, Quit on a locked or invalid-link screen"| SEBQ
+    ESSAY -->|"in Safe Exam Browser: hand-in, Quit on a locked or invalid-link screen (no Exit)"| SEBQ
     FB -->|"Go to the start page"| HOME
     POR -->|"Grades & feedback"| MARKS
     POR -->|"Assignments, news flash"| PFC
