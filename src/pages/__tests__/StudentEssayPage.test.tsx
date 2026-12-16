@@ -124,6 +124,18 @@ describe('StudentEssayPage — Exit (#1526)', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'essay.exit' }));
         expect(await screen.findByText('start-page')).toBeInTheDocument();
     });
+
+    it('offers no Exit inside Safe Exam Browser, where it would strand the student in the app', async () => {
+        const original = window.navigator.userAgent;
+        Object.defineProperty(window.navigator, 'userAgent', { value: 'Mozilla/5.0 SEB/3.10', configurable: true });
+        try {
+            renderPage(makeAssignment(), '?from=%2Fportal%2Fs1%3Ftab%3Dassignments');
+            await screen.findByTestId('essay-editor');
+            expect(screen.queryByRole('button', { name: 'essay.exit' })).toBeNull();
+        } finally {
+            Object.defineProperty(window.navigator, 'userAgent', { value: original, configurable: true });
+        }
+    });
 });
 
 describe('StudentEssayPage — submit button state', () => {

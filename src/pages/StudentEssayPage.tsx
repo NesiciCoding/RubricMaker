@@ -903,27 +903,31 @@ export default function StudentEssayPage() {
                 }}
             >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-                    <button
-                        type="button"
-                        onClick={handleExit}
-                        aria-label={t('essay.exit')}
-                        title={t('essay.exit')}
-                        style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: 34,
-                            height: 34,
-                            flexShrink: 0,
-                            borderRadius: 8,
-                            border: '1px solid var(--border)',
-                            background: 'var(--bg)',
-                            color: 'var(--text-muted)',
-                            cursor: 'pointer',
-                        }}
-                    >
-                        <X size={18} />
-                    </button>
+                    {/* Inside Safe Exam Browser, leaving the essay would strand the student in the app
+                        with no way to quit; handing in is the way out, and it quits the browser. */}
+                    {!isInSEB && (
+                        <button
+                            type="button"
+                            onClick={handleExit}
+                            aria-label={t('essay.exit')}
+                            title={t('essay.exit')}
+                            style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                width: 34,
+                                height: 34,
+                                flexShrink: 0,
+                                borderRadius: 8,
+                                border: '1px solid var(--border)',
+                                background: 'var(--bg)',
+                                color: 'var(--text-muted)',
+                                cursor: 'pointer',
+                            }}
+                        >
+                            <X size={18} />
+                        </button>
+                    )}
                     <div style={{ minWidth: 0 }}>
                         <h1 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: 'var(--text)' }}>
                             {resolvedContent?.title || assignment.title}
