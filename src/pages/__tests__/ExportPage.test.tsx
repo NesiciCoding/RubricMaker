@@ -147,6 +147,7 @@ const makeAppContextMock = () => ({
     studentTests: [],
     essayAssignments: [mockEssayAssignment],
     essaySubmissions: [mockEssaySubmission],
+    fetchTestAssignmentWindows: vi.fn().mockResolvedValue({}),
     ...appOverrides,
 });
 vi.mock('../../context/AppContext', (importOriginal) =>
@@ -331,7 +332,10 @@ vi.mock('../../utils/essayExport', () => ({
 }));
 
 const mockBuildIcs = vi.fn((..._args: unknown[]) => 'BEGIN:VCALENDAR');
-vi.mock('../../utils/icsExport', () => ({ buildIcs: (...args: unknown[]) => mockBuildIcs(...args) }));
+vi.mock('../../utils/icsExport', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../../utils/icsExport')>();
+    return { ...actual, buildIcs: (...args: unknown[]) => mockBuildIcs(...args) };
+});
 
 const mockExportPeriodReportsBatch = vi.fn().mockResolvedValue(undefined);
 const mockExportReportCard = vi.fn().mockResolvedValue(undefined);
@@ -1237,7 +1241,35 @@ describe('ExportPage', () => {
         expect(mockBuildIcs).toHaveBeenCalledTimes(1);
     });
 
-    it('toasts when no essay deadlines exist', async () => {
+    it('includes test assignment windows and dedupes student rows in ICS', async () => {
+        const testWithWindows: RmTest = {
+            ...mockTest,
+            id: 't1',
+            name: 'Unit Test',
+        };
+        appOverrides = {
+            tests: [testWithWindows],
+            essayAssignments: [mockEssayAssignment, { ...mockEssayAssignment, studentId: 's2' }],
+            fetchTestAssignmentWindows: vi.fn().mockResolvedValue({
+                s1: { opensAt: '2024-01-10T08:00:00Z', expiresAt: '2024-01-12T12:00:00Z' },
+                s2: { opensAt: '2024-01-10T08:00:00Z', expiresAt: '2024-01-12T12:00:00Z' },
+            }),
+        };
+        renderPage();
+        openSection('exportPage.essays_title');
+        await act(async () => {
+            fireEvent.click(screen.getByText('exportPage.ics_export_button'));
+        });
+        expect(mockBuildIcs).toHaveBeenCalledTimes(1);
+        const events = mockBuildIcs.mock.calls[0][0] as Array<{ uid: string; title: string; dueDate: string }>;
+        expect(events).toHaveLength(3);
+        expect(new Set(events.map((e) => e.uid)).size).toBe(3);
+        expect(events.some((e) => e.dueDate === '2024-01-12T12:00:00Z')).toBe(true);
+        expect(events.some((e) => e.dueDate === '2024-01-10T08:00:00Z')).toBe(true);
+        expect(events.some((e) => e.title.includes('exportPage.ics_opens_title'))).toBe(true);
+    });
+
+    it('toasts when no essay or test dates exist', async () => {
         appOverrides = { essayAssignments: [{ ...mockEssayAssignment, expiresAt: undefined }] };
         renderPage();
         openSection('exportPage.essays_title');

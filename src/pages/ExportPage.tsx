@@ -37,7 +37,9 @@ import { getStudentGoalScores } from '../utils/learningGoalsAggregator';
 import { encodeFeedbackCode } from '../utils/shareCode';
 import { sanitizeFilename } from '../utils/exportDataPrep';
 import { localDayWindow } from '../utils/dateInput';
-import type { ReportCardConfig, Student, StudentRubric } from '../types';
+import { collectAssignmentIcsEvents, type IcsAssignmentWindow } from '../utils/icsEvents';
+import { buildIcs } from '../utils/icsExport';
+import type { ReportCardConfig, Student, StudentRubric, TestAssignmentWindow } from '../types';
 import {
     buildGradebookPresetCsv,
     GRADEBOOK_PRESET_IDS,
@@ -127,7 +129,7 @@ export default function ExportPage() {
     // The roster domain hooks filtered soft-deleted rows; keep that behavior here.
     const students = useMemo(() => allStudents.filter((s) => !s.archivedAt), [allStudents]);
     const studentRubrics = useMemo(() => allStudentRubrics.filter((sr) => !sr.deletedAt), [allStudentRubrics]);
-    const { saveStudentRubric, updateSettings } = useStoreActions();
+    const { saveStudentRubric, updateSettings, fetchTestAssignmentWindows } = useStoreActions();
 
     const { showToast } = useToast();
     const { confirm, dialogProps: confirmDialogProps } = useConfirm();
@@ -401,26 +403,60 @@ export default function ExportPage() {
 
     async function handleIcsExport() {
         try {
-            const dedup = new Map<string, { title: string; expiresAt: string }>();
+            const windows: IcsAssignmentWindow[] = [];
             for (const a of essayAssignments) {
-                if (a.expiresAt && !dedup.has(a.teacherKey)) {
-                    dedup.set(a.teacherKey, { title: a.title, expiresAt: a.expiresAt });
+                if (a.archivedAt || (!a.opensAt && !a.expiresAt)) continue;
+                windows.push({
+                    kind: 'essay',
+                    key: a.teacherKey,
+                    title: a.title,
+                    opensAt: a.opensAt,
+                    expiresAt: a.expiresAt,
+                });
+            }
+
+            const activeTests = tests.filter((test) => !test.archivedAt);
+            const testWindows =
+                activeTests.length > 0
+                    ? await Promise.all(
+                          activeTests.map(async (test) => {
+                              let byStudent: Record<string, TestAssignmentWindow> = {};
+                              try {
+                                  byStudent = (await fetchTestAssignmentWindows?.(test.id)) ?? {};
+                              } catch {
+                                  // Offline or unavailable database: fall back to the test's own due date.
+                              }
+                              return { test, byStudent };
+                          })
+                      )
+                    : [];
+            for (const { test, byStudent } of testWindows) {
+                const assignmentRows = Object.values(byStudent).filter((w) => w.opensAt || w.expiresAt);
+                if (assignmentRows.length > 0) {
+                    for (const w of assignmentRows) {
+                        windows.push({
+                            kind: 'test',
+                            key: test.id,
+                            title: test.name,
+                            opensAt: w.opensAt,
+                            expiresAt: w.expiresAt,
+                        });
+                    }
+                } else if (test.dueDate) {
+                    windows.push({ kind: 'test', key: test.id, title: test.name, expiresAt: test.dueDate });
                 }
             }
-            if (dedup.size === 0) {
+
+            const events = collectAssignmentIcsEvents(windows, {
+                opens: (title) => t('exportPage.ics_opens_title', { title }),
+            });
+            if (events.length === 0) {
                 showToast(t('exportPage.ics_export_none'), 'error');
                 return;
             }
-            const { buildIcs } = await import('../utils/icsExport');
-            const ics = buildIcs(
-                Array.from(dedup.entries()).map(([teacherKey, { title, expiresAt }]) => ({
-                    uid: `essay-${teacherKey}@rubricmaker`,
-                    title,
-                    dueDate: expiresAt,
-                }))
-            );
-            saveAs(new Blob([ics], { type: 'text/calendar;charset=utf-8;' }), 'essay_deadlines.ics');
-            logAuditEvent('export', 'export_ics', 'essay', 'all', { count: dedup.size });
+            const ics = buildIcs(events);
+            saveAs(new Blob([ics], { type: 'text/calendar;charset=utf-8;' }), 'assessment_dates.ics');
+            logAuditEvent('export', 'export_ics', 'assessment', 'all', { count: events.length });
         } catch {
             showToast(t('toast.export_error'), 'error');
         }
