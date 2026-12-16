@@ -59,6 +59,7 @@ import type {
 } from '../types';
 import { DEFAULT_FORMAT } from '../types';
 import { loadCriterionClipboard } from '../store/storage';
+import { formatDateTime } from '../utils/dateFormat';
 import { nanoid } from '../utils/nanoid';
 import { subItemMode, subItemRange } from '../utils/subItems';
 import { createTieredConfig, newTieredCriterion, syncBandLevels } from '../utils/tieredRubric';
@@ -2570,7 +2571,7 @@ function RubricBuilderEditor({ shared }: { shared?: SharedEntry<Rubric> }) {
                                                     )}
                                                 </div>
                                                 <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                                                    {new Date(v.savedAt).toLocaleString(i18n.language)} ·{' '}
+                                                    {formatDateTime(v.savedAt, i18n.language)} ·{' '}
                                                     {t('rubricBuilder.criteria_count', {
                                                         count: v.snapshot.criteria.length,
                                                     })}

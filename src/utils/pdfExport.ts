@@ -24,6 +24,7 @@ import type { DocxStyleTemplateOverrides } from './docxExport';
 import { buildTieredSheet, type TieredSheet } from './tieredSheet';
 import { tieredSheetHtml } from './tieredSheetHtml';
 import { yieldToMain } from './yieldToMain';
+import { formatDate } from './dateFormat';
 
 /** Give the main thread a breath every this-many students while building batch HTML, so a large
  *  class export doesn't freeze the tab for the whole build. */
@@ -214,7 +215,7 @@ export function buildRubricHTML(
           ${rubric.subject ? `<div style="color:#6b7280;margin-top:4px;font-size:13px">${escapeHtml(rubric.subject)}</div>` : ''}
           <div style="margin-top:8px;font-size:14px"><strong>${docLabel('student')}</strong> ${escapeHtml(student.name)}</div>
           ${student.email ? `<div style="font-size:13px;color:#6b7280">${escapeHtml(student.email)}</div>` : ''}
-          <div style="font-size:12px;color:#6b7280;margin-top:4px">${sr.gradedAt ? docLabel('graded', { date: new Date(sr.gradedAt).toLocaleDateString(i18n.language) }) : docLabel('not_graded')}</div>
+          <div style="font-size:12px;color:#6b7280;margin-top:4px">${sr.gradedAt ? docLabel('graded', { date: formatDate(sr.gradedAt, i18n.language) }) : docLabel('not_graded')}</div>
         </div>
         <div style="text-align:right">
           ${
@@ -252,7 +253,7 @@ export function buildRubricHTML(
       }
 
       <div style="margin-top:16px;font-size:11px;color:#94a3b8;text-align:right">
-        ${docLabel('generated_by', { date: new Date().toLocaleDateString(i18n.language) })}
+        ${docLabel('generated_by', { date: formatDate(new Date(), i18n.language) })}
         ${sr.isPeerReview ? ` · ${docLabel('peer_review')}` : ''}
       </div>
   </div>`;
@@ -263,7 +264,7 @@ function tieredPageHtml(sheet: TieredSheet, rubric: Rubric, breakBeforeRight = f
   <div class="print-page" style="${breakBeforeRight ? 'break-before: right; page-break-before: right; ' : ''}page-break-after: always; font-family: ${rubric.format.fontFamily}; background: #fff;">
       ${tieredSheetHtml(sheet, rubric.format)}
       <div style="margin-top:12px;font-size:11px;color:#94a3b8;text-align:right">
-        ${sr ? `${sr.gradedAt ? docLabel('graded', { date: new Date(sr.gradedAt).toLocaleDateString(i18n.language) }) : docLabel('not_graded')} · ` : ''}${docLabel('generated_by', { date: new Date().toLocaleDateString(i18n.language) })}
+        ${sr ? `${sr.gradedAt ? docLabel('graded', { date: formatDate(sr.gradedAt, i18n.language) }) : docLabel('not_graded')} · ` : ''}${docLabel('generated_by', { date: formatDate(new Date(), i18n.language) })}
         ${sr?.isPeerReview ? ` · ${docLabel('peer_review')}` : ''}
       </div>
   </div>`;
@@ -286,7 +287,7 @@ function buildEmptyRubricHTML(rubric: Rubric): string {
       ${gridHtml}
 
       <div style="margin-top:16px;font-size:11px;color:#94a3b8;text-align:right">
-        ${docLabel('generated_by', { date: new Date().toLocaleDateString(i18n.language) })}
+        ${docLabel('generated_by', { date: formatDate(new Date(), i18n.language) })}
       </div>
   </div>`;
 }
@@ -794,7 +795,7 @@ function buildTestSummaryHTML(
       }
 
       <div style="margin-top:16px;font-size:11px;color:#94a3b8;text-align:right">
-        ${escapeHtml(tx('generated_by', { date: new Date().toLocaleDateString(i18n.language) }))}
+        ${escapeHtml(tx('generated_by', { date: formatDate(new Date(), i18n.language) }))}
       </div>
   </div>`;
 }

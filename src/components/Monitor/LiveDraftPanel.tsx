@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import PresenceBadge from './PresenceBadge';
 import type { PresenceState } from '../../utils/proctorAggregator';
 import { elapsedParts, writingPace, type WordSample, type WritingTrend } from '../../utils/monitorSignals';
+import { formatTime } from '../../utils/dateFormat';
 
 const TREND_ICON: Record<WritingTrend, { Icon: typeof TrendingUp; color: string }> = {
     speeding_up: { Icon: TrendingUp, color: 'var(--green-text)' },
@@ -115,10 +116,7 @@ export default function LiveDraftPanel({
                     {lastActivityAt && (
                         <span>
                             {t('tests.monitor.draft.last_activity', {
-                                time: new Date(lastActivityAt).toLocaleTimeString([], {
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                }),
+                                time: formatTime(lastActivityAt),
                             })}
                         </span>
                     )}

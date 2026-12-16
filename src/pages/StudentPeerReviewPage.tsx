@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../components/ui/EmptyState';
 import PageTour from '../components/Tour/PageTour';
 import { loadDb } from '../services/database/lazyDb';
+import { formatDate } from '../utils/dateFormat';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { useToast } from '../hooks/useToast';
 import type { MyPeerReviewAssignment } from '../types';
@@ -95,7 +96,6 @@ export default function StudentPeerReviewPage() {
     };
 
     const answered = assignment ? assignment.criteria.filter((c) => draft.levels[c.id]).length : 0;
-    const dateFormat = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' });
 
     return (
         <div style={{ maxWidth: 820, margin: '0 auto', padding: '24px 16px' }}>
@@ -135,7 +135,7 @@ export default function StudentPeerReviewPage() {
                             {assignment.rubricName}
                             {assignment.round > 1 && ` · ${t('peerReview.round_n', { n: assignment.round })}`}
                             {assignment.dueAt &&
-                                ` · ${t('portalPeerReview.due_on', { date: dateFormat.format(new Date(assignment.dueAt)) })}`}
+                                ` · ${t('portalPeerReview.due_on', { date: formatDate(assignment.dueAt, i18n.language, { dateStyle: 'medium' }) })}`}
                         </p>
                         {assignment.instructions && (
                             <div className="card" style={{ whiteSpace: 'pre-wrap', marginBottom: 16 }}>

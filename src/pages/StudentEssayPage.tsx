@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, useContext } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { LeaveTaskLink } from '../components/ui/LeaveTaskLink';
+import { formatDateTime, formatTime as formatClockTime } from '../utils/dateFormat';
 import { portalReturnPath } from '../utils/portalReturn';
 import { ToastContext } from '../context/ToastContext';
 import {
@@ -691,7 +692,7 @@ export default function StudentEssayPage() {
                     <h2 style={{ marginBottom: 8, color: 'var(--text)' }}>{t('essay.expired_title')}</h2>
                     <p style={{ color: 'var(--text-muted)' }}>
                         {effectiveExpiresAt
-                            ? t('essay.expired_desc', { date: new Date(effectiveExpiresAt).toLocaleString() })
+                            ? t('essay.expired_desc', { date: formatDateTime(effectiveExpiresAt) })
                             : t('essay.expired_desc_no_date')}
                     </p>
                 </div>
@@ -717,7 +718,7 @@ export default function StudentEssayPage() {
                     <h2 style={{ marginBottom: 8, color: 'var(--text)' }}>{t('essay.not_open_title')}</h2>
                     <p style={{ color: 'var(--text-muted)' }}>
                         {effectiveOpensAt
-                            ? t('essay.not_open_desc', { date: new Date(effectiveOpensAt).toLocaleString() })
+                            ? t('essay.not_open_desc', { date: formatDateTime(effectiveOpensAt) })
                             : t('essay.not_open_desc_no_date')}
                     </p>
                     {/* SEB's config disallows quitting, so a student who launched it early needs a way out. */}
@@ -965,7 +966,7 @@ export default function StudentEssayPage() {
                         >
                             <CheckCircle size={12} />
                             {t('essay.draft_saved_at', {
-                                time: draftSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                                time: formatClockTime(draftSavedAt),
                             })}
                         </div>
                     )}

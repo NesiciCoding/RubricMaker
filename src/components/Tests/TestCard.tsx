@@ -29,6 +29,7 @@ import FolderLocationBadge from '../Folders/FolderLocationBadge';
 import SharingBadge from '../Sharing/SharingBadge';
 import { isGeneratorTest } from '../../utils/placementGenerator';
 import { folderTreeEntries } from '../../utils/folders';
+import { formatDate } from '../../utils/dateFormat';
 
 interface TestCardProps {
     test: Test;
@@ -344,10 +345,10 @@ const TestCard = React.forwardRef<HTMLDivElement, TestCardProps>(function TestCa
                 <span aria-hidden="true">·</span>
                 <span>{t('tests.points_total', { count: totalPoints })}</span>
                 <span aria-hidden="true">·</span>
-                <span>{new Date(test.createdAt).toLocaleDateString()}</span>
+                <span>{formatDate(test.createdAt)}</span>
                 {test.dueDate && (
                     <span style={isOverdue ? { color: 'var(--red-text)', fontWeight: 700 } : undefined}>
-                        {t('tests.due_date_badge', { date: new Date(test.dueDate).toLocaleDateString() })}
+                        {t('tests.due_date_badge', { date: formatDate(test.dueDate) })}
                     </span>
                 )}
             </div>

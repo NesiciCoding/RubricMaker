@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Check, RotateCcw, Trash2, MessageSquare } from 'lucide-react';
 import type { DocumentComment } from '../../types';
+import { formatDate } from '../../utils/dateFormat';
 
 interface CommentSidebarProps {
     comments: DocumentComment[];
@@ -59,7 +60,7 @@ export default function CommentSidebar({
                                 {isMine ? t('attachments.comment_author_you') : t('attachments.comment_author_teacher')}
                             </span>
                             <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginLeft: 'auto' }}>
-                                {new Date(c.createdAt).toLocaleDateString()}
+                                {formatDate(c.createdAt)}
                             </span>
                         </div>
                         <div style={{ fontSize: '0.82rem', lineHeight: 1.4, marginBottom: 6 }}>

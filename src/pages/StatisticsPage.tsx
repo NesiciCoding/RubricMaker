@@ -71,6 +71,7 @@ import { collectAssessmentRecords } from '../utils/statsQuery';
 import { isSectionVisible } from '../utils/statsSections';
 import { buildAssessmentTrend, buildStudentTimeline, scoredTestResults } from '../utils/assessmentTimeline';
 import { formatShortDate } from '../utils/dateInput';
+import { formatDate } from '../utils/dateFormat';
 import MultiClassTrendChart from '../components/Statistics/MultiClassTrendChart';
 import ChartDataTable from '../components/Statistics/ChartDataTable';
 import EloProgressChart from '../components/Statistics/EloProgressChart';
@@ -2134,9 +2135,7 @@ export default function StatisticsPage() {
                                                             </span>
                                                         </td>
                                                         <td className="text-muted text-sm">
-                                                            {sr.gradedAt
-                                                                ? new Date(sr.gradedAt).toLocaleDateString()
-                                                                : '—'}
+                                                            {sr.gradedAt ? formatDate(sr.gradedAt) : '—'}
                                                         </td>
                                                     </tr>
                                                 ))}
@@ -2167,9 +2166,7 @@ export default function StatisticsPage() {
                                                             {effective}/{maxPts}
                                                         </td>
                                                         <td className="text-muted text-sm">
-                                                            {new Date(
-                                                                st.gradedAt || st.submittedAt || st.startedAt
-                                                            ).toLocaleDateString()}
+                                                            {formatDate(st.gradedAt || st.submittedAt || st.startedAt)}
                                                         </td>
                                                     </tr>
                                                 ))}

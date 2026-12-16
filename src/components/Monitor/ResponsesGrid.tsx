@@ -22,6 +22,7 @@ import { vocabProfileText } from '../../utils/vocabChecklist';
 import { readAloudSummary } from '../../utils/readAloud';
 import { paradigmResponseText } from '../../utils/paradigmTable';
 import { formatGivenAnswer } from '../../utils/testAnswerText';
+import { formatTime } from '../../utils/dateFormat';
 import { parseAudioResponse } from '../../utils/audioResponseCode';
 import { buildColumnMeta, orderColumns, type ColumnSortRule } from '../../utils/responseGridOrder';
 import {
@@ -101,8 +102,8 @@ const TAB_SWITCH_WARNING_THRESHOLD = 3;
 const BATTERY_WARNING_LEVEL = 20;
 const DETAIL_EVENT_LIMIT = 12;
 
-function eventTime(at: string): string {
-    return new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+function eventTime(at: string, locale?: string): string {
+    return formatTime(at, locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
 const CELL_COLORS: Record<CellState, string> = {
@@ -574,7 +575,9 @@ export default function ResponsesGrid({
                         >
                             {recent.map((event) => (
                                 <li key={`${event.type}:${event.at}`}>
-                                    <span style={{ color: 'var(--text-dim)' }}>{eventTime(event.at)}</span>{' '}
+                                    <span style={{ color: 'var(--text-dim)' }}>
+                                        {eventTime(event.at, i18n.language)}
+                                    </span>{' '}
                                     {t(`tests.monitor.events.${event.type}`)}
                                     {(event.type === 'battery' || event.type === 'heartbeat') &&
                                     (typeof event.value === 'string' ||

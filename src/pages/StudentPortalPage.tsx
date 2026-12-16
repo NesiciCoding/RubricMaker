@@ -44,6 +44,7 @@ import type { CriterionRadarDataPoint } from '../components/Statistics/Criterion
 import { getGrammarItemById } from '../data/grammarStandards';
 import { getCefrStudentOverview, aggregateCefrProgress } from '../utils/cefrStudentAggregator';
 import { formatShortDate } from '../utils/dateInput';
+import { formatDate, formatDateTime } from '../utils/dateFormat';
 import {
     getLearningPathRecommendations,
     buildCohortAverages,
@@ -1569,7 +1570,7 @@ export default function StudentPortalPage() {
                                                 {h.sr.selfAssessedAt && openSelfAssessId !== h.sr.id && (
                                                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                                                         {t('studentPortal.self_assessed_on', {
-                                                            date: new Date(h.sr.selfAssessedAt).toLocaleDateString(),
+                                                            date: formatDate(h.sr.selfAssessedAt),
                                                         })}
                                                     </span>
                                                 )}
@@ -1656,7 +1657,7 @@ export default function StudentPortalPage() {
                                                     marginBottom: 6,
                                                 }}
                                             >
-                                                {[item.from, item.date && new Date(item.date).toLocaleDateString()]
+                                                {[item.from, item.date && formatDate(item.date)]
                                                     .filter(Boolean)
                                                     .join(' · ')}
                                             </div>
@@ -2004,10 +2005,10 @@ function UpcomingGroup({ title, entries, t }: { title: string; entries: StudentU
                                 ) : null}
                             </div>
                             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                                {t('studentPortal.upcoming_opens', { date: new Date(row.opensAt).toLocaleString() })}
+                                {t('studentPortal.upcoming_opens', { date: formatDateTime(row.opensAt) })}
                                 {row.expiresAt &&
                                     ` · ${t('studentPortal.essay_due', {
-                                        date: new Date(row.expiresAt).toLocaleDateString(),
+                                        date: formatDate(row.expiresAt),
                                     })}`}
                             </div>
                         </div>
@@ -2154,7 +2155,7 @@ function PortalMessages({
                                     </div>
                                 </div>
                                 <span className="text-muted text-xs" style={{ flexShrink: 0 }}>
-                                    {new Date(thread.lastMessage.createdAt).toLocaleString()}
+                                    {formatDateTime(thread.lastMessage.createdAt)}
                                 </span>
                             </button>
 
@@ -2186,7 +2187,7 @@ function PortalMessages({
                                             >
                                                 {m.body}
                                                 <div style={{ fontSize: '0.7rem', opacity: 0.7, marginTop: 4 }}>
-                                                    {new Date(m.createdAt).toLocaleString()}
+                                                    {formatDateTime(m.createdAt)}
                                                 </div>
                                             </div>
                                         ))}
@@ -2288,9 +2289,7 @@ function TestCard({
                 {done ? (
                     <div style={{ fontSize: '0.8rem', color: 'var(--green-text)', fontWeight: 500 }}>
                         {t('studentPortal.test_submitted')}
-                        {row.submission?.submittedAt
-                            ? ` · ${new Date(row.submission.submittedAt).toLocaleDateString()}`
-                            : ''}
+                        {row.submission?.submittedAt ? ` · ${formatDate(row.submission.submittedAt)}` : ''}
                     </div>
                 ) : (
                     row.expiresAt && (
@@ -2310,7 +2309,7 @@ function TestCard({
                                 : dueSoon
                                   ? t('studentPortal.test_due_soon')
                                   : t('studentPortal.test_due', {
-                                        date: new Date(row.expiresAt).toLocaleDateString(),
+                                        date: formatDate(row.expiresAt),
                                     })}
                         </div>
                     )
@@ -2450,7 +2449,7 @@ function EssayCard({ row, href, t }: { row: StudentEssayAssignmentSummary; href:
                 {row.submission && (
                     <div style={{ fontSize: '0.8rem', color: 'var(--green-text)', fontWeight: 500 }}>
                         {t('studentPortal.essay_submitted_words', {
-                            date: new Date(row.submission.submittedAt).toLocaleDateString(),
+                            date: formatDate(row.submission.submittedAt),
                             wordCount: row.submission.wordCount,
                         })}
                     </div>
@@ -2468,7 +2467,7 @@ function EssayCard({ row, href, t }: { row: StudentEssayAssignmentSummary; href:
                             : dueSoon
                               ? t('studentPortal.essay_due_soon')
                               : t('studentPortal.essay_due', {
-                                    date: new Date(row.expiresAt).toLocaleDateString(),
+                                    date: formatDate(row.expiresAt),
                                 })}
                     </div>
                 )}

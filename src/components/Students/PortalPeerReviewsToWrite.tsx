@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, PenLine } from 'lucide-react';
 import type { MyPeerReviewAssignment } from '../../types';
+import { formatDate } from '../../utils/dateFormat';
 
 interface Props {
     studentId: string;
@@ -11,7 +12,6 @@ interface Props {
 /** The portal's list of classmates' work the student was asked to review (#1521). */
 export function PortalPeerReviewsToWrite({ studentId, assignments }: Props) {
     const { t, i18n } = useTranslation();
-    const dateFormat = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' });
     const ordered = [...assignments].sort(
         (a, b) => Number(!!a.submittedAt) - Number(!!b.submittedAt) || (a.dueAt ?? '~').localeCompare(b.dueAt ?? '~')
     );
@@ -41,7 +41,7 @@ export function PortalPeerReviewsToWrite({ studentId, assignments }: Props) {
                                 {a.rubricName}
                                 {a.round > 1 && ` · ${t('peerReview.round_n', { n: a.round })}`}
                                 {a.dueAt &&
-                                    ` · ${t('portalPeerReview.due_on', { date: dateFormat.format(new Date(a.dueAt)) })}`}
+                                    ` · ${t('portalPeerReview.due_on', { date: formatDate(a.dueAt, i18n.language, { dateStyle: 'medium' }) })}`}
                             </div>
                         </div>
                         {sent && (

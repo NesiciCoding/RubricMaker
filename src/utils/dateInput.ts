@@ -1,3 +1,5 @@
+import { formatDate } from './dateFormat';
+
 /** Converts a UTC ISO timestamp to the local `YYYY-MM-DDTHH:mm` string a `datetime-local` input expects. */
 export function toLocalDatetimeInput(iso: string): string {
     const date = new Date(iso);
@@ -17,7 +19,7 @@ export function fromLocalDatetimeInput(value: string, original?: string): string
 }
 
 export function formatShortDate(iso: string, locale?: string): string {
-    return new Date(iso).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
+    return formatDate(iso, locale, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 /** Local midnight for a `YYYY-MM-DD` value, or null when the value is missing/unparsable. */

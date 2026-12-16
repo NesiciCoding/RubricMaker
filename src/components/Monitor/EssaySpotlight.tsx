@@ -9,6 +9,7 @@ import type { WordSample } from '../../utils/monitorSignals';
 import { buildTimeline } from '../../utils/monitorTimeline';
 import { lastAddedSentence } from '../../utils/draftHighlights';
 import { analyzeDraft } from '../../utils/writingAnalysis';
+import { formatTime } from '../../utils/dateFormat';
 import type { ProctorEvent } from '../../types';
 
 interface EssaySpotlightSnapshot {
@@ -101,9 +102,7 @@ export default function EssaySpotlight({
     // Nothing is "just written" on the first snapshot: there is no earlier draft to compare to,
     // and everything would read as new.
     const added = previousDraftText !== undefined ? lastAddedSentence(previousDraftText, draftText ?? '') : null;
-    const addedAt = snapshots[0]
-        ? new Date(snapshots[0].at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        : undefined;
+    const addedAt = snapshots[0] ? formatTime(snapshots[0].at) : undefined;
 
     return (
         <div data-testid="essay-spotlight" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -257,7 +256,7 @@ export default function EssaySpotlight({
                             return (
                                 <div key={snap.at} style={rowStyle()}>
                                     <span style={{ color: 'var(--text-dim)' }}>
-                                        {new Date(snap.at).toLocaleTimeString([], {
+                                        {formatTime(snap.at, undefined, {
                                             hour: '2-digit',
                                             minute: '2-digit',
                                             second: '2-digit',

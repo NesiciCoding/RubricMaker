@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import CefrBadge from './CefrBadge';
 import type { CefrPlacementEstimate } from '../../utils/cefrStudentAggregator';
+import { formatDate } from '../../utils/dateFormat';
 
 interface Props {
     placement: CefrPlacementEstimate;
@@ -26,7 +27,7 @@ export default function CefrPlacementCard({ placement, showCambridgeLabel }: Pro
             <span className="text-muted text-sm">
                 {t('cefrOverview.placement_from', {
                     testName: placement.testName,
-                    date: new Date(placement.assessedAt).toLocaleDateString(),
+                    date: formatDate(placement.assessedAt),
                 })}
             </span>
         </div>
