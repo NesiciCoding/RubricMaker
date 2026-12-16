@@ -11,7 +11,7 @@ vi.mock('../useSharedMaterials', () => ({
     useSharedMaterials: (kind: 'rubric' | 'test') => sharedState[kind],
 }));
 
-import { useRubricPool, useTestPool } from '../useMaterialPool';
+import { pickableFromPool, useRubricPool, useTestPool } from '../useMaterialPool';
 
 const rubric = (id: string): Rubric =>
     ({ id, name: id, criteria: [], levels: [], scoringMode: 'points' }) as unknown as Rubric;
@@ -52,5 +52,27 @@ describe('useTestPool', () => {
         expect(result.current.tests.map((t) => t.id)).toEqual(['t1', 'colleague-test']);
         expect(result.current.isOwnTest('t1')).toBe(true);
         expect(result.current.isOwnTest('colleague-test')).toBe(false);
+    });
+});
+
+describe('pickableFromPool', () => {
+    const pool = [rmTest('own'), rmTest('used'), rmTest('unused')];
+    const isOwn = (id: string) => id === 'own';
+
+    it('keeps own items and colleague items my roster uses', () => {
+        expect(pickableFromPool(pool, isOwn, new Set(['used'])).map((t) => t.id)).toEqual(['own', 'used']);
+    });
+
+    it('returns the pool itself when nothing is dropped', () => {
+        expect(pickableFromPool(pool, isOwn, new Set(['used', 'unused']))).toBe(pool);
+    });
+});
+
+describe('ownerNameOf', () => {
+    it('names the colleague who owns a shared item, and nobody for my own', () => {
+        sharedState.test.items = [{ item: rmTest('c1'), ownerName: 'Ann' } as { item: Test }];
+        const { result } = renderHook(() => useTestPool([rmTest('t1')]));
+        expect(result.current.ownerNameOf('c1')).toBe('Ann');
+        expect(result.current.ownerNameOf('t1')).toBeUndefined();
     });
 });
