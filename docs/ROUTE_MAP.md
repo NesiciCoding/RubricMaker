@@ -225,7 +225,6 @@ flowchart LR
     R["/rubrics"]
     RB["/rubrics/:rubricId"]
     RQ["/rubrics/:rubricId/grade (mode bar)"]
-    SP["/students/:id"]
     GS["/rubrics/:rubricId/grade/:studentId"]
     GSM["/rubrics/:rubricId/grade/:studentId?secondMarker="]
     ST["/statistics"]
@@ -238,7 +237,6 @@ flowchart LR
     RQ --> PRR
     PRR -->|"a reviewer, or Read on an assigned review"| PRV
     PRR -->|"Grade"| GS
-    SP -->|"a review received"| PRV
     PRV -.->|"old link without a reviewer"| GS
     PRV -.->|"old link to a colleague's second mark"| GSM
     PRR --> PA
@@ -562,9 +560,11 @@ flowchart LR
 
     POR -->|"Assignments: an essay (?from=)"| ESSAY
     POR -->|"Assignments: a test (?from=)"| TEST
-    TEST -.->|"after hand-in"| POR
+    TEST -.->|"after hand-in: Back to the portal"| POR
+    TEST -->|"invalid link: Go to the start page"| HOME
     ESSAY -.->|"Exit"| POR
     ESSAY -.->|"Exit, opened from a shared link"| HOME
+    ESSAY -->|"invalid link: Go to the start page"| HOME
     FB -->|"Go to the start page"| HOME
     POR -->|"Grades & feedback"| MARKS
     POR -->|"Assignments, news flash"| PFC
@@ -649,7 +649,7 @@ Every route the router knows, and the charts it appears in. `src/__tests__/route
 | `/speaking/:rubricId/:studentId`                 | 2d                                   | redirect                      |
 | `/statistics`                                    | 1a, 2c, 3a, 4                        |                               |
 | `/students`                                      | 1a, 1b, 2a, 4                        |                               |
-| `/students/:id`                                  | 1b, 2a, 2b, 2c, 2e, 3c, 3d, 4, 5     |                               |
+| `/students/:id`                                  | 1b, 2a, 2b, 2e, 3c, 3d, 4, 5         |                               |
 | `/students/:id/cefr-overview`                    | 4                                    | redirect                      |
 | `/students/:id/grammar-overview`                 | 4                                    | redirect                      |
 | `/students/:id/learning-path`                    | 4                                    | redirect                      |
