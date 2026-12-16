@@ -30,6 +30,7 @@ import Topbar from '../components/Layout/Topbar';
 import Modal from '../components/ui/Modal';
 import { useStoreActions, useStoreSelector } from '../context/useStore';
 import { useSharedMaterials } from '../hooks/useSharedMaterials';
+import { useTestPool, withOwner } from '../hooks/useMaterialPool';
 import { useDbStatus } from '../hooks/useDbStatus';
 import { useCanEditRoster } from '../hooks/useClassRoles';
 import { useClassAccess } from '../hooks/useRosterScope';
@@ -299,6 +300,8 @@ function computeStudentDerived(
  * students who leave the roster are evicted automatically. Correctness is gated by the identity
  * signature — a stale entry is only ever reused when every input object is still the same reference.
  */
+const NO_TESTS: Test[] = [];
+
 const derivedByStudentCache = new Map<string, { key: StudentDerivedKey; value: StudentDerivedValue }>();
 
 function LinkMaterialsModal({
@@ -597,17 +600,19 @@ export default function StudentsPage() {
     const [linkRubricsClassId, setLinkRubricsClassId] = useState<string | null>(null);
     const linkClass = classes.find((c) => c.id === linkRubricsClassId);
 
-    const linkTests = useMemo(
-        () =>
-            (tests ?? [])
-                .filter((test) => !test.archivedAt)
-                .map((test) => ({
-                    id: test.id,
-                    name: test.name,
-                    subtitle: new Date(test.createdAt).toLocaleDateString(),
-                })),
-        [tests]
-    );
+    // A co-taught class can link its owner's tests, which are not in my own list; list those too
+    // (with the owner's name) so they can be seen and unlinked, but no other colleague test.
+    const { tests: testPool, isOwnTest, ownerNameOf: testOwnerName } = useTestPool(tests ?? NO_TESTS);
+    const linkTests = useMemo(() => {
+        const linkedIds = new Set(linkClass?.testIds ?? []);
+        return testPool
+            .filter((test) => !test.archivedAt && (isOwnTest(test.id) || linkedIds.has(test.id)))
+            .map((test) => ({
+                id: test.id,
+                name: withOwner(test.name, testOwnerName(test.id)),
+                subtitle: new Date(test.createdAt).toLocaleDateString(),
+            }));
+    }, [testPool, isOwnTest, testOwnerName, linkClass?.testIds]);
     // Essay rows are one per assigned student; the class links the whole teacherKey group.
     const linkEssays = useMemo(() => {
         const byKey = new Map<string, { id: string; name: string; subtitle?: string }>();

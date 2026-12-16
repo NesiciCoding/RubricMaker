@@ -146,6 +146,7 @@ const h = vi.hoisted(() => {
 });
 
 const sharedRubricState = vi.hoisted(() => ({ items: [] as unknown[] }));
+const sharedTestState = vi.hoisted(() => ({ items: [] as unknown[] }));
 
 vi.mock('../../context/AppContext', (importOriginal) =>
     suiteMocks.pick(
@@ -484,8 +485,8 @@ vi.mock('papaparse', (importOriginal) =>
 vi.mock('../../hooks/useSharedMaterials', (importOriginal) =>
     suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
         2: () => ({
-            useSharedMaterials: () => ({
-                items: sharedRubricState.items,
+            useSharedMaterials: (kind: 'rubric' | 'test') => ({
+                items: kind === 'test' ? sharedTestState.items : sharedRubricState.items,
                 folders: [],
                 status: 'ready',
                 connected: true,
@@ -1366,6 +1367,7 @@ const coTaughtClassIds = new Set<string>();
 
 function resetFixtures() {
     sharedRubricState.items = [];
+    sharedTestState.items = [];
     coTaughtClassIds.clear();
     mockAppValue2.classes = classesArr;
     mockAppValue2.students = studentsArr;
@@ -2196,6 +2198,26 @@ describe('StudentsPage', () => {
         expect(checkbox).toBeChecked();
         fireEvent.click(checkbox);
         expect(mockUpdateClass).toHaveBeenCalledWith(expect.objectContaining({ rubricIds: [] }));
+    });
+
+    it('lists a colleague test linked to a co-taught class in the link-tests modal, so it can be unlinked', () => {
+        const colleagueTest = (id: string, name: string) => ({
+            item: { id, name, questions: [], createdAt: '2024-01-01T00:00:00Z', updatedAt: '' },
+            ownerId: 'ann',
+            ownerName: 'Ann',
+            access: 'view',
+        });
+        sharedTestState.items = [colleagueTest('tS', 'Colleague Linked'), colleagueTest('tU', 'Colleague Unrelated')];
+        mockAppValue2.classes = classesArr.map((c) => (c.id === 'c1' ? { ...c, testIds: ['t1', 'tS'] } : c));
+        renderPage();
+        fireEvent.click(screen.getAllByLabelText('studentsPage.action_class_menu')[0]);
+        fireEvent.click(screen.getByText('studentsPage.link_tests'));
+
+        expect(screen.queryByText('Colleague Unrelated — Ann')).not.toBeInTheDocument();
+        const linked = screen.getByRole('checkbox', { name: /Colleague Linked — Ann/ });
+        expect(linked).toBeChecked();
+        fireEvent.click(linked);
+        expect(mockUpdateClass).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1', testIds: ['t1'] }));
     });
 
     it('shows the no-rubrics empty state in the link modal', () => {
