@@ -23,6 +23,7 @@ const CHECK_LABEL_STYLE: React.CSSProperties = {
 
 const VIEW_LABEL_KEYS: Record<StatsView, string> = {
     rubric: 'statistics.view_by_rubric',
+    test: 'statistics.view_by_test',
     student: 'statistics.view_by_student',
     compare: 'statistics.view_compare',
 };
@@ -30,7 +31,7 @@ const VIEW_LABEL_KEYS: Record<StatsView, string> = {
 /** Lets the teacher choose which Statistics cards are shown, per view; choices persist in settings. */
 export default function StatsCustomizeModal({ hiddenSections, includeTestsInTrends, onChange, onClose }: Props) {
     const { t } = useTranslation();
-    const views: StatsView[] = ['rubric', 'student', 'compare'];
+    const views: StatsView[] = ['rubric', 'test', 'student', 'compare'];
 
     return (
         <Modal

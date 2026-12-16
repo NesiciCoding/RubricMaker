@@ -316,10 +316,18 @@ export interface ClassStats {
 }
 
 export function calcClassStats(summaries: GradeSummary[], scale: GradeScale | null): ClassStats {
-    if (summaries.length === 0) {
+    return calcScoreStats(
+        summaries.map((s) => s.modifiedPercentage),
+        scale
+    );
+}
+
+/** Class statistics over plain percentages, for results that have no rubric GradeSummary (test scores). */
+export function calcScoreStats(percentages: number[], scale: GradeScale | null): ClassStats {
+    if (percentages.length === 0) {
         return { average: 0, median: 0, highest: 0, lowest: 0, distribution: [] };
     }
-    const scores = summaries.map((s) => s.modifiedPercentage).sort((a, b) => a - b);
+    const scores = [...percentages].sort((a, b) => a - b);
     const average = scores.reduce((s, v) => s + v, 0) / scores.length;
     const mid = Math.floor(scores.length / 2);
     const median = scores.length % 2 === 0 ? (scores[mid - 1] + scores[mid]) / 2 : scores[mid];
@@ -329,8 +337,8 @@ export function calcClassStats(summaries: GradeSummary[], scale: GradeScale | nu
               // Count each summary into exactly one bucket using the same boundary logic
               // as calcLetterGrade (sorted descending, first >= min wins).
               const counts = new Map<string, number>(scale.ranges.map((r) => [r.label, 0]));
-              for (const s of summaries) {
-                  const match = matchRange(s.modifiedPercentage, scale);
+              for (const pct of percentages) {
+                  const match = matchRange(pct, scale);
                   /* v8 ignore start -- counts is pre-seeded with every range label, so get() can never be undefined */
                   if (match) counts.set(match.label, (counts.get(match.label) ?? 0) + 1);
                   /* v8 ignore stop */

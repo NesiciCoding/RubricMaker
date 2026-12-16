@@ -1,4 +1,4 @@
-export type StatsView = 'rubric' | 'student' | 'compare';
+export type StatsView = 'rubric' | 'test' | 'student' | 'compare';
 
 export interface StatsSection {
     id: string;
@@ -19,6 +19,10 @@ export const STATS_SECTIONS: StatsSection[] = [
     { id: 'rubricQuality', view: 'rubric', titleKey: 'statistics.rubric_quality.title' },
     { id: 'frameworks', view: 'rubric', titleKey: 'statistics.sections.frameworks' },
     { id: 'heatmap', view: 'rubric', titleKey: 'statistics.heatmap' },
+    { id: 'testSummaryCards', view: 'test', titleKey: 'statistics.sections.summary_cards' },
+    { id: 'testGradeDistribution', view: 'test', titleKey: 'statistics.grade_distribution' },
+    { id: 'testQuestionChart', view: 'test', titleKey: 'statistics.tests.question_avg' },
+    { id: 'testHeatmap', view: 'test', titleKey: 'statistics.tests.heatmap' },
     { id: 'gradedRubrics', view: 'student', titleKey: 'statistics.graded_rubrics' },
     { id: 'testResults', view: 'student', titleKey: 'statistics.test_results' },
     { id: 'studentProgress', view: 'student', titleKey: 'statistics.student_progress_title' },

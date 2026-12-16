@@ -538,6 +538,7 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `src/utils/statsQuery.ts` | Advanced Statistics query engine: flattens every grade into records, then filter → group → aggregate (avg, median, pass rate, spread, change) |
 | `src/utils/passThreshold.ts` | The teacher's single pass mark (Settings → Teaching), shared by the at-risk list, class insights and the Statistics query pass rate |
 | `src/utils/atRiskStudents.ts` | Ranks students with 2+ of their last 3 grades below the pass mark, worst first, for the Dashboard at-risk list |
+| `src/utils/testStatistics.ts` | One test's results for the Statistics By Test view: latest attempt per student, absentees apart, per-question averages and grade distribution |
 | `src/utils/statsSections.ts` | Catalogue of Statistics cards the teacher can show/hide in the Customise panel |
 | `src/utils/liveStudentRubrics.ts` | One live grade per student and rubric for analytics: drops soft-deleted grades, archived students, deleted rubrics and duplicate records; scopes a rubric's grades to a class |
 | `src/utils/coGradingModerationQueue.ts` | Second marks (`markerRole: 'second'`) versus student peer reviews, and the disputed ones (delta above threshold) for Second marking |

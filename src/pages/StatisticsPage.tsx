@@ -33,6 +33,8 @@ import ClassFilterChips from '../components/ui/ClassFilterChips';
 import { useSettings } from '../context/AppContext';
 import { useStoreSelector } from '../context/useStore';
 import { pickableFromPool, rubricIdsInUse, useRubricPool, useTestPool, withOwner } from '../hooks/useMaterialPool';
+import TestStatsView from '../components/Statistics/TestStatsView';
+import { buildTestStatistics, isStatisticsTest } from '../utils/testStatistics';
 import {
     calcGradeSummary,
     calcClassStats,
@@ -143,7 +145,7 @@ export default function StatisticsPage() {
     // Statistics and rubric filters/pickers also cover colleague rubrics/tests used in a
     // co-taught class, not just the teacher's own library.
     const { rubrics, isOwnRubric, ownerNameOf: rubricOwnerName } = useRubricPool(ownRubrics);
-    const { tests } = useTestPool(ownTests);
+    const { tests, isOwnTest, ownerNameOf: testOwnerName } = useTestPool(ownTests);
     const students = useMemo(() => allStudents.filter((s) => !s.archivedAt), [allStudents]);
     const studentRubrics = useMemo(
         () => liveStudentRubrics(allStudentRubrics, students, rubrics),
@@ -157,7 +159,7 @@ export default function StatisticsPage() {
     // ── View mode ────────────────────────────────────────────────────────────
     const [tourRun, setTourRun] = useState(false);
     const statsTourSteps = useMemo(() => getStatisticsTourSteps(t), [t]);
-    const [viewMode, setViewMode] = useState<'rubric' | 'student' | 'compare' | 'query'>('rubric');
+    const [viewMode, setViewMode] = useState<'rubric' | 'test' | 'student' | 'compare' | 'query'>('rubric');
     const [customizeOpen, setCustomizeOpen] = useState(false);
     const show = (id: string) => isSectionVisible(settings.statisticsHiddenSections, id);
     const trendIncludeTests = settings.statisticsTrendIncludeTests ?? true;
@@ -388,6 +390,39 @@ export default function StatisticsPage() {
             tests,
         });
     }, [selectedClassId, rubrics, studentRubrics, students, gradeScales, trendStudentTests, tests]);
+
+    // ── Test view data ────────────────────────────────────────────────────────
+    // Graded assessments only: practice runs are ungraded and placement runs yield a CEFR estimate.
+    const pickerTests = useMemo(() => {
+        const used = new Set(studentTests.map((st) => st.testId));
+        return pickableFromPool(tests, isOwnTest, used).filter(
+            (test) => isStatisticsTest(test) && (!test.archivedAt || used.has(test.id))
+        );
+    }, [tests, isOwnTest, studentTests]);
+    const [selectedTestId, setSelectedTestId] = useState('');
+    // Open on a test that has results rather than an empty one at the top of the library.
+    const activeTestId = pickerTests.some((test) => test.id === selectedTestId)
+        ? selectedTestId
+        : (pickerTests.find((test) => studentTests.some((st) => st.testId === test.id))?.id ??
+          pickerTests[0]?.id ??
+          '');
+    const selectedTest = pickerTests.find((test) => test.id === activeTestId);
+    const testScopeStudents = useMemo(
+        () => (selectedClassId === 'all' ? students : students.filter((s) => s.classId === selectedClassId)),
+        [students, selectedClassId]
+    );
+    const testStatistics = useMemo(() => {
+        if (viewMode !== 'test' || !selectedTest) return null;
+        const testScaleId = selectedTest.gradeScaleId ?? settings.defaultGradeScaleId;
+        const testScale =
+            testScaleId === 'none' ? null : (gradeScales.find((g) => g.id === testScaleId) ?? gradeScales[0] ?? null);
+        return buildTestStatistics({
+            test: selectedTest,
+            studentTests,
+            students: testScopeStudents,
+            scale: testScale,
+        });
+    }, [viewMode, selectedTest, studentTests, testScopeStudents, gradeScales, settings.defaultGradeScaleId]);
 
     // ── Compare mode data ─────────────────────────────────────────────────────
     const compareRubric = rubrics.find((r) => r.id === activeCompareRubricId);
@@ -722,6 +757,35 @@ export default function StatisticsPage() {
         downloadCsv(csv, filename);
     }
 
+    function handleDownloadTestCsv() {
+        /* v8 ignore next -- the download button only renders with a test and result rows */
+        if (!selectedTest || !testStatistics || testStatistics.rows.length === 0) return;
+        const questionLabels = uniqueColumnLabels(
+            testStatistics.questions.map((q) =>
+                selectedTest.scoreOnly && q.prompt
+                    ? q.prompt
+                    : t('statistics.tests.question_short', { number: q.number })
+            ),
+            (position) => `#${position}`
+        );
+        const rows = testStatistics.rows.map((row) => {
+            const base: Record<string, string | number> = {
+                Name: row.student.name,
+                'Score (%)': Math.round(row.percentage),
+                Grade: row.letterGrade,
+                Points: row.totalPoints,
+                'Max Points': row.maxPoints,
+                Date: row.date.slice(0, 10),
+            };
+            testStatistics.questions.forEach((q, qi) => {
+                base[`Question: ${questionLabels[qi]} (%)`] = row.questionScores[q.id] ?? '';
+            });
+            return base;
+        });
+        const csv = Papa.unparse(rows, CSV_UNPARSE_OPTIONS);
+        downloadCsv(csv, `${t('statistics.csv_filename')}_${sanitizeFilename(selectedTest.name)}.csv`);
+    }
+
     // ── Criterion chart (bar or radar) shared renderer ────────────────────────
     const classAvgLabel = t('statistics.class_average_label');
 
@@ -800,7 +864,9 @@ export default function StatisticsPage() {
                             className="btn btn-ghost btn-sm no-print"
                             onClick={() =>
                                 navigate(
-                                    `/export?rubric=${viewMode === 'compare' ? activeCompareRubricId : activeRubricId}${viewMode === 'rubric' && selectedClassId !== 'all' ? `&class=${selectedClassId}` : ''}`
+                                    viewMode === 'test'
+                                        ? '/export'
+                                        : `/export?rubric=${viewMode === 'compare' ? activeCompareRubricId : activeRubricId}${viewMode === 'rubric' && selectedClassId !== 'all' ? `&class=${selectedClassId}` : ''}`
                                 )
                             }
                         >
@@ -833,6 +899,12 @@ export default function StatisticsPage() {
                                 onClick={() => setViewMode('rubric')}
                             >
                                 {t('statistics.view_by_rubric')}
+                            </button>
+                            <button
+                                className={`btn btn-sm ${viewMode === 'test' ? 'btn-primary' : 'btn-ghost'}`}
+                                onClick={() => setViewMode('test')}
+                            >
+                                {t('statistics.view_by_test')}
                             </button>
                             <button
                                 className={`btn btn-sm ${viewMode === 'student' ? 'btn-primary' : 'btn-ghost'}`}
@@ -972,6 +1044,54 @@ export default function StatisticsPage() {
                                     className="btn btn-secondary btn-sm"
                                     style={{ alignSelf: 'flex-end', marginBottom: 0 }}
                                     onClick={handleDownloadCsv}
+                                >
+                                    <Download size={14} /> {t('statistics.download_csv')}
+                                </button>
+                            )}
+                        </>
+                    ) : viewMode === 'test' ? (
+                        <>
+                            <div
+                                className="form-group"
+                                style={{ flex: '1 1 240px', minWidth: 200, maxWidth: 380, marginBottom: 0 }}
+                            >
+                                <label htmlFor="stats-test">{t('statistics.label_test')}</label>
+                                <select
+                                    id="stats-test"
+                                    value={activeTestId}
+                                    onChange={(e) => setSelectedTestId(e.target.value)}
+                                >
+                                    {pickerTests.map((test) => (
+                                        <option key={test.id} value={test.id}>
+                                            {withOwner(test.name, testOwnerName(test.id))}
+                                        </option>
+                                    ))}
+                                </select>
+                                {selectedTest && (
+                                    <Link
+                                        to={`/tests/${selectedTest.id}/scores`}
+                                        className="text-xs no-print"
+                                        style={{ display: 'inline-block', marginTop: 6, color: 'var(--accent-text)' }}
+                                    >
+                                        {t('statistics.tests.score_sheet_link')}
+                                    </Link>
+                                )}
+                            </div>
+                            <div className="form-group" style={{ flex: 2, minWidth: 200, marginBottom: 0 }}>
+                                <label>{t('statistics.label_class_filter')}</label>
+                                <ClassFilterChips
+                                    classes={filteredClasses}
+                                    selectedClassId={selectedClassId}
+                                    onChange={handleSelectedClassChange}
+                                    ariaLabel={t('statistics.label_class_filter')}
+                                    allLabel={t('statistics.all_classes')}
+                                />
+                            </div>
+                            {testStatistics && testStatistics.rows.length > 0 && (
+                                <button
+                                    className="btn btn-secondary btn-sm"
+                                    style={{ alignSelf: 'flex-end', marginBottom: 0 }}
+                                    onClick={handleDownloadTestCsv}
                                 >
                                     <Download size={14} /> {t('statistics.download_csv')}
                                 </button>
@@ -1906,6 +2026,22 @@ export default function StatisticsPage() {
                         )}
                     </>
                 )}
+
+                {/* ── Test view ── */}
+                {chartsReady &&
+                    viewMode === 'test' &&
+                    (selectedTest && testStatistics ? (
+                        <TestStatsView
+                            test={selectedTest}
+                            data={testStatistics}
+                            enrolledCount={testScopeStudents.length}
+                            show={show}
+                            distributionMode={distributionMode}
+                            onDistributionModeChange={(mode) => updateSettings({ statisticsDistributionMode: mode })}
+                        />
+                    ) : (
+                        <EmptyState icon={BookOpen} description={t('statistics.tests.no_tests')} />
+                    ))}
 
                 {/* ── Advanced query view ── */}
                 {chartsReady && viewMode === 'query' && (

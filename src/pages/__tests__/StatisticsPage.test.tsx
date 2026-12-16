@@ -1357,6 +1357,81 @@ describe('StatisticsPage', () => {
         expect(screen.queryByText(/statistics\.table_score/)).not.toBeInTheDocument();
     });
 
+    it('shows one test’s results in the By Test view, with heat map detail and CSV export', async () => {
+        const answered = {
+            id: 'st-carol',
+            testId: 't1',
+            studentId: 's3',
+            answers: [{ questionId: 'q1', response: 'A', pointsEarned: 7 }],
+            status: 'graded',
+            startedAt: '2024-01-10T00:00:00Z',
+            gradedAt: '2024-01-12T00:00:00Z',
+        };
+        mockAppValue2.studentTests = [...studentTestsArr, answered];
+        h.notify();
+        try {
+            renderPage2();
+            await waitForCharts();
+            fireEvent.click(screen.getByText('statistics.view_by_test'));
+            await waitForCharts();
+            // The placement test is not a graded assessment, so only the two quizzes are offered.
+            const picker = screen.getByLabelText('statistics.label_test') as HTMLSelectElement;
+            expect(Array.from(picker.options).map((o) => o.value)).toEqual(['t1', 't2']);
+            expect(picker).toHaveValue('t1');
+            expect(screen.getByText('statistics.tests.stat_students_scored')).toBeInTheDocument();
+            expect(screen.getByText('statistics.tests.question_avg')).toBeInTheDocument();
+            expect(screen.getByText('statistics.tests.heatmap')).toBeInTheDocument();
+            expect(screen.getByText('statistics.tests.score_sheet_link').closest('a')).toHaveAttribute(
+                'href',
+                '/tests/t1/scores'
+            );
+
+            // Bob's result is a typed-in total, so only Carol has a heat map row.
+            expect(screen.queryByRole('button', { name: 'Bob' })).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', { name: 'Carol' }));
+            expect(screen.getByText('statistics.tests.open_result').closest('a')).toHaveAttribute(
+                'href',
+                '/tests/t1/results/st-carol'
+            );
+            fireEvent.click(screen.getByRole('button', { name: 'Carol' }));
+            expect(screen.queryByText('statistics.tests.open_result')).not.toBeInTheDocument();
+
+            fireEvent.click(screen.getByText('statistics.distribution_percentage'));
+            expect(mockUpdateSettings2).toHaveBeenCalledWith({ statisticsDistributionMode: 'percentage' });
+
+            fireEvent.click(screen.getByText('statistics.download_csv'));
+            const blob = h.saveAs.mock.calls.at(-1)![0] as Blob;
+            const text = await new Promise<string>((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result as string);
+                reader.readAsText(blob);
+            });
+            const [header, ...lines] = text
+                .replace(/^\uFEFF/, '')
+                .trim()
+                .split('\r\n');
+            expect(header).toContain('Question: statistics.tests.question_short');
+            expect(lines.find((l) => l.startsWith('Carol'))).toMatch(/,70$/);
+            expect(lines.find((l) => l.startsWith('Bob'))).toMatch(/,$/);
+
+            fireEvent.click(screen.getByText('navigation.export'));
+        } finally {
+            mockAppValue2.studentTests = studentTestsArr;
+            h.notify();
+        }
+    });
+
+    it('shows the empty state for a test without results in the By Test view', async () => {
+        renderPage2();
+        await waitForCharts();
+        fireEvent.click(screen.getByText('statistics.view_by_test'));
+        await waitForCharts();
+        fireEvent.change(screen.getByLabelText('statistics.label_test'), { target: { value: 't2' } });
+        await waitForCharts();
+        expect(screen.getByText('statistics.tests.no_results')).toBeInTheDocument();
+        expect(screen.queryByText('statistics.download_csv')).not.toBeInTheDocument();
+    });
+
     it('prints via the toolbar button and returns to the rubric view', async () => {
         const printSpy = vi.fn();
         vi.stubGlobal('print', printSpy);
