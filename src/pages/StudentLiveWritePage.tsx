@@ -5,6 +5,8 @@ import { CheckCircle, Clock, Lightbulb, Loader2 } from 'lucide-react';
 import CefrBadge from '../components/CEFR/CefrBadge';
 import EssayEditor from '../components/Editor/EssayEditor';
 import LiveWritingFinishedPanel from '../components/LiveWriting/LiveWritingFinishedPanel';
+import PageTour from '../components/Tour/PageTour';
+import { usePageTourState } from '../hooks/usePageTourState';
 import { LiveWritingAdapter } from '../services/database/LiveWritingAdapter';
 import type {
     CefrLevel,
@@ -42,6 +44,7 @@ function formatCountdown(ms: number): string {
  */
 export default function StudentLiveWritePage() {
     const { t } = useTranslation();
+    const tour = usePageTourState('studentlivewrite');
     const navigate = useNavigate();
     const { code: routeCode } = useParams<{ code: string }>();
     const adapter = useMemo(() => LiveWritingAdapter.forStudent(), []);
@@ -610,6 +613,7 @@ export default function StudentLiveWritePage() {
 
     return (
         <main className="live-student-page">
+            <PageTour {...tour.tourProps} />
             <style>{`
                 .live-student-page { min-height: 100vh; background: var(--bg); color: var(--text); }
                 .live-student-header { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--border); }
@@ -650,7 +654,13 @@ export default function StudentLiveWritePage() {
                         </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                    <div
+                        data-tour="sl-actions"
+                        style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}
+                    >
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={tour.start}>
+                            {t('tutorial.page_tour_button')}
+                        </button>
                         {sessionStatus === 'writing' && (
                             <div
                                 role="timer"
@@ -793,18 +803,20 @@ export default function StudentLiveWritePage() {
                             <span id="live-writing-editor-label" className="sr-only">
                                 {t('liveWriting.student_editor_label')}
                             </span>
-                            <EssayEditor
-                                key={`round-${state.currentRound}`}
-                                content={editorContent}
-                                onChange={setHtml}
-                                editable={editable}
-                                placeholder={t('essay.editor_placeholder')}
-                                defaultPageMode={false}
-                                allowPageMode={false}
-                                minHeight={360}
-                                ariaLabelledBy="live-writing-editor-label"
-                                lang="en"
-                            />
+                            <div data-tour="sl-editor">
+                                <EssayEditor
+                                    key={`round-${state.currentRound}`}
+                                    content={editorContent}
+                                    onChange={setHtml}
+                                    editable={editable}
+                                    placeholder={t('essay.editor_placeholder')}
+                                    defaultPageMode={false}
+                                    allowPageMode={false}
+                                    minHeight={360}
+                                    ariaLabelledBy="live-writing-editor-label"
+                                    lang="en"
+                                />
+                            </div>
 
                             {editable && (
                                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 14 }}>
@@ -911,7 +923,7 @@ function PublicShell({ children }: { children: React.ReactNode }) {
                 color: 'var(--text)',
             }}
         >
-            <div className="card" style={{ width: '100%', maxWidth: 560, padding: 28 }}>
+            <div className="card" data-tour="sl-join" style={{ width: '100%', maxWidth: 560, padding: 28 }}>
                 {children}
             </div>
         </main>

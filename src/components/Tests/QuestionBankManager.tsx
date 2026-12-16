@@ -296,7 +296,7 @@ export default function QuestionBankManager({ onSelect }: QuestionBankManagerPro
                 }}
             >
                 {manager && (
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                    <div data-tour="qb-tools" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                         <button type="button" className="btn btn-primary btn-sm" onClick={handleCreate}>
                             <Plus size={14} /> {t('questionBank.new_button')}
                         </button>
@@ -317,165 +317,47 @@ export default function QuestionBankManager({ onSelect }: QuestionBankManagerPro
                         </button>
                     </div>
                 )}
-                <div className="input-group">
-                    <Search size={16} style={{ color: 'var(--text-dim)' }} />
-                    <input
-                        type="text"
-                        placeholder={t('questionBank.search_placeholder')}
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        style={{ border: 'none', background: 'transparent', width: '100%' }}
-                    />
-                </div>
-
-                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <select
-                        aria-label={t('questionBank.filter_kind_label')}
-                        value={kindFilter}
-                        onChange={(e) => setKindFilter(e.target.value as 'all' | 'question' | 'section')}
-                        style={{ fontSize: '0.8rem' }}
-                    >
-                        <option value="all">{t('questionBank.filter_kind_all')}</option>
-                        <option value="question">{t('questionBank.filter_kind_question')}</option>
-                        <option value="section">{t('questionBank.filter_kind_section')}</option>
-                    </select>
-                    <select
-                        aria-label={t('questionBank.filter_type_label')}
-                        value={typeFilter}
-                        onChange={(e) => setTypeFilter(e.target.value as TestQuestionType | '')}
-                        style={{ fontSize: '0.8rem' }}
-                    >
-                        <option value="">{t('questionBank.filter_type_any')}</option>
-                        {QUESTION_TYPES.map((type) => (
-                            <option key={type} value={type}>
-                                {t(questionTypeLabelKey(type))}
-                            </option>
-                        ))}
-                    </select>
-                    <select
-                        aria-label={t('questionBank.cefr_skill_label')}
-                        value={skillFilter}
-                        onChange={(e) => setSkillFilter(e.target.value as QuestionBankSkill | '')}
-                        style={{ fontSize: '0.8rem' }}
-                    >
-                        <option value="">{t('questionBank.cefr_skill_none')}</option>
-                        {QUESTION_BANK_SKILLS.map((skill) => (
-                            <option key={skill} value={skill}>
-                                {t(`cefr.skills.${skill}`)}
-                            </option>
-                        ))}
-                    </select>
-                    {manager && (
-                        <select
-                            aria-label={t('questionBank.sort_label')}
-                            value={sortMode}
-                            onChange={(e) => setSortMode(e.target.value as SortMode)}
-                            style={{ fontSize: '0.8rem' }}
-                        >
-                            <option value="newest">{t('questionBank.sort_newest')}</option>
-                            <option value="prompt">{t('questionBank.sort_prompt')}</option>
-                        </select>
-                    )}
-                </div>
-
-                {allTags.length > 0 && (
-                    <TagFilterChips
-                        tags={allTags}
-                        isSelected={(tag) => selectedTags.has(tag)}
-                        onToggle={toggleTagFilter}
-                    />
-                )}
-
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {CEFR_LEVELS.map((lvl) => (
-                        <button
-                            key={lvl}
-                            type="button"
-                            className={`btn btn-xs ${selectedCefr.has(lvl) ? 'btn-primary' : 'btn-secondary'}`}
-                            onClick={() => toggleCefrFilter(lvl)}
-                            aria-pressed={selectedCefr.has(lvl)}
-                            style={{ borderRadius: 12, fontSize: '0.75rem', padding: '2px 8px' }}
-                        >
-                            {lvl}
-                        </button>
-                    ))}
-                    <button
-                        type="button"
-                        className={`btn btn-xs ${selectedCefr.has('') ? 'btn-primary' : 'btn-secondary'}`}
-                        onClick={() => toggleCefrFilter('')}
-                        aria-pressed={selectedCefr.has('')}
-                        style={{ borderRadius: 12, fontSize: '0.75rem', padding: '2px 8px' }}
-                    >
-                        {t('tests.section_cefr_level_none')}
-                    </button>
-                </div>
-
-                {manager && filteredItems.length > 0 && (
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem' }}>
-                        <input
-                            type="checkbox"
-                            checked={allFilteredSelected}
-                            ref={(el) => {
-                                if (el) el.indeterminate = someFilteredSelected && !allFilteredSelected;
-                            }}
-                            onChange={toggleSelectAll}
-                        />
-                        {t('questionBank.select_all_hint', { count: filteredItems.length })}
-                    </label>
-                )}
-
-                {manager && selectedIds.size > 0 && (
-                    <div
-                        className="card"
-                        style={{
-                            padding: 10,
-                            display: 'flex',
-                            gap: 8,
-                            flexWrap: 'wrap',
-                            alignItems: 'center',
-                            background: 'var(--bg-elevated)',
-                        }}
-                    >
-                        <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
-                            {t('questionBank.bulk_bar_selected_count', { count: selectedIds.size })}
-                        </span>
-                        <button type="button" className="btn btn-danger btn-xs" onClick={handleBulkDelete}>
-                            <Trash2 size={12} /> {t('questionBank.bulk_delete_button')}
-                        </button>
+                <div data-tour="qb-filters" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div className="input-group">
+                        <Search size={16} style={{ color: 'var(--text-dim)' }} />
                         <input
                             type="text"
-                            value={bulkTagInput}
-                            onChange={(e) => setBulkTagInput(e.target.value)}
-                            placeholder={t('questionBank.bulk_tag_input_placeholder')}
-                            style={{ width: 140, fontSize: '0.75rem' }}
+                            placeholder={t('questionBank.search_placeholder')}
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            style={{ border: 'none', background: 'transparent', width: '100%' }}
                         />
-                        <button type="button" className="btn btn-secondary btn-xs" onClick={handleBulkAddTag}>
-                            {t('questionBank.bulk_add_tags_label')}
-                        </button>
-                        <button type="button" className="btn btn-secondary btn-xs" onClick={handleBulkRemoveTag}>
-                            {t('questionBank.bulk_remove_tags_label')}
-                        </button>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                         <select
-                            aria-label={t('questionBank.bulk_set_cefr_label')}
-                            value={bulkCefrValue}
-                            onChange={(e) => setBulkCefrValue(e.target.value as CefrLevel | '')}
-                            style={{ fontSize: '0.75rem' }}
+                            aria-label={t('questionBank.filter_kind_label')}
+                            value={kindFilter}
+                            onChange={(e) => setKindFilter(e.target.value as 'all' | 'question' | 'section')}
+                            style={{ fontSize: '0.8rem' }}
                         >
-                            <option value="">{t('tests.section_cefr_level_none')}</option>
-                            {CEFR_LEVELS.map((lvl) => (
-                                <option key={lvl} value={lvl}>
-                                    {lvl}
+                            <option value="all">{t('questionBank.filter_kind_all')}</option>
+                            <option value="question">{t('questionBank.filter_kind_question')}</option>
+                            <option value="section">{t('questionBank.filter_kind_section')}</option>
+                        </select>
+                        <select
+                            aria-label={t('questionBank.filter_type_label')}
+                            value={typeFilter}
+                            onChange={(e) => setTypeFilter(e.target.value as TestQuestionType | '')}
+                            style={{ fontSize: '0.8rem' }}
+                        >
+                            <option value="">{t('questionBank.filter_type_any')}</option>
+                            {QUESTION_TYPES.map((type) => (
+                                <option key={type} value={type}>
+                                    {t(questionTypeLabelKey(type))}
                                 </option>
                             ))}
                         </select>
-                        <button type="button" className="btn btn-secondary btn-xs" onClick={handleBulkApplyCefr}>
-                            {t('questionBank.bulk_cefr_apply_button')}
-                        </button>
                         <select
-                            aria-label={t('questionBank.bulk_set_skill_label')}
-                            value={bulkSkillValue}
-                            onChange={(e) => setBulkSkillValue(e.target.value as QuestionBankSkill | '')}
-                            style={{ fontSize: '0.75rem' }}
+                            aria-label={t('questionBank.cefr_skill_label')}
+                            value={skillFilter}
+                            onChange={(e) => setSkillFilter(e.target.value as QuestionBankSkill | '')}
+                            style={{ fontSize: '0.8rem' }}
                         >
                             <option value="">{t('questionBank.cefr_skill_none')}</option>
                             {QUESTION_BANK_SKILLS.map((skill) => (
@@ -484,22 +366,142 @@ export default function QuestionBankManager({ onSelect }: QuestionBankManagerPro
                                 </option>
                             ))}
                         </select>
-                        <button type="button" className="btn btn-secondary btn-xs" onClick={handleBulkApplySkill}>
-                            {t('questionBank.bulk_set_skill_label')}
-                        </button>
+                        {manager && (
+                            <select
+                                aria-label={t('questionBank.sort_label')}
+                                value={sortMode}
+                                onChange={(e) => setSortMode(e.target.value as SortMode)}
+                                style={{ fontSize: '0.8rem' }}
+                            >
+                                <option value="newest">{t('questionBank.sort_newest')}</option>
+                                <option value="prompt">{t('questionBank.sort_prompt')}</option>
+                            </select>
+                        )}
+                    </div>
+
+                    {allTags.length > 0 && (
+                        <TagFilterChips
+                            tags={allTags}
+                            isSelected={(tag) => selectedTags.has(tag)}
+                            onToggle={toggleTagFilter}
+                        />
+                    )}
+
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {CEFR_LEVELS.map((lvl) => (
+                            <button
+                                key={lvl}
+                                type="button"
+                                className={`btn btn-xs ${selectedCefr.has(lvl) ? 'btn-primary' : 'btn-secondary'}`}
+                                onClick={() => toggleCefrFilter(lvl)}
+                                aria-pressed={selectedCefr.has(lvl)}
+                                style={{ borderRadius: 12, fontSize: '0.75rem', padding: '2px 8px' }}
+                            >
+                                {lvl}
+                            </button>
+                        ))}
                         <button
                             type="button"
-                            className="btn btn-ghost btn-icon btn-xs"
-                            aria-label={t('common.cancel')}
-                            onClick={() => setSelectedIds(new Set())}
+                            className={`btn btn-xs ${selectedCefr.has('') ? 'btn-primary' : 'btn-secondary'}`}
+                            onClick={() => toggleCefrFilter('')}
+                            aria-pressed={selectedCefr.has('')}
+                            style={{ borderRadius: 12, fontSize: '0.75rem', padding: '2px 8px' }}
                         >
-                            <X size={14} />
+                            {t('tests.section_cefr_level_none')}
                         </button>
                     </div>
-                )}
+
+                    {manager && filteredItems.length > 0 && (
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem' }}>
+                            <input
+                                type="checkbox"
+                                checked={allFilteredSelected}
+                                ref={(el) => {
+                                    if (el) el.indeterminate = someFilteredSelected && !allFilteredSelected;
+                                }}
+                                onChange={toggleSelectAll}
+                            />
+                            {t('questionBank.select_all_hint', { count: filteredItems.length })}
+                        </label>
+                    )}
+
+                    {manager && selectedIds.size > 0 && (
+                        <div
+                            className="card"
+                            style={{
+                                padding: 10,
+                                display: 'flex',
+                                gap: 8,
+                                flexWrap: 'wrap',
+                                alignItems: 'center',
+                                background: 'var(--bg-elevated)',
+                            }}
+                        >
+                            <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+                                {t('questionBank.bulk_bar_selected_count', { count: selectedIds.size })}
+                            </span>
+                            <button type="button" className="btn btn-danger btn-xs" onClick={handleBulkDelete}>
+                                <Trash2 size={12} /> {t('questionBank.bulk_delete_button')}
+                            </button>
+                            <input
+                                type="text"
+                                value={bulkTagInput}
+                                onChange={(e) => setBulkTagInput(e.target.value)}
+                                placeholder={t('questionBank.bulk_tag_input_placeholder')}
+                                style={{ width: 140, fontSize: '0.75rem' }}
+                            />
+                            <button type="button" className="btn btn-secondary btn-xs" onClick={handleBulkAddTag}>
+                                {t('questionBank.bulk_add_tags_label')}
+                            </button>
+                            <button type="button" className="btn btn-secondary btn-xs" onClick={handleBulkRemoveTag}>
+                                {t('questionBank.bulk_remove_tags_label')}
+                            </button>
+                            <select
+                                aria-label={t('questionBank.bulk_set_cefr_label')}
+                                value={bulkCefrValue}
+                                onChange={(e) => setBulkCefrValue(e.target.value as CefrLevel | '')}
+                                style={{ fontSize: '0.75rem' }}
+                            >
+                                <option value="">{t('tests.section_cefr_level_none')}</option>
+                                {CEFR_LEVELS.map((lvl) => (
+                                    <option key={lvl} value={lvl}>
+                                        {lvl}
+                                    </option>
+                                ))}
+                            </select>
+                            <button type="button" className="btn btn-secondary btn-xs" onClick={handleBulkApplyCefr}>
+                                {t('questionBank.bulk_cefr_apply_button')}
+                            </button>
+                            <select
+                                aria-label={t('questionBank.bulk_set_skill_label')}
+                                value={bulkSkillValue}
+                                onChange={(e) => setBulkSkillValue(e.target.value as QuestionBankSkill | '')}
+                                style={{ fontSize: '0.75rem' }}
+                            >
+                                <option value="">{t('questionBank.cefr_skill_none')}</option>
+                                {QUESTION_BANK_SKILLS.map((skill) => (
+                                    <option key={skill} value={skill}>
+                                        {t(`cefr.skills.${skill}`)}
+                                    </option>
+                                ))}
+                            </select>
+                            <button type="button" className="btn btn-secondary btn-xs" onClick={handleBulkApplySkill}>
+                                {t('questionBank.bulk_set_skill_label')}
+                            </button>
+                            <button
+                                type="button"
+                                className="btn btn-ghost btn-icon btn-xs"
+                                aria-label={t('common.cancel')}
+                                onClick={() => setSelectedIds(new Set())}
+                            >
+                                <X size={14} />
+                            </button>
+                        </div>
+                    )}
+                </div>
             </div>
 
-            <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>
+            <div data-tour="qb-list" style={{ flex: 1, overflowY: 'auto', padding: 16 }}>
                 {filteredItems.length === 0 ? (
                     <EmptyState description={t('questionBank.empty_state')} />
                 ) : (

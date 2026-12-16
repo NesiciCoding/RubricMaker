@@ -389,6 +389,7 @@ export default function EssayBuilderPage() {
                 run={tourRun}
                 onFinish={() => setTourRun(false)}
                 onStartRequest={() => setTourRun(true)}
+                tourId="essaybuilder"
             />
             <Topbar
                 title={existing ? t('essays.builder_title_edit') : t('essays.builder_title_new')}

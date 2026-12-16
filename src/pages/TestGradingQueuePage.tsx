@@ -1243,6 +1243,9 @@ export default function TestGradingQueuePage() {
                 title={t('tests.queue.title_with_name', { name: test.name })}
                 actions={
                     <>
+                        <button className="btn btn-ghost btn-sm" onClick={tour.start}>
+                            {t('tutorial.page_tour_button')}
+                        </button>
                         {unsavedCount > 0 && (
                             <span className="badge badge-yellow" title={t('tests.queue.unsaved_title')}>
                                 {t('tests.queue.unsaved_badge', { count: unsavedCount })}

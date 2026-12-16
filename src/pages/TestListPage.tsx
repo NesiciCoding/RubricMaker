@@ -377,7 +377,11 @@ export default function TestListPage() {
                         <button className="btn btn-secondary btn-sm" onClick={handleNewScoreOnly}>
                             <Table2 size={15} /> {t('tests.scoreSheet.new_score_only')}
                         </button>
-                        <button className="btn btn-secondary btn-sm" onClick={() => setShowGenerateModal(true)}>
+                        <button
+                            data-tour="tl-tools"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => setShowGenerateModal(true)}
+                        >
                             <Sparkles size={15} /> {t('generateTest.entry_point')}
                         </button>
                         <button className="btn btn-secondary btn-sm" onClick={() => setShowImportTest(true)}>
@@ -425,23 +429,25 @@ export default function TestListPage() {
                     </div>
                 </div>
                 <DragDropContext onBeforeCapture={startFolderDrop} onDragEnd={handleDragEnd}>
-                    <FolderBar
-                        folders={folders}
-                        kind="test"
-                        activeFolderId={activeFolder}
-                        items={tests.filter((test) => !test.archivedAt)}
-                        onSelect={setActiveFolder}
-                        onCreate={(parentId) => setFolderModal({ parentId })}
-                        onRename={(f) => setFolderModal({ folder: f })}
-                        onDelete={handleDeleteFolder}
-                        onMoveFolder={moveFolder}
-                        dropFolderId={dropFolderId}
-                        draggingRow={draggingRow}
-                        onShare={(f) => setSharingTarget({ kind: 'folder', id: f.id })}
-                        isFolderShared={(f) =>
-                            isShared(resolveFolderSharing(f, testFolders, settings.materialSharing).sharing)
-                        }
-                    />
+                    <div data-tour="tl-folders">
+                        <FolderBar
+                            folders={folders}
+                            kind="test"
+                            activeFolderId={activeFolder}
+                            items={tests.filter((test) => !test.archivedAt)}
+                            onSelect={setActiveFolder}
+                            onCreate={(parentId) => setFolderModal({ parentId })}
+                            onRename={(f) => setFolderModal({ folder: f })}
+                            onDelete={handleDeleteFolder}
+                            onMoveFolder={moveFolder}
+                            dropFolderId={dropFolderId}
+                            draggingRow={draggingRow}
+                            onShare={(f) => setSharingTarget({ kind: 'folder', id: f.id })}
+                            isFolderShared={(f) =>
+                                isShared(resolveFolderSharing(f, testFolders, settings.materialSharing).sharing)
+                            }
+                        />
+                    </div>
                     {visibleTests.length === 0 ? (
                         <EmptyState
                             icon={ClipboardCheck}

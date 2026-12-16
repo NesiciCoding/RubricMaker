@@ -215,7 +215,9 @@ export default function EssayListPage() {
                 }
             />
             <div className="page-content fade-in">
-                <WritingTabs active="essays" />
+                <div data-tour="el-tabs">
+                    <WritingTabs active="essays" />
+                </div>
                 <div data-tour="el-filters" style={{ display: 'flex', gap: 12, marginBottom: 20, flexWrap: 'wrap' }}>
                     <CohortFilter classes={classes} value={cohortFilter} onChange={setCohortFilter} />
                 </div>
@@ -229,18 +231,20 @@ export default function EssayListPage() {
                     />
                 ) : (
                     <DragDropContext onBeforeCapture={startFolderDrop} onDragEnd={handleDragEnd}>
-                        <FolderBar
-                            folders={folders}
-                            kind="essay"
-                            activeFolderId={activeFolder}
-                            items={groups}
-                            onSelect={setActiveFolder}
-                            onCreate={(parentId) => setFolderModal({ parentId })}
-                            onRename={(folder) => setFolderModal({ folder })}
-                            onDelete={handleDeleteFolder}
-                            onMoveFolder={moveFolder}
-                            dropFolderId={dropFolderId}
-                        />
+                        <div data-tour="el-folders">
+                            <FolderBar
+                                folders={folders}
+                                kind="essay"
+                                activeFolderId={activeFolder}
+                                items={groups}
+                                onSelect={setActiveFolder}
+                                onCreate={(parentId) => setFolderModal({ parentId })}
+                                onRename={(folder) => setFolderModal({ folder })}
+                                onDelete={handleDeleteFolder}
+                                onMoveFolder={moveFolder}
+                                dropFolderId={dropFolderId}
+                            />
+                        </div>
                         {visibleGroups.length === 0 ? (
                             <EmptyState
                                 icon={FileText}

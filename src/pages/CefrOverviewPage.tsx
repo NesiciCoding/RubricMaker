@@ -175,6 +175,7 @@ export default function CefrOverviewPage() {
                 run={tourRun}
                 onFinish={() => setTourRun(false)}
                 onStartRequest={() => setTourRun(true)}
+                tourId="cefr"
             />
             <Topbar
                 title={t('progress.page_title')}

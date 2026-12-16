@@ -3,7 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Send } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../components/ui/EmptyState';
+import PageTour from '../components/Tour/PageTour';
 import { loadDb } from '../services/database/lazyDb';
+import { usePageTourState } from '../hooks/usePageTourState';
 import { useToast } from '../hooks/useToast';
 import type { MyPeerReviewAssignment } from '../types';
 
@@ -34,6 +36,7 @@ function draftFrom(a: MyPeerReviewAssignment): Draft {
 export default function StudentPeerReviewPage() {
     const { studentId, assignmentId } = useParams<{ studentId: string; assignmentId: string }>();
     const { t, i18n } = useTranslation();
+    const tour = usePageTourState('studentpeerreview');
     const navigate = useNavigate();
     const { showToast } = useToast();
     const [assignment, setAssignment] = useState<MyPeerReviewAssignment | null | undefined>(undefined);
@@ -96,9 +99,23 @@ export default function StudentPeerReviewPage() {
 
     return (
         <div style={{ maxWidth: 820, margin: '0 auto', padding: '24px 16px' }}>
-            <Link to={backPath} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 16 }}>
-                <ArrowLeft size={16} /> {t('portalPeerReview.back')}
-            </Link>
+            <PageTour {...tour.tourProps} />
+            <div
+                style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    marginBottom: 16,
+                }}
+            >
+                <Link to={backPath} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <ArrowLeft size={16} /> {t('portalPeerReview.back')}
+                </Link>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={tour.start}>
+                    {t('tutorial.page_tour_button')}
+                </button>
+            </div>
             {failed ? (
                 <p role="alert">{t('portalPeerReview.load_failed')}</p>
             ) : assignment === undefined ? (
@@ -110,96 +127,107 @@ export default function StudentPeerReviewPage() {
                 />
             ) : (
                 <form onSubmit={(e) => void submit(e)}>
-                    <h1 style={{ marginTop: 0 }}>
-                        {t('portalPeerReview.review_of', { name: assignment.revieweeName })}
-                    </h1>
-                    <p className="text-muted" style={{ marginTop: 0 }}>
-                        {assignment.rubricName}
-                        {assignment.round > 1 && ` · ${t('peerReview.round_n', { n: assignment.round })}`}
-                        {assignment.dueAt &&
-                            ` · ${t('portalPeerReview.due_on', { date: dateFormat.format(new Date(assignment.dueAt)) })}`}
-                    </p>
-                    {assignment.instructions && (
-                        <div className="card" style={{ whiteSpace: 'pre-wrap', marginBottom: 16 }}>
-                            <h2 style={{ marginTop: 0, fontSize: '1rem' }}>{t('portalPeerReview.instructions')}</h2>
-                            {assignment.instructions}
-                        </div>
-                    )}
-                    <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-                        {assignment.anonymous
-                            ? t('portalPeerReview.privacy_anonymous', { name: assignment.revieweeName })
-                            : t('portalPeerReview.privacy_named', { name: assignment.revieweeName })}
-                    </p>
-                    {assignment.releasedAt && (
-                        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-                            {t('portalPeerReview.released_note')}
+                    <div data-tour="spr-intro">
+                        <h1 style={{ marginTop: 0 }}>
+                            {t('portalPeerReview.review_of', { name: assignment.revieweeName })}
+                        </h1>
+                        <p className="text-muted" style={{ marginTop: 0 }}>
+                            {assignment.rubricName}
+                            {assignment.round > 1 && ` · ${t('peerReview.round_n', { n: assignment.round })}`}
+                            {assignment.dueAt &&
+                                ` · ${t('portalPeerReview.due_on', { date: dateFormat.format(new Date(assignment.dueAt)) })}`}
                         </p>
-                    )}
-
-                    {assignment.criteria.map((c) => (
-                        <fieldset
-                            key={c.id}
-                            className="card"
-                            style={{ marginBottom: 16, border: '1px solid var(--border)' }}
-                        >
-                            <legend style={{ fontWeight: 600, padding: '0 6px' }}>{c.title}</legend>
-                            {c.description && (
-                                <p className="text-muted text-sm" style={{ marginTop: 0 }}>
-                                    {c.description}
-                                </p>
-                            )}
-                            <div style={{ display: 'grid', gap: 8 }}>
-                                {c.levels.map((l) => (
-                                    <label
-                                        key={l.id}
-                                        style={{
-                                            display: 'flex',
-                                            gap: 8,
-                                            alignItems: 'flex-start',
-                                            padding: '8px 10px',
-                                            borderRadius: 8,
-                                            border: '1px solid var(--border)',
-                                            background: draft.levels[c.id] === l.id ? 'var(--bg-panel)' : 'transparent',
-                                            cursor: 'pointer',
-                                        }}
-                                    >
-                                        <input
-                                            type="radio"
-                                            name={`level-${c.id}`}
-                                            value={l.id}
-                                            checked={draft.levels[c.id] === l.id}
-                                            onChange={() =>
-                                                setDraft((d) => ({ ...d, levels: { ...d.levels, [c.id]: l.id } }))
-                                            }
-                                            style={{ marginTop: 3 }}
-                                        />
-                                        <span>
-                                            <span style={{ fontWeight: 600 }}>{l.label}</span>
-                                            {l.description && (
-                                                <span className="text-muted text-sm" style={{ display: 'block' }}>
-                                                    {l.description}
-                                                </span>
-                                            )}
-                                        </span>
-                                    </label>
-                                ))}
+                        {assignment.instructions && (
+                            <div className="card" style={{ whiteSpace: 'pre-wrap', marginBottom: 16 }}>
+                                <h2 style={{ marginTop: 0, fontSize: '1rem' }}>{t('portalPeerReview.instructions')}</h2>
+                                {assignment.instructions}
                             </div>
-                            <div className="form-group" style={{ marginTop: 12, marginBottom: 0 }}>
-                                <label htmlFor={`comment-${c.id}`}>{t('portalPeerReview.comment_label')}</label>
-                                <textarea
-                                    id={`comment-${c.id}`}
-                                    rows={3}
-                                    maxLength={COMMENT_MAX}
-                                    value={draft.comments[c.id] ?? ''}
-                                    onChange={(e) =>
-                                        setDraft((d) => ({ ...d, comments: { ...d.comments, [c.id]: e.target.value } }))
-                                    }
-                                />
-                            </div>
-                        </fieldset>
-                    ))}
+                        )}
+                        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+                            {assignment.anonymous
+                                ? t('portalPeerReview.privacy_anonymous', { name: assignment.revieweeName })
+                                : t('portalPeerReview.privacy_named', { name: assignment.revieweeName })}
+                        </p>
+                        {assignment.releasedAt && (
+                            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+                                {t('portalPeerReview.released_note')}
+                            </p>
+                        )}
+                    </div>
 
-                    <div className="form-group">
+                    <div data-tour="spr-criteria">
+                        {assignment.criteria.map((c) => (
+                            <fieldset
+                                key={c.id}
+                                className="card"
+                                style={{ marginBottom: 16, border: '1px solid var(--border)' }}
+                            >
+                                <legend style={{ fontWeight: 600, padding: '0 6px' }}>{c.title}</legend>
+                                {c.description && (
+                                    <p className="text-muted text-sm" style={{ marginTop: 0 }}>
+                                        {c.description}
+                                    </p>
+                                )}
+                                <div style={{ display: 'grid', gap: 8 }}>
+                                    {c.levels.map((l) => (
+                                        <label
+                                            key={l.id}
+                                            style={{
+                                                display: 'flex',
+                                                gap: 8,
+                                                alignItems: 'flex-start',
+                                                padding: '8px 10px',
+                                                borderRadius: 8,
+                                                border: '1px solid var(--border)',
+                                                background:
+                                                    draft.levels[c.id] === l.id ? 'var(--bg-panel)' : 'transparent',
+                                                cursor: 'pointer',
+                                            }}
+                                        >
+                                            <input
+                                                type="radio"
+                                                name={`level-${c.id}`}
+                                                value={l.id}
+                                                checked={draft.levels[c.id] === l.id}
+                                                onChange={() =>
+                                                    setDraft((d) => ({
+                                                        ...d,
+                                                        levels: { ...d.levels, [c.id]: l.id },
+                                                    }))
+                                                }
+                                                style={{ marginTop: 3 }}
+                                            />
+                                            <span>
+                                                <span style={{ fontWeight: 600 }}>{l.label}</span>
+                                                {l.description && (
+                                                    <span className="text-muted text-sm" style={{ display: 'block' }}>
+                                                        {l.description}
+                                                    </span>
+                                                )}
+                                            </span>
+                                        </label>
+                                    ))}
+                                </div>
+                                <div className="form-group" style={{ marginTop: 12, marginBottom: 0 }}>
+                                    <label htmlFor={`comment-${c.id}`}>{t('portalPeerReview.comment_label')}</label>
+                                    <textarea
+                                        id={`comment-${c.id}`}
+                                        rows={3}
+                                        maxLength={COMMENT_MAX}
+                                        value={draft.comments[c.id] ?? ''}
+                                        onChange={(e) =>
+                                            setDraft((d) => ({
+                                                ...d,
+                                                comments: { ...d.comments, [c.id]: e.target.value },
+                                            }))
+                                        }
+                                    />
+                                </div>
+                            </fieldset>
+                        ))}
+                    </div>
+
+                    <div className="form-group" data-tour="spr-overall">
                         <label htmlFor="peer-review-overall">{t('portalPeerReview.overall_label')}</label>
                         <textarea
                             id="peer-review-overall"
@@ -215,7 +243,10 @@ export default function StudentPeerReviewPage() {
                             {t('portalPeerReview.send_failed')}
                         </p>
                     )}
-                    <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div
+                        data-tour="spr-submit"
+                        style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}
+                    >
                         <button type="submit" className="btn btn-primary" disabled={sending}>
                             <Send size={15} aria-hidden="true" />{' '}
                             {assignment.submittedAt ? t('portalPeerReview.send_again') : t('portalPeerReview.send')}

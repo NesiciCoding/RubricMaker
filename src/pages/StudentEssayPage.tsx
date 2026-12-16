@@ -20,6 +20,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import EssayEditor from '../components/Editor/EssayEditor';
 import EssayTTSControls from '../components/Essay/EssayTTSControls';
+import PageTour from '../components/Tour/PageTour';
+import { usePageTourState } from '../hooks/usePageTourState';
 
 // Memoized so the 1Hz exam countdown tick doesn't re-render the whole TipTap editor
 // (all props passed here are stable between renders).
@@ -222,6 +224,7 @@ function isShortCode(code: string): boolean {
 
 export default function StudentEssayPage() {
     const { t } = useTranslation();
+    const tour = usePageTourState('studentessay');
     const { code } = useParams<{ code: string }>();
     const [searchParams] = useSearchParams();
     const portalReturn = portalReturnPath(searchParams);
@@ -796,6 +799,7 @@ export default function StudentEssayPage() {
                 color: 'var(--text)',
             }}
         >
+            <PageTour {...tour.tourProps} />
             {/* Draft restored banner */}
             {draftRestored && !submitted && (
                 <div
@@ -940,6 +944,11 @@ export default function StudentEssayPage() {
                     </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+                    {!submitted && (
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={tour.start}>
+                            {t('tutorial.page_tour_button')}
+                        </button>
+                    )}
                     {draftSavedAt && !submitted && (
                         <div
                             style={{
@@ -1129,21 +1138,24 @@ export default function StudentEssayPage() {
                     )}
 
                     {/* Editor */}
-                    <MemoizedEssayEditor
-                        content={html}
-                        onChange={setHtml}
-                        editable={
-                            !submitted || !(resolvedContent?.readOnlyAfterSubmit ?? assignment.readOnlyAfterSubmit)
-                        }
-                        placeholder={t('essay.editor_placeholder')}
-                        showDragHandle
-                        showTableOfContents
-                        lang={essayContentLang}
-                    />
+                    <div data-tour="se-editor">
+                        <MemoizedEssayEditor
+                            content={html}
+                            onChange={setHtml}
+                            editable={
+                                !submitted || !(resolvedContent?.readOnlyAfterSubmit ?? assignment.readOnlyAfterSubmit)
+                            }
+                            placeholder={t('essay.editor_placeholder')}
+                            showDragHandle
+                            showTableOfContents
+                            lang={essayContentLang}
+                        />
+                    </div>
 
                     {/* Submit row */}
                     {!submitted && (
                         <div
+                            data-tour="se-actions"
                             style={{
                                 display: 'flex',
                                 justifyContent: 'flex-end',
@@ -1219,6 +1231,7 @@ export default function StudentEssayPage() {
                     >
                         {(resolvedContent?.prompt ?? assignment.prompt) && (
                             <div
+                                data-tour="se-prompt"
                                 style={{
                                     background: 'color-mix(in srgb, var(--accent) 8%, transparent)',
                                     border: '1px solid color-mix(in srgb, var(--accent) 25%, transparent)',

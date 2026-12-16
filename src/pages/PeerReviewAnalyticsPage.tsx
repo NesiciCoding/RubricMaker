@@ -91,7 +91,7 @@ export default function PeerReviewAnalyticsPage() {
                         </div>
                         <p className="text-muted text-sm">{rubric.description}</p>
                     </div>
-                    <div className="card">
+                    <div className="card" data-tour="pa-heatmap">
                         <p className="text-muted text-sm" style={{ textAlign: 'center', padding: '24px 0' }}>
                             {t('peerAnalytics.empty_state')}
                         </p>
@@ -207,7 +207,7 @@ export default function PeerReviewAnalyticsPage() {
                 </div>
 
                 {/* Reviewer table */}
-                <div className="card" style={{ marginBottom: 24 }}>
+                <div className="card" data-tour="pa-reviewers" style={{ marginBottom: 24 }}>
                     <h3 style={{ marginBottom: 16 }}>
                         <Users size={18} style={{ verticalAlign: 'middle', marginRight: 8 }} />
                         {t('peerAnalytics.reviewers')}
@@ -251,7 +251,7 @@ export default function PeerReviewAnalyticsPage() {
                 {/* Round-over-round trend */}
                 {!chartsReady && trendData.length > 1 && <ChartSkeleton height="260px" />}
                 {chartsReady && trendData.length > 1 && (
-                    <div className="card">
+                    <div className="card" data-tour="pa-trends">
                         <h3 style={{ marginBottom: 16 }}>{t('peerAnalytics.round_trend')}</h3>
                         <ResponsiveContainer width="100%" height={260}>
                             <LineChart data={trendData} margin={{ top: 10, right: 24, bottom: 10, left: -10 }}>

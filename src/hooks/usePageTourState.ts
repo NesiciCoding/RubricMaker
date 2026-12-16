@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getPageTourSteps, type PageTourId } from '../data/PageTourSteps';
+import { getPageTourSteps, type PageTourId, type TourActionMap } from '../data/PageTourSteps';
 
 interface PageTourOptions {
     /** localStorage key remembering that the user has seen this tour; enables run-once-automatically. */
     seenKey?: string;
     /** Auto-run only while true (e.g. once the page content has loaded). Ignored without seenKey. */
     autoRun?: boolean;
+    /** Actions that prepare a step's target before it is shown (for example switching tabs). */
+    actions?: TourActionMap;
 }
 
 const AUTO_RUN_DELAY_MS = 400;
@@ -27,14 +29,14 @@ function writeSeen(key: string) {
     }
 }
 
-export function usePageTourState(id: PageTourId, { seenKey, autoRun = false }: PageTourOptions = {}) {
+export function usePageTourState(id: PageTourId, { seenKey, autoRun = false, actions }: PageTourOptions = {}) {
     const { t } = useTranslation();
     const [manual, setManual] = useState(false);
     const [dismissed, setDismissed] = useState(false);
     const [settled, setSettled] = useState(false);
-    const steps = useMemo(() => getPageTourSteps(t, id), [t, id]);
+    const steps = useMemo(() => getPageTourSteps(t, id, actions), [t, id, actions]);
 
-    // Steps are filtered against the DOM when the tour starts, so give freshly loaded content a moment to paint.
+    // Give freshly loaded content a moment to paint before auto-running.
     useEffect(() => {
         if (!seenKey || !autoRun) return;
         const timer = setTimeout(() => setSettled(true), AUTO_RUN_DELAY_MS);
@@ -53,6 +55,6 @@ export function usePageTourState(id: PageTourId, { seenKey, autoRun = false }: P
 
     return {
         start,
-        tourProps: { steps, run, onFinish: finish, onStartRequest: start },
+        tourProps: { steps, run, onFinish: finish, onStartRequest: start, tourId: id },
     };
 }

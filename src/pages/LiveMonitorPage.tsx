@@ -1581,350 +1581,367 @@ export default function LiveMonitorPage({ kind }: LiveMonitorPageProps) {
                     </p>
                 )}
 
-                {kind === 'test' && testTeacherKeysLoading ? (
-                    // Teacher keys still resolving: in-progress students have no persisted
-                    // row yet, so hold the skeleton instead of asserting "no students" — and
-                    // instead of rendering the persisted rows on their own, which would show
-                    // an incomplete roster until the in-progress students arrive.
-                    <InlineMonitorSkeleton />
-                ) : visibleRows.length === 0 ? (
-                    <p className="text-muted">{t('tests.monitor.no_students')}</p>
-                ) : shownRows.length === 0 ? (
-                    <p className="text-muted" data-testid="monitor-triage-empty">
-                        {t('tests.monitor.triage.empty')}
-                    </p>
-                ) : (
-                    <>
-                        {/* Presence + proctoring summary — the adaptive level grids have no question
+                <div data-tour="lm-grid">
+                    {kind === 'test' && testTeacherKeysLoading ? (
+                        // Teacher keys still resolving: in-progress students have no persisted
+                        // row yet, so hold the skeleton instead of asserting "no students" — and
+                        // instead of rendering the persisted rows on their own, which would show
+                        // an incomplete roster until the in-progress students arrive.
+                        <InlineMonitorSkeleton />
+                    ) : visibleRows.length === 0 ? (
+                        <p className="text-muted">{t('tests.monitor.no_students')}</p>
+                    ) : shownRows.length === 0 ? (
+                        <p className="text-muted" data-testid="monitor-triage-empty">
+                            {t('tests.monitor.triage.empty')}
+                        </p>
+                    ) : (
+                        <>
+                            {/* Presence + proctoring summary — the adaptive level grids have no question
                             matrix to fold it into, so they keep the card list. */}
-                        {showsProctorCards && (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                                {visibleRows.map((row, index) => {
-                                    const stalled = stalledFor(row);
-                                    const pace = paceByStudent.get(row.studentId);
-                                    return (
-                                        <div
-                                            key={row.studentId}
-                                            style={{
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'space-between',
-                                                gap: 12,
-                                                flexWrap: 'wrap',
-                                                background: 'var(--bg-elevated)',
-                                                border: '1px solid var(--border)',
-                                                borderRadius: 10,
-                                                padding: '10px 14px',
-                                            }}
-                                        >
+                            {showsProctorCards && (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                    {visibleRows.map((row, index) => {
+                                        const stalled = stalledFor(row);
+                                        const pace = paceByStudent.get(row.studentId);
+                                        return (
                                             <div
+                                                key={row.studentId}
                                                 style={{
                                                     display: 'flex',
                                                     alignItems: 'center',
+                                                    justifyContent: 'space-between',
                                                     gap: 12,
                                                     flexWrap: 'wrap',
+                                                    background: 'var(--bg-elevated)',
+                                                    border: '1px solid var(--border)',
+                                                    borderRadius: 10,
+                                                    padding: '10px 14px',
                                                 }}
                                             >
-                                                <span
-                                                    style={{ display: 'flex', flexDirection: 'column', minWidth: 120 }}
+                                                <div
+                                                    style={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: 12,
+                                                        flexWrap: 'wrap',
+                                                    }}
                                                 >
-                                                    <span style={{ fontWeight: 600, color: 'var(--text)' }}>
-                                                        {displayName(row, index)}
-                                                    </span>
-                                                    {showStatusSummary && kind === 'test' && (
-                                                        <span
-                                                            data-testid="monitor-status-summary"
-                                                            style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}
-                                                        >
-                                                            {statusSummary(row, stalled, pace)}
-                                                        </span>
-                                                    )}
-                                                </span>
-                                                <PresenceBadge presence={row.presence} status={row.status} />
-                                                {stalled !== null && (
                                                     <span
-                                                        className="badge badge-yellow"
-                                                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                                                    >
-                                                        <Hourglass size={11} aria-hidden="true" />
-                                                        {t('tests.monitor.stalled_badge', { count: stalled })}
-                                                    </span>
-                                                )}
-                                                {pace &&
-                                                    (() => {
-                                                        const { className, Icon } = PACE_BADGE[pace];
-                                                        return (
-                                                            <span
-                                                                className={className}
-                                                                style={{
-                                                                    display: 'inline-flex',
-                                                                    alignItems: 'center',
-                                                                    gap: 4,
-                                                                }}
-                                                            >
-                                                                <Icon size={11} aria-hidden="true" />
-                                                                {t(`tests.monitor.pace.${pace}`)}
-                                                            </span>
-                                                        );
-                                                    })()}
-                                                <NudgeMenu onSend={(message) => sendNudge(row.studentId, message)} />
-                                                {kind === 'test' && test?.placementEngine === 'generator' && (
-                                                    <PlacementLevelPanel
-                                                        level={row.placementLevel}
-                                                        eloAnchor={row.live.snapshot?.generatorEloAnchor}
-                                                        questionsAsked={row.live.snapshot?.questionsAsked}
-                                                        levelPath={row.levelPath}
-                                                        levelPathConfig={row.levelPathConfig}
-                                                        showConfidence={showEstimateConfidence}
-                                                        disabled={
-                                                            overridingStudentIds.has(row.studentId) ||
-                                                            row.status === 'submitted' ||
-                                                            row.status === 'late'
-                                                        }
-                                                        onNudge={(direction) =>
-                                                            void sendLevelOverride(row.studentId, direction)
-                                                        }
-                                                    />
-                                                )}
-                                            </div>
-                                            <div
-                                                style={{
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    gap: 8,
-                                                    flexWrap: 'wrap',
-                                                }}
-                                            >
-                                                {row.flags.tabSwitchCount > 0 && (
-                                                    <span
-                                                        className="badge"
                                                         style={{
-                                                            background:
-                                                                row.flags.tabSwitchCount >= TAB_SWITCH_WARNING_THRESHOLD
-                                                                    ? 'color-mix(in srgb, var(--red) 15%, transparent)'
-                                                                    : 'color-mix(in srgb, var(--yellow) 15%, transparent)',
-                                                            color:
-                                                                row.flags.tabSwitchCount >= TAB_SWITCH_WARNING_THRESHOLD
-                                                                    ? 'var(--red)'
-                                                                    : 'var(--yellow)',
-                                                            display: 'inline-flex',
-                                                            alignItems: 'center',
-                                                            gap: 4,
+                                                            display: 'flex',
+                                                            flexDirection: 'column',
+                                                            minWidth: 120,
                                                         }}
                                                     >
-                                                        <AlertTriangle size={11} />
-                                                        {t('tests.monitor.flags.tabSwitch', {
-                                                            count: row.flags.tabSwitchCount,
-                                                        })}
+                                                        <span style={{ fontWeight: 600, color: 'var(--text)' }}>
+                                                            {displayName(row, index)}
+                                                        </span>
+                                                        {showStatusSummary && kind === 'test' && (
+                                                            <span
+                                                                data-testid="monitor-status-summary"
+                                                                style={{
+                                                                    fontSize: '0.78rem',
+                                                                    color: 'var(--text-muted)',
+                                                                }}
+                                                            >
+                                                                {statusSummary(row, stalled, pace)}
+                                                            </span>
+                                                        )}
                                                     </span>
-                                                )}
-                                                {(row.flags.copyCount > 0 ||
-                                                    row.flags.cutCount > 0 ||
-                                                    row.flags.pasteCount > 0) && (
-                                                    <span className="badge badge-blue">
-                                                        {t('tests.monitor.flags.clipboard', {
-                                                            count:
-                                                                row.flags.copyCount +
-                                                                row.flags.cutCount +
-                                                                row.flags.pasteCount,
-                                                        })}
-                                                    </span>
-                                                )}
-                                                {row.flags.battery && (
-                                                    <span className="badge">
-                                                        {t('tests.monitor.flags.battery', {
-                                                            level: row.flags.battery.level,
-                                                            charging: row.flags.battery.charging ? '+' : '',
-                                                        })}
-                                                    </span>
-                                                )}
-                                                {row.flags.sebActive && (
-                                                    <span className="badge badge-green">
-                                                        {t('tests.monitor.flags.seb')}
-                                                    </span>
-                                                )}
+                                                    <PresenceBadge presence={row.presence} status={row.status} />
+                                                    {stalled !== null && (
+                                                        <span
+                                                            className="badge badge-yellow"
+                                                            style={{
+                                                                display: 'inline-flex',
+                                                                alignItems: 'center',
+                                                                gap: 4,
+                                                            }}
+                                                        >
+                                                            <Hourglass size={11} aria-hidden="true" />
+                                                            {t('tests.monitor.stalled_badge', { count: stalled })}
+                                                        </span>
+                                                    )}
+                                                    {pace &&
+                                                        (() => {
+                                                            const { className, Icon } = PACE_BADGE[pace];
+                                                            return (
+                                                                <span
+                                                                    className={className}
+                                                                    style={{
+                                                                        display: 'inline-flex',
+                                                                        alignItems: 'center',
+                                                                        gap: 4,
+                                                                    }}
+                                                                >
+                                                                    <Icon size={11} aria-hidden="true" />
+                                                                    {t(`tests.monitor.pace.${pace}`)}
+                                                                </span>
+                                                            );
+                                                        })()}
+                                                    <NudgeMenu
+                                                        onSend={(message) => sendNudge(row.studentId, message)}
+                                                    />
+                                                    {kind === 'test' && test?.placementEngine === 'generator' && (
+                                                        <PlacementLevelPanel
+                                                            level={row.placementLevel}
+                                                            eloAnchor={row.live.snapshot?.generatorEloAnchor}
+                                                            questionsAsked={row.live.snapshot?.questionsAsked}
+                                                            levelPath={row.levelPath}
+                                                            levelPathConfig={row.levelPathConfig}
+                                                            showConfidence={showEstimateConfidence}
+                                                            disabled={
+                                                                overridingStudentIds.has(row.studentId) ||
+                                                                row.status === 'submitted' ||
+                                                                row.status === 'late'
+                                                            }
+                                                            onNudge={(direction) =>
+                                                                void sendLevelOverride(row.studentId, direction)
+                                                            }
+                                                        />
+                                                    )}
+                                                </div>
+                                                <div
+                                                    style={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: 8,
+                                                        flexWrap: 'wrap',
+                                                    }}
+                                                >
+                                                    {row.flags.tabSwitchCount > 0 && (
+                                                        <span
+                                                            className="badge"
+                                                            style={{
+                                                                background:
+                                                                    row.flags.tabSwitchCount >=
+                                                                    TAB_SWITCH_WARNING_THRESHOLD
+                                                                        ? 'color-mix(in srgb, var(--red) 15%, transparent)'
+                                                                        : 'color-mix(in srgb, var(--yellow) 15%, transparent)',
+                                                                color:
+                                                                    row.flags.tabSwitchCount >=
+                                                                    TAB_SWITCH_WARNING_THRESHOLD
+                                                                        ? 'var(--red)'
+                                                                        : 'var(--yellow)',
+                                                                display: 'inline-flex',
+                                                                alignItems: 'center',
+                                                                gap: 4,
+                                                            }}
+                                                        >
+                                                            <AlertTriangle size={11} />
+                                                            {t('tests.monitor.flags.tabSwitch', {
+                                                                count: row.flags.tabSwitchCount,
+                                                            })}
+                                                        </span>
+                                                    )}
+                                                    {(row.flags.copyCount > 0 ||
+                                                        row.flags.cutCount > 0 ||
+                                                        row.flags.pasteCount > 0) && (
+                                                        <span className="badge badge-blue">
+                                                            {t('tests.monitor.flags.clipboard', {
+                                                                count:
+                                                                    row.flags.copyCount +
+                                                                    row.flags.cutCount +
+                                                                    row.flags.pasteCount,
+                                                            })}
+                                                        </span>
+                                                    )}
+                                                    {row.flags.battery && (
+                                                        <span className="badge">
+                                                            {t('tests.monitor.flags.battery', {
+                                                                level: row.flags.battery.level,
+                                                                charging: row.flags.battery.charging ? '+' : '',
+                                                            })}
+                                                        </span>
+                                                    )}
+                                                    {row.flags.sebActive && (
+                                                        <span className="badge badge-green">
+                                                            {t('tests.monitor.flags.seb')}
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
+                                        );
+                                    })}
+                                </div>
+                            )}
 
-                        {/* Kind-specific live view */}
-                        {kind === 'test' && test && !isLevelGrid && test.questions.length === 0 && (
-                            <p className="text-muted" data-testid="monitor-no-questions">
-                                {t('tests.monitor.grid.no_questions')}
-                            </p>
-                        )}
-                        {kind === 'test' && test && !isLevelGrid && (
-                            <ResponsesGrid
-                                test={test}
-                                sortRules={columnSortRules}
-                                showProgress={showProgress}
-                                showClassProgress={showClassProgress}
-                                showMilestones={showMilestones}
-                                groupBy={columnGroupBy}
-                                columnFilter={columnFilter}
-                                rows={shownRows.map((row, index) => {
-                                    const pace = paceByStudent.get(row.studentId);
-                                    const stalled = stalledFor(row);
-                                    return {
-                                        pace,
-                                        studentId: row.studentId,
-                                        displayName: displayName(row, index),
-                                        classId: row.classId,
-                                        className: row.className,
-                                        sectionPath: row.sectionPath,
-                                        answers: row.mergedAnswers,
-                                        // The proctoring list used to be a separate stack of
-                                        // cards; it now rides in the matrix row it belongs to.
-                                        proctor: {
-                                            presence: row.presence,
-                                            status: row.status,
-                                            connection: row.connection,
-                                            silentMinutes: row.silentMinutes,
-                                            flags: row.flags,
-                                            events: mergeProctorEvents(row.persistedEvents, row.live.events),
-                                            stalledMinutes: stalled,
-                                            statusSummary: showStatusSummary
-                                                ? statusSummary(row, stalled, pace)
-                                                : undefined,
-                                            onNudge: (message: string) => sendNudge(row.studentId, message),
-                                        },
-                                    };
-                                })}
-                            />
-                        )}
-
-                        {/* Adaptive placement (staircase/generator): every student sees different
-                            questions, so align on CEFR level rather than question identity. */}
-                        {kind === 'test' && isLevelGrid && (
-                            <LevelResponsesGrid
-                                showProgress={showProgress}
-                                showClassProgress={showClassProgress}
-                                showConfidence={showEstimateConfidence}
-                                maxQuestions={levelMaxQuestions}
-                                rows={visibleRows.map((row, index) => {
-                                    const finished = row.status === 'submitted' || row.status === 'late';
-                                    return {
-                                        studentId: row.studentId,
-                                        displayName: displayName(row, index),
-                                        classId: row.classId,
-                                        className: row.className,
-                                        levelPath: row.levelPath,
-                                        levelPathConfig: row.levelPathConfig,
-                                        estimatedLevel: row.placementLevel,
-                                        finished,
-                                        // A live 'submitted' broadcast can land before the persisted trace does.
-                                        questionsAnswered: finished
-                                            ? Math.max(
-                                                  row.levelPath.length,
-                                                  row.live.snapshot?.questionsAsked ?? 0,
-                                                  row.mergedAnswers.length
-                                              )
-                                            : (row.live.snapshot?.questionsAsked ??
-                                              Math.max(row.levelPath.length, row.mergedAnswers.length)),
-                                    };
-                                })}
-                            />
-                        )}
-
-                        {kind === 'essay' &&
-                            (() => {
-                                const focusedRow = focusedStudentId
-                                    ? visibleRows.find((row) => row.studentId === focusedStudentId)
-                                    : undefined;
-                                if (focusedRow) {
-                                    const index = visibleRows.indexOf(focusedRow);
-                                    const proseSnapshots = (focusedRow.live.snapshots ?? [])
-                                        .map((snap) => snap.text)
-                                        .filter((text): text is string => text !== undefined);
-                                    return (
-                                        <EssaySpotlight
-                                            displayName={displayName(focusedRow, index)}
-                                            presence={focusedRow.presence}
-                                            status={focusedRow.status}
-                                            wordCount={focusedRow.live.snapshot?.wordCount}
-                                            wordSamples={focusedRow.live.wordSamples}
-                                            lastChangeAt={focusedRow.live.lastChangeAt}
-                                            lastActivityAt={focusedRow.live.lastUpdateAt ?? undefined}
-                                            draftText={
-                                                focusedRow.live.snapshot?.text !== undefined
-                                                    ? stripCommentHtml(focusedRow.live.snapshot.text)
-                                                    : undefined
-                                            }
-                                            previousDraftText={previousDistinctDraft(
-                                                proseSnapshots.map(stripCommentHtml)
-                                            )}
-                                            snapshots={[...(focusedRow.live.snapshots ?? [])].reverse()}
-                                            events={mergeProctorEvents(
-                                                focusedRow.persistedEvents,
-                                                focusedRow.live.events
-                                            )}
-                                            flags={focusedRow.flags}
-                                            flagged={flaggedStudentIds.has(focusedRow.studentId)}
-                                            onToggleFlag={() => toggleFlag(focusedRow.studentId)}
-                                            showWritingPace={showWritingPace}
-                                            onNudge={nudgeFocusedStudent}
-                                            projectorHref={`/essays/${params.teacherKey ?? ''}/monitor/project/${focusedRow.studentId}${
-                                                focusedRow.teacherKey && focusedRow.teacherKey !== params.teacherKey
-                                                    ? `?key=${encodeURIComponent(focusedRow.teacherKey)}`
-                                                    : ''
-                                            }`}
-                                            onLeave={() => setFocusedStudentId(null)}
-                                            now={now}
-                                        />
-                                    );
-                                }
-                                return (
-                                    <EssayMonitorRoster
-                                        rows={visibleRows.map((row, index) => {
-                                            const texts = (row.live.snapshots ?? []).filter(
-                                                (snap) => snap.text !== undefined
-                                            );
-                                            const latest = texts[texts.length - 1];
-                                            const previousText = previousDistinctDraft(
-                                                texts.map((snap) => stripCommentHtml(snap.text ?? ''))
-                                            );
-                                            return {
-                                                studentId: row.studentId,
-                                                displayName: displayName(row, index),
+                            {/* Kind-specific live view */}
+                            {kind === 'test' && test && !isLevelGrid && test.questions.length === 0 && (
+                                <p className="text-muted" data-testid="monitor-no-questions">
+                                    {t('tests.monitor.grid.no_questions')}
+                                </p>
+                            )}
+                            {kind === 'test' && test && !isLevelGrid && (
+                                <ResponsesGrid
+                                    test={test}
+                                    sortRules={columnSortRules}
+                                    showProgress={showProgress}
+                                    showClassProgress={showClassProgress}
+                                    showMilestones={showMilestones}
+                                    groupBy={columnGroupBy}
+                                    columnFilter={columnFilter}
+                                    rows={shownRows.map((row, index) => {
+                                        const pace = paceByStudent.get(row.studentId);
+                                        const stalled = stalledFor(row);
+                                        return {
+                                            pace,
+                                            studentId: row.studentId,
+                                            displayName: displayName(row, index),
+                                            classId: row.classId,
+                                            className: row.className,
+                                            sectionPath: row.sectionPath,
+                                            answers: row.mergedAnswers,
+                                            // The proctoring list used to be a separate stack of
+                                            // cards; it now rides in the matrix row it belongs to.
+                                            proctor: {
                                                 presence: row.presence,
                                                 status: row.status,
                                                 connection: row.connection,
                                                 silentMinutes: row.silentMinutes,
-                                                selected: row.studentId === cursorId,
-                                                flagged: flaggedStudentIds.has(row.studentId),
-                                                typedChars: row.live.snapshot?.typedChars,
-                                                pastedChars: row.live.snapshot?.pastedChars,
-                                                wordCount: row.live.snapshot?.wordCount,
-                                                wordSamples: row.live.wordSamples,
-                                                lastChangeAt: row.live.lastChangeAt,
                                                 flags: row.flags,
-                                                draftText:
-                                                    latest?.text !== undefined
-                                                        ? stripCommentHtml(latest.text)
-                                                        : undefined,
-                                                previousText,
-                                                // Word counts land every few seconds, so the sparkline runs on
-                                                // those samples; only the prose is minute-grained.
-                                                snapshotWords: (row.live.wordSamples ?? []).map(
-                                                    (sample) => sample.words
-                                                ),
-                                                snapshotAgeAt: latest?.at,
-                                            };
-                                        })}
-                                        onWatch={(studentId) => {
-                                            setCursorStudentId(studentId);
-                                            setFocusedStudentId(studentId);
-                                        }}
-                                        showWritingPace={showWritingPace}
-                                        now={now}
-                                    />
-                                );
-                            })()}
-                    </>
-                )}
+                                                events: mergeProctorEvents(row.persistedEvents, row.live.events),
+                                                stalledMinutes: stalled,
+                                                statusSummary: showStatusSummary
+                                                    ? statusSummary(row, stalled, pace)
+                                                    : undefined,
+                                                onNudge: (message: string) => sendNudge(row.studentId, message),
+                                            },
+                                        };
+                                    })}
+                                />
+                            )}
+
+                            {/* Adaptive placement (staircase/generator): every student sees different
+                            questions, so align on CEFR level rather than question identity. */}
+                            {kind === 'test' && isLevelGrid && (
+                                <LevelResponsesGrid
+                                    showProgress={showProgress}
+                                    showClassProgress={showClassProgress}
+                                    showConfidence={showEstimateConfidence}
+                                    maxQuestions={levelMaxQuestions}
+                                    rows={visibleRows.map((row, index) => {
+                                        const finished = row.status === 'submitted' || row.status === 'late';
+                                        return {
+                                            studentId: row.studentId,
+                                            displayName: displayName(row, index),
+                                            classId: row.classId,
+                                            className: row.className,
+                                            levelPath: row.levelPath,
+                                            levelPathConfig: row.levelPathConfig,
+                                            estimatedLevel: row.placementLevel,
+                                            finished,
+                                            // A live 'submitted' broadcast can land before the persisted trace does.
+                                            questionsAnswered: finished
+                                                ? Math.max(
+                                                      row.levelPath.length,
+                                                      row.live.snapshot?.questionsAsked ?? 0,
+                                                      row.mergedAnswers.length
+                                                  )
+                                                : (row.live.snapshot?.questionsAsked ??
+                                                  Math.max(row.levelPath.length, row.mergedAnswers.length)),
+                                        };
+                                    })}
+                                />
+                            )}
+
+                            {kind === 'essay' &&
+                                (() => {
+                                    const focusedRow = focusedStudentId
+                                        ? visibleRows.find((row) => row.studentId === focusedStudentId)
+                                        : undefined;
+                                    if (focusedRow) {
+                                        const index = visibleRows.indexOf(focusedRow);
+                                        const proseSnapshots = (focusedRow.live.snapshots ?? [])
+                                            .map((snap) => snap.text)
+                                            .filter((text): text is string => text !== undefined);
+                                        return (
+                                            <EssaySpotlight
+                                                displayName={displayName(focusedRow, index)}
+                                                presence={focusedRow.presence}
+                                                status={focusedRow.status}
+                                                wordCount={focusedRow.live.snapshot?.wordCount}
+                                                wordSamples={focusedRow.live.wordSamples}
+                                                lastChangeAt={focusedRow.live.lastChangeAt}
+                                                lastActivityAt={focusedRow.live.lastUpdateAt ?? undefined}
+                                                draftText={
+                                                    focusedRow.live.snapshot?.text !== undefined
+                                                        ? stripCommentHtml(focusedRow.live.snapshot.text)
+                                                        : undefined
+                                                }
+                                                previousDraftText={previousDistinctDraft(
+                                                    proseSnapshots.map(stripCommentHtml)
+                                                )}
+                                                snapshots={[...(focusedRow.live.snapshots ?? [])].reverse()}
+                                                events={mergeProctorEvents(
+                                                    focusedRow.persistedEvents,
+                                                    focusedRow.live.events
+                                                )}
+                                                flags={focusedRow.flags}
+                                                flagged={flaggedStudentIds.has(focusedRow.studentId)}
+                                                onToggleFlag={() => toggleFlag(focusedRow.studentId)}
+                                                showWritingPace={showWritingPace}
+                                                onNudge={nudgeFocusedStudent}
+                                                projectorHref={`/essays/${params.teacherKey ?? ''}/monitor/project/${focusedRow.studentId}${
+                                                    focusedRow.teacherKey && focusedRow.teacherKey !== params.teacherKey
+                                                        ? `?key=${encodeURIComponent(focusedRow.teacherKey)}`
+                                                        : ''
+                                                }`}
+                                                onLeave={() => setFocusedStudentId(null)}
+                                                now={now}
+                                            />
+                                        );
+                                    }
+                                    return (
+                                        <EssayMonitorRoster
+                                            rows={visibleRows.map((row, index) => {
+                                                const texts = (row.live.snapshots ?? []).filter(
+                                                    (snap) => snap.text !== undefined
+                                                );
+                                                const latest = texts[texts.length - 1];
+                                                const previousText = previousDistinctDraft(
+                                                    texts.map((snap) => stripCommentHtml(snap.text ?? ''))
+                                                );
+                                                return {
+                                                    studentId: row.studentId,
+                                                    displayName: displayName(row, index),
+                                                    presence: row.presence,
+                                                    status: row.status,
+                                                    connection: row.connection,
+                                                    silentMinutes: row.silentMinutes,
+                                                    selected: row.studentId === cursorId,
+                                                    flagged: flaggedStudentIds.has(row.studentId),
+                                                    typedChars: row.live.snapshot?.typedChars,
+                                                    pastedChars: row.live.snapshot?.pastedChars,
+                                                    wordCount: row.live.snapshot?.wordCount,
+                                                    wordSamples: row.live.wordSamples,
+                                                    lastChangeAt: row.live.lastChangeAt,
+                                                    flags: row.flags,
+                                                    draftText:
+                                                        latest?.text !== undefined
+                                                            ? stripCommentHtml(latest.text)
+                                                            : undefined,
+                                                    previousText,
+                                                    // Word counts land every few seconds, so the sparkline runs on
+                                                    // those samples; only the prose is minute-grained.
+                                                    snapshotWords: (row.live.wordSamples ?? []).map(
+                                                        (sample) => sample.words
+                                                    ),
+                                                    snapshotAgeAt: latest?.at,
+                                                };
+                                            })}
+                                            onWatch={(studentId) => {
+                                                setCursorStudentId(studentId);
+                                                setFocusedStudentId(studentId);
+                                            }}
+                                            showWritingPace={showWritingPace}
+                                            now={now}
+                                        />
+                                    );
+                                })()}
+                        </>
+                    )}
+                </div>
 
                 {/* Advisory note */}
                 <p style={{ fontSize: '0.78rem', color: 'var(--text-dim)', marginTop: 8 }}>

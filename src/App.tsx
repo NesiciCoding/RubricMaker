@@ -114,10 +114,13 @@ export default function App() {
     useLongPressContextMenu();
     useRevealKeyboardFocus();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-    const steps = useMemo(
-        () => (isMobileViewport() ? withMobileDrawer(getTutorialSteps(t), setMobileMenuOpen) : getTutorialSteps(t)),
-        [t]
-    );
+    const location = useLocation();
+    const isDashboardOverview =
+        location.pathname === '/' && new URLSearchParams(location.search).get('tab') !== 'activity';
+    const steps = useMemo(() => {
+        const base = getTutorialSteps(t, { includeDashboardSteps: isDashboardOverview });
+        return isMobileViewport() ? withMobileDrawer(base, setMobileMenuOpen) : base;
+    }, [t, isDashboardOverview]);
 
     if (isCheckingSession) {
         return (

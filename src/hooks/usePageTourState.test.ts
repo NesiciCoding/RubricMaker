@@ -49,6 +49,18 @@ describe('usePageTourState', () => {
         expect(result.current.tourProps.run).toBe(true);
     });
 
+    it('exposes the tour id and runs prepared actions before a step', async () => {
+        const action = vi.fn();
+        const { result } = renderHook(() => usePageTourState('settings', { actions: { 'settings-teaching': action } }));
+        expect(result.current.tourProps.tourId).toBe('settings');
+        const prepared = result.current.tourProps.steps.find((s) => s.target === '[data-tour="set-teaching"]');
+        expect(prepared?.before).toBeTypeOf('function');
+        const pending = prepared!.before!({} as never);
+        expect(action).toHaveBeenCalledTimes(1);
+        await vi.advanceTimersByTimeAsync(200);
+        await pending;
+    });
+
     it('survives unavailable storage', () => {
         const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
             throw new Error('blocked');

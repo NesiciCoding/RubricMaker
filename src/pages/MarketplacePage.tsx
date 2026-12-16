@@ -373,7 +373,7 @@ export default function MarketplacePage() {
 
                 {/* Controls stay mounted (disabled) while listings load, so the page keeps its shape. */}
                 {(loading || listings.length > 0) && (
-                    <>
+                    <div data-tour="mp-filters">
                         <div style={{ display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
                             {KIND_TABS.map((kind) => (
                                 <button
@@ -434,127 +434,131 @@ export default function MarketplacePage() {
                                 </select>
                             </div>
                         </div>
-                    </>
-                )}
-
-                {loading ? (
-                    <ListingGridSkeleton label={t('marketplace.loading')} />
-                ) : listings.length === 0 ? (
-                    <EmptyState icon={Store} title={t('marketplace.empty_state')} />
-                ) : (
-                    <div style={LISTING_GRID}>
-                        {visibleListings.map((listing) => (
-                            <div key={listing.id} className="card">
-                                <div style={{ marginBottom: 8 }}>
-                                    <span className="badge badge-blue" style={{ marginBottom: 4 }}>
-                                        {t(`marketplace.kind_${listing.kind}`)}
-                                    </span>
-                                    <h3>{listing.name}</h3>
-                                    {listing.subject && (
-                                        <div className="text-muted text-xs" style={{ marginTop: 2 }}>
-                                            {listing.subject}
-                                        </div>
-                                    )}
-                                    {listing.cefrLevels && listing.cefrLevels.length > 0 && (
-                                        <div style={{ display: 'flex', gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
-                                            {listing.cefrLevels.map((level) => (
-                                                <CefrBadge key={level} level={level} size="sm" />
-                                            ))}
-                                        </div>
-                                    )}
-                                    {(listing.language ||
-                                        listing.schoolYear ||
-                                        (listing.writingFocus?.length ?? 0) > 0) && (
-                                        <div className="text-muted text-xs" style={{ marginTop: 6 }}>
-                                            {[
-                                                listing.language,
-                                                listing.schoolYear ? SCHOOL_YEAR_LABELS[listing.schoolYear] : undefined,
-                                                ...(listing.writingFocus ?? []).map((focus) =>
-                                                    t(liveWritingFocusKey(focus))
-                                                ),
-                                            ]
-                                                .filter(Boolean)
-                                                .join(' · ')}
-                                        </div>
-                                    )}
-                                </div>
-                                {listing.description && (
-                                    <p
-                                        style={{
-                                            fontSize: '0.85rem',
-                                            color: 'var(--text-muted)',
-                                            marginBottom: 8,
-                                        }}
-                                    >
-                                        {listing.description}
-                                    </p>
-                                )}
-                                {listing.attribution && (
-                                    <p
-                                        style={{
-                                            fontSize: '0.75rem',
-                                            color: 'var(--text-muted)',
-                                            fontStyle: 'italic',
-                                            marginBottom: 12,
-                                        }}
-                                    >
-                                        {listing.attribution}
-                                    </p>
-                                )}
-                                <div
-                                    style={{
-                                        display: 'flex',
-                                        gap: 8,
-                                        alignItems: 'center',
-                                        justifyContent: 'space-between',
-                                    }}
-                                >
-                                    <button
-                                        className="btn btn-ghost btn-sm"
-                                        style={{
-                                            color: myUpvotes.has(listing.id) ? 'var(--accent-text)' : undefined,
-                                        }}
-                                        onClick={() => handleToggleUpvote(listing.id)}
-                                        title={t('marketplace.upvote_title')}
-                                        aria-label={`${t('marketplace.upvote_title')} ${listing.upvoteCount}`}
-                                        aria-pressed={myUpvotes.has(listing.id)}
-                                    >
-                                        <ThumbsUp size={14} /> {listing.upvoteCount}
-                                    </button>
-                                    {listing.publishedBy === dbStatus.userId && (
-                                        <button
-                                            className="btn btn-ghost btn-sm"
-                                            aria-label={t('marketplace.unpublish_title')}
-                                            title={t('marketplace.unpublish_title')}
-                                            onClick={() => void handleUnpublish(listing)}
-                                        >
-                                            <Trash2 size={14} />
-                                        </button>
-                                    )}
-                                    <button
-                                        className="btn btn-secondary btn-sm"
-                                        onClick={() => handleClone(listing.id)}
-                                        title={t(
-                                            listing.kind === 'live_prompt'
-                                                ? 'marketplace.clone_prompt_title'
-                                                : 'marketplace.clone_title'
-                                        )}
-                                    >
-                                        {clonedId === listing.id ? (
-                                            <>
-                                                <Check size={14} /> {t('marketplace.clone_done')}
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Copy size={14} /> {t('marketplace.clone_button')}
-                                            </>
-                                        )}
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
                     </div>
                 )}
+
+                <div data-tour="mp-list">
+                    {loading ? (
+                        <ListingGridSkeleton label={t('marketplace.loading')} />
+                    ) : listings.length === 0 ? (
+                        <EmptyState icon={Store} title={t('marketplace.empty_state')} />
+                    ) : (
+                        <div style={LISTING_GRID}>
+                            {visibleListings.map((listing) => (
+                                <div key={listing.id} className="card">
+                                    <div style={{ marginBottom: 8 }}>
+                                        <span className="badge badge-blue" style={{ marginBottom: 4 }}>
+                                            {t(`marketplace.kind_${listing.kind}`)}
+                                        </span>
+                                        <h3>{listing.name}</h3>
+                                        {listing.subject && (
+                                            <div className="text-muted text-xs" style={{ marginTop: 2 }}>
+                                                {listing.subject}
+                                            </div>
+                                        )}
+                                        {listing.cefrLevels && listing.cefrLevels.length > 0 && (
+                                            <div style={{ display: 'flex', gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
+                                                {listing.cefrLevels.map((level) => (
+                                                    <CefrBadge key={level} level={level} size="sm" />
+                                                ))}
+                                            </div>
+                                        )}
+                                        {(listing.language ||
+                                            listing.schoolYear ||
+                                            (listing.writingFocus?.length ?? 0) > 0) && (
+                                            <div className="text-muted text-xs" style={{ marginTop: 6 }}>
+                                                {[
+                                                    listing.language,
+                                                    listing.schoolYear
+                                                        ? SCHOOL_YEAR_LABELS[listing.schoolYear]
+                                                        : undefined,
+                                                    ...(listing.writingFocus ?? []).map((focus) =>
+                                                        t(liveWritingFocusKey(focus))
+                                                    ),
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
+                                            </div>
+                                        )}
+                                    </div>
+                                    {listing.description && (
+                                        <p
+                                            style={{
+                                                fontSize: '0.85rem',
+                                                color: 'var(--text-muted)',
+                                                marginBottom: 8,
+                                            }}
+                                        >
+                                            {listing.description}
+                                        </p>
+                                    )}
+                                    {listing.attribution && (
+                                        <p
+                                            style={{
+                                                fontSize: '0.75rem',
+                                                color: 'var(--text-muted)',
+                                                fontStyle: 'italic',
+                                                marginBottom: 12,
+                                            }}
+                                        >
+                                            {listing.attribution}
+                                        </p>
+                                    )}
+                                    <div
+                                        style={{
+                                            display: 'flex',
+                                            gap: 8,
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                        }}
+                                    >
+                                        <button
+                                            className="btn btn-ghost btn-sm"
+                                            style={{
+                                                color: myUpvotes.has(listing.id) ? 'var(--accent-text)' : undefined,
+                                            }}
+                                            onClick={() => handleToggleUpvote(listing.id)}
+                                            title={t('marketplace.upvote_title')}
+                                            aria-label={`${t('marketplace.upvote_title')} ${listing.upvoteCount}`}
+                                            aria-pressed={myUpvotes.has(listing.id)}
+                                        >
+                                            <ThumbsUp size={14} /> {listing.upvoteCount}
+                                        </button>
+                                        {listing.publishedBy === dbStatus.userId && (
+                                            <button
+                                                className="btn btn-ghost btn-sm"
+                                                aria-label={t('marketplace.unpublish_title')}
+                                                title={t('marketplace.unpublish_title')}
+                                                onClick={() => void handleUnpublish(listing)}
+                                            >
+                                                <Trash2 size={14} />
+                                            </button>
+                                        )}
+                                        <button
+                                            className="btn btn-secondary btn-sm"
+                                            onClick={() => handleClone(listing.id)}
+                                            title={t(
+                                                listing.kind === 'live_prompt'
+                                                    ? 'marketplace.clone_prompt_title'
+                                                    : 'marketplace.clone_title'
+                                            )}
+                                        >
+                                            {clonedId === listing.id ? (
+                                                <>
+                                                    <Check size={14} /> {t('marketplace.clone_done')}
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Copy size={14} /> {t('marketplace.clone_button')}
+                                                </>
+                                            )}
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
             </div>
         </>
     );

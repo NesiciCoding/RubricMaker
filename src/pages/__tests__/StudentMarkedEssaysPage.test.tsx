@@ -59,8 +59,9 @@ describe('StudentMarkedEssaysPage', () => {
     it('offers no way to change a mark', async () => {
         fetchMyMarkedDocuments.mockResolvedValue([doc]);
         renderPage();
-        await screen.findByRole('article');
-        expect(screen.queryByRole('button')).toBeNull();
+        const article = await screen.findByRole('article');
+        expect(article.querySelectorAll('button, input, textarea, select')).toHaveLength(0);
+        expect(screen.getAllByRole('button')).toHaveLength(1);
     });
 
     it('goes back to the grades and feedback tab of the portal', async () => {

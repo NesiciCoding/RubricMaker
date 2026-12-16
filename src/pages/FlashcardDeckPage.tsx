@@ -312,24 +312,29 @@ export default function FlashcardDeckPage() {
                         <button className="btn btn-ghost btn-sm" onClick={tour.start}>
                             {t('tutorial.page_tour_button')}
                         </button>
-                        <button
-                            className="btn btn-secondary btn-sm"
-                            disabled={validCardCount === 0}
-                            onClick={() => setShowPreview(true)}
+                        <div
+                            data-tour="fd-tools"
+                            style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}
                         >
-                            <Play size={15} /> {t('flashcards.preview_deck')}
-                        </button>
-                        <button className="btn btn-secondary btn-sm" onClick={() => setShowImport(true)}>
-                            <Upload size={15} /> {t('flashcards.import_button')}
-                        </button>
-                        <button
-                            className="btn btn-secondary btn-sm"
-                            disabled={validCardCount === 0}
-                            onClick={generateTestQuestions}
-                            title={t('flashcards.generate_questions_hint')}
-                        >
-                            <FileQuestion size={15} /> {t('flashcards.generate_questions_button')}
-                        </button>
+                            <button
+                                className="btn btn-secondary btn-sm"
+                                disabled={validCardCount === 0}
+                                onClick={() => setShowPreview(true)}
+                            >
+                                <Play size={15} /> {t('flashcards.preview_deck')}
+                            </button>
+                            <button className="btn btn-secondary btn-sm" onClick={() => setShowImport(true)}>
+                                <Upload size={15} /> {t('flashcards.import_button')}
+                            </button>
+                            <button
+                                className="btn btn-secondary btn-sm"
+                                disabled={validCardCount === 0}
+                                onClick={generateTestQuestions}
+                                title={t('flashcards.generate_questions_hint')}
+                            >
+                                <FileQuestion size={15} /> {t('flashcards.generate_questions_button')}
+                            </button>
+                        </div>
                     </div>
                 }
             />
@@ -387,13 +392,15 @@ export default function FlashcardDeckPage() {
                     </div>
                 </div>
 
-                <FlashcardStylePicker
-                    value={cardStyle}
-                    onChange={(style) => patchDraft({ cardStyle: storedFlashcardStyle(style) })}
-                    savedStyles={savedStyles}
-                    defaultStyleId={settings.flashcardDefaultStyleId}
-                    onLibraryChange={updateSettings}
-                />
+                <div data-tour="fd-style">
+                    <FlashcardStylePicker
+                        value={cardStyle}
+                        onChange={(style) => patchDraft({ cardStyle: storedFlashcardStyle(style) })}
+                        savedStyles={savedStyles}
+                        defaultStyleId={settings.flashcardDefaultStyleId}
+                        onLibraryChange={updateSettings}
+                    />
+                </div>
 
                 <div
                     style={{

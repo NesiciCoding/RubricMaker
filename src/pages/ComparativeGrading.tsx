@@ -773,6 +773,7 @@ function ComparativeGradingSession({ classId, rubricId }: { classId: string; rub
                 run={tourRun}
                 onFinish={() => setTourRun(false)}
                 onStartRequest={() => setTourRun(true)}
+                tourId="comparative"
             />
             <Topbar
                 title={t('comparativeGrading.title_compare', { name: rubric.name })}

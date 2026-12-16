@@ -1687,6 +1687,7 @@ function TestBuilderEditor({
                 run={tourRun}
                 onFinish={() => setTourRun(false)}
                 onStartRequest={() => setTourRun(true)}
+                tourId="testbuilder"
             />
             <Topbar
                 title={existing ? t('tests.edit_test_title') : t('tests.new_test_title')}

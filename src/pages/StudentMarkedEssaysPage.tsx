@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import MarkGlyph from '../components/Editor/MarkGlyph';
 import RichContent from '../components/Editor/RichContent';
 import { EmptyState } from '../components/ui/EmptyState';
+import PageTour from '../components/Tour/PageTour';
+import { usePageTourState } from '../hooks/usePageTourState';
 import { getSymbol } from '../data/proofMarks';
 import { loadDb } from '../services/database/lazyDb';
 import type { DocumentMark, StudentMarkedDocument } from '../types';
@@ -76,6 +78,7 @@ function MarkedDocument({ doc }: { doc: StudentMarkedDocument }) {
 export default function StudentMarkedEssaysPage() {
     const { studentId } = useParams<{ studentId: string }>();
     const { t } = useTranslation();
+    const tour = usePageTourState('markedessays');
     const [docs, setDocs] = useState<StudentMarkedDocument[] | null>(null);
     const [failed, setFailed] = useState(false);
 
@@ -92,23 +95,33 @@ export default function StudentMarkedEssaysPage() {
 
     return (
         <div style={{ maxWidth: 820, margin: '0 auto', padding: '24px 16px' }}>
-            <Link
-                to={`/portal/${studentId}?tab=feedback`}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 16 }}
-            >
-                <ArrowLeft size={16} /> {t('studentMarks.back')}
-            </Link>
-            <h1 style={{ marginTop: 0 }}>{t('studentMarks.title')}</h1>
-            <p className="text-muted">{t('studentMarks.intro')}</p>
-            {failed ? (
-                <p role="alert">{t('studentMarks.load_failed')}</p>
-            ) : docs === null ? (
-                <p role="status">{t('studentMarks.loading')}</p>
-            ) : docs.length === 0 ? (
-                <EmptyState title={t('studentMarks.empty_title')} description={t('studentMarks.empty_body')} />
-            ) : (
-                docs.map((doc) => <MarkedDocument key={doc.attachmentId} doc={doc} />)
-            )}
+            <PageTour {...tour.tourProps} />
+            <div data-tour="sm-header">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                    <Link
+                        to={`/portal/${studentId}?tab=feedback`}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 16 }}
+                    >
+                        <ArrowLeft size={16} /> {t('studentMarks.back')}
+                    </Link>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={tour.start}>
+                        {t('tutorial.page_tour_button')}
+                    </button>
+                </div>
+                <h1 style={{ marginTop: 0 }}>{t('studentMarks.title')}</h1>
+                <p className="text-muted">{t('studentMarks.intro')}</p>
+            </div>
+            <div data-tour="sm-docs">
+                {failed ? (
+                    <p role="alert">{t('studentMarks.load_failed')}</p>
+                ) : docs === null ? (
+                    <p role="status">{t('studentMarks.loading')}</p>
+                ) : docs.length === 0 ? (
+                    <EmptyState title={t('studentMarks.empty_title')} description={t('studentMarks.empty_body')} />
+                ) : (
+                    docs.map((doc) => <MarkedDocument key={doc.attachmentId} doc={doc} />)
+                )}
+            </div>
         </div>
     );
 }

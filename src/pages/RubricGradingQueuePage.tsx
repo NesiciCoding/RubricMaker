@@ -348,6 +348,9 @@ export default function RubricGradingQueuePage() {
                 title={t('rubricQueue.title', { name: rubric.name })}
                 actions={
                     <>
+                        <button className="btn btn-ghost btn-sm" onClick={tour.start}>
+                            {t('tutorial.page_tour_button')}
+                        </button>
                         <Link
                             to={`/rubrics/${rubric.id}`}
                             className="btn btn-ghost btn-sm"

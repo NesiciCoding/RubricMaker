@@ -140,6 +140,7 @@ export default function AttachmentsPage() {
                     </div>
                     {selectedRubricId && (
                         <div
+                            data-tour="att-student"
                             style={{
                                 marginTop: 10,
                                 display: 'flex',
@@ -215,115 +216,127 @@ export default function AttachmentsPage() {
                 />
 
                 {/* File list */}
-                {attachments.length === 0 ? (
-                    <EmptyState
-                        icon={Paperclip}
-                        title={t('attachments.empty_state')}
-                        titleLevel={2}
-                        description={t('attachments.empty_state_subtitle')}
-                        action={{
-                            label: t('attachments.empty_state_cta'),
-                            icon: Plus,
-                            onClick: () => fileRef.current?.click(),
-                        }}
-                    />
-                ) : (
-                    <table className="data-table">
-                        <thead>
-                            <tr>
-                                <th>{t('attachments.table_name')}</th>
-                                <th>{t('attachments.table_type')}</th>
-                                <th>{t('attachments.table_size')}</th>
-                                <th>{t('attachments.table_linked_rubric')}</th>
-                                <th>{t('attachments.table_linked_student')}</th>
-                                <th>{t('attachments.table_added')}</th>
-                                <th>{t('attachments.table_actions')}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {attachments.map((att) => {
-                                const linkedRubric = rubrics.find((r) => r.id === att.rubricId);
-                                const linkedStudent = students.find((s) => s.id === att.studentId);
-                                return (
-                                    <tr key={att.id}>
-                                        <td style={{ fontWeight: 500, display: 'flex', alignItems: 'center', gap: 8 }}>
-                                            <Paperclip size={14} style={{ color: 'var(--accent-text)' }} />
-                                            {att.name}
-                                        </td>
-                                        <td>
-                                            <span className="badge badge-blue">
-                                                {att.mimeType.split('/')[1] ?? att.mimeType}
-                                            </span>
-                                        </td>
-                                        <td className="text-muted text-sm">{formatFileSize(att.size)}</td>
-                                        <td>
-                                            {linkedRubric ? (
-                                                <span className="badge badge-purple">
-                                                    <Link2 size={11} /> {linkedRubric.name}
-                                                </span>
-                                            ) : (
-                                                <span className="text-muted text-xs">—</span>
-                                            )}
-                                        </td>
-                                        <td>
-                                            {linkedStudent ? (
+                <div data-tour="att-list">
+                    {attachments.length === 0 ? (
+                        <EmptyState
+                            icon={Paperclip}
+                            title={t('attachments.empty_state')}
+                            titleLevel={2}
+                            description={t('attachments.empty_state_subtitle')}
+                            action={{
+                                label: t('attachments.empty_state_cta'),
+                                icon: Plus,
+                                onClick: () => fileRef.current?.click(),
+                            }}
+                        />
+                    ) : (
+                        <table className="data-table">
+                            <thead>
+                                <tr>
+                                    <th>{t('attachments.table_name')}</th>
+                                    <th>{t('attachments.table_type')}</th>
+                                    <th>{t('attachments.table_size')}</th>
+                                    <th>{t('attachments.table_linked_rubric')}</th>
+                                    <th>{t('attachments.table_linked_student')}</th>
+                                    <th>{t('attachments.table_added')}</th>
+                                    <th>{t('attachments.table_actions')}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {attachments.map((att) => {
+                                    const linkedRubric = rubrics.find((r) => r.id === att.rubricId);
+                                    const linkedStudent = students.find((s) => s.id === att.studentId);
+                                    return (
+                                        <tr key={att.id}>
+                                            <td
+                                                style={{
+                                                    fontWeight: 500,
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: 8,
+                                                }}
+                                            >
+                                                <Paperclip size={14} style={{ color: 'var(--accent-text)' }} />
+                                                {att.name}
+                                            </td>
+                                            <td>
                                                 <span className="badge badge-blue">
-                                                    <Users size={11} /> {linkedStudent.name}
+                                                    {att.mimeType.split('/')[1] ?? att.mimeType}
                                                 </span>
-                                            ) : (
-                                                <span className="text-muted text-xs">—</span>
-                                            )}
-                                        </td>
-                                        <td className="text-muted text-sm">
-                                            {new Date(att.addedAt).toLocaleDateString()}
-                                        </td>
-                                        <td>
-                                            <div style={{ display: 'flex', gap: 6 }}>
-                                                <button
-                                                    className="btn btn-ghost btn-icon btn-sm"
-                                                    onClick={() => downloadAttachment(att)}
-                                                    title={t('common.download')}
-                                                    aria-label={t('common.download')}
-                                                >
-                                                    <Download size={14} />
-                                                </button>
-                                                {att.mimeType.startsWith('image/') && (
-                                                    <a
-                                                        href={att.dataUrl}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="btn btn-ghost btn-icon btn-sm"
-                                                        title={t('common.preview')}
-                                                        aria-label={t('common.preview')}
-                                                    >
-                                                        👁
-                                                    </a>
+                                            </td>
+                                            <td className="text-muted text-sm">{formatFileSize(att.size)}</td>
+                                            <td>
+                                                {linkedRubric ? (
+                                                    <span className="badge badge-purple">
+                                                        <Link2 size={11} /> {linkedRubric.name}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-muted text-xs">—</span>
                                                 )}
-                                                <button
-                                                    className="btn btn-ghost btn-icon btn-sm"
-                                                    aria-label={t('attachments.delete_title', 'Delete attachment')}
-                                                    style={{ color: 'var(--red-text)' }}
-                                                    onClick={async () => {
-                                                        const ok = await confirm({
-                                                            title: t('attachments.delete_title', 'Delete attachment'),
-                                                            message: t(
-                                                                'attachments.delete_message',
-                                                                'This attachment will be permanently removed.'
-                                                            ),
-                                                        });
-                                                        if (ok) deleteAttachment(att.id);
-                                                    }}
-                                                >
-                                                    <Trash2 size={14} />
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                )}
+                                            </td>
+                                            <td>
+                                                {linkedStudent ? (
+                                                    <span className="badge badge-blue">
+                                                        <Users size={11} /> {linkedStudent.name}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-muted text-xs">—</span>
+                                                )}
+                                            </td>
+                                            <td className="text-muted text-sm">
+                                                {new Date(att.addedAt).toLocaleDateString()}
+                                            </td>
+                                            <td>
+                                                <div style={{ display: 'flex', gap: 6 }}>
+                                                    <button
+                                                        className="btn btn-ghost btn-icon btn-sm"
+                                                        onClick={() => downloadAttachment(att)}
+                                                        title={t('common.download')}
+                                                        aria-label={t('common.download')}
+                                                    >
+                                                        <Download size={14} />
+                                                    </button>
+                                                    {att.mimeType.startsWith('image/') && (
+                                                        <a
+                                                            href={att.dataUrl}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="btn btn-ghost btn-icon btn-sm"
+                                                            title={t('common.preview')}
+                                                            aria-label={t('common.preview')}
+                                                        >
+                                                            👁
+                                                        </a>
+                                                    )}
+                                                    <button
+                                                        className="btn btn-ghost btn-icon btn-sm"
+                                                        aria-label={t('attachments.delete_title', 'Delete attachment')}
+                                                        style={{ color: 'var(--red-text)' }}
+                                                        onClick={async () => {
+                                                            const ok = await confirm({
+                                                                title: t(
+                                                                    'attachments.delete_title',
+                                                                    'Delete attachment'
+                                                                ),
+                                                                message: t(
+                                                                    'attachments.delete_message',
+                                                                    'This attachment will be permanently removed.'
+                                                                ),
+                                                            });
+                                                            if (ok) deleteAttachment(att.id);
+                                                        }}
+                                                    >
+                                                        <Trash2 size={14} />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    )}
+                </div>
             </div>
             <ConfirmDialog {...dialogProps} />
         </>

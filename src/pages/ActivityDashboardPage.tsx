@@ -297,6 +297,7 @@ export default function ActivityDashboardPage() {
                 run={tourRun}
                 onFinish={() => setTourRun(false)}
                 onStartRequest={() => setTourRun(true)}
+                tourId="activity"
             />
             <Topbar
                 title={t('dashboard.title')}
@@ -309,7 +310,7 @@ export default function ActivityDashboardPage() {
             <div className="page-content fade-in">
                 <DashboardTabs active="activity" />
                 <div className="ad-page-head">
-                    <div className="ad-filters">
+                    <div className="ad-filters" data-tour="ad-filters">
                         {yearOptions.length > 0 && (
                             <div className="form-group" style={{ marginBottom: 0, maxWidth: 150 }}>
                                 <label htmlFor="ad-year-filter">{t('statistics.filters.year')}</label>
