@@ -9,17 +9,37 @@ export function isMobileViewport(): boolean {
         : false;
 }
 
-/** Targets that are conditionally rendered would stall the tour, so only steps present in the DOM when it starts are kept. */
+function isElementVisible(element: HTMLElement): boolean {
+    let current: HTMLElement | null = element;
+    while (current) {
+        if (current === document.body) break;
+        const { display, visibility } = getComputedStyle(current);
+        if (display === 'none' || visibility === 'hidden' || current.hidden) return false;
+        current = current.parentElement;
+    }
+    return true;
+}
+
+/**
+ * Steps with a `before` hook can make their target appear (tab switches).
+ * Other steps whose target is missing or hidden would stall the tour and are dropped.
+ */
 function selectAvailableSteps(steps: Step[], autoPlacement: boolean): Step[] {
     return steps
-        .filter((s) => typeof s.target !== 'string' || document.querySelector(s.target) !== null)
-        .map((s) => (autoPlacement && s.placement && s.placement !== 'center' ? { ...s, placement: 'auto' } : s));
+        .filter((step) => {
+            if (step.before) return true;
+            if (typeof step.target !== 'string') return true;
+            const element = document.querySelector<HTMLElement>(step.target);
+            return element !== null && isElementVisible(element);
+        })
+        .map((step) =>
+            autoPlacement && step.placement && step.placement !== 'center' ? { ...step, placement: 'auto' } : step
+        );
 }
 
 export function usePageTour(steps: Step[], run: boolean, autoPlacement = true): Step[] {
     return useMemo(
         () => (run ? selectAvailableSteps(steps, autoPlacement || isMobileViewport()) : []),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [run, steps]
+        [run, steps, autoPlacement]
     );
 }

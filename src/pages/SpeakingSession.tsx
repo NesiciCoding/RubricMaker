@@ -304,6 +304,7 @@ export default function SpeakingSession() {
                 run={tourRun}
                 onFinish={() => setTourRun(false)}
                 onStartRequest={() => setTourRun(true)}
+                tourId="speaking"
             />
             <Topbar
                 title={`${t('speaking.page_title')} — ${student.name}`}

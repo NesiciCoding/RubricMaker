@@ -220,7 +220,8 @@ function ScoreSheetBody({
     saveStudentTest,
 }: BodyProps) {
     const { t } = useTranslation();
-    const tour = usePageTourState('scoresheet');
+    const tourActions = useMemo(() => ({ 'scoresheet-sheet': () => setTab('sheet') }), [setTab]);
+    const tour = usePageTourState('scoresheet', { actions: tourActions });
     const navigate = useNavigate();
     const { addFlashcardDeck } = useStoreActions();
     const { showToast } = useToast();
@@ -339,11 +340,14 @@ function ScoreSheetBody({
 
     return (
         <>
-            <PageTour {...tour.tourProps} />
+            <PageTour {...tour.tourProps} tourId="scoresheet" />
             <Topbar
                 title={t('tests.scoreSheet.page_title', { name: test.name })}
                 actions={
                     <>
+                        <button className="btn btn-ghost btn-sm" onClick={tour.start}>
+                            {t('tutorial.page_tour_button')}
+                        </button>
                         <button className="btn btn-ghost btn-sm" onClick={() => navigate('/tests')}>
                             <ArrowLeft size={15} /> {t('tests.list_title')}
                         </button>
@@ -438,44 +442,46 @@ function ScoreSheetBody({
                     </div>
                 </details>
 
-                {rows.length === 0 ? (
-                    <EmptyState
-                        icon={Table2}
-                        title={t('tests.scoreSheet.no_students')}
-                        titleLevel={2}
-                        description={t('tests.scoreSheet.no_students_hint')}
-                    />
-                ) : tab === 'sheet' ? (
-                    <div data-tour="ss-grid" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                        <ScoreSheetGrid
-                            test={test}
-                            students={rows}
-                            classes={classes}
-                            sheetByStudent={sheetByStudent}
-                            scale={scale}
-                            items={report.items}
-                            onSave={saveMany}
-                            canEdit={canEditStudent}
+                <div data-tour="ss-grid" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    {rows.length === 0 ? (
+                        <EmptyState
+                            icon={Table2}
+                            title={t('tests.scoreSheet.no_students')}
+                            titleLevel={2}
+                            description={t('tests.scoreSheet.no_students_hint')}
                         />
-                        <p className="text-muted text-xs" style={{ margin: 0 }}>
-                            {t('tests.scoreSheet.keyboard_hint')}
-                        </p>
-                    </div>
-                ) : (
-                    <>
-                        <TestQualityPanel
-                            test={test}
-                            report={report}
-                            grades={graded.map((g) => g.grade.numeric)}
-                            percentages={graded.map((g) => g.pct)}
-                            passGrade={passGrade}
-                            passRate={passRate}
-                            meanGrade={meanGrade}
-                            labelCounts={labelCounts}
-                        />
-                        <RatingScaleSummaryPanel test={test} attempts={rowTests} />
-                    </>
-                )}
+                    ) : tab === 'sheet' ? (
+                        <>
+                            <ScoreSheetGrid
+                                test={test}
+                                students={rows}
+                                classes={classes}
+                                sheetByStudent={sheetByStudent}
+                                scale={scale}
+                                items={report.items}
+                                onSave={saveMany}
+                                canEdit={canEditStudent}
+                            />
+                            <p className="text-muted text-xs" style={{ margin: 0 }}>
+                                {t('tests.scoreSheet.keyboard_hint')}
+                            </p>
+                        </>
+                    ) : (
+                        <>
+                            <TestQualityPanel
+                                test={test}
+                                report={report}
+                                grades={graded.map((g) => g.grade.numeric)}
+                                percentages={graded.map((g) => g.pct)}
+                                passGrade={passGrade}
+                                passRate={passRate}
+                                meanGrade={meanGrade}
+                                labelCounts={labelCounts}
+                            />
+                            <RatingScaleSummaryPanel test={test} attempts={rowTests} />
+                        </>
+                    )}
+                </div>
             </div>
             {editingColumns && (
                 <ScoreSheetColumnsModal

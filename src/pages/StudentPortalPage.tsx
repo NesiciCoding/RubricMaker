@@ -446,12 +446,38 @@ export default function StudentPortalPage() {
     }, [upcomingRows, refreshOpenedWork]);
 
     const tourKey = `rm_portal_tour_seen_${studentId}`;
-    const [tourRun, setTourRun] = useState(() => localStorage.getItem(tourKey) !== 'true');
-    const tourSteps = useMemo(() => getStudentPortalTutorialSteps(t), [t]);
+    const isTeacherPreview = settings.userRole !== 'student';
+    const tourActions = useMemo(
+        () => ({
+            'portal-assignments': () => setActiveTab('assignments'),
+            'portal-feedback': () => setActiveTab('feedback'),
+            'portal-progress': () => setActiveTab('progress'),
+        }),
+        [setActiveTab]
+    );
+    const [tourRun, setTourRun] = useState(() => {
+        if (isTeacherPreview) return false;
+        try {
+            return localStorage.getItem(tourKey) !== 'true';
+        } catch {
+            return true;
+        }
+    });
+    const tourSteps = useMemo(() => getStudentPortalTutorialSteps(t, tourActions), [t, tourActions]);
+
+    const startTour = () => {
+        setActiveTab('home');
+        setTourRun(true);
+    };
 
     const handleTourCallback = (data: EventData) => {
         if (data.status === STATUS.FINISHED || data.status === STATUS.SKIPPED) {
-            localStorage.setItem(tourKey, 'true');
+            try {
+                localStorage.setItem(tourKey, 'true');
+            } catch {
+                // Storage can be unavailable in private windows; the tour still closes.
+            }
+            setActiveTab('home');
             setTourRun(false);
         }
     };
@@ -944,8 +970,6 @@ export default function StudentPortalPage() {
         progress: cefrProgress.length > 0 || hasRadar || hasLearningPath,
     };
 
-    const isTeacherPreview = settings.userRole !== 'student';
-
     async function handleCopyLink() {
         try {
             await navigator.clipboard.writeText(portalUrl);
@@ -993,7 +1017,13 @@ export default function StudentPortalPage() {
                 } as React.CSSProperties
             }
         >
-            <PageTour steps={tourSteps} run={tourRun} onFinish={() => {}} onEvent={handleTourCallback} />
+            <PageTour
+                steps={tourSteps}
+                run={tourRun}
+                onFinish={() => {}}
+                onEvent={handleTourCallback}
+                tourId="portal"
+            />
             {isTeacherPreview && (
                 <div
                     style={{
@@ -1039,7 +1069,7 @@ export default function StudentPortalPage() {
                             )}
                         </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <div data-tour="portal-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span
                             aria-hidden="true"
                             style={{
@@ -1082,6 +1112,14 @@ export default function StudentPortalPage() {
                         <button
                             type="button"
                             className="btn btn-ghost btn-sm"
+                            onClick={startTour}
+                            style={{ minHeight: 44 }}
+                        >
+                            {t('tutorial.page_tour_button')}
+                        </button>
+                        <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
                             data-tour="portal-copy-link"
                             onClick={handleCopyLink}
                             title={t('studentPortal.copy_link')}
@@ -1109,6 +1147,7 @@ export default function StudentPortalPage() {
 
             <nav
                 ref={setNavEl}
+                data-tour="portal-tabs"
                 aria-label={t('studentPortal.section_nav_label')}
                 style={{
                     position: 'sticky',

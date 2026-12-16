@@ -218,7 +218,7 @@ export default function VocabularyDashboardPage() {
                             </button>
                         </div>
 
-                        <div className="card" style={{ marginBottom: 20 }}>
+                        <div className="card" data-tour="voc-detail" style={{ marginBottom: 20 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                                 <Users size={16} style={{ color: 'var(--text-muted)' }} />
                                 <h2 className="card-heading" style={{ margin: 0, fontSize: '0.95rem' }}>
@@ -278,7 +278,7 @@ export default function VocabularyDashboardPage() {
                         </div>
 
                         {selectedClassId !== 'all' && (
-                            <div className="card">
+                            <div className="card" data-tour="voc-drill">
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                                     <BookOpen size={16} style={{ color: 'var(--text-muted)' }} />
                                     <h2 className="card-heading" style={{ margin: 0, fontSize: '0.95rem' }}>

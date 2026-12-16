@@ -1210,6 +1210,7 @@ function GradeStudentEditor() {
                 run={tourRun}
                 onFinish={() => setTourRun(false)}
                 onStartRequest={() => setTourRun(true)}
+                tourId="grading"
             />
             <Topbar
                 title={`${t('gradeStudent.title_prefix')} ${student.name}`}

@@ -39,6 +39,8 @@ import { clozeInstructionKey } from '../utils/questionTypeKey';
 import { versionForStudent, versionQuestion } from '../utils/testVersions';
 import { deliveredTest, deliveredVariantIds } from '../utils/variantDelivery';
 import SubmitReviewDialog from '../components/Tests/SubmitReviewDialog';
+import PageTour from '../components/Tour/PageTour';
+import { usePageTourState } from '../hooks/usePageTourState';
 import type {
     TestAnswer,
     CertaintyLevel,
@@ -81,6 +83,7 @@ function isShortCode(code: string): boolean {
 
 export default function StudentTestPage() {
     const { t } = useTranslation();
+    const tour = usePageTourState('studenttest');
     const { code } = useParams<{ code: string }>();
 
     const assignment = useMemo<TestAssignmentPayload | null>(() => {
@@ -948,6 +951,7 @@ export default function StudentTestPage() {
                     paddingBottom: 'calc(170px + env(safe-area-inset-bottom, 0px))',
                 }}
             >
+                <PageTour {...tour.tourProps} />
                 {/* Draft restored banner */}
                 {draftRestored && !submitted && (
                     <div
@@ -1001,6 +1005,7 @@ export default function StudentTestPage() {
 
                 {/* Header */}
                 <div
+                    data-tour="st-progress"
                     style={{
                         background: 'var(--bg-elevated)',
                         borderBottom: '1px solid var(--border)',
@@ -1016,6 +1021,11 @@ export default function StudentTestPage() {
                         {test.name}
                     </h1>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+                        {!submitted && (
+                            <button type="button" className="btn btn-ghost btn-sm" onClick={tour.start}>
+                                {t('tutorial.page_tour_button')}
+                            </button>
+                        )}
                         {!submitted && (
                             <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
                                 {isStaircase || isGenerator
@@ -1340,47 +1350,54 @@ export default function StudentTestPage() {
                                 </div>
                             )}
 
-                            {question && (
-                                <StudentQuestionCard
-                                    key={question.id}
-                                    question={displayQuestion(question)}
-                                    index={isStaircase ? levelPath.length : isGenerator ? answeredCount : currentIndex}
-                                    total={orderedQuestions.length}
-                                    value={answers.get(question.id) ?? ''}
-                                    onChange={(value) => setAnswers((prev) => new Map(prev).set(question.id, value))}
-                                    code={/* v8 ignore next 1 */ code ?? ''}
-                                    onRecordingChange={setIsRecordingAudio}
-                                    hideTotal={isStaircase || isGenerator}
-                                    readAloudAllowed={readAloudAllowed}
-                                    timeAccommodation={timeAccommodation}
-                                    lang={resolveQuestionContentLanguage(
-                                        question,
-                                        (test?.sections ?? []).find((sec) => sec.id === question.sectionId),
-                                        test
-                                    )}
-                                    audioPlays={audioPlays[`question:${question.id}`] ?? 0}
-                                    onAudioPlay={(count) => handleAudioPlay(`question:${question.id}`, count)}
-                                    onDictoglossWrite={() =>
-                                        telemetry.recordEvent({
-                                            type: 'dictogloss_write',
-                                            at: new Date().toISOString(),
-                                            value: question.id,
-                                        })
-                                    }
-                                />
-                            )}
-                            {question && !isStaircase && !isGenerator && asksConfidence(test, question) && (
-                                <ConfidencePicker
-                                    questionId={question.id}
-                                    mode={confidenceModeOf(test) as 'report' | 'cbm'}
-                                    value={confidences.get(question.id)}
-                                    onChange={(level) =>
-                                        setConfidences((prev) => new Map(prev).set(question.id, level))
-                                    }
-                                />
-                            )}
+                            <div data-tour="st-question">
+                                {question && (
+                                    <StudentQuestionCard
+                                        key={question.id}
+                                        question={displayQuestion(question)}
+                                        index={
+                                            isStaircase ? levelPath.length : isGenerator ? answeredCount : currentIndex
+                                        }
+                                        total={orderedQuestions.length}
+                                        value={answers.get(question.id) ?? ''}
+                                        onChange={(value) =>
+                                            setAnswers((prev) => new Map(prev).set(question.id, value))
+                                        }
+                                        code={/* v8 ignore next 1 */ code ?? ''}
+                                        onRecordingChange={setIsRecordingAudio}
+                                        hideTotal={isStaircase || isGenerator}
+                                        readAloudAllowed={readAloudAllowed}
+                                        timeAccommodation={timeAccommodation}
+                                        lang={resolveQuestionContentLanguage(
+                                            question,
+                                            (test?.sections ?? []).find((sec) => sec.id === question.sectionId),
+                                            test
+                                        )}
+                                        audioPlays={audioPlays[`question:${question.id}`] ?? 0}
+                                        onAudioPlay={(count) => handleAudioPlay(`question:${question.id}`, count)}
+                                        onDictoglossWrite={() =>
+                                            telemetry.recordEvent({
+                                                type: 'dictogloss_write',
+                                                at: new Date().toISOString(),
+                                                value: question.id,
+                                            })
+                                        }
+                                    />
+                                )}
+                                {question && !isStaircase && !isGenerator && asksConfidence(test, question) && (
+                                    <ConfidencePicker
+                                        questionId={question.id}
+                                        mode={confidenceModeOf(test) as 'report' | 'cbm'}
+                                        value={confidences.get(question.id)}
+                                        onChange={(level) =>
+                                            setConfidences((prev) => new Map(prev).set(question.id, level))
+                                        }
+                                    />
+                                )}
+                            </div>
 
                             <div
+                                data-tour="st-submit"
                                 style={{
                                     display: 'flex',
                                     justifyContent: 'space-between',

@@ -2226,7 +2226,11 @@ export default function AdminPage() {
                 title={t('admin.title')}
                 actions={
                     <div style={{ display: 'flex', gap: 8 }}>
-                        <Link to="/settings?tab=administration" className="btn btn-secondary btn-sm">
+                        <Link
+                            to="/settings?tab=administration"
+                            data-tour="admin-settings-link"
+                            className="btn btn-secondary btn-sm"
+                        >
                             <Settings size={15} aria-hidden="true" /> {t('admin.open_settings')}
                         </Link>
                         <button className="btn btn-ghost btn-sm" onClick={tour.start}>

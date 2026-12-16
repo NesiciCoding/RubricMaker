@@ -206,155 +206,165 @@ export default function ModerationQueuePage() {
                     />
                 </div>
 
-                {colleaguesLoading ? (
-                    <InlineSkeleton rows={4} />
-                ) : queue.length === 0 ? (
-                    <EmptyState
-                        icon={UserCheck}
-                        title={t('coGrading.moderation_empty')}
-                        titleLevel={2}
-                        description={t('coGrading.moderation_empty_desc')}
-                    />
-                ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                        {queue.map((item) => {
-                            const rubric = rubrics.find((r) => r.id === item.rubricId);
-                            const student = students.find((s) => s.id === item.studentId);
-                            return (
-                                <div key={item.secondMarkerEntry.id} className="card">
-                                    <div
-                                        style={{
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'flex-start',
-                                            marginBottom: 10,
-                                        }}
-                                    >
-                                        <div>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                                <AlertTriangle size={15} style={{ color: 'var(--orange, #f59e0b)' }} />
-                                                <h2 style={{ margin: 0 }}>{student?.name ?? item.studentId}</h2>
+                <div data-tour="mod-queue">
+                    {colleaguesLoading ? (
+                        <InlineSkeleton rows={4} />
+                    ) : queue.length === 0 ? (
+                        <EmptyState
+                            icon={UserCheck}
+                            title={t('coGrading.moderation_empty')}
+                            titleLevel={2}
+                            description={t('coGrading.moderation_empty_desc')}
+                        />
+                    ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                            {queue.map((item, index) => {
+                                const rubric = rubrics.find((r) => r.id === item.rubricId);
+                                const student = students.find((s) => s.id === item.studentId);
+                                return (
+                                    <div key={item.secondMarkerEntry.id} className="card">
+                                        <div
+                                            style={{
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                alignItems: 'flex-start',
+                                                marginBottom: 10,
+                                            }}
+                                        >
+                                            <div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                    <AlertTriangle
+                                                        size={15}
+                                                        style={{ color: 'var(--orange, #f59e0b)' }}
+                                                    />
+                                                    <h2 style={{ margin: 0 }}>{student?.name ?? item.studentId}</h2>
+                                                </div>
+                                                <div className="text-muted text-xs" style={{ marginTop: 4 }}>
+                                                    {rubric?.name} ·{' '}
+                                                    {t('coGrading.second_marker_label', {
+                                                        name: resolveReviewerName(item.secondMarkerId),
+                                                    })}
+                                                </div>
                                             </div>
-                                            <div className="text-muted text-xs" style={{ marginTop: 4 }}>
-                                                {rubric?.name} ·{' '}
-                                                {t('coGrading.second_marker_label', {
-                                                    name: resolveReviewerName(item.secondMarkerId),
-                                                })}
-                                            </div>
-                                        </div>
-                                        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                                            {pendingDays(item) !== null && (
-                                                <span
-                                                    className="badge"
-                                                    style={{
-                                                        color:
-                                                            pendingDays(item)! >= 5
-                                                                ? 'var(--red)'
-                                                                : pendingDays(item)! >= 2
-                                                                  ? 'var(--yellow, #f59e0b)'
-                                                                  : undefined,
-                                                    }}
-                                                >
-                                                    {t('coGrading.pending_days', { count: pendingDays(item)! })}
+                                            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                                                {pendingDays(item) !== null && (
+                                                    <span
+                                                        className="badge"
+                                                        style={{
+                                                            color:
+                                                                pendingDays(item)! >= 5
+                                                                    ? 'var(--red)'
+                                                                    : pendingDays(item)! >= 2
+                                                                      ? 'var(--yellow, #f59e0b)'
+                                                                      : undefined,
+                                                        }}
+                                                    >
+                                                        {t('coGrading.pending_days', { count: pendingDays(item)! })}
+                                                    </span>
+                                                )}
+                                                <span className="badge badge-orange">
+                                                    {t('coGrading.delta_badge', {
+                                                        delta: item.totalAbsDelta.toFixed(1),
+                                                        percent: item.deltaPercent.toFixed(0),
+                                                    })}
                                                 </span>
-                                            )}
-                                            <span className="badge badge-orange">
-                                                {t('coGrading.delta_badge', {
-                                                    delta: item.totalAbsDelta.toFixed(1),
-                                                    percent: item.deltaPercent.toFixed(0),
-                                                })}
-                                            </span>
+                                            </div>
+                                        </div>
+
+                                        <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 12 }}>
+                                            <thead>
+                                                <tr style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                                                    <th style={{ textAlign: 'left', padding: '4px 8px' }}>
+                                                        {t('coGrading.col_criterion')}
+                                                    </th>
+                                                    <th style={{ textAlign: 'right', padding: '4px 8px' }}>
+                                                        {t('coGrading.col_baseline')}
+                                                    </th>
+                                                    <th style={{ textAlign: 'right', padding: '4px 8px' }}>
+                                                        {t('coGrading.col_second_marker')}
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {item.criteria.map((c) => (
+                                                    <tr
+                                                        key={c.criterionId}
+                                                        style={{
+                                                            borderTop: '1px solid var(--border)',
+                                                            fontWeight: Math.abs(c.delta) > 0 ? 600 : 400,
+                                                        }}
+                                                    >
+                                                        <td style={{ padding: '4px 8px', fontSize: '0.85rem' }}>
+                                                            {c.title}
+                                                        </td>
+                                                        <td
+                                                            style={{
+                                                                padding: '4px 8px',
+                                                                textAlign: 'right',
+                                                                fontSize: '0.85rem',
+                                                            }}
+                                                        >
+                                                            {c.baselinePoints}
+                                                        </td>
+                                                        <td
+                                                            style={{
+                                                                padding: '4px 8px',
+                                                                textAlign: 'right',
+                                                                fontSize: '0.85rem',
+                                                            }}
+                                                        >
+                                                            {c.secondMarkerPoints}
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+
+                                        <div
+                                            data-tour={index === 0 ? 'mod-actions' : undefined}
+                                            style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
+                                        >
+                                            <button
+                                                type="button"
+                                                className="btn btn-secondary btn-sm"
+                                                onClick={() =>
+                                                    navigate(gradeStudentPath(item.rubricId, item.studentId, herePath))
+                                                }
+                                            >
+                                                {t('coGrading.action_view_baseline')}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn btn-secondary btn-sm"
+                                                onClick={() =>
+                                                    resolveKeepBaseline(item, student?.name ?? item.studentId)
+                                                }
+                                            >
+                                                {t('coGrading.action_keep_baseline')}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn btn-secondary btn-sm"
+                                                onClick={() =>
+                                                    resolveAcceptSecondMarker(item, student?.name ?? item.studentId)
+                                                }
+                                            >
+                                                {t('coGrading.action_accept_second_marker')}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn btn-primary btn-sm"
+                                                onClick={() => setReconcileTargetId(item.secondMarkerEntry.id)}
+                                            >
+                                                {t('coGrading.action_reconcile')}
+                                            </button>
                                         </div>
                                     </div>
-
-                                    <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 12 }}>
-                                        <thead>
-                                            <tr style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                                                <th style={{ textAlign: 'left', padding: '4px 8px' }}>
-                                                    {t('coGrading.col_criterion')}
-                                                </th>
-                                                <th style={{ textAlign: 'right', padding: '4px 8px' }}>
-                                                    {t('coGrading.col_baseline')}
-                                                </th>
-                                                <th style={{ textAlign: 'right', padding: '4px 8px' }}>
-                                                    {t('coGrading.col_second_marker')}
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {item.criteria.map((c) => (
-                                                <tr
-                                                    key={c.criterionId}
-                                                    style={{
-                                                        borderTop: '1px solid var(--border)',
-                                                        fontWeight: Math.abs(c.delta) > 0 ? 600 : 400,
-                                                    }}
-                                                >
-                                                    <td style={{ padding: '4px 8px', fontSize: '0.85rem' }}>
-                                                        {c.title}
-                                                    </td>
-                                                    <td
-                                                        style={{
-                                                            padding: '4px 8px',
-                                                            textAlign: 'right',
-                                                            fontSize: '0.85rem',
-                                                        }}
-                                                    >
-                                                        {c.baselinePoints}
-                                                    </td>
-                                                    <td
-                                                        style={{
-                                                            padding: '4px 8px',
-                                                            textAlign: 'right',
-                                                            fontSize: '0.85rem',
-                                                        }}
-                                                    >
-                                                        {c.secondMarkerPoints}
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-
-                                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                                        <button
-                                            type="button"
-                                            className="btn btn-secondary btn-sm"
-                                            onClick={() =>
-                                                navigate(gradeStudentPath(item.rubricId, item.studentId, herePath))
-                                            }
-                                        >
-                                            {t('coGrading.action_view_baseline')}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="btn btn-secondary btn-sm"
-                                            onClick={() => resolveKeepBaseline(item, student?.name ?? item.studentId)}
-                                        >
-                                            {t('coGrading.action_keep_baseline')}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="btn btn-secondary btn-sm"
-                                            onClick={() =>
-                                                resolveAcceptSecondMarker(item, student?.name ?? item.studentId)
-                                            }
-                                        >
-                                            {t('coGrading.action_accept_second_marker')}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="btn btn-primary btn-sm"
-                                            onClick={() => setReconcileTargetId(item.secondMarkerEntry.id)}
-                                        >
-                                            {t('coGrading.action_reconcile')}
-                                        </button>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                )}
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
             </div>
 
             <ConfirmDialog {...confirmDialogProps} />

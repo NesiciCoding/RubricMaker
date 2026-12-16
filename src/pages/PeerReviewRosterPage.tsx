@@ -92,6 +92,9 @@ export default function PeerReviewRosterPage() {
                 title={t('peerReviewRoster.title', { name: rubric.name })}
                 actions={
                     <>
+                        <button className="btn btn-ghost btn-sm" onClick={tour.start}>
+                            {t('tutorial.page_tour_button')}
+                        </button>
                         <Link to={`/rubrics/${rubric.id}`} className="btn btn-ghost btn-sm">
                             <ArrowLeft size={15} /> {t('rubricQueue.back_to_rubric')}
                         </Link>
@@ -109,117 +112,125 @@ export default function PeerReviewRosterPage() {
                 }
             />
             <div className="page-content fade-in">
-                {roster.length > 0 && (
-                    <PeerReviewAssignPanel
-                        rubricId={rubric.id}
-                        roster={roster}
-                        peerReviews={rubricReviews}
-                        classById={classById}
-                        studentById={studentById}
-                        herePath={herePath}
-                    />
-                )}
-                <div style={{ position: 'relative', maxWidth: 360, marginBottom: 16 }}>
-                    <Search
-                        size={15}
-                        aria-hidden="true"
-                        style={{
-                            position: 'absolute',
-                            left: 12,
-                            top: '50%',
-                            transform: 'translateY(-50%)',
-                            color: 'var(--text-dim)',
-                        }}
-                    />
-                    <input
-                        type="search"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder={t('rubricQueue.search')}
-                        aria-label={t('rubricQueue.search')}
-                        style={{ paddingLeft: 36, width: '100%' }}
-                    />
+                <div data-tour={roster.length > 0 ? 'prr-assign' : undefined}>
+                    {roster.length > 0 && (
+                        <PeerReviewAssignPanel
+                            rubricId={rubric.id}
+                            roster={roster}
+                            peerReviews={rubricReviews}
+                            classById={classById}
+                            studentById={studentById}
+                            herePath={herePath}
+                        />
+                    )}
+                    <div style={{ position: 'relative', maxWidth: 360, marginBottom: 16 }}>
+                        <Search
+                            size={15}
+                            aria-hidden="true"
+                            style={{
+                                position: 'absolute',
+                                left: 12,
+                                top: '50%',
+                                transform: 'translateY(-50%)',
+                                color: 'var(--text-dim)',
+                            }}
+                        />
+                        <input
+                            type="search"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder={t('rubricQueue.search')}
+                            aria-label={t('rubricQueue.search')}
+                            style={{ paddingLeft: 36, width: '100%' }}
+                        />
+                    </div>
                 </div>
 
-                {roster.length === 0 ? (
-                    <EmptyState
-                        icon={FileText}
-                        title={t('rubricQueue.no_students')}
-                        description={t('rubricQueue.no_students_hint')}
-                    />
-                ) : (
-                    <div data-tour="prr-table" style={{ overflowX: 'auto' }}>
-                        <table className="data-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">{t('rubricQueue.col_student')}</th>
-                                    <th scope="col">{t('rubricQueue.col_class')}</th>
-                                    <th scope="col">{t('peerReviewRoster.col_rounds')}</th>
-                                    <th scope="col">{t('peerReviewRoster.col_reviewers')}</th>
-                                    <th scope="col">{t('common.actions')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {visible.map((s) => {
-                                    const reviews = reviewsByReviewee.get(s.id) ?? [];
-                                    const rounds = [...new Set(reviews.map((pr) => pr.round ?? 1))].sort(
-                                        (a, b) => a - b
-                                    );
-                                    const reviewers = [...new Set(reviews.map((pr) => pr.gradedBy ?? pr.studentId))];
-                                    return (
-                                        <tr key={s.id}>
-                                            <td style={{ fontWeight: 500 }}>{s.name}</td>
-                                            <td className="text-muted text-sm">
-                                                {classById.get(s.classId ?? '')?.name ?? '—'}
-                                            </td>
-                                            <td>
-                                                {rounds.length === 0 ? (
-                                                    <span className="text-muted text-sm">—</span>
-                                                ) : (
-                                                    <span className="text-sm">
-                                                        {rounds.map((n) => t('peerReview.round_n', { n })).join(', ')}
-                                                    </span>
-                                                )}
-                                            </td>
-                                            <td>
-                                                {reviewers.length === 0 ? (
-                                                    <span className="text-muted text-sm">
-                                                        {t('peerReviewRoster.no_reviews')}
-                                                    </span>
-                                                ) : (
-                                                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                                                        {reviewers.map((rid) => (
-                                                            <Link
-                                                                key={rid}
-                                                                to={peerReviewPath(rubric.id, s.id, {
-                                                                    reviewerId: rid,
-                                                                    origin: herePath,
-                                                                })}
-                                                                className="badge badge-blue"
-                                                                style={{ textDecoration: 'none' }}
-                                                            >
-                                                                {studentById.get(rid)?.name ??
-                                                                    t('peerAnalytics.anonymous_reviewer')}
-                                                            </Link>
-                                                        ))}
-                                                    </div>
-                                                )}
-                                            </td>
-                                            <td>
-                                                <Link
-                                                    to={gradeStudentPath(rubric.id, s.id, herePath)}
-                                                    className="btn btn-secondary btn-sm"
-                                                >
-                                                    {t('peerReviewRoster.action_grade')}
-                                                </Link>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
+                <div data-tour="prr-table">
+                    {roster.length === 0 ? (
+                        <EmptyState
+                            icon={FileText}
+                            title={t('rubricQueue.no_students')}
+                            description={t('rubricQueue.no_students_hint')}
+                        />
+                    ) : (
+                        <div style={{ overflowX: 'auto' }}>
+                            <table className="data-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">{t('rubricQueue.col_student')}</th>
+                                        <th scope="col">{t('rubricQueue.col_class')}</th>
+                                        <th scope="col">{t('peerReviewRoster.col_rounds')}</th>
+                                        <th scope="col">{t('peerReviewRoster.col_reviewers')}</th>
+                                        <th scope="col">{t('common.actions')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {visible.map((s) => {
+                                        const reviews = reviewsByReviewee.get(s.id) ?? [];
+                                        const rounds = [...new Set(reviews.map((pr) => pr.round ?? 1))].sort(
+                                            (a, b) => a - b
+                                        );
+                                        const reviewers = [
+                                            ...new Set(reviews.map((pr) => pr.gradedBy ?? pr.studentId)),
+                                        ];
+                                        return (
+                                            <tr key={s.id}>
+                                                <td style={{ fontWeight: 500 }}>{s.name}</td>
+                                                <td className="text-muted text-sm">
+                                                    {classById.get(s.classId ?? '')?.name ?? '—'}
+                                                </td>
+                                                <td>
+                                                    {rounds.length === 0 ? (
+                                                        <span className="text-muted text-sm">—</span>
+                                                    ) : (
+                                                        <span className="text-sm">
+                                                            {rounds
+                                                                .map((n) => t('peerReview.round_n', { n }))
+                                                                .join(', ')}
+                                                        </span>
+                                                    )}
+                                                </td>
+                                                <td>
+                                                    {reviewers.length === 0 ? (
+                                                        <span className="text-muted text-sm">
+                                                            {t('peerReviewRoster.no_reviews')}
+                                                        </span>
+                                                    ) : (
+                                                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                                                            {reviewers.map((rid) => (
+                                                                <Link
+                                                                    key={rid}
+                                                                    to={peerReviewPath(rubric.id, s.id, {
+                                                                        reviewerId: rid,
+                                                                        origin: herePath,
+                                                                    })}
+                                                                    className="badge badge-blue"
+                                                                    style={{ textDecoration: 'none' }}
+                                                                >
+                                                                    {studentById.get(rid)?.name ??
+                                                                        t('peerAnalytics.anonymous_reviewer')}
+                                                                </Link>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </td>
+                                                <td>
+                                                    <Link
+                                                        to={gradeStudentPath(rubric.id, s.id, herePath)}
+                                                        className="btn btn-secondary btn-sm"
+                                                    >
+                                                        {t('peerReviewRoster.action_grade')}
+                                                    </Link>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
             </div>
         </>
     );

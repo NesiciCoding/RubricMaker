@@ -179,18 +179,20 @@ export default function FlashcardsPage() {
                     />
                 ) : (
                     <DragDropContext onBeforeCapture={startFolderDrop} onDragEnd={handleDragEnd}>
-                        <FolderBar
-                            folders={folders}
-                            kind="flashcard"
-                            activeFolderId={activeFolder}
-                            items={sorted}
-                            onSelect={setActiveFolder}
-                            onCreate={(parentId) => setFolderModal({ parentId })}
-                            onRename={(folder) => setFolderModal({ folder })}
-                            onDelete={handleDeleteFolder}
-                            onMoveFolder={moveFolder}
-                            dropFolderId={dropFolderId}
-                        />
+                        <div data-tour="fc-folders">
+                            <FolderBar
+                                folders={folders}
+                                kind="flashcard"
+                                activeFolderId={activeFolder}
+                                items={sorted}
+                                onSelect={setActiveFolder}
+                                onCreate={(parentId) => setFolderModal({ parentId })}
+                                onRename={(folder) => setFolderModal({ folder })}
+                                onDelete={handleDeleteFolder}
+                                onMoveFolder={moveFolder}
+                                dropFolderId={dropFolderId}
+                            />
+                        </div>
                         {visibleDecks.length === 0 ? (
                             <EmptyState
                                 icon={Layers}

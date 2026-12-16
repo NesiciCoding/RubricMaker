@@ -508,6 +508,7 @@ export default function StudentProfilePage() {
                 run={tourRun}
                 onFinish={() => setTourRun(false)}
                 onStartRequest={() => setTourRun(true)}
+                tourId="studentprofile"
             />
             <Topbar
                 title={t('tooltips.student_profile')}
@@ -585,7 +586,9 @@ export default function StudentProfilePage() {
                 }
             />
             <div className="page-content fade-in">
-                <StudentTabs studentId={student.id} active="profile" />
+                <div data-tour="sprofile-student-tabs">
+                    <StudentTabs studentId={student.id} active="profile" />
+                </div>
                 {/* Header Profile Area */}
                 <div
                     className="card"

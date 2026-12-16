@@ -126,12 +126,17 @@ export default function GrammarOverviewPage() {
             <Topbar
                 title={t('progress.page_title')}
                 actions={
-                    <span className="text-muted text-sm">
-                        {t('grammarOverview.assessed_of', {
-                            assessed: overview.assessedStandardCount,
-                            total: GRAMMAR_STANDARD_COUNT,
-                        })}
-                    </span>
+                    <>
+                        <button className="btn btn-ghost btn-sm" onClick={tour.start}>
+                            {t('tutorial.page_tour_button')}
+                        </button>
+                        <span className="text-muted text-sm">
+                            {t('grammarOverview.assessed_of', {
+                                assessed: overview.assessedStandardCount,
+                                total: GRAMMAR_STANDARD_COUNT,
+                            })}
+                        </span>
+                    </>
                 }
             />
             <div className="page-content fade-in">

@@ -159,7 +159,7 @@ describe('PeerReviewAnalyticsPage', () => {
 
         expect(screen.getByText('tutorial.page_tour_button')).toBeInTheDocument();
         expect(container.querySelector('[data-tour="pa-header"]')).not.toBeNull();
-        expect(container.querySelector('[data-tour="pa-heatmap"]')).toBeNull();
+        expect(container.querySelector('[data-tour="pa-heatmap"]')).not.toBeNull();
     });
 
     it('shows rubric-not-found state for an unknown rubric', () => {

@@ -599,6 +599,7 @@ export default function RubricList() {
                             {t('tutorial.page_tour_button')}
                         </button>
                         <button
+                            data-tour="rl-import"
                             className="btn btn-secondary btn-sm"
                             onClick={() => {
                                 setShowCodeImport(true);
@@ -676,23 +677,25 @@ export default function RubricList() {
                 </div>
 
                 <DragDropContext onBeforeCapture={startFolderDrop} onDragEnd={handleDragEnd}>
-                    <FolderBar
-                        folders={folders}
-                        kind="rubric"
-                        activeFolderId={activeFolder}
-                        items={rubrics.filter((r) => !r.archivedAt)}
-                        onSelect={setActiveFolder}
-                        onCreate={(parentId) => setFolderModal({ parentId })}
-                        onRename={(f) => setFolderModal({ folder: f })}
-                        onDelete={handleDeleteFolder}
-                        onMoveFolder={moveFolder}
-                        dropFolderId={dropFolderId}
-                        draggingRow={draggingRow}
-                        onShare={setFolderShare}
-                        isFolderShared={(f) =>
-                            isShared(resolveFolderSharing(f, rubricFolders, settings.materialSharing).sharing)
-                        }
-                    />
+                    <div data-tour="rl-folders">
+                        <FolderBar
+                            folders={folders}
+                            kind="rubric"
+                            activeFolderId={activeFolder}
+                            items={rubrics.filter((r) => !r.archivedAt)}
+                            onSelect={setActiveFolder}
+                            onCreate={(parentId) => setFolderModal({ parentId })}
+                            onRename={(f) => setFolderModal({ folder: f })}
+                            onDelete={handleDeleteFolder}
+                            onMoveFolder={moveFolder}
+                            dropFolderId={dropFolderId}
+                            draggingRow={draggingRow}
+                            onShare={setFolderShare}
+                            isFolderShared={(f) =>
+                                isShared(resolveFolderSharing(f, rubricFolders, settings.materialSharing).sharing)
+                            }
+                        />
+                    </div>
                     {filtered.length === 0 ? (
                         <EmptyState
                             icon={BookOpen}

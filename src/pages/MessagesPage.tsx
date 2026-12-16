@@ -153,33 +153,42 @@ export default function MessagesPage() {
             />
             <div className="page-content fade-in" data-tour="msg-content">
                 <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <div className="input-group" style={{ flex: '1 1 220px' }}>
-                        <Search size={16} style={{ color: 'var(--text-dim)' }} aria-hidden="true" />
-                        <input
-                            type="text"
-                            placeholder={t('messages.search_placeholder')}
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            style={{ border: 'none', background: 'transparent', width: '100%' }}
-                        />
-                    </div>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem' }}>
-                        <input type="checkbox" checked={unreadOnly} onChange={(e) => setUnreadOnly(e.target.checked)} />
-                        {t('messages.filter_unread_only')}
-                    </label>
-                    <select
-                        aria-label={t('messages.filter_context_label')}
-                        value={contextFilter}
-                        onChange={(e) => setContextFilter(e.target.value as ContextFilter)}
-                        style={{ fontSize: '0.85rem' }}
+                    <div
+                        data-tour="msg-filters"
+                        style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', flex: '1 1 320px' }}
                     >
-                        <option value="all">{t('messages.filter_context_all')}</option>
-                        {(Object.keys(CONTEXT_BADGE_KEY) as MessageContextType[]).map((kind) => (
-                            <option key={kind} value={kind}>
-                                {t(CONTEXT_BADGE_KEY[kind])}
-                            </option>
-                        ))}
-                    </select>
+                        <div className="input-group" style={{ flex: '1 1 220px' }}>
+                            <Search size={16} style={{ color: 'var(--text-dim)' }} aria-hidden="true" />
+                            <input
+                                type="text"
+                                placeholder={t('messages.search_placeholder')}
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                style={{ border: 'none', background: 'transparent', width: '100%' }}
+                            />
+                        </div>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem' }}>
+                            <input
+                                type="checkbox"
+                                checked={unreadOnly}
+                                onChange={(e) => setUnreadOnly(e.target.checked)}
+                            />
+                            {t('messages.filter_unread_only')}
+                        </label>
+                        <select
+                            aria-label={t('messages.filter_context_label')}
+                            value={contextFilter}
+                            onChange={(e) => setContextFilter(e.target.value as ContextFilter)}
+                            style={{ fontSize: '0.85rem' }}
+                        >
+                            <option value="all">{t('messages.filter_context_all')}</option>
+                            {(Object.keys(CONTEXT_BADGE_KEY) as MessageContextType[]).map((kind) => (
+                                <option key={kind} value={kind}>
+                                    {t(CONTEXT_BADGE_KEY[kind])}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
                     <button
                         data-tour="msg-new"
                         type="button"
@@ -236,153 +245,156 @@ export default function MessagesPage() {
                     </div>
                 )}
 
-                {threads.length === 0 ? (
-                    <EmptyState
-                        icon={Mail}
-                        title={t('messages.inbox_empty')}
-                        titleLevel={2}
-                        description={t('messages.inbox_empty_desc')}
-                    />
-                ) : visibleThreads.length === 0 ? (
-                    <EmptyState
-                        icon={Search}
-                        title={t('messages.no_matches')}
-                        titleLevel={2}
-                        description={t('messages.no_matches_desc')}
-                    />
-                ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                        {visibleThreads.map((thread) => {
-                            const key = threadKey(thread);
-                            const studentLabel = studentLabelFor(thread.studentId);
-                            const expanded = expandedKey === key;
-                            return (
-                                <div key={key} className="card">
-                                    <button
-                                        type="button"
-                                        onClick={() => toggleThread(thread)}
-                                        style={{
-                                            width: '100%',
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'center',
-                                            gap: 10,
-                                            background: 'transparent',
-                                            border: 'none',
-                                            cursor: 'pointer',
-                                            textAlign: 'left',
-                                            padding: 0,
-                                        }}
-                                    >
-                                        <div style={{ minWidth: 0, flex: 1 }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                                {thread.unreadByTeacher > 0 && (
-                                                    <span
-                                                        style={{
-                                                            width: 8,
-                                                            height: 8,
-                                                            borderRadius: '50%',
-                                                            background: 'var(--danger, #ef4444)',
-                                                            flexShrink: 0,
-                                                        }}
-                                                    />
-                                                )}
-                                                <h2 className="item-heading" style={{ margin: 0 }}>
-                                                    {studentLabel}
-                                                </h2>
-                                                <span className="badge badge-secondary">
-                                                    {thread.contextLabel ?? t(CONTEXT_BADGE_KEY[thread.contextType])}
-                                                </span>
-                                            </div>
-                                            <div
-                                                className="text-muted text-xs"
-                                                style={{
-                                                    marginTop: 4,
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    whiteSpace: 'nowrap',
-                                                }}
-                                            >
-                                                {thread.lastMessage.body}
-                                            </div>
-                                        </div>
-                                        <span className="text-muted text-xs" style={{ flexShrink: 0 }}>
-                                            {dateFormat.format(new Date(thread.lastMessage.createdAt))}
-                                        </span>
-                                    </button>
-
-                                    {expanded && (
-                                        <div
+                <div data-tour="msg-threads">
+                    {threads.length === 0 ? (
+                        <EmptyState
+                            icon={Mail}
+                            title={t('messages.inbox_empty')}
+                            titleLevel={2}
+                            description={t('messages.inbox_empty_desc')}
+                        />
+                    ) : visibleThreads.length === 0 ? (
+                        <EmptyState
+                            icon={Search}
+                            title={t('messages.no_matches')}
+                            titleLevel={2}
+                            description={t('messages.no_matches_desc')}
+                        />
+                    ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                            {visibleThreads.map((thread) => {
+                                const key = threadKey(thread);
+                                const studentLabel = studentLabelFor(thread.studentId);
+                                const expanded = expandedKey === key;
+                                return (
+                                    <div key={key} className="card">
+                                        <button
+                                            type="button"
+                                            onClick={() => toggleThread(thread)}
                                             style={{
-                                                marginTop: 14,
-                                                borderTop: '1px solid var(--border)',
-                                                paddingTop: 14,
+                                                width: '100%',
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                alignItems: 'center',
+                                                gap: 10,
+                                                background: 'transparent',
+                                                border: 'none',
+                                                cursor: 'pointer',
+                                                textAlign: 'left',
+                                                padding: 0,
                                             }}
                                         >
+                                            <div style={{ minWidth: 0, flex: 1 }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                    {thread.unreadByTeacher > 0 && (
+                                                        <span
+                                                            style={{
+                                                                width: 8,
+                                                                height: 8,
+                                                                borderRadius: '50%',
+                                                                background: 'var(--danger, #ef4444)',
+                                                                flexShrink: 0,
+                                                            }}
+                                                        />
+                                                    )}
+                                                    <h2 className="item-heading" style={{ margin: 0 }}>
+                                                        {studentLabel}
+                                                    </h2>
+                                                    <span className="badge badge-secondary">
+                                                        {thread.contextLabel ??
+                                                            t(CONTEXT_BADGE_KEY[thread.contextType])}
+                                                    </span>
+                                                </div>
+                                                <div
+                                                    className="text-muted text-xs"
+                                                    style={{
+                                                        marginTop: 4,
+                                                        overflow: 'hidden',
+                                                        textOverflow: 'ellipsis',
+                                                        whiteSpace: 'nowrap',
+                                                    }}
+                                                >
+                                                    {thread.lastMessage.body}
+                                                </div>
+                                            </div>
+                                            <span className="text-muted text-xs" style={{ flexShrink: 0 }}>
+                                                {dateFormat.format(new Date(thread.lastMessage.createdAt))}
+                                            </span>
+                                        </button>
+
+                                        {expanded && (
                                             <div
                                                 style={{
-                                                    display: 'flex',
-                                                    flexDirection: 'column',
-                                                    gap: 8,
-                                                    marginBottom: 12,
-                                                    maxHeight: 260,
-                                                    overflowY: 'auto',
+                                                    marginTop: 14,
+                                                    borderTop: '1px solid var(--border)',
+                                                    paddingTop: 14,
                                                 }}
                                             >
-                                                {thread.messages.map((m) => (
-                                                    <div
-                                                        key={m.id}
-                                                        style={{
-                                                            alignSelf:
-                                                                m.sender === 'teacher' ? 'flex-end' : 'flex-start',
-                                                            maxWidth: '80%',
-                                                            background:
-                                                                m.sender === 'teacher'
-                                                                    ? 'var(--accent)'
-                                                                    : 'var(--bg-elevated)',
-                                                            color: m.sender === 'teacher' ? '#fff' : 'var(--text)',
-                                                            borderRadius: 10,
-                                                            padding: '8px 12px',
-                                                            fontSize: '0.85rem',
-                                                        }}
-                                                    >
-                                                        {m.body}
+                                                <div
+                                                    style={{
+                                                        display: 'flex',
+                                                        flexDirection: 'column',
+                                                        gap: 8,
+                                                        marginBottom: 12,
+                                                        maxHeight: 260,
+                                                        overflowY: 'auto',
+                                                    }}
+                                                >
+                                                    {thread.messages.map((m) => (
                                                         <div
+                                                            key={m.id}
                                                             style={{
-                                                                fontSize: '0.7rem',
-                                                                opacity: 0.7,
-                                                                marginTop: 4,
+                                                                alignSelf:
+                                                                    m.sender === 'teacher' ? 'flex-end' : 'flex-start',
+                                                                maxWidth: '80%',
+                                                                background:
+                                                                    m.sender === 'teacher'
+                                                                        ? 'var(--accent)'
+                                                                        : 'var(--bg-elevated)',
+                                                                color: m.sender === 'teacher' ? '#fff' : 'var(--text)',
+                                                                borderRadius: 10,
+                                                                padding: '8px 12px',
+                                                                fontSize: '0.85rem',
                                                             }}
                                                         >
-                                                            {dateFormat.format(new Date(m.createdAt))}
+                                                            {m.body}
+                                                            <div
+                                                                style={{
+                                                                    fontSize: '0.7rem',
+                                                                    opacity: 0.7,
+                                                                    marginTop: 4,
+                                                                }}
+                                                            >
+                                                                {dateFormat.format(new Date(m.createdAt))}
+                                                            </div>
                                                         </div>
-                                                    </div>
-                                                ))}
+                                                    ))}
+                                                </div>
+                                                <div style={{ display: 'flex', gap: 8 }}>
+                                                    <textarea
+                                                        rows={2}
+                                                        style={{ flex: 1 }}
+                                                        value={replyText}
+                                                        placeholder={t('messages.compose_placeholder')}
+                                                        onChange={(e) => setReplyText(e.target.value)}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-primary btn-sm"
+                                                        disabled={!replyText.trim()}
+                                                        onClick={() => sendReply(thread)}
+                                                    >
+                                                        <Send size={14} /> {t('messages.send_button')}
+                                                    </button>
+                                                </div>
                                             </div>
-                                            <div style={{ display: 'flex', gap: 8 }}>
-                                                <textarea
-                                                    rows={2}
-                                                    style={{ flex: 1 }}
-                                                    value={replyText}
-                                                    placeholder={t('messages.compose_placeholder')}
-                                                    onChange={(e) => setReplyText(e.target.value)}
-                                                />
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-primary btn-sm"
-                                                    disabled={!replyText.trim()}
-                                                    onClick={() => sendReply(thread)}
-                                                >
-                                                    <Send size={14} /> {t('messages.send_button')}
-                                                </button>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            );
-                        })}
-                    </div>
-                )}
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
             </div>
         </>
     );

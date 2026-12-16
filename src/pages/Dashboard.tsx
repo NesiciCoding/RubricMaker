@@ -523,7 +523,7 @@ export default function Dashboard() {
     );
 
     const statsWidget = (
-        <div className="grid-4">
+        <div className="grid-4" data-tour="dashboard-stats">
             <div
                 className="card hoverable"
                 onClick={() => navigate('/rubrics')}
@@ -581,6 +581,7 @@ export default function Dashboard() {
             </div>
             <div
                 className="card hoverable"
+                data-tour="dashboard-needs-grading"
                 role="button"
                 tabIndex={0}
                 onClick={() => navigate('/to-grade')}

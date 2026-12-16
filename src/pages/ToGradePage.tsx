@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2, ClipboardCheck, PenLine, UserCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Topbar from '../components/Layout/Topbar';
+import PageTour from '../components/Tour/PageTour';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useStoreSelector } from '../context/useStore';
 import { useHerePath } from '../hooks/useHerePath';
+import { usePageTourState } from '../hooks/usePageTourState';
 import { DEFAULT_MODERATION_THRESHOLD_PERCENT } from '../utils/coGradingModerationQueue';
 import { findToGradeWork, groupToGrade, toGradePath, type ToGradeGroup } from '../utils/toGrade';
 
@@ -13,6 +15,7 @@ const ALL_CLASSES = '';
 
 export default function ToGradePage() {
     const { t, i18n } = useTranslation();
+    const tour = usePageTourState('tograde');
     const herePath = useHerePath();
     const data = useStoreSelector((s) => ({
         students: s.students,
@@ -128,80 +131,96 @@ export default function ToGradePage() {
 
     return (
         <>
-            <Topbar title={t('toGrade.title')} />
+            <PageTour {...tour.tourProps} />
+            <Topbar
+                title={t('toGrade.title')}
+                actions={
+                    <button className="btn btn-ghost btn-sm" onClick={tour.start}>
+                        {t('tutorial.page_tour_button')}
+                    </button>
+                }
+            />
             <div className="page-content fade-in">
-                <p className="text-muted" style={{ marginTop: 0 }}>
-                    {t('toGrade.intro')}
-                </p>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
-                    <label htmlFor="to-grade-class" className="text-sm" style={{ fontWeight: 600 }}>
-                        {t('toGrade.class_filter')}
-                    </label>
-                    <select
-                        id="to-grade-class"
-                        className="input"
-                        style={{ width: 'auto' }}
-                        value={classId}
-                        onChange={(e) => setClassId(e.target.value)}
-                    >
-                        <option value={ALL_CLASSES}>{t('toGrade.all_classes')}</option>
-                        {data.classes.map((c) => (
-                            <option key={c.id} value={c.id}>
-                                {c.name}
-                            </option>
-                        ))}
-                    </select>
-                    <span className="text-muted text-sm" role="status">
-                        {t('toGrade.total', { count: work.total })}
-                    </span>
+                <div data-tour="tg-summary">
+                    <p className="text-muted" style={{ marginTop: 0 }}>
+                        {t('toGrade.intro')}
+                    </p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
+                        <label htmlFor="to-grade-class" className="text-sm" style={{ fontWeight: 600 }}>
+                            {t('toGrade.class_filter')}
+                        </label>
+                        <select
+                            id="to-grade-class"
+                            className="input"
+                            style={{ width: 'auto' }}
+                            value={classId}
+                            onChange={(e) => setClassId(e.target.value)}
+                        >
+                            <option value={ALL_CLASSES}>{t('toGrade.all_classes')}</option>
+                            {data.classes.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                    {c.name}
+                                </option>
+                            ))}
+                        </select>
+                        <span className="text-muted text-sm" role="status">
+                            {t('toGrade.total', { count: work.total })}
+                        </span>
+                    </div>
                 </div>
 
-                {work.total === 0 ? (
-                    <EmptyState
-                        icon={CheckCircle2}
-                        title={t('toGrade.empty_title')}
-                        titleLevel={2}
-                        description={t('toGrade.empty_desc')}
-                    />
-                ) : (
-                    <>
-                        {renderSection('to-grade-essays', t('toGrade.section_essays'), PenLine, essayGroups)}
-                        {renderSection('to-grade-tests', t('toGrade.section_tests'), ClipboardCheck, testGroups)}
-                        {moderation.length > 0 && (
-                            <section aria-labelledby="to-grade-moderation" style={{ marginBottom: 24 }}>
-                                <h2
-                                    id="to-grade-moderation"
-                                    style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '1.05rem' }}
+                <div data-tour="tg-sections">
+                    {work.total === 0 ? (
+                        <EmptyState
+                            icon={CheckCircle2}
+                            title={t('toGrade.empty_title')}
+                            titleLevel={2}
+                            description={t('toGrade.empty_desc')}
+                        />
+                    ) : (
+                        <>
+                            {renderSection('to-grade-essays', t('toGrade.section_essays'), PenLine, essayGroups)}
+                            {renderSection('to-grade-tests', t('toGrade.section_tests'), ClipboardCheck, testGroups)}
+                            {moderation.length > 0 && (
+                                <section
+                                    data-tour="tg-moderation"
+                                    aria-labelledby="to-grade-moderation"
+                                    style={{ marginBottom: 24 }}
                                 >
-                                    <UserCheck size={18} aria-hidden="true" /> {t('toGrade.section_moderation')}
-                                </h2>
-                                <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
-                                    {moderation.map((m) => (
-                                        <li key={m.rubricId}>
-                                            <Link
-                                                to="/second-marking"
-                                                className="card hoverable"
-                                                style={{
-                                                    display: 'flex',
-                                                    justifyContent: 'space-between',
-                                                    gap: 12,
-                                                    padding: 14,
-                                                    color: 'var(--text)',
-                                                    textDecoration: 'none',
-                                                }}
-                                            >
-                                                <span style={{ fontWeight: 600 }}>{m.title}</span>
-                                                <span className="text-muted text-xs">
-                                                    {t('toGrade.disputed_count', { count: m.count })}
-                                                </span>
-                                            </Link>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </section>
-                        )}
-                    </>
-                )}
+                                    <h2
+                                        id="to-grade-moderation"
+                                        style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '1.05rem' }}
+                                    >
+                                        <UserCheck size={18} aria-hidden="true" /> {t('toGrade.section_moderation')}
+                                    </h2>
+                                    <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
+                                        {moderation.map((m) => (
+                                            <li key={m.rubricId}>
+                                                <Link
+                                                    to="/second-marking"
+                                                    className="card hoverable"
+                                                    style={{
+                                                        display: 'flex',
+                                                        justifyContent: 'space-between',
+                                                        gap: 12,
+                                                        padding: 14,
+                                                        color: 'var(--text)',
+                                                        textDecoration: 'none',
+                                                    }}
+                                                >
+                                                    <span style={{ fontWeight: 600 }}>{m.title}</span>
+                                                    <span className="text-muted text-xs">
+                                                        {t('toGrade.disputed_count', { count: m.count })}
+                                                    </span>
+                                                </Link>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            )}
+                        </>
+                    )}
+                </div>
             </div>
         </>
     );

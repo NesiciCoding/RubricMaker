@@ -133,13 +133,20 @@ export default function StatisticsPage() {
 
     // ── View mode ────────────────────────────────────────────────────────────
     const [tourRun, setTourRun] = useState(false);
-    const statsTourSteps = useMemo(() => getStatisticsTourSteps(t), [t]);
     // The test score sheet and results drawer link here with ?test=, opening the By Test view on that test.
     const [searchParams] = useSearchParams();
     const testParam = searchParams.get('test');
     const [viewMode, setViewMode] = useState<'rubric' | 'test' | 'student' | 'compare' | 'query'>(
         testParam ? 'test' : 'rubric'
     );
+    const statsTourActions = useMemo(
+        () => ({
+            'stats-rubric': () => setViewMode('rubric'),
+            'stats-query': () => setViewMode('query'),
+        }),
+        []
+    );
+    const statsTourSteps = useMemo(() => getStatisticsTourSteps(t, statsTourActions), [t, statsTourActions]);
     const [customizeOpen, setCustomizeOpen] = useState(false);
     const show = (id: string) => isSectionVisible(settings.statisticsHiddenSections, id);
     const trendIncludeTests = settings.statisticsTrendIncludeTests ?? true;
@@ -827,6 +834,7 @@ export default function StatisticsPage() {
                 run={tourRun}
                 onFinish={() => setTourRun(false)}
                 onStartRequest={() => setTourRun(true)}
+                tourId="statistics"
             />
             <Topbar
                 classSelector
@@ -836,7 +844,11 @@ export default function StatisticsPage() {
                         <button className="btn btn-ghost btn-sm no-print" onClick={() => setTourRun(true)}>
                             {t('tutorial.stats_tour_button')}
                         </button>
-                        <button className="btn btn-ghost btn-sm no-print" onClick={() => setCustomizeOpen(true)}>
+                        <button
+                            className="btn btn-ghost btn-sm no-print"
+                            data-tour="stats-customize"
+                            onClick={() => setCustomizeOpen(true)}
+                        >
                             <SlidersHorizontal size={14} /> {t('statistics.customize.button')}
                         </button>
                         <Link to={progressPath()} className="btn btn-ghost btn-sm no-print">
@@ -1682,7 +1694,7 @@ export default function StatisticsPage() {
                                 >
                                     {/* Score distribution — Letter grade or percentage bucket */}
                                     {show('gradeDistribution') && (
-                                        <div className="card">
+                                        <div className="card" data-tour="stats-distribution">
                                             <div
                                                 style={{
                                                     display: 'flex',
@@ -2062,13 +2074,17 @@ export default function StatisticsPage() {
 
                 {/* ── Advanced query view ── */}
                 {chartsReady && viewMode === 'query' && (
-                    <StatsQueryPanel
-                        records={queryRecords}
-                        classes={filteredClasses}
-                        savedQueries={settings.statisticsSavedQueries ?? []}
-                        passThreshold={passThreshold}
-                        onSavedQueriesChange={(statisticsSavedQueries) => updateSettings({ statisticsSavedQueries })}
-                    />
+                    <div data-tour="stats-query">
+                        <StatsQueryPanel
+                            records={queryRecords}
+                            classes={filteredClasses}
+                            savedQueries={settings.statisticsSavedQueries ?? []}
+                            passThreshold={passThreshold}
+                            onSavedQueriesChange={(statisticsSavedQueries) =>
+                                updateSettings({ statisticsSavedQueries })
+                            }
+                        />
+                    </div>
                 )}
 
                 {/* ── Student view ── */}

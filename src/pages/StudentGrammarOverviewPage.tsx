@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Users } from 'lucide-react';
 import StudentTabs from '../components/Students/StudentTabs';
 import Topbar from '../components/Layout/Topbar';
+import PageTour from '../components/Tour/PageTour';
+import { usePageTourState } from '../hooks/usePageTourState';
 import Avatar from '../components/ui/Avatar';
 import GrammarBandFilter from '../components/Grammar/GrammarBandFilter';
 import GrammarCategoryAccordion from '../components/Grammar/GrammarCategoryAccordion';
@@ -32,6 +34,7 @@ export default function StudentGrammarOverviewPage() {
     const { id } = useParams();
     const navigate = useNavigate();
     const { t, i18n } = useTranslation();
+    const tour = usePageTourState('studentgrammar');
     const lang = i18n.language.startsWith('nl') ? 'nl' : 'en';
 
     const {
@@ -100,10 +103,14 @@ export default function StudentGrammarOverviewPage() {
 
     return (
         <>
+            <PageTour {...tour.tourProps} />
             <Topbar
                 title={t('grammarOverview.student_page_title')}
                 actions={
                     <div style={{ display: 'flex', gap: 8 }}>
+                        <button className="btn btn-ghost btn-sm" onClick={tour.start}>
+                            {t('tutorial.page_tour_button')}
+                        </button>
                         <button className="btn btn-ghost btn-sm" onClick={() => navigate(progressPath('grammar'))}>
                             <ArrowLeft size={14} /> {t('grammarOverview.back_to_class')}
                         </button>
@@ -112,7 +119,11 @@ export default function StudentGrammarOverviewPage() {
             />
             <div className="page-content fade-in">
                 <StudentTabs studentId={student.id} active="grammar" />
-                <div className="card" style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+                <div
+                    className="card"
+                    data-tour="sg-header"
+                    style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}
+                >
                     <Avatar name={student.name} size={44} />
                     <div style={{ flex: 1, minWidth: 180 }}>
                         <h2 style={{ margin: '0 0 3px', fontSize: '1.1rem' }}>{student.name}</h2>
@@ -157,6 +168,7 @@ export default function StudentGrammarOverviewPage() {
                 </div>
 
                 <div
+                    data-tour="sg-stats"
                     style={{
                         display: 'grid',
                         gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
@@ -209,7 +221,7 @@ export default function StudentGrammarOverviewPage() {
                     </div>
                 </div>
 
-                <div className="card" style={{ marginTop: 16 }}>
+                <div className="card" data-tour="sg-categories" style={{ marginTop: 16 }}>
                     <h2 style={{ margin: 0, fontSize: '0.95rem' }}>{t('grammarOverview.by_category_title')}</h2>
                     <p className="text-muted text-sm" style={{ margin: '3px 0 8px' }}>
                         {t('grammarOverview.by_category_subtitle')}

@@ -363,6 +363,7 @@ export default function CommentBankManager({ onSelect, suggestedTags, fullPage }
             </div>
             <button
                 type="button"
+                data-tour="cb-new"
                 className="btn btn-primary"
                 onClick={handleCreate}
                 disabled={isCreating || editingId !== null}
@@ -500,7 +501,7 @@ export default function CommentBankManager({ onSelect, suggestedTags, fullPage }
     );
 
     const itemList = (
-        <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>
+        <div data-tour="cb-list" style={{ flex: 1, overflowY: 'auto', padding: 16 }}>
             {activeTags.length > 1 && (
                 <p className="text-xs text-muted" style={{ marginBottom: 12 }}>
                     {t('commentBank.filter_all_tags_hint', { count: activeTags.length })}
@@ -574,6 +575,7 @@ export default function CommentBankManager({ onSelect, suggestedTags, fullPage }
                 </aside>
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
                     <div
+                        data-tour="cb-search"
                         style={{
                             padding: 16,
                             borderBottom: '1px solid var(--border)',
@@ -598,6 +600,7 @@ export default function CommentBankManager({ onSelect, suggestedTags, fullPage }
         <>
             {/* Toolbar */}
             <div
+                data-tour="cb-search"
                 style={{
                     padding: 16,
                     borderBottom: '1px solid var(--border)',

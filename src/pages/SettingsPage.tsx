@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
@@ -65,7 +65,6 @@ const STUDENT_TABS: readonly Tab[] = ['general'];
  */
 export default function SettingsPage() {
     const { t } = useTranslation();
-    const tour = usePageTourState('settings');
     const navigate = useNavigate();
     const { gradeScales, commentBank, settings } = useStoreSelector((s) => ({
         gradeScales: s.gradeScales,
@@ -85,6 +84,19 @@ export default function SettingsPage() {
 
     const location = useLocation();
     const [activeTab, setActiveTab] = useTabParam(isUserPlus ? ALL_TABS : STUDENT_TABS, 'general');
+    const tourActions = useMemo(
+        () => ({
+            'settings-general': () => setActiveTab('general'),
+            ...(isUserPlus
+                ? {
+                      'settings-teaching': () => setActiveTab('teaching'),
+                      'settings-administration': () => setActiveTab('administration'),
+                  }
+                : {}),
+        }),
+        [setActiveTab, isUserPlus]
+    );
+    const tour = usePageTourState('settings', { actions: tourActions });
 
     // A link such as /settings?tab=teaching#settings-standards opens the tab and brings the card into view.
     useEffect(() => {
@@ -486,9 +498,12 @@ export default function SettingsPage() {
 
                         {/* Guided tour */}
                         <div data-tour="set-tutorial" className="card">
-                            <h2 className="card-heading" style={{ marginBottom: 16 }}>
+                            <h2 className="card-heading" style={{ marginBottom: 8 }}>
                                 {t('tutorial.restart_section_title')}
                             </h2>
+                            <p className="text-muted text-sm" style={{ marginTop: 0, marginBottom: 16 }}>
+                                {t('tutorial.restart_help')}
+                            </p>
                             <button
                                 className="btn btn-secondary"
                                 onClick={() => {
@@ -506,7 +521,7 @@ export default function SettingsPage() {
                 {activeTab === 'teaching' && isUserPlus && (
                     <>
                         {/* Grading preferences */}
-                        <div className="card" style={{ marginBottom: 24 }}>
+                        <div className="card" data-tour="set-teaching" style={{ marginBottom: 24 }}>
                             <h2 className="card-heading" style={{ marginBottom: 16 }}>
                                 {t('settings.general')}
                             </h2>
@@ -805,7 +820,9 @@ export default function SettingsPage() {
                             </div>
                         </div>
 
-                        <StandardsKeyCard />
+                        <div data-tour="set-standards">
+                            <StandardsKeyCard />
+                        </div>
 
                         <MasteryTargetsCard />
 
@@ -845,7 +862,7 @@ export default function SettingsPage() {
                     <>
                         {/* Gate: non-admin sees lock screen */}
                         {!isAdmin ? (
-                            <div className="card">
+                            <div className="card" data-tour="set-admin">
                                 <div className="admin-locked-card">
                                     <Lock size={40} style={{ color: 'var(--text-dim)' }} aria-hidden="true" />
                                     <h2 style={{ margin: 0 }}>{t('settings.admin_access_required')}</h2>
@@ -924,6 +941,7 @@ export default function SettingsPage() {
                             <>
                                 <div
                                     className="card"
+                                    data-tour="set-admin"
                                     style={{ marginBottom: 24, display: 'flex', alignItems: 'center', gap: 16 }}
                                 >
                                     <Shield

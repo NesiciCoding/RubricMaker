@@ -91,17 +91,22 @@ export default function LiveWritingListPage() {
 
     return (
         <>
-            <PageTour {...tour.tourProps} />
+            <PageTour {...tour.tourProps} tourId="livelist" />
             <Topbar
                 title={t('writing.page_title')}
                 actions={
-                    <button
-                        className="btn btn-primary btn-sm"
-                        data-tour="lwl-new"
-                        onClick={() => navigate('/live/new')}
-                    >
-                        <Plus size={15} /> {t('liveWriting.new_session')}
-                    </button>
+                    <>
+                        <button className="btn btn-ghost btn-sm" onClick={tour.start}>
+                            {t('tutorial.page_tour_button')}
+                        </button>
+                        <button
+                            className="btn btn-primary btn-sm"
+                            data-tour="lwl-new"
+                            onClick={() => navigate('/live/new')}
+                        >
+                            <Plus size={15} /> {t('liveWriting.new_session')}
+                        </button>
+                    </>
                 }
             />
             <div className="page-content fade-in">
@@ -110,93 +115,94 @@ export default function LiveWritingListPage() {
                     {t('liveWriting.subtitle')}
                 </p>
 
-                {!adapter ? (
-                    <EmptyState icon={Radio} title={t('liveWriting.db_required')} titleLevel={2} />
-                ) : loading ? (
-                    <p className="text-muted">{t('liveWriting.loading')}</p>
-                ) : failed ? (
-                    <p className="text-muted" role="alert">
-                        {t('liveWriting.load_failed')}
-                    </p>
-                ) : sessions.length === 0 ? (
-                    <EmptyState
-                        icon={Radio}
-                        title={t('liveWriting.no_sessions')}
-                        titleLevel={2}
-                        description={t('liveWriting.no_sessions_hint')}
-                        action={{
-                            label: t('liveWriting.new_session'),
-                            icon: Plus,
-                            onClick: () => navigate('/live/new'),
-                        }}
-                    />
-                ) : (
-                    <div
-                        data-tour="lwl-sessions"
-                        style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-                            gap: 16,
-                        }}
-                    >
-                        {sessions.map((session) => (
-                            <div
-                                key={session.id}
-                                className="card"
-                                style={{ padding: 20, display: 'flex', flexDirection: 'column' }}
-                            >
-                                <Link
-                                    to={`/live/${session.id}`}
-                                    style={{ color: 'inherit', textDecoration: 'none', flex: 1 }}
+                <div data-tour="lwl-sessions">
+                    {!adapter ? (
+                        <EmptyState icon={Radio} title={t('liveWriting.db_required')} titleLevel={2} />
+                    ) : loading ? (
+                        <p className="text-muted">{t('liveWriting.loading')}</p>
+                    ) : failed ? (
+                        <p className="text-muted" role="alert">
+                            {t('liveWriting.load_failed')}
+                        </p>
+                    ) : sessions.length === 0 ? (
+                        <EmptyState
+                            icon={Radio}
+                            title={t('liveWriting.no_sessions')}
+                            titleLevel={2}
+                            description={t('liveWriting.no_sessions_hint')}
+                            action={{
+                                label: t('liveWriting.new_session'),
+                                icon: Plus,
+                                onClick: () => navigate('/live/new'),
+                            }}
+                        />
+                    ) : (
+                        <div
+                            style={{
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+                                gap: 16,
+                            }}
+                        >
+                            {sessions.map((session) => (
+                                <div
+                                    key={session.id}
+                                    className="card"
+                                    style={{ padding: 20, display: 'flex', flexDirection: 'column' }}
                                 >
-                                    <div
-                                        style={{
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'flex-start',
-                                            gap: 12,
-                                        }}
+                                    <Link
+                                        to={`/live/${session.id}`}
+                                        style={{ color: 'inherit', textDecoration: 'none', flex: 1 }}
                                     >
-                                        <h2 className="item-heading" style={{ margin: 0 }}>
-                                            {session.title}
-                                        </h2>
-                                        <span className="text-muted text-xs" style={{ whiteSpace: 'nowrap' }}>
-                                            {t(liveWritingStatusKey(session.status))}
-                                        </span>
+                                        <div
+                                            style={{
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                alignItems: 'flex-start',
+                                                gap: 12,
+                                            }}
+                                        >
+                                            <h2 className="item-heading" style={{ margin: 0 }}>
+                                                {session.title}
+                                            </h2>
+                                            <span className="text-muted text-xs" style={{ whiteSpace: 'nowrap' }}>
+                                                {t(liveWritingStatusKey(session.status))}
+                                            </span>
+                                        </div>
+                                        <div className="text-muted text-xs" style={{ marginTop: 10 }}>
+                                            {t('liveWriting.rounds_short', { count: session.roundCount })} ·{' '}
+                                            {t('liveWriting.minutes_short', { count: session.minutesPerRound })}
+                                        </div>
+                                        <div
+                                            className="text-muted text-xs"
+                                            style={{ marginTop: 6, fontFamily: 'monospace', letterSpacing: 1 }}
+                                        >
+                                            {session.joinCode}
+                                        </div>
+                                    </Link>
+                                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
+                                        <button
+                                            type="button"
+                                            className="btn btn-ghost btn-sm"
+                                            disabled={busyId === session.id}
+                                            onClick={() => void duplicateSession(session)}
+                                        >
+                                            <CopyPlus size={14} /> {t('liveWriting.duplicate_session')}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="btn btn-ghost btn-sm"
+                                            disabled={busyId === session.id}
+                                            onClick={() => void deleteSession(session)}
+                                        >
+                                            <Trash2 size={14} /> {t('liveWriting.delete_session')}
+                                        </button>
                                     </div>
-                                    <div className="text-muted text-xs" style={{ marginTop: 10 }}>
-                                        {t('liveWriting.rounds_short', { count: session.roundCount })} ·{' '}
-                                        {t('liveWriting.minutes_short', { count: session.minutesPerRound })}
-                                    </div>
-                                    <div
-                                        className="text-muted text-xs"
-                                        style={{ marginTop: 6, fontFamily: 'monospace', letterSpacing: 1 }}
-                                    >
-                                        {session.joinCode}
-                                    </div>
-                                </Link>
-                                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
-                                    <button
-                                        type="button"
-                                        className="btn btn-ghost btn-sm"
-                                        disabled={busyId === session.id}
-                                        onClick={() => void duplicateSession(session)}
-                                    >
-                                        <CopyPlus size={14} /> {t('liveWriting.duplicate_session')}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="btn btn-ghost btn-sm"
-                                        disabled={busyId === session.id}
-                                        onClick={() => void deleteSession(session)}
-                                    >
-                                        <Trash2 size={14} /> {t('liveWriting.delete_session')}
-                                    </button>
                                 </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
+                            ))}
+                        </div>
+                    )}
+                </div>
             </div>
         </>
     );

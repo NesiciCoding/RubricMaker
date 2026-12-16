@@ -23,9 +23,9 @@ import {
 const t = ((key: string) => key) as unknown as TFunction;
 
 describe('getTutorialSteps', () => {
-    it('returns 5 steps', () => {
-        const steps = getTutorialSteps(t);
-        expect(steps).toHaveLength(5);
+    it('returns 6 steps on the dashboard and 4 elsewhere', () => {
+        expect(getTutorialSteps(t)).toHaveLength(6);
+        expect(getTutorialSteps(t, { includeDashboardSteps: false })).toHaveLength(4);
     });
 
     it('every step has a non-empty target, title, content, and placement', () => {
@@ -59,7 +59,8 @@ describe('getTutorialSteps', () => {
         const steps = getTutorialSteps(t);
         const targets = steps.map((s) => s.target as string);
         expect(targets).toContain('.nav-rail');
-        expect(targets).toContain('[data-tour="dashboard-grades"]');
+        expect(targets).toContain('[data-tour="dashboard-stats"]');
+        expect(targets).toContain('[data-tour="dashboard-needs-grading"]');
         expect(targets).toContain('[data-tour="/settings"]');
         expect(targets).toContain('[data-tour="help"]');
     });
@@ -114,7 +115,7 @@ describe('withMobileDrawer', () => {
         const setOpen = vi.fn();
         const steps = withMobileDrawer(getTutorialSteps(t), setOpen);
         const nav = steps.find((s) => s.target === '.nav-rail')!;
-        const grades = steps.find((s) => s.target === '[data-tour="dashboard-grades"]')!;
+        const grades = steps.find((s) => s.target === '[data-tour="dashboard-needs-grading"]')!;
 
         const pending = nav.before!({} as never);
         expect(setOpen).toHaveBeenLastCalledWith(true);

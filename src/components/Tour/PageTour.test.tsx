@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, waitFor } from '@testing-library/react';
 import type { EventData, Step } from 'react-joyride';
 import PageTour from './PageTour';
 import i18n, { i18nReady } from '../../i18n';
@@ -11,6 +11,7 @@ const joyride = vi.hoisted(() => ({
         run: boolean;
         onEvent: (d: EventData) => void;
         locale?: Record<string, unknown>;
+        floatingOptions?: { shiftOptions?: { crossAxis?: boolean } };
     },
 }));
 
@@ -20,9 +21,17 @@ vi.mock('react-joyride', () => ({
         run: boolean;
         onEvent: (d: EventData) => void;
         locale?: Record<string, unknown>;
+        floatingOptions?: { shiftOptions?: { crossAxis?: boolean } };
     }) => {
         joyride.props = props;
-        return <div data-testid="joyride" data-run={String(props.run)} data-steps={props.steps.length} />;
+        return (
+            <div
+                data-testid="joyride"
+                data-run={String(props.run)}
+                data-steps={props.steps.length}
+                data-shift-cross={String(props.floatingOptions?.shiftOptions?.crossAxis)}
+            />
+        );
     },
     STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
 }));
@@ -50,9 +59,44 @@ describe('PageTour', () => {
         document.body.innerHTML = '';
     });
 
-    it('drops steps whose target is not in the DOM when the tour starts', () => {
-        render(<PageTour steps={steps} run onFinish={() => {}} />);
+    it('drops steps whose target is missing or hidden when the tour starts', () => {
+        document.body.insertAdjacentHTML('beforeend', '<div data-tour="hidden" style="display: none"></div>');
+        const withHidden: Step[] = [...steps, { target: '[data-tour="hidden"]', content: 'd', placement: 'top' }];
+        render(<PageTour steps={withHidden} run onFinish={() => {}} />);
         expect(screen.getByTestId('joyride')).toHaveAttribute('data-steps', '2');
+    });
+
+    it('clamps tooltips on both axes so tall targets stay on screen', () => {
+        render(<PageTour steps={steps} run onFinish={() => {}} />);
+        expect(screen.getByTestId('joyride')).toHaveAttribute('data-shift-cross', 'true');
+    });
+
+    it('keeps the starting step list while the tour is running', () => {
+        const { rerender } = render(<PageTour steps={steps} run onFinish={() => {}} />);
+        expect(screen.getByTestId('joyride')).toHaveAttribute('data-steps', '2');
+        rerender(
+            <PageTour
+                steps={[{ target: '[data-tour="present"]', content: 'changed', placement: 'top' }]}
+                run
+                onFinish={() => {}}
+            />
+        );
+        expect(screen.getByTestId('joyride')).toHaveAttribute('data-steps', '2');
+    });
+
+    it('keeps prepared steps whose target appears after a before hook', () => {
+        const prepared: Step[] = [
+            { target: '[data-tour="later"]', content: 'x', placement: 'top', before: async () => {} },
+        ];
+        render(<PageTour steps={prepared} run onFinish={() => {}} />);
+        expect(screen.getByTestId('joyride')).toHaveAttribute('data-steps', '1');
+    });
+
+    it('shows a fallback step when no target is visible', () => {
+        render(<PageTour steps={[steps[1]]} run onFinish={() => {}} />);
+        expect(screen.getByTestId('joyride')).toHaveAttribute('data-steps', '1');
+        expect(joyride.props!.steps[0].target).toBe('body');
+        expect(String(joyride.props!.steps[0].title)).toBeTruthy();
     });
 
     it('uses auto placement for page tours (except center) and honours autoPlacement={false} on desktop', () => {
@@ -100,6 +144,22 @@ describe('PageTour', () => {
         act(() => btn.click());
         expect(onStart).toHaveBeenCalledTimes(1);
         unmount();
+    });
+
+    it('starts a page tour when the tour directory requests its id', async () => {
+        const onStart = vi.fn();
+        function Trigger() {
+            const { requestTour } = usePageTourRegistry();
+            return <button onClick={() => requestTour('rubrics')}>request</button>;
+        }
+        render(
+            <TourProvider>
+                <PageTour steps={steps} run={false} onFinish={() => {}} onStartRequest={onStart} tourId="rubrics" />
+                <Trigger />
+            </TourProvider>
+        );
+        act(() => screen.getByText('request').click());
+        await waitFor(() => expect(onStart).toHaveBeenCalledTimes(1), { timeout: 1000 });
     });
 
     it('does not register when no onStartRequest is given', () => {

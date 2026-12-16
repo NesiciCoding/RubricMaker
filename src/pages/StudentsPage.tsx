@@ -1024,6 +1024,7 @@ export default function StudentsPage() {
                 run={tourRun}
                 onFinish={() => setTourRun(false)}
                 onStartRequest={() => setTourRun(true)}
+                tourId="students"
             />
             <Topbar
                 classSelector

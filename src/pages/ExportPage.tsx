@@ -186,7 +186,19 @@ export default function ExportPage() {
     const [reportPeriodLabel, setReportPeriodLabel] = useState('');
     const [generatingReport, setGeneratingReport] = useState(false);
     const [tourRun, setTourRun] = useState(false);
-    const exportTourSteps = useMemo(() => getExportTourSteps(t), [t]);
+    const exportTourActions = useMemo(
+        () => ({
+            'export-rubric': () => setActiveExportType('rubric'),
+            'export-reports': () => setActiveExportType('reports'),
+            'export-exam': () => {
+                setActiveExportType('exam');
+                setHasOpenedExam(true);
+            },
+            'export-essays': () => setActiveExportType('essays'),
+        }),
+        []
+    );
+    const exportTourSteps = useMemo(() => getExportTourSteps(t, exportTourActions), [t, exportTourActions]);
 
     // ── Report card state (reuses the period report class/student picker) ─────
     const [reportCardConfig, setReportCardConfig] = useState<ReportCardConfig>({
@@ -745,6 +757,7 @@ export default function ExportPage() {
                     setActiveExportType('rubric');
                     setTourRun(true);
                 }}
+                tourId="export"
             />
             <Topbar
                 title={t('navigation.export')}
@@ -781,7 +794,12 @@ export default function ExportPage() {
                     </div>
                 </div>
 
-                <div className="export-type-grid" role="group" aria-label={t('exportPage.type_group_label')}>
+                <div
+                    className="export-type-grid"
+                    data-tour="export-types"
+                    role="group"
+                    aria-label={t('exportPage.type_group_label')}
+                >
                     <ExportTypeCard
                         icon={FileText}
                         title={t('exportPage.rubric_section_title')}
@@ -1523,6 +1541,7 @@ export default function ExportPage() {
 
                 <section
                     className="export-workbench"
+                    data-tour="export-reports"
                     aria-labelledby="export-wb-reports"
                     style={{ display: activeExportType === 'reports' ? undefined : 'none' }}
                 >

@@ -1121,6 +1121,7 @@ function RubricBuilderEditor({ shared }: { shared?: SharedEntry<Rubric> }) {
                 run={tourRun}
                 onFinish={() => setTourRun(false)}
                 onStartRequest={() => setTourRun(true)}
+                tourId="rubricbuilder"
             />
             {groupGradeOpen && existing && (
                 <GroupGradeModal
@@ -1205,6 +1206,7 @@ function RubricBuilderEditor({ shared }: { shared?: SharedEntry<Rubric> }) {
                         )}
                         {!tiered && (
                             <div
+                                data-tour="rb-view-modes"
                                 style={{
                                     display: 'flex',
                                     background: 'var(--bg-elevated)',
