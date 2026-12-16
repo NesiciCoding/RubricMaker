@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import StatsCustomizeModal from '../StatsCustomizeModal';
 
@@ -19,7 +19,12 @@ describe('StatsCustomizeModal', () => {
             />
         );
         expect(screen.getByRole('checkbox', { name: 'statistics.heatmap' })).not.toBeChecked();
-        expect(screen.getByRole('checkbox', { name: 'statistics.class_trend' })).toBeChecked();
+        // The class trend card appears in both the rubric and the test view, each toggled on its own.
+        const rubricGroup = screen.getByRole('group', { name: 'statistics.view_by_rubric' });
+        const testGroup = screen.getByRole('group', { name: 'statistics.view_by_test' });
+        expect(within(rubricGroup).getByRole('checkbox', { name: 'statistics.class_trend' })).toBeChecked();
+        fireEvent.click(within(testGroup).getByRole('checkbox', { name: 'statistics.class_trend' }));
+        expect(onChange).toHaveBeenCalledWith({ statisticsHiddenSections: ['heatmap', 'testClassTrend'] });
         fireEvent.click(screen.getByRole('checkbox', { name: 'statistics.heatmap' }));
         expect(onChange).toHaveBeenCalledWith({ statisticsHiddenSections: [] });
         fireEvent.click(screen.getByText('statistics.customize.reset'));

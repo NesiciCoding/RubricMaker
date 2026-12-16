@@ -1,5 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import {
     TrendingUp,
@@ -25,7 +24,6 @@ import FrameworkRoseChart from '../components/Statistics/FrameworkRoseChart';
 import Papa from 'papaparse';
 import { CSV_UNPARSE_OPTIONS } from '../utils/csvOptions';
 import { downloadCsv, uniqueColumnLabels } from '../utils/csvDownload';
-import { saveAs } from 'file-saver';
 import Topbar from '../components/Layout/Topbar';
 import PageTour from '../components/Tour/PageTour';
 import { getStatisticsTourSteps } from '../data/TutorialSteps';
@@ -33,6 +31,11 @@ import ClassFilterChips from '../components/ui/ClassFilterChips';
 import { useSettings } from '../context/AppContext';
 import { useStoreSelector } from '../context/useStore';
 import { pickableFromPool, rubricIdsInUse, useRubricPool, useTestPool, withOwner } from '../hooks/useMaterialPool';
+import TestStatsView from '../components/Statistics/TestStatsView';
+import ChartFullscreen from '../components/Statistics/ChartFullscreen';
+import { exportChartAsPng } from '../components/Statistics/chartExport';
+import { buildTestStatistics, isStatisticsTest } from '../utils/testStatistics';
+import { resolveTestScale } from '../utils/testGradingNorm';
 import {
     calcGradeSummary,
     calcClassStats,
@@ -83,32 +86,6 @@ import { progressPath } from '../utils/progressTabs';
 const STUDENT_COLORS = ['var(--purple)', 'var(--green)', 'var(--yellow)', 'var(--red)'];
 const NO_STUDENT_TESTS: StudentTest[] = [];
 
-function exportChartAsPng(containerRef: React.RefObject<HTMLDivElement | null>, filename: string) {
-    /* v8 ignore next -- every export button renders alongside a chart container with an svg */
-    if (!containerRef.current) return;
-    const svg = containerRef.current.querySelector('svg');
-    /* v8 ignore next -- every export button renders alongside a chart container with an svg */
-    if (!svg) return;
-    const svgData = new XMLSerializer().serializeToString(svg);
-    const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(svgBlob);
-    const img = new Image();
-    img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = svg.clientWidth || 600;
-        canvas.height = svg.clientHeight || 420;
-        const ctx = canvas.getContext('2d')!;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0);
-        URL.revokeObjectURL(url);
-        canvas.toBlob((blob) => {
-            if (blob) saveAs(blob, filename);
-        }, 'image/png');
-    };
-    img.src = url;
-}
-
 export default function StatisticsPage() {
     // Data via the selector store: re-renders only when a slice this page renders changes.
     const {
@@ -143,7 +120,7 @@ export default function StatisticsPage() {
     // Statistics and rubric filters/pickers also cover colleague rubrics/tests used in a
     // co-taught class, not just the teacher's own library.
     const { rubrics, isOwnRubric, ownerNameOf: rubricOwnerName } = useRubricPool(ownRubrics);
-    const { tests } = useTestPool(ownTests);
+    const { tests, isOwnTest, ownerNameOf: testOwnerName } = useTestPool(ownTests);
     const students = useMemo(() => allStudents.filter((s) => !s.archivedAt), [allStudents]);
     const studentRubrics = useMemo(
         () => liveStudentRubrics(allStudentRubrics, students, rubrics),
@@ -157,7 +134,12 @@ export default function StatisticsPage() {
     // ── View mode ────────────────────────────────────────────────────────────
     const [tourRun, setTourRun] = useState(false);
     const statsTourSteps = useMemo(() => getStatisticsTourSteps(t), [t]);
-    const [viewMode, setViewMode] = useState<'rubric' | 'student' | 'compare' | 'query'>('rubric');
+    // The test score sheet and results drawer link here with ?test=, opening the By Test view on that test.
+    const [searchParams] = useSearchParams();
+    const testParam = searchParams.get('test');
+    const [viewMode, setViewMode] = useState<'rubric' | 'test' | 'student' | 'compare' | 'query'>(
+        testParam ? 'test' : 'rubric'
+    );
     const [customizeOpen, setCustomizeOpen] = useState(false);
     const show = (id: string) => isSectionVisible(settings.statisticsHiddenSections, id);
     const trendIncludeTests = settings.statisticsTrendIncludeTests ?? true;
@@ -194,7 +176,6 @@ export default function StatisticsPage() {
     // The rubric card, editor and grading queue link here with ?rubric= (and ?class=), so the page
     // opens on the material the teacher was looking at instead of the library's first rubric.
     const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
     const rubricParam = searchParams.get('rubric');
     const classParam = searchParams.get('class');
 
@@ -233,12 +214,12 @@ export default function StatisticsPage() {
     // An explicit ?class= seeds the initial selection only: the Topbar selector still drives the page
     // afterwards, so picking another class updates charts and CSV exports instead of being ignored
     // for the rest of the visit.
-    const classParamConsumed = useRef(!classParam);
+    // Compared with the last seen value rather than skipping the first run, which StrictMode's
+    // double effect run would spend, resetting the ?class= selection straight away.
+    const lastActiveClassId = useRef(settings.activeClassId);
     useEffect(() => {
-        if (!classParamConsumed.current) {
-            classParamConsumed.current = true;
-            return;
-        }
+        if (lastActiveClassId.current === settings.activeClassId) return;
+        lastActiveClassId.current = settings.activeClassId;
         setSelectedClassId(settings.activeClassId ?? 'all');
     }, [settings.activeClassId]);
 
@@ -263,17 +244,8 @@ export default function StatisticsPage() {
 
     // ── Fullscreen state ──────────────────────────────────────────────────────
     const [criterionFullscreen, setCriterionFullscreen] = useState(false);
+    const closeCriterionFullscreen = useCallback(() => setCriterionFullscreen(false), []);
     const criterionChartRef = useRef<HTMLDivElement>(null);
-
-    // Close fullscreen on Escape
-    useEffect(() => {
-        if (!criterionFullscreen) return;
-        const handler = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setCriterionFullscreen(false);
-        };
-        window.addEventListener('keydown', handler);
-        return () => window.removeEventListener('keydown', handler);
-    }, [criterionFullscreen]);
 
     // Reset per-rubric/comparison state when student changes
     useEffect(() => {
@@ -388,6 +360,49 @@ export default function StatisticsPage() {
             tests,
         });
     }, [selectedClassId, rubrics, studentRubrics, students, gradeScales, trendStudentTests, tests]);
+
+    // ── Test view data ────────────────────────────────────────────────────────
+    // Graded assessments only: practice runs are ungraded and placement runs yield a CEFR estimate.
+    const pickerTests = useMemo(() => {
+        const used = new Set(studentTests.map((st) => st.testId));
+        for (const cls of classes) cls.testIds?.forEach((id) => used.add(id));
+        if (testParam) used.add(testParam);
+        return pickableFromPool(tests, isOwnTest, used).filter(
+            (test) => isStatisticsTest(test) && (!test.archivedAt || used.has(test.id))
+        );
+    }, [tests, isOwnTest, studentTests, classes, testParam]);
+    const [selectedTestId, setSelectedTestId] = useState(testParam ?? '');
+    // Open on a test that has results rather than an empty one at the top of the library.
+    const activeTestId = pickerTests.some((test) => test.id === selectedTestId)
+        ? selectedTestId
+        : (pickerTests.find((test) => studentTests.some((st) => st.testId === test.id))?.id ??
+          pickerTests[0]?.id ??
+          '');
+    const selectedTest = pickerTests.find((test) => test.id === activeTestId);
+    const testScopeStudents = useMemo(
+        () => (selectedClassId === 'all' ? students : students.filter((s) => s.classId === selectedClassId)),
+        [students, selectedClassId]
+    );
+    const testStatistics = useMemo(() => {
+        if (viewMode !== 'test' || !selectedTest) return null;
+        return buildTestStatistics({
+            test: selectedTest,
+            studentTests,
+            students: testScopeStudents,
+            classes,
+            scale: resolveTestScale(selectedTest, gradeScales, settings.defaultGradeScaleId),
+            passThreshold,
+        });
+    }, [
+        viewMode,
+        selectedTest,
+        studentTests,
+        testScopeStudents,
+        classes,
+        gradeScales,
+        settings.defaultGradeScaleId,
+        passThreshold,
+    ]);
 
     // ── Compare mode data ─────────────────────────────────────────────────────
     const compareRubric = rubrics.find((r) => r.id === activeCompareRubricId);
@@ -722,6 +737,40 @@ export default function StatisticsPage() {
         downloadCsv(csv, filename);
     }
 
+    function handleDownloadTestCsv() {
+        /* v8 ignore next -- the download button only renders with a test and result rows */
+        if (!selectedTest || !testStatistics || testStatistics.rows.length === 0) return;
+        const questionLabels = uniqueColumnLabels(
+            testStatistics.questions.map((q) =>
+                selectedTest.scoreOnly && q.prompt
+                    ? q.prompt
+                    : t('statistics.tests.question_short', { number: q.number })
+            ),
+            (position) => `#${position}`
+        );
+        const rows = testStatistics.rows.map((row) => {
+            const base: Record<string, string | number> = {
+                Name: row.student.name,
+                Class: classNamesMap[row.student.classId] ?? '',
+                'Score (%)': Math.round(row.percentage),
+                Grade: row.grade.label,
+                Passed: row.passed ? 'yes' : 'no',
+                Points: row.totalPoints,
+                'Max Points': row.maxPoints,
+                Date: row.date.slice(0, 10),
+            };
+            testStatistics.sections.forEach((section) => {
+                base[`Section: ${section.label} (%)`] = row.sectionScores[section.id] ?? '';
+            });
+            testStatistics.questions.forEach((q, qi) => {
+                base[`Question: ${questionLabels[qi]} (%)`] = row.questionScores[q.id] ?? '';
+            });
+            return base;
+        });
+        const csv = Papa.unparse(rows, CSV_UNPARSE_OPTIONS);
+        downloadCsv(csv, `${t('statistics.csv_filename')}_${sanitizeFilename(selectedTest.name)}.csv`);
+    }
+
     // ── Criterion chart (bar or radar) shared renderer ────────────────────────
     const classAvgLabel = t('statistics.class_average_label');
 
@@ -796,16 +845,19 @@ export default function StatisticsPage() {
                         <button className="btn btn-ghost btn-sm no-print" onClick={() => window.print()}>
                             <Printer size={14} /> {t('common.print')}
                         </button>
-                        <button
-                            className="btn btn-ghost btn-sm no-print"
-                            onClick={() =>
-                                navigate(
-                                    `/export?rubric=${viewMode === 'compare' ? activeCompareRubricId : activeRubricId}${viewMode === 'rubric' && selectedClassId !== 'all' ? `&class=${selectedClassId}` : ''}`
-                                )
-                            }
-                        >
-                            <Download size={14} /> {t('navigation.export')}
-                        </button>
+                        {/* Test results are exported from the score sheet; the Export page has no test-results export. */}
+                        {viewMode !== 'test' && (
+                            <button
+                                className="btn btn-ghost btn-sm no-print"
+                                onClick={() =>
+                                    navigate(
+                                        `/export?rubric=${viewMode === 'compare' ? activeCompareRubricId : activeRubricId}${viewMode === 'rubric' && selectedClassId !== 'all' ? `&class=${selectedClassId}` : ''}`
+                                    )
+                                }
+                            >
+                                <Download size={14} /> {t('navigation.export')}
+                            </button>
+                        )}
                     </>
                 }
             />
@@ -833,6 +885,12 @@ export default function StatisticsPage() {
                                 onClick={() => setViewMode('rubric')}
                             >
                                 {t('statistics.view_by_rubric')}
+                            </button>
+                            <button
+                                className={`btn btn-sm ${viewMode === 'test' ? 'btn-primary' : 'btn-ghost'}`}
+                                onClick={() => setViewMode('test')}
+                            >
+                                {t('statistics.view_by_test')}
                             </button>
                             <button
                                 className={`btn btn-sm ${viewMode === 'student' ? 'btn-primary' : 'btn-ghost'}`}
@@ -972,6 +1030,80 @@ export default function StatisticsPage() {
                                     className="btn btn-secondary btn-sm"
                                     style={{ alignSelf: 'flex-end', marginBottom: 0 }}
                                     onClick={handleDownloadCsv}
+                                >
+                                    <Download size={14} /> {t('statistics.download_csv')}
+                                </button>
+                            )}
+                        </>
+                    ) : viewMode === 'test' ? (
+                        <>
+                            <div
+                                className="form-group"
+                                style={{ flex: '1 1 240px', minWidth: 200, maxWidth: 380, marginBottom: 0 }}
+                            >
+                                <label htmlFor="stats-test">{t('statistics.label_test')}</label>
+                                <select
+                                    id="stats-test"
+                                    value={activeTestId}
+                                    onChange={(e) => setSelectedTestId(e.target.value)}
+                                >
+                                    {pickerTests.map((test) => (
+                                        <option key={test.id} value={test.id}>
+                                            {withOwner(test.name, testOwnerName(test.id))}
+                                        </option>
+                                    ))}
+                                </select>
+                                {selectedTest && (
+                                    <Link
+                                        to={`/tests/${selectedTest.id}/scores`}
+                                        className="text-xs no-print"
+                                        style={{ display: 'inline-block', marginTop: 6, color: 'var(--accent-text)' }}
+                                    >
+                                        {t('statistics.tests.score_sheet_link')}
+                                    </Link>
+                                )}
+                            </div>
+                            <div className="form-group" style={{ flex: 2, minWidth: 200, marginBottom: 0 }}>
+                                <label>{t('statistics.label_class_filter')}</label>
+                                <ClassFilterChips
+                                    classes={filteredClasses}
+                                    selectedClassId={selectedClassId}
+                                    onChange={handleSelectedClassChange}
+                                    ariaLabel={t('statistics.label_class_filter')}
+                                    allLabel={t('statistics.all_classes')}
+                                />
+                            </div>
+                            <div className="form-group" style={{ marginBottom: 0 }}>
+                                <label>{t('statistics.tests.label_question_chart')}</label>
+                                <div
+                                    style={{
+                                        display: 'flex',
+                                        background: 'var(--bg-elevated)',
+                                        borderRadius: 8,
+                                        padding: 4,
+                                    }}
+                                >
+                                    <button
+                                        className={`btn btn-sm ${criterionChartType === 'bar' ? 'btn-primary' : 'btn-ghost'}`}
+                                        aria-pressed={criterionChartType === 'bar'}
+                                        onClick={() => updateSettings({ statisticsCriterionChartType: 'bar' })}
+                                    >
+                                        {t('statistics.chart_bar')}
+                                    </button>
+                                    <button
+                                        className={`btn btn-sm ${criterionChartType === 'radar' ? 'btn-primary' : 'btn-ghost'}`}
+                                        aria-pressed={criterionChartType === 'radar'}
+                                        onClick={() => updateSettings({ statisticsCriterionChartType: 'radar' })}
+                                    >
+                                        {t('statistics.chart_radar')}
+                                    </button>
+                                </div>
+                            </div>
+                            {testStatistics && testStatistics.rows.length > 0 && (
+                                <button
+                                    className="btn btn-secondary btn-sm"
+                                    style={{ alignSelf: 'flex-end', marginBottom: 0 }}
+                                    onClick={handleDownloadTestCsv}
                                 >
                                     <Download size={14} /> {t('statistics.download_csv')}
                                 </button>
@@ -1907,6 +2039,27 @@ export default function StatisticsPage() {
                     </>
                 )}
 
+                {/* ── Test view ── */}
+                {chartsReady &&
+                    viewMode === 'test' &&
+                    (selectedTest && testStatistics ? (
+                        <TestStatsView
+                            test={selectedTest}
+                            data={testStatistics}
+                            enrolledCount={testScopeStudents.length}
+                            show={show}
+                            distributionMode={distributionMode}
+                            onDistributionModeChange={(mode) => updateSettings({ statisticsDistributionMode: mode })}
+                            questionChartType={criterionChartType}
+                            accentColor={settings.accentColor || 'var(--accent)'}
+                            classTrend={classTrendData}
+                            trendIncludesTests={trendIncludeTests}
+                            allClasses={selectedClassId === 'all'}
+                        />
+                    ) : (
+                        <EmptyState icon={BookOpen} description={t('statistics.tests.no_tests')} />
+                    ))}
+
                 {/* ── Advanced query view ── */}
                 {chartsReady && viewMode === 'query' && (
                     <StatsQueryPanel
@@ -2099,53 +2252,11 @@ export default function StatisticsPage() {
                 )}
             </div>
 
-            {/* ── Fullscreen overlay ── */}
-            {criterionFullscreen &&
-                // Portalled to <body>: a fixed overlay inside page content is positioned against
-                // the nearest transformed ancestor instead of the viewport (#1017).
-                createPortal(
-                    <div
-                        style={{
-                            position: 'fixed',
-                            inset: 0,
-                            zIndex: 1000,
-                            background: 'rgba(0,0,0,0.85)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: 32,
-                        }}
-                        onClick={() => setCriterionFullscreen(false)}
-                    >
-                        <div
-                            style={{
-                                background: 'var(--bg-card)',
-                                borderRadius: 12,
-                                padding: 24,
-                                width: '100%',
-                                maxWidth: '95vw',
-                            }}
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            <div
-                                style={{
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    marginBottom: 16,
-                                }}
-                            >
-                                <h2 style={{ margin: 0 }}>{t('statistics.criterion_avg')}</h2>
-                                <button className="btn btn-ghost btn-sm" onClick={() => setCriterionFullscreen(false)}>
-                                    {t('statistics.action_close_fullscreen')}
-                                </button>
-                            </div>
-                            {renderCriterionChart(Math.min(window.innerHeight * 0.7, 600))}
-                        </div>
-                    </div>,
-                    document.body
-                )}
+            {criterionFullscreen && (
+                <ChartFullscreen title={t('statistics.criterion_avg')} onClose={closeCriterionFullscreen}>
+                    {renderCriterionChart}
+                </ChartFullscreen>
+            )}
         </>
     );
 }

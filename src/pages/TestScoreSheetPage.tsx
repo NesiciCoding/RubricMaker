@@ -372,6 +372,16 @@ function ScoreSheetBody({
                         >
                             {t('tests.scoreSheet.grade_queue_action')}
                         </button>
+                        <button
+                            className="btn btn-secondary btn-sm"
+                            onClick={() =>
+                                navigate(
+                                    `/statistics?test=${test.id}${classId !== WITH_RESULTS && classById.has(classId) ? `&class=${classId}` : ''}`
+                                )
+                            }
+                        >
+                            <BarChart3 size={15} /> {t('navigation.statistics')}
+                        </button>
                     </>
                 }
             />

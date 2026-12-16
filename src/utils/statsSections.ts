@@ -1,4 +1,4 @@
-export type StatsView = 'rubric' | 'student' | 'compare';
+export type StatsView = 'rubric' | 'test' | 'student' | 'compare';
 
 export interface StatsSection {
     id: string;
@@ -19,6 +19,15 @@ export const STATS_SECTIONS: StatsSection[] = [
     { id: 'rubricQuality', view: 'rubric', titleKey: 'statistics.rubric_quality.title' },
     { id: 'frameworks', view: 'rubric', titleKey: 'statistics.sections.frameworks' },
     { id: 'heatmap', view: 'rubric', titleKey: 'statistics.heatmap' },
+    { id: 'testClassTrend', view: 'test', titleKey: 'statistics.class_trend' },
+    { id: 'testSummaryCards', view: 'test', titleKey: 'statistics.sections.summary_cards' },
+    { id: 'testGradeDistribution', view: 'test', titleKey: 'statistics.grade_distribution' },
+    { id: 'testQuestionChart', view: 'test', titleKey: 'statistics.tests.question_avg' },
+    { id: 'testClassComparison', view: 'test', titleKey: 'statistics.tests.class_comparison' },
+    { id: 'testSkills', view: 'test', titleKey: 'statistics.tests.skills' },
+    { id: 'testSections', view: 'test', titleKey: 'statistics.tests.sections' },
+    { id: 'testQuality', view: 'test', titleKey: 'statistics.tests.quality_title' },
+    { id: 'testHeatmap', view: 'test', titleKey: 'statistics.tests.heatmap' },
     { id: 'gradedRubrics', view: 'student', titleKey: 'statistics.graded_rubrics' },
     { id: 'testResults', view: 'student', titleKey: 'statistics.test_results' },
     { id: 'studentProgress', view: 'student', titleKey: 'statistics.student_progress_title' },

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { pctToColor } from '../../utils/masteryColorScale';
+import { HEAT_TEXT, pctToHeatTint } from '../../utils/masteryColorScale';
 
 interface Props {
     students: { id: string; name: string }[];
@@ -12,11 +12,6 @@ interface Props {
     onToggleExpand?: (studentId: string) => void;
     /** Renders the expanded detail row's content for a given student. */
     renderDetail?: (studentId: string) => React.ReactNode;
-}
-
-/** Returns 'white' for dark backgrounds, '#1e293b' for light ones. */
-function textColor(pct: number): string {
-    return pct < 30 || pct > 70 ? 'white' : '#1e293b';
 }
 
 function truncate(str: string, max = 13): string {
@@ -110,14 +105,35 @@ export default function CriterionHeatmap({
                                 {s.name}
                             </div>
                             {criteria.map((c) => {
-                                const pct = scores[s.id]?.[c.id] ?? 0;
+                                const pct: number | undefined = scores[s.id]?.[c.id];
+                                // A question this student was never given (another variant) has no score at all.
+                                if (pct === undefined) {
+                                    return (
+                                        <div
+                                            key={c.id}
+                                            title={`${s.name} — ${c.title}: ${t('statistics.heatmap_not_presented')}`}
+                                            style={{
+                                                background: 'var(--bg-elevated)',
+                                                color: 'var(--text-muted)',
+                                                fontSize: '0.7rem',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                borderRadius: 4,
+                                                height: 28,
+                                            }}
+                                        >
+                                            —
+                                        </div>
+                                    );
+                                }
                                 return (
                                     <div
                                         key={c.id}
                                         title={`${s.name} — ${c.title}: ${pct}%`}
                                         style={{
-                                            background: pctToColor(pct),
-                                            color: textColor(pct),
+                                            background: pctToHeatTint(pct),
+                                            color: HEAT_TEXT,
                                             fontSize: '0.7rem',
                                             fontWeight: 600,
                                             display: 'flex',

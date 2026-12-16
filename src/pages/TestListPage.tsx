@@ -768,6 +768,7 @@ export default function TestListPage() {
                             navigate(`/tests/${resultsTest.id}/results/${studentTestId}`)
                         }
                         onOpenAnalysis={() => navigate(`/tests/${resultsTest.id}/scores?tab=analysis`)}
+                        onOpenStatistics={() => navigate(`/statistics?test=${resultsTest.id}`)}
                         onOpenGradeQueue={() => navigate(`/tests/${resultsTest.id}/grade`)}
                         onClose={() => setResultsTestId(null)}
                         exporting={resultsExporting}

@@ -1003,10 +1003,12 @@ const mockAppValue2: Record<string, unknown> = {
     peerReviews: [],
 };
 
-function renderPage2() {
+function renderPage2(initialEntry = '/') {
     return render(
         <RouterProvider
-            router={createMemoryRouter([{ path: '*', element: <StatisticsPageComp /> }], { initialEntries: ['/'] })}
+            router={createMemoryRouter([{ path: '*', element: <StatisticsPageComp /> }], {
+                initialEntries: [initialEntry],
+            })}
         />
     );
 }
@@ -1355,6 +1357,139 @@ describe('StatisticsPage', () => {
         // Clicking Carol again collapses the detail.
         fireEvent.click(carolCells[0]);
         expect(screen.queryByText(/statistics\.table_score/)).not.toBeInTheDocument();
+    });
+
+    it('shows one test’s results in the By Test view, with heat map detail and CSV export', async () => {
+        const answered = {
+            id: 'st-carol',
+            testId: 't1',
+            studentId: 's3',
+            answers: [{ questionId: 'q1', response: 'A', pointsEarned: 7 }],
+            status: 'graded',
+            startedAt: '2024-01-10T00:00:00Z',
+            gradedAt: '2024-01-12T00:00:00Z',
+        };
+        mockAppValue2.studentTests = [...studentTestsArr, answered];
+        h.notify();
+        try {
+            renderPage2();
+            await waitForCharts();
+            fireEvent.click(screen.getByText('statistics.view_by_test'));
+            await waitForCharts();
+            // The placement test is not a graded assessment, so only the two quizzes are offered.
+            const picker = screen.getByLabelText('statistics.label_test') as HTMLSelectElement;
+            expect(Array.from(picker.options).map((o) => o.value)).toEqual(['t1', 't2']);
+            expect(picker).toHaveValue('t1');
+            expect(screen.getByText('statistics.tests.stat_students_scored')).toBeInTheDocument();
+            expect(screen.getByText('statistics.tests.question_avg')).toBeInTheDocument();
+            expect(screen.getByText('statistics.tests.heatmap')).toBeInTheDocument();
+            expect(screen.getByText('statistics.tests.score_sheet_link').closest('a')).toHaveAttribute(
+                'href',
+                '/tests/t1/scores'
+            );
+
+            // Bob's result is a typed-in total, so only Carol has a heat map row.
+            expect(screen.queryByRole('button', { name: 'Bob' })).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', { name: 'Carol' }));
+            expect(screen.getByText('statistics.tests.open_result').closest('a')).toHaveAttribute(
+                'href',
+                '/tests/t1/results/st-carol'
+            );
+            fireEvent.click(screen.getByRole('button', { name: 'Carol' }));
+            expect(screen.queryByText('statistics.tests.open_result')).not.toBeInTheDocument();
+
+            fireEvent.click(screen.getByText('statistics.distribution_percentage'));
+            expect(mockUpdateSettings2).toHaveBeenCalledWith({ statisticsDistributionMode: 'percentage' });
+
+            fireEvent.click(screen.getByText('statistics.download_csv'));
+            const blob = h.saveAs.mock.calls.at(-1)![0] as Blob;
+            const text = await new Promise<string>((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result as string);
+                reader.readAsText(blob);
+            });
+            const [header, ...lines] = text
+                .replace(/^\uFEFF/, '')
+                .trim()
+                .split('\r\n');
+            expect(header).toContain('Question: statistics.tests.question_short');
+            expect(lines.find((l) => l.startsWith('Carol'))).toMatch(/,70$/);
+            expect(lines.find((l) => l.startsWith('Bob'))).toMatch(/,$/);
+
+            // Every class is in scope, so the classes are compared; the quality analysis always shows.
+            expect(screen.getByText('statistics.tests.class_comparison')).toBeInTheDocument();
+            expect(screen.getByText('statistics.tests.quality_title')).toBeInTheDocument();
+            // The Export page has no test-results export, so the toolbar button goes away here.
+            expect(screen.queryByText('navigation.export')).not.toBeInTheDocument();
+        } finally {
+            mockAppValue2.studentTests = studentTestsArr;
+            h.notify();
+        }
+    });
+
+    it('opens the By Test view from a ?test= link, with chart tools and the class trend', async () => {
+        const answered = (id: string, studentId: string, points: number[]) => ({
+            id,
+            testId: 'tq',
+            studentId,
+            answers: points.map((pointsEarned, i) => ({ questionId: `q${i}`, response: 'A', pointsEarned })),
+            status: 'graded',
+            startedAt: '2024-05-10T00:00:00Z',
+            gradedAt: '2024-05-12T00:00:00Z',
+        });
+        const quiz = {
+            id: 'tq',
+            name: 'Three-part quiz',
+            questions: [0, 1, 2].map((i) => ({ id: `q${i}`, prompt: `P${i}`, type: 'short-answer', points: 4 })),
+            requireSEB: false,
+            shuffleQuestions: false,
+            createdAt: '2024-05-01T00:00:00Z',
+        };
+        mockAppValue2.tests = [...testsArr, quiz];
+        mockAppValue2.studentTests = [
+            ...studentTestsArr,
+            answered('qa', 's1', [4, 2, 0]),
+            answered('qc', 's3', [4, 4, 1]),
+        ];
+        h.notify();
+        try {
+            renderPage2('/?test=tq&class=c1');
+            await waitForCharts();
+            expect(screen.getByText('statistics.view_by_test').closest('button')).toHaveClass('btn-primary');
+            expect(screen.getByLabelText('statistics.label_test')).toHaveValue('tq');
+            // One class is selected: its progress trend shows and there is nothing to compare it with.
+            expect(screen.getByText('statistics.class_trend')).toBeInTheDocument();
+            expect(screen.queryByText('statistics.tests.class_comparison')).not.toBeInTheDocument();
+
+            fireEvent.click(screen.getByText('statistics.chart_radar'));
+            expect(mockUpdateSettings2).toHaveBeenCalledWith({ statisticsCriterionChartType: 'radar' });
+            expect(screen.getByLabelText('statistics.criterion_radar_aria_label')).toBeInTheDocument();
+            fireEvent.click(screen.getByText('statistics.chart_bar'));
+
+            fireEvent.click(screen.getByTitle('statistics.action_export_chart'));
+            await waitForCharts();
+            expect(h.saveAs).toHaveBeenCalledWith(expect.any(Blob), 'question-chart.png');
+
+            fireEvent.click(screen.getByTitle('statistics.action_fullscreen'));
+            expect(screen.getByText('statistics.action_close_fullscreen')).toBeInTheDocument();
+            fireEvent.keyDown(window, { key: 'Escape' });
+            expect(screen.queryByText('statistics.action_close_fullscreen')).not.toBeInTheDocument();
+        } finally {
+            mockAppValue2.tests = testsArr;
+            mockAppValue2.studentTests = studentTestsArr;
+            h.notify();
+        }
+    });
+
+    it('shows the empty state for a test without results in the By Test view', async () => {
+        renderPage2();
+        await waitForCharts();
+        fireEvent.click(screen.getByText('statistics.view_by_test'));
+        await waitForCharts();
+        fireEvent.change(screen.getByLabelText('statistics.label_test'), { target: { value: 't2' } });
+        await waitForCharts();
+        expect(screen.getByText('statistics.tests.no_results')).toBeInTheDocument();
+        expect(screen.queryByText('statistics.download_csv')).not.toBeInTheDocument();
     });
 
     it('prints via the toolbar button and returns to the rubric view', async () => {

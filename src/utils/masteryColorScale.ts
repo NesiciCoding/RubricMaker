@@ -34,3 +34,16 @@ export function pctToColor(pct: number): string {
         return `rgb(${r},${g},${b})`;
     }
 }
+
+/** Strength of the heat-map tint; the rest is white, so near-black text keeps 7:1 on every shade. */
+const HEAT_TINT = 0.6;
+export const HEAT_TEXT = '#111827';
+
+/** pctToColor lightened towards white, as a heat-map cell background that HEAT_TEXT stays legible on (WCAG AAA). */
+export function pctToHeatTint(pct: number): string {
+    const [r, g, b] = pctToColor(pct)
+        .slice(4, -1)
+        .split(',')
+        .map((c) => Math.round(255 - (255 - Number(c)) * HEAT_TINT));
+    return `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}

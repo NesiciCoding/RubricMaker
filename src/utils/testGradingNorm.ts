@@ -19,8 +19,8 @@ export const DEFAULT_PASS_GRADE = 5.5;
 export const DEFAULT_GRADE_DECIMALS = 1;
 const MIN_GRADE = 1;
 const MAX_GRADE = 10;
-const PASS_COLOR = 'var(--green-text)';
-const FAIL_COLOR = 'var(--red-text)';
+export const PASS_COLOR = 'var(--green-text)';
+export const FAIL_COLOR = 'var(--red-text)';
 const NEUTRAL_COLOR = '#6b7280';
 
 export function testNorm(test: Pick<Test, 'gradingNorm'>): TestGradingNorm {

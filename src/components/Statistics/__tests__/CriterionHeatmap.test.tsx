@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import CriterionHeatmap from '../CriterionHeatmap';
-import { pctToColor } from '../../../utils/masteryColorScale';
+import { HEAT_TEXT, pctToColor, pctToHeatTint } from '../../../utils/masteryColorScale';
+import { AAA_NORMAL, contrastRatio } from '../../../utils/contrastCheck';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -27,6 +28,13 @@ describe('pctToColor', () => {
     it('returns a greenish colour for 100%', () => {
         const color = pctToColor(100);
         expect(color).toBe('rgb(34,197,94)');
+    });
+
+    it('tints every shade so the cell text keeps AAA contrast', () => {
+        for (let pct = 0; pct <= 100; pct++) {
+            expect(contrastRatio(HEAT_TEXT, pctToHeatTint(pct))).toBeGreaterThanOrEqual(AAA_NORMAL);
+        }
+        expect(pctToHeatTint(0)).toMatch(/^#[0-9a-f]{6}$/);
     });
 
     it('clamps below 0 to 0% colour', () => {
@@ -105,8 +113,8 @@ describe('CriterionHeatmap component', () => {
             />
         );
         const cell = screen.getByTitle('Alice — A: 100%');
-        // green tone: rgb(34,197,94) — jsdom normalizes to spaced form
-        expect(cell.style.background).toBe('rgb(34, 197, 94)');
+        // green tint of rgb(34,197,94) — jsdom normalizes hex to rgb()
+        expect(cell.style.background).toBe('rgb(122, 220, 158)');
     });
 
     it('uses reddish background for low-score cells', () => {
@@ -118,11 +126,11 @@ describe('CriterionHeatmap component', () => {
             />
         );
         const cell = screen.getByTitle('Alice — A: 0%');
-        // jsdom normalizes rgb() to spaced form
-        expect(cell.style.background).toBe('rgb(239, 68, 68)');
+        // red tint of rgb(239,68,68)
+        expect(cell.style.background).toBe('rgb(245, 143, 143)');
     });
 
-    it('renders 0% when a score is missing from the scores map', () => {
+    it('renders a neutral dash when a score is missing from the scores map', () => {
         render(
             <CriterionHeatmap
                 students={[{ id: 's1', name: 'Alice' }]}
@@ -130,7 +138,8 @@ describe('CriterionHeatmap component', () => {
                 scores={{}}
             />
         );
-        expect(screen.getByText('0%')).toBeTruthy();
+        expect(screen.getByText('—')).toHaveAttribute('title', 'Alice — A: statistics.heatmap_not_presented');
+        expect(screen.queryByText('0%')).toBeNull();
     });
 
     it('calls onToggleExpand with the student id when a row name is clicked', () => {

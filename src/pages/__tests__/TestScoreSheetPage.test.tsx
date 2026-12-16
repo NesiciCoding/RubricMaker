@@ -1,6 +1,6 @@
 import { act, render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { DEFAULT_FORMAT } from '../../types';
 import type { AppSettings, Class, GradeScale, Student, StudentTest, Test } from '../../types';
 import type { StoreData } from '../../store/storage';
@@ -205,6 +205,10 @@ function sheetFor(studentId: string, scores: Record<string, number>, extra: Part
     };
 }
 
+function StatisticsProbe() {
+    return <div>statistics {useLocation().search}</div>;
+}
+
 function DeckProbe() {
     return <div>deck {useParams().deckId}</div>;
 }
@@ -218,6 +222,7 @@ async function renderPage(route = '/tests/t1/scores') {
                 <Route path="/tests" element={<div>tests-list</div>} />
                 <Route path="/tests/:testId" element={<div>builder</div>} />
                 <Route path="/flashcards/:deckId" element={<DeckProbe />} />
+                <Route path="/statistics" element={<StatisticsProbe />} />
             </Routes>
         </MemoryRouter>
     );
@@ -466,6 +471,12 @@ describe('TestScoreSheetPage', () => {
         const [, , options] = mockShowToast.mock.calls.at(-1) as [string, string, { action: { onClick: () => void } }];
         await act(async () => options.action.onClick());
         expect(screen.getByText(`deck ${deck.id}`)).toBeInTheDocument();
+    });
+
+    it('opens this test in Statistics, on the class shown in the sheet', async () => {
+        await renderPage();
+        fireEvent.click(screen.getByText('navigation.statistics'));
+        expect(screen.getByText(/^statistics \?test=t1&class=/)).toBeInTheDocument();
     });
 
     it('links to the builder for a regular test', async () => {
