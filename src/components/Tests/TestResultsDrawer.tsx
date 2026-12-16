@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FileDown, Flag, ListChecks, Table2, X } from 'lucide-react';
+import { BarChart3, FileDown, Flag, ListChecks, Table2, X } from 'lucide-react';
 import ClassAverageAdjuster from './ClassAverageAdjuster';
 import ItemAnalysisPanel from './ItemAnalysisPanel';
 import PlacementAnalysisPanel from './PlacementAnalysisPanel';
@@ -34,6 +34,7 @@ export interface TestResultsDrawerProps {
     saveStudentTest: (st: StudentTest) => void;
     onOpenStudentResult: (studentTestId: string) => void;
     onOpenAnalysis: () => void;
+    onOpenStatistics: () => void;
     onOpenGradeQueue: () => void;
     onClose: () => void;
     /** Owned by the page so closing the drawer mid-export does not re-arm the export buttons. */
@@ -60,6 +61,7 @@ export default function TestResultsDrawer({
     saveStudentTest,
     onOpenStudentResult,
     onOpenAnalysis,
+    onOpenStatistics,
     onOpenGradeQueue,
     onClose,
     exporting: exportingProp,
@@ -377,6 +379,9 @@ export default function TestResultsDrawer({
                                 </button>
                                 <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenGradeQueue}>
                                     <ListChecks size={14} /> {t('tests.scoreSheet.grade_queue_action')}
+                                </button>
+                                <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenStatistics}>
+                                    <BarChart3 size={14} /> {t('navigation.statistics')}
                                 </button>
                             </div>
                         </>

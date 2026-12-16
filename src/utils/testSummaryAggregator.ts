@@ -112,13 +112,14 @@ export function calcQuestionBreakdowns(
     });
 }
 
-interface SkillGroup {
+export interface SkillGroup {
     groupId: string;
     label: string;
     questionIds: string[];
 }
 
-function skillGroupsForTest(questions: TestQuestion[]): SkillGroup[] {
+/** Questions grouped by each linked standard, CEFR descriptor and framework descriptor; unlinked questions are left out. */
+export function skillGroupsForTest(questions: TestQuestion[]): SkillGroup[] {
     const groups = new Map<string, SkillGroup>();
 
     for (const question of questions) {

@@ -467,6 +467,8 @@ describe('TestListPage', () => {
         fireEvent.click(screen.getByTitle('tests.results.action_results'));
         fireEvent.click(screen.getByText('tests.scoreSheet.action_full_analysis'));
         expect(mockNavigate).toHaveBeenCalledWith('/tests/t1/scores?tab=analysis');
+        fireEvent.click(screen.getByText('navigation.statistics'));
+        expect(mockNavigate).toHaveBeenCalledWith('/statistics?test=t1');
         fireEvent.click(screen.getByText('common.view_list'));
         mockNavigate.mockClear();
         fireEvent.click(screen.getByTitle('tests.scoreSheet.action_open'));

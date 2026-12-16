@@ -1003,10 +1003,12 @@ const mockAppValue2: Record<string, unknown> = {
     peerReviews: [],
 };
 
-function renderPage2() {
+function renderPage2(initialEntry = '/') {
     return render(
         <RouterProvider
-            router={createMemoryRouter([{ path: '*', element: <StatisticsPageComp /> }], { initialEntries: ['/'] })}
+            router={createMemoryRouter([{ path: '*', element: <StatisticsPageComp /> }], {
+                initialEntries: [initialEntry],
+            })}
         />
     );
 }
@@ -1414,8 +1416,66 @@ describe('StatisticsPage', () => {
             expect(lines.find((l) => l.startsWith('Carol'))).toMatch(/,70$/);
             expect(lines.find((l) => l.startsWith('Bob'))).toMatch(/,$/);
 
-            fireEvent.click(screen.getByText('navigation.export'));
+            // Every class is in scope, so the classes are compared; the quality analysis always shows.
+            expect(screen.getByText('statistics.tests.class_comparison')).toBeInTheDocument();
+            expect(screen.getByText('statistics.tests.quality_title')).toBeInTheDocument();
+            // The Export page has no test-results export, so the toolbar button goes away here.
+            expect(screen.queryByText('navigation.export')).not.toBeInTheDocument();
         } finally {
+            mockAppValue2.studentTests = studentTestsArr;
+            h.notify();
+        }
+    });
+
+    it('opens the By Test view from a ?test= link, with chart tools and the class trend', async () => {
+        const answered = (id: string, studentId: string, points: number[]) => ({
+            id,
+            testId: 'tq',
+            studentId,
+            answers: points.map((pointsEarned, i) => ({ questionId: `q${i}`, response: 'A', pointsEarned })),
+            status: 'graded',
+            startedAt: '2024-05-10T00:00:00Z',
+            gradedAt: '2024-05-12T00:00:00Z',
+        });
+        const quiz = {
+            id: 'tq',
+            name: 'Three-part quiz',
+            questions: [0, 1, 2].map((i) => ({ id: `q${i}`, prompt: `P${i}`, type: 'short-answer', points: 4 })),
+            requireSEB: false,
+            shuffleQuestions: false,
+            createdAt: '2024-05-01T00:00:00Z',
+        };
+        mockAppValue2.tests = [...testsArr, quiz];
+        mockAppValue2.studentTests = [
+            ...studentTestsArr,
+            answered('qa', 's1', [4, 2, 0]),
+            answered('qc', 's3', [4, 4, 1]),
+        ];
+        h.notify();
+        try {
+            renderPage2('/?test=tq&class=c1');
+            await waitForCharts();
+            expect(screen.getByText('statistics.view_by_test').closest('button')).toHaveClass('btn-primary');
+            expect(screen.getByLabelText('statistics.label_test')).toHaveValue('tq');
+            // One class is selected: its progress trend shows and there is nothing to compare it with.
+            expect(screen.getByText('statistics.class_trend')).toBeInTheDocument();
+            expect(screen.queryByText('statistics.tests.class_comparison')).not.toBeInTheDocument();
+
+            fireEvent.click(screen.getByText('statistics.chart_radar'));
+            expect(mockUpdateSettings2).toHaveBeenCalledWith({ statisticsCriterionChartType: 'radar' });
+            expect(screen.getByLabelText('statistics.criterion_radar_aria_label')).toBeInTheDocument();
+            fireEvent.click(screen.getByText('statistics.chart_bar'));
+
+            fireEvent.click(screen.getByTitle('statistics.action_export_chart'));
+            await waitForCharts();
+            expect(h.saveAs).toHaveBeenCalledWith(expect.any(Blob), 'question-chart.png');
+
+            fireEvent.click(screen.getByTitle('statistics.action_fullscreen'));
+            expect(screen.getByText('statistics.action_close_fullscreen')).toBeInTheDocument();
+            fireEvent.keyDown(window, { key: 'Escape' });
+            expect(screen.queryByText('statistics.action_close_fullscreen')).not.toBeInTheDocument();
+        } finally {
+            mockAppValue2.tests = testsArr;
             mockAppValue2.studentTests = studentTestsArr;
             h.notify();
         }
