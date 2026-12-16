@@ -102,6 +102,7 @@ export default function AnalyticsTab() {
                         t('docs.an_export_item_csv_presets'),
                         t('docs.an_export_item_period'),
                         t('docs.an_export_item_report_cards'),
+                        t('docs.an_export_item_colleague'),
                     ]}
                 />
                 <InfoBox color="#10b981">{t('docs.an_export_info')}</InfoBox>

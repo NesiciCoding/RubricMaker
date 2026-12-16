@@ -48,7 +48,7 @@ import ExamBookletExportPanel from '../components/Tests/ExamBookletExportPanel';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useConfirm } from '../hooks/useConfirm';
 import { EmptyState } from '../components/ui/EmptyState';
-import { useRubricPool, useTestPool } from '../hooks/useMaterialPool';
+import { pickableFromPool, useRubricPool, useTestPool } from '../hooks/useMaterialPool';
 
 /** `Class A_period_reports.zip` for a named class, otherwise undefined so the export module names the zip. */
 function classZipName(className: string | undefined, kind: string): string | undefined {
@@ -87,6 +87,11 @@ function ExportTypeCard({
     );
 }
 
+/** A colleague's item can share its name with mine or another colleague's copy; the owner tells them apart. */
+function withOwner(name: string, ownerName: string | undefined): string {
+    return ownerName ? `${name} — ${ownerName}` : name;
+}
+
 export default function ExportPage() {
     const { t } = useTranslation();
     const {
@@ -122,8 +127,8 @@ export default function ExportPage() {
     }));
     // A co-teacher exports grades/results given with the class owner's rubric/test too — merge in
     // colleague material (shared, or used in a co-taught class) alongside the teacher's own library.
-    const { rubrics } = useRubricPool(ownRubrics);
-    const { tests } = useTestPool(ownTests);
+    const { rubrics, isOwnRubric, ownerNameOf: rubricOwnerName } = useRubricPool(ownRubrics);
+    const { tests, isOwnTest, ownerNameOf: testOwnerName } = useTestPool(ownTests);
     // The roster domain hooks filtered soft-deleted rows; keep that behavior here.
     const students = useMemo(() => allStudents.filter((s) => !s.archivedAt), [allStudents]);
     const studentRubrics = useMemo(() => allStudentRubrics.filter((sr) => !sr.deletedAt), [allStudentRubrics]);
@@ -137,18 +142,32 @@ export default function ExportPage() {
     const [searchParams] = useSearchParams();
     const rubricParam = searchParams.get('rubric');
     const classParam = searchParams.get('class');
-    const [selectedRubricId, setSelectedRubricId] = useState(rubricParam ?? rubrics[0]?.id ?? '');
+    const pickerRubrics = useMemo(() => {
+        const used = new Set(studentRubrics.map((sr) => sr.rubricId));
+        for (const cls of classes) cls.rubricIds?.forEach((id) => used.add(id));
+        if (rubricParam) used.add(rubricParam);
+        return pickableFromPool(rubrics, isOwnRubric, used);
+    }, [rubrics, isOwnRubric, studentRubrics, classes, rubricParam]);
+    const pickerTests = useMemo(() => {
+        const studentIds = new Set(students.map((s) => s.id));
+        const used = new Set(studentTests.filter((st) => studentIds.has(st.studentId)).map((st) => st.testId));
+        for (const cls of classes) cls.testIds?.forEach((id) => used.add(id));
+        return pickableFromPool(tests, isOwnTest, used);
+    }, [tests, isOwnTest, students, studentTests, classes]);
+    const [selectedRubricId, setSelectedRubricId] = useState(rubricParam ?? pickerRubrics[0]?.id ?? '');
     // useRubricPool's colleague rubrics arrive asynchronously, after this state's initial value is
     // already locked in — a co-teacher with no own rubrics would otherwise be stuck on '' forever,
     // even once their only selectable rubric (a colleague's) loads. Recomputed every render instead.
-    const activeRubricId = rubrics.some((r) => r.id === selectedRubricId) ? selectedRubricId : (rubrics[0]?.id ?? '');
+    const activeRubricId = pickerRubrics.some((r) => r.id === selectedRubricId)
+        ? selectedRubricId
+        : (pickerRubrics[0]?.id ?? '');
     const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(new Set());
     const [exporting, setExporting] = useState(false);
     const [activeExportType, setActiveExportType] = useState<ExportType>('rubric');
     const [hasOpenedExam, setHasOpenedExam] = useState(false);
     const [reportOutput, setReportOutput] = useState<'period' | 'card'>('period');
-    const [selectedTestId, setSelectedTestId] = useState(tests[0]?.id ?? '');
-    const selectedTest = tests.find((tst) => tst.id === selectedTestId) ?? tests[0];
+    const [selectedTestId, setSelectedTestId] = useState(pickerTests[0]?.id ?? '');
+    const selectedTest = pickerTests.find((tst) => tst.id === selectedTestId) ?? pickerTests[0];
 
     const rubric = rubrics.find((r) => r.id === activeRubricId);
 
@@ -789,7 +808,7 @@ export default function ExportPage() {
                         icon={ClipboardList}
                         title={t('tests.export.exam.section_title')}
                         description={t('exportPage.type_exam_desc')}
-                        meta={t('exportPage.type_meta_tests', { count: tests.length })}
+                        meta={t('exportPage.type_meta_tests', { count: pickerTests.length })}
                         active={activeExportType === 'exam'}
                         onSelect={() => {
                             setActiveExportType('exam');
@@ -844,9 +863,9 @@ export default function ExportPage() {
                                         setOrientation(undefined);
                                     }}
                                 >
-                                    {rubrics.map((r) => (
+                                    {pickerRubrics.map((r) => (
                                         <option key={r.id} value={r.id}>
-                                            {r.name}
+                                            {withOwner(r.name, rubricOwnerName(r.id))}
                                         </option>
                                     ))}
                                 </select>
@@ -1304,7 +1323,7 @@ export default function ExportPage() {
                     </div>
                     <div className="export-workbench-body export-workbench-single">
                         <div className="export-panel">
-                            {tests.length === 0 ? (
+                            {pickerTests.length === 0 ? (
                                 <EmptyState icon={ClipboardList} description={t('tests.no_tests')} />
                             ) : (
                                 <>
@@ -1315,9 +1334,9 @@ export default function ExportPage() {
                                             value={selectedTest?.id ?? ''}
                                             onChange={(e) => setSelectedTestId(e.target.value)}
                                         >
-                                            {tests.map((tst) => (
+                                            {pickerTests.map((tst) => (
                                                 <option key={tst.id} value={tst.id}>
-                                                    {tst.name}
+                                                    {withOwner(tst.name, testOwnerName(tst.id))}
                                                 </option>
                                             ))}
                                         </select>

@@ -541,7 +541,7 @@ describe('ExportPage', () => {
     });
 
     it('offers a colleague’s shared/co-taught rubric in the export picker, not just my own (#1062)', () => {
-        appOverrides = { rubrics: [] };
+        appOverrides = { rubrics: [], studentRubrics: [{ ...mockSr, rubricId: 'colleague-r' }] };
         sharedPoolItems.rubric = [
             {
                 item: { ...mockRubric, id: 'colleague-r', name: "Ann's Rubric" },
@@ -551,7 +551,42 @@ describe('ExportPage', () => {
             },
         ];
         renderPage();
-        expect(screen.getByText("Ann's Rubric")).toBeInTheDocument();
+        expect(screen.getByText("Ann's Rubric — Ann")).toBeInTheDocument();
+    });
+
+    it('leaves colleague rubrics my classes do not use out of the picker', () => {
+        sharedPoolItems.rubric = ['ann', 'bob'].map((owner) => ({
+            item: { ...mockRubric, id: `${owner}-copy`, name: 'Unit 3 Rubric' },
+            ownerId: owner,
+            ownerName: owner,
+            access: 'view',
+        }));
+        renderPage();
+        const options = within(screen.getByLabelText('exportPage.select_rubric')).getAllByRole('option');
+        expect(options.map((o) => o.getAttribute('value'))).toEqual(['r1']);
+    });
+
+    it('offers only my own tests and colleague tests used in my classes, once each', () => {
+        const test = (id: string, name: string) => ({ id, name, questions: [], createdAt: '', updatedAt: '' });
+        appOverrides = {
+            tests: [test('own-t', 'Unit 3 Test')],
+            classes: [{ ...mockClass, testIds: ['linked-t'] }],
+            studentTests: [{ id: 'st1', testId: 'graded-t', studentId: 's1', status: 'graded', answers: [] }],
+        };
+        sharedPoolItems.test = [
+            ...['ann', 'bob', 'cleo', 'dirk', 'eva'].map((owner) => ({
+                item: test(`${owner}-copy`, 'Unit 3 Test'),
+                ownerId: owner,
+                ownerName: owner,
+                access: 'view',
+            })),
+            { item: test('linked-t', 'Linked Test'), ownerId: 'ann', ownerName: 'Ann', access: 'view' },
+            { item: test('graded-t', 'Graded Test'), ownerId: 'bob', ownerName: 'Bob', access: 'view' },
+        ];
+        renderPage();
+        fireEvent.click(screen.getByText('tests.export.exam.section_title'));
+        const options = within(screen.getByLabelText('exportPage.select_test')).getAllByRole('option');
+        expect(options.map((o) => o.textContent)).toEqual(['Unit 3 Test', 'Linked Test — Ann', 'Graded Test — Bob']);
     });
 
     it('exports the rubric as Word via the template/default button', async () => {
