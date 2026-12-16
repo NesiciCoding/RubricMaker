@@ -375,7 +375,7 @@
         "school_highlights_label": "Bijdragen aan het schoolscherm",
         "school_highlights_help": "Stuurt anonieme totalen over je leerlingen (hoeveel er op elk CEFR-niveau zitten, gemiddelde grammaticascores) naar het schoolbrede scherm. Er worden geen namen, klassen of teksten gedeeld, en een cijfer verschijnt pas bij minstens 5 leerlingen.",
         "admin_dashboard_desc": "Beheer gebruikers, scholen en bewaartermijnen van leerlinggegevens.",
-        "open_admin_dashboard": "Dashboard openen",
+        "open_admin_dashboard": "Beheer openen",
         "optional": "Optioneel",
         "standards_integration": "Standaarden Integratie",
         "standards_help_1": "Om standaarden (CCSS, NGSS, etc.) van het <strong>Common Standards Project</strong> te koppelen, heb je een gratis API key nodig.",
@@ -596,7 +596,7 @@
         "admin_password_required": "Wachtwoord vereist",
         "admin_no_pin_warning": "Er is geen beheerderswachtwoord ingesteld — iedereen kan naar Beheerder overschakelen. Stel een wachtwoord in op het <2>tabblad Beheer</2> om de toegang te beperken.",
         "sample_template": "Voorbeeldsjabloon",
-        "admin_card_desc": "Beheer gebruikers, scholen, databasesynchronisatie en gegevensbewaring.",
+        "admin_card_desc": "Gebruikers, scholen, de database, leerlinggegevens, back-up en herstel, bewaartermijnen, het auditlog, het archief en wat elke rol mag, staan allemaal op de beheerpagina. Hier stel je het beheerderswachtwoord voor dit apparaat in.",
         "import_backup_warning": "Een back-up importeren <1>overschrijft alle huidige gegevens</1>. Deze actie kan niet ongedaan worden gemaakt.",
         "role_current": "Huidig",
         "admin_pin_dialog_desc": "Voer het beheerderswachtwoord in om over te schakelen naar de rol Beheerder.",
@@ -5678,7 +5678,8 @@
         "delete_student_done": "Leerling verwijderd.",
         "data_class_filter": "Filteren op klas",
         "data_all_classes": "Alle klassen",
-        "open_settings": "Beheerinstellingen"
+        "open_settings": "Beheerderswachtwoord",
+        "tab_backup": "Back-up en herstel"
     },
     "essay_assignment": {
         "modal_title": "Essay-opdracht — {{name}}",
@@ -5986,9 +5987,9 @@
         "route_export_label": "Exporteren",
         "route_export_desc": "Exporteer beoordeelde rubrieken als PDF, DOCX (eventueel opgemaakt met een sjabloon) of CSV.",
         "route_settings_label": "Instellingen",
-        "route_settings_desc": "Thema, accentkleur, cijferschalen, taal en backup/herstel.",
+        "route_settings_desc": "Thema, accentkleur, cijferschalen, taal, gegevensexport en het beheerderswachtwoord.",
         "route_admin_label": "Adminpaneel",
-        "route_admin_desc": "Gebruikersrollen, schoolbeheer, databaseverbinding, gegevensbewaring.",
+        "route_admin_desc": "Al het beheer op één plek: gebruikers, scholen, database, leerlinggegevens, back-up en herstel, bewaartermijnen, auditlog, archief en de rollen.",
         "route_privacy_label": "Privacyverklaring",
         "route_privacy_desc": "Volledig privacybeleid voor de applicatie.",
         "route_map_intro": "Alle applicatieroutes en hun ouder-kindrelaties. Routes gemarkeerd met",
@@ -6589,8 +6590,8 @@
         "da_management_title": "Gegevensbeheer",
         "da_management_intro": "Met een Supabase-verbinding staan je gegevens in de clouddatabase en bewaart de browser alleen een tijdelijke kopie voor offline gebruik. Zonder verbinding blijft alles in de lokale opslag van deze browser.",
         "da_backup_title": "Backup & herstel",
-        "da_backup_item_export": "Exporteer de volledige dataset naar een enkel JSON-bestand vanuit Instellingen.",
-        "da_backup_item_restore": "Herstel vanaf een eerdere backup-JSON — vervangt alle huidige gegevens. De bevestiging toont welke instellingen veranderen; je rol, accountmail, beheerders-pincode, school en API-sleutels worden nooit hersteld.",
+        "da_backup_item_export": "Exporteer de hele dataset naar één JSON-bestand via Instellingen (tabblad Algemeen) of via het tabblad Back-up en herstel op de beheerpagina.",
+        "da_backup_item_restore": "Herstel vanuit een eerdere back-up-JSON op het tabblad Back-up en herstel van de beheerpagina (/admin?tab=backup) — dit vervangt alle huidige gegevens. De bevestiging toont welke instellingen veranderen; je rol, account-e-mail, beheerders-PIN, school en API-sleutels worden nooit hersteld. Instellingen → Beheer bevat alleen nog het beheerderswachtwoord en links daarheen.",
         "da_backup_item_docker": "Docker-implementaties: gebruik scripts/backup.sh en scripts/restore.sh voor server-side backups.",
         "da_sync_title": "Supabase-synchronisatie",
         "da_sync_item_env": "Stel VITE_SUPABASE_URL en VITE_SUPABASE_ANON_KEY in om synchronisatie in te schakelen.",
@@ -6894,7 +6895,8 @@
         "route_library_desc": "Je herbruikbare materiaal in drie tabbladen: feedbackopmerkingen op tag, toetsvragen die buiten een toets zijn bewaard, en geüploade bestanden met OCR en documentanalyse.",
         "gr_notifications_body": "Het belletje in de bovenbalk laat zien hoeveel nakijkwerk er wacht — hetzelfde aantal als Na te kijken, betwiste tweede beoordelingen inbegrepen — en je ongelezen berichten. De regel Na te kijken opent de lijst; klik op een gesprek om Berichten te openen, of op het kruisje ernaast om het als gelezen te markeren. Oude links naar /notifications openen het belletje.",
         "gr_library_note": "Opmerkingen, Vragen en Bijlagen zijn de drie tabbladen van Bibliotheek in de zijbalk. Oude links naar /comments, /question-bank en /attachments werken nog.",
-        "es_writing_note": "Essays en Live schrijven zijn de twee tabbladen van Schrijven in de zijbalk: elk houdt een eigen adres (/essays en /live), en de schakelaar boven elke lijst wisselt naar de andere."
+        "es_writing_note": "Essays en Live schrijven zijn de twee tabbladen van Schrijven in de zijbalk: elk houdt een eigen adres (/essays en /live), en de schakelaar boven elke lijst wisselt naar de andere.",
+        "da_admin_item_backup": "Tabblad Back-up en herstel — exporteer en herstel de hele dataset, met het rollenoverzicht (wat een beheerder, docent en leerling mag). Ontwikkelversies bieden hier ook voorbeeldgegevens."
     },
     "studentProfile": {
         "tab_overview": "Overzicht",

@@ -512,7 +512,7 @@
         "sharing_removed": "Accès supprimé.",
         "sharing_no_users": "Aucun autre utilisateur trouvé. Assurez-vous que vos collègues se sont connectés au moins une fois.",
         "admin_dashboard_desc": "Gérer les utilisateurs, les établissements et la conservation des données des élèves.",
-        "open_admin_dashboard": "Ouvrir le tableau de bord",
+        "open_admin_dashboard": "Ouvrir l'administration",
         "optional": "Optionnel",
         "notify_students_title": "Notifications aux élèves",
         "notify_on_grade_label": "Notifier les élèves lors de la notation",
@@ -596,7 +596,7 @@
         "admin_password_required": "Mot de passe requis",
         "admin_no_pin_warning": "Aucun mot de passe administrateur n'est défini — n'importe qui peut passer en Administrateur. Définissez un mot de passe dans l'<2>onglet Administration</2> pour restreindre l'accès.",
         "sample_template": "Modèle d'exemple",
-        "admin_card_desc": "Gérez les utilisateurs, les écoles, la synchronisation de la base de données et la conservation des données.",
+        "admin_card_desc": "Utilisateurs, écoles, base de données, données des élèves, sauvegarde et restauration, conservation, journal d'audit, archives et droits de chaque rôle se trouvent tous sur la page d'administration. Ici, vous définissez le mot de passe administrateur de cet appareil.",
         "import_backup_warning": "L'importation d'une sauvegarde <1>écrase toutes les données actuelles</1>. Cette action est irréversible.",
         "role_current": "Actuel",
         "admin_pin_dialog_desc": "Saisissez le mot de passe administrateur pour passer au rôle Administrateur.",
@@ -5774,7 +5774,8 @@
         "delete_student_done": "Élève supprimé.",
         "data_class_filter": "Filtrer par classe",
         "data_all_classes": "Toutes les classes",
-        "open_settings": "Paramètres d'administration"
+        "open_settings": "Mot de passe administrateur",
+        "tab_backup": "Sauvegarde et restauration"
     },
     "essay": {
         "email_gate_title": "Entrez votre adresse email scolaire",
@@ -5986,9 +5987,9 @@
         "route_export_label": "Export",
         "route_export_desc": "Exporter les rubriques notées en PDF, DOCX (éventuellement mis en forme avec un modèle) ou CSV.",
         "route_settings_label": "Paramètres",
-        "route_settings_desc": "Thème, couleur d'accent, barèmes, langue et sauvegarde/restauration.",
+        "route_settings_desc": "Thème, couleur d'accent, barèmes, langue, export des données et mot de passe administrateur.",
         "route_admin_label": "Panneau d'administration",
-        "route_admin_desc": "Rôles utilisateurs, gestion d'établissement, connexion à la base de données, conservation des données.",
+        "route_admin_desc": "Toute l'administration au même endroit : utilisateurs, écoles, base de données, données des élèves, sauvegarde et restauration, conservation, journal d'audit, archives et les rôles.",
         "route_privacy_label": "Déclaration de confidentialité",
         "route_privacy_desc": "Politique de confidentialité complète de l'application.",
         "route_map_intro": "Toutes les routes de l'application et leurs relations parent-enfant. Les routes marquées",
@@ -6589,8 +6590,8 @@
         "da_management_title": "Gestion des données",
         "da_management_intro": "Avec une connexion Supabase, vos données sont stockées dans la base de données cloud et le navigateur n'en garde qu'une copie temporaire pour l'utilisation hors ligne. Sans connexion, tout reste dans le stockage local de ce navigateur.",
         "da_backup_title": "Sauvegarde & restauration",
-        "da_backup_item_export": "Exportez l'ensemble de données complet vers un seul fichier JSON depuis les Paramètres.",
-        "da_backup_item_restore": "Restaurez à partir de n'importe quel JSON de sauvegarde précédent — remplace toutes les données actuelles. La confirmation liste les paramètres qui changeront ; votre rôle, l'e-mail du compte, le code PIN administrateur, l'établissement et les clés API ne sont jamais restaurés.",
+        "da_backup_item_export": "Exportez l'ensemble des données dans un seul fichier JSON depuis Paramètres (onglet Général) ou depuis l'onglet Sauvegarde et restauration de la page d'administration.",
+        "da_backup_item_restore": "Restaurez depuis n'importe quelle sauvegarde JSON dans l'onglet Sauvegarde et restauration de la page d'administration (/admin?tab=backup) — remplace toutes les données actuelles. La confirmation liste les paramètres qui changeront ; votre rôle, l'e-mail du compte, le code administrateur, l'école et les clés API ne sont jamais restaurés. Paramètres → Administration ne garde que le mot de passe administrateur et des liens vers cette page.",
         "da_backup_item_docker": "Déploiements Docker : utilisez scripts/backup.sh et scripts/restore.sh pour les sauvegardes côté serveur.",
         "da_sync_title": "Synchronisation Supabase",
         "da_sync_item_env": "Définissez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY pour activer la synchronisation.",
@@ -6894,7 +6895,8 @@
         "route_library_desc": "Votre matériel réutilisable en trois onglets : commentaires de feedback classés par étiquette, questions de test enregistrées hors de tout test, et fichiers téléversés avec OCR et analyse de documents.",
         "gr_notifications_body": "La cloche de la barre supérieure indique combien de corrections attendent — le même nombre que À corriger, doubles corrections contestées comprises — et vos messages non lus. Sa ligne À corriger ouvre la liste ; cliquez sur une conversation pour ouvrir Messages, ou sur la croix à côté pour la marquer comme lue. Les anciens liens vers /notifications ouvrent la cloche.",
         "gr_library_note": "Commentaires, Questions et Pièces jointes sont les trois onglets de Bibliothèque dans la barre latérale. Les anciens liens vers /comments, /question-bank et /attachments fonctionnent toujours.",
-        "es_writing_note": "Essais et Écriture en direct sont les deux onglets d'Écriture dans la barre latérale : chacun garde sa propre adresse (/essays et /live), et le sélecteur en haut de chaque liste passe à l'autre."
+        "es_writing_note": "Essais et Écriture en direct sont les deux onglets d'Écriture dans la barre latérale : chacun garde sa propre adresse (/essays et /live), et le sélecteur en haut de chaque liste passe à l'autre.",
+        "da_admin_item_backup": "Onglet Sauvegarde et restauration — exportez et restaurez l'ensemble des données, avec la référence des rôles (ce que peuvent faire un administrateur, un enseignant et un élève). Les versions de développement proposent aussi des données d'exemple ici."
     },
     "studentProfile": {
         "tab_overview": "Aperçu",

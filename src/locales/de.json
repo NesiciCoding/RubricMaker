@@ -512,7 +512,7 @@
         "sharing_removed": "Zugriff entfernt.",
         "sharing_no_users": "Keine anderen Benutzer gefunden. Stellen Sie sicher, dass sich Kollegen mindestens einmal angemeldet haben.",
         "admin_dashboard_desc": "Benutzer, Schulen und die Aufbewahrung von Schülerdaten verwalten.",
-        "open_admin_dashboard": "Dashboard öffnen",
+        "open_admin_dashboard": "Verwaltung öffnen",
         "optional": "Optional",
         "notify_students_title": "Schülerbenachrichtigungen",
         "notify_on_grade_label": "Schüler bei Bewertung benachrichtigen",
@@ -596,7 +596,7 @@
         "admin_password_required": "Passwort erforderlich",
         "admin_no_pin_warning": "Es ist kein Administratorpasswort festgelegt — jeder kann zu Administrator wechseln. Legen Sie im <2>Tab Verwaltung</2> ein Passwort fest, um den Zugriff einzuschränken.",
         "sample_template": "Beispielvorlage",
-        "admin_card_desc": "Verwalten Sie Benutzer, Schulen, Datenbanksynchronisierung und Datenaufbewahrung.",
+        "admin_card_desc": "Benutzer, Schulen, Datenbank, Schülerdaten, Sicherung und Wiederherstellung, Aufbewahrung, Audit-Log, Archiv und die Rechte jeder Rolle finden Sie alle auf der Admin-Seite. Hier legen Sie das Admin-Passwort für dieses Gerät fest.",
         "import_backup_warning": "Das Importieren einer Sicherung <1>überschreibt alle aktuellen Daten</1>. Diese Aktion kann nicht rückgängig gemacht werden.",
         "role_current": "Aktuell",
         "admin_pin_dialog_desc": "Geben Sie das Administratorpasswort ein, um zur Rolle Administrator zu wechseln.",
@@ -5774,7 +5774,8 @@
         "delete_student_done": "Schüler gelöscht.",
         "data_class_filter": "Nach Klasse filtern",
         "data_all_classes": "Alle Klassen",
-        "open_settings": "Verwaltungseinstellungen"
+        "open_settings": "Admin-Passwort",
+        "tab_backup": "Sicherung & Wiederherstellung"
     },
     "essay": {
         "email_gate_title": "Geben Sie Ihre Schul-E-Mail-Adresse ein",
@@ -5986,9 +5987,9 @@
         "route_export_label": "Export",
         "route_export_desc": "Bewertete Rubriken als PDF, DOCX (optional mit einer Vorlage gestaltet) oder CSV exportieren.",
         "route_settings_label": "Einstellungen",
-        "route_settings_desc": "Theme, Akzentfarbe, Notenskalen, Sprache sowie Sichern/Wiederherstellen.",
+        "route_settings_desc": "Design, Akzentfarbe, Notenskalen, Sprache, Datenexport und das Admin-Passwort.",
         "route_admin_label": "Admin-Bereich",
-        "route_admin_desc": "Benutzerrollen, Schulverwaltung, Datenbankverbindung, Datenaufbewahrung.",
+        "route_admin_desc": "Die gesamte Verwaltung an einem Ort: Benutzer, Schulen, Datenbank, Schülerdaten, Sicherung und Wiederherstellung, Aufbewahrung, Audit-Log, Archiv und die Rollenübersicht.",
         "route_privacy_label": "Datenschutzerklärung",
         "route_privacy_desc": "Vollständige Datenschutzerklärung für die Anwendung.",
         "route_map_intro": "Alle Anwendungsrouten und ihre Eltern-Kind-Beziehungen. Mit",
@@ -6589,8 +6590,8 @@
         "da_management_title": "Datenverwaltung",
         "da_management_intro": "Mit einer Supabase-Verbindung liegen deine Daten in der Cloud-Datenbank, und der Browser behält nur eine vorübergehende Kopie für die Offline-Nutzung. Ohne Verbindung bleibt alles im lokalen Speicher dieses Browsers.",
         "da_backup_title": "Sichern & Wiederherstellen",
-        "da_backup_item_export": "Exportiere den gesamten Datensatz in eine einzelne JSON-Datei aus den Einstellungen.",
-        "da_backup_item_restore": "Wiederherstellen aus einem vorherigen Backup-JSON — ersetzt alle aktuellen Daten. Die Bestätigung listet die Einstellungen auf, die sich ändern; Rolle, Konto-E-Mail, Admin-PIN, Schule und API-Schlüssel werden nie wiederhergestellt.",
+        "da_backup_item_export": "Exportieren Sie den gesamten Datenbestand in eine JSON-Datei über Einstellungen (Tab Allgemein) oder über den Tab Sicherung & Wiederherstellung der Admin-Seite.",
+        "da_backup_item_restore": "Stellen Sie aus einer früheren Sicherungs-JSON im Tab Sicherung & Wiederherstellung der Admin-Seite (/admin?tab=backup) wieder her — ersetzt alle aktuellen Daten. Die Bestätigung listet die Einstellungen, die sich ändern; Rolle, Konto-E-Mail, Admin-PIN, Schule und API-Schlüssel werden nie wiederhergestellt. Einstellungen → Verwaltung enthält nur noch das Admin-Passwort und Links dorthin.",
         "da_backup_item_docker": "Docker-Bereitstellungen: verwende scripts/backup.sh und scripts/restore.sh für serverseitige Backups.",
         "da_sync_title": "Supabase-Synchronisierung",
         "da_sync_item_env": "Setze VITE_SUPABASE_URL und VITE_SUPABASE_ANON_KEY, um die Synchronisierung zu aktivieren.",
@@ -6894,7 +6895,8 @@
         "route_library_desc": "Ihr wiederverwendbares Material in drei Tabs: Feedback-Kommentare nach Tag, Testfragen, die unabhängig von einem Test gespeichert sind, und hochgeladene Dateien mit OCR und Dokumentanalyse.",
         "gr_notifications_body": "Die Glocke in der oberen Leiste zeigt, wie viel Bewertungsarbeit wartet — dieselbe Zahl wie Zu bewerten, strittige Zweitkorrekturen eingeschlossen — und deine ungelesenen Nachrichten. Ihre Zeile Zu bewerten öffnet die Liste; klicke auf ein Gespräch, um Nachrichten zu öffnen, oder auf das Kreuz daneben, um es als gelesen zu markieren. Alte Links auf /notifications öffnen die Glocke.",
         "gr_library_note": "Kommentare, Fragen und Anhänge sind die drei Tabs von Bibliothek in der Seitenleiste. Alte Links auf /comments, /question-bank und /attachments funktionieren weiterhin.",
-        "es_writing_note": "Aufsätze und Live-Schreiben sind die beiden Tabs von Schreiben in der Seitenleiste: Jeder behält seine eigene Adresse (/essays und /live), und der Umschalter oben in jeder Liste wechselt zur anderen."
+        "es_writing_note": "Aufsätze und Live-Schreiben sind die beiden Tabs von Schreiben in der Seitenleiste: Jeder behält seine eigene Adresse (/essays und /live), und der Umschalter oben in jeder Liste wechselt zur anderen.",
+        "da_admin_item_backup": "Tab Sicherung & Wiederherstellung — den gesamten Datenbestand sichern und wiederherstellen, dazu die Rollenübersicht (was Admin, Lehrkraft und Schüler dürfen). Entwicklungsversionen bieten hier auch Beispieldaten."
     },
     "studentProfile": {
         "tab_overview": "Übersicht",

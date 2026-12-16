@@ -375,7 +375,7 @@
         "school_highlights_label": "Contribuir a la pantalla de la escuela",
         "school_highlights_help": "Envía totales anónimos sobre tus alumnos (cuántos hay en cada nivel MCER, puntuaciones medias de gramática) a la pantalla de la escuela. No se comparten nombres, clases ni textos, y una cifra solo aparece con al menos 5 alumnos.",
         "admin_dashboard_desc": "Gestionar usuarios, escuelas y retención de datos de estudiantes.",
-        "open_admin_dashboard": "Abrir panel",
+        "open_admin_dashboard": "Abrir administración",
         "optional": "Opcional",
         "standards_integration": "Integración de Estándares",
         "standards_help_1": "Para vincular estándares (CCSS, NGSS, etc.) del <strong>Common Standards Project</strong>, necesitas una clave de API gratuita.",
@@ -596,7 +596,7 @@
         "admin_password_required": "Contraseña requerida",
         "admin_no_pin_warning": "No hay contraseña de administrador — cualquiera puede cambiar a Administrador. Establezca una contraseña en la <2>pestaña Administración</2> para restringir el acceso.",
         "sample_template": "Plantilla de ejemplo",
-        "admin_card_desc": "Gestione usuarios, escuelas, sincronización de la base de datos y retención de datos.",
+        "admin_card_desc": "Usuarios, centros, la base de datos, los datos de los alumnos, copia y restauración, conservación, el registro de auditoría, el archivo y lo que puede hacer cada rol están en la página de administración. Aquí defines la contraseña de administrador de este dispositivo.",
         "import_backup_warning": "Importar una copia de seguridad <1>sobrescribirá todos los datos actuales</1>. Esta acción no se puede deshacer.",
         "role_current": "Actual",
         "admin_pin_dialog_desc": "Introduzca la contraseña de administrador para cambiar al rol de Administrador.",
@@ -5678,7 +5678,8 @@
         "delete_student_done": "Estudiante eliminado.",
         "data_class_filter": "Filtrar por clase",
         "data_all_classes": "Todas las clases",
-        "open_settings": "Ajustes de administración"
+        "open_settings": "Contraseña de administrador",
+        "tab_backup": "Copia y restauración"
     },
     "essay_assignment": {
         "modal_title": "Tarea de ensayo — {{name}}",
@@ -5986,9 +5987,9 @@
         "route_export_label": "Exportar",
         "route_export_desc": "Exportar rúbricas calificadas como PDF, DOCX (con estilo de plantilla opcional) o CSV.",
         "route_settings_label": "Configuración",
-        "route_settings_desc": "Tema, color de acento, escalas de notas, idioma y copia de seguridad/restauración.",
+        "route_settings_desc": "Tema, color de acento, escalas de notas, idioma, exportación de datos y la contraseña de administrador.",
         "route_admin_label": "Panel de administración",
-        "route_admin_desc": "Roles de usuario, gestión del centro, conexión a la base de datos, retención de datos.",
+        "route_admin_desc": "Toda la administración en un solo lugar: usuarios, centros, base de datos, datos de alumnos, copia y restauración, conservación, registro de auditoría, archivo y los roles.",
         "route_privacy_label": "Declaración de privacidad",
         "route_privacy_desc": "Política de privacidad completa de la aplicación.",
         "route_map_intro": "Todas las rutas de la aplicación y sus relaciones padre-hijo. Las rutas marcadas como",
@@ -6589,8 +6590,8 @@
         "da_management_title": "Gestión de datos",
         "da_management_intro": "Con una conexión a Supabase, tus datos se guardan en la base de datos en la nube y el navegador solo conserva una copia temporal para usar sin conexión. Sin conexión, todo se queda en el almacenamiento local de este navegador.",
         "da_backup_title": "Copia de seguridad y restauración",
-        "da_backup_item_export": "Exporta todo el conjunto de datos a un único archivo JSON desde Configuración.",
-        "da_backup_item_restore": "Restaura desde cualquier JSON de copia de seguridad anterior — reemplaza todos los datos actuales. La confirmación muestra los ajustes que cambiarán; tu rol, el correo de la cuenta, el PIN de administrador, el centro y las claves de API nunca se restauran.",
+        "da_backup_item_export": "Exporta todos los datos a un único archivo JSON desde Ajustes (pestaña General) o desde la pestaña Copia y restauración de la página de administración.",
+        "da_backup_item_restore": "Restaura desde cualquier copia JSON anterior en la pestaña Copia y restauración de la página de administración (/admin?tab=backup); sustituye todos los datos actuales. La confirmación indica los ajustes que cambiarán; tu rol, el correo de la cuenta, el PIN de administrador, el centro y las claves API nunca se restauran. Ajustes → Administración solo conserva la contraseña de administrador y enlaces a esa página.",
         "da_backup_item_docker": "Implementaciones Docker: usa scripts/backup.sh y scripts/restore.sh para copias de seguridad del lado del servidor.",
         "da_sync_title": "Sincronización con Supabase",
         "da_sync_item_env": "Establece VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY para habilitar la sincronización.",
@@ -6894,7 +6895,8 @@
         "route_library_desc": "Tu material reutilizable en tres pestañas: comentarios de retroalimentación por etiqueta, preguntas de prueba guardadas fuera de cualquier prueba y archivos subidos con OCR y análisis de documentos.",
         "gr_notifications_body": "La campana de la barra superior muestra cuánto trabajo de calificación espera — el mismo número que Por calificar, incluidas las segundas correcciones en disputa — y tus mensajes sin leer. Su fila Por calificar abre la lista; haz clic en una conversación para abrir Mensajes, o en la cruz de al lado para marcarla como leída. Los enlaces antiguos a /notifications abren la campana.",
         "gr_library_note": "Comentarios, Preguntas y Archivos adjuntos son las tres pestañas de Biblioteca en la barra lateral. Los enlaces antiguos a /comments, /question-bank y /attachments siguen funcionando.",
-        "es_writing_note": "Ensayos y Escritura en vivo son las dos pestañas de Escritura en la barra lateral: cada una conserva su propia dirección (/essays y /live), y el selector en la parte superior de cada lista cambia a la otra."
+        "es_writing_note": "Ensayos y Escritura en vivo son las dos pestañas de Escritura en la barra lateral: cada una conserva su propia dirección (/essays y /live), y el selector en la parte superior de cada lista cambia a la otra.",
+        "da_admin_item_backup": "Pestaña Copia y restauración — exporta y restaura todos los datos, con la referencia de roles (lo que puede hacer un administrador, un profesor y un alumno). Las versiones de desarrollo también ofrecen aquí datos de ejemplo."
     },
     "studentProfile": {
         "tab_overview": "Resumen",

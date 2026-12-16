@@ -375,7 +375,7 @@
         "school_highlights_label": "Contribute to the school highlights screen",
         "school_highlights_help": "Sends anonymous totals about your students (how many are at each CEFR level, average grammar scores) to the school's wall display. No names, classes or text are shared, and a figure only shows once at least 5 students are behind it.",
         "admin_dashboard_desc": "Manage users, schools, and student data retention.",
-        "open_admin_dashboard": "Open dashboard",
+        "open_admin_dashboard": "Open administration",
         "optional": "Optional",
         "standards_integration": "Standards Integration",
         "standards_help_1": "To link standards (CCSS, NGSS, etc.) from the <strong>Common Standards Project</strong>, you need a free API key.",
@@ -596,7 +596,7 @@
         "admin_password_required": "Password required",
         "admin_no_pin_warning": "No admin password is set — anyone can switch to Administrator. Set a password in the <2>Administration tab</2> to restrict access.",
         "sample_template": "Sample template",
-        "admin_card_desc": "Manage users, schools, database sync and data retention.",
+        "admin_card_desc": "Users, schools, the database, student data, backup and restore, retention, the audit log, the archive and what each role may do are all on the admin page. Here you set the admin password for this device.",
         "import_backup_warning": "Importing a backup will <1>overwrite all current data</1>. This action cannot be undone.",
         "role_current": "Current",
         "admin_pin_dialog_desc": "Enter the admin password to switch to the Administrator role.",
@@ -5678,7 +5678,8 @@
         "delete_student_done": "Student deleted.",
         "data_class_filter": "Filter by class",
         "data_all_classes": "All classes",
-        "open_settings": "Administration settings"
+        "open_settings": "Admin password",
+        "tab_backup": "Backup & restore"
     },
     "essay_assignment": {
         "modal_title": "Essay Assignment — {{name}}",
@@ -5986,9 +5987,9 @@
         "route_export_label": "Export",
         "route_export_desc": "Export graded rubrics as PDF, DOCX (optionally styled with a template), or CSV.",
         "route_settings_label": "Settings",
-        "route_settings_desc": "Theme, accent colour, grade scales, language, and backup/restore.",
+        "route_settings_desc": "Theme, accent colour, grade scales, language, data export and the admin password.",
         "route_admin_label": "Admin Panel",
-        "route_admin_desc": "User roles, school management, database connection, data retention.",
+        "route_admin_desc": "All administration in one place: users, schools, database, student data, backup and restore, retention, audit log, archive and the role reference.",
         "route_privacy_label": "Privacy Statement",
         "route_privacy_desc": "Full privacy policy for the application.",
         "route_map_intro": "All application routes and their parent-child relationships. Routes marked",
@@ -6587,8 +6588,8 @@
         "da_management_title": "Data management",
         "da_management_intro": "With a Supabase connection your data lives in the cloud database and the browser keeps only a temporary copy for offline use. Without one, everything stays in this browser's local storage.",
         "da_backup_title": "Backup & restore",
-        "da_backup_item_export": "Export entire dataset to a single JSON file from Settings.",
-        "da_backup_item_restore": "Restore from any prior backup JSON — replaces all current data. The confirmation lists the settings that will change; your role, account email, admin PIN, school and API keys are never restored.",
+        "da_backup_item_export": "Export the entire dataset to a single JSON file from Settings (General tab), or from the admin page's Backup & restore tab.",
+        "da_backup_item_restore": "Restore from any prior backup JSON on the admin page's Backup & restore tab (/admin?tab=backup) — replaces all current data. The confirmation lists the settings that will change; your role, account email, admin PIN, school and API keys are never restored. Settings → Administration keeps only the admin password and links there.",
         "da_backup_item_docker": "Docker deployments: use scripts/backup.sh and scripts/restore.sh for server-side backups.",
         "da_sync_title": "Supabase sync",
         "da_sync_item_env": "Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to enable sync.",
@@ -6894,7 +6895,8 @@
         "route_library_desc": "Your reusable material in three tabs: feedback comments organised by tag, test questions saved outside any one test, and uploaded files with OCR and document analysis.",
         "gr_notifications_body": "The bell icon in the top bar shows how much grading work is waiting — the same count as To grade, disputed second marks included — and your unread messages. Its To grade row opens the list; click a conversation to open Messages, or the cross beside it to mark it read. Old links to /notifications open the bell.",
         "gr_library_note": "Comments, Questions and Attachments are the three tabs of Library in the sidebar. Old links to /comments, /question-bank and /attachments still work.",
-        "es_writing_note": "Essays and Live writing are the two tabs of Writing in the sidebar: each keeps its own address (/essays and /live), and the toggle at the top of either list switches to the other."
+        "es_writing_note": "Essays and Live writing are the two tabs of Writing in the sidebar: each keeps its own address (/essays and /live), and the toggle at the top of either list switches to the other.",
+        "da_admin_item_backup": "Backup & restore tab — export and restore the whole dataset, plus the role reference (what an admin, teacher and student may do). Development builds also offer sample data here."
     },
     "studentProfile": {
         "tab_overview": "Overview",
