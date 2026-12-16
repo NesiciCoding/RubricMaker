@@ -6639,6 +6639,7 @@
         "gs_search_item_active_class": "Le sélecteur de classe de la barre supérieure définit votre classe active. Il apparaît sur le tableau de bord et les pages Élèves, Rubriques, Tests et Statistiques, qui le suivent : les puces de classe du tableau de bord et de la page Élèves sélectionnent cette classe, Statistiques filtre sur elle, et les nouvelles attributions de tests et importations de listes l'utilisent par défaut",
         "gs_search_item_portal": "Les élèves ont leur propre recherche sur la page portail, limitée à leurs propres grilles notées, tests/essais assignés et paquets de cartes mémoire",
         "an_stats_item_elo_chart": "Dans la vue par élève, un graphique de progression du placement trace le niveau CECR estimé de l'élève au fil de ses tentatives de placement sur une échelle de score Elo, avec une bande colorée par niveau.",
+        "an_stats_item_colleague": "Les listes de grilles affichent vos propres grilles, et celles d'un collègue seulement si vos classes les utilisent (notées avec, ou liées à la classe) ; le nom du propriétaire suit alors le titre.",
         "route_flashcards_label": "Cartes mémoire",
         "route_flashcards_desc": "Créez et gérez des paquets de cartes de vocabulaire.",
         "route_flashcard_deck_label": "Éditeur de paquet",

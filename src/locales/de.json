@@ -6639,6 +6639,7 @@
         "gs_search_item_active_class": "Die Klassenauswahl in der oberen Leiste legt deine aktive Klasse fest. Sie erscheint auf dem Dashboard und den Seiten Schüler, Rubriken, Tests und Statistik, die ihr folgen: Die Klassen-Chips auf Dashboard und Schüler wählen diese Klasse, die Statistik filtert danach, und neue Testzuweisungen und Klassenlisten-Importe verwenden sie standardmäßig",
         "gs_search_item_portal": "Schüler erhalten eine eigene Suche auf der Portalseite, beschränkt auf ihre eigenen bewerteten Rubriken, zugewiesenen Tests/Aufsätze und Karteikarten-Decks",
         "an_stats_item_elo_chart": "In der Schülerübersicht zeigt ein Einstufungsfortschritts-Diagramm das geschätzte GER-Niveau des Schülers über dessen Einstufungsversuche auf einer Elo-Skala, mit einem farbigen Band pro Niveau.",
+        "an_stats_item_colleague": "Die Auswahllisten für Raster zeigen Ihre eigenen Raster und die einer Kollegin oder eines Kollegen nur, wenn Ihre Klassen sie verwenden (damit bewertet oder mit der Klasse verknüpft); hinter dem Titel steht dann der Name der Besitzerin oder des Besitzers.",
         "route_flashcards_label": "Karteikarten",
         "route_flashcards_desc": "Vokabel-Karteikartenstapel erstellen und verwalten.",
         "route_flashcard_deck_label": "Stapel-Editor",

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { DEFAULT_FORMAT } from '../../types';
@@ -62,7 +62,7 @@ const mockSettings: AppSettings = {
 const emptyArr: never[] = [];
 const mockAppValue = {
     students: [mockStudent],
-    classes: [mockClass],
+    classes: [mockClass] as Class[],
     rubrics: [] as Rubric[],
     studentRubrics: [mockSr],
     gradeScales: [mockGradeScale],
@@ -97,11 +97,14 @@ vi.mock('../../context/useStore', () => ({
     useStoreActions: () => mockAppValue,
 }));
 
+const annEntry = { item: colleagueRubric, ownerId: 'ann', ownerName: 'Ann', access: 'view' };
+let sharedRubricItems: { item: Rubric; ownerId: string; ownerName: string; access: string }[] = [annEntry];
+
 vi.mock('../../hooks/useSharedMaterials', () => ({
     useSharedMaterials: (kind: 'rubric' | 'test') => ({
         status: 'ready',
         connected: true,
-        items: kind === 'rubric' ? [{ item: colleagueRubric, ownerId: 'ann', ownerName: 'Ann', access: 'view' }] : [],
+        items: kind === 'rubric' ? sharedRubricItems : [],
         folders: [],
         refresh: vi.fn(),
         save: vi.fn(),
@@ -150,6 +153,8 @@ function renderAt(studentId: string) {
 
 describe('StudentProfilePage — a colleague’s shared/co-taught rubric', () => {
     beforeEach(async () => {
+        sharedRubricItems = [annEntry];
+        mockAppValue.classes = [mockClass];
         const mod = await import('../StudentProfilePage');
         StudentProfilePageComp = mod.default;
     });
@@ -157,5 +162,24 @@ describe('StudentProfilePage — a colleague’s shared/co-taught rubric', () =>
     it('names the grade history entry with the class owner’s rubric, not just my own', () => {
         renderAt('s1');
         expect(screen.getAllByText("Ann's Rubric").length).toBeGreaterThan(0);
+    });
+
+    it('offers only my own and in-use colleague rubrics in the speaking-session picker', () => {
+        mockAppValue.classes = [{ ...mockClass, rubricIds: ['linked-r'] }];
+        sharedRubricItems = [
+            annEntry,
+            { ...annEntry, item: { ...colleagueRubric, id: 'linked-r', name: 'Linked' }, ownerName: 'Bob' },
+            ...['bob', 'cleo'].map((owner) => ({
+                ...annEntry,
+                item: { ...colleagueRubric, id: `${owner}-copy`, name: 'Unit 3 Rubric' },
+                ownerName: owner,
+            })),
+        ];
+        renderAt('s1');
+        fireEvent.click(screen.getByRole('button', { name: /speaking\.launch_session/ }));
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual([
+            "Ann's Rubric — Ann",
+            'Linked — Bob',
+        ]);
     });
 });

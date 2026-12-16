@@ -6639,6 +6639,7 @@
         "gs_search_item_active_class": "El selector de clase de la barra superior fija tu clase activa. Aparece en el Panel y en las páginas Alumnos, Rúbricas, Pruebas y Estadísticas, que lo siguen: las fichas de clase del Panel y de Alumnos seleccionan esa clase, Estadísticas filtra por ella, y las nuevas asignaciones de pruebas e importaciones de listas la usan por defecto",
         "gs_search_item_portal": "Los alumnos tienen su propia búsqueda en la página del portal, limitada a sus propias rúbricas calificadas, pruebas/ensayos asignados y mazos de tarjetas didácticas",
         "an_stats_item_elo_chart": "En la vista por estudiante, un gráfico de progreso de colocación traza el nivel MCER estimado del estudiante a lo largo de sus intentos de colocación en una escala de puntuación Elo, con una banda de color por nivel.",
+        "an_stats_item_colleague": "Las listas de rúbricas muestran tus propias rúbricas, y las de un colega solo cuando tus clases las usan (calificadas con ellas o vinculadas a la clase); tras el título aparece el nombre de su propietario.",
         "route_flashcards_label": "Tarjetas de memoria",
         "route_flashcards_desc": "Crea y gestiona mazos de tarjetas de vocabulario.",
         "route_flashcard_deck_label": "Editor del mazo",

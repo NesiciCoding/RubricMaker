@@ -48,7 +48,7 @@ import ExamBookletExportPanel from '../components/Tests/ExamBookletExportPanel';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useConfirm } from '../hooks/useConfirm';
 import { EmptyState } from '../components/ui/EmptyState';
-import { pickableFromPool, useRubricPool, useTestPool } from '../hooks/useMaterialPool';
+import { pickableFromPool, rubricIdsInUse, useRubricPool, useTestPool, withOwner } from '../hooks/useMaterialPool';
 
 /** `Class A_period_reports.zip` for a named class, otherwise undefined so the export module names the zip. */
 function classZipName(className: string | undefined, kind: string): string | undefined {
@@ -85,11 +85,6 @@ function ExportTypeCard({
             </span>
         </button>
     );
-}
-
-/** A colleague's item can share its name with mine or another colleague's copy; the owner tells them apart. */
-function withOwner(name: string, ownerName: string | undefined): string {
-    return ownerName ? `${name} — ${ownerName}` : name;
 }
 
 export default function ExportPage() {
@@ -143,8 +138,7 @@ export default function ExportPage() {
     const rubricParam = searchParams.get('rubric');
     const classParam = searchParams.get('class');
     const pickerRubrics = useMemo(() => {
-        const used = new Set(studentRubrics.map((sr) => sr.rubricId));
-        for (const cls of classes) cls.rubricIds?.forEach((id) => used.add(id));
+        const used = rubricIdsInUse(studentRubrics, classes);
         if (rubricParam) used.add(rubricParam);
         return pickableFromPool(rubrics, isOwnRubric, used);
     }, [rubrics, isOwnRubric, studentRubrics, classes, rubricParam]);
