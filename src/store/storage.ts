@@ -41,6 +41,7 @@ import type {
 } from '../types';
 import { DEFAULT_SETTINGS, withSettingsDefaults } from '../utils/settingsDefaults';
 import { nanoid } from '../utils/nanoid';
+import { markLegacySecondMarks } from '../utils/coGradingModerationQueue';
 import { resetSnapshotPool } from '../utils/snapshotIntern';
 import { mergeRestoredSettings, withoutProtectedSettings } from '../utils/backupSettings';
 import { SCHOOL_YEARS } from '../data/schoolYears';
@@ -1309,10 +1310,15 @@ export function loadStore(): StoreData {
     const seededGradeScales = gradeScales.length > 0 ? gradeScales : DEFAULT_GRADE_SCALES;
     if (seededGradeScales !== gradeScales) save(KEYS.gradeScales, seededGradeScales);
 
+    const students = load<Student[]>(KEYS.students, []);
+    const rawPeerReviews = load<StudentRubric[]>(KEYS.peerReviews, []);
+    const peerReviews = markLegacySecondMarks(rawPeerReviews, students);
+    if (peerReviews !== rawPeerReviews) save(KEYS.peerReviews, peerReviews);
+
     return {
         rubrics,
         folders: load<Folder[]>(KEYS.folders, []),
-        students: load<Student[]>(KEYS.students, []),
+        students,
         classes: sanitizeClassYears(load<Class[]>(KEYS.classes, [{ id: 'default', name: 'Default Class' }])),
         studentRubrics: load<StudentRubric[]>(KEYS.studentRubrics, []),
         attachments: load<Attachment[]>(KEYS.attachments, []),
@@ -1321,7 +1327,7 @@ export function loadStore(): StoreData {
         favoriteStandards: load<LinkedStandard[]>(KEYS.favoriteStandards, []),
         commentBank,
         exportTemplates: load<ExportTemplate[]>(KEYS.exportTemplates, []),
-        peerReviews: load<StudentRubric[]>(KEYS.peerReviews, []),
+        peerReviews,
         selfAssessments: load<SelfAssessment[]>(KEYS.selfAssessments, []),
         speakingSessions: load<SpeakingSession[]>(KEYS.speakingSessions, []),
         analysisResults: load<DocumentAnalysisResult[]>(KEYS.analysisResults, []),

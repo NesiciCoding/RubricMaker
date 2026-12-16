@@ -140,13 +140,9 @@ export function findToGradeWork(
     const students = input.students.filter((s) => !s.archivedAt);
     const studentRubrics = input.studentRubrics.filter((sr) => !sr.deletedAt);
     const items = findToGrade({ ...input, students, studentRubrics }).filter((item) => includeStudent(item.studentId));
-    const disputes = getModerationQueue(
-        input.rubrics,
-        studentRubrics,
-        peerReviews,
-        students,
-        moderationThresholdPercent
-    ).filter((item) => includeStudent(item.studentId));
+    const disputes = getModerationQueue(input.rubrics, studentRubrics, peerReviews, moderationThresholdPercent).filter(
+        (item) => includeStudent(item.studentId)
+    );
     return { items, disputes, total: items.length + disputes.length };
 }
 

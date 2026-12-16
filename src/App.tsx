@@ -1,5 +1,6 @@
 import { Suspense, lazy, useMemo, useState, useEffect } from 'react';
-import { Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
+import { SECOND_MARKER_PARAM } from './utils/gradingQueue';
 import Sidebar from './components/Layout/Sidebar';
 import { usePlatform, useSettings, useStudents } from './context/AppContext';
 import { MobileMenuContext } from './context/MobileMenuContext';
@@ -83,7 +84,10 @@ const NewsFlashesPage = lazy(() => import('./pages/NewsFlashesPage'));
 // Forces GradeStudent to remount when studentId changes so useState re-initialises.
 function GradeStudentRoute() {
     const { studentId } = useParams();
-    return <GradeStudent key={studentId} />;
+    const [searchParams] = useSearchParams();
+    // Grading a student and second-marking them edit different records, so switching between the
+    // two (or between second markers) must start a fresh editor rather than carry the draft over.
+    return <GradeStudent key={`${studentId}|${searchParams.get(SECOND_MARKER_PARAM) ?? ''}`} />;
 }
 
 function RouteAnnouncer() {

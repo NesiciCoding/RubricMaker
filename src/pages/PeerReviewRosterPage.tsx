@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { isStudentPeerReview } from '../utils/coGradingModerationQueue';
 import { peerAnalyticsPath, peerReviewPath } from '../utils/rubricPaths';
 import { gradeStudentPath } from '../utils/gradingQueue';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -41,11 +42,15 @@ export default function PeerReviewRosterPage() {
     const studentById = useMemo(() => new Map(students.map((s) => [s.id, s])), [students]);
     const classById = useMemo(() => new Map(classes.map((c) => [c.id, c])), [classes]);
 
-    const rubricReviews = useMemo(() => peerReviews.filter((pr) => pr.rubricId === rubricId), [peerReviews, rubricId]);
+    const rubricReviews = useMemo(
+        () => peerReviews.filter((pr) => pr.rubricId === rubricId && isStudentPeerReview(pr)),
+        [peerReviews, rubricId]
+    );
 
     const reviewsByReviewee = useMemo(() => {
         const map = new Map<string, typeof peerReviews>();
         for (const pr of peerReviews) {
+            if (!isStudentPeerReview(pr)) continue;
             if (pr.rubricId !== rubricId) continue;
             const list = map.get(pr.studentId) ?? [];
             list.push(pr);

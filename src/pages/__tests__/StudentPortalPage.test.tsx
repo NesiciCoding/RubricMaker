@@ -179,6 +179,7 @@ const mockSecondMarkerEntry: StudentRubric = {
     gradedAt: '2024-03-02T10:00:00Z',
     isPeerReview: true,
     gradedBy: 'colleague-x',
+    markerRole: 'second',
 };
 
 // Three consecutive low scores (<60%) on the same criterion trigger a criterion intervention

@@ -2817,7 +2817,7 @@ describe('GradeStudent, more cases', () => {
             expect(startBtn).toBeEnabled();
             fireEvent.click(startBtn);
             expect(mockNavigate).toHaveBeenCalledWith(
-                expect.stringMatching(/^\/rubrics\/r1\/peer-review\/s1\?reviewerId=u2&from=%2F/)
+                expect.stringMatching(/^\/rubrics\/r1\/grade\/s1\?secondMarker=u2&from=%2F/)
             );
         });
 
@@ -3653,6 +3653,7 @@ describe('GradeStudent, more cases', () => {
 });
 
 let mockStudentRubricsArr3: never[] = [];
+const mockSavePeerReview3 = vi.fn();
 
 const mockAppValue3: Record<string, unknown> = {
     rubrics: mockRubricsArr,
@@ -3680,12 +3681,14 @@ const mockAppValue3: Record<string, unknown> = {
     getEssaySignedUrl: vi.fn(),
     fetchSchoolMembers: vi.fn().mockResolvedValue([]),
     commentBank: [],
+    peerReviews: [],
+    savePeerReview: mockSavePeerReview3,
 };
 
-function renderPage3() {
+function renderPage3(entry = '/rubrics/r1/grade/s1') {
     const router = createMemoryRouter(
         [{ path: '/rubrics/:rubricId/grade/:studentId', element: <GradeStudentComp /> }],
-        { initialEntries: ['/rubrics/r1/grade/s1'] }
+        { initialEntries: [entry] }
     );
     return render(<RouterProvider router={router} />);
 }
@@ -3941,8 +3944,60 @@ describe('GradeStudent', () => {
         });
         fireEvent.click(startBtn);
         expect(mockNavigate).toHaveBeenCalledWith(
-            expect.stringMatching(/^\/rubrics\/r1\/peer-review\/s1\?reviewerId=Ms\.\+Jones&from=%2F/)
+            expect.stringMatching(/^\/rubrics\/r1\/grade\/s1\?secondMarker=Ms\.\+Jones&from=%2F/)
         );
+    });
+
+    describe('second marking (#1523)', () => {
+        afterEach(() => {
+            mockAppValue3.peerReviews = [];
+            mockSavePeerReview3.mockClear();
+        });
+
+        it('saves the colleague’s own mark as a second mark, leaving the grade alone', async () => {
+            mockStudentRubricsArr3 = [existingSR] as never[];
+            mockAppValue3.studentRubrics = mockStudentRubricsArr3;
+            renderPage3('/rubrics/r1/grade/s1?secondMarker=Ms.+Jones');
+            expect(screen.getByTestId('second-marking-banner')).toHaveTextContent(
+                'coGrading.second_marking_banner:{"name":"Ms. Jones"}'
+            );
+            // The draft starts empty: the grade's comment is not carried over into the second mark.
+            expect(screen.queryByDisplayValue('Existing comment')).not.toBeInTheDocument();
+            fireEvent.click(screen.getAllByText(/gradeStudent\.action_save/)[0]);
+            fireEvent.click(await screen.findByText('gradeStudent.confirm_nothing_scored_save'));
+            await waitFor(() => expect(mockSavePeerReview3).toHaveBeenCalled());
+            expect(mockSavePeerReview3.mock.calls[0][0]).toMatchObject({
+                rubricId: 'r1',
+                studentId: 's1',
+                isPeerReview: true,
+                gradedBy: 'Ms. Jones',
+                markerRole: 'second',
+            });
+            expect((mockSavePeerReview3.mock.calls[0][0] as StudentRubric).id).not.toBe('sr1');
+            expect(mockSaveStudentRubric).not.toHaveBeenCalled();
+        });
+
+        it('reopens the colleague’s saved mark and offers none of the grade-only actions', () => {
+            mockAppValue3.peerReviews = [
+                {
+                    ...existingSR,
+                    id: 'pr-second',
+                    isPeerReview: true,
+                    gradedBy: 'Ms. Jones',
+                    markerRole: 'second',
+                    overallComment: 'Second opinion',
+                },
+                // Someone else's second mark of the same work is not this one.
+                { ...existingSR, id: 'pr-other', isPeerReview: true, gradedBy: 'Mr. Smith', markerRole: 'second' },
+            ];
+            renderPage3('/rubrics/r1/grade/s1?secondMarker=Ms.+Jones');
+            fireEvent.click(screen.getByLabelText('gradeStudent.more_actions'));
+            expect(screen.queryByText('coGrading.action_co_grade')).not.toBeInTheDocument();
+            expect(screen.queryByText('gradeStudent.action_delete_grade')).not.toBeInTheDocument();
+            expect(screen.queryByText('gradeStudent.action_not_handed_in')).not.toBeInTheDocument();
+            fireEvent.click(screen.getAllByText(/gradeStudent\.action_save/)[0]);
+            expect(mockSavePeerReview3.mock.calls[0][0]).toMatchObject({ id: 'pr-second' });
+        });
     });
 });
 

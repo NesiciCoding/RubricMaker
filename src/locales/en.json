@@ -4060,7 +4060,8 @@
         "confirm_keep_title": "Keep the original grade?",
         "confirm_keep_message": "{{student}} keeps {{grade}}. The second marker's review is kept on record as resolved and leaves the queue.",
         "confirm_accept_title": "Accept the second marker's grade?",
-        "confirm_accept_message": "{{student}}'s grade changes from {{before}} to {{after}}. The original scores, comment and modifier are replaced; the second marker's review is kept on record as resolved."
+        "confirm_accept_message": "{{student}}'s grade changes from {{before}} to {{after}}. The original scores, comment and modifier are replaced; the second marker's review is kept on record as resolved.",
+        "second_marking_banner": "Second marking as {{name}}: what you save here is their own mark of this work, kept apart from the grade and compared with it on Second marking."
     },
     "commentBank": {
         "export_button": "Export",
@@ -5920,7 +5921,7 @@
         "route_grading_queue_label": "Grade Students",
         "route_grading_queue_desc": "Pick a student for this rubric and grade them; the rubric stays selected.",
         "route_peer_review_label": "Peer Review",
-        "route_peer_review_desc": "Students review each other against the same rubric. The same screen, reached via the \"Co-grade\" button on Grade Student, lets a colleague act as a second marker.",
+        "route_peer_review_desc": "Opens one student's peer review of a classmate, by the reviewer named in the link. Second marking by a colleague is no longer done here: it opens the grading screen.",
         "route_peer_analytics_label": "Peer Review Analytics",
         "route_peer_analytics_desc": "Consistency scoring of peer reviews against the teacher baseline, feedback heatmaps, and reviewer trends.",
         "route_self_assess_label": "CEFR self-assessment",
@@ -6241,9 +6242,9 @@
         "gr_cograding_title": "Co-grading & moderation",
         "gr_cograding_body_prefix": "Click",
         "gr_cograding_button": "Co-grade",
-        "gr_cograding_body_mid": "on a graded student's page to send the submission for an independent second marking — it opens the same screen as peer review, just with a colleague instead of a classmate as the reviewer. With cloud sync connected and a school set up, pick the colleague from a dropdown populated from your school's member list, so the same colleague is always recognised as the same reviewer even if their name is typed differently elsewhere. Without cloud sync (or no school yet), the dialog falls back to a free-text name/email field. Any submission where the two grades disagree by more than a configurable point threshold shows up in",
-        "gr_cograding_moderation": "Moderation",
-        "gr_cograding_body_suffix": "in the sidebar, with a per-criterion delta breakdown. Keeping the original grade or accepting the second marker's asks for confirmation and shows the grade before and after; the second marker's review is kept on record as resolved rather than deleted. Neither choice can be undone from the queue.",
+        "gr_cograding_body_mid": "on a graded student's page to record an independent second marking. It opens the grading screen in second-marking mode (a banner names the colleague): what you save there is the colleague's own mark, kept apart from the grade, with the comment bank, attachments and Save & next as usual. With cloud sync connected and a school set up, pick the colleague from a dropdown populated from your school's member list, so the same colleague is always recognised as the same marker even if their name is typed differently elsewhere. Without cloud sync (or no school yet), the dialog falls back to a free-text name/email field. Any submission where the two grades disagree by more than a configurable threshold shows up in",
+        "gr_cograding_moderation": "Second marking",
+        "gr_cograding_body_suffix": "(under To grade), with a per-criterion delta breakdown. Keeping the original grade or accepting the second marker's asks for confirmation and shows the grade before and after; the second mark is kept on record as resolved rather than deleted. Neither choice can be undone from the queue. Second marks never appear among a student's peer reviews or in peer review analytics.",
         "gr_cograding_reconcile_body_prefix": "A third option,",
         "gr_cograding_reconcile_button": "Reconcile (average)",
         "gr_cograding_reconcile_body_suffix": "opens a preview of the merged grade — averaging the points on each diverging criterion — to confirm before applying, instead of picking one marker's grade outright.",

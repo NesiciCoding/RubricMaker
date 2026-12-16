@@ -1,11 +1,10 @@
 /**
  * Item 23 — Co-grading & moderation (Phase 8.1 of the roadmap).
  *
- * A second-marker grade reuses the peer-review data model end to end: it is
- * a StudentRubric with isPeerReview=true and gradedBy set to the colleague's
- * name/email (distinguished from a real student peer review purely by
- * gradedBy not matching a known student id — see
- * src/utils/coGradingModerationQueue.ts's isSecondMarkerEntry heuristic).
+ * A second-marker grade is a StudentRubric with isPeerReview=true, gradedBy set to the
+ * colleague's name/email and markerRole 'second' (#1523). The seeded marks below carry no
+ * markerRole, as data saved before #1523 did, so they also cover markLegacySecondMarks marking
+ * them when the app loads local data.
  */
 import { test, expect } from '../fixtures/app.fixture';
 import { buildClass, buildRubric, buildStudent, buildStudentRubric } from '../fixtures/data.factory';
@@ -142,7 +141,7 @@ test.describe('Co-grading & moderation', () => {
         await expect(page.emptyState()).toBeVisible({ timeout: 5_000 });
     });
 
-    test('Co-grade button on a graded student opens the second-marker review screen', async ({
+    test('Co-grade button on a graded student opens the grading screen in second-marking mode', async ({
         appPage,
         seedStorage,
     }) => {
@@ -164,7 +163,10 @@ test.describe('Co-grading & moderation', () => {
         await appPage.getByPlaceholder(/j\.smith@school\.org/i).fill('colleague@school.org');
         await appPage.getByRole('button', { name: /start co-grading/i }).click();
 
-        await appPage.waitForURL(/\/peer-review\//, { timeout: 10_000 });
-        await expect(appPage.getByText('Writing Quality')).toBeVisible({ timeout: 10_000 });
+        await appPage.waitForURL(/\/rubrics\/rubric-comod-5\/grade\/student-comod-5\?secondMarker=/, {
+            timeout: 10_000,
+        });
+        await expect(appPage.getByTestId('second-marking-banner')).toContainText('colleague@school.org');
+        await expect(appPage.getByText('Writing Quality').first()).toBeVisible({ timeout: 10_000 });
     });
 });

@@ -4060,7 +4060,8 @@
         "confirm_keep_title": "Ursprüngliche Note behalten?",
         "confirm_keep_message": "{{student}} behält {{grade}}. Die Bewertung des Zweitprüfers bleibt als erledigt gespeichert und verlässt die Warteschlange.",
         "confirm_accept_title": "Note des Zweitprüfers akzeptieren?",
-        "confirm_accept_message": "Die Note von {{student}} ändert sich von {{before}} zu {{after}}. Die ursprünglichen Punkte, der Kommentar und die Anpassung werden ersetzt; die Bewertung des Zweitprüfers bleibt als erledigt gespeichert."
+        "confirm_accept_message": "Die Note von {{student}} ändert sich von {{before}} zu {{after}}. Die ursprünglichen Punkte, der Kommentar und die Anpassung werden ersetzt; die Bewertung des Zweitprüfers bleibt als erledigt gespeichert.",
+        "second_marking_banner": "Zweitkorrektur als {{name}}: Was Sie hier speichern, ist deren eigene Bewertung dieser Arbeit, getrennt von der Note und mit ihr unter Zweitkorrektur verglichen."
     },
     "commentBank": {
         "export_button": "Exportieren",
@@ -5920,7 +5921,7 @@
         "route_grading_queue_label": "Schüler benoten",
         "route_grading_queue_desc": "Wählen Sie einen Schüler für diese Rubrik und benoten Sie ihn; die Rubrik bleibt ausgewählt.",
         "route_peer_review_label": "Peer-Review",
-        "route_peer_review_desc": "Schüler bewerten sich gegenseitig anhand derselben Rubrik. Über denselben Bildschirm, erreichbar über die Schaltfläche „Mitbewerten“ bei Schüler bewerten, kann auch ein Kollege als zweiter Prüfer fungieren.",
+        "route_peer_review_desc": "Öffnet die Peer-Bewertung eines Mitschülers durch den im Link genannten Schüler. Die Zweitkorrektur durch eine Kollegin oder einen Kollegen findet hier nicht mehr statt: Sie öffnet den Bewertungsbildschirm.",
         "route_peer_analytics_label": "Peer-Review-Analyse",
         "route_peer_analytics_desc": "Konsistenzbewertung von Peer-Reviews im Vergleich zur Lehrer-Baseline, Feedback-Heatmaps und Bewertertrends.",
         "route_self_assess_label": "GER-Selbsteinschätzung",
@@ -6243,9 +6244,9 @@
         "gr_cograding_title": "Mitbewertung & Moderation",
         "gr_cograding_body_prefix": "Klicke auf",
         "gr_cograding_button": "Mitbewerten",
-        "gr_cograding_body_mid": "auf der Seite eines bewerteten Schülers, um die Einreichung zur unabhängigen Zweitbewertung zu senden — es öffnet denselben Bildschirm wie Peer-Review, nur mit einem Kollegen statt eines Mitschülers als Bewerter. Bei verbundener Cloud-Synchronisierung und eingerichteter Schule wählst du den Kollegen aus einer Dropdown-Liste der Schulmitglieder, sodass derselbe Kollege immer als derselbe Bewerter erkannt wird, auch wenn sein Name anderswo abweichend eingegeben wurde. Ohne Cloud-Synchronisierung (oder ohne Schule) greift der Dialog auf ein Freitextfeld für Name/E-Mail zurück. Jede Einreichung, bei der die beiden Bewertungen um mehr als einen konfigurierbaren Punkteschwellenwert abweichen, erscheint in",
-        "gr_cograding_moderation": "Moderation",
-        "gr_cograding_body_suffix": "in der Seitenleiste, mit einer Aufschlüsselung der Abweichungen pro Kriterium. Das Beibehalten der ursprünglichen Note oder das Übernehmen der Note der Zweitkorrektur fragt nach einer Bestätigung und zeigt die Note vorher und nachher; die Zweitkorrektur bleibt als erledigt gespeichert, statt gelöscht zu werden. Keine der beiden Entscheidungen lässt sich in der Warteschlange rückgängig machen.",
+        "gr_cograding_body_mid": "auf der Seite eines bewerteten Schülers, um eine unabhängige Zweitkorrektur festzuhalten. Der Bewertungsbildschirm öffnet sich im Zweitkorrektur-Modus (ein Banner nennt die Kollegin oder den Kollegen): Was Sie dort speichern, ist deren eigene Bewertung, getrennt von der Note, mit Kommentarbank, Anhängen und Speichern & weiter wie gewohnt. Mit Cloud-Synchronisierung und eingerichteter Schule wählen Sie die Person aus einer Liste der Mitglieder Ihrer Schule, damit sie immer als dieselbe Korrektorin oder derselbe Korrektor erkannt wird, auch wenn der Name anderswo anders geschrieben ist. Ohne Cloud-Synchronisierung (oder ohne Schule) bietet der Dialog ein freies Feld für Name/E-Mail. Jede Abgabe, bei der die beiden Bewertungen um mehr als einen einstellbaren Schwellenwert abweichen, erscheint unter",
+        "gr_cograding_moderation": "Zweitkorrektur",
+        "gr_cograding_body_suffix": "(unter Zu bewerten), mit der Abweichung pro Kriterium. Die ursprüngliche Note behalten oder die der Zweitkorrektur übernehmen fragt nach und zeigt die Note vorher und nachher; die Zweitkorrektur bleibt als erledigt erhalten statt gelöscht zu werden. Keine der beiden Entscheidungen lässt sich in der Warteschlange rückgängig machen. Zweitkorrekturen erscheinen nie unter den Peer-Bewertungen eines Schülers oder in der Peer-Review-Analyse.",
         "gr_cograding_reconcile_body_prefix": "Eine dritte Option,",
         "gr_cograding_reconcile_button": "Ausgleichen (Mittelwert)",
         "gr_cograding_reconcile_body_suffix": "öffnet eine Vorschau der zusammengeführten Bewertung — den Mittelwert der Punkte bei jedem abweichenden Kriterium — zur Bestätigung vor der Anwendung, statt die Bewertung eines Prüfers vollständig zu übernehmen.",

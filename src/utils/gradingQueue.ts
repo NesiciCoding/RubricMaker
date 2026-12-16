@@ -31,6 +31,20 @@ export function gradeStudentPath(rubricId: string, studentId: string, origin?: s
     return origin ? `${path}?${FROM_QUEUE_PARAM}=${encodeURIComponent(origin)}` : path;
 }
 
+/** Names the colleague whose second mark the grading screen records instead of the grade (#1523). */
+export const SECOND_MARKER_PARAM = 'secondMarker';
+
+/**
+ * The grading screen in second-marking mode: what is saved is `marker`'s independent mark of the
+ * student's work (a colleague's profile id, or a typed name offline), compared with the grade on
+ * Second marking. `origin` is the page to return to.
+ */
+export function secondMarkingPath(rubricId: string, studentId: string, marker: string, origin?: string): string {
+    const params = new URLSearchParams({ [SECOND_MARKER_PARAM]: marker });
+    if (origin) params.set(FROM_QUEUE_PARAM, origin);
+    return `/rubrics/${rubricId}/grade/${studentId}?${params.toString()}`;
+}
+
 /**
  * The page a `from` value names, or undefined for the queue, no value, or anything other than a
  * same-origin path: the value comes from the URL, so it must not become an off-site redirect.

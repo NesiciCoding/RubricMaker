@@ -4060,7 +4060,8 @@
         "confirm_keep_title": "Conserver la note d'origine ?",
         "confirm_keep_message": "{{student}} conserve {{grade}}. L'évaluation du second correcteur est conservée comme résolue et quitte la file.",
         "confirm_accept_title": "Accepter la note du second correcteur ?",
-        "confirm_accept_message": "La note de {{student}} passe de {{before}} à {{after}}. Les scores, le commentaire et l'ajustement d'origine sont remplacés ; l'évaluation du second correcteur est conservée comme résolue."
+        "confirm_accept_message": "La note de {{student}} passe de {{before}} à {{after}}. Les scores, le commentaire et l'ajustement d'origine sont remplacés ; l'évaluation du second correcteur est conservée comme résolue.",
+        "second_marking_banner": "Double correction en tant que {{name}} : ce que vous enregistrez ici est sa propre note de ce travail, distincte de la note et comparée avec elle dans Double correction."
     },
     "commentBank": {
         "export_button": "Exporter",
@@ -5920,7 +5921,7 @@
         "route_grading_queue_label": "Noter les élèves",
         "route_grading_queue_desc": "Choisissez un élève pour cette rubrique et notez-le ; la rubrique reste sélectionnée.",
         "route_peer_review_label": "Évaluation par les pairs",
-        "route_peer_review_desc": "Les élèves s'évaluent mutuellement selon la même rubrique. Le même écran, accessible via le bouton « Co-noter » sur Noter l'élève, permet à un collègue d'agir en second correcteur.",
+        "route_peer_review_desc": "Ouvre l'évaluation d'un camarade par un élève, selon l'évaluateur indiqué dans le lien. La double correction par un collègue ne se fait plus ici : elle ouvre l'écran de correction.",
         "route_peer_analytics_label": "Analytique de l'évaluation par les pairs",
         "route_peer_analytics_desc": "Score de cohérence des évaluations par les pairs par rapport à la référence de l'enseignant, cartes de chaleur de feedback et tendances par évaluateur.",
         "route_self_assess_label": "Auto-évaluation CECR",
@@ -6243,9 +6244,9 @@
         "gr_cograding_title": "Co-notation & modération",
         "gr_cograding_body_prefix": "Cliquez sur",
         "gr_cograding_button": "Co-noter",
-        "gr_cograding_body_mid": "sur la page d'un élève noté pour envoyer la soumission à une seconde notation indépendante — cela ouvre le même écran que l'évaluation par les pairs, mais avec un collègue au lieu d'un camarade comme évaluateur. Avec la synchronisation cloud activée et un établissement configuré, choisissez le collègue dans une liste déroulante issue des membres de l'établissement, afin que le même collègue soit toujours reconnu comme le même évaluateur même si son nom est saisi différemment ailleurs. Sans synchronisation cloud (ou sans établissement), la fenêtre revient à un champ de texte libre pour le nom/e-mail. Toute soumission où les deux notes diffèrent de plus d'un seuil de points configurable apparaît dans",
-        "gr_cograding_moderation": "Modération",
-        "gr_cograding_body_suffix": "dans la barre latérale, avec le détail des écarts par critère. Conserver la note initiale ou accepter celle du second correcteur demande une confirmation et affiche la note avant et après ; l'évaluation du second correcteur est conservée comme résolue au lieu d'être supprimée. Aucun de ces choix ne peut être annulé depuis la file.",
+        "gr_cograding_body_mid": "sur la page d'un élève noté pour enregistrer une double correction indépendante. L'écran de correction s'ouvre en mode double correction (un bandeau nomme le collègue) : ce que vous y enregistrez est la note propre du collègue, distincte de la note, avec la banque de commentaires, les pièces jointes et Enregistrer et suivant comme d'habitude. Avec la synchronisation cloud et une école configurée, choisissez le collègue dans une liste des membres de votre école, afin que le même collègue soit toujours reconnu comme le même correcteur, même si son nom est saisi autrement ailleurs. Sans synchronisation cloud (ou sans école), la fenêtre propose un champ libre nom/e-mail. Toute copie dont les deux notes divergent au-delà d'un seuil configurable apparaît dans",
+        "gr_cograding_moderation": "Double correction",
+        "gr_cograding_body_suffix": "(sous À corriger), avec l'écart par critère. Garder la note d'origine ou accepter celle du second correcteur demande une confirmation et montre la note avant et après ; la seconde note est conservée comme résolue au lieu d'être supprimée. Aucun de ces choix ne peut être annulé depuis la file. Les secondes notes n'apparaissent jamais parmi les évaluations par les pairs d'un élève ni dans leurs analyses.",
         "gr_cograding_reconcile_body_prefix": "Une troisième option,",
         "gr_cograding_reconcile_button": "Concilier (moyenne)",
         "gr_cograding_reconcile_body_suffix": "ouvre un aperçu de la note fusionnée — la moyenne des points sur chaque critère divergent — à confirmer avant application, plutôt que de choisir entièrement la note d'un correcteur.",

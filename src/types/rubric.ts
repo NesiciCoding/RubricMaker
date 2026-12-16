@@ -325,6 +325,12 @@ export interface StudentRubric {
     isAnchor?: boolean;
     /** Peer review round number (1-based); undefined means single/legacy round */
     round?: number;
+    /**
+     * 'second' marks a colleague's independent second marking of a teacher's grade. It is stored as
+     * a peer review row (isPeerReview, gradedBy = the colleague's profile id or typed name) so the
+     * moderation queue can compare it with the grade, and it never counts as a student's review.
+     */
+    markerRole?: 'second';
     /** Second-marker grades only: how the moderation dispute was settled. Resolved reviews are
      * kept for the record and drop out of the moderation queue. */
     moderationResolution?: ModerationResolution;

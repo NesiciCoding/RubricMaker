@@ -1,4 +1,5 @@
 import { Rubric, StudentRubric } from '../types';
+import { isStudentPeerReview } from './coGradingModerationQueue';
 import { calcEntryPoints } from './gradeCalc';
 
 interface CriterionFeedbackStat {
@@ -53,7 +54,7 @@ export function aggregatePeerReviews(
     peerReviews: StudentRubric[],
     studentRubrics: StudentRubric[]
 ): PeerReviewAnalytics {
-    const relevantPeerReviews = peerReviews.filter((pr) => pr.rubricId === rubric.id);
+    const relevantPeerReviews = peerReviews.filter((pr) => pr.rubricId === rubric.id && isStudentPeerReview(pr));
     const relevantBaselines = studentRubrics.filter((sr) => !sr.isPeerReview && sr.rubricId === rubric.id);
 
     const baselineByStudent = new Map<string, StudentRubric>();

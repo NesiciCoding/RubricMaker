@@ -45,7 +45,6 @@ describe('seedDemoData', () => {
             read('rm_rubrics'),
             read('rm_student_rubrics'),
             read('rm_peer_reviews'),
-            read('rm_students'),
             DEFAULT_MODERATION_THRESHOLD_PERCENT
         );
         expect(queue).toHaveLength(1);

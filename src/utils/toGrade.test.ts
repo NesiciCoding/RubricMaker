@@ -204,8 +204,8 @@ describe('findToGradeWork (#1528)', () => {
         rubrics: [rubric],
         studentRubrics: [grade('g1', 's1', 'low'), grade('g2', 's2', 'low')],
         peerReviews: [
-            grade('p1', 's1', 'high', { isPeerReview: true, gradedBy: 'colleague' }),
-            grade('p2', 's2', 'high', { isPeerReview: true, gradedBy: 'colleague' }),
+            grade('p1', 's1', 'high', { isPeerReview: true, gradedBy: 'colleague', markerRole: 'second' }),
+            grade('p2', 's2', 'high', { isPeerReview: true, gradedBy: 'colleague', markerRole: 'second' }),
         ],
         essaySubmissions: [essay('s1', '2026-10-05T00:00:00Z')],
         moderationThresholdPercent: 10,

@@ -892,6 +892,32 @@ describe('PeerReviewView — save handler', () => {
         });
     });
 
+    it('opens second marking for an old link to a colleague’s second mark', () => {
+        currentApp = makeApp({
+            peerReviews: [
+                {
+                    id: 'pr-2nd',
+                    rubricId: 'r1',
+                    studentId: 's1',
+                    entries: [],
+                    overallComment: '',
+                    isPeerReview: true,
+                    gradedBy: 'colleague-1',
+                    markerRole: 'second',
+                },
+            ],
+        });
+        const router = createMemoryRouter(
+            [
+                { path: '/peer-review/:rubricId/:studentId', element: <PeerReviewView /> },
+                { path: '/rubrics/:rubricId/grade/:studentId', element: <GradeProbe /> },
+            ],
+            { initialEntries: ['/peer-review/r1/s1?reviewerId=colleague-1'] }
+        );
+        render(<RouterProvider router={router} />);
+        expect(screen.getByTestId('grade-probe')).toHaveTextContent('/rubrics/r1/grade/s1?secondMarker=colleague-1');
+    });
+
     it('opens the grading screen for a link without a reviewer, keeping where it came from', () => {
         currentApp = makeApp({});
         const router = createMemoryRouter(

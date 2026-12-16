@@ -4060,7 +4060,8 @@
         "confirm_keep_title": "¿Mantener la nota original?",
         "confirm_keep_message": "{{student}} mantiene {{grade}}. La evaluación del segundo evaluador se conserva como resuelta y sale de la cola.",
         "confirm_accept_title": "¿Aceptar la nota del segundo evaluador?",
-        "confirm_accept_message": "La nota de {{student}} cambia de {{before}} a {{after}}. Se reemplazan las puntuaciones, el comentario y el ajuste originales; la evaluación del segundo evaluador se conserva como resuelta."
+        "confirm_accept_message": "La nota de {{student}} cambia de {{before}} a {{after}}. Se reemplazan las puntuaciones, el comentario y el ajuste originales; la evaluación del segundo evaluador se conserva como resuelta.",
+        "second_marking_banner": "Segunda corrección como {{name}}: lo que guardas aquí es su propia calificación de este trabajo, separada de la nota y comparada con ella en Segunda corrección."
     },
     "commentBank": {
         "export_button": "Exportar",
@@ -5920,7 +5921,7 @@
         "route_grading_queue_label": "Calificar estudiantes",
         "route_grading_queue_desc": "Elige un estudiante para esta rúbrica y califícalo; la rúbrica permanece seleccionada.",
         "route_peer_review_label": "Evaluación entre compañeros",
-        "route_peer_review_desc": "Los alumnos se evalúan entre sí según la misma rúbrica. La misma pantalla, accesible mediante el botón «Co-calificar» en Calificar alumno, permite que un colega actúe como segundo evaluador.",
+        "route_peer_review_desc": "Abre la evaluación que un alumno hizo de un compañero, según el evaluador indicado en el enlace. La segunda corrección por un colega ya no se hace aquí: abre la pantalla de calificación.",
         "route_peer_analytics_label": "Análisis de evaluación entre compañeros",
         "route_peer_analytics_desc": "Puntuación de consistencia de las evaluaciones entre compañeros respecto a la referencia del profesor, mapas de calor de comentarios y tendencias por evaluador.",
         "route_self_assess_label": "Autoevaluación MCER",
@@ -6243,9 +6244,9 @@
         "gr_cograding_title": "Co-calificación y moderación",
         "gr_cograding_body_prefix": "Haz clic en",
         "gr_cograding_button": "Co-calificar",
-        "gr_cograding_body_mid": "en la página de un alumno calificado para enviar la entrega a una segunda calificación independiente — esto abre la misma pantalla que la evaluación entre compañeros, pero con un colega en lugar de un compañero de clase como evaluador. Con la sincronización en la nube conectada y un centro configurado, elige al colega en una lista desplegable con los miembros del centro, de modo que el mismo colega siempre se reconozca como el mismo evaluador aunque su nombre se escriba de forma distinta en otro lugar. Sin sincronización en la nube (o sin centro), el cuadro de diálogo recurre a un campo de texto libre para el nombre/correo. Cualquier entrega en la que las dos calificaciones difieran en más de un umbral de puntos configurable aparece en",
-        "gr_cograding_moderation": "Moderación",
-        "gr_cograding_body_suffix": "en la barra lateral, con un desglose de las diferencias por criterio. Mantener la calificación original o aceptar la del segundo evaluador pide confirmación y muestra la calificación antes y después; la revisión del segundo evaluador se conserva como resuelta en lugar de eliminarse. Ninguna de las dos opciones se puede deshacer desde la cola.",
+        "gr_cograding_body_mid": "en la página de un alumno calificado para registrar una segunda corrección independiente. La pantalla de calificación se abre en modo de segunda corrección (un aviso nombra al colega): lo que guardas allí es la calificación propia del colega, separada de la nota, con el banco de comentarios, los adjuntos y Guardar y siguiente como siempre. Con la sincronización en la nube y un centro configurado, elige al colega de una lista con los miembros de tu centro, para que siempre se le reconozca como el mismo corrector aunque su nombre se escriba de otra forma en otro sitio. Sin sincronización (o sin centro), el diálogo ofrece un campo libre de nombre/correo. Toda entrega en la que las dos calificaciones difieran más de un umbral configurable aparece en",
+        "gr_cograding_moderation": "Segunda corrección",
+        "gr_cograding_body_suffix": "(en Por calificar), con la diferencia por criterio. Mantener la nota original o aceptar la del segundo corrector pide confirmación y muestra la nota antes y después; la segunda corrección se guarda como resuelta en vez de borrarse. Ninguna de las dos opciones se puede deshacer desde la cola. Las segundas correcciones nunca aparecen entre las evaluaciones entre pares de un alumno ni en su análisis.",
         "gr_cograding_reconcile_body_prefix": "Una tercera opción,",
         "gr_cograding_reconcile_button": "Reconciliar (promedio)",
         "gr_cograding_reconcile_body_suffix": "abre una vista previa de la calificación combinada — el promedio de los puntos en cada criterio divergente — para confirmar antes de aplicarla, en lugar de elegir por completo la calificación de un evaluador.",

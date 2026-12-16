@@ -4060,7 +4060,8 @@
         "confirm_keep_title": "Oorspronkelijk cijfer behouden?",
         "confirm_keep_message": "{{student}} behoudt {{grade}}. De beoordeling van de tweede beoordelaar blijft bewaard als afgehandeld en verdwijnt uit de wachtrij.",
         "confirm_accept_title": "Cijfer van de tweede beoordelaar accepteren?",
-        "confirm_accept_message": "Het cijfer van {{student}} verandert van {{before}} naar {{after}}. De oorspronkelijke scores, opmerking en aanpassing worden vervangen; de beoordeling van de tweede beoordelaar blijft bewaard als afgehandeld."
+        "confirm_accept_message": "Het cijfer van {{student}} verandert van {{before}} naar {{after}}. De oorspronkelijke scores, opmerking en aanpassing worden vervangen; de beoordeling van de tweede beoordelaar blijft bewaard als afgehandeld.",
+        "second_marking_banner": "Tweede beoordeling als {{name}}: wat je hier opslaat is hun eigen beoordeling van dit werk, los van het cijfer, en wordt ermee vergeleken bij Tweede beoordeling."
     },
     "commentBank": {
         "export_button": "Exporteren",
@@ -5920,7 +5921,7 @@
         "route_grading_queue_label": "Leerlingen beoordelen",
         "route_grading_queue_desc": "Kies een leerling voor deze rubriek en beoordeel die; de rubriek blijft gekozen.",
         "route_peer_review_label": "Peerbeoordeling",
-        "route_peer_review_desc": "Leerlingen beoordelen elkaar volgens dezelfde rubriek. Hetzelfde scherm, te bereiken via de knop \"Mede-beoordelen\" bij Leerling beoordelen, laat een collega als tweede beoordelaar optreden.",
+        "route_peer_review_desc": "Opent de peerbeoordeling van één leerling over een klasgenoot, door de beoordelaar die in de link staat. Een tweede beoordeling door een collega gebeurt hier niet meer: die opent het nakijkscherm.",
         "route_peer_analytics_label": "Peerbeoordeling-analyse",
         "route_peer_analytics_desc": "Consistentiescore van peerbeoordelingen ten opzichte van de docentbasislijn, feedback-heatmaps en trends per beoordelaar.",
         "route_self_assess_label": "ERK-zelfbeoordeling",
@@ -6243,9 +6244,9 @@
         "gr_cograding_title": "Mede-beoordelen & moderatie",
         "gr_cograding_body_prefix": "Klik op",
         "gr_cograding_button": "Mede-beoordelen",
-        "gr_cograding_body_mid": "op de pagina van een beoordeelde leerling om de inzending te versturen voor een onafhankelijke tweede beoordeling — dit opent hetzelfde scherm als peerbeoordeling, maar met een collega in plaats van een klasgenoot als beoordelaar. Met cloudsynchronisatie verbonden en een school ingesteld, kies je de collega uit een dropdown met schoolleden, zodat dezelfde collega altijd als dezelfde beoordelaar wordt herkend, ook als de naam ergens anders anders is getypt. Zonder cloudsynchronisatie (of zonder school) valt het dialoogvenster terug op een vrij invoerveld voor naam/e-mail. Elke inzending waarbij de twee cijfers meer dan een instelbare puntendrempel verschillen, verschijnt in",
-        "gr_cograding_moderation": "Moderatie",
-        "gr_cograding_body_suffix": "in de zijbalk, met een uitsplitsing van de verschillen per criterium. Het oorspronkelijke cijfer behouden of dat van de tweede beoordelaar overnemen vraagt om bevestiging en toont het cijfer ervoor en erna; de beoordeling van de tweede beoordelaar blijft bewaard als afgehandeld in plaats van te worden verwijderd. Geen van beide keuzes kan vanuit de wachtrij ongedaan worden gemaakt.",
+        "gr_cograding_body_mid": "op de pagina van een beoordeelde leerling om een onafhankelijke tweede beoordeling vast te leggen. Het nakijkscherm opent dan in de modus tweede beoordeling (een balk noemt de collega): wat je daar opslaat is de eigen beoordeling van de collega, los van het cijfer, met de commentaarbank, bijlagen en Opslaan & volgende zoals altijd. Met cloudsynchronisatie en een ingestelde school kies je de collega uit een lijst met de leden van je school, zodat dezelfde collega altijd als dezelfde beoordelaar wordt herkend, ook als de naam elders anders is getypt. Zonder cloudsynchronisatie (of nog geen school) valt het venster terug op een vrij veld voor naam/e-mail. Elke inzending waarbij de twee beoordelingen meer verschillen dan een instelbare drempel, verschijnt in",
+        "gr_cograding_moderation": "Tweede beoordeling",
+        "gr_cograding_body_suffix": "(onder Na te kijken), met per criterium het verschil. Het oorspronkelijke cijfer houden of dat van de tweede beoordelaar overnemen vraagt om bevestiging en toont het cijfer ervoor en erna; de tweede beoordeling blijft als afgehandeld bewaard in plaats van verwijderd. Geen van beide keuzes kan vanuit de wachtrij ongedaan worden gemaakt. Tweede beoordelingen verschijnen nooit tussen de peerbeoordelingen van een leerling of in de peerbeoordelingsanalyse.",
         "gr_cograding_reconcile_body_prefix": "Een derde optie,",
         "gr_cograding_reconcile_button": "Verzoenen (gemiddelde)",
         "gr_cograding_reconcile_body_suffix": "opent een voorbeeld van het samengevoegde cijfer — het gemiddelde van de punten per afwijkend criterium — om te bevestigen voordat het wordt toegepast, in plaats van het cijfer van één beoordelaar volledig te kiezen.",

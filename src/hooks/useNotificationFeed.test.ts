@@ -99,6 +99,7 @@ const secondMarker: StudentRubric = {
     gradedAt: daysAgo(3),
     isPeerReview: true,
     gradedBy: 'colleague-1',
+    markerRole: 'second',
 };
 
 describe('useNotificationFeed', () => {

@@ -3,7 +3,8 @@ import { peerAnalyticsPath } from '../utils/rubricPaths';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { Navigate, useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { FROM_QUEUE_PARAM, gradeStudentPath } from '../utils/gradingQueue';
+import { FROM_QUEUE_PARAM, gradeStudentPath, secondMarkingPath } from '../utils/gradingQueue';
+import { isSecondMarkerEntry } from '../utils/coGradingModerationQueue';
 import { useTranslation } from 'react-i18next';
 import { Save, FileText, BarChart3, AlertCircle } from 'lucide-react';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -24,13 +25,21 @@ export default function PeerReviewView() {
     const { rubricId, studentId } = useParams();
     const [searchParams] = useSearchParams();
     const reviewerId = searchParams.get('reviewerId');
+    const { peerReviews } = useAssessment();
+    const origin = searchParams.get(FROM_QUEUE_PARAM) ?? undefined;
     if (!reviewerId) {
-        return (
-            <Navigate
-                replace
-                to={gradeStudentPath(rubricId ?? '', studentId ?? '', searchParams.get(FROM_QUEUE_PARAM) ?? undefined)}
-            />
-        );
+        return <Navigate replace to={gradeStudentPath(rubricId ?? '', studentId ?? '', origin)} />;
+    }
+    // Second marking used to open here too; a link to a colleague's mark now opens the grading screen.
+    const isSecondMark = peerReviews.some(
+        (pr) =>
+            pr.rubricId === rubricId &&
+            pr.studentId === studentId &&
+            pr.gradedBy === reviewerId &&
+            isSecondMarkerEntry(pr)
+    );
+    if (isSecondMark) {
+        return <Navigate replace to={secondMarkingPath(rubricId ?? '', studentId ?? '', reviewerId, origin)} />;
     }
     return <PeerReviewForm reviewerId={reviewerId} />;
 }
