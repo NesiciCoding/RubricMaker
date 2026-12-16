@@ -2618,13 +2618,15 @@ describe('SettingsPage', () => {
     });
 
     describe('backup export/import', () => {
-        it('exports a backup file via saveAs', () => {
+        it('exports a backup archive via saveAs', async () => {
             renderPage();
             fireEvent.click(screen.getByText('settings.tab_teaching'));
             fireEvent.click(findButtonByText('settings.action_export_backup'));
 
+            await waitFor(() => expect(mockSaveAs).toHaveBeenCalledWith(expect.any(Blob), 'rubric-maker-backup.zip'), {
+                timeout: 5000,
+            });
             expect(mockExportFullBackup2).toHaveBeenCalled();
-            expect(mockSaveAs).toHaveBeenCalledWith(expect.any(Blob), 'rubric-maker-backup.json');
         });
 
         async function importBackupFile(content: string) {
