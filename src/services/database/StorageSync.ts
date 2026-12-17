@@ -11,13 +11,15 @@ import type { RosterFetchMode } from '../../utils/rosterScope';
 import type { MyRoster } from './SupabaseAdapter';
 export { loadSupabaseConfig, saveSupabaseConfig, clearSupabaseConfig } from './supabaseConfig';
 import { clearSupabaseConfig } from './supabaseConfig';
-import type { StoreData, PendingWrite } from '../../store/storage';
+import type { StoreData, PendingWrite, PendingSyncSummary } from '../../store/storage';
 import {
     addToPendingQueue,
     loadPendingQueue,
     removePendingWrites,
     clearLocalData,
     loadWatermarks,
+    getPendingSyncSummary as readPendingSyncSummary,
+    savePendingSyncError,
     type CollectionWatermark,
     DEFAULT_SETTINGS,
     migrateLegacyRubricVersions,
@@ -282,6 +284,9 @@ class StorageSyncService {
     }
     getLastSyncAt(): string | null {
         return this.lastSyncAt;
+    }
+    getPendingSyncSummary(): PendingSyncSummary {
+        return readPendingSyncSummary();
     }
     isConnected(): boolean {
         return this.adapter.isConnected();
@@ -2140,6 +2145,7 @@ class StorageSyncService {
             console.warn(`[sync] pushOne(${entity}, ${action}) failed`, e);
             logEvent('sync', `pushOne:${entity}:${action}`, { id, error: String(e) }, 'warn');
             addToPendingQueue({ entity, action, payload, entityId: id });
+            savePendingSyncError(e instanceof Error ? e.message : String(e));
             this.pushOneFailCount++;
             if (this.pushOneFailCount === 3 && this.toastFn) {
                 this.toastFn(i18n.t('toast.sync_push_failed'), 'warning');

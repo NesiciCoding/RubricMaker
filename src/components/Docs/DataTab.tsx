@@ -33,6 +33,7 @@ export default function DataTab() {
                         t('docs.da_sync_item_student_password'),
                         t('docs.da_sync_item_conflict'),
                         t('docs.da_sync_item_loading'),
+                        t('docs.da_sync_item_pending'),
                     ]}
                 />
 

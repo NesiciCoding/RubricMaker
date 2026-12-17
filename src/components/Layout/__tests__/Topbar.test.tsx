@@ -1,5 +1,5 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Topbar from '../Topbar';
 
 const mockUpdateSettings = vi.fn();
@@ -9,6 +9,9 @@ const mockClasses = [
 ];
 
 let mockTheme: string = 'dark';
+let mockPendingSync = { count: 0, oldestQueuedAt: null as string | null, lastError: null as string | null };
+const mockRetryPendingSync = vi.fn(async () => 0);
+const mockShowToast = vi.fn();
 
 const makeAppContextMock = () => ({
     settings: { theme: mockTheme },
@@ -42,7 +45,16 @@ vi.mock('../../../context/useStore', () => ({
 }));
 
 vi.mock('react-i18next', () => ({
-    useTranslation: () => ({ t: (key: string) => key }),
+    useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
+}));
+
+vi.mock('../../../hooks/usePendingSync', () => ({
+    usePendingSync: () => mockPendingSync,
+    retryPendingSync: () => mockRetryPendingSync(),
+}));
+
+vi.mock('../../../hooks/useToast', () => ({
+    useToast: () => ({ showToast: mockShowToast }),
 }));
 
 vi.mock('../NotificationBell', () => ({
@@ -55,6 +67,12 @@ vi.mock('react-router-dom', () => ({
 }));
 
 describe('Topbar', () => {
+    beforeEach(() => {
+        mockPendingSync = { count: 0, oldestQueuedAt: null, lastError: null };
+        mockRetryPendingSync.mockReset().mockResolvedValue(0);
+        mockShowToast.mockReset();
+    });
+
     it('renders the title', () => {
         render(<Topbar title="My Page" />);
         expect(screen.getByText('My Page')).toBeInTheDocument();
@@ -149,5 +167,57 @@ describe('Topbar', () => {
         expect(screen.getByPlaceholderText('search.placeholder')).toBeInTheDocument();
         fireEvent.keyDown(document.body, { key: 'Escape' });
         expect(screen.queryByPlaceholderText('search.placeholder')).not.toBeInTheDocument();
+    });
+
+    it('hides the pending sync indicator when the queue is empty', () => {
+        render(<Topbar title="Test" />);
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('shows pending count and retry action with oldest time and error details', () => {
+        mockPendingSync = {
+            count: 2,
+            oldestQueuedAt: '2026-01-01T10:00:00.000Z',
+            lastError: 'network down',
+        };
+        render(<Topbar title="Test" />);
+        const status = screen.getByRole('status');
+        expect(status).toHaveTextContent('pendingSync.pending_count');
+        expect(status).toHaveAttribute('title', expect.stringContaining('pendingSync.pending_since'));
+        expect(status).toHaveAttribute('title', expect.stringContaining('pendingSync.last_error'));
+        expect(screen.getByText('pendingSync.retry_now')).toBeInTheDocument();
+    });
+
+    it('retries pending sync and reports when all changes synced', async () => {
+        mockPendingSync = { count: 2, oldestQueuedAt: null, lastError: null };
+        render(<Topbar title="Test" />);
+        fireEvent.click(screen.getByText('pendingSync.retry_now'));
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('pendingSync.retry_success', 'success'));
+    });
+
+    it('reports how many changes remain when the retry does not clear the queue', async () => {
+        mockPendingSync = { count: 2, oldestQueuedAt: null, lastError: null };
+        mockRetryPendingSync.mockResolvedValue(2);
+        render(<Topbar title="Test" />);
+        fireEvent.click(screen.getByText('pendingSync.retry_now'));
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('pendingSync.retry_remaining', 'warning'));
+    });
+
+    it('stays offline without calling the flush when the browser is offline', () => {
+        mockPendingSync = { count: 1, oldestQueuedAt: null, lastError: null };
+        const onlineSpy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+        render(<Topbar title="Test" />);
+        fireEvent.click(screen.getByText('pendingSync.retry_now'));
+        expect(mockShowToast).toHaveBeenCalledWith('pendingSync.retry_offline', 'warning');
+        expect(mockRetryPendingSync).not.toHaveBeenCalled();
+        onlineSpy.mockRestore();
+    });
+
+    it('shows an error toast when the retry fails', async () => {
+        mockPendingSync = { count: 1, oldestQueuedAt: null, lastError: null };
+        mockRetryPendingSync.mockRejectedValue(new Error('boom'));
+        render(<Topbar title="Test" />);
+        fireEvent.click(screen.getByText('pendingSync.retry_now'));
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('toast.sync_error', 'error'));
     });
 });

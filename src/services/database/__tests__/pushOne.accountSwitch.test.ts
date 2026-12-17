@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { storageSync } from '../StorageSync';
-import { addToPendingQueue, loadPendingQueue } from '../../../store/storage';
+import { addToPendingQueue, loadPendingQueue, getPendingSyncSummary } from '../../../store/storage';
 import type { Attachment, ExportTemplate, SpeakingSession, StudentRubric } from '../../../types';
 
 const adapter = storageSync.adapter;
@@ -135,6 +135,7 @@ describe('StorageSync.pushOne — signed-in account changes mid-push', () => {
         vi.spyOn(adapter, 'upsertRubric').mockResolvedValue({ success: false, error: 'boom' });
         await storageSync.pushOne('rubric', 'upsert', { id: 'r1' }, 'r1');
         expect(loadPendingQueue()).toHaveLength(1);
+        expect(getPendingSyncSummary()).toMatchObject({ count: 1, lastError: 'boom' });
     });
 });
 

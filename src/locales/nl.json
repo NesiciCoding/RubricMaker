@@ -4399,6 +4399,18 @@
         "voice_feedback_dropped": "De cijfers zijn opgeslagen, maar {{count}} spraakopname(n) pasten niet in de opslag van dit apparaat en gaan verloren bij herladen. Maak verbinding met de cloud of verwijder oude opnames om ze te bewaren.",
         "sync_not_allowed": "De server heeft die wijziging geweigerd: je kunt alleen je eigen klassen aanpassen. Er is niets verloren gegaan."
     },
+    "pendingSync": {
+        "pending_count_one": "{{count}} wijziging wacht op synchronisatie",
+        "pending_count_other": "{{count}} wijzigingen wachten op synchronisatie",
+        "pending_since": "Oudste wijziging in wachtrij sinds {{time}}",
+        "last_error": "Laatste synchronisatiefout: {{error}}",
+        "retry_now": "Nu opnieuw proberen",
+        "retrying": "Bezig met opnieuw proberen…",
+        "retry_success": "Alle wijzigingen zijn gesynchroniseerd.",
+        "retry_remaining_one": "{{count}} wijziging wacht nog op synchronisatie.",
+        "retry_remaining_other": "{{count}} wijzigingen wachten nog op synchronisatie.",
+        "retry_offline": "Je bent offline. Wijzigingen worden gesynchroniseerd zodra je weer verbinding hebt."
+    },
     "markSummary": {
         "studentTitle": "Terugkerende correcties",
         "studentIntro": "Correctietekens in de nagekeken essays van deze leerling, meest voorkomend eerst.",
@@ -6828,6 +6840,7 @@
         "da_sync_item_student_password": "Wachtwoord-login voor leerlingen — genereer op de Leerlingen-pagina een wachtwoord voor een leerling met een e-mailadres, en deel dit rechtstreeks met de leerling. Ze loggen in op het leerlingenportaal met hun e-mailadres en dat wachtwoord, zonder OTP-e-mail (handig wanneer schoolfilters OTP-berichten van Supabase blokkeren of vertragen). Docenten kunnen dezelfde optie \"Inloggen met wachtwoord\" gebruiken zodra een beheerder in Supabase een wachtwoord voor hun account heeft ingesteld. Elke ingelogde gebruiker kan ook zelf een wachtwoord instellen of wijzigen via Instellingen → Algemeen → Accountwachtwoord.",
         "da_sync_item_conflict": "Conflictoplossing: als lokale en cloudgegevens verschillen, wint de nieuwste wijziging. Offline gemaakte wijzigingen zijn beschermd en worden nooit overschreven door oudere cloudgegevens totdat ze zijn gesynchroniseerd.",
         "da_sync_item_loading": "Laadindicator: na het inloggen toont een balk bovenaan het scherm de voortgang van het laden van je gegevens uit de cloud. Op een nieuw apparaat of bij een groot account kan dit even duren — je rubrics, cijfers en toetsen verschijnen zodra het klaar is.",
+        "da_sync_item_pending": "Indicatie voor wachtende synchronisatie: als wijzigingen niet verstuurd kunnen worden, toont een badge bovenaan hoe veel wijzigingen wachten en hoe lang de oudste al in de wachtrij staat. Klik op Nu opnieuw proberen om ze opnieuw te versturen.",
         "da_stress_title": "Stresstest-logging",
         "da_stress_body_prefix": "Admins kunnen bouwen met",
         "da_stress_body_mid": "om diagnostische gebeurtenissen (acties, synchronisatieresultaten, fouten — nooit essaytekst, opmerkingen of cijfers) vast te leggen in een",

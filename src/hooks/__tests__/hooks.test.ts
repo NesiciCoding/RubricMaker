@@ -4,6 +4,9 @@ import type { Student, StudentRubric, StudentTest } from '../../types';
 import { useConfirm } from '../useConfirm';
 import { useToGradeWork } from '../useToGradeWork';
 import { useDbStatus } from '../useDbStatus';
+import { usePendingSync, retryPendingSync } from '../usePendingSync';
+import { addToPendingQueue, loadPendingQueue, removePendingWrites, savePendingSyncError } from '../../store/storage';
+import { storageSync } from '../../services/database';
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
@@ -42,6 +45,8 @@ let mockUnsubSync = vi.fn();
 let mockUnsubAuth = vi.fn();
 let capturedAuthCallback: ((user: unknown) => void) | null = null;
 let capturedSyncCallback: (() => void) | null = null;
+let mockPendingSummary = { count: 0, oldestQueuedAt: null as string | null, lastError: null as string | null };
+const { mockFlushPendingQueue } = vi.hoisted(() => ({ mockFlushPendingQueue: vi.fn(async () => {}) }));
 
 vi.mock('../../services/database', () => ({
     storageSync: {
@@ -57,6 +62,8 @@ vi.mock('../../services/database', () => ({
         getStatus: vi.fn(() => 'idle'),
         getLastSyncAt: vi.fn(() => null),
         getCurrentUserId: vi.fn(() => null),
+        getPendingSyncSummary: vi.fn(() => mockPendingSummary),
+        flushPendingQueue: mockFlushPendingQueue,
     },
 }));
 
@@ -187,6 +194,7 @@ describe('useDbStatus', () => {
         mockUnsubAuth = vi.fn();
         capturedAuthCallback = null;
         capturedSyncCallback = null;
+        mockPendingSummary = { count: 0, oldestQueuedAt: null, lastError: null };
         vi.clearAllMocks();
     });
 
@@ -228,10 +236,52 @@ describe('useDbStatus', () => {
         expect(result.current.isConnected).toBe(false);
     });
 
+    it('returns the pending sync summary from storageSync', () => {
+        mockPendingSummary = { count: 2, oldestQueuedAt: '2026-01-01T10:00:00.000Z', lastError: 'offline' };
+        const { result } = renderHook(() => useDbStatus());
+        expect(result.current.pendingSync).toEqual(mockPendingSummary);
+    });
+
     it('calls both unsub functions on unmount', () => {
         const { unmount } = renderHook(() => useDbStatus());
         unmount();
         expect(mockUnsubSync).toHaveBeenCalled();
         expect(mockUnsubAuth).toHaveBeenCalled();
+    });
+});
+
+// ─── usePendingSync ──────────────────────────────────────────────────────────
+
+describe('usePendingSync', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        mockFlushPendingQueue.mockClear();
+    });
+
+    it('reports queued changes and updates when the queue changes', () => {
+        const { result } = renderHook(() => usePendingSync());
+        expect(result.current).toEqual({ count: 0, oldestQueuedAt: null, lastError: null });
+
+        act(() => {
+            addToPendingQueue({ entity: 'rubric', action: 'upsert', payload: { id: 'r1' } });
+        });
+        expect(result.current.count).toBe(1);
+        expect(result.current.oldestQueuedAt).toBeTruthy();
+
+        act(() => {
+            savePendingSyncError('offline');
+        });
+        expect(result.current.lastError).toBe('offline');
+
+        act(() => {
+            removePendingWrites(loadPendingQueue().map((op) => op.id));
+        });
+        expect(result.current).toEqual({ count: 0, oldestQueuedAt: null, lastError: null });
+    });
+
+    it('flushes the queue and returns the remaining count', async () => {
+        addToPendingQueue({ entity: 'rubric', action: 'upsert', payload: { id: 'r1' } });
+        await expect(retryPendingSync()).resolves.toBe(1);
+        expect(storageSync.flushPendingQueue).toHaveBeenCalled();
     });
 });

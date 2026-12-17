@@ -4399,6 +4399,18 @@
         "voice_feedback_dropped": "Die Bewertungen wurden gespeichert, aber {{count}} Sprachaufnahme(n) passten nicht in den Speicher dieses Geräts und gehen beim Neuladen verloren. Verbinden Sie sich mit der Cloud oder entfernen Sie alte Aufnahmen, um sie zu behalten.",
         "sync_not_allowed": "Der Server hat die Änderung abgelehnt: Du kannst nur deine eigenen Klassen ändern. Es ist nichts verloren gegangen."
     },
+    "pendingSync": {
+        "pending_count_one": "{{count}} Änderung wartet auf die Synchronisierung",
+        "pending_count_other": "{{count}} Änderungen warten auf die Synchronisierung",
+        "pending_since": "Älteste Änderung in der Warteschlange seit {{time}}",
+        "last_error": "Letzter Synchronisierungsfehler: {{error}}",
+        "retry_now": "Jetzt erneut versuchen",
+        "retrying": "Wird erneut versucht…",
+        "retry_success": "Alle Änderungen sind synchronisiert.",
+        "retry_remaining_one": "{{count}} Änderung wartet noch auf die Synchronisierung.",
+        "retry_remaining_other": "{{count}} Änderungen warten noch auf die Synchronisierung.",
+        "retry_offline": "Du bist offline. Änderungen werden synchronisiert, sobald du wieder verbunden bist."
+    },
     "markSummary": {
         "studentTitle": "Wiederkehrende Korrekturen",
         "studentIntro": "Korrekturzeichen in den korrigierten Aufsätzen dieser Schülerin bzw. dieses Schülers, häufigste zuerst.",
@@ -6828,6 +6840,7 @@
         "da_sync_item_student_password": "Passwort-Login für Schüler — auf der Schüler-Seite ein Passwort für einen Schüler mit hinterlegter E-Mail generieren und direkt an ihn weitergeben. Anmeldung im Schülerportal erfolgt mit E-Mail und diesem Passwort, ganz ohne OTP-E-Mail (nützlich, wenn Schulfilter Supabase-OTP-Nachrichten blockieren oder verzögern). Lehrkräfte können dieselbe Option „Mit Passwort anmelden“ nutzen, sobald ein Administrator in Supabase ein Passwort für ihr Konto festgelegt hat. Jede angemeldete Person kann ihr Passwort auch selbst unter Einstellungen → Allgemein → Kontopasswort festlegen oder ändern.",
         "da_sync_item_conflict": "Konfliktlösung: Wenn lokale und Cloud-Daten abweichen, gewinnt die neueste Änderung. Offline vorgenommene Änderungen sind geschützt und werden nie von älteren Cloud-Daten überschrieben, bis sie synchronisiert wurden.",
         "da_sync_item_loading": "Ladeanzeige: Nach der Anmeldung zeigt ein Balken oben auf dem Bildschirm den Fortschritt beim Laden deiner Daten aus der Cloud. Auf einem neuen Gerät oder bei einem großen Konto kann das etwas dauern — deine Bewertungsraster, Noten und Tests erscheinen, sobald es abgeschlossen ist.",
+        "da_sync_item_pending": "Hinweis auf ausstehende Synchronisierung: Wenn Änderungen nicht gesendet werden können, zeigt ein Badge oben, wie viele Änderungen warten und wann die älteste in die Warteschlange kam. Klicke auf Jetzt erneut versuchen, um sie erneut zu senden.",
         "da_stress_title": "Stresstest-Protokollierung",
         "da_stress_body_prefix": "Admins können mit",
         "da_stress_body_mid": "bauen, um Diagnoseereignisse (Aktionen, Synchronisierungsergebnisse, Fehler — niemals Aufsatztext, Kommentare oder Bewertungen) während eines Pilotprojekts in einer",

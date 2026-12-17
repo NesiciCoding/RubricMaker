@@ -1616,6 +1616,7 @@ export function clearLocalData(): void {
     } catch {
         // storage unavailable — nothing to wipe
     }
+    notifyPendingSync();
     resetPersistedCollections();
     resetSnapshotPool();
     void clearSnapshots();
@@ -2096,6 +2097,65 @@ export interface PendingWrite {
     queuedAt: string;
 }
 
+export interface PendingSyncSummary {
+    count: number;
+    oldestQueuedAt: string | null;
+    lastError: string | null;
+}
+
+const PENDING_SYNC_ERROR_KEY = 'rm_pending_sync_error';
+
+const pendingSyncListeners = new Set<() => void>();
+
+export function subscribePendingSync(cb: () => void): () => void {
+    pendingSyncListeners.add(cb);
+    return () => {
+        pendingSyncListeners.delete(cb);
+    };
+}
+
+function notifyPendingSync(): void {
+    pendingSyncListeners.forEach((cb) => cb());
+}
+
+export function loadPendingSyncError(): string | null {
+    try {
+        return localStorage.getItem(PENDING_SYNC_ERROR_KEY);
+    } catch {
+        return null;
+    }
+}
+
+function clearPendingSyncError(): void {
+    try {
+        localStorage.removeItem(PENDING_SYNC_ERROR_KEY);
+    } catch {
+        // ignore
+    }
+}
+
+export function savePendingSyncError(message: string): void {
+    try {
+        localStorage.setItem(PENDING_SYNC_ERROR_KEY, message);
+        notifyPendingSync();
+    } catch {
+        // The queue still records the failed write when storage rejects the error text.
+    }
+}
+
+export function getPendingSyncSummary(): PendingSyncSummary {
+    const queue = loadPendingQueue();
+    let oldestQueuedAt: string | null = null;
+    for (const op of queue) {
+        if (oldestQueuedAt === null || op.queuedAt < oldestQueuedAt) oldestQueuedAt = op.queuedAt;
+    }
+    return {
+        count: queue.length,
+        oldestQueuedAt,
+        lastError: loadPendingSyncError(),
+    };
+}
+
 function pendingKey(op: Pick<PendingWrite, 'entity' | 'action' | 'payload' | 'entityId'>): string {
     // entityId is authoritative when present (every call site passes it, including upserts —
     // required for entities like essayBatchAssignment whose payload has no id/guid field to
@@ -2124,6 +2184,8 @@ function savePendingQueue(queue: PendingWrite[]): void {
     const raw = JSON.stringify(queue);
     localStorage.setItem(PENDING_SYNC_KEY, raw);
     pendingCache = { raw, parsed: queue.slice() };
+    if (queue.length === 0) clearPendingSyncError();
+    notifyPendingSync();
 }
 
 // One entry per entity:id (upserts are deduped), so the cap is only reached after
