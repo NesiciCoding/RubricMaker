@@ -10,6 +10,7 @@ import { seededShuffle } from './seededShuffle.ts';
 export interface ScorableOption {
     id: string;
     isCorrect: boolean;
+    feedback?: string;
 }
 
 export interface ScorableQuestion {

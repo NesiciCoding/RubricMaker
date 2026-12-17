@@ -61,12 +61,13 @@ serve(async (req) => {
     // Look up the student's email, scoped to this teacher's own roster.
     const { data: studentRow } = await supabase
         .from('students')
-        .select('data->>email as email, data->>name as name')
+        .select('data')
         .eq('id', studentId)
         .eq('owner_id', user.id)
         .single();
 
-    const email = typeof studentRow?.email === 'string' ? studentRow.email.trim() : '';
+    const studentData = (studentRow?.data ?? {}) as { email?: unknown; name?: unknown };
+    const email = typeof studentData.email === 'string' ? studentData.email.trim() : '';
     if (!email || !isValidEmailAddress(email)) {
         // No email stored (or student not owned by this teacher) — silently skip
         return json({ skipped: true, reason: 'no_email' });
@@ -75,7 +76,7 @@ serve(async (req) => {
     const { data: teacher } = await supabase.from('profiles').select('display_name').eq('id', user.id).maybeSingle();
 
     const rendered = renderMessageEmail({
-        studentName: studentRow?.name,
+        studentName: typeof studentData.name === 'string' ? studentData.name : undefined,
         teacherName: teacher?.display_name,
         contextLabel,
         bodyPreview,

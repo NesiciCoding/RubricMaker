@@ -71,11 +71,6 @@ interface MinimalQuestion extends ScorableQuestion {
     eloRating?: number;
     [key: string]: unknown;
 }
-interface MinimalAnswer {
-    questionId: string;
-    response: string;
-}
-
 // Removes fields that only exist to score an answer or calibrate item difficulty — mirrors (and,
 // for expectedAnswers/expectedNumericValue/numericTolerance/categorizeItems[].categoryId, extends
 // beyond) get-test-assignment's toStudentSafeTest, applied to a single question instead of a whole
@@ -567,6 +562,7 @@ serve(async (req) => {
         updatedItemData.question.eloRating = newRating;
     }
     const { id: _itemId, ...updatedItemBody } = updatedItemData;
+    const itemId = item.id;
     // Deferred until the CAS below actually lands (see call sites) — applying this unconditionally
     // here would let a losing duplicate request (same previousQuestionId, rejected by the CAS)
     // still mutate the item's rating, double-applying the Elo delta for one real answer.
@@ -575,7 +571,7 @@ serve(async (req) => {
         const { error: eloErr } = await admin
             .from('question_bank_items')
             .update({ data: updatedItemBody })
-            .eq('id', item.id)
+            .eq('id', itemId)
             .eq('owner_id', ownerId);
         // Best-effort, same posture as submit-test's staircase Elo write-back: item ratings are an
         // internal self-calibration refinement, not authoritative data — never fail the request over it.

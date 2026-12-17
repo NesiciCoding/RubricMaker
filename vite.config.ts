@@ -233,13 +233,8 @@ export default defineConfig({
                 // Static data constants — no executable logic
                 'src/data/**',
                 'src/types/**',
-                // External service integrations — require auth/network
-                'src/services/**',
-                // Browser-API-heavy utilities that require Tesseract/canvas/PDF rendering
+                // OCR needs Tesseract + canvas; its parsing helpers are covered elsewhere
                 'src/utils/textExtraction.ts',
-                'src/utils/pdfExport.ts',
-                'src/utils/docxExport.ts',
-                'src/utils/docxTemplateExport.ts',
                 // Browser Notification API + sessionStorage — not unit-testable in jsdom
                 'src/components/Layout/NotificationBell.tsx',
                 // Static documentation page — no executable logic to unit-test

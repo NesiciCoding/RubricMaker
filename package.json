@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "knip": "knip --no-progress",
-    "typecheck:edge-shared": "npx -y deno@2.9.6 check supabase/functions/_shared/ supabase/functions/_deno/",
+    "typecheck:edge-shared": "npx -y deno@2.9.6 check supabase/functions/_shared/ supabase/functions/_deno/ supabase/functions/*/index.ts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run knip && npm test",
     "lint": "eslint src --max-warnings 0 --report-unused-disable-directives --cache --cache-location .cache/eslint/",
     "format": "prettier --cache --cache-location .cache/prettier/ --write \"src/**/*.{ts,tsx,css}\"",

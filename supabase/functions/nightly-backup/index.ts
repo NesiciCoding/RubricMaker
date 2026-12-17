@@ -7,7 +7,7 @@
 // then prunes older snapshots beyond KEEP_COUNT for that user.
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { pingHeartbeat } from '../_shared/heartbeat.ts';
 import { secretsMatch } from '../_shared/secureCompare.ts';
 
@@ -68,7 +68,7 @@ serve(async (req) => {
 // The Supabase API caps a single response at 1000 rows, so a school with more than
 // 1000 teacher/admin accounts would silently lose backup coverage for the rest
 // without paging through the full result set.
-async function fetchAllOwnerProfiles(admin: ReturnType<typeof createClient>): Promise<Array<{ id: string }>> {
+async function fetchAllOwnerProfiles(admin: SupabaseClient): Promise<Array<{ id: string }>> {
     const all: Array<{ id: string }> = [];
     let from = 0;
     for (;;) {
@@ -86,7 +86,7 @@ async function fetchAllOwnerProfiles(admin: ReturnType<typeof createClient>): Pr
     return all;
 }
 
-async function pruneOldBackups(admin: ReturnType<typeof createClient>, userId: string): Promise<void> {
+async function pruneOldBackups(admin: SupabaseClient, userId: string): Promise<void> {
     const { data: files, error } = await admin.storage.from('backups').list(userId, {
         sortBy: { column: 'name', order: 'desc' },
     });

@@ -140,7 +140,7 @@ jobs:
         if: steps.nm-cache.outputs.cache-hit != 'true'
         run: npm ci
 
-      - name: Type-check shared edge-function modules (Deno)
+      - name: Type-check edge-function modules and entrypoints (Deno)
         run: npm run typecheck:edge-shared
 
       # nginx -t with the same image the Dockerfile ships, for the dev and prod (compose) configs.
