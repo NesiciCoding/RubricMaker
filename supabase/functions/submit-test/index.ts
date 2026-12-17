@@ -263,9 +263,12 @@ serve(async (req) => {
             // score consistently with the trace's own correct flag — the same path-consistency
             // principle the staircase engine already applies below, per-question instead of
             // per-path (a generator run has no single path to replay, only independent picks).
+            const askedQuestionsForRun = generatorAskedQuestions;
+            const levelPathForRun = generatorLevelPath;
+            if (!askedQuestionsForRun || !levelPathForRun) return json({ error: 'Invalid submission' }, 400);
             try {
-                const askedById = new Map(generatorAskedQuestions.map((q) => [q.id, q]));
-                const stepById = new Map(generatorLevelPath.map((step) => [step.questionId, step]));
+                const askedById = new Map(askedQuestionsForRun.map((q) => [q.id, q]));
+                const stepById = new Map(levelPathForRun.map((step) => [step.questionId, step]));
                 const filtered = sanitizedAnswers.filter((a) => stepById.has(a.questionId));
                 for (const a of filtered) {
                     const q = askedById.get(a.questionId);

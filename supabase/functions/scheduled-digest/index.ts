@@ -7,7 +7,7 @@
 // their enabled categories, sends a single combined email listing each non-zero category.
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { pingHeartbeat } from '../_shared/heartbeat.ts';
 import { digestTotal, renderDigestEmail, type DigestCounts } from '../_shared/notificationEmails.ts';
 import { isValidEmailAddress } from '../_shared/smtp.ts';
@@ -101,7 +101,7 @@ serve(async (req) => {
 // Only calls the RPC for a category the teacher actually opted into — an unopted-in
 // category's count is never computed, matching the pre-30.2 behavior for teachers who
 // only ever had the moderation flag.
-async function enabledCounts(admin: ReturnType<typeof createClient>, profile: OptedInProfile): Promise<DigestCounts> {
+async function enabledCounts(admin: SupabaseClient, profile: OptedInProfile): Promise<DigestCounts> {
     const [moderation, overdueGrading, unreadMessages] = await Promise.all([
         profile.flags.moderation ? rpcCount(admin, 'get_pending_moderation_count', profile.id) : 0,
         profile.flags.overdueGrading ? rpcCount(admin, 'get_overdue_grading_count', profile.id) : 0,
@@ -117,7 +117,7 @@ async function enabledCounts(admin: ReturnType<typeof createClient>, profile: Op
  * entirely instead of querying for owners whose results would be discarded.
  */
 async function fetchBatchCounts(
-    admin: ReturnType<typeof createClient>,
+    admin: SupabaseClient,
     profiles: OptedInProfile[]
 ): Promise<Record<string, DigestCounts>> {
     const idsFor = (flag: keyof DigestFlags): string[] => [
@@ -148,7 +148,7 @@ async function fetchBatchCounts(
  * without triggering the per-owner fallback). Empty input skips the RPC.
  */
 async function batchRpc(
-    admin: ReturnType<typeof createClient>,
+    admin: SupabaseClient,
     fn: 'get_pending_moderation_counts' | 'get_overdue_grading_counts' | 'get_unread_messages_counts',
     targetOwners: string[]
 ): Promise<Array<{ owner_id: string; count: number }>> {
@@ -167,7 +167,7 @@ async function batchRpc(
 }
 
 async function rpcCount(
-    admin: ReturnType<typeof createClient>,
+    admin: SupabaseClient,
     fn: 'get_pending_moderation_count' | 'get_overdue_grading_count' | 'get_unread_messages_count',
     targetOwner: string
 ): Promise<number> {
@@ -178,7 +178,7 @@ async function rpcCount(
 
 // The Supabase API caps a single response at 1000 rows, same paging concern as
 // nightly-backup's fetchAllOwnerProfiles.
-async function fetchOptedInProfiles(admin: ReturnType<typeof createClient>): Promise<OptedInProfile[]> {
+async function fetchOptedInProfiles(admin: SupabaseClient): Promise<OptedInProfile[]> {
     const all: OptedInProfile[] = [];
     let from = 0;
     for (;;) {
@@ -191,7 +191,7 @@ async function fetchOptedInProfiles(admin: ReturnType<typeof createClient>): Pro
             .order('user_id')
             .range(from, from + PAGE_SIZE - 1);
         if (error) throw new Error(error.message);
-        for (const row of (data ?? []) as Array<{
+        for (const row of (data ?? []) as unknown as Array<{
             user_id: string;
             settings: Record<string, unknown> | null;
             profiles: { email: string | null; display_name: string | null } | null;
