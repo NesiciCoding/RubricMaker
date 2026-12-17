@@ -838,6 +838,54 @@ describe('StudentPortalPage', () => {
         mockAppValue.newsFlashes = emptyArr;
     });
 
+    it('hides scheduled, expired and other-class news flashes from the portal', () => {
+        const now = Date.now();
+        mockAppValue.newsFlashes = [
+            {
+                id: 'nf-visible',
+                title: 'Visible flash',
+                summary: '',
+                kind: 'article',
+                tags: [],
+                createdAt: '2024-01-01T00:00:00Z',
+                classIds: ['c1'],
+            },
+            {
+                id: 'nf-future',
+                title: 'Future flash',
+                summary: '',
+                kind: 'article',
+                tags: [],
+                createdAt: '2024-01-01T00:00:00Z',
+                publishAt: new Date(now + 86_400_000).toISOString(),
+            },
+            {
+                id: 'nf-expired',
+                title: 'Expired flash',
+                summary: '',
+                kind: 'article',
+                tags: [],
+                createdAt: '2024-01-01T00:00:00Z',
+                expiresAt: new Date(now - 60_000).toISOString(),
+            },
+            {
+                id: 'nf-other',
+                title: 'Other class flash',
+                summary: '',
+                kind: 'article',
+                tags: [],
+                createdAt: '2024-01-01T00:00:00Z',
+                classIds: ['c2'],
+            },
+        ];
+        renderAt('s1');
+        expect(screen.getAllByText('Visible flash').length).toBeGreaterThan(0);
+        expect(screen.queryByText('Future flash')).not.toBeInTheDocument();
+        expect(screen.queryByText('Expired flash')).not.toBeInTheDocument();
+        expect(screen.queryByText('Other class flash')).not.toBeInTheDocument();
+        mockAppValue.newsFlashes = emptyArr;
+    });
+
     it('renders copy link button', () => {
         renderAt('s1');
         expect(screen.getByText('studentPortal.copy_link')).toBeInTheDocument();

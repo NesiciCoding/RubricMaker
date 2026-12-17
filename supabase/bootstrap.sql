@@ -12910,6 +12910,32 @@ WHERE sr.is_peer_review
   AND COALESCE(sr.data->>'gradedBy', '') <> ''
   AND NOT EXISTS (SELECT 1 FROM public.students s WHERE s.id = sr.data->>'gradedBy');
 
+-- ── 126_news_flash_scheduling.sql ──────────────────────────────────────────────────────────────
+
+-- Migration 126: Honor news flash scheduling, expiry and class targeting for portal students.
+--
+-- 057 returned every flash from the student's teacher(s) to any linked student. Flash data now
+-- carries optional publishAt / expiresAt timestamps and classIds (unset or empty = all classes);
+-- keep this filter in step with src/utils/newsFlashVisibility.ts.
+
+CREATE OR REPLACE FUNCTION public.get_my_news_flash_ids()
+RETURNS SETOF text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT DISTINCT nf.id
+  FROM   public.news_flashes nf
+  JOIN   public.students s
+    ON   s.owner_id = nf.owner_id
+   AND   s.id IN (SELECT get_my_student_ids())
+  WHERE  (NULLIF(nf.data->>'publishAt', '') IS NULL
+          OR public.try_timestamptz(nf.data->>'publishAt') IS NULL
+          OR public.try_timestamptz(nf.data->>'publishAt') <= now())
+    AND  (NULLIF(nf.data->>'expiresAt', '') IS NULL
+          OR public.try_timestamptz(nf.data->>'expiresAt') IS NULL
+          OR public.try_timestamptz(nf.data->>'expiresAt') > now())
+    AND  (jsonb_typeof(nf.data->'classIds') IS DISTINCT FROM 'array'
+          OR jsonb_array_length(nf.data->'classIds') = 0
+          OR s.class_id IN (SELECT jsonb_array_elements_text(nf.data->'classIds')))
+$$;
+
 -- ── 20260617093844_delete_old_attachments_fn.sql ──────────────────────────────────────────────────────────────
 
 -- Returns attachments whose updated_at has passed the owner's school retention
@@ -13074,5 +13100,6 @@ insert into public._migrations (name) values
     ('123_essay_submission_opens_at.sql'),
     ('124_peer_review_assignments.sql'),
     ('125_second_marker_role.sql'),
+    ('126_news_flash_scheduling.sql'),
     ('20260617093844_delete_old_attachments_fn.sql')
 on conflict (name) do nothing;

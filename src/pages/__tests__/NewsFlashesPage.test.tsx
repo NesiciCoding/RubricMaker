@@ -2,7 +2,18 @@ import React from 'react';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderWithRouter } from '../../test-utils/renderWithProviders';
-import type { Class, FlashcardDeck, NewsFlash, NewsFlashRead, Rubric, Student, Test } from '../../types';
+import type {
+    Class,
+    EssayAssignment,
+    FlashcardDeck,
+    LiveWritingSession,
+    NewsFlash,
+    NewsFlashRead,
+    Rubric,
+    Student,
+    Test,
+} from '../../types';
+import { fromLocalDatetimeInput, toLocalDatetimeInput } from '../../utils/dateInput';
 
 const mockFlash: NewsFlash = {
     id: 'f1',
@@ -34,6 +45,20 @@ const mockDeck: FlashcardDeck = { id: 'd1', name: 'Vocab Deck' } as FlashcardDec
 const mockTest: Test = { id: 't1', name: 'Grammar Test' } as Test;
 const mockRubric: Rubric = { id: 'r1', name: 'Essay Rubric' } as Rubric;
 const mockClass: Class = { id: 'c1', name: 'Class A' };
+const mockEssay: EssayAssignment = {
+    rubricId: 'r1',
+    studentId: 's1',
+    teacherKey: 'e1',
+    title: 'Opinion Essay',
+    readOnlyAfterSubmit: false,
+    createdAt: '2024-01-01T00:00:00Z',
+};
+const mockLiveSession = { id: 'lw1', title: 'Picture Prompt' } as LiveWritingSession;
+const mockListSessions = vi.fn().mockResolvedValue([mockLiveSession]);
+
+vi.mock('../../services/database/LiveWritingAdapter', () => ({
+    LiveWritingAdapter: { forTeacher: () => ({ listSessions: mockListSessions }) },
+}));
 
 const mockAddNewsFlash = vi.fn();
 const mockUpdateNewsFlash = vi.fn();
@@ -48,6 +73,7 @@ const mockAppValue: Record<string, unknown> = {
     tests: [mockTest],
     rubrics: [mockRubric],
     classes: [mockClass],
+    essayAssignments: [mockEssay],
     settings: { activeClassId: 'c1' },
     updateSettings: vi.fn(),
     addNewsFlash: mockAddNewsFlash,
@@ -149,6 +175,46 @@ describe('NewsFlashesPage', () => {
         );
     });
 
+    it('schedules, expires and targets a flash to a class', () => {
+        renderPage();
+        fireEvent.click(screen.getAllByText('newsFlashes.new_flash')[0]);
+        fireEvent.change(screen.getByLabelText('newsFlashes.field_title'), { target: { value: 'Scheduled' } });
+        fireEvent.change(screen.getByLabelText('newsFlashes.field_publish_at'), {
+            target: { value: '2026-12-20T09:00' },
+        });
+        fireEvent.change(screen.getByLabelText('newsFlashes.field_expires_at'), {
+            target: { value: '2026-12-27T09:00' },
+        });
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Class A' }));
+        fireEvent.click(screen.getByText('common.save'));
+
+        expect(mockAddNewsFlash).toHaveBeenCalledWith(
+            expect.objectContaining({
+                title: 'Scheduled',
+                publishAt: fromLocalDatetimeInput('2026-12-20T09:00'),
+                expiresAt: fromLocalDatetimeInput('2026-12-27T09:00'),
+                classIds: ['c1'],
+            })
+        );
+    });
+
+    it('loads and clears scheduling and class targeting when editing', () => {
+        const publishAt = '2026-12-20T09:00:00.000Z';
+        const expiresAt = '2026-12-27T09:00:00.000Z';
+        mockAppValue.newsFlashes = [{ ...mockFlash, publishAt, expiresAt, classIds: ['c1'] }];
+        renderPage();
+        fireEvent.click(screen.getAllByLabelText('newsFlashes.action_edit')[0]);
+        expect(screen.getByLabelText('newsFlashes.field_publish_at')).toHaveValue(toLocalDatetimeInput(publishAt));
+        expect(screen.getByLabelText('newsFlashes.field_expires_at')).toHaveValue(toLocalDatetimeInput(expiresAt));
+        expect(screen.getByRole('checkbox', { name: 'Class A' })).toBeChecked();
+
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Class A' }));
+        fireEvent.click(screen.getByText('common.save'));
+        expect(mockUpdateNewsFlash).toHaveBeenCalledWith(
+            expect.objectContaining({ publishAt, expiresAt, classIds: undefined })
+        );
+    });
+
     it('adds https:// to a link typed without a scheme', () => {
         renderPage();
         fireEvent.click(screen.getAllByText('newsFlashes.new_flash')[0]);
@@ -186,7 +252,7 @@ describe('NewsFlashesPage', () => {
         );
     });
 
-    it('lists tests and rubrics as linked resources', () => {
+    it('lists tests, rubrics, essays and live-writing sessions as linked resources', async () => {
         renderPage();
         fireEvent.click(screen.getAllByText('newsFlashes.new_flash')[0]);
         const linkedType = screen.getByLabelText('newsFlashes.field_linked_resource');
@@ -196,6 +262,12 @@ describe('NewsFlashesPage', () => {
 
         fireEvent.change(linkedType, { target: { value: 'rubric' } });
         expect(screen.getByRole('option', { name: 'Essay Rubric' })).toBeInTheDocument();
+
+        fireEvent.change(linkedType, { target: { value: 'essay' } });
+        expect(screen.getByRole('option', { name: 'Opinion Essay' })).toBeInTheDocument();
+
+        fireEvent.change(linkedType, { target: { value: 'liveWriting' } });
+        expect(await screen.findByRole('option', { name: 'Picture Prompt' })).toBeInTheDocument();
     });
 
     it('does not save when the title is empty', () => {
@@ -291,6 +363,9 @@ describe('NewsFlashesPage', () => {
                 content: undefined,
                 url: undefined,
                 cefrLevel: undefined,
+                publishAt: undefined,
+                expiresAt: undefined,
+                classIds: undefined,
                 linkedResourceType: undefined,
                 linkedResourceId: undefined,
             })
@@ -320,6 +395,21 @@ describe('NewsFlashesPage', () => {
             'href',
             '/rubrics/r1'
         );
+    });
+
+    it('links essay and live-writing badges on listed flashes', async () => {
+        (mockAppValue.newsFlashes as NewsFlash[]).push(
+            { ...mockFlash2, id: 'f6', linkedResourceType: 'essay', linkedResourceId: 'e1' },
+            { ...mockFlash2, id: 'f7', linkedResourceType: 'liveWriting', linkedResourceId: 'lw1' }
+        );
+        renderPage();
+        expect(screen.getByRole('link', { name: 'newsFlashes.linked_essay: Opinion Essay' })).toHaveAttribute(
+            'href',
+            '/essays/e1'
+        );
+        expect(
+            await screen.findByRole('link', { name: 'newsFlashes.linked_liveWriting: Picture Prompt' })
+        ).toHaveAttribute('href', '/live/lw1');
     });
 
     it('shows a plain badge when the linked resource no longer exists', () => {

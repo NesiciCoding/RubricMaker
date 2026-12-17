@@ -113,6 +113,10 @@ The RLS recursion bug (fixed in `013_fix_rls_recursion.sql`) was caused by polic
 - `monitoring.failed_jobs(since interval default '1 day')` (091) returns two counts — failed `pg_cron` runs and failed `pg_net` calls — for the Grafana alerts in `docker/observability/alerting/`. It is `SECURITY DEFINER` because pg_cron's RLS hides the migrator's jobs from any other role, so it returns counts only (never job commands or response bodies), sits in the `monitoring` schema that PostgREST does not expose, and is executable only by `pg_monitor` members.
 - `monitoring.app_*` (092) feed Grafana's Application Usage dashboard under the same rules: `app_entity_counts()`, `app_active_teachers(from, to)`, `app_daily_activity(from, to)` (UTC days), `app_school_activity()`, `app_top_graders(max_rows)` and `app_latest_activity()` return counts, timestamps, school names and display names (or a masked email initial), never row contents. A new dashboard panel over app data gets a new function here, not a direct table query or a `BYPASSRLS` role. 092 also lets `pg_monitor` read `client_logs` (policy `client_logs_monitor_select`) for the Client Diagnostics and Web Vitals dashboards.
 
+## News flash visibility (126)
+
+- `get_my_news_flash_ids()` returns only a student's teacher(s)' flashes whose `data.publishAt` is due, whose `data.expiresAt` has not passed, and whose `data.classIds` is unset/empty or includes the student's `students.class_id`. Malformed schedule timestamps are ignored. Keep this filter in step with `src/utils/newsFlashVisibility.ts`, which the portal uses for the same check before render.
+
 ## School highlights (109)
 
 - `school_highlight_snapshots` holds one aggregate row per teacher per day (`student_count`, `cefr` level counts, `grammar` per-item `n`/`sum`), pushed by the teacher's client (`SchoolHighlightsSync` → `SchoolHighlightsAdapter`, built by `src/utils/schoolHighlights.ts` from the same aggregators the UI uses). Owner-only RLS, registered in `owner_data_tables()`, pruned after 730 days (`school-highlight-snapshots-cleanup`). It must never gain a student id, name, class or text column — `observabilityStack.test.ts` guards that.

@@ -29,6 +29,8 @@ const deckFlash: NewsFlash = base({
 const orphanDeckFlash: NewsFlash = base({ id: 'f5', title: 'Orphan deck', linkedResourceType: 'flashcardDeck' });
 const testFlash: NewsFlash = base({ id: 'f6', title: 'Test link', linkedResourceType: 'test' });
 const rubricFlash: NewsFlash = base({ id: 'f7', title: 'Rubric link', linkedResourceType: 'rubric' });
+const essayFlash: NewsFlash = base({ id: 'f8', title: 'Essay link', linkedResourceType: 'essay' });
+const liveFlash: NewsFlash = base({ id: 'f9', title: 'Live link', linkedResourceType: 'liveWriting' });
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -104,7 +106,7 @@ describe('NewsFlashTimeline', () => {
             <MemoryRouter>
                 <NewsFlashTimeline
                     studentId="s1"
-                    flashes={[urlFlash, deckFlash, orphanDeckFlash, testFlash, rubricFlash]}
+                    flashes={[urlFlash, deckFlash, orphanDeckFlash, testFlash, rubricFlash, essayFlash, liveFlash]}
                     readFlashIds={new Set()}
                     onOpen={onOpen}
                     onScrollToSection={onScrollToSection}
@@ -115,13 +117,15 @@ describe('NewsFlashTimeline', () => {
         expect(screen.getByText('newsFlashes.linked_flashcardDeck')).toBeInTheDocument();
         expect(screen.getByText('newsFlashes.linked_test')).toBeInTheDocument();
         expect(screen.getByText('newsFlashes.linked_rubric')).toBeInTheDocument();
+        expect(screen.getByText('newsFlashes.linked_essay')).toBeInTheDocument();
+        expect(screen.getByText('newsFlashes.linked_liveWriting')).toBeInTheDocument();
     });
 
     it('scrolls to the work and feedback sections via the linked buttons', () => {
         render(
             <NewsFlashTimeline
                 studentId="s1"
-                flashes={[testFlash, rubricFlash]}
+                flashes={[testFlash, rubricFlash, essayFlash, liveFlash]}
                 readFlashIds={new Set()}
                 onOpen={onOpen}
                 onScrollToSection={onScrollToSection}
@@ -131,5 +135,9 @@ describe('NewsFlashTimeline', () => {
         expect(onScrollToSection).toHaveBeenCalledWith('portal-section-work');
         fireEvent.click(screen.getByText('newsFlashes.linked_rubric'));
         expect(onScrollToSection).toHaveBeenCalledWith('portal-section-feedback');
+        fireEvent.click(screen.getByText('newsFlashes.linked_essay'));
+        expect(onScrollToSection).toHaveBeenCalledWith('portal-section-work');
+        fireEvent.click(screen.getByText('newsFlashes.linked_liveWriting'));
+        expect(onScrollToSection).toHaveBeenCalledWith('portal-section-live');
     });
 });

@@ -243,7 +243,7 @@ export interface NotificationDismissal {
 
 export type NewsFlashKind = 'article' | 'book' | 'video';
 
-export type NewsFlashLinkedResourceType = 'flashcardDeck' | 'test' | 'rubric';
+export type NewsFlashLinkedResourceType = 'flashcardDeck' | 'test' | 'rubric' | 'essay' | 'liveWriting';
 
 export interface NewsFlash {
     id: string;
@@ -258,6 +258,12 @@ export interface NewsFlash {
     cefrLevel?: CefrLevel;
     linkedResourceType?: NewsFlashLinkedResourceType;
     linkedResourceId?: string;
+    /** ISO timestamp when students start seeing the flash; unset means immediately */
+    publishAt?: string;
+    /** ISO timestamp after which students no longer see the flash; unset means no expiry */
+    expiresAt?: string;
+    /** Class ids this flash is targeted to; unset or empty means every class */
+    classIds?: string[];
     createdAt: string;
     updatedAt?: string;
 }
