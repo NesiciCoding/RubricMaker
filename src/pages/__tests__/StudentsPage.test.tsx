@@ -451,11 +451,15 @@ vi.mock('../../store/storage', (importOriginal) =>
     suiteMocks.pick(
         importOriginal,
         () => ({
+            getPendingSyncSummary: () => ({ count: 0, oldestQueuedAt: null, lastError: null }),
+            subscribePendingSync: () => () => {},
             exportFullBackup: vi.fn(() => '{}'),
             importFullBackup: vi.fn(() => true),
         }),
         {
             1: () => ({
+                getPendingSyncSummary: () => ({ count: 0, oldestQueuedAt: null, lastError: null }),
+                subscribePendingSync: () => () => {},
                 exportFullBackup: vi.fn(() => '{"data":"backup"}'),
                 importFullBackup: vi.fn(),
             }),

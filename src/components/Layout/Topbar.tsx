@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { Moon, Sun, Menu, Search } from 'lucide-react';
+import { Moon, Sun, Menu, Search, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useClasses, useSettings } from '../../context/AppContext';
 import { useMobileMenu } from '../../context/MobileMenuContext';
@@ -7,6 +7,8 @@ import NotificationBell from './NotificationBell';
 import GlobalSearch from '../Search/GlobalSearch';
 import SegmentedToggle from '../ui/SegmentedToggle';
 import { useRosterScope } from '../../hooks/useRosterScope';
+import { usePendingSync, retryPendingSync } from '../../hooks/usePendingSync';
+import { useToast } from '../../hooks/useToast';
 
 interface TopbarProps {
     title: string;
@@ -28,11 +30,14 @@ export default function Topbar({ title, actions, classSelector = false }: Topbar
     const { settings, updateSettings } = useSettings();
     const { scope, canSwitchScope } = useRosterScope();
 
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const { open: openMobileMenu } = useMobileMenu();
     const [searchOpen, setSearchOpen] = useState(false);
     const [searchOrigin, setSearchOrigin] = useState<{ x: number; y: number } | undefined>();
     const searchBtnRef = useRef<HTMLButtonElement>(null);
+    const pendingSync = usePendingSync();
+    const { showToast } = useToast();
+    const [retrying, setRetrying] = useState(false);
 
     useEffect(() => {
         function handleKeyDown(e: KeyboardEvent) {
@@ -52,6 +57,38 @@ export default function Topbar({ title, actions, classSelector = false }: Topbar
         const rect = el.getBoundingClientRect();
         return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
     }
+
+    async function handleRetry() {
+        if (retrying) return;
+        if (!navigator.onLine) {
+            showToast(t('pendingSync.retry_offline'), 'warning');
+            return;
+        }
+        setRetrying(true);
+        try {
+            const remaining = await retryPendingSync();
+            if (remaining === 0) showToast(t('pendingSync.retry_success'), 'success');
+            else showToast(t('pendingSync.retry_remaining', { count: remaining }), 'warning');
+        } catch {
+            showToast(t('toast.sync_error'), 'error');
+        } finally {
+            setRetrying(false);
+        }
+    }
+
+    const pendingDetail = [
+        pendingSync.oldestQueuedAt
+            ? t('pendingSync.pending_since', {
+                  time: new Date(pendingSync.oldestQueuedAt).toLocaleTimeString(i18n.language, {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                  }),
+              })
+            : null,
+        pendingSync.lastError ? t('pendingSync.last_error', { error: pendingSync.lastError }) : null,
+    ]
+        .filter(Boolean)
+        .join('\n');
 
     return (
         <header className="topbar">
@@ -107,6 +144,37 @@ export default function Topbar({ title, actions, classSelector = false }: Topbar
                 >
                     <Search size={18} />
                 </button>
+                {pendingSync.count > 0 && (
+                    <div
+                        className="topbar-pending-sync"
+                        role="status"
+                        title={pendingDetail || undefined}
+                        style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.25rem',
+                            padding: '0.125rem 0.375rem',
+                            borderRadius: '999px',
+                            border: '1px solid var(--yellow)',
+                            background: 'color-mix(in srgb, var(--yellow) 14%, var(--bg-elevated))',
+                            color: 'var(--text)',
+                            fontSize: '0.75rem',
+                            whiteSpace: 'nowrap',
+                        }}
+                    >
+                        <RefreshCw size={14} aria-hidden="true" />
+                        <span>{t('pendingSync.pending_count', { count: pendingSync.count })}</span>
+                        <button
+                            type="button"
+                            className="btn btn-ghost"
+                            onClick={handleRetry}
+                            disabled={retrying}
+                            style={{ padding: '0 0.375rem', minHeight: 24, fontSize: '0.75rem' }}
+                        >
+                            {retrying ? t('pendingSync.retrying') : t('pendingSync.retry_now')}
+                        </button>
+                    </div>
+                )}
                 <NotificationBell />
                 <button
                     className="btn btn-ghost btn-icon"

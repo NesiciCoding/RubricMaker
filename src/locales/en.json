@@ -4400,6 +4400,18 @@
         "voice_feedback_dropped": "Grades were saved, but {{count}} voice recording(s) did not fit in this device's storage and will be lost on reload. Connect to the cloud or remove old recordings to keep them.",
         "sync_not_allowed": "That change was refused by the server: you can only change your own classes. Nothing was lost."
     },
+    "pendingSync": {
+        "pending_count_one": "{{count}} change waiting to sync",
+        "pending_count_other": "{{count}} changes waiting to sync",
+        "pending_since": "Oldest change queued at {{time}}",
+        "last_error": "Last sync error: {{error}}",
+        "retry_now": "Retry now",
+        "retrying": "Retrying…",
+        "retry_success": "All changes synced.",
+        "retry_remaining_one": "{{count}} change is still waiting to sync.",
+        "retry_remaining_other": "{{count}} changes are still waiting to sync.",
+        "retry_offline": "You are offline. Changes will sync when you reconnect."
+    },
     "markSummary": {
         "studentTitle": "Recurring corrections",
         "studentIntro": "Proofreading marks across this student's marked essays, most frequent first.",
@@ -6849,6 +6861,7 @@
         "da_sync_item_student_password": "Student password login — from the Students page, generate a password for a student with an email on file, then share it with them directly. They sign in at the student portal with their email and that password, bypassing OTP email entirely (useful when school email filters block or delay Supabase's OTP messages). Teachers can use the same \"Sign in with password\" option once an administrator has set a password for their account in Supabase. Any signed-in user can also set or change their own password under Settings → General → Account password.",
         "da_sync_item_conflict": "Conflict resolution: when local and cloud data differ, the newest change wins. Edits made while offline are protected and never overwritten by older cloud data until they have synced.",
         "da_sync_item_loading": "Loading indicator: after signing in, a bar at the top of the screen shows the progress of loading your data from the cloud. On a new device or a large account this can take a while — your rubrics, grades and tests appear as soon as it finishes.",
+        "da_sync_item_pending": "Pending sync indicator: when changes cannot be sent, a badge in the top bar shows how many changes are waiting and the oldest queued time. Press Retry now to send them again.",
         "da_stress_title": "Stress-test logging",
         "da_stress_body_prefix": "Admins can build with",
         "da_stress_body_mid": "to record diagnostic events (actions, sync results, errors — never essay text, comments, or grades) to a",

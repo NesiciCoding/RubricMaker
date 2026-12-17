@@ -18,6 +18,7 @@ import {
     removePendingWrites,
     clearLocalData,
     loadWatermarks,
+    savePendingSyncError,
     type CollectionWatermark,
     DEFAULT_SETTINGS,
     migrateLegacyRubricVersions,
@@ -2140,6 +2141,7 @@ class StorageSyncService {
             console.warn(`[sync] pushOne(${entity}, ${action}) failed`, e);
             logEvent('sync', `pushOne:${entity}:${action}`, { id, error: String(e) }, 'warn');
             addToPendingQueue({ entity, action, payload, entityId: id });
+            savePendingSyncError(e instanceof Error ? e.message : String(e));
             this.pushOneFailCount++;
             if (this.pushOneFailCount === 3 && this.toastFn) {
                 this.toastFn(i18n.t('toast.sync_push_failed'), 'warning');

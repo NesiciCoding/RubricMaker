@@ -45,6 +45,9 @@ import {
     loadPendingQueue,
     addToPendingQueue,
     removePendingWrites,
+    getPendingSyncSummary,
+    savePendingSyncError,
+    subscribePendingSync,
     unconfirmedWriteIds,
     retargetPendingUpsertToDelete,
     loadTestTimer,
@@ -800,6 +803,49 @@ describe('pending sync queue', () => {
         removePendingWrites([queue[0].id]);
         expect(loadPendingQueue().map((op) => op.entityId)).toEqual(['r2']);
         expect(JSON.parse(localStorage.getItem('rm_pending_sync') ?? '[]')).toHaveLength(1);
+    });
+
+    it('getPendingSyncSummary reports count, oldest queued time and error, then clears on drain', () => {
+        const older = {
+            id: 'a',
+            entity: 'rubric',
+            action: 'upsert',
+            payload: { id: 'r1' },
+            queuedAt: '2026-01-01T10:00:00.000Z',
+        };
+        const newer = { ...older, id: 'b', payload: { id: 'r2' }, queuedAt: '2026-01-01T11:00:00.000Z' };
+        localStorage.setItem('rm_pending_sync', JSON.stringify([newer, older]));
+        const onChange = vi.fn();
+        const unsubscribe = subscribePendingSync(onChange);
+
+        savePendingSyncError('network down');
+        expect(getPendingSyncSummary()).toEqual({
+            count: 2,
+            oldestQueuedAt: older.queuedAt,
+            lastError: 'network down',
+        });
+        expect(onChange).toHaveBeenCalled();
+
+        removePendingWrites(['a']);
+        expect(getPendingSyncSummary()).toEqual({
+            count: 1,
+            oldestQueuedAt: newer.queuedAt,
+            lastError: 'network down',
+        });
+
+        removePendingWrites(['b']);
+        expect(getPendingSyncSummary()).toEqual({ count: 0, oldestQueuedAt: null, lastError: null });
+        unsubscribe();
+    });
+
+    it('notifies pending-sync subscribers when the queue changes', () => {
+        const onChange = vi.fn();
+        const unsubscribe = subscribePendingSync(onChange);
+        addToPendingQueue({ entity: 'rubric', action: 'upsert', payload: { id: 'r1' } });
+        expect(onChange).toHaveBeenCalledTimes(1);
+        unsubscribe();
+        addToPendingQueue({ entity: 'rubric', action: 'upsert', payload: { id: 'r2' } });
+        expect(onChange).toHaveBeenCalledTimes(1);
     });
 
     it('loadPendingQueue returns empty array when nothing queued', () => {

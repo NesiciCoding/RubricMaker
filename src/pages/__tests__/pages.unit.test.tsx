@@ -196,6 +196,8 @@ vi.mock('../../data/voTracks', () => ({
 vi.mock('../../store/storage', () => ({
     exportFullBackup: vi.fn(() => '{}'),
     importFullBackup: vi.fn(() => true),
+    getPendingSyncSummary: () => ({ count: 0, oldestQueuedAt: null, lastError: null }),
+    subscribePendingSync: () => () => {},
 }));
 
 function renderPage(el: React.ReactElement, route = '/', path = '/') {

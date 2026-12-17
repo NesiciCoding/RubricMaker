@@ -251,6 +251,8 @@ vi.mock('../../data/voTracks', () => ({
 vi.mock('../../store/storage', () => ({
     exportFullBackup: vi.fn(() => '{"data":"backup"}'),
     importFullBackup: vi.fn(() => true),
+    getPendingSyncSummary: () => ({ count: 0, oldestQueuedAt: null, lastError: null }),
+    subscribePendingSync: () => () => {},
 }));
 
 vi.mock('../../utils/rubricImport', () => ({

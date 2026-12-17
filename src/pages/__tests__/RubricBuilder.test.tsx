@@ -350,6 +350,8 @@ vi.mock('../../store/storage', () => ({
     loadCriterionClipboard: () => mockLoadCriterionClipboard(),
     loadUserTemplates: vi.fn(() => []),
     saveUserTemplates: vi.fn(),
+    getPendingSyncSummary: () => ({ count: 0, oldestQueuedAt: null, lastError: null }),
+    subscribePendingSync: () => () => {},
 }));
 
 vi.mock('../../components/CEFR/CefrPickerModal', () => ({
