@@ -141,7 +141,7 @@ type DeltaResult = { changes: RowChange[]; patched: number } | { fallback: Fallb
 
 class StorageSyncService {
     readonly adapter = new SupabaseAdapter();
-    private attachmentSync: AttachmentSync = new AttachmentSync(this.adapter);
+    readonly attachmentSync: AttachmentSync = new AttachmentSync(this.adapter);
     private recordingSync: RecordingSync = new RecordingSync(this.adapter);
     readonly feedbackAudioSync: FeedbackAudioSync = new FeedbackAudioSync(this.adapter);
     private status: SyncStatus = 'offline';

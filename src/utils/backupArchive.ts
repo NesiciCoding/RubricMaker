@@ -3,6 +3,7 @@ import type { StoreData } from '../store/storage';
 import { exportFullBackup } from '../store/storage';
 import { getDb } from '../services/database/lazyDb';
 import { getBlob, putBlob } from '../services/mediaStore';
+import { getAttachmentBlob } from '../services/attachmentStore';
 
 export type BackupFileKind = 'attachment' | 'exportTemplate' | 'feedbackAudio' | 'recording';
 
@@ -38,6 +39,7 @@ export interface BackupArchiveDeps {
     resolveUrl(kind: BackupFileKind, storagePath: string): Promise<string | null>;
     fetchBlob(url: string): Promise<Blob | null>;
     getLocalRecording(id: string): Promise<{ blob: Blob; mimeType: string } | null>;
+    getLocalAttachment(id: string): Promise<Blob | null>;
 }
 
 export interface ParsedBackupFile {
@@ -89,6 +91,7 @@ const defaultDeps: BackupArchiveDeps = {
     resolveUrl: defaultResolveUrl,
     fetchBlob: defaultFetchBlob,
     getLocalRecording: defaultGetLocalRecording,
+    getLocalAttachment: getAttachmentBlob,
 };
 
 const pathSegment = (value: string) => encodeURIComponent(value);
@@ -117,8 +120,8 @@ function mimeFor(blob: Blob, fallback: string | undefined): string {
 /**
  * Build a portable ZIP backup from the given (live) store state.
  *
- * Files already stored inline as data URLs stay in backup.json. Cloud-stored files
- * (attachments, export templates, voice feedback, recordings) are fetched into the ZIP
+ * Files already stored inline as data URLs stay in backup.json. Files kept on this device
+ * (attachments) or in the cloud (attachments, export templates, voice feedback, recordings) go into the ZIP
  * and listed in manifest.json so a restore does not depend on expiring signed URLs.
  * Files that cannot be read are counted in `missingFiles` instead of being silently lost.
  */
@@ -133,7 +136,9 @@ export async function createBackupArchive(
     for (const attachment of listOf<Attachment & { storagePath?: string }>(store.attachments)) {
         if (!attachment || typeof attachment.id !== 'string') continue;
         if (typeof attachment.dataUrl === 'string' && attachment.dataUrl.startsWith('data:')) continue;
-        const blob = await fetchStoredBlob(deps, 'attachment', attachment.storagePath, attachment.dataUrl);
+        const blob =
+            (await deps.getLocalAttachment(attachment.id).catch(() => null)) ??
+            (await fetchStoredBlob(deps, 'attachment', attachment.storagePath, attachment.dataUrl));
         if (!blob) {
             missingFiles++;
             continue;

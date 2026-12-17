@@ -19,6 +19,11 @@ let dbPromise: Promise<IDBDatabase> | null = null;
 function openDb(): Promise<IDBDatabase> {
     if (!dbPromise) {
         dbPromise = new Promise((resolve, reject) => {
+            if (typeof indexedDB === 'undefined') {
+                dbPromise = null;
+                reject(new Error('IndexedDB unavailable'));
+                return;
+            }
             const request = indexedDB.open(DB_NAME, DB_VERSION);
             request.onupgradeneeded = () => {
                 const db = request.result;
@@ -69,15 +74,23 @@ export async function listIds(): Promise<string[]> {
     return keys.map(String);
 }
 
+export async function listRecords(): Promise<MediaRecord[]> {
+    return withStore<MediaRecord[]>('readonly', (store) => store.getAll());
+}
+
+// Scans (services/scanStore) and attachments (services/attachmentStore) share this store under
+// their own key prefixes and have their own lifecycles; only un-prefixed recording keys are swept.
+const NAMESPACED_KEY = /^(scan|att)_/;
+
 /**
- * Deletes any stored blob whose id isn't in `referencedIds`. A recording's blob is
+ * Deletes any stored recording blob whose id isn't in `referencedIds`. A recording's blob is
  * normally deleted alongside its SessionRecording (RecordingSync.deleteRecording), but
  * a remote hydrate/merge can drop a session's recordings without an app-level delete
  * ever running (e.g. deleted on another device) — this sweeps those up after each sync.
  */
 export async function pruneOrphanedBlobs(referencedIds: ReadonlySet<string>): Promise<void> {
     const ids = await listIds();
-    const orphaned = ids.filter((id) => !referencedIds.has(id));
+    const orphaned = ids.filter((id) => !NAMESPACED_KEY.test(id) && !referencedIds.has(id));
     for (const id of orphaned) {
         await deleteBlob(id);
     }

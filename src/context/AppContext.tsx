@@ -49,6 +49,8 @@ import { baseLanguage, chosenUiLanguage } from '../utils/uiLanguage';
 import { initClientLogger, setLoggerContext, CLIENT_LOGGING_ENABLED } from '../services/logging/clientLogger';
 import { initAuditLogger, clearAuditLogger } from '../services/database/AuditLogger';
 import type { DatabaseConfig } from '../services/database';
+import type { Attachment } from '../types';
+import { useMoveAttachmentBytes } from '../hooks/useMoveAttachmentBytes';
 
 export { useRoster, useStudents, useClasses, useGrading } from './domains/roster';
 export { useAuthoring } from './domains/authoring';
@@ -70,6 +72,12 @@ function resolveHydrated(result: HydrateResult, base: StoreData): Partial<StoreD
     };
 }
 
+function differsOnlyInDataUrl(a: Attachment, b: Attachment): boolean {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)] as (keyof Attachment)[]);
+    keys.delete('dataUrl');
+    return [...keys].every((k) => a[k] === b[k]);
+}
+
 function hasUnmigratedLocalData(s: StoreData): boolean {
     return s.rubrics.length > 0 || s.students.length > 0 || s.classes.some((c) => c.id !== 'default');
 }
@@ -83,6 +91,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // every effect, they observe the fresh snapshot even when invoked from a descendant's
     // useLayoutEffect — an effect-based sync (layout or passive) would lag behind by a commit.
     const currentStateRef = useRef(state);
+    useMoveAttachmentBytes(state.attachments, dispatch);
     // Synced during render (not in an effect) so ref-based action reads — including render-time
     // predicates like `isFavoriteStandard` — see the state being rendered. Deliberate deviation
     // from the react-hooks/refs rule: a discarded render is corrected by the next committed one,
@@ -637,7 +646,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // for a batch of full-size essays. The first starts now, the rest queue behind it; pushes
         // from later effect runs can still overlap.
         let attachmentPushes: Promise<void> | undefined;
+        const prevAttachments = new Map(prev.attachments.map((a) => [a.id, a]));
         for (const att of changedAttachments.upserted) {
+            // Moving the bytes into the local blob store changes nothing the server holds.
+            const before = prevAttachments.get(att.id);
+            if (before && differsOnlyInDataUrl(before, att)) continue;
             const push = () =>
                 storageSync.pushOne(
                     knownAttachmentIds.has(att.id) ? 'attachmentMeta' : 'attachment',

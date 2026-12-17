@@ -420,7 +420,7 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `src/utils/testClone.ts` | Copies a test for Duplicate: fresh question/option ids, no list position or sharing |
 | `src/utils/materialSharing.ts` | Resolves a rubric/test/folder's effective sharing (own → folder chain → teacher default → private, mirroring migration 095) and groups colleagues' shared material per teacher |
 | `src/utils/hydratedGradeMerge.ts` | Lays edits made before a saved grade finished loading over that saved record, so untouched scores survive |
-| `src/utils/attachmentLimits.ts` | Per-file attachment size limits (2 MB in local mode, 50 MB with a database) and file-size formatting |
+| `src/utils/attachmentLimits.ts` | Per-file attachment size limits (50 MB; 2 MB offline in a browser without IndexedDB) and file-size formatting |
 | `src/utils/documentAnchorMapping.ts` | Comment and proof-mark anchors across document edits: moves each anchor through a transaction's text changes and reports which collapsed marks must become unanchored |
 | `src/utils/comparativeMatchups.ts` | Comparative-grading pairing logic: per-student matchup counts and next-pair selection against the persisted, per-rubric matchup history (`Rubric.comparativeMatchupLimit`) |
 | `src/utils/folders.ts` | Folder helpers for all four lists: `ALL_FOLDERS`, `MAX_FOLDER_DEPTH`, ordered folders per level (`childFolders`), paths (`folderPath`/`folderPathLabel`, `folderDepth`), `descendantFolderIds`, `countInFolderTree`, `canNestFolder`, `nextFolderOrder` per parent |
@@ -457,6 +457,7 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `src/utils/scanRecord.ts` | Builds the persisted `Scan` record on review confirm and the discard-after-OCR decision |
 | `src/utils/scanRetention.ts` | One-academic-year retention: finds and sweeps scans past the cap (client counterpart to the server `get_overdue_scans()`) |
 | `src/services/scanStore.ts` | Scan image blobs in the shared `rm_media` IndexedDB store, namespaced by a `scan_` id prefix |
+| `src/services/attachmentStore.ts` | Attachment bytes in the shared `rm_media` IndexedDB store (`att_` prefix), so attachment records hold metadata only; `loadAttachmentBlob` reads them from the record, the device or the cloud (keeping a cloud download for offline use) |
 | `src/services/database/ScanSync.ts` | Cloud sync for scans (blob upload + metadata upsert to the `scans` bucket / `scan_metadata` table, signed-URL read), mirroring `RecordingSync` |
 | `src/utils/examScanRegions.ts` | Maps a CITO exam answer sheet's `answerSheetGeometry()` mm boxes onto scanned-page pixel regions, and detects marked choice bubbles and one-mark-per-row bubble grids by ink coverage (OMR, not OCR), flagging rows with two marks or none |
 | `src/utils/examScanAnswers.ts` | Reads one printed page of a scanned answer sheet into draft `TestAnswer`s (bubble detection or per-region OCR) and merges a student's pages in printed question order |

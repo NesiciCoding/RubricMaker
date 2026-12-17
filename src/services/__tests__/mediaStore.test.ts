@@ -82,6 +82,16 @@ describe('pruneOrphanedBlobs', () => {
         expect((await listIds()).sort()).toEqual(['kept']);
     });
 
+    it('leaves attachment and scan blobs alone: they are not recordings', async () => {
+        await putBlob('att_a1', makeBlob('1'), 'application/pdf');
+        await putBlob('scan_s1', makeBlob('2'), 'image/jpeg');
+        await putBlob('orphan', makeBlob('3'), 'audio/webm');
+
+        await pruneOrphanedBlobs(new Set());
+
+        expect((await listIds()).sort()).toEqual(['att_a1', 'scan_s1']);
+    });
+
     it('deletes nothing when every blob is referenced', async () => {
         await putBlob('a', makeBlob('1'), 'audio/webm');
         await putBlob('b', makeBlob('2'), 'audio/webm');

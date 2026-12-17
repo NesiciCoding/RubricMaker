@@ -1,0 +1,80 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
+import type { Attachment } from '../../types';
+import { useMoveAttachmentBytes } from '../useMoveAttachmentBytes';
+import { useAttachmentDataUrl } from '../useAttachmentDataUrl';
+
+const store = vi.hoisted(() => ({
+    putAttachmentBlob: vi.fn(async (_id: string, _blob: Blob) => true),
+    loadAttachmentDataUrl: vi.fn(async (_a: Attachment): Promise<string | null> => 'data:text/plain;base64,aGk='),
+}));
+vi.mock('../../services/attachmentStore', () => ({
+    hasInlineBytes: (a: Attachment) => a.dataUrl.startsWith('data:'),
+    putAttachmentBlob: store.putAttachmentBlob,
+    loadAttachmentDataUrl: store.loadAttachmentDataUrl,
+}));
+
+const att = (id: string, dataUrl: string): Attachment => ({
+    id,
+    name: `${id}.txt`,
+    mimeType: 'text/plain',
+    dataUrl,
+    size: 2,
+    addedAt: '2026-01-01T00:00:00.000Z',
+});
+const INLINE = 'data:text/plain;base64,aGk=';
+
+beforeEach(() => {
+    store.putAttachmentBlob.mockReset().mockResolvedValue(true);
+    store.loadAttachmentDataUrl.mockReset().mockResolvedValue(INLINE);
+});
+
+describe('useMoveAttachmentBytes', () => {
+    it('moves inline bytes to the device store and reports which records may drop them', async () => {
+        const dispatch = vi.fn();
+        renderHook(() => useMoveAttachmentBytes([att('a1', INLINE), att('a2', ''), att('a3', INLINE)], dispatch));
+
+        await waitFor(() =>
+            expect(dispatch).toHaveBeenCalledWith({ type: 'ATTACHMENT_BYTES_STORED', ids: ['a1', 'a3'] })
+        );
+        expect(store.putAttachmentBlob).toHaveBeenCalledTimes(2);
+        expect(await (store.putAttachmentBlob.mock.calls[0][1] as Blob).text()).toBe('hi');
+    });
+
+    it('keeps the bytes inline when the store refuses them, and does not retry every render', async () => {
+        store.putAttachmentBlob.mockResolvedValue(false);
+        const dispatch = vi.fn();
+        const attachments = [att('a1', INLINE)];
+        const { rerender } = renderHook(({ list }) => useMoveAttachmentBytes(list, dispatch), {
+            initialProps: { list: attachments },
+        });
+        await waitFor(() => expect(store.putAttachmentBlob).toHaveBeenCalledTimes(1));
+
+        rerender({ list: [...attachments] });
+
+        await Promise.resolve();
+        expect(store.putAttachmentBlob).toHaveBeenCalledTimes(1);
+        expect(dispatch).not.toHaveBeenCalled();
+    });
+});
+
+describe('useAttachmentDataUrl', () => {
+    it('serves inline bytes at once', () => {
+        const { result } = renderHook(() => useAttachmentDataUrl(att('a1', INLINE)));
+        expect(result.current).toEqual({ status: 'ready', dataUrl: INLINE });
+        expect(store.loadAttachmentDataUrl).not.toHaveBeenCalled();
+    });
+
+    it('loads stored bytes, and says so when they cannot be had', async () => {
+        const { result, rerender } = renderHook(({ a }) => useAttachmentDataUrl(a), {
+            initialProps: { a: att('a1', '') },
+        });
+        expect(result.current.status).toBe('loading');
+        await waitFor(() => expect(result.current).toEqual({ status: 'ready', dataUrl: INLINE }));
+
+        store.loadAttachmentDataUrl.mockResolvedValue(null);
+        rerender({ a: att('a2', '') });
+        expect(result.current.status).toBe('loading');
+        await waitFor(() => expect(result.current.status).toBe('unavailable'));
+    });
+});

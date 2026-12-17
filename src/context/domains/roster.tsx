@@ -19,6 +19,8 @@ import type {
 } from '../../types';
 import { StoreData } from '../../store/storage';
 import { nanoid } from '../../utils/nanoid';
+import { dataUrlToBlob } from '../../utils/fileToDataUrl';
+import { hasInlineBytes, putAttachmentBlob } from '../../services/attachmentStore';
 import { loadDb } from '../../services/database/lazyDb';
 import { loadSupabaseConfig } from '../../services/database/supabaseConfig';
 import { isLocalMode, loadPendingQueue, removePendingWrites } from '../../store/storage';
@@ -314,10 +316,22 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
     };
     const addAttachment = (a: Omit<Attachment, 'id' | 'addedAt'>): Attachment => {
         const att: Attachment = { ...a, id: nanoid(), addedAt: new Date().toISOString() };
-        dispatch({ type: 'ADD_ATTACHMENT', payload: att });
+        const parsed = hasInlineBytes(att) ? dataUrlToBlob(att.dataUrl) : null;
+        if (!parsed) {
+            dispatch({ type: 'ADD_ATTACHMENT', payload: att });
+            return att;
+        }
+        // The bytes reach the device's blob store before the record reaches state, so neither state
+        // nor the localStorage cache ever holds them; a store that can't take them leaves them inline.
+        void putAttachmentBlob(att.id, parsed.blob).then((stored) =>
+            dispatch({ type: 'ADD_ATTACHMENT', payload: stored ? { ...att, dataUrl: '' } : att })
+        );
         return att;
     };
-    const deleteAttachment = (id: string) => dispatch({ type: 'DELETE_ATTACHMENT', id });
+    const deleteAttachment = (id: string) => {
+        dispatch({ type: 'DELETE_ATTACHMENT', id });
+        void import('../../services/attachmentStore').then((m) => m.deleteAttachmentBlobs([id]));
+    };
     const updateAttachmentCorrection = (id: string, html: string | null) =>
         dispatch({ type: 'UPDATE_ATTACHMENT_CORRECTION', id, html });
     const addComparativeMatchup = (rubricId: string, studentAId: string, studentBId: string) => {
@@ -360,6 +374,10 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         if (recordingIds.length > 0) {
             const { deleteBlob } = await import('../../services/mediaStore');
             await Promise.all(recordingIds.map((rid) => deleteBlob(rid).catch(() => undefined)));
+        }
+        if (attachmentIds.size > 0) {
+            const { deleteAttachmentBlobs } = await import('../../services/attachmentStore');
+            await deleteAttachmentBlobs(attachmentIds).catch(() => undefined);
         }
         return { success: true, leftoverFiles };
     };

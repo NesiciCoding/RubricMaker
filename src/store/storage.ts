@@ -1620,6 +1620,7 @@ export function clearLocalData(): void {
     resetPersistedCollections();
     resetSnapshotPool();
     void clearSnapshots();
+    void import('../services/attachmentStore').then((m) => m.clearAttachmentBlobs());
 }
 
 // ─── Incremental-sync watermarks ───────────────────────────────────────────────
