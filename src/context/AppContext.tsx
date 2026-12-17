@@ -166,6 +166,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         return merged;
     }, []);
+    // A failed push queued by an older version may carry file bytes or recordings inline.
+    useEffect(() => {
+        void import('../services/pendingQueueBytes').then((m) => m.slimPendingQueue()).catch(() => {});
+    }, []);
     // The connected-session student rubric cache lives in IndexedDB, which can only be read
     // asynchronously, so it is merged in after the synchronous localStorage boot.
     useEffect(() => {
