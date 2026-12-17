@@ -410,6 +410,7 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `src/utils/tieredSheet.ts` | A tiered rubric as its paper sheet (requirements, tier columns, bands with statements; a grade's tier, ticks, chosen bands and verdict), rendered by `tieredSheetHtml.ts` (PDF/print), `tieredSheetDocx.ts` (DOCX) and `TieredSheetView` (previews) |
 | `src/utils/import/sheetImport.ts` | Recognises tiered rubric sheets in DOCX (mammoth HTML, merged cells resolved) and PDF (text positions): tier columns, band codes, statements, requirements, criterion names, track/year mapping and broken-ligature repair |
 | `src/utils/rubricWeights.ts` | Even criterion-weight split for the Rubric Builder, and the check that keeps an untouched split at 100% as criteria are added or removed |
+| `src/utils/rubricBuilderHelpers.ts` | Rubric Builder row helpers: default new level and criterion shapes, the shared level columns across criteria, and sub-item preview text for the grid and designer views |
 | `src/utils/csvDownload.ts` | Shared CSV download (UTF-8 BOM so Excel keeps accented and non-Latin names), ISO `YYYY-MM-DD` dates, and collision-free column labels for repeated or blank criterion titles |
 | `src/utils/statisticsExport.ts` | CSV builders for the Statistics page: By Rubric totals with per-criterion columns, and By Test totals, sections and question percentages |
 | `src/utils/studentValidation.ts` | Add-student checks (loose email format, same name already in the class) and the students CSV export rows (name, email, class, student number) |
