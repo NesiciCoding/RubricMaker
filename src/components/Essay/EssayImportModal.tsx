@@ -82,11 +82,11 @@ export default function EssayImportModal({
             const rows = await onFetchSubmissions(teacherKey ?? '');
             setSubmissions(rows);
         } catch {
-            setDbError('Failed to load submissions. Make sure you are connected to the database.');
+            setDbError(t('essay.import_db_load_failed'));
         } finally {
             setLoadingDb(false);
         }
-    }, [hasDb, teacherKey, onFetchSubmissions]);
+    }, [hasDb, teacherKey, onFetchSubmissions, t]);
 
     useEffect(() => {
         if (tab === 'database' && hasDb) loadSubmissions();
@@ -98,11 +98,11 @@ export default function EssayImportModal({
         setError('');
         const submission = decodeEssaySubmission(code.trim());
         if (!submission) {
-            setError('Invalid submission code. Make sure you copied the full code from the student.');
+            setError(t('essay.import_invalid_code'));
             return;
         }
         if (submission.assignmentRubricId !== rubricId || submission.assignmentStudentId !== studentId) {
-            setError(`This submission is for a different student or rubric.`);
+            setError(t('essay.import_wrong_student'));
             return;
         }
         const dateStr = new Date(submission.submittedAt).toLocaleDateString(i18n.language);
@@ -122,7 +122,7 @@ export default function EssayImportModal({
             wordLimitStatus: submission.wordLimitStatus,
         });
         setImported(true);
-    }, [code, rubricId, studentId, studentName, onImport, i18n.language]);
+    }, [code, rubricId, studentId, studentName, onImport, i18n.language, t]);
 
     // ── DB import ─────────────────────────────────────────────────────────────
 
@@ -134,7 +134,7 @@ export default function EssayImportModal({
             try {
                 const url = await onGetSignedUrl(sub.storagePath);
                 if (!url) {
-                    setDbError('Could not get download URL. Try again.');
+                    setDbError(t('essay.import_no_url'));
                     setImportingId(null);
                     return;
                 }
@@ -153,30 +153,30 @@ export default function EssayImportModal({
                 });
                 setImported(true);
             } catch {
-                setDbError('Failed to download essay. Check your connection and try again.');
+                setDbError(t('essay.import_download_failed'));
             } finally {
                 setImportingId(null);
             }
         },
-        [onGetSignedUrl, rubricId, studentId, studentName, onImport, i18n.language]
+        [onGetSignedUrl, rubricId, studentId, studentName, onImport, i18n.language, t]
     );
 
     const handleDelete = useCallback(
         async (sub: DbSubmission) => {
             /* v8 ignore next -- delete button only renders when onDeleteSubmission is provided */
             if (!onDeleteSubmission) return;
-            if (!confirm(`Delete this submission from ${sub.studentEmail ?? 'student'}? This cannot be undone.`))
-                return;
+            const who = sub.studentEmail ?? t('essay.import_anonymous');
+            if (!confirm(t('essay.import_delete_confirm', { who }))) return;
             setDeletingId(sub.id);
             const result = await onDeleteSubmission(sub.id, sub.storagePath);
             setDeletingId(null);
             if (result.success) {
                 setSubmissions((prev) => prev.filter((s) => s.id !== sub.id));
             } else {
-                setDbError(`Delete failed: ${result.error}`);
+                setDbError(t('essay.import_delete_failed', { error: result.error }));
             }
         },
-        [onDeleteSubmission]
+        [onDeleteSubmission, t]
     );
 
     // ── Shared success screen ─────────────────────────────────────────────────
@@ -196,7 +196,7 @@ export default function EssayImportModal({
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <Upload size={18} style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
                         <h2 id="essay-import-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>
-                            Import essay — {studentName}
+                            {t('essay.import_title', { name: studentName })}
                         </h2>
                     </div>
                     <button className="btn btn-ghost btn-icon btn-sm" onClick={onClose} aria-label={t('common.close')}>
@@ -215,10 +215,13 @@ export default function EssayImportModal({
                 >
                     <CheckCircle size={40} style={{ color: 'var(--green-text)' }} />
                     <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--green-text)' }}>
-                        Essay imported successfully!
+                        {t('essay.import_success')}
                     </div>
                     <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-                        {meta.wordCount} words · submitted {new Date(meta.submittedAt).toLocaleString(i18n.language)}
+                        {t('essay.import_success_meta', {
+                            count: meta.wordCount,
+                            date: new Date(meta.submittedAt).toLocaleString(i18n.language),
+                        })}
                     </div>
                     {meta.wordLimitStatus === 'over' && (
                         <div
@@ -257,10 +260,10 @@ export default function EssayImportModal({
                         </div>
                     )}
                     <p style={{ fontSize: '0.8rem', color: 'var(--text-dim)', margin: 0 }}>
-                        The essay has been added as an attachment. You can view and analyse it in the Attachments panel.
+                        {t('essay.import_success_note')}
                     </p>
                     <button className="btn btn-primary btn-sm" onClick={onClose}>
-                        Close
+                        {t('common.close')}
                     </button>
                 </div>
             </Modal>
@@ -282,7 +285,7 @@ export default function EssayImportModal({
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <Upload size={18} style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
                     <h2 id="essay-import-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>
-                        Import essay — {studentName}
+                        {t('essay.import_title', { name: studentName })}
                     </h2>
                 </div>
                 <button className="btn btn-ghost btn-icon btn-sm" onClick={onClose} aria-label={t('common.close')}>
@@ -299,18 +302,18 @@ export default function EssayImportModal({
                         background: 'var(--bg-elevated)',
                     }}
                 >
-                    {(['database', 'code'] as Tab[]).map((t) => (
+                    {(['database', 'code'] as Tab[]).map((tabKey) => (
                         <button
-                            key={t}
-                            onClick={() => setTab(t)}
+                            key={tabKey}
+                            onClick={() => setTab(tabKey)}
                             style={{
                                 flex: 1,
                                 padding: '10px 0',
                                 border: 'none',
                                 background: 'none',
-                                fontWeight: tab === t ? 700 : 400,
-                                color: tab === t ? 'var(--accent-text)' : 'var(--text-muted)',
-                                borderBottom: tab === t ? '2px solid var(--accent)' : '2px solid transparent',
+                                fontWeight: tab === tabKey ? 700 : 400,
+                                color: tab === tabKey ? 'var(--accent-text)' : 'var(--text-muted)',
+                                borderBottom: tab === tabKey ? '2px solid var(--accent)' : '2px solid transparent',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -319,13 +322,13 @@ export default function EssayImportModal({
                                 fontSize: '0.875rem',
                             }}
                         >
-                            {t === 'database' ? (
+                            {tabKey === 'database' ? (
                                 <>
-                                    <Database size={13} /> From database
+                                    <Database size={13} /> {t('essay.import_tab_database')}
                                 </>
                             ) : (
                                 <>
-                                    <FileText size={13} /> Paste code
+                                    <FileText size={13} /> {t('essay.import_tab_code')}
                                 </>
                             )}
                         </button>
@@ -339,7 +342,7 @@ export default function EssayImportModal({
                     <>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                             <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-                                Submissions for this assignment stored in the database.
+                                {t('essay.import_db_hint')}
                             </p>
                             <button
                                 className="btn btn-ghost btn-icon btn-sm"
@@ -381,7 +384,7 @@ export default function EssayImportModal({
                                     fontSize: '0.875rem',
                                 }}
                             >
-                                No submissions yet for this assignment.
+                                {t('essay.import_db_empty')}
                             </div>
                         ) : (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -407,7 +410,7 @@ export default function EssayImportModal({
                                                     whiteSpace: 'nowrap',
                                                 }}
                                             >
-                                                {sub.studentEmail ?? 'Anonymous'}
+                                                {sub.studentEmail ?? t('essay.import_anonymous')}
                                             </div>
                                             <div
                                                 style={{
@@ -420,8 +423,10 @@ export default function EssayImportModal({
                                                 }}
                                             >
                                                 <span>
-                                                    {sub.wordCount} words ·{' '}
-                                                    {new Date(sub.submittedAt).toLocaleString(i18n.language)}
+                                                    {t('essay.import_submission_meta', {
+                                                        count: sub.wordCount,
+                                                        date: new Date(sub.submittedAt).toLocaleString(i18n.language),
+                                                    })}
                                                 </span>
                                                 {sub.wordLimitStatus === 'over' && (
                                                     <span
@@ -466,7 +471,9 @@ export default function EssayImportModal({
                                             disabled={!!importingId || !!deletingId}
                                             onClick={() => handleImportFromDb(sub)}
                                         >
-                                            {importingId === sub.id ? 'Importing…' : 'Import'}
+                                            {importingId === sub.id
+                                                ? t('essay.import_action_busy')
+                                                : t('essay.import_action')}
                                         </button>
                                         {onDeleteSubmission && (
                                             <button
@@ -486,7 +493,7 @@ export default function EssayImportModal({
                         )}
                         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                             <button className="btn btn-secondary btn-sm" onClick={onClose}>
-                                Cancel
+                                {t('common.cancel')}
                             </button>
                         </div>
                     </>
@@ -496,10 +503,10 @@ export default function EssayImportModal({
                 {tab === 'code' && (
                     <>
                         <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-                            Paste the submission code the student sent you. The essay will be added as an attachment.
+                            {t('essay.import_code_hint')}
                         </p>
                         <div className="form-group" style={{ marginBottom: 0 }}>
-                            <label>Submission code</label>
+                            <label>{t('essay.submission_code_label')}</label>
                             <textarea
                                 value={code}
                                 onChange={(e) => {
@@ -527,14 +534,14 @@ export default function EssayImportModal({
                         )}
                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                             <button className="btn btn-secondary btn-sm" onClick={onClose}>
-                                Cancel
+                                {t('common.cancel')}
                             </button>
                             <button
                                 className="btn btn-primary btn-sm"
                                 onClick={handleImportCode}
                                 disabled={!code.trim()}
                             >
-                                <Upload size={14} /> Import essay
+                                <Upload size={14} /> {t('essay.import_action_essay')}
                             </button>
                         </div>
                     </>
