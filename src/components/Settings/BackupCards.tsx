@@ -6,19 +6,41 @@ import Modal from '../ui/Modal';
 import { usePlatform } from '../../context/AppContext';
 import { useStoreSelector } from '../../context/useStore';
 import { useToast } from '../../hooks/useToast';
-import { exportFullBackup } from '../../store/storage';
+import type { StoreData } from '../../store/storage';
 import { diffRestoredSettings, hasIgnoredProtectedSettings, type SettingChange } from '../../utils/backupSettings';
+import {
+    createBackupArchive,
+    parseBackupFile,
+    restoreBackupRecordings,
+    type BackupRecordingFile,
+} from '../../utils/backupArchive';
 import BackupSettingsChanges from './BackupSettingsChanges';
 
-function downloadFullBackup() {
-    const json = exportFullBackup();
-    saveAs(new Blob([json], { type: 'application/json' }), 'rubric-maker-backup.json');
+const selectStore = (state: StoreData) => state;
+
+function useBackupDownload() {
+    const { t } = useTranslation();
+    const { showToast } = useToast();
+    // Read the live store, not the localStorage cache: connected sessions skip that cache.
+    const store = useStoreSelector(selectStore);
+    return async () => {
+        try {
+            const { blob, filename, missingFiles } = await createBackupArchive(store);
+            saveAs(blob, filename);
+            if (missingFiles > 0) {
+                showToast(t('settings.backup_export_missing', { count: missingFiles }), 'warning');
+            }
+        } catch {
+            showToast(t('toast.export_error'), 'error');
+        }
+    };
 }
 
 export function BackupRestoreCard() {
     const { t } = useTranslation();
     const { showToast } = useToast();
     const { importBackup } = usePlatform();
+    const downloadBackup = useBackupDownload();
     const {
         students: allStudents,
         classes,
@@ -44,53 +66,54 @@ export function BackupRestoreCard() {
         settingsChanges: SettingChange[];
         ignoredProtectedSettings: boolean;
     }
-    const [backupPreview, setBackupPreview] = useState<{ json: string; summary: BackupSummary } | null>(null);
+    const [backupPreview, setBackupPreview] = useState<{
+        json: string;
+        recordings: BackupRecordingFile[];
+        summary: BackupSummary;
+    } | null>(null);
 
-    function handleBackupImport(e: React.ChangeEvent<HTMLInputElement>) {
+    async function handleBackupImport(e: React.ChangeEvent<HTMLInputElement>) {
         const file = e.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-            const json = reader.result as string;
-            try {
-                const data = JSON.parse(json) as Record<string, unknown>;
-                if (!data || typeof data !== 'object' || Array.isArray(data)) {
-                    showToast(t('toast.import_error'), 'error');
-                    return;
-                }
-                const backupSettings =
-                    data.settings && typeof data.settings === 'object' && !Array.isArray(data.settings)
-                        ? (data.settings as Record<string, unknown>)
-                        : null;
-                setBackupPreview({
-                    json,
-                    summary: {
-                        rubrics: data.rubrics !== undefined && Array.isArray(data.rubrics) ? data.rubrics.length : 0,
-                        students:
-                            data.students !== undefined && Array.isArray(data.students) ? data.students.length : 0,
-                        classes: data.classes !== undefined && Array.isArray(data.classes) ? data.classes.length : 0,
-                        studentRubrics:
-                            data.studentRubrics !== undefined && Array.isArray(data.studentRubrics)
-                                ? data.studentRubrics.length
-                                : 0,
-                        settingsChanges: backupSettings ? diffRestoredSettings(settings, backupSettings) : [],
-                        ignoredProtectedSettings: backupSettings
-                            ? hasIgnoredProtectedSettings(settings, backupSettings)
-                            : false,
-                    },
-                });
-            } catch {
-                showToast(t('toast.import_error'), 'error');
-            }
-        };
-        reader.readAsText(file);
         e.target.value = '';
+        if (!file) return;
+        try {
+            const parsed = await parseBackupFile(file);
+            const data = parsed.data;
+            if (!data || typeof data !== 'object' || Array.isArray(data)) {
+                showToast(t('toast.import_error'), 'error');
+                return;
+            }
+            const backupSettings =
+                data.settings && typeof data.settings === 'object' && !Array.isArray(data.settings)
+                    ? (data.settings as Record<string, unknown>)
+                    : null;
+            setBackupPreview({
+                json: parsed.json,
+                recordings: parsed.recordings,
+                summary: {
+                    rubrics: data.rubrics !== undefined && Array.isArray(data.rubrics) ? data.rubrics.length : 0,
+                    students: data.students !== undefined && Array.isArray(data.students) ? data.students.length : 0,
+                    classes: data.classes !== undefined && Array.isArray(data.classes) ? data.classes.length : 0,
+                    studentRubrics:
+                        data.studentRubrics !== undefined && Array.isArray(data.studentRubrics)
+                            ? data.studentRubrics.length
+                            : 0,
+                    settingsChanges: backupSettings ? diffRestoredSettings(settings, backupSettings) : [],
+                    ignoredProtectedSettings: backupSettings
+                        ? hasIgnoredProtectedSettings(settings, backupSettings)
+                        : false,
+                },
+            });
+        } catch {
+            showToast(t('toast.import_error'), 'error');
+        }
     }
 
     async function confirmImportBackup() {
         /* v8 ignore next -- the confirm button only renders inside the preview modal */
         if (!backupPreview) return;
         try {
+            await restoreBackupRecordings(backupPreview.recordings);
             const ok = await importBackup(backupPreview.json);
             if (ok) {
                 showToast(t('toast.import_success'), 'success');
@@ -111,12 +134,17 @@ export function BackupRestoreCard() {
             <div className="card" style={{ marginBottom: 24 }}>
                 <h2 style={{ marginBottom: 16 }}>{t('settings.backup_restore')}</h2>
                 <div style={{ display: 'flex', gap: 12 }}>
-                    <button className="btn btn-secondary" onClick={downloadFullBackup}>
+                    <button className="btn btn-secondary" onClick={() => void downloadBackup()}>
                         <Download size={16} aria-hidden="true" /> {t('settings.action_export_backup')}
                     </button>
                     <label className="btn btn-secondary" style={{ cursor: 'pointer' }}>
                         <Upload size={16} aria-hidden="true" /> {t('settings.action_import_backup')}
-                        <input type="file" accept=".json" onChange={handleBackupImport} style={{ display: 'none' }} />
+                        <input
+                            type="file"
+                            accept=".json,.zip,application/json,application/zip,application/x-zip-compressed"
+                            onChange={handleBackupImport}
+                            style={{ display: 'none' }}
+                        />
                     </label>
                 </div>
                 <p className="text-muted text-sm" style={{ marginTop: 12 }}>
@@ -299,6 +327,7 @@ export function BackupRestoreCard() {
 
 export function BackupExportCard() {
     const { t } = useTranslation();
+    const downloadBackup = useBackupDownload();
 
     return (
         <>
@@ -306,7 +335,7 @@ export function BackupExportCard() {
             <div className="card">
                 <h2 style={{ marginBottom: 16 }}>{t('settings.backup_restore')}</h2>
                 <div style={{ display: 'flex', gap: 12 }}>
-                    <button className="btn btn-secondary" onClick={downloadFullBackup}>
+                    <button className="btn btn-secondary" onClick={() => void downloadBackup()}>
                         <Download size={16} aria-hidden="true" /> {t('settings.action_export_backup')}
                     </button>
                 </div>
