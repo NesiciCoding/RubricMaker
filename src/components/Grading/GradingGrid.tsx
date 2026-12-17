@@ -13,6 +13,7 @@ import CriterionDetailPanel from './CriterionDetailPanel';
 import type { PreviousFeedback } from './criterionMenuItems';
 import type { PriorCommentSource, RankedPriorComment } from '../../utils/commentRecall';
 import { storageSync } from '../../services/database';
+import { NO_FEEDBACK_AUDIO } from '../../services/feedbackAudioStore';
 import { subItemMode, tickCount } from '../../utils/subItems';
 
 /** Criterion index → chord letter (A, B, … Z, then A2, B2 … as a safe fallback). */
@@ -263,10 +264,7 @@ export default function GradingGrid({
                                                         void storageSync.feedbackAudioSync.deleteByPath(
                                                             entry.audioStoragePath
                                                         );
-                                                    updateEntry(c.id, {
-                                                        audioDataUrl: undefined,
-                                                        audioStoragePath: undefined,
-                                                    });
+                                                    updateEntry(c.id, NO_FEEDBACK_AUDIO);
                                                 }}
                                             />
                                         </td>

@@ -35,6 +35,7 @@ export default function CommentComposer({
     audioRecording,
     audioDataUrl,
     audioStoragePath,
+    audioBlobKey,
     onStartAudio,
     onStopAudio,
     onRemoveAudio,
@@ -52,6 +53,7 @@ export default function CommentComposer({
     audioRecording: boolean;
     audioDataUrl?: string;
     audioStoragePath?: string;
+    audioBlobKey?: string;
     onStartAudio: () => void;
     onStopAudio: () => void;
     onRemoveAudio: () => void;
@@ -367,6 +369,7 @@ export default function CommentComposer({
                 <FeedbackAudioPlayer
                     audioDataUrl={audioDataUrl}
                     audioStoragePath={audioStoragePath}
+                    audioBlobKey={audioBlobKey}
                     onRemove={onRemoveAudio}
                 />
             </div>

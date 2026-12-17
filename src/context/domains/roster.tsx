@@ -368,6 +368,7 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
             erasedRemotely = true;
         }
         const { next, changed, recordingIds, attachmentIds } = eraseStudentFromStore(getState(), id);
+        const erasedGrades = getState().studentRubrics.filter((sr) => sr.studentId === id);
         if (erasedRemotely) removePendingWrites(pendingWritesForStudent(loadPendingQueue(), id, attachmentIds));
         dispatch({ type: 'ERASE_STUDENT', id });
         if (!isOffline()) await flushToLocalStorage(next, changed);
@@ -378,6 +379,14 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         if (attachmentIds.size > 0) {
             const { deleteAttachmentBlobs } = await import('../../services/attachmentStore');
             await deleteAttachmentBlobs(attachmentIds).catch(() => undefined);
+        }
+        if (erasedGrades.some((sr) => sr.entries.some((e) => e.audioBlobKey))) {
+            const { deleteFeedbackAudio, referencedFeedbackAudioKeys } =
+                await import('../../services/feedbackAudioStore');
+            // A group grade shares its recording with the other members, who keep it.
+            const kept = referencedFeedbackAudioKeys(next.studentRubrics);
+            const erased = [...referencedFeedbackAudioKeys(erasedGrades)].filter((k) => !kept.has(k));
+            await deleteFeedbackAudio(erased);
         }
         return { success: true, leftoverFiles };
     };

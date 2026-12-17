@@ -1,6 +1,7 @@
 import type { StudentRubric, ScoreEntry } from '../../types';
 import type { SupabaseAdapter } from './SupabaseAdapter';
-import { dataUrlToBlob } from '../../utils/fileToDataUrl';
+import { dataUrlToBlob, fileToDataUrl } from '../../utils/fileToDataUrl';
+import { getFeedbackAudioBlob, inlineDeviceFeedbackAudio } from '../feedbackAudioStore';
 
 const SIGNED_URL_CACHE_PREFIX = 'rm_signed_url_fb_';
 const SIGNED_URL_TTL_MS = 55 * 60 * 1000; // 55 min (teacher-playback URLs valid 60 min)
@@ -45,11 +46,11 @@ function setCachedUrl(path: string, url: string) {
 export class FeedbackAudioSync {
     constructor(private adapter: SupabaseAdapter) {}
 
-    // audioDataUrl (content) -> storage path uploaded this session. Keyed by content, not by
-    // criterion, so re-pushing an unchanged record (state carries the base64 until the next
-    // hydrate) reuses the path, while a *re-recording* (new content for the same criterion)
-    // is a cache miss and gets uploaded rather than silently dropped.
-    private uploadedByContent = new Map<string, string>();
+    // Recording (inline content, or device blob key) -> storage path uploaded this session. Keyed by
+    // the recording, not by criterion, so re-pushing an unchanged record (state keeps the recording
+    // until the next hydrate) reuses the path, while a *re-recording* (new content or key for the
+    // same criterion) is a cache miss and gets uploaded rather than silently dropped.
+    private uploaded = new Map<string, string>();
 
     /** Resolve a storage path to a signed URL for teacher-side playback, with session caching. */
     async resolveUrl(storagePath: string): Promise<string> {
@@ -78,9 +79,11 @@ export class FeedbackAudioSync {
     /**
      * Inline stored audio back into a StudentRubric for a self-contained /feedback/:code share link:
      * each entry on a storage path gets a long-TTL signed URL written to audioDataUrl, which the
-     * student page plays directly. Entries already holding base64 (not yet migrated) are left as-is.
+     * student page plays directly. A recording kept only on this device is inlined as base64, and
+     * entries already holding base64 (not yet migrated) are left as-is.
      */
-    async inlineForShare(sr: StudentRubric): Promise<StudentRubric> {
+    async inlineForShare(record: StudentRubric): Promise<StudentRubric> {
+        const sr = await inlineDeviceFeedbackAudio(record);
         if (!sr.entries.some((e) => e.audioStoragePath && !e.audioDataUrl)) return sr;
         const entries = await Promise.all(
             sr.entries.map(async (e) => {
@@ -105,18 +108,24 @@ export class FeedbackAudioSync {
     }
 
     /**
-     * Return a copy of `sr` safe to write to Supabase: any entry holding inline base64 audio has it
-     * uploaded to the bucket and swapped for `audioStoragePath`. On upload failure the base64 is kept
-     * so playback still works and the next push retries. Entries already on a storage path are
-     * untouched. Returns the original reference when nothing needed uploading (cheap no-op path).
+     * Return a copy of `sr` safe to write to Supabase: a recording kept on this device
+     * (`audioBlobKey`) or inline (`audioDataUrl` base64) is uploaded to the bucket and swapped for
+     * `audioStoragePath`. On upload failure the bytes go inline so the server copy still has them
+     * and the next push retries. The device key never leaves this device. Entries already on a
+     * storage path are untouched. Returns the original reference when nothing needed uploading.
      * `guard` throws to stop before an upload that must not happen (e.g. the account changed).
      */
     async prepareForPush(sr: StudentRubric, guard?: () => void): Promise<StudentRubric> {
-        if (!sr.entries.some((e) => e.audioDataUrl)) return sr;
+        if (!sr.entries.some((e) => e.audioDataUrl || e.audioBlobKey)) return sr;
 
         const entries: ScoreEntry[] = [];
         let changed = false;
         for (const entry of sr.entries) {
+            if (entry.audioBlobKey) {
+                entries.push(await this.prepareDeviceRecording(sr.id, entry, guard));
+                changed = true;
+                continue;
+            }
             if (!entry.audioDataUrl) {
                 entries.push(entry);
                 continue;
@@ -125,18 +134,11 @@ export class FeedbackAudioSync {
             // re-recording. Never reuse entry.audioStoragePath here (that would keep the OLD
             // audio and drop the new one); only skip the upload if this exact content already
             // went up this session.
-            let storagePath = this.uploadedByContent.get(entry.audioDataUrl);
+            let storagePath = this.uploaded.get(entry.audioDataUrl);
             if (!storagePath) {
                 const parsed = dataUrlToBlob(entry.audioDataUrl);
-                if (parsed) {
-                    const suffix = `${sr.id}/${entry.criterionId}`;
-                    guard?.();
-                    const path = await this.adapter.uploadFeedbackAudio(suffix, parsed.blob, parsed.mime);
-                    if (path) {
-                        storagePath = path;
-                        this.uploadedByContent.set(entry.audioDataUrl, path);
-                    }
-                }
+                if (parsed) storagePath = await this.upload(sr.id, entry, parsed.blob, parsed.mime, guard);
+                if (storagePath) this.uploaded.set(entry.audioDataUrl, storagePath);
             }
             if (storagePath) {
                 entries.push({ ...entry, audioStoragePath: storagePath, audioDataUrl: undefined });
@@ -147,5 +149,40 @@ export class FeedbackAudioSync {
             }
         }
         return changed ? { ...sr, entries } : sr;
+    }
+
+    private async prepareDeviceRecording(
+        studentRubricId: string,
+        entry: ScoreEntry,
+        guard?: () => void
+    ): Promise<ScoreEntry> {
+        const { audioBlobKey: key, ...rest } = entry;
+        // v8 ignore next -- only called for entries that carry a key
+        if (!key) return rest;
+        const known = this.uploaded.get(key);
+        if (known) return { ...rest, audioStoragePath: known, audioDataUrl: undefined };
+        const blob = await getFeedbackAudioBlob(key);
+        // The recording is gone from this device (storage cleared): push what the server already has.
+        if (!blob) return rest;
+        const mime = blob.type || 'audio/webm';
+        const path = await this.upload(studentRubricId, entry, blob, mime, guard);
+        if (path) {
+            this.uploaded.set(key, path);
+            return { ...rest, audioStoragePath: path, audioDataUrl: undefined };
+        }
+        return { ...rest, audioDataUrl: await fileToDataUrl(blob) };
+    }
+
+    private async upload(
+        studentRubricId: string,
+        entry: ScoreEntry,
+        blob: Blob,
+        mime: string,
+        guard?: () => void
+    ): Promise<string | undefined> {
+        guard?.();
+        return (
+            (await this.adapter.uploadFeedbackAudio(`${studentRubricId}/${entry.criterionId}`, blob, mime)) ?? undefined
+        );
     }
 }
