@@ -1,9 +1,7 @@
-export interface IcsEvent {
-    uid: string;
-    title: string;
-    /** ISO-8601 datetime of the deadline */
-    dueDate: string;
-}
+import { dedupeIcsEvents, type IcsEvent } from './icsEvents';
+
+export type { IcsEvent } from './icsEvents';
+export { collectAssignmentIcsEvents, dedupeIcsEvents } from './icsEvents';
 
 function toIcsDate(iso: string): string {
     return new Date(iso).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
@@ -22,8 +20,8 @@ export function buildIcs(events: IcsEvent[]): string {
     const lines = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//RubricMaker//Assignment Deadlines//EN',
-        ...events.flatMap((e) => [
+        'PRODID:-//RubricMaker//Assessment Dates//EN',
+        ...dedupeIcsEvents(events).flatMap((e) => [
             'BEGIN:VEVENT',
             `UID:${e.uid}`,
             `DTSTAMP:${dtstamp}`,
