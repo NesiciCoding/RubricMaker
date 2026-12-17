@@ -7,8 +7,6 @@ import {
     Download,
     Maximize2,
     Printer,
-    ChevronDown,
-    ChevronUp,
     SlidersHorizontal,
     GraduationCap,
 } from 'lucide-react';
@@ -21,9 +19,7 @@ import { SLO_KERNDOELEN } from '../data/sloKerndoelen';
 import { aggregateFrameworkScores } from '../utils/frameworkAggregator';
 import BloomsPyramidChart from '../components/Statistics/BloomsPyramidChart';
 import FrameworkRoseChart from '../components/Statistics/FrameworkRoseChart';
-import Papa from 'papaparse';
-import { CSV_UNPARSE_OPTIONS } from '../utils/csvOptions';
-import { downloadCsv, uniqueColumnLabels } from '../utils/csvDownload';
+import { downloadCsv } from '../utils/csvDownload';
 import Topbar from '../components/Layout/Topbar';
 import PageTour from '../components/Tour/PageTour';
 import { getStatisticsTourSteps } from '../data/TutorialSteps';
@@ -45,7 +41,7 @@ import {
     type GradeSummary,
 } from '../utils/gradeCalc';
 import { sanitizeFilename } from '../utils/exportDataPrep';
-import type { StudentRubric, Student, Rubric, RubricCriterion, VoTrack, SchoolYear, StudentTest, Test } from '../types';
+import type { StudentRubric, Student, Rubric, VoTrack, SchoolYear, StudentTest, Test } from '../types';
 import { VO_TRACKS, getClassVoTracks } from '../data/voTracks';
 import { SCHOOL_YEAR_LABELS, getAvailableSchoolYears, getClassYears } from '../data/schoolYears';
 import {
@@ -71,8 +67,9 @@ import { collectAssessmentRecords } from '../utils/statsQuery';
 import { isSectionVisible } from '../utils/statsSections';
 import { buildAssessmentTrend, buildStudentTimeline, scoredTestResults } from '../utils/assessmentTimeline';
 import { formatShortDate } from '../utils/dateInput';
-import MultiClassTrendChart from '../components/Statistics/MultiClassTrendChart';
 import ChartDataTable from '../components/Statistics/ChartDataTable';
+import StatisticsCompareView from '../components/Statistics/StatisticsCompareView';
+import { buildRubricStatisticsCsv, buildTestStatisticsCsv } from '../utils/statisticsExport';
 import EloProgressChart from '../components/Statistics/EloProgressChart';
 import { buildEloProgress } from '../utils/eloProgressAggregator';
 import { compareClasses, buildMultiClassTrend, getInsights } from '../utils/classComparisonAggregator';
@@ -197,7 +194,6 @@ export default function StatisticsPage() {
     // ── Compare mode state ────────────────────────────────────────────────────
     const [compareClassIds, setCompareClassIds] = useState<string[]>([]);
     const [compareRubricId, setCompareRubricId] = useState(rubricParam ?? pickerRubrics[0]?.id ?? '');
-    const [insightsOpen, setInsightsOpen] = useState(false);
 
     // ── Rubric view state ─────────────────────────────────────────────────────
     const [selectedRubricId, setSelectedRubricId] = useState(rubricParam ?? pickerRubrics[0]?.id ?? '');
@@ -469,13 +465,6 @@ export default function StatisticsPage() {
         [comparisonResults, compareRubric, passThreshold]
     );
 
-    const CLASS_COMPARE_COLORS = [
-        'var(--accent)',
-        'var(--purple, #a855f7)',
-        'var(--green, #22c55e)',
-        'var(--yellow, #eab308)',
-    ];
-
     const tableData = useMemo(() => {
         if (!rubric) return [];
         const data = filteredRubricStudentRubrics
@@ -718,28 +707,7 @@ export default function StatisticsPage() {
     function handleDownloadCsv() {
         /* v8 ignore next -- the download button only renders with a rubric and table rows */
         if (!rubric || tableData.length === 0) return;
-        const rows = tableData.map(({ student, summary, sr }) => {
-            const base: Record<string, string | number> = {
-                Name: student.name,
-                'Score (%)': Math.round(summary.modifiedPercentage),
-                Grade: summary.letterGrade,
-                'Raw Points': summary.rawScore,
-                'Max Points': summary.maxRawScore,
-            };
-            const snap = sr.rubricSnapshot || rubric;
-            const criterionLabels = uniqueColumnLabels(
-                snap.criteria.map((c) => c.title),
-                (position) => `#${position}`
-            );
-            snap.criteria.forEach((c: RubricCriterion, ci: number) => {
-                const entry = sr.entries.find((e) => e.criterionId === c.id);
-                const pts = entry ? calcEntryPoints(entry, c) : 0;
-                base[`Criterion: ${criterionLabels[ci]} (Score)`] = pts;
-                base[`Criterion: ${criterionLabels[ci]} (Comment)`] = entry?.comment ?? '';
-            });
-            return base;
-        });
-        const csv = Papa.unparse(rows, CSV_UNPARSE_OPTIONS);
+        const csv = buildRubricStatisticsCsv(rubric, tableData);
         const filename = `${t('statistics.csv_filename')}_${sanitizeFilename(rubric.name)}.csv`;
         downloadCsv(csv, filename);
     }
@@ -747,34 +715,9 @@ export default function StatisticsPage() {
     function handleDownloadTestCsv() {
         /* v8 ignore next -- the download button only renders with a test and result rows */
         if (!selectedTest || !testStatistics || testStatistics.rows.length === 0) return;
-        const questionLabels = uniqueColumnLabels(
-            testStatistics.questions.map((q) =>
-                selectedTest.scoreOnly && q.prompt
-                    ? q.prompt
-                    : t('statistics.tests.question_short', { number: q.number })
-            ),
-            (position) => `#${position}`
+        const csv = buildTestStatisticsCsv(testStatistics, classNamesMap, (q) =>
+            selectedTest.scoreOnly && q.prompt ? q.prompt : t('statistics.tests.question_short', { number: q.number })
         );
-        const rows = testStatistics.rows.map((row) => {
-            const base: Record<string, string | number> = {
-                Name: row.student.name,
-                Class: classNamesMap[row.student.classId] ?? '',
-                'Score (%)': Math.round(row.percentage),
-                Grade: row.grade.label,
-                Passed: row.passed ? 'yes' : 'no',
-                Points: row.totalPoints,
-                'Max Points': row.maxPoints,
-                Date: row.date.slice(0, 10),
-            };
-            testStatistics.sections.forEach((section) => {
-                base[`Section: ${section.label} (%)`] = row.sectionScores[section.id] ?? '';
-            });
-            testStatistics.questions.forEach((q, qi) => {
-                base[`Question: ${questionLabels[qi]} (%)`] = row.questionScores[q.id] ?? '';
-            });
-            return base;
-        });
-        const csv = Papa.unparse(rows, CSV_UNPARSE_OPTIONS);
         downloadCsv(csv, `${t('statistics.csv_filename')}_${sanitizeFilename(selectedTest.name)}.csv`);
     }
 
@@ -1282,180 +1225,16 @@ export default function StatisticsPage() {
                 )}
 
                 {chartsReady && viewMode === 'compare' && (
-                    <>
-                        {compareClassIds.length < 2 ? (
-                            <EmptyState icon={TrendingUp} description={t('statistics.compare.prompt')} />
-                        ) : comparisonResults.length === 0 && multiTrendData.length < 2 ? (
-                            <EmptyState icon={TrendingUp} description={t('statistics.compare.no_data')} />
-                        ) : (
-                            <>
-                                {/* Class average bar chart */}
-                                {show('compareAverages') && comparisonResults.length > 0 && (
-                                    <div className="card" style={{ marginBottom: 20 }}>
-                                        <h2 style={{ marginBottom: 16 }}>{t('statistics.compare.avg_title')}</h2>
-                                        <ResponsiveContainer width="100%" height={220}>
-                                            <BarChart
-                                                data={comparisonResults}
-                                                margin={{ top: 4, right: 16, bottom: 0, left: -16 }}
-                                            >
-                                                <XAxis
-                                                    dataKey="className"
-                                                    tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
-                                                />
-                                                <YAxis
-                                                    domain={[0, 100]}
-                                                    tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
-                                                    tickFormatter={(v: number) => `${v}%`}
-                                                />
-                                                <Tooltip
-                                                    contentStyle={{
-                                                        background: 'var(--bg-card)',
-                                                        border: '1px solid var(--border)',
-                                                        borderRadius: 8,
-                                                    }}
-                                                    /* v8 ignore next -- recharts tooltips never trigger in jsdom */
-                                                    formatter={(v: unknown) => [`${v}%`, t('statistics.stat_average')]}
-                                                />
-                                                <Bar dataKey="average" radius={[4, 4, 0, 0]} maxBarSize={80}>
-                                                    {comparisonResults.map((r, i) => (
-                                                        <Cell
-                                                            key={r.classId}
-                                                            fill={CLASS_COMPARE_COLORS[i % CLASS_COMPARE_COLORS.length]}
-                                                        />
-                                                    ))}
-                                                </Bar>
-                                            </BarChart>
-                                        </ResponsiveContainer>
-                                        <ChartDataTable
-                                            caption={t('statistics.compare.avg_title')}
-                                            columns={[t('statistics.chart_table_class'), t('statistics.stat_average')]}
-                                            rows={comparisonResults.map((r) => [r.className, `${r.average}%`])}
-                                        />
-                                    </div>
-                                )}
-
-                                {/* Per-criterion gap */}
-                                {show('criterionGap') && comparisonCriterionGap.length > 0 && (
-                                    <div className="card" style={{ marginBottom: 20 }}>
-                                        <h2 style={{ marginBottom: 16 }}>{t('statistics.compare.criterion_gap')}</h2>
-                                        <ResponsiveContainer
-                                            width="100%"
-                                            height={Math.max(160, comparisonCriterionGap.length * 36)}
-                                        >
-                                            <BarChart
-                                                data={comparisonCriterionGap}
-                                                layout="vertical"
-                                                margin={{ top: 0, right: 16, bottom: 0, left: 8 }}
-                                            >
-                                                <XAxis
-                                                    type="number"
-                                                    domain={[0, 100]}
-                                                    tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
-                                                    tickFormatter={(v: number) => `${v}%`}
-                                                />
-                                                <YAxis
-                                                    type="category"
-                                                    dataKey="name"
-                                                    width={120}
-                                                    tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
-                                                />
-                                                <Tooltip
-                                                    contentStyle={{
-                                                        background: 'var(--bg-card)',
-                                                        border: '1px solid var(--border)',
-                                                        borderRadius: 8,
-                                                    }}
-                                                    /* v8 ignore next -- recharts tooltips never trigger in jsdom */
-                                                    formatter={(v: unknown, name: unknown) => [
-                                                        `${v}%`,
-                                                        classNamesMap[String(name)] ?? String(name),
-                                                    ]}
-                                                />
-                                                {comparisonResults.map((r, i) => (
-                                                    <Bar
-                                                        key={r.classId}
-                                                        dataKey={r.classId}
-                                                        name={r.classId}
-                                                        fill={CLASS_COMPARE_COLORS[i % CLASS_COMPARE_COLORS.length]}
-                                                        radius={[0, 4, 4, 0]}
-                                                    />
-                                                ))}
-                                            </BarChart>
-                                        </ResponsiveContainer>
-                                        <ChartDataTable
-                                            caption={t('statistics.compare.criterion_gap')}
-                                            columns={[
-                                                t('statistics.chart_table_criterion'),
-                                                ...comparisonResults.map((r) => r.className),
-                                            ]}
-                                            rows={comparisonCriterionGap.map((point) => [
-                                                String(point.name),
-                                                ...comparisonResults.map((r) => `${point[r.classId]}%`),
-                                            ])}
-                                        />
-                                    </div>
-                                )}
-
-                                {/* Multi-class trend */}
-                                {show('compareTrend') && multiTrendData.length >= 2 && (
-                                    <div className="card" style={{ marginBottom: 20 }}>
-                                        <h2 style={{ marginBottom: 6 }}>{t('statistics.compare.trend_title')}</h2>
-                                        <p className="text-muted text-sm" style={{ marginBottom: 16 }}>
-                                            {t(
-                                                trendIncludeTests
-                                                    ? 'statistics.trend_includes_tests'
-                                                    : 'statistics.trend_rubrics_only'
-                                            )}
-                                        </p>
-                                        <MultiClassTrendChart
-                                            data={multiTrendData}
-                                            classIds={compareClassIds}
-                                            classNames={classNamesMap}
-                                        />
-                                    </div>
-                                )}
-
-                                {/* Insights panel */}
-                                {show('insights') && insights.length > 0 && (
-                                    <div className="card" style={{ marginBottom: 20 }}>
-                                        <button
-                                            style={{
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'space-between',
-                                                width: '100%',
-                                                background: 'none',
-                                                border: 'none',
-                                                cursor: 'pointer',
-                                                padding: 0,
-                                                color: 'var(--text)',
-                                                fontWeight: 600,
-                                                fontSize: '1rem',
-                                            }}
-                                            onClick={() => setInsightsOpen((o) => !o)}
-                                        >
-                                            <span>
-                                                {t('statistics.insights.title')} ({insights.length})
-                                            </span>
-                                            {insightsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                                        </button>
-                                        {insightsOpen && (
-                                            <ul style={{ marginTop: 12, paddingLeft: 20, lineHeight: 1.8 }}>
-                                                {insights.map((ins, i) => (
-                                                    <li
-                                                        key={i}
-                                                        style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}
-                                                    >
-                                                        {t(ins.messageKey, ins.messageParams)}
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        )}
-                                    </div>
-                                )}
-                            </>
-                        )}
-                    </>
+                    <StatisticsCompareView
+                        compareClassIds={compareClassIds}
+                        comparisonResults={comparisonResults}
+                        comparisonCriterionGap={comparisonCriterionGap}
+                        multiTrendData={multiTrendData}
+                        classNamesMap={classNamesMap}
+                        show={show}
+                        trendIncludeTests={trendIncludeTests}
+                        insights={insights}
+                    />
                 )}
 
                 {/* ── Rubric view ── */}
