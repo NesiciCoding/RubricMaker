@@ -790,6 +790,19 @@ describe('AppContext', () => {
         expect(result.current.attachments).toHaveLength(0);
     });
 
+    it('adds an attachment whose bytes the device store cannot take with the bytes kept inline', async () => {
+        // jsdom has no IndexedDB, so the blob store refuses the bytes and nothing may be lost.
+        const { result } = renderHook(() => useRoster(), { wrapper });
+        const dataUrl = 'data:text/plain;base64,' + btoa('essay');
+
+        act(() => {
+            result.current.addAttachment({ name: 'essay.txt', mimeType: 'text/plain', size: 5, dataUrl });
+        });
+
+        await waitFor(() => expect(result.current.attachments).toHaveLength(1));
+        expect(result.current.attachments[0].dataUrl).toBe(dataUrl);
+    });
+
     it('should manage export templates', () => {
         const { result } = renderHook(() => useAuthoring(), { wrapper });
 

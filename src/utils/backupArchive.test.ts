@@ -15,7 +15,11 @@ function makeStore(overrides: Partial<StoreData>): StoreData {
     return { ...loadStore(), ...overrides };
 }
 
-function makeDeps(blobs: Map<string, Blob>, localRecordings: Map<string, Blob> = new Map()): BackupArchiveDeps {
+function makeDeps(
+    blobs: Map<string, Blob>,
+    localRecordings: Map<string, Blob> = new Map(),
+    localAttachments: Map<string, Blob> = new Map()
+): BackupArchiveDeps {
     return {
         resolveUrl: vi.fn(async (kind: string, storagePath: string) => `https://signed.example/${kind}/${storagePath}`),
         fetchBlob: vi.fn(async (url: string) => blobs.get(url) ?? null),
@@ -23,6 +27,7 @@ function makeDeps(blobs: Map<string, Blob>, localRecordings: Map<string, Blob> =
             const blob = localRecordings.get(id);
             return blob ? { blob, mimeType: blob.type || 'audio/webm' } : null;
         }),
+        getLocalAttachment: vi.fn(async (id: string) => localAttachments.get(id) ?? null),
     };
 }
 
@@ -154,6 +159,29 @@ describe('createBackupArchive', () => {
         expect(mockPutBlob).toHaveBeenCalledWith('rec-local', expect.any(Blob), 'video/webm');
     });
 
+    it('packages an attachment kept only on this device without asking the cloud for it', async () => {
+        const attachment: Attachment = {
+            id: 'att-local',
+            name: 'essay.pdf',
+            mimeType: 'application/pdf',
+            dataUrl: '',
+            size: 5,
+            addedAt: '2026-01-01T00:00:00.000Z',
+        };
+        const deps = makeDeps(
+            new Map(),
+            new Map(),
+            new Map([['att-local', new Blob(['LOCAL'], { type: 'application/pdf' })]])
+        );
+
+        const result = await createBackupArchive(makeStore({ attachments: [attachment] }), deps);
+
+        expect(result.missingFiles).toBe(0);
+        expect(deps.resolveUrl).not.toHaveBeenCalledWith('attachment', expect.anything());
+        const zip = await JSZip.loadAsync(result.blob);
+        expect(await zip.file('files/attachments/att-local')!.async('string')).toBe('LOCAL');
+    });
+
     it('keeps inline data URLs in backup.json and counts unreadable cloud files as missing', async () => {
         const inline = {
             id: 'att-inline',
@@ -184,6 +212,7 @@ describe('createBackupArchive', () => {
             resolveUrl: vi.fn(async () => null),
             fetchBlob: vi.fn(async () => null),
             getLocalRecording: vi.fn(async () => null),
+            getLocalAttachment: vi.fn(async () => null),
         };
 
         const result = await createBackupArchive(store, deps);

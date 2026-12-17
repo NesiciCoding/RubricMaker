@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { FeedbackAudioSync, dataUrlToBlob } from '../FeedbackAudioSync';
+import { FeedbackAudioSync } from '../FeedbackAudioSync';
+import { dataUrlToBlob } from '../../../utils/fileToDataUrl';
 import type { StudentRubric, ScoreEntry } from '../../../types';
 import type { SupabaseAdapter } from '../SupabaseAdapter';
 
