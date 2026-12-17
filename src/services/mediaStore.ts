@@ -54,15 +54,46 @@ async function withStore<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore
     return requestToPromise(fn(tx.objectStore(STORE_NAME)));
 }
 
+// WebKit's private mode (and older Safari) refuses Blob values in IndexedDB with an UnknownError or
+// DataCloneError; the same bytes are accepted as an ArrayBuffer and turned back into a Blob on read.
+interface StoredRecord {
+    id: string;
+    blob?: Blob;
+    bytes?: ArrayBuffer;
+    mimeType: string;
+    createdAt: string;
+}
+
+let blobValuesRefused = false;
+
+function isBlobRefusal(error: unknown): boolean {
+    const name = (error as { name?: unknown } | null)?.name;
+    return name === 'UnknownError' || name === 'DataCloneError';
+}
+
+function toMediaRecord({ id, blob, bytes, mimeType, createdAt }: StoredRecord): MediaRecord {
+    return { id, blob: blob ?? new Blob(bytes ? [bytes] : [], { type: mimeType }), mimeType, createdAt };
+}
+
 export async function putBlob(id: string, blob: Blob, mimeType: string): Promise<MediaRecord> {
     const record: MediaRecord = { id, blob, mimeType, createdAt: new Date().toISOString() };
-    await withStore('readwrite', (store) => store.put(record));
+    if (!blobValuesRefused) {
+        try {
+            await withStore('readwrite', (store) => store.put(record));
+            return record;
+        } catch (error) {
+            if (!isBlobRefusal(error)) throw error;
+            blobValuesRefused = true;
+        }
+    }
+    const stored: StoredRecord = { id, bytes: await blob.arrayBuffer(), mimeType, createdAt: record.createdAt };
+    await withStore('readwrite', (store) => store.put(stored));
     return record;
 }
 
 export async function getBlob(id: string): Promise<MediaRecord | null> {
-    const result = await withStore<MediaRecord | undefined>('readonly', (store) => store.get(id));
-    return result ?? null;
+    const result = await withStore<StoredRecord | undefined>('readonly', (store) => store.get(id));
+    return result ? toMediaRecord(result) : null;
 }
 
 export async function deleteBlob(id: string): Promise<void> {
@@ -75,7 +106,8 @@ export async function listIds(): Promise<string[]> {
 }
 
 export async function listRecords(): Promise<MediaRecord[]> {
-    return withStore<MediaRecord[]>('readonly', (store) => store.getAll());
+    const records = await withStore<StoredRecord[]>('readonly', (store) => store.getAll());
+    return records.map(toMediaRecord);
 }
 
 // Scans (services/scanStore), attachments (services/attachmentStore) and voice feedback
