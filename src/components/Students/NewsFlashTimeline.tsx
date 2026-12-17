@@ -208,6 +208,41 @@ export default function NewsFlashTimeline({ studentId, flashes, readFlashIds, on
                                             {t('newsFlashes.linked_rubric')}
                                         </button>
                                     )}
+                                    {flash.linkedResourceType === 'essay' && (
+                                        <button
+                                            type="button"
+                                            className="btn-link text-xs"
+                                            style={{
+                                                background: 'none',
+                                                border: 'none',
+                                                padding: 0,
+                                                cursor: 'pointer',
+                                                position: 'relative',
+                                                zIndex: 1,
+                                            }}
+                                            onClick={() => onScrollToSection('portal-section-work')}
+                                        >
+                                            <FileText size={11} style={{ verticalAlign: 'middle', marginRight: 3 }} />
+                                            {t('newsFlashes.linked_essay')}
+                                        </button>
+                                    )}
+                                    {flash.linkedResourceType === 'liveWriting' && (
+                                        <button
+                                            type="button"
+                                            className="btn-link text-xs"
+                                            style={{
+                                                background: 'none',
+                                                border: 'none',
+                                                padding: 0,
+                                                cursor: 'pointer',
+                                                position: 'relative',
+                                                zIndex: 1,
+                                            }}
+                                            onClick={() => onScrollToSection('portal-section-live')}
+                                        >
+                                            {t('newsFlashes.linked_liveWriting')}
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         </div>

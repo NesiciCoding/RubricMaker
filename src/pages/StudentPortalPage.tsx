@@ -44,6 +44,7 @@ import type { CriterionRadarDataPoint } from '../components/Statistics/Criterion
 import { getGrammarItemById } from '../data/grammarStandards';
 import { getCefrStudentOverview, aggregateCefrProgress } from '../utils/cefrStudentAggregator';
 import { formatShortDate } from '../utils/dateInput';
+import { isNewsFlashVisibleToStudent } from '../utils/newsFlashVisibility';
 import {
     getLearningPathRecommendations,
     buildCohortAverages,
@@ -923,12 +924,14 @@ export default function StudentPortalPage() {
         return [...byDeck.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     })();
 
-    // News flashes are broadcast (RLS-scoped by teacher, not per-student assignment rows),
-    // so no studentId filter here — same merge-by-id/fetched-wins pattern as myFlashcards.
+    // News flashes are broadcast (RLS-scoped by teacher, not per-student assignment rows), so
+    // no studentId filter — same merge-by-id/fetched-wins pattern as myFlashcards. Only flashes
+    // published for this student's class and not expired are shown.
     const myNewsFlashes = (() => {
         const byId = new Map(newsFlashes.map((f) => [f.id, f]));
         for (const f of newsFlashRows) byId.set(f.id, f);
-        return [...byId.values()];
+        const now = Date.now();
+        return [...byId.values()].filter((f) => isNewsFlashVisibleToStudent(f, student, now));
     })();
     const readNewsFlashIds = new Set(newsFlashReads.filter((r) => r.studentId === student.id).map((r) => r.flashId));
     const unreadNewsFlashCount = myNewsFlashes.filter((f) => !readNewsFlashIds.has(f.id)).length;

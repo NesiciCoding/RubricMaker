@@ -24,8 +24,10 @@ import { useStoreActions, useStoreSelector } from '../context/useStore';
 import { CEFR_LEVELS } from '../data/cefrDescriptors';
 import TiptapEditor from '../components/Editor/TiptapEditor';
 import { htmlToPlainText } from '../hooks/useTTS';
-import type { CefrLevel, NewsFlash, NewsFlashKind, NewsFlashLinkedResourceType } from '../types';
+import type { CefrLevel, LiveWritingSession, NewsFlash, NewsFlashKind, NewsFlashLinkedResourceType } from '../types';
 import { normalizeLinkUrl } from '../utils/safeUrl';
+import { fromLocalDatetimeInput, toLocalDatetimeInput } from '../utils/dateInput';
+import { LiveWritingAdapter } from '../services/database/LiveWritingAdapter';
 import { EmptyState } from '../components/ui/EmptyState';
 
 const EMPTY_CONTENT_HTML = '<p></p>';
@@ -45,6 +47,9 @@ interface DraftState {
     kind: NewsFlashKind;
     tags: string;
     cefrLevel: CefrLevel | '';
+    publishAt: string;
+    expiresAt: string;
+    classIds: string[];
     linkedResourceType: NewsFlashLinkedResourceType | '';
     linkedResourceId: string;
 }
@@ -59,6 +64,9 @@ function emptyDraft(): DraftState {
         kind: 'article',
         tags: '',
         cefrLevel: '',
+        publishAt: '',
+        expiresAt: '',
+        classIds: [],
         linkedResourceType: '',
         linkedResourceId: '',
     };
@@ -74,6 +82,8 @@ export default function NewsFlashesPage() {
         newsFlashes,
         newsFlashReads,
         flashcardDecks,
+        classes,
+        essayAssignments,
     } = useStoreSelector((s) => ({
         students: s.students,
         rubrics: s.rubrics,
@@ -81,6 +91,8 @@ export default function NewsFlashesPage() {
         newsFlashes: s.newsFlashes,
         newsFlashReads: s.newsFlashReads,
         flashcardDecks: s.flashcardDecks,
+        classes: s.classes ?? [],
+        essayAssignments: s.essayAssignments ?? [],
     }));
     // The roster domain hooks filtered soft-deleted rows; archived students must not
     // be selectable as news-flash recipients.
@@ -91,6 +103,37 @@ export default function NewsFlashesPage() {
     const [draft, setDraft] = useState<DraftState | null>(null);
     const [urlError, setUrlError] = useState(false);
     const [expandedReadsFor, setExpandedReadsFor] = useState<string | null>(null);
+    const [liveSessions, setLiveSessions] = useState<LiveWritingSession[]>([]);
+    const needsLiveSessions =
+        draft?.linkedResourceType === 'liveWriting' ||
+        newsFlashes.some((flash) => flash.linkedResourceType === 'liveWriting');
+
+    useEffect(() => {
+        if (!needsLiveSessions) return;
+        const adapter = LiveWritingAdapter.forTeacher();
+        if (!adapter) return;
+        let alive = true;
+        adapter
+            .listSessions()
+            .then((list) => {
+                if (alive) setLiveSessions(list);
+            })
+            .catch(() => {
+                /* offline or unavailable: the resource picker simply shows no sessions */
+            });
+        return () => {
+            alive = false;
+        };
+    }, [needsLiveSessions]);
+
+    const essayGroups = React.useMemo(() => {
+        const byKey = new Map<string, { value: string; label: string }>();
+        for (const assignment of essayAssignments) {
+            if (assignment.archivedAt || byKey.has(assignment.teacherKey)) continue;
+            byKey.set(assignment.teacherKey, { value: assignment.teacherKey, label: assignment.title });
+        }
+        return [...byKey.values()];
+    }, [essayAssignments]);
 
     const sorted = [...newsFlashes].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
@@ -110,6 +153,9 @@ export default function NewsFlashesPage() {
             kind: flash.kind,
             tags: flash.tags.join(', '),
             cefrLevel: flash.cefrLevel ?? '',
+            publishAt: flash.publishAt ? toLocalDatetimeInput(flash.publishAt) : '',
+            expiresAt: flash.expiresAt ? toLocalDatetimeInput(flash.expiresAt) : '',
+            classIds: flash.classIds ?? [],
             linkedResourceType: flash.linkedResourceType ?? '',
             linkedResourceId: flash.linkedResourceId ?? '',
         });
@@ -143,6 +189,7 @@ export default function NewsFlashesPage() {
             return;
         }
         const isContentEmpty = htmlToPlainText(draft.content).length === 0;
+        const existing = draft.id ? newsFlashes.find((f) => f.id === draft.id) : undefined;
         const payload = {
             title: draft.title.trim(),
             summary: draft.summary.trim(),
@@ -154,11 +201,13 @@ export default function NewsFlashesPage() {
                 .map((tag) => tag.trim())
                 .filter(Boolean),
             cefrLevel: draft.cefrLevel || undefined,
+            publishAt: fromLocalDatetimeInput(draft.publishAt, existing?.publishAt),
+            expiresAt: fromLocalDatetimeInput(draft.expiresAt, existing?.expiresAt),
+            classIds: draft.classIds.length > 0 ? draft.classIds : undefined,
             linkedResourceType: draft.linkedResourceType || undefined,
             linkedResourceId: draft.linkedResourceType ? draft.linkedResourceId || undefined : undefined,
         };
         if (draft.id) {
-            const existing = newsFlashes.find((f) => f.id === draft.id);
             if (existing) updateNewsFlash({ ...existing, ...payload });
         } else {
             addNewsFlash(payload);
@@ -206,6 +255,24 @@ export default function NewsFlashesPage() {
                 name: rubric?.name,
             };
         }
+        if (flash.linkedResourceType === 'essay') {
+            const essay = essayGroups.find((group) => group.value === id);
+            return {
+                labelKey: 'newsFlashes.linked_essay',
+                icon: <FileText size={11} style={{ verticalAlign: 'middle', marginRight: 4 }} aria-hidden="true" />,
+                to: essay ? `/essays/${essay.value}` : undefined,
+                name: essay?.label,
+            };
+        }
+        if (flash.linkedResourceType === 'liveWriting') {
+            const session = liveSessions.find((item) => item.id === id);
+            return {
+                labelKey: 'newsFlashes.linked_liveWriting',
+                icon: null,
+                to: session ? `/live/${session.id}` : undefined,
+                name: session?.title,
+            };
+        }
         return null;
     }
 
@@ -216,7 +283,11 @@ export default function NewsFlashesPage() {
               ? tests.map((tst) => ({ value: tst.id, label: tst.name }))
               : draft?.linkedResourceType === 'rubric'
                 ? rubrics.map((r) => ({ value: r.id, label: r.name }))
-                : [];
+                : draft?.linkedResourceType === 'essay'
+                  ? essayGroups
+                  : draft?.linkedResourceType === 'liveWriting'
+                    ? liveSessions.map((session) => ({ value: session.id, label: session.title }))
+                    : [];
 
     return (
         <>
@@ -528,6 +599,64 @@ export default function NewsFlashesPage() {
                         </div>
                         <div className="grid-2" style={{ gap: 12 }}>
                             <div className="form-group" style={{ marginBottom: 0 }}>
+                                <label htmlFor="nf-publish-at">{t('newsFlashes.field_publish_at')}</label>
+                                <input
+                                    id="nf-publish-at"
+                                    type="datetime-local"
+                                    value={draft.publishAt}
+                                    onChange={(e) => setDraft({ ...draft, publishAt: e.target.value })}
+                                />
+                                <p className="text-muted text-xs" style={{ marginTop: 4 }}>
+                                    {t('newsFlashes.field_publish_at_hint')}
+                                </p>
+                            </div>
+                            <div className="form-group" style={{ marginBottom: 0 }}>
+                                <label htmlFor="nf-expires-at">{t('newsFlashes.field_expires_at')}</label>
+                                <input
+                                    id="nf-expires-at"
+                                    type="datetime-local"
+                                    value={draft.expiresAt}
+                                    onChange={(e) => setDraft({ ...draft, expiresAt: e.target.value })}
+                                />
+                                <p className="text-muted text-xs" style={{ marginTop: 4 }}>
+                                    {t('newsFlashes.field_expires_at_hint')}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="form-group">
+                            <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+                                <legend style={{ fontSize: '0.85rem', marginBottom: 6 }}>
+                                    {t('newsFlashes.field_classes')}
+                                </legend>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                                    {classes.map((cls) => (
+                                        <label
+                                            key={cls.id}
+                                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={draft.classIds.includes(cls.id)}
+                                                onChange={(e) =>
+                                                    setDraft({
+                                                        ...draft,
+                                                        classIds: e.target.checked
+                                                            ? [...draft.classIds, cls.id]
+                                                            : draft.classIds.filter((id) => id !== cls.id),
+                                                    })
+                                                }
+                                            />
+                                            {cls.name}
+                                        </label>
+                                    ))}
+                                </div>
+                                <p className="text-muted text-xs" style={{ marginTop: 4 }}>
+                                    {t('newsFlashes.field_classes_hint')}
+                                </p>
+                            </fieldset>
+                        </div>
+                        <div className="grid-2" style={{ gap: 12 }}>
+                            <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label htmlFor="nf-linked-type">{t('newsFlashes.field_linked_resource')}</label>
                                 <select
                                     id="nf-linked-type"
@@ -544,6 +673,8 @@ export default function NewsFlashesPage() {
                                     <option value="flashcardDeck">{t('newsFlashes.linked_flashcardDeck')}</option>
                                     <option value="test">{t('newsFlashes.linked_test')}</option>
                                     <option value="rubric">{t('newsFlashes.linked_rubric')}</option>
+                                    <option value="essay">{t('newsFlashes.linked_essay')}</option>
+                                    <option value="liveWriting">{t('newsFlashes.linked_liveWriting')}</option>
                                 </select>
                             </div>
                             {draft.linkedResourceType && (
