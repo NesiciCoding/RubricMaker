@@ -565,6 +565,26 @@ describe('AppContext reducer — settings, standards, comment bank, templates', 
         expect(state.attachments).toHaveLength(0);
     });
 
+    it('drops the inline bytes of attachments once they are in the device blob store', () => {
+        const inline = {
+            id: 'a1',
+            name: 'F',
+            mimeType: 'text/plain',
+            dataUrl: 'data:text/plain;base64,aGk=',
+            size: 2,
+            addedAt: now,
+        };
+        const other = { ...inline, id: 'a2' };
+        let state = run(makeState(), { type: 'ADD_ATTACHMENT', payload: inline });
+        state = run(state, { type: 'ADD_ATTACHMENT', payload: other });
+
+        state = run(state, { type: 'ATTACHMENT_BYTES_STORED', ids: ['a1'] });
+
+        expect(state.attachments.map((a) => a.dataUrl)).toEqual(['', other.dataUrl]);
+        expect(state.attachments[0]).toEqual({ ...inline, dataUrl: '' });
+        expect(run(state, { type: 'ATTACHMENT_BYTES_STORED', ids: ['a1', 'missing'] })).toBe(state);
+    });
+
     it('stores and clears a corrected copy without changing the original payload', () => {
         const original: Attachment = {
             id: 'a1',

@@ -346,9 +346,9 @@ describe('AttachmentViewer', () => {
         expect(screen.getByText(/Preview not available/)).toBeInTheDocument();
     });
 
-    it('renders download link', () => {
-        const { container } = render(<AttachmentViewer attachment={makeAttachment('image/png', 'photo.png')} />);
-        expect(container.querySelector('a[download]')).toBeTruthy();
+    it('renders an enabled download button for a file it can read', () => {
+        render(<AttachmentViewer attachment={makeAttachment('image/png', 'photo.png')} />);
+        expect(screen.getByRole('button', { name: 'common.download' })).toBeEnabled();
     });
 
     it('shows file name', () => {

@@ -11,9 +11,11 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useConfirm } from '../hooks/useConfirm';
 import { fileToDataUrl } from '../utils/fileToDataUrl';
 import { formatDate } from '../utils/dateFormat';
-import { attachmentMaxBytes, formatFileSize } from '../utils/attachmentLimits';
+import { attachmentMaxBytes, formatFileSize, LOCAL_ATTACHMENT_MAX_BYTES } from '../utils/attachmentLimits';
 import { useDbStatus } from '../hooks/useDbStatus';
 import { EmptyState } from '../components/ui/EmptyState';
+import { useToast } from '../hooks/useToast';
+import { downloadAttachmentFile, openAttachmentInNewTab } from '../services/attachmentStore';
 
 export default function AttachmentsPage() {
     const { t } = useTranslation();
@@ -25,6 +27,7 @@ export default function AttachmentsPage() {
     const { rubrics } = useAuthoring();
 
     const { confirm, dialogProps } = useConfirm();
+    const { showToast } = useToast();
     const [dragOver, setDragOver] = useState(false);
     const [searchParams] = useSearchParams();
     const linkedStudent = students.find((s) => s.id === searchParams.get('student'));
@@ -43,10 +46,14 @@ export default function AttachmentsPage() {
         (files: FileList | null) => {
             if (!files) return;
             const all = Array.from(files);
-            // Rejected up front: an oversized file used to appear in the list and then vanish
-            // because the localStorage write behind it failed.
+            // Rejected up front: an oversized file would appear in the list and then vanish, because
+            // the write behind it (or, connected, the bucket's size limit) refuses it.
             const tooLarge = all.filter((f) => f.size > maxBytes).map((f) => f.name);
-            setRejected(tooLarge.length > 0 ? { names: tooLarge, maxBytes, local: !dbStatus.isConnected } : null);
+            setRejected(
+                tooLarge.length > 0
+                    ? { names: tooLarge, maxBytes, local: maxBytes === LOCAL_ATTACHMENT_MAX_BYTES }
+                    : null
+            );
             all.filter((f) => f.size <= maxBytes).forEach(async (file) => {
                 try {
                     addAttachment({
@@ -62,14 +69,12 @@ export default function AttachmentsPage() {
                 }
             });
         },
-        [addAttachment, selectedRubricId, selectedStudentId, maxBytes, dbStatus.isConnected]
+        [addAttachment, selectedRubricId, selectedStudentId, maxBytes]
     );
 
-    function downloadAttachment(att: (typeof attachments)[0]) {
-        const a = document.createElement('a');
-        a.href = att.dataUrl;
-        a.download = att.name;
-        a.click();
+    async function openFile(att: (typeof attachments)[0], how: 'download' | 'preview') {
+        const opened = await (how === 'download' ? downloadAttachmentFile(att) : openAttachmentInNewTab(att));
+        if (!opened) showToast(t('attachments.file_unavailable_offline'), 'error');
     }
 
     return (
@@ -289,23 +294,22 @@ export default function AttachmentsPage() {
                                                 <div style={{ display: 'flex', gap: 6 }}>
                                                     <button
                                                         className="btn btn-ghost btn-icon btn-sm"
-                                                        onClick={() => downloadAttachment(att)}
+                                                        onClick={() => void openFile(att, 'download')}
                                                         title={t('common.download')}
                                                         aria-label={t('common.download')}
                                                     >
                                                         <Download size={14} />
                                                     </button>
                                                     {att.mimeType.startsWith('image/') && (
-                                                        <a
-                                                            href={att.dataUrl}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => void openFile(att, 'preview')}
                                                             className="btn btn-ghost btn-icon btn-sm"
                                                             title={t('common.preview')}
                                                             aria-label={t('common.preview')}
                                                         >
                                                             👁
-                                                        </a>
+                                                        </button>
                                                     )}
                                                     <button
                                                         className="btn btn-ghost btn-icon btn-sm"

@@ -8,6 +8,8 @@ import EssayEditor from '../Editor/EssayEditor';
 import CommentableDocumentView from '../Editor/CommentableDocumentView';
 import { MediaBoxSkeleton } from '../ui/Skeleton';
 import { useAssessment, useRoster } from '../../context/AppContext';
+import { useAttachmentDataUrl } from '../../hooks/useAttachmentDataUrl';
+import { downloadAttachmentFile } from '../../services/attachmentStore';
 
 interface Props {
     attachment: Attachment;
@@ -21,6 +23,8 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
     const { t } = useTranslation();
     const { addDocumentMark } = useAssessment();
     const { updateAttachmentCorrection } = useRoster();
+    const file = useAttachmentDataUrl(attachment);
+    const dataUrl = file.dataUrl;
     const docxRef = useRef<HTMLDivElement>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -35,7 +39,7 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
     useEffect(() => {
         setImageLoaded(false);
         setImageError(false);
-    }, [attachment.dataUrl]);
+    }, [dataUrl]);
     const [showOriginalHtml, setShowOriginalHtml] = useState(false);
     useEffect(() => setShowOriginalHtml(false), [attachment.id, attachment.correctedHtml]);
 
@@ -49,13 +53,13 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
     const originalHtml = useMemo(() => {
         if (!isHtml) return '';
         try {
-            const payload = attachment.dataUrl.split(',')[1];
+            const payload = dataUrl.split(',')[1];
             const source = payload ? decodeURIComponent(escape(atob(payload))) : '';
             return source ? DOMPurify.sanitize(source) : '';
         } catch {
             return '';
         }
-    }, [isHtml, attachment.dataUrl]);
+    }, [isHtml, dataUrl]);
 
     const essayHtml = useMemo(() => {
         if (!isHtml) return '';
@@ -69,9 +73,9 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
 
     // Mammoth's semantic HTML conversion feeds the shared read-only page view (default).
     useEffect(() => {
-        if (!isDocx || !attachment.dataUrl) return;
+        if (!isDocx || !dataUrl) return;
         let cancelled = false;
-        convertDocxToHtml(attachment.dataUrl)
+        convertDocxToHtml(dataUrl)
             .then((html) => {
                 if (!cancelled) setDocxHtml(html);
             })
@@ -85,12 +89,11 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
         return () => {
             cancelled = true;
         };
-    }, [isDocx, attachment.dataUrl]);
+    }, [isDocx, dataUrl]);
 
     // docx-preview's own render — the "view as sent" fallback, only rendered once actually viewed.
     useEffect(() => {
-        if (!isDocx || viewMode !== 'original' || originalRendered.current || !attachment.dataUrl || !docxRef.current)
-            return;
+        if (!isDocx || viewMode !== 'original' || originalRendered.current || !dataUrl || !docxRef.current) return;
 
         const loadDocx = async () => {
             originalRendered.current = true;
@@ -99,7 +102,7 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                 const { renderAsync } = await import('docx-preview');
 
                 // Convert base64 dataUrl back to Blob for docx-preview
-                const res = await fetch(attachment.dataUrl);
+                const res = await fetch(dataUrl);
                 const blob = await res.blob();
 
                 // Clear any existing content
@@ -124,7 +127,7 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
         };
 
         loadDocx();
-    }, [isDocx, viewMode, attachment.dataUrl]);
+    }, [isDocx, viewMode, dataUrl]);
 
     return (
         <div
@@ -157,25 +160,37 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                 >
                     {attachment.name}
                 </div>
-                <a
-                    href={attachment.dataUrl}
-                    download={attachment.name}
+                <button
+                    type="button"
+                    onClick={() => void downloadAttachmentFile(attachment)}
+                    disabled={file.status !== 'ready'}
                     className="btn btn-ghost btn-icon btn-sm"
                     title={t('common.download')}
                     aria-label={t('common.download')}
                 >
                     <Download size={14} />
-                </a>
+                </button>
             </div>
 
-            {isImage && attachment.dataUrl && (
+            {file.status === 'loading' && (isImage || isPdf || isHtml) && (
+                <MediaBoxSkeleton
+                    aspectRatio={isImage ? '4 / 3' : '8.5 / 11'}
+                    label={t('attachments.loading_preview')}
+                />
+            )}
+            {file.status === 'unavailable' && (
+                <p role="status" style={{ marginTop: 8, fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                    {t('attachments.file_unavailable_offline')}
+                </p>
+            )}
+            {isImage && dataUrl && (
                 <div style={{ width: '100%', marginTop: 8 }}>
                     {!imageLoaded && !imageError && (
                         <MediaBoxSkeleton aspectRatio="4 / 3" label={t('attachments.loading_preview')} />
                     )}
                     {!imageError && (
                         <img
-                            src={attachment.dataUrl}
+                            src={dataUrl}
                             onLoad={() => setImageLoaded(true)}
                             onError={() => setImageError(true)}
                             style={{
@@ -195,10 +210,10 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                 </div>
             )}
 
-            {isPdf && attachment.dataUrl && (
+            {isPdf && dataUrl && (
                 <div style={{ width: '100%', height: '400px', marginTop: 8 }}>
                     <iframe
-                        src={attachment.dataUrl}
+                        src={dataUrl}
                         style={{ width: '100%', height: '100%', borderRadius: 4, border: '1px solid var(--border)' }}
                         title={attachment.name}
                     />
@@ -363,7 +378,7 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                 </div>
             )}
 
-            {((!isImage && !isPdf && !isDocx && !isHtml) || (isHtml && attachment.dataUrl && !essayHtml)) && (
+            {((!isImage && !isPdf && !isDocx && !isHtml) || (isHtml && dataUrl && !essayHtml)) && (
                 <div
                     className="text-xs text-muted"
                     style={{

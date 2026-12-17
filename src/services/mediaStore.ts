@@ -19,6 +19,11 @@ let dbPromise: Promise<IDBDatabase> | null = null;
 function openDb(): Promise<IDBDatabase> {
     if (!dbPromise) {
         dbPromise = new Promise((resolve, reject) => {
+            if (typeof indexedDB === 'undefined') {
+                dbPromise = null;
+                reject(new Error('IndexedDB unavailable'));
+                return;
+            }
             const request = indexedDB.open(DB_NAME, DB_VERSION);
             request.onupgradeneeded = () => {
                 const db = request.result;
@@ -49,15 +54,46 @@ async function withStore<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore
     return requestToPromise(fn(tx.objectStore(STORE_NAME)));
 }
 
+// WebKit's private mode (and older Safari) refuses Blob values in IndexedDB with an UnknownError or
+// DataCloneError; the same bytes are accepted as an ArrayBuffer and turned back into a Blob on read.
+interface StoredRecord {
+    id: string;
+    blob?: Blob;
+    bytes?: ArrayBuffer;
+    mimeType: string;
+    createdAt: string;
+}
+
+let blobValuesRefused = false;
+
+function isBlobRefusal(error: unknown): boolean {
+    const name = (error as { name?: unknown } | null)?.name;
+    return name === 'UnknownError' || name === 'DataCloneError';
+}
+
+function toMediaRecord({ id, blob, bytes, mimeType, createdAt }: StoredRecord): MediaRecord {
+    return { id, blob: blob ?? new Blob(bytes ? [bytes] : [], { type: mimeType }), mimeType, createdAt };
+}
+
 export async function putBlob(id: string, blob: Blob, mimeType: string): Promise<MediaRecord> {
     const record: MediaRecord = { id, blob, mimeType, createdAt: new Date().toISOString() };
-    await withStore('readwrite', (store) => store.put(record));
+    if (!blobValuesRefused) {
+        try {
+            await withStore('readwrite', (store) => store.put(record));
+            return record;
+        } catch (error) {
+            if (!isBlobRefusal(error)) throw error;
+            blobValuesRefused = true;
+        }
+    }
+    const stored: StoredRecord = { id, bytes: await blob.arrayBuffer(), mimeType, createdAt: record.createdAt };
+    await withStore('readwrite', (store) => store.put(stored));
     return record;
 }
 
 export async function getBlob(id: string): Promise<MediaRecord | null> {
-    const result = await withStore<MediaRecord | undefined>('readonly', (store) => store.get(id));
-    return result ?? null;
+    const result = await withStore<StoredRecord | undefined>('readonly', (store) => store.get(id));
+    return result ? toMediaRecord(result) : null;
 }
 
 export async function deleteBlob(id: string): Promise<void> {
@@ -69,15 +105,24 @@ export async function listIds(): Promise<string[]> {
     return keys.map(String);
 }
 
+export async function listRecords(): Promise<MediaRecord[]> {
+    const records = await withStore<StoredRecord[]>('readonly', (store) => store.getAll());
+    return records.map(toMediaRecord);
+}
+
+// Scans (services/scanStore) and attachments (services/attachmentStore) share this store under
+// their own key prefixes and have their own lifecycles; only un-prefixed recording keys are swept.
+const NAMESPACED_KEY = /^(scan|att)_/;
+
 /**
- * Deletes any stored blob whose id isn't in `referencedIds`. A recording's blob is
+ * Deletes any stored recording blob whose id isn't in `referencedIds`. A recording's blob is
  * normally deleted alongside its SessionRecording (RecordingSync.deleteRecording), but
  * a remote hydrate/merge can drop a session's recordings without an app-level delete
  * ever running (e.g. deleted on another device) — this sweeps those up after each sync.
  */
 export async function pruneOrphanedBlobs(referencedIds: ReadonlySet<string>): Promise<void> {
     const ids = await listIds();
-    const orphaned = ids.filter((id) => !referencedIds.has(id));
+    const orphaned = ids.filter((id) => !NAMESPACED_KEY.test(id) && !referencedIds.has(id));
     for (const id of orphaned) {
         await deleteBlob(id);
     }

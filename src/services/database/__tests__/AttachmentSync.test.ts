@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AttachmentSync } from '../AttachmentSync';
 import type { SupabaseAdapter } from '../SupabaseAdapter';
 import type { Attachment } from '../../../types';
+import { putAttachmentBlob, deleteAttachmentBlobs } from '../../attachmentStore';
+
+vi.mock('../../mediaStore', async () => (await import('../../../test-utils/memoryMediaStore')).memoryMediaStore());
 
 beforeEach(() => {
     sessionStorage.clear();
@@ -19,18 +22,20 @@ function makeRows(count: number, prefix = 'a') {
 }
 
 describe('AttachmentSync.hydrateAttachments', () => {
-    it('resolves every row and preserves order', async () => {
+    it('returns metadata only, in order, without asking for a signed URL per file', async () => {
         const rows = makeRows(20);
+        const getAttachmentSignedUrl = vi.fn();
         const adapter = {
             fetchAttachments: vi.fn().mockResolvedValue(rows),
-            getAttachmentSignedUrl: vi.fn(async (path: string) => `signed:${path}`),
+            getAttachmentSignedUrl,
         } as unknown as SupabaseAdapter;
 
-        const sync = new AttachmentSync(adapter);
-        const result = await sync.hydrateAttachments();
+        const result = await new AttachmentSync(adapter).hydrateAttachments();
 
-        expect(result).toHaveLength(20);
-        expect(result.map((r) => r.dataUrl)).toEqual(rows.map((r) => `signed:${r.storagePath}`));
+        expect(result.map((r) => r.id)).toEqual(rows.map((r) => r.id));
+        expect(result.map((r) => r.storagePath)).toEqual(rows.map((r) => r.storagePath));
+        expect(result.every((r) => r.dataUrl === '')).toBe(true);
+        expect(getAttachmentSignedUrl).not.toHaveBeenCalled();
     });
 
     it('keeps a saved corrected copy and its timestamp unchanged', async () => {
@@ -39,38 +44,12 @@ describe('AttachmentSync.hydrateAttachments', () => {
             correctedHtml: '<p>Corrected essay</p>',
             correctedAt: '2026-02-01T09:00:00.000Z',
         };
-        const adapter = {
-            fetchAttachments: vi.fn().mockResolvedValue([row]),
-            getAttachmentSignedUrl: vi.fn(async (path: string) => `signed:${path}`),
-        } as unknown as SupabaseAdapter;
+        const adapter = { fetchAttachments: vi.fn().mockResolvedValue([row]) } as unknown as SupabaseAdapter;
 
         const [attachment] = await new AttachmentSync(adapter).hydrateAttachments();
 
-        expect(attachment.dataUrl).toBe('signed:path/0');
         expect(attachment.correctedHtml).toBe('<p>Corrected essay</p>');
         expect(attachment.correctedAt).toBe('2026-02-01T09:00:00.000Z');
-    });
-
-    it('never exceeds the concurrency cap while resolving signed URLs', async () => {
-        const rows = makeRows(20);
-        let inFlight = 0;
-        let maxInFlight = 0;
-        const adapter = {
-            fetchAttachments: vi.fn().mockResolvedValue(rows),
-            getAttachmentSignedUrl: vi.fn(async (path: string) => {
-                inFlight++;
-                maxInFlight = Math.max(maxInFlight, inFlight);
-                await new Promise((r) => setTimeout(r, 1));
-                inFlight--;
-                return `signed:${path}`;
-            }),
-        } as unknown as SupabaseAdapter;
-
-        const sync = new AttachmentSync(adapter);
-        await sync.hydrateAttachments();
-
-        expect(maxInFlight).toBeLessThanOrEqual(8);
-        expect(maxInFlight).toBeGreaterThan(1); // still concurrent, not serialized
     });
 });
 
@@ -122,8 +101,9 @@ describe('AttachmentSync push guards', () => {
     it('writes no metadata row if the account changed while the file was uploading', async () => {
         const a = adapter();
         let calls = 0;
+        // Checked before reading the file, again right before the upload, and after it.
         const guard = () => {
-            if (++calls === 2) throw new Error('account changed');
+            if (++calls === 3) throw new Error('account changed');
         };
         await expect(new AttachmentSync(a).pushAttachment(att, guard)).rejects.toThrow('account changed');
         expect(a.uploadAttachmentFile).toHaveBeenCalledTimes(1);
@@ -157,5 +137,74 @@ describe('AttachmentSync push guards', () => {
         await new AttachmentSync(a).pushAttachment(att, () => {});
         await new AttachmentSync(a).pushAttachment(att);
         expect(a.upsertAttachment).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('AttachmentSync uploads from the device blob store', () => {
+    const stored: Attachment = {
+        id: 'dev1',
+        name: 'essay.pdf',
+        mimeType: 'application/pdf',
+        size: 3,
+        addedAt: '2026-01-01T00:00:00.000Z',
+        dataUrl: '',
+    };
+    const adapter = () =>
+        ({
+            uploadAttachmentFile: vi.fn(async () => 'user1/dev1'),
+            upsertAttachment: vi.fn(async () => ({ success: true })),
+        }) as unknown as SupabaseAdapter & {
+            uploadAttachmentFile: ReturnType<typeof vi.fn>;
+            upsertAttachment: ReturnType<typeof vi.fn>;
+        };
+
+    beforeEach(async () => {
+        await deleteAttachmentBlobs(['dev1']);
+    });
+
+    it('uploads the stored bytes of a record that carries none and records the storage path', async () => {
+        await putAttachmentBlob('dev1', new Blob(['PDF'], { type: 'application/pdf' }));
+        const a = adapter();
+
+        await new AttachmentSync(a).pushAttachment(stored);
+
+        expect(a.uploadAttachmentFile).toHaveBeenCalledWith('dev1', expect.any(Blob), 'application/pdf');
+        expect(await (a.uploadAttachmentFile.mock.calls[0][1] as Blob).text()).toBe('PDF');
+        expect(a.upsertAttachment).toHaveBeenCalledWith(
+            expect.not.objectContaining({ dataUrl: expect.anything() }),
+            'user1/dev1'
+        );
+    });
+
+    it('does not re-upload a file the cloud already holds', async () => {
+        await putAttachmentBlob('dev1', new Blob(['PDF'], { type: 'application/pdf' }));
+        const a = adapter();
+
+        await new AttachmentSync(a).pushAttachment({ ...stored, storagePath: 'user1/dev1' });
+
+        expect(a.uploadAttachmentFile).not.toHaveBeenCalled();
+        expect(a.upsertAttachment).toHaveBeenCalledWith(expect.objectContaining({ id: 'dev1' }), undefined);
+    });
+
+    it('writes only the metadata row when the bytes are nowhere on this device', async () => {
+        const a = adapter();
+
+        await new AttachmentSync(a).pushAttachment(stored);
+
+        expect(a.uploadAttachmentFile).not.toHaveBeenCalled();
+        expect(a.upsertAttachment).toHaveBeenCalledWith(expect.objectContaining({ id: 'dev1' }), undefined);
+    });
+
+    it('re-checks the account after reading the file and before uploading it', async () => {
+        await putAttachmentBlob('dev1', new Blob(['PDF'], { type: 'application/pdf' }));
+        const a = adapter();
+        let calls = 0;
+
+        await expect(
+            new AttachmentSync(a).pushAttachment(stored, () => {
+                if (++calls === 2) throw new Error('account changed');
+            })
+        ).rejects.toThrow('account changed');
+        expect(a.uploadAttachmentFile).not.toHaveBeenCalled();
     });
 });

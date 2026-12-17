@@ -82,6 +82,16 @@ describe('pruneOrphanedBlobs', () => {
         expect((await listIds()).sort()).toEqual(['kept']);
     });
 
+    it('leaves attachment and scan blobs alone: they are not recordings', async () => {
+        await putBlob('att_a1', makeBlob('1'), 'application/pdf');
+        await putBlob('scan_s1', makeBlob('2'), 'image/jpeg');
+        await putBlob('orphan', makeBlob('3'), 'audio/webm');
+
+        await pruneOrphanedBlobs(new Set());
+
+        expect((await listIds()).sort()).toEqual(['att_a1', 'scan_s1']);
+    });
+
     it('deletes nothing when every blob is referenced', async () => {
         await putBlob('a', makeBlob('1'), 'audio/webm');
         await putBlob('b', makeBlob('2'), 'audio/webm');
@@ -126,5 +136,50 @@ describe('estimateUsage', () => {
             storage: { estimate: vi.fn().mockRejectedValue(new Error('nope')) },
         });
         expect(await estimateUsage()).toEqual({ usage: 0, quota: 0 });
+    });
+});
+
+describe('mediaStore where IndexedDB refuses Blob values (WebKit private mode)', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.resetModules();
+    });
+
+    it('keeps the bytes as an ArrayBuffer and gives them back as a Blob', async () => {
+        vi.resetModules();
+        const store = await import('../mediaStore');
+        const realPut = IDBObjectStore.prototype.put;
+        const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+            this: IDBObjectStore,
+            value: unknown,
+            key?: IDBValidKey
+        ) {
+            if ((value as { blob?: unknown }).blob) {
+                throw new DOMException('Error preparing Blob/File data to be stored in object store', 'UnknownError');
+            }
+            return realPut.call(this, value, key);
+        });
+
+        await store.putBlob('wk1', new Blob(['private bytes'], { type: 'text/plain' }), 'text/plain');
+        const record = await store.getBlob('wk1');
+        expect(record?.blob).toBeInstanceOf(Blob);
+        expect(record?.blob.type).toBe('text/plain');
+        expect(await record?.blob.text()).toBe('private bytes');
+        expect((await store.listRecords()).find((r) => r.id === 'wk1')?.blob.size).toBe(13);
+
+        put.mockClear();
+        await store.putBlob('wk2', new Blob(['again']), 'text/plain');
+        expect(put).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not retry a refusal that is not about the Blob, such as a full quota', async () => {
+        vi.resetModules();
+        const store = await import('../mediaStore');
+        vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+            throw new DOMException('full', 'QuotaExceededError');
+        });
+        await expect(store.putBlob('q1', new Blob(['x']), 'text/plain')).rejects.toMatchObject({
+            name: 'QuotaExceededError',
+        });
     });
 });
