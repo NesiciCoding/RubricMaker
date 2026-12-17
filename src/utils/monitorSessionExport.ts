@@ -1,4 +1,5 @@
 import { escapeHtml } from './exportDataPrep';
+import { formatTime } from './dateFormat';
 
 type SessionExportStatus = 'submitted' | 'opened' | 'late';
 
@@ -40,9 +41,7 @@ export function minutesSince(at: number | undefined, now: number): number | unde
 
 function clockTime(at: number | string | undefined): string {
     if (at === undefined) return '';
-    const date = new Date(at);
-    if (Number.isNaN(date.getTime())) return '';
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return formatTime(at);
 }
 
 /** A spreadsheet reads a cell starting with one of these as a formula; names and messages are not trusted. */

@@ -27,6 +27,7 @@ import { htmlToPlainText } from '../hooks/useTTS';
 import type { CefrLevel, NewsFlash, NewsFlashKind, NewsFlashLinkedResourceType } from '../types';
 import { normalizeLinkUrl } from '../utils/safeUrl';
 import { EmptyState } from '../components/ui/EmptyState';
+import { formatDate } from '../utils/dateFormat';
 
 const EMPTY_CONTENT_HTML = '<p></p>';
 
@@ -305,7 +306,7 @@ export default function NewsFlashesPage() {
                                                     )}
                                                 </div>
                                                 <div className="text-muted text-xs" style={{ marginTop: 8 }}>
-                                                    {new Date(flash.createdAt).toLocaleDateString(i18n.language)}
+                                                    {formatDate(flash.createdAt, i18n.language)}
                                                     {normalizeLinkUrl(flash.url) && (
                                                         <>
                                                             {' · '}

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { DeckInsights } from '../../utils/flashcardInsights';
+import { formatDate } from '../../utils/dateFormat';
 
 interface Props {
     insights: DeckInsights;
@@ -17,7 +18,7 @@ const STAGES = [
 ] as const;
 
 export default function FlashcardInsightsPanel({ insights, compact = false, deckKind = 'vocabulary' }: Props) {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const total = Math.max(insights.totalCards, 1);
 
     return (
@@ -85,7 +86,7 @@ export default function FlashcardInsightsPanel({ insights, compact = false, deck
             {!compact && insights.lastStudied && (
                 <div style={{ marginTop: 8, fontSize: '0.7rem', color: 'var(--text-dim)' }}>
                     {t('flashcards.last_studied', {
-                        date: new Date(insights.lastStudied).toLocaleDateString(i18n.language),
+                        date: formatDate(insights.lastStudied),
                     })}
                 </div>
             )}

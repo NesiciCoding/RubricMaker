@@ -78,6 +78,7 @@ import ToggleChipGroup from '../components/ui/ToggleChipGroup';
 import CefrBadge from '../components/CEFR/CefrBadge';
 import { getCefrStudentOverview, skillLevelStatus, type CefrLevelStatus } from '../utils/cefrStudentAggregator';
 import { formatShortDate } from '../utils/dateInput';
+import { formatDate } from '../utils/dateFormat';
 import {
     calcGradeSummary,
     calcEntryPoints,
@@ -610,7 +611,7 @@ export default function StudentsPage() {
             .map((test) => ({
                 id: test.id,
                 name: withOwner(test.name, testOwnerName(test.id)),
-                subtitle: new Date(test.createdAt).toLocaleDateString(),
+                subtitle: formatDate(test.createdAt),
             }));
     }, [testPool, isOwnTest, testOwnerName, linkClass?.testIds]);
     // Essay rows are one per assigned student; the class links the whole teacherKey group.
@@ -621,7 +622,7 @@ export default function StudentsPage() {
             byKey.set(a.teacherKey, {
                 id: a.teacherKey,
                 name: a.title,
-                subtitle: new Date(a.createdAt).toLocaleDateString(),
+                subtitle: formatDate(a.createdAt),
             });
         }
         return [...byKey.values()];

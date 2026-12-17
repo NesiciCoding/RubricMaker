@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { UserPen } from 'lucide-react';
 import { loadDb } from '../../services/database/lazyDb';
 import { lastEditedNameCache as nameCache } from './lastEditedNameCache';
+import { formatDateTime } from '../../utils/dateFormat';
 
 interface Props {
     /** Profile id the server stamped as the last editor (StudentRubric/StudentTest.lastEditedBy). */
@@ -44,7 +45,7 @@ export default function LastEditedNote({ editorId, currentUserId, at }: Props) {
 
     if (!editorId) return null;
     const who = isMe ? t('gradeStudent.last_edited_you') : name || t('sharing.unknown_teacher');
-    const when = at ? new Date(at).toLocaleString(i18n.language) : undefined;
+    const when = at ? formatDateTime(at, i18n.language) : undefined;
     return (
         <p
             className="text-muted text-xs no-print"

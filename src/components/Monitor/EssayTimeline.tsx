@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MonitorTimeline, TimelineMarkerKind } from '../../utils/monitorTimeline';
 import type { WordSample } from '../../utils/monitorSignals';
+import { formatTime } from '../../utils/dateFormat';
 
 const WIDTH = 360;
 const HEIGHT = 64;
@@ -16,7 +17,7 @@ const MARKER_COLOR: Record<TimelineMarkerKind, string> = {
 };
 
 function clock(at: number): string {
-    return new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return formatTime(at);
 }
 
 const cardStyle: React.CSSProperties = {

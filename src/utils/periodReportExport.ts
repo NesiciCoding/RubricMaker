@@ -28,6 +28,7 @@ import { calcGradeSummary } from './gradeCalc';
 import { buildDocxStyles } from './docxExport';
 import { sanitizeFilename, stripCommentHtml } from './exportDataPrep';
 import { saveZippedFiles } from './zipExport';
+import { formatDate } from './dateFormat';
 import type { LearningGoalAggregate } from './learningGoalsAggregator';
 
 const docLabel = (key: string, opts?: Record<string, unknown>): string =>
@@ -225,7 +226,7 @@ function summarizeRubricEntries(entries: PeriodReportEntry[]): RubricGradeSummar
             e.scale,
             e.sr.rubricSnapshot ?? e.rubric
         ),
-        dateStr: e.sr.gradedAt ? new Date(e.sr.gradedAt).toLocaleDateString() : '—',
+        dateStr: e.sr.gradedAt ? formatDate(e.sr.gradedAt, i18n.language) : '—',
     }));
 }
 
