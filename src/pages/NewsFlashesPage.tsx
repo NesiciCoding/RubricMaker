@@ -25,9 +25,9 @@ import { CEFR_LEVELS } from '../data/cefrDescriptors';
 import TiptapEditor from '../components/Editor/TiptapEditor';
 import { htmlToPlainText } from '../hooks/useTTS';
 import type { CefrLevel, NewsFlash, NewsFlashKind, NewsFlashLinkedResourceType } from '../types';
-import { formatDate } from '../utils/dateFormat';
 import { normalizeLinkUrl } from '../utils/safeUrl';
 import { EmptyState } from '../components/ui/EmptyState';
+import { formatDate } from '../utils/dateFormat';
 
 const EMPTY_CONTENT_HTML = '<p></p>';
 

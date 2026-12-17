@@ -71,7 +71,6 @@ import { collectAssessmentRecords } from '../utils/statsQuery';
 import { isSectionVisible } from '../utils/statsSections';
 import { buildAssessmentTrend, buildStudentTimeline, scoredTestResults } from '../utils/assessmentTimeline';
 import { formatShortDate } from '../utils/dateInput';
-import { formatDate } from '../utils/dateFormat';
 import MultiClassTrendChart from '../components/Statistics/MultiClassTrendChart';
 import ChartDataTable from '../components/Statistics/ChartDataTable';
 import EloProgressChart from '../components/Statistics/EloProgressChart';
@@ -83,6 +82,7 @@ import { liveStudentRubrics, rubricGradesInScope } from '../utils/liveStudentRub
 import { EmptyState } from '../components/ui/EmptyState';
 import RubricQualityCard from '../components/Statistics/RubricQualityCard';
 import { progressPath } from '../utils/progressTabs';
+import { formatDate } from '../utils/dateFormat';
 
 const STUDENT_COLORS = ['var(--purple)', 'var(--green)', 'var(--yellow)', 'var(--red)'];
 const NO_STUDENT_TESTS: StudentTest[] = [];

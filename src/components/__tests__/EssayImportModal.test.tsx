@@ -3,12 +3,27 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import EssayImportModal from '../Essay/EssayImportModal';
 import type { EssaySubmission } from '../../types';
 
-vi.mock('react-i18next', () => ({
-    useTranslation: () => ({
-        t: (key: string) => key,
-        i18n: { language: 'en', changeLanguage: vi.fn() },
-    }),
-}));
+vi.mock('react-i18next', async () => {
+    const { default: en } = await import('../../locales/en.json');
+    const t = (key: string, options?: Record<string, unknown>) => {
+        const raw = key.split('.').reduce<unknown>((value, part) => {
+            return value && typeof value === 'object' ? (value as Record<string, unknown>)[part] : undefined;
+        }, en);
+        let text = typeof raw === 'string' ? raw : key;
+        for (const [name, replacement] of Object.entries(options ?? {})) {
+            if (typeof replacement === 'string' || typeof replacement === 'number') {
+                text = text.split(`{{${name}}}`).join(String(replacement));
+            }
+        }
+        return text;
+    };
+    return {
+        useTranslation: () => ({
+            t,
+            i18n: { language: 'en', changeLanguage: vi.fn() },
+        }),
+    };
+});
 
 vi.mock('../../utils/shareCode', () => ({
     decodeEssaySubmission: vi.fn(),
@@ -72,7 +87,7 @@ describe('EssayImportModal', () => {
 
     it('renders textarea for submission code', () => {
         render(<EssayImportModal {...baseProps} />);
-        expect(screen.getByPlaceholderText('tooltips.paste_submission_code')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText(/Paste the student's submission code/i)).toBeInTheDocument();
     });
 
     it('import button is disabled when code is empty', () => {
@@ -83,7 +98,7 @@ describe('EssayImportModal', () => {
 
     it('import button becomes enabled after typing code', () => {
         render(<EssayImportModal {...baseProps} />);
-        const textarea = screen.getByPlaceholderText('tooltips.paste_submission_code');
+        const textarea = screen.getByPlaceholderText(/Paste the student's submission code/i);
         fireEvent.change(textarea, { target: { value: 'some-code' } });
         const btn = screen.getByRole('button', { name: /import essay/i });
         expect(btn).not.toBeDisabled();
@@ -92,7 +107,7 @@ describe('EssayImportModal', () => {
     it('shows error when decode returns null', () => {
         mockDecode.mockReturnValue(null);
         render(<EssayImportModal {...baseProps} />);
-        const textarea = screen.getByPlaceholderText('tooltips.paste_submission_code');
+        const textarea = screen.getByPlaceholderText(/Paste the student's submission code/i);
         fireEvent.change(textarea, { target: { value: 'bad-code' } });
         fireEvent.click(screen.getByRole('button', { name: /import essay/i }));
         expect(screen.getByText(/Invalid submission code/i)).toBeInTheDocument();
@@ -101,7 +116,7 @@ describe('EssayImportModal', () => {
     it('shows error when rubricId does not match', () => {
         mockDecode.mockReturnValue({ ...validSubmission, assignmentRubricId: 'r-other' });
         render(<EssayImportModal {...baseProps} />);
-        const textarea = screen.getByPlaceholderText('tooltips.paste_submission_code');
+        const textarea = screen.getByPlaceholderText(/Paste the student's submission code/i);
         fireEvent.change(textarea, { target: { value: 'code' } });
         fireEvent.click(screen.getByRole('button', { name: /import essay/i }));
         expect(screen.getByText(/different student or rubric/i)).toBeInTheDocument();
@@ -111,7 +126,7 @@ describe('EssayImportModal', () => {
     it('shows error when studentId does not match', () => {
         mockDecode.mockReturnValue({ ...validSubmission, assignmentStudentId: 's-other' });
         render(<EssayImportModal {...baseProps} />);
-        const textarea = screen.getByPlaceholderText('tooltips.paste_submission_code');
+        const textarea = screen.getByPlaceholderText(/Paste the student's submission code/i);
         fireEvent.change(textarea, { target: { value: 'code' } });
         fireEvent.click(screen.getByRole('button', { name: /import essay/i }));
         expect(screen.getByText(/different student or rubric/i)).toBeInTheDocument();
@@ -120,7 +135,7 @@ describe('EssayImportModal', () => {
     it('calls onImport with correct attachment on valid submission', () => {
         mockDecode.mockReturnValue(validSubmission);
         render(<EssayImportModal {...baseProps} />);
-        fireEvent.change(screen.getByPlaceholderText('tooltips.paste_submission_code'), {
+        fireEvent.change(screen.getByPlaceholderText(/Paste the student's submission code/i), {
             target: { value: 'valid-code' },
         });
         fireEvent.click(screen.getByRole('button', { name: /import essay/i }));
@@ -136,7 +151,7 @@ describe('EssayImportModal', () => {
     it('shows success state after valid import', () => {
         mockDecode.mockReturnValue(validSubmission);
         render(<EssayImportModal {...baseProps} />);
-        fireEvent.change(screen.getByPlaceholderText('tooltips.paste_submission_code'), {
+        fireEvent.change(screen.getByPlaceholderText(/Paste the student's submission code/i), {
             target: { value: 'valid-code' },
         });
         fireEvent.click(screen.getByRole('button', { name: /import essay/i }));
@@ -158,7 +173,7 @@ describe('EssayImportModal', () => {
     it('typing clears existing error', () => {
         mockDecode.mockReturnValue(null);
         render(<EssayImportModal {...baseProps} />);
-        const textarea = screen.getByPlaceholderText('tooltips.paste_submission_code');
+        const textarea = screen.getByPlaceholderText(/Paste the student's submission code/i);
         fireEvent.change(textarea, { target: { value: 'bad' } });
         fireEvent.click(screen.getByRole('button', { name: /import essay/i }));
         expect(screen.getByText(/Invalid submission code/i)).toBeInTheDocument();
@@ -170,7 +185,7 @@ describe('EssayImportModal', () => {
         function importWith(wordLimitStatus: EssaySubmission['wordLimitStatus']) {
             mockDecode.mockReturnValue({ ...validSubmission, wordLimitStatus });
             render(<EssayImportModal {...baseProps} />);
-            fireEvent.change(screen.getByPlaceholderText('tooltips.paste_submission_code'), {
+            fireEvent.change(screen.getByPlaceholderText(/Paste the student's submission code/i), {
                 target: { value: 'code' },
             });
             fireEvent.click(screen.getByRole('button', { name: /import essay/i }));
@@ -178,31 +193,30 @@ describe('EssayImportModal', () => {
 
         it('shows over-limit badge after importing an over-limit submission', () => {
             importWith('over');
-            // t('essay.word_limit_over') returns the key verbatim; EssayImportModal uses useTranslation
-            expect(screen.getByText(/essay\.word_limit_over/i)).toBeInTheDocument();
+            expect(screen.getByText('Over word limit')).toBeInTheDocument();
         });
 
         it('shows under-limit badge after importing an under-limit submission', () => {
             importWith('under');
-            expect(screen.getByText(/essay\.word_limit_under/i)).toBeInTheDocument();
+            expect(screen.getByText('Under word limit')).toBeInTheDocument();
         });
 
         it('shows no limit badge when status is "ok"', () => {
             importWith('ok');
-            expect(screen.queryByText(/essay\.word_limit_over/i)).not.toBeInTheDocument();
-            expect(screen.queryByText(/essay\.word_limit_under/i)).not.toBeInTheDocument();
+            expect(screen.queryByText('Over word limit')).not.toBeInTheDocument();
+            expect(screen.queryByText('Under word limit')).not.toBeInTheDocument();
         });
 
         it('shows no limit badge for legacy submissions without a status', () => {
             importWith(undefined);
-            expect(screen.queryByText(/essay\.word_limit_over/i)).not.toBeInTheDocument();
-            expect(screen.queryByText(/essay\.word_limit_under/i)).not.toBeInTheDocument();
+            expect(screen.queryByText('Over word limit')).not.toBeInTheDocument();
+            expect(screen.queryByText('Under word limit')).not.toBeInTheDocument();
         });
 
         it('shows no limit badge when status is null (no limits configured on assignment)', () => {
             importWith(null);
-            expect(screen.queryByText(/essay\.word_limit_over/i)).not.toBeInTheDocument();
-            expect(screen.queryByText(/essay\.word_limit_under/i)).not.toBeInTheDocument();
+            expect(screen.queryByText('Over word limit')).not.toBeInTheDocument();
+            expect(screen.queryByText('Under word limit')).not.toBeInTheDocument();
         });
     });
 
@@ -225,7 +239,7 @@ describe('EssayImportModal', () => {
         it('does not show the database tab when db is not connected', () => {
             mockDbConnected = false;
             render(<EssayImportModal {...dbProps()} />);
-            expect(screen.getByPlaceholderText('tooltips.paste_submission_code')).toBeInTheDocument();
+            expect(screen.getByPlaceholderText(/Paste the student's submission code/i)).toBeInTheDocument();
             expect(screen.queryByText('From database')).not.toBeInTheDocument();
         });
 
@@ -283,7 +297,7 @@ describe('EssayImportModal', () => {
             const props = dbProps();
             render(<EssayImportModal {...props} />);
             await screen.findByText('alice@school.com');
-            fireEvent.click(screen.getByTitle('common.refresh'));
+            fireEvent.click(screen.getByTitle('Refresh'));
             expect(props.onFetchSubmissions).toHaveBeenCalledTimes(2);
         });
 
@@ -291,7 +305,7 @@ describe('EssayImportModal', () => {
             render(<EssayImportModal {...dbProps()} />);
             await screen.findByText('alice@school.com');
             fireEvent.click(screen.getByText('Paste code'));
-            expect(screen.getByPlaceholderText('tooltips.paste_submission_code')).toBeInTheDocument();
+            expect(screen.getByPlaceholderText(/Paste the student's submission code/i)).toBeInTheDocument();
             fireEvent.click(screen.getByText('From database'));
             expect(await screen.findByText('alice@school.com')).toBeInTheDocument();
         });
@@ -310,8 +324,8 @@ describe('EssayImportModal', () => {
                 wordLimitStatus: 'under' as const,
             };
             render(<EssayImportModal {...dbProps({ onFetchSubmissions: vi.fn(async () => [overSub, underSub]) })} />);
-            expect(await screen.findByText('essay.word_limit_over')).toBeInTheDocument();
-            expect(screen.getByText('essay.word_limit_under')).toBeInTheDocument();
+            expect(await screen.findByText('Over word limit')).toBeInTheDocument();
+            expect(screen.getByText('Under word limit')).toBeInTheDocument();
         });
 
         it('shows "Anonymous" for submissions without a student email', async () => {
@@ -362,8 +376,8 @@ describe('EssayImportModal', () => {
             const props = dbProps({ onFetchSubmissions: vi.fn(async () => [anon]) });
             render(<EssayImportModal {...props} />);
             await screen.findByText('Anonymous');
-            fireEvent.click(screen.getByTitle('tooltips.delete_submission'));
-            expect(confirmSpy).toHaveBeenCalledWith('Delete this submission from student? This cannot be undone.');
+            fireEvent.click(screen.getByTitle('Delete submission'));
+            expect(confirmSpy).toHaveBeenCalledWith('Delete this submission from Anonymous? This cannot be undone.');
             confirmSpy.mockRestore();
         });
 
@@ -409,7 +423,7 @@ describe('EssayImportModal', () => {
             const props = dbProps();
             render(<EssayImportModal {...props} />);
             await screen.findByText('alice@school.com');
-            fireEvent.click(screen.getByTitle('tooltips.delete_submission'));
+            fireEvent.click(screen.getByTitle('Delete submission'));
             expect(confirmSpy).toHaveBeenCalledWith(
                 'Delete this submission from alice@school.com? This cannot be undone.'
             );
@@ -425,7 +439,7 @@ describe('EssayImportModal', () => {
             const props = dbProps();
             render(<EssayImportModal {...props} />);
             await screen.findByText('alice@school.com');
-            fireEvent.click(screen.getByTitle('tooltips.delete_submission'));
+            fireEvent.click(screen.getByTitle('Delete submission'));
             expect(props.onDeleteSubmission).not.toHaveBeenCalled();
             expect(screen.getByText('alice@school.com')).toBeInTheDocument();
             confirmSpy.mockRestore();
@@ -438,7 +452,7 @@ describe('EssayImportModal', () => {
             });
             render(<EssayImportModal {...props} />);
             await screen.findByText('alice@school.com');
-            fireEvent.click(screen.getByTitle('tooltips.delete_submission'));
+            fireEvent.click(screen.getByTitle('Delete submission'));
             expect(await screen.findByText('Delete failed: permission denied')).toBeInTheDocument();
             expect(screen.getByText('alice@school.com')).toBeInTheDocument();
             confirmSpy.mockRestore();
@@ -447,7 +461,7 @@ describe('EssayImportModal', () => {
         it('hides the delete button when onDeleteSubmission is not provided', async () => {
             render(<EssayImportModal {...dbProps({ onDeleteSubmission: undefined })} />);
             await screen.findByText('alice@school.com');
-            expect(screen.queryByTitle('tooltips.delete_submission')).not.toBeInTheDocument();
+            expect(screen.queryByTitle('Delete submission')).not.toBeInTheDocument();
         });
 
         it('closes the modal from the database tab cancel button', async () => {

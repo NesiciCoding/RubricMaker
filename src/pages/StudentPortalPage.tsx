@@ -35,6 +35,7 @@ import { STATUS } from 'react-joyride';
 import type { EventData } from 'react-joyride';
 import { useStoreActions, useStoreSelector } from '../context/useStore';
 import { calcGradeSummary, criterionPercentage, effectiveRangeBounds } from '../utils/gradeCalc';
+import { formatDate, formatDateTime } from '../utils/dateFormat';
 // Charts pull in recharts (~297KB) — lazy-loaded so the student-facing portal's initial
 // route chunk stays lean; they render only when their (below-the-fold) sections do.
 const CefrProgressChart = lazy(() => import('../components/Statistics/CefrProgressChart'));
@@ -44,7 +45,6 @@ import type { CriterionRadarDataPoint } from '../components/Statistics/Criterion
 import { getGrammarItemById } from '../data/grammarStandards';
 import { getCefrStudentOverview, aggregateCefrProgress } from '../utils/cefrStudentAggregator';
 import { formatShortDate } from '../utils/dateInput';
-import { formatDate, formatDateTime } from '../utils/dateFormat';
 import {
     getLearningPathRecommendations,
     buildCohortAverages,
