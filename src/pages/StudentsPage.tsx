@@ -46,14 +46,8 @@ import CsvImportModal from '../components/Students/CsvImportModal';
 import ClassShareModal from '../components/Students/ClassShareModal';
 import StudentPasswordSlipSheet, { type PasswordSlip } from '../components/Students/StudentPasswordSlipSheet';
 import { useTranslation, Trans } from 'react-i18next';
-import { VO_TRACKS, VO_TRACK_LABELS, VO_TRACK_COLORS, getClassVoTracks, getEffectiveVoTrack } from '../data/voTracks';
-import {
-    SCHOOL_YEARS,
-    SCHOOL_YEAR_LABELS,
-    SCHOOL_YEAR_HAS_TRACK,
-    getClassYears,
-    getEffectiveSchoolYear,
-} from '../data/schoolYears';
+import { VO_TRACKS, VO_TRACK_LABELS, VO_TRACK_COLORS, getClassVoTracks } from '../data/voTracks';
+import { SCHOOL_YEARS, SCHOOL_YEAR_LABELS, SCHOOL_YEAR_HAS_TRACK, getClassYears } from '../data/schoolYears';
 import type {
     VoTrack,
     SchoolYear,
@@ -61,7 +55,6 @@ import type {
     Class,
     StudentRubric,
     Rubric,
-    GradeScale,
     SelfAssessment,
     DocumentAnalysisResult,
     Test,
@@ -76,19 +69,21 @@ import MenuButton from '../components/ui/MenuButton';
 import { studentRowMenuItems } from '../components/Students/studentRowMenuItems';
 import ToggleChipGroup from '../components/ui/ToggleChipGroup';
 import CefrBadge from '../components/CEFR/CefrBadge';
-import { getCefrStudentOverview, skillLevelStatus, type CefrLevelStatus } from '../utils/cefrStudentAggregator';
+import LinkMaterialsModal from '../components/Students/LinkMaterialsModal';
 import { formatShortDate } from '../utils/dateInput';
 import { formatDate } from '../utils/dateFormat';
 import {
-    calcGradeSummary,
-    calcEntryPoints,
-    calcLetterGrade,
-    calcGradeColor,
-    criterionMaxPoints,
-} from '../utils/gradeCalc';
+    buildStudentSummary,
+    calcStudentOverall,
+    computeStudentDerived,
+    sameStudentDerivedKey,
+    studentDerivedKey,
+    type StudentDerivedKey,
+    type StudentDerivedValue,
+} from '../utils/studentDerived';
 import { sortByDisplayOrder, reorderDisplayOrder } from '../utils/displayOrder';
 import { generateStudentPassword } from '../utils/studentPassword';
-import { sanitizeFilename, stripCommentHtml } from '../utils/exportDataPrep';
+import { sanitizeFilename } from '../utils/exportDataPrep';
 import { EmptyState } from '../components/ui/EmptyState';
 import CardGrip from '../components/ui/CardGrip';
 import { useHerePath } from '../hooks/useHerePath';
@@ -111,190 +106,6 @@ const sortHeaderButtonStyle: React.CSSProperties = {
     userSelect: 'none',
 };
 
-/** Build a plain-text rubric summary for one student, suitable for pasting into a tracking system. */
-function buildStudentSummary(
-    studentName: string,
-    srs: StudentRubric[],
-    rubrics: Rubric[],
-    gradeScales: GradeScale[],
-    defaultGradeScaleId: string
-): string {
-    const blocks = srs
-        .map((sr) => {
-            const liveR = rubrics.find((r) => r.id === sr.rubricId);
-            const r = sr.rubricSnapshot || liveR;
-            if (!r) return null;
-            const scaleId = r.gradeScaleId ?? defaultGradeScaleId;
-            const scale = scaleId === 'none' ? null : (gradeScales.find((g) => g.id === scaleId) ?? gradeScales[0]);
-            const summary = calcGradeSummary(sr, r.criteria, scale, r);
-
-            const lines: string[] = [];
-            lines.push(`Rubric: ${r.name}`);
-            if (scale) {
-                lines.push(
-                    `Score: ${summary.modifiedPercentage.toFixed(1)}% (${summary.letterGrade}) — ${summary.rawScore}/${summary.configuredMaxPoints} pts`
-                );
-            } else {
-                lines.push(`Score: ${summary.rawScore}/${summary.configuredMaxPoints} pts`);
-            }
-            lines.push('');
-
-            r.criteria.forEach((c) => {
-                const entry = sr.entries.find((e) => e.criterionId === c.id);
-                if (!entry) {
-                    lines.push(`  ${c.title}: —`);
-                    return;
-                }
-                const level = entry.levelId ? c.levels.find((l) => l.id === entry.levelId) : null;
-                const pts = calcEntryPoints(entry, c);
-                const max = criterionMaxPoints(c);
-                const levelLabel = level ? `${level.label} (${pts}/${max} pts)` : `${pts}/${max} pts`;
-                lines.push(`  ${c.title}: ${levelLabel}`);
-                if (entry.comment) {
-                    const plain = stripCommentHtml(entry.comment);
-                    if (plain) lines.push(`    → ${plain}`);
-                }
-            });
-
-            if (sr.overallComment) {
-                const plain = stripCommentHtml(sr.overallComment);
-                if (plain) {
-                    lines.push('');
-                    lines.push(`Feedback: ${plain}`);
-                }
-            }
-
-            return lines.join('\n');
-        })
-        .filter((b): b is string => b !== null);
-
-    if (blocks.length === 0) return `${studentName}\n\n(No graded rubrics yet)`;
-    return `${studentName}\n${'─'.repeat(studentName.length)}\n\n${blocks.join('\n\n---\n\n')}`;
-}
-
-function calcGradedPercentages(
-    srs: StudentRubric[],
-    rubrics: Rubric[],
-    gradeScales: GradeScale[],
-    defaultGradeScaleId: string
-): number[] {
-    return srs
-        .map((sr) => {
-            const liveR = rubrics.find((r) => r.id === sr.rubricId);
-            const r = sr.rubricSnapshot || liveR;
-            if (!r) return null;
-            const scaleId = r.gradeScaleId ?? defaultGradeScaleId;
-            const scale = scaleId === 'none' ? null : (gradeScales.find((g) => g.id === scaleId) ?? gradeScales[0]);
-            const summary = calcGradeSummary(sr, r.criteria, scale, r);
-            return summary.gradedCount > 0 ? summary.modifiedPercentage : null;
-        })
-        .filter((p): p is number => p !== null);
-}
-
-function calcStudentOverall(
-    pcts: number[],
-    gradeScales: GradeScale[],
-    defaultGradeScaleId: string
-): { pct: number; letter: string; color: string } | null {
-    if (pcts.length === 0) return null;
-    const avg = pcts.reduce((sum, p) => sum + p, 0) / pcts.length;
-    const scale = gradeScales.find((g) => g.id === defaultGradeScaleId) ?? gradeScales[0] ?? null;
-    return {
-        pct: avg,
-        letter: scale ? calcLetterGrade(avg, scale) : `${Math.round(avg)}%`,
-        color: scale ? calcGradeColor(avg, scale) : 'var(--text)',
-    };
-}
-
-/** Per-student roster extras (CEFR writing level, score trend, last-active date, graded percentages). */
-interface StudentDerivedValue {
-    writing: CefrLevelStatus | null;
-    trend: 'up' | 'down' | 'flat' | null;
-    lastActive: string | null;
-    pcts: number[];
-}
-
-/**
- * Identity-keyed fingerprint of everything one student's derived row depends on. When the fingerprint
- * is unchanged, the expensive per-student aggregation is skipped entirely — so e.g. grading one student
- * only recomputes that student instead of the whole roster. All per-student arrays arrive pre-sliced;
- * rubrics/tests stay whole because the aggregator indexes them by id (only the ones this student
- * references are fingerprinted, so edits to unrelated records don't invalidate this entry).
- */
-type StudentDerivedKey = (object | string | null)[];
-
-function studentDerivedKey(
-    s: Student,
-    cls: Class | null,
-    srs: StudentRubric[],
-    sas: SelfAssessment[],
-    ars: DocumentAnalysisResult[],
-    sts: StudentTest[],
-    rubricsById: Map<string, Rubric>,
-    testsById: Map<string, Test>,
-    gradeScales: GradeScale[],
-    defaultGradeScaleId: string,
-    cefrAchieveThreshold: number | undefined
-): StudentDerivedKey {
-    const key: StudentDerivedKey = [s, cls];
-    for (const sr of srs) key.push(sr);
-    for (const sa of sas) key.push(sa);
-    for (const ar of ars) key.push(ar);
-    for (const st of sts) key.push(st);
-    for (const id of [...new Set(srs.map((sr) => sr.rubricId))].sort()) key.push(rubricsById.get(id) ?? null);
-    for (const id of [...new Set(sts.map((st) => st.testId))].sort()) key.push(testsById.get(id) ?? null);
-    key.push(gradeScales, defaultGradeScaleId, String(cefrAchieveThreshold));
-    return key;
-}
-
-function sameStudentDerivedKey(a: StudentDerivedKey, b: StudentDerivedKey): boolean {
-    if (a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
-    return true;
-}
-
-/** Compute the derived row for ONE student. The aggregator re-filters by studentId internally, so passing
- *  the pre-sliced arrays is behavior-identical to passing the full collections. */
-function computeStudentDerived(
-    s: Student,
-    cls: Class | null,
-    srs: StudentRubric[],
-    sas: SelfAssessment[],
-    ars: DocumentAnalysisResult[],
-    sts: StudentTest[],
-    rubrics: Rubric[],
-    gradeScales: GradeScale[],
-    defaultGradeScaleId: string,
-    tests: Test[],
-    cefrAchieveThreshold: number | undefined
-): StudentDerivedValue {
-    const gradedTimed = srs.filter((sr) => sr.gradedAt).sort((a, b) => a.gradedAt!.localeCompare(b.gradedAt!));
-    const lastActive = gradedTimed.length ? gradedTimed[gradedTimed.length - 1].gradedAt! : null;
-
-    const pcts = calcGradedPercentages(gradedTimed, rubrics, gradeScales, defaultGradeScaleId);
-    let trend: 'up' | 'down' | 'flat' | null = null;
-    if (pcts.length >= 2) {
-        const recent = pcts[pcts.length - 1];
-        const baseline = pcts.slice(0, -1).reduce((a, b) => a + b, 0) / (pcts.length - 1);
-        const delta = recent - baseline;
-        trend = delta > 3 ? 'up' : delta < -3 ? 'down' : 'flat';
-    }
-
-    const ov = getCefrStudentOverview(
-        s.id,
-        srs,
-        rubrics,
-        sas,
-        ars,
-        getEffectiveSchoolYear(s, cls ?? undefined),
-        getEffectiveVoTrack(s, cls ?? undefined),
-        tests,
-        sts,
-        cefrAchieveThreshold
-    );
-    return { writing: skillLevelStatus(ov.cells, 'writing'), trend, lastActive, pcts };
-}
-
 /**
  * Cross-render memo cache for derivedByStudent. Lives at module scope (not in a ref) so no ref is
  * read or written during render, and entries are rebuilt from the current roster on every run so
@@ -304,97 +115,6 @@ function computeStudentDerived(
 const NO_TESTS: Test[] = [];
 
 const derivedByStudentCache = new Map<string, { key: StudentDerivedKey; value: StudentDerivedValue }>();
-
-function LinkMaterialsModal({
-    titleId,
-    title,
-    intro,
-    emptyLabel,
-    items,
-    linkedIds,
-    onToggle,
-    onClear,
-    onClose,
-    returnFocusTo,
-}: {
-    titleId: string;
-    title: string;
-    intro: string;
-    emptyLabel: string;
-    items: { id: string; name: string; subtitle?: string }[];
-    linkedIds: string[];
-    onToggle: (id: string) => void;
-    onClear: () => void;
-    onClose: () => void;
-    returnFocusTo?: HTMLElement | null;
-}) {
-    const { t } = useTranslation();
-    return (
-        <Modal titleId={titleId} onClose={onClose} returnFocusTo={returnFocusTo}>
-            <div className="modal-header">
-                <h3 id={titleId}>{title}</h3>
-                <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label={t('common.close')}>
-                    ✕
-                </button>
-            </div>
-            <div className="modal-body">
-                <p style={{ marginBottom: 16, color: 'var(--text-muted)', fontSize: '0.9rem' }}>{intro}</p>
-                {items.length === 0 ? (
-                    <EmptyState icon={BookOpen} iconSize={28} description={emptyLabel} />
-                ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        {items.map((item) => {
-                            const linked = linkedIds.includes(item.id);
-                            return (
-                                <label
-                                    key={item.id}
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: 10,
-                                        padding: '10px 12px',
-                                        borderRadius: 8,
-                                        cursor: 'pointer',
-                                        background: linked ? 'var(--accent-soft)' : 'var(--bg-2)',
-                                        border: `1px solid ${linked ? 'var(--accent)' : 'var(--border)'}`,
-                                    }}
-                                >
-                                    <input
-                                        type="checkbox"
-                                        checked={linked}
-                                        onChange={() => onToggle(item.id)}
-                                        style={{
-                                            width: 16,
-                                            height: 16,
-                                            accentColor: 'var(--accent)',
-                                            flexShrink: 0,
-                                        }}
-                                    />
-                                    <div style={{ flex: 1, minWidth: 0 }}>
-                                        <div style={{ fontWeight: 500, fontSize: '0.92rem' }}>{item.name}</div>
-                                        {item.subtitle && (
-                                            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                                                {item.subtitle}
-                                            </div>
-                                        )}
-                                    </div>
-                                </label>
-                            );
-                        })}
-                    </div>
-                )}
-            </div>
-            <div className="modal-footer">
-                <button className="btn btn-secondary" onClick={onClear}>
-                    {t('studentsPage.link_materials_clear')}
-                </button>
-                <button className="btn btn-primary" onClick={onClose}>
-                    {t('common.close')}
-                </button>
-            </div>
-        </Modal>
-    );
-}
 
 export default function StudentsPage() {
     const { t, i18n } = useTranslation();
