@@ -355,6 +355,7 @@ export default function CriterionDetailPanel({
                     audioRecording={audioRecording}
                     audioDataUrl={audioDataUrl}
                     audioStoragePath={entry.audioStoragePath}
+                    audioBlobKey={entry.audioBlobKey}
                     onStartAudio={onStartAudio}
                     onStopAudio={onStopAudio}
                     onRemoveAudio={onRemoveAudio}

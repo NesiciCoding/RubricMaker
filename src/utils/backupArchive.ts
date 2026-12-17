@@ -4,6 +4,7 @@ import { exportFullBackup } from '../store/storage';
 import { getDb } from '../services/database/lazyDb';
 import { getBlob, putBlob } from '../services/mediaStore';
 import { getAttachmentBlob } from '../services/attachmentStore';
+import { getFeedbackAudioBlob } from '../services/feedbackAudioStore';
 
 export type BackupFileKind = 'attachment' | 'exportTemplate' | 'feedbackAudio' | 'recording';
 
@@ -40,6 +41,7 @@ export interface BackupArchiveDeps {
     fetchBlob(url: string): Promise<Blob | null>;
     getLocalRecording(id: string): Promise<{ blob: Blob; mimeType: string } | null>;
     getLocalAttachment(id: string): Promise<Blob | null>;
+    getLocalFeedbackAudio(key: string): Promise<Blob | null>;
 }
 
 export interface ParsedBackupFile {
@@ -92,6 +94,7 @@ const defaultDeps: BackupArchiveDeps = {
     fetchBlob: defaultFetchBlob,
     getLocalRecording: defaultGetLocalRecording,
     getLocalAttachment: getAttachmentBlob,
+    getLocalFeedbackAudio: getFeedbackAudioBlob,
 };
 
 const pathSegment = (value: string) => encodeURIComponent(value);
@@ -121,7 +124,7 @@ function mimeFor(blob: Blob, fallback: string | undefined): string {
  * Build a portable ZIP backup from the given (live) store state.
  *
  * Files already stored inline as data URLs stay in backup.json. Files kept on this device
- * (attachments) or in the cloud (attachments, export templates, voice feedback, recordings) go into the ZIP
+ * (attachments, voice feedback not yet uploaded) or in the cloud (attachments, export templates, voice feedback, recordings) go into the ZIP
  * and listed in manifest.json so a restore does not depend on expiring signed URLs.
  * Files that cannot be read are counted in `missingFiles` instead of being silently lost.
  */
@@ -165,14 +168,23 @@ export async function createBackupArchive(
 
     for (const rubric of listOf<{
         id?: string;
-        entries?: Array<{ criterionId?: string; audioDataUrl?: string; audioStoragePath?: string }>;
+        entries?: Array<{
+            criterionId?: string;
+            audioDataUrl?: string;
+            audioStoragePath?: string;
+            audioBlobKey?: string;
+        }>;
     }>(store.studentRubrics)) {
         if (!rubric || typeof rubric.id !== 'string' || !Array.isArray(rubric.entries)) continue;
         for (const entry of rubric.entries) {
             if (!entry || typeof entry.criterionId !== 'string') continue;
             if (typeof entry.audioDataUrl === 'string' && entry.audioDataUrl.startsWith('data:')) continue;
-            if (!entry.audioStoragePath && !entry.audioDataUrl) continue;
-            const blob = await fetchStoredBlob(deps, 'feedbackAudio', entry.audioStoragePath, entry.audioDataUrl);
+            if (!entry.audioStoragePath && !entry.audioDataUrl && !entry.audioBlobKey) continue;
+            const local = entry.audioBlobKey
+                ? await deps.getLocalFeedbackAudio(entry.audioBlobKey).catch(() => null)
+                : null;
+            const blob =
+                local ?? (await fetchStoredBlob(deps, 'feedbackAudio', entry.audioStoragePath, entry.audioDataUrl));
             if (!blob) {
                 missingFiles++;
                 continue;
@@ -347,6 +359,7 @@ export async function parseBackupFile(file: File): Promise<ParsedBackupFile> {
             if (!criterion) continue;
             criterion.audioDataUrl = dataUrl;
             delete criterion.audioStoragePath;
+            delete criterion.audioBlobKey;
         } else if (entry.kind === 'recording') {
             let restored = false;
             for (const session of listOf<Record<string, unknown>>(data.speakingSessions)) {

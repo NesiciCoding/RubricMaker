@@ -110,6 +110,8 @@ import { logAuditEvent } from '../services/database/AuditLogger';
 import { storageSync } from '../services/database';
 import { getGradingTourSteps } from '../data/TutorialSteps';
 import { fileToDataUrl } from '../utils/fileToDataUrl';
+import { NO_FEEDBACK_AUDIO, storeFeedbackAudio } from '../services/feedbackAudioStore';
+import { useHoldFeedbackAudio } from '../hooks/useFeedbackAudioDeviceStore';
 import { resolveScanOcrSettings } from '../utils/scanSettings';
 import { useHerePath } from '../hooks/useHerePath';
 import { libraryPath } from '../utils/libraryTabs';
@@ -440,6 +442,8 @@ function GradeStudentEditor() {
         [checklistCriteria]
     );
 
+    useHoldFeedbackAudio(sr?.entries);
+
     const summary = useMemo(() => {
         if (!sr || !rubric) return null;
         return calcGradeSummary(sr, rubric.criteria, scale, rubric);
@@ -480,7 +484,9 @@ function GradeStudentEditor() {
         !Object.keys(sr.requirementsMet ?? {}).length &&
         !sr.tierId &&
         !stripCommentHtml(sr.overallComment ?? '').trim() &&
-        !sr.entries.some((e) => stripCommentHtml(e.comment ?? '').trim() || e.audioDataUrl || e.audioStoragePath);
+        !sr.entries.some(
+            (e) => stripCommentHtml(e.comment ?? '').trim() || e.audioDataUrl || e.audioStoragePath || e.audioBlobKey
+        );
 
     // Saving with nothing chosen records a graded 0% that counts in class stats and the portal.
     const confirmSaveNothingScored = useCallback(
@@ -898,7 +904,9 @@ function GradeStudentEditor() {
         (criterionId: string) => {
             if (audioRecorder.recordingKey && audioRecorder.recordingKey !== criterionId) return;
             let budget: number | null = null;
-            if (isOffline()) {
+            // Only a recording that has to stay inline counts against localStorage; the device blob store has its own quota.
+            const inlineOnly = secondMarker || typeof indexedDB === 'undefined';
+            if (isOffline() && inlineOnly) {
                 const used = localStorageUsedChars();
                 if (used === null) {
                     showToast(t('gradeStudent.voice_storage_unavailable'), 'warning');
@@ -925,7 +933,7 @@ function GradeStudentEditor() {
                 recordingLimitRef.current = setTimeout(() => stopAudioRecordingRef.current(criterionId), limit * 1000);
             });
         },
-        [audioRecorder, showToast, t, sr?.entries, existingSR?.entries]
+        [audioRecorder, showToast, t, sr?.entries, existingSR?.entries, secondMarker]
     );
 
     const stopAudioRecording = useCallback(
@@ -936,14 +944,20 @@ function GradeStudentEditor() {
             }
             const result = await audioRecorder.stop(criterionId);
             if (!result) return;
+            // A second mark is pushed as a whole record without the upload step, so it keeps its audio inline.
+            const audioBlobKey = secondMarker ? null : await storeFeedbackAudio(result.blob);
+            if (audioBlobKey) {
+                updateEntry(criterionId, { audioBlobKey, audioDataUrl: undefined });
+                return;
+            }
             try {
                 const audioDataUrl = await fileToDataUrl(result.blob);
-                updateEntry(criterionId, { audioDataUrl });
+                updateEntry(criterionId, { audioDataUrl, audioBlobKey: undefined });
             } catch (err) {
                 console.error('Failed to encode voice feedback recording', err);
             }
         },
-        [audioRecorder, updateEntry]
+        [audioRecorder, updateEntry, secondMarker]
     );
     useEffect(() => {
         stopAudioRecordingRef.current = (criterionId) => void stopAudioRecording(criterionId);
@@ -2248,15 +2262,13 @@ function GradeStudentEditor() {
                                                 <FeedbackAudioPlayer
                                                     audioDataUrl={entry.audioDataUrl}
                                                     audioStoragePath={entry.audioStoragePath}
+                                                    audioBlobKey={entry.audioBlobKey}
                                                     onRemove={() => {
                                                         if (entry.audioStoragePath)
                                                             void storageSync.feedbackAudioSync.deleteByPath(
                                                                 entry.audioStoragePath
                                                             );
-                                                        updateEntry(c.id, {
-                                                            audioDataUrl: undefined,
-                                                            audioStoragePath: undefined,
-                                                        });
+                                                        updateEntry(c.id, NO_FEEDBACK_AUDIO);
                                                     }}
                                                 />
                                             </div>

@@ -1,0 +1,157 @@
+import type { ScoreEntry, StudentRubric } from '../types';
+import { fileToDataUrl } from '../utils/fileToDataUrl';
+import { nanoid } from '../utils/nanoid';
+import { putBlob, getBlob, deleteBlob, listRecords } from './mediaStore';
+import { loadPendingQueue } from '../store/storage';
+
+/**
+ * Voice-feedback recordings that have not reached the feedback-audio bucket yet live in the
+ * shared `rm_media` IndexedDB blob store under this prefix, and the grade entry carries only the
+ * key (`ScoreEntry.audioBlobKey`). The key never leaves this device: every push either swaps it
+ * for `audioStoragePath` or inlines the bytes (FeedbackAudioSync.prepareForPush).
+ */
+const FEEDBACK_AUDIO_PREFIX = 'fba_';
+
+/** A blob this young may belong to an unsaved draft in another tab, which no snapshot here shows. */
+const PRUNE_GRACE_MS = 24 * 60 * 60 * 1000;
+
+/** The ScoreEntry patch that removes a recording, wherever it is kept. */
+export const NO_FEEDBACK_AUDIO: Pick<ScoreEntry, 'audioDataUrl' | 'audioStoragePath' | 'audioBlobKey'> = {
+    audioDataUrl: undefined,
+    audioStoragePath: undefined,
+    audioBlobKey: undefined,
+};
+
+const pendingPuts = new Map<string, Promise<boolean>>();
+const writtenThisSession = new Set<string>();
+
+function put(key: string, blob: Blob): Promise<boolean> {
+    writtenThisSession.add(key);
+    const write = putBlob(key, blob, blob.type || 'audio/webm')
+        .then(() => true)
+        .catch(() => false)
+        .finally(() => {
+            if (pendingPuts.get(key) === write) pendingPuts.delete(key);
+        });
+    pendingPuts.set(key, write);
+    return write;
+}
+
+/** Stores a fresh recording; resolves to its key, or null when the device store can't take it. */
+export async function storeFeedbackAudio(blob: Blob): Promise<string | null> {
+    const key = FEEDBACK_AUDIO_PREFIX + nanoid();
+    return (await put(key, blob)) ? key : null;
+}
+
+/**
+ * The key an already-saved grade's inline recording moves to. It depends only on the saved
+ * version, so a hydrate that brings the same inline audio back again maps it onto the same blob.
+ */
+export function migratedFeedbackAudioKey(sr: Pick<StudentRubric, 'id' | 'updatedAt'>, criterionId: string): string {
+    return `${FEEDBACK_AUDIO_PREFIX}${sr.id}.${criterionId}.${sr.updatedAt ?? ''}`;
+}
+
+export function storeFeedbackAudioAs(key: string, blob: Blob): Promise<boolean> {
+    return put(key, blob);
+}
+
+export async function getFeedbackAudioBlob(key: string): Promise<Blob | null> {
+    await pendingPuts.get(key);
+    try {
+        return (await getBlob(key))?.blob ?? null;
+    } catch {
+        return null;
+    }
+}
+
+export async function deleteFeedbackAudio(keys: Iterable<string>): Promise<void> {
+    for (const key of keys) {
+        await pendingPuts.get(key);
+        await deleteBlob(key).catch(() => {});
+    }
+}
+
+/** Removes every voice-feedback recording kept on this device (local data wipe / account switch). */
+export async function clearFeedbackAudioBlobs(): Promise<void> {
+    try {
+        const records = await listRecords();
+        await deleteFeedbackAudio(records.filter((r) => r.id.startsWith(FEEDBACK_AUDIO_PREFIX)).map((r) => r.id));
+        writtenThisSession.clear();
+    } catch {
+        // IndexedDB unavailable: there is nothing stored to wipe
+    }
+}
+
+export function referencedFeedbackAudioKeys(...collections: readonly StudentRubric[][]): Set<string> {
+    const keys = new Set<string>();
+    for (const records of collections)
+        for (const sr of records) for (const e of sr.entries ?? []) if (e.audioBlobKey) keys.add(e.audioBlobKey);
+    return keys;
+}
+
+const held = new Map<string, number>();
+
+/**
+ * Keeps the given recordings from being pruned while an unsaved grade draft refers to them: the
+ * saved grade may have been replaced by the server copy in the meantime, so no stored record does.
+ * Returns the release.
+ */
+export function holdFeedbackAudio(keys: readonly string[]): () => void {
+    for (const k of keys) held.set(k, (held.get(k) ?? 0) + 1);
+    return () => {
+        for (const k of keys) {
+            const n = (held.get(k) ?? 1) - 1;
+            if (n > 0) held.set(k, n);
+            else held.delete(k);
+        }
+    };
+}
+
+function queuedFeedbackAudioKeys(): Set<string> {
+    const records = loadPendingQueue()
+        .filter((op) => op.action === 'upsert' && op.entity === 'studentRubric')
+        .map((op) => op.payload as StudentRubric)
+        .filter((sr) => Array.isArray(sr?.entries));
+    return referencedFeedbackAudioKeys(records);
+}
+
+/**
+ * Deletes stored recordings no grade refers to any more: uploaded and replaced by the server copy,
+ * re-recorded, removed, erased, or discarded with an unsaved draft. A grade waiting in the pending
+ * sync queue counts as referring to its recordings. Recordings made in this tab or held by an open
+ * draft are kept, and so is anything younger than a day: a draft in another tab may refer to it.
+ */
+export async function pruneOrphanedFeedbackAudio(
+    referencedKeys: ReadonlySet<string>,
+    now: number = Date.now()
+): Promise<void> {
+    const records = await listRecords();
+    const queued = queuedFeedbackAudioKeys();
+    const orphaned = records.filter(
+        (r) =>
+            r.id.startsWith(FEEDBACK_AUDIO_PREFIX) &&
+            !referencedKeys.has(r.id) &&
+            !queued.has(r.id) &&
+            !held.has(r.id) &&
+            !writtenThisSession.has(r.id) &&
+            now - Date.parse(r.createdAt) > PRUNE_GRACE_MS
+    );
+    for (const r of orphaned) await deleteBlob(r.id);
+}
+
+/**
+ * A copy of `sr` whose device-stored recordings are inlined as data URLs, for anything that leaves
+ * this device as a whole record (a /feedback/:code link). A recording that can't be read is dropped.
+ */
+export async function inlineDeviceFeedbackAudio(sr: StudentRubric): Promise<StudentRubric> {
+    if (!sr.entries.some((e) => e.audioBlobKey)) return sr;
+    const entries = await Promise.all(
+        sr.entries.map(async (e): Promise<ScoreEntry> => {
+            if (!e.audioBlobKey) return e;
+            const { audioBlobKey, ...rest } = e;
+            const blob = await getFeedbackAudioBlob(audioBlobKey);
+            return blob ? { ...rest, audioDataUrl: await fileToDataUrl(blob) } : rest;
+        })
+    );
+    return { ...sr, entries };
+}

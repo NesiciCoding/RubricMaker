@@ -18,7 +18,8 @@ function makeStore(overrides: Partial<StoreData>): StoreData {
 function makeDeps(
     blobs: Map<string, Blob>,
     localRecordings: Map<string, Blob> = new Map(),
-    localAttachments: Map<string, Blob> = new Map()
+    localAttachments: Map<string, Blob> = new Map(),
+    localFeedbackAudio: Map<string, Blob> = new Map()
 ): BackupArchiveDeps {
     return {
         resolveUrl: vi.fn(async (kind: string, storagePath: string) => `https://signed.example/${kind}/${storagePath}`),
@@ -28,6 +29,7 @@ function makeDeps(
             return blob ? { blob, mimeType: blob.type || 'audio/webm' } : null;
         }),
         getLocalAttachment: vi.fn(async (id: string) => localAttachments.get(id) ?? null),
+        getLocalFeedbackAudio: vi.fn(async (key: string) => localFeedbackAudio.get(key) ?? null),
     };
 }
 
@@ -182,6 +184,29 @@ describe('createBackupArchive', () => {
         expect(await zip.file('files/attachments/att-local')!.async('string')).toBe('LOCAL');
     });
 
+    it('packages voice feedback kept only on this device and restores it inline', async () => {
+        const rubric = {
+            id: 'sr-local',
+            entries: [{ criterionId: 'crit1', audioBlobKey: 'fba_k1' }],
+        } as unknown as StudentRubric;
+        const deps = makeDeps(
+            new Map(),
+            new Map(),
+            new Map(),
+            new Map([['fba_k1', new Blob(['VOICE'], { type: 'audio/webm' })]])
+        );
+
+        const result = await createBackupArchive(makeStore({ studentRubrics: [rubric] }), deps);
+
+        expect(result.missingFiles).toBe(0);
+        expect(deps.resolveUrl).not.toHaveBeenCalled();
+        const parsed = await parseBackupFile(new File([result.blob], 'rubric-maker-backup.zip'));
+        const entry = (parsed.data as { studentRubrics: Array<{ entries: Array<Record<string, unknown>> }> })
+            .studentRubrics[0].entries[0];
+        expect(entry.audioDataUrl).toBe(`data:audio/webm;base64,${btoa('VOICE')}`);
+        expect(entry).not.toHaveProperty('audioBlobKey');
+    });
+
     it('keeps inline data URLs in backup.json and counts unreadable cloud files as missing', async () => {
         const inline = {
             id: 'att-inline',
@@ -213,6 +238,7 @@ describe('createBackupArchive', () => {
             fetchBlob: vi.fn(async () => null),
             getLocalRecording: vi.fn(async () => null),
             getLocalAttachment: vi.fn(async () => null),
+            getLocalFeedbackAudio: vi.fn(async () => null),
         };
 
         const result = await createBackupArchive(store, deps);

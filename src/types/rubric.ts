@@ -298,6 +298,9 @@ export interface ScoreEntry {
     /** Path in the private 'feedback-audio' bucket ({uid}/{studentRubricId}/{criterionId}) once
      * the recording has been uploaded. Playback resolves this to a signed URL on demand. */
     audioStoragePath?: string;
+    /** Key of a recording kept in this device's IndexedDB blob store (services/feedbackAudioStore)
+     * until it is uploaded. Device-only: never pushed, and set instead of audioDataUrl. */
+    audioBlobKey?: string;
 }
 
 export type ModerationResolution = 'kept-baseline' | 'accepted-second-marker' | 'reconciled';

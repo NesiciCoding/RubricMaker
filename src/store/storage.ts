@@ -1621,6 +1621,7 @@ export function clearLocalData(): void {
     resetSnapshotPool();
     void clearSnapshots();
     void import('../services/attachmentStore').then((m) => m.clearAttachmentBlobs());
+    void import('../services/feedbackAudioStore').then((m) => m.clearFeedbackAudioBlobs());
 }
 
 // ─── Incremental-sync watermarks ───────────────────────────────────────────────
