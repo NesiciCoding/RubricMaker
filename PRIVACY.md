@@ -52,7 +52,7 @@ All data is stored exclusively in the browser's `localStorage` under the origin 
 
 **Questionnaire note:** Rating-scale questions can ask about attitudes, anxiety or wellbeing, which a student may consider sensitive. Their answers are stored with the student's test attempt like any other answer. When the teacher marks a questionnaire anonymous, the application only ever shows it as class totals: individual answers are replaced by a notice in every results view, print-out and CSV export; totals, comments and the weekly trend stay hidden until at least five students have answered; and anonymity cannot be switched off, nor the question's type changed, once a student has answered. The stored attempt still carries the student ID, so database backups and JSON exports contain individual answers — treat them as confidential, and remember that comparing small groups can still reveal an individual's answer.
 
-**Backup files:** The application can export all data to a JSON file written to the operator's local filesystem. This file is created on demand and is not uploaded anywhere. The operator is responsible for the security of this file.
+**Backup files:** The application can export all data to a ZIP archive containing a JSON data file and any stored attachments, templates, voice feedback, and recordings, written to the operator's local filesystem. This archive is created on demand and is not uploaded anywhere. The operator is responsible for the security of this archive.
 
 **Browser error reports (optional, off unless the operator enables it):** When the operator builds the application with `VITE_ERROR_REPORTING=true` and a Supabase database is connected, a JavaScript error in a browser tab is recorded in the operator's own database (`client_logs`, category `error`). A record holds technical data only: the error type, a one-way hash of the message (never the message itself, because a message can echo what a user typed), the file position in the application's own bundle, the page pattern (record ids and share codes are replaced by `:id`), the build identifier, the role, the school and account identifiers the table already stores, and a random per-tab session id. It never holds anything a user typed, student names, grades or document content. Nothing is sent to a third party, a session is capped at 20 records, and rows are deleted after 30 days by the `client-logs-cleanup` job. See `docs/ERROR_REPORTING.md`.
 
@@ -112,7 +112,7 @@ The application collects only data that the operator explicitly enters. There is
 
 ### 5.4 Right of access and portability (Articles 15, 20)
 
-Data subjects can request access to their data. Operators can use the application's built-in backup/export feature to generate a complete JSON export of all stored data, which can be shared with or inspected for a specific data subject.
+Data subjects can request access to their data. Operators can use the application's built-in backup/export feature to generate a complete backup archive of all stored data and files, which can be shared with or inspected for a specific data subject.
 
 ### 5.5 Right to erasure (Article 17)
 

@@ -20,6 +20,7 @@ import { useToast } from '../hooks/useToast';
 import { useConfirm } from '../hooks/useConfirm';
 import { useFolderDropTarget } from '../hooks/useFolderDropTarget';
 import { useOnlineEssaySubmissions } from '../hooks/useOnlineEssaySubmissions';
+import { formatDate } from '../utils/dateFormat';
 import { sortByDisplayOrder, reorderWithin } from '../utils/displayOrder';
 import { resolveListDrop } from '../utils/folderDrop';
 import { getCohortStudentIds, isAllCohorts, ALL_COHORTS } from '../utils/cohortAggregator';
@@ -292,9 +293,7 @@ export default function EssayListPage() {
                                                                             className="text-muted text-xs"
                                                                             style={{ marginTop: 2 }}
                                                                         >
-                                                                            {new Date(
-                                                                                first.createdAt
-                                                                            ).toLocaleDateString()}
+                                                                            {formatDate(first.createdAt)}
                                                                         </div>
                                                                     </div>
                                                                 </div>

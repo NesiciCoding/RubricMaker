@@ -18,6 +18,7 @@ import FolderNameModal from '../components/Folders/FolderNameModal';
 import { useConfirm } from '../hooks/useConfirm';
 import { useFolderDropTarget } from '../hooks/useFolderDropTarget';
 import { useToast } from '../hooks/useToast';
+import { formatDate } from '../utils/dateFormat';
 import { ALL_FOLDERS, filterByFolder, foldersForKind, nextFolderOrder } from '../utils/folders';
 import { resolveListDrop } from '../utils/folderDrop';
 import { UNTITLED_DECK_NAMES } from '../utils/flashcardDecks';
@@ -278,9 +279,7 @@ export default function FlashcardsPage() {
                                                                             className="text-muted text-xs"
                                                                             style={{ marginTop: 2 }}
                                                                         >
-                                                                            {new Date(
-                                                                                deck.createdAt
-                                                                            ).toLocaleDateString(i18n.language)}
+                                                                            {formatDate(deck.createdAt, i18n.language)}
                                                                             {deck.ownerStudentId &&
                                                                                 deck.sharedWithTeacher && (
                                                                                     <span

@@ -28,6 +28,7 @@ import { STATUS } from 'react-joyride';
 import type { EventData } from 'react-joyride';
 import { useStoreActions, useStoreSelector } from '../context/useStore';
 import { calcGradeSummary, criterionPercentage, effectiveRangeBounds } from '../utils/gradeCalc';
+import { formatDate } from '../utils/dateFormat';
 // Charts pull in recharts (~297KB) — lazy-loaded so the student-facing portal's initial
 // route chunk stays lean; they render only when their (below-the-fold) sections do.
 const CefrProgressChart = lazy(() => import('../components/Statistics/CefrProgressChart'));
@@ -1562,7 +1563,7 @@ export default function StudentPortalPage() {
                                                 {h.sr.selfAssessedAt && openSelfAssessId !== h.sr.id && (
                                                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                                                         {t('studentPortal.self_assessed_on', {
-                                                            date: new Date(h.sr.selfAssessedAt).toLocaleDateString(),
+                                                            date: formatDate(h.sr.selfAssessedAt),
                                                         })}
                                                     </span>
                                                 )}
@@ -1649,7 +1650,7 @@ export default function StudentPortalPage() {
                                                     marginBottom: 6,
                                                 }}
                                             >
-                                                {[item.from, item.date && new Date(item.date).toLocaleDateString()]
+                                                {[item.from, item.date && formatDate(item.date)]
                                                     .filter(Boolean)
                                                     .join(' · ')}
                                             </div>

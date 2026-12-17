@@ -16,6 +16,7 @@ import type {
     LiveWritingVoteChoice,
     LiveWritingVoteState,
 } from '../types';
+import { formatTime } from '../utils/dateFormat';
 import { countWords } from '../utils/essayUtils';
 import {
     clearStoredLiveWritingJoin,
@@ -783,10 +784,7 @@ export default function StudentLiveWritePage() {
                                         <>
                                             <CheckCircle size={13} />{' '}
                                             {t('liveWriting.student_saved_at', {
-                                                time: savedAt.toLocaleTimeString([], {
-                                                    hour: '2-digit',
-                                                    minute: '2-digit',
-                                                }),
+                                                time: formatTime(savedAt),
                                             })}
                                         </>
                                     )}

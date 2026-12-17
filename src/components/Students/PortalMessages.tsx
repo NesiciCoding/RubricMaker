@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next';
 import { EmptyState } from '../ui/EmptyState';
 import type { MessageThread } from '../../utils/messageThreads';
 import type { MessageContextType } from '../../types';
+import { formatDateTime } from '../../utils/dateFormat';
 
 type TFunc = TFunction<'translation', undefined>;
 
@@ -143,7 +144,7 @@ export default function PortalMessages({
                                     </div>
                                 </div>
                                 <span className="text-muted text-xs" style={{ flexShrink: 0 }}>
-                                    {new Date(thread.lastMessage.createdAt).toLocaleString()}
+                                    {formatDateTime(thread.lastMessage.createdAt)}
                                 </span>
                             </button>
 
@@ -175,7 +176,7 @@ export default function PortalMessages({
                                             >
                                                 {m.body}
                                                 <div style={{ fontSize: '0.7rem', opacity: 0.7, marginTop: 4 }}>
-                                                    {new Date(m.createdAt).toLocaleString()}
+                                                    {formatDateTime(m.createdAt)}
                                                 </div>
                                             </div>
                                         ))}

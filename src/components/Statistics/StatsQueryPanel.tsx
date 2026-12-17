@@ -17,6 +17,7 @@ import {
 import { CSV_UNPARSE_OPTIONS } from '../../utils/csvOptions';
 import { downloadCsv } from '../../utils/csvDownload';
 import { nanoid } from '../../utils/nanoid';
+import { formatDate } from '../../utils/dateFormat';
 import ToggleChipGroup from '../ui/ToggleChipGroup';
 import { EmptyState } from '../ui/EmptyState';
 
@@ -71,17 +72,12 @@ export default function StatsQueryPanel({
         [records, query, passThreshold]
     );
 
-    const monthFormat = useMemo(
-        () => new Intl.DateTimeFormat(i18n.language, { year: 'numeric', month: 'long' }),
-        [i18n.language]
-    );
-
     function rowLabel(row: QueryRow): string {
         switch (query.groupBy) {
             case 'kind':
                 return t(row.key === 'test' ? 'statistics.query.kind_test' : 'statistics.query.kind_rubric');
             case 'month':
-                return monthFormat.format(new Date(`${row.key}-01T00:00:00`));
+                return formatDate(`${row.key}-01T00:00:00`, i18n.language, { year: 'numeric', month: 'long' });
             case 'subject':
                 return row.label || t('statistics.query.no_subject');
             case 'class':

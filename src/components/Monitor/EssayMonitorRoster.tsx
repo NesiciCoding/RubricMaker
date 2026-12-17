@@ -17,6 +17,7 @@ import type { ConnectionState, PresenceState, ProctorFlagSummary } from '../../u
 import { elapsedParts, writingPace, type WordSample, type WritingTrend } from '../../utils/monitorSignals';
 import { draftChanges } from '../../utils/writingAnalysis';
 import { lastAddedSentence } from '../../utils/draftHighlights';
+import { formatTime } from '../../utils/dateFormat';
 
 const TREND_ICON: Record<WritingTrend, { Icon: typeof TrendingUp; color: string }> = {
     speeding_up: { Icon: TrendingUp, color: 'var(--green-text)' },
@@ -125,13 +126,7 @@ export default function EssayMonitorRoster({ rows, onWatch, showWritingPace = fa
                 // own words instead of leaving the teacher to diff two truncated previews.
                 const added =
                     row.previousText !== undefined ? lastAddedSentence(row.previousText, row.draftText ?? '') : null;
-                const addedAt =
-                    row.snapshotAgeAt !== undefined
-                        ? new Date(row.snapshotAgeAt).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                          })
-                        : undefined;
+                const addedAt = row.snapshotAgeAt !== undefined ? formatTime(row.snapshotAgeAt) : undefined;
                 const sparkline = sparklinePoints(row.snapshotWords);
                 const snapshotAgeMinutes =
                     row.snapshotAgeAt !== undefined ? Math.floor((clock - row.snapshotAgeAt) / 60_000) : undefined;

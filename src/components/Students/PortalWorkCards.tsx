@@ -6,6 +6,7 @@ import type {
     StudentTestAssignmentSummary,
     StudentUpcomingAssignment,
 } from '../../types';
+import { formatDate, formatDateTime } from '../../utils/dateFormat';
 
 type TFunc = TFunction<'translation', undefined>;
 
@@ -121,10 +122,10 @@ export function UpcomingGroup({
                                 ) : null}
                             </div>
                             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                                {t('studentPortal.upcoming_opens', { date: new Date(row.opensAt).toLocaleString() })}
+                                {t('studentPortal.upcoming_opens', { date: formatDateTime(row.opensAt) })}
                                 {row.expiresAt &&
                                     ` · ${t('studentPortal.essay_due', {
-                                        date: new Date(row.expiresAt).toLocaleDateString(),
+                                        date: formatDate(row.expiresAt),
                                     })}`}
                             </div>
                         </div>
@@ -205,9 +206,7 @@ function TestCard({
                 {done ? (
                     <div style={{ fontSize: '0.8rem', color: 'var(--green-text)', fontWeight: 500 }}>
                         {t('studentPortal.test_submitted')}
-                        {row.submission?.submittedAt
-                            ? ` · ${new Date(row.submission.submittedAt).toLocaleDateString()}`
-                            : ''}
+                        {row.submission?.submittedAt ? ` · ${formatDate(row.submission.submittedAt)}` : ''}
                     </div>
                 ) : (
                     row.expiresAt && (
@@ -227,7 +226,7 @@ function TestCard({
                                 : dueSoon
                                   ? t('studentPortal.test_due_soon')
                                   : t('studentPortal.test_due', {
-                                        date: new Date(row.expiresAt).toLocaleDateString(),
+                                        date: formatDate(row.expiresAt),
                                     })}
                         </div>
                     )
@@ -367,7 +366,7 @@ function EssayCard({ row, href, t }: { row: StudentEssayAssignmentSummary; href:
                 {row.submission && (
                     <div style={{ fontSize: '0.8rem', color: 'var(--green-text)', fontWeight: 500 }}>
                         {t('studentPortal.essay_submitted_words', {
-                            date: new Date(row.submission.submittedAt).toLocaleDateString(),
+                            date: formatDate(row.submission.submittedAt),
                             wordCount: row.submission.wordCount,
                         })}
                     </div>
@@ -385,7 +384,7 @@ function EssayCard({ row, href, t }: { row: StudentEssayAssignmentSummary; href:
                             : dueSoon
                               ? t('studentPortal.essay_due_soon')
                               : t('studentPortal.essay_due', {
-                                    date: new Date(row.expiresAt).toLocaleDateString(),
+                                    date: formatDate(row.expiresAt),
                                 })}
                     </div>
                 )}

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { CEFR_LEVELS, CEFR_LEVEL_COLORS } from '../../data/cefrDescriptors';
 import { LEVEL_TO_ELO, cefrEloRange } from '../../utils/placementStaircase';
 import type { EloProgressPoint } from '../../utils/eloProgressAggregator';
+import { formatDate } from '../../utils/dateFormat';
 
 interface Props {
     points: EloProgressPoint[];
@@ -84,10 +85,7 @@ export default function EloProgressChart({ points }: Props) {
                             formatter={(_value: unknown, _name: unknown, item: { payload?: EloProgressPoint }) => {
                                 const point = item?.payload;
                                 if (!point) return ['', ''];
-                                return [
-                                    `${point.level} · ${new Date(point.date).toLocaleDateString()}`,
-                                    point.testName,
-                                ];
+                                return [`${point.level} · ${formatDate(point.date)}`, point.testName];
                             }}
                         />
                         <Line
@@ -119,7 +117,7 @@ export default function EloProgressChart({ points }: Props) {
                         <tr key={p.studentTestId}>
                             <td>{p.attemptIndex}</td>
                             <td>{p.testName}</td>
-                            <td>{new Date(p.date).toLocaleDateString()}</td>
+                            <td>{formatDate(p.date)}</td>
                             <td>{p.level}</td>
                         </tr>
                     ))}

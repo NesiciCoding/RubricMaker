@@ -17,6 +17,8 @@ import {
 } from 'docx';
 import { saveAs } from 'file-saver';
 import DOMPurify from 'dompurify';
+import i18n from 'i18next';
+import { formatDate } from './dateFormat';
 import type {
     EssayAssignment,
     EssaySubmission,
@@ -549,7 +551,9 @@ export function htmlToDocxChildren(html: string, spacingAfter?: number, images?:
 }
 
 function essayHeaderLine(student: Student, submission: EssaySubmission): string {
-    return `${student.name} · ${new Date(submission.submittedAt).toLocaleDateString()} · ${submission.wordCount} words`;
+    const date = formatDate(submission.submittedAt, i18n.language);
+    const words = i18n.t('essay.words_count', { count: submission.wordCount });
+    return `${student.name} · ${date} · ${words}`;
 }
 
 function essayDocxHeader(assignment: EssayLike, student: Student, submission: EssaySubmission): Paragraph[] {

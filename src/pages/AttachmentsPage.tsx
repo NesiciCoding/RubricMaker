@@ -10,6 +10,7 @@ import { useAuthoring, useClasses, useGrading, useStudents } from '../context/Ap
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useConfirm } from '../hooks/useConfirm';
 import { fileToDataUrl } from '../utils/fileToDataUrl';
+import { formatDate } from '../utils/dateFormat';
 import { attachmentMaxBytes, formatFileSize } from '../utils/attachmentLimits';
 import { useDbStatus } from '../hooks/useDbStatus';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -283,9 +284,7 @@ export default function AttachmentsPage() {
                                                     <span className="text-muted text-xs">—</span>
                                                 )}
                                             </td>
-                                            <td className="text-muted text-sm">
-                                                {new Date(att.addedAt).toLocaleDateString()}
-                                            </td>
+                                            <td className="text-muted text-sm">{formatDate(att.addedAt)}</td>
                                             <td>
                                                 <div style={{ display: 'flex', gap: 6 }}>
                                                     <button

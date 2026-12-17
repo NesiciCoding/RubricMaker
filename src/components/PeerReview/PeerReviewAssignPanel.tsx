@@ -8,6 +8,7 @@ import { useDbStatus } from '../../hooks/useDbStatus';
 import { useToast } from '../../hooks/useToast';
 import { pairPeerReviewers } from '../../utils/peerReviewPairing';
 import { peerReviewPath } from '../../utils/rubricPaths';
+import { formatDate } from '../../utils/dateFormat';
 
 type Status = 'waiting' | 'submitted' | 'released';
 
@@ -158,7 +159,6 @@ export function PeerReviewAssignPanel({ rubricId, roster, peerReviews, classById
         (a, b) => b.round - a.round || name(a.reviewerStudentId).localeCompare(name(b.reviewerStudentId), i18n.language)
     );
     const submitted = sorted.filter((a) => statusOf(a) === 'submitted');
-    const dueFormat = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' });
 
     return (
         <section className="card" aria-labelledby="peer-assign-heading" style={{ marginBottom: 16 }}>
@@ -297,7 +297,9 @@ export function PeerReviewAssignPanel({ rubricId, roster, peerReviews, classById
                                                     <span className="text-muted text-sm">
                                                         {' '}
                                                         {t('peerAssign.due_on', {
-                                                            date: dueFormat.format(new Date(a.dueAt)),
+                                                            date: formatDate(a.dueAt, i18n.language, {
+                                                                dateStyle: 'medium',
+                                                            }),
                                                         })}
                                                     </span>
                                                 )}
