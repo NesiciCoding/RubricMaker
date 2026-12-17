@@ -412,6 +412,7 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `src/utils/rubricWeights.ts` | Even criterion-weight split for the Rubric Builder, and the check that keeps an untouched split at 100% as criteria are added or removed |
 | `src/utils/csvDownload.ts` | Shared CSV download (UTF-8 BOM so Excel keeps accented and non-Latin names), ISO `YYYY-MM-DD` dates, and collision-free column labels for repeated or blank criterion titles |
 | `src/utils/studentValidation.ts` | Add-student checks (loose email format, same name already in the class) and the students CSV export rows (name, email, class, student number) |
+| `src/utils/studentDerived.ts` | Per-student roster summaries and derived row data: plain-text rubric summary, overall grade, and the CEFR writing status/trend cache key used by the Students page |
 | `src/utils/settingsDefaults.ts` | `DEFAULT_SETTINGS` and `withSettingsDefaults`, which fills fields an older backup or cloud settings row lacks (including inside `defaultFormat`) wherever settings enter state |
 | `src/utils/rubricClone.ts` | Copies a rubric for Duplicate/Differentiate: fresh nested ids (vocabulary links remapped), no list position, sharing or attachments |
 | `src/utils/testClone.ts` | Copies a test for Duplicate: fresh question/option ids, no list position or sharing |
