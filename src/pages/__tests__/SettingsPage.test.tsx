@@ -453,21 +453,31 @@ vi.mock('file-saver', (importOriginal) =>
 vi.mock('../../store/storage', (importOriginal) =>
     suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
         1: () => ({
+            getPendingSyncSummary: () => ({ count: 0, oldestQueuedAt: null, lastError: null }),
+            subscribePendingSync: () => () => {},
             exportFullBackup: (...args: Parameters<typeof mockExportFullBackup>) => mockExportFullBackup(...args),
         }),
         2: () => ({
+            getPendingSyncSummary: () => ({ count: 0, oldestQueuedAt: null, lastError: null }),
+            subscribePendingSync: () => () => {},
             exportFullBackup: vi.fn(() => '{}'),
             importFullBackup: vi.fn(() => true),
         }),
         3: () => ({
+            getPendingSyncSummary: () => ({ count: 0, oldestQueuedAt: null, lastError: null }),
+            subscribePendingSync: () => () => {},
             exportFullBackup: vi.fn(() => '{"data":"backup"}'),
             importFullBackup: vi.fn(),
         }),
         4: () => ({
+            getPendingSyncSummary: () => ({ count: 0, oldestQueuedAt: null, lastError: null }),
+            subscribePendingSync: () => () => {},
             exportFullBackup: (...args: Parameters<typeof mockExportFullBackup2>) => mockExportFullBackup2(...args),
             isLocalMode: () => mockLocalMode,
         }),
         5: () => ({
+            getPendingSyncSummary: () => ({ count: 0, oldestQueuedAt: null, lastError: null }),
+            subscribePendingSync: () => () => {},
             exportFullBackup: vi.fn(() => '{}'),
             importFullBackup: vi.fn(() => true),
         }),

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { storageSync } from '../services/database';
 import type { SyncStatus, DbUser } from '../services/database';
-import { subscribePendingSync, type PendingSyncSummary } from '../store/storage';
+import { getPendingSyncSummary, subscribePendingSync, type PendingSyncSummary } from '../store/storage';
 
 export interface DbStatus {
     isConnected: boolean;
@@ -36,6 +36,6 @@ export function useDbStatus(): DbStatus {
         lastSyncAt: storageSync.getLastSyncAt(),
         userId: storageSync.getCurrentUserId(),
         currentUser,
-        pendingSync: storageSync.getPendingSyncSummary(),
+        pendingSync: getPendingSyncSummary(),
     };
 }

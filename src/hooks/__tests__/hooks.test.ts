@@ -45,7 +45,6 @@ let mockUnsubSync = vi.fn();
 let mockUnsubAuth = vi.fn();
 let capturedAuthCallback: ((user: unknown) => void) | null = null;
 let capturedSyncCallback: (() => void) | null = null;
-let mockPendingSummary = { count: 0, oldestQueuedAt: null as string | null, lastError: null as string | null };
 const { mockFlushPendingQueue } = vi.hoisted(() => ({ mockFlushPendingQueue: vi.fn(async () => {}) }));
 
 vi.mock('../../services/database', () => ({
@@ -62,7 +61,6 @@ vi.mock('../../services/database', () => ({
         getStatus: vi.fn(() => 'idle'),
         getLastSyncAt: vi.fn(() => null),
         getCurrentUserId: vi.fn(() => null),
-        getPendingSyncSummary: vi.fn(() => mockPendingSummary),
         flushPendingQueue: mockFlushPendingQueue,
     },
 }));
@@ -194,7 +192,7 @@ describe('useDbStatus', () => {
         mockUnsubAuth = vi.fn();
         capturedAuthCallback = null;
         capturedSyncCallback = null;
-        mockPendingSummary = { count: 0, oldestQueuedAt: null, lastError: null };
+        localStorage.clear();
         vi.clearAllMocks();
     });
 
@@ -236,10 +234,12 @@ describe('useDbStatus', () => {
         expect(result.current.isConnected).toBe(false);
     });
 
-    it('returns the pending sync summary from storageSync', () => {
-        mockPendingSummary = { count: 2, oldestQueuedAt: '2026-01-01T10:00:00.000Z', lastError: 'offline' };
+    it('returns the pending sync summary from storage', () => {
+        addToPendingQueue({ entity: 'rubric', action: 'upsert', payload: { id: 'r1' } });
+        savePendingSyncError('offline');
         const { result } = renderHook(() => useDbStatus());
-        expect(result.current.pendingSync).toEqual(mockPendingSummary);
+        expect(result.current.pendingSync).toMatchObject({ count: 1, lastError: 'offline' });
+        expect(result.current.pendingSync.oldestQueuedAt).toBeTruthy();
     });
 
     it('calls both unsub functions on unmount', () => {

@@ -11,14 +11,13 @@ import type { RosterFetchMode } from '../../utils/rosterScope';
 import type { MyRoster } from './SupabaseAdapter';
 export { loadSupabaseConfig, saveSupabaseConfig, clearSupabaseConfig } from './supabaseConfig';
 import { clearSupabaseConfig } from './supabaseConfig';
-import type { StoreData, PendingWrite, PendingSyncSummary } from '../../store/storage';
+import type { StoreData, PendingWrite } from '../../store/storage';
 import {
     addToPendingQueue,
     loadPendingQueue,
     removePendingWrites,
     clearLocalData,
     loadWatermarks,
-    getPendingSyncSummary as readPendingSyncSummary,
     savePendingSyncError,
     type CollectionWatermark,
     DEFAULT_SETTINGS,
@@ -284,9 +283,6 @@ class StorageSyncService {
     }
     getLastSyncAt(): string | null {
         return this.lastSyncAt;
-    }
-    getPendingSyncSummary(): PendingSyncSummary {
-        return readPendingSyncSummary();
     }
     isConnected(): boolean {
         return this.adapter.isConnected();
