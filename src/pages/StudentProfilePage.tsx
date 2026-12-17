@@ -28,6 +28,7 @@ import Avatar from '../components/ui/Avatar';
 import DropdownMenu from '../components/ui/DropdownMenu';
 import { ChartSkeleton } from '../components/ui/Skeleton';
 import { formatShortDate } from '../utils/dateInput';
+import { formatDate } from '../utils/dateFormat';
 import { buildStudentTimeline, scoredTestResults } from '../utils/assessmentTimeline';
 import { useStoreSelector } from '../context/useStore';
 import { pickableFromPool, rubricIdsInUse, useRubricPool, useTestPool, withOwner } from '../hooks/useMaterialPool';
@@ -631,7 +632,7 @@ export default function StudentProfilePage() {
                                 {student.pastClassMemberships
                                     .map(
                                         (m) =>
-                                            `${classes.find((c) => c.id === m.classId)?.name || t('studentProfile.unknown_class')} (${new Date(m.leftAt).toLocaleDateString()})`
+                                            `${classes.find((c) => c.id === m.classId)?.name || t('studentProfile.unknown_class')} (${formatDate(m.leftAt)})`
                                     )
                                     .join(' → ')}
                             </div>
@@ -1202,7 +1203,7 @@ export default function StudentProfilePage() {
                                                                     style={{ fontSize: 12, color: 'var(--text-muted)' }}
                                                                 >
                                                                     {t('selfAssess.submitted_on')}{' '}
-                                                                    {new Date(sa.submittedAt).toLocaleDateString()}
+                                                                    {formatDate(sa.submittedAt)}
                                                                 </div>
                                                             </div>
                                                             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -1761,7 +1762,7 @@ export default function StudentProfilePage() {
                                                             {rubric?.name ?? session.rubricId}
                                                         </div>
                                                         <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                                                            {new Date(session.gradedAt).toLocaleDateString()}
+                                                            {formatDate(session.gradedAt)}
                                                         </div>
                                                     </div>
                                                     <div

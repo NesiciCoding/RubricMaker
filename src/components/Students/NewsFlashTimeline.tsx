@@ -6,6 +6,7 @@ import DOMPurify from 'dompurify';
 import PassageReadAloud from '../Tests/PassageReadAloud';
 import type { NewsFlash, NewsFlashKind } from '../../types';
 import { normalizeLinkUrl } from '../../utils/safeUrl';
+import { formatDate } from '../../utils/dateFormat';
 
 const KIND_ICONS: Record<NewsFlashKind, React.ReactNode> = {
     article: <FileText size={15} />,
@@ -134,7 +135,7 @@ export default function NewsFlashTimeline({ studentId, flashes, readFlashIds, on
                                     }}
                                 >
                                     <span className="text-muted text-xs">
-                                        {new Date(flash.createdAt).toLocaleDateString(i18n.language)}
+                                        {formatDate(flash.createdAt, i18n.language)}
                                     </span>
                                     {hasContent && (
                                         <span className="text-xs" style={{ color: 'var(--accent-text)' }}>

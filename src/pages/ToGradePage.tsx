@@ -9,6 +9,7 @@ import { useStoreSelector } from '../context/useStore';
 import { useHerePath } from '../hooks/useHerePath';
 import { usePageTourState } from '../hooks/usePageTourState';
 import { DEFAULT_MODERATION_THRESHOLD_PERCENT } from '../utils/coGradingModerationQueue';
+import { formatDate } from '../utils/dateFormat';
 import { findToGradeWork, groupToGrade, toGradePath, type ToGradeGroup } from '../utils/toGrade';
 
 const ALL_CLASSES = '';
@@ -61,7 +62,7 @@ export default function ToGradePage() {
     }, [work, data.rubrics]);
 
     const studentName = (id: string) => students.find((s) => s.id === id)?.name ?? id;
-    const date = (iso: string) => new Date(iso).toLocaleDateString(i18n.language);
+    const date = (iso: string) => formatDate(iso, i18n.language);
     const essayGroups = groups.filter((g) => g.kind === 'essay');
     const testGroups = groups.filter((g) => g.kind === 'test');
 

@@ -6,6 +6,7 @@ import type { AuditCategory, AuditRow } from '../../types';
 import { CSV_UNPARSE_OPTIONS } from '../../utils/csvOptions';
 import { downloadCsv } from '../../utils/csvDownload';
 import { auditActorLabel, formatAuditDetails } from '../../utils/auditFormat';
+import { formatDateTime } from '../../utils/dateFormat';
 import { TableSkeleton } from '../ui/Skeleton';
 import { storageSync } from '../../services/database';
 import { useDbStatus } from '../../hooks/useDbStatus';
@@ -158,7 +159,7 @@ export default function AuditTab() {
                                     <td
                                         style={{ padding: '6px 8px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}
                                     >
-                                        {new Date(r.created_at).toLocaleString()}
+                                        {formatDateTime(r.created_at)}
                                     </td>
                                     <td style={{ padding: '6px 8px' }}>
                                         <span

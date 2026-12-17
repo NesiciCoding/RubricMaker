@@ -572,6 +572,15 @@ describe('exportFullBackup', () => {
         expect(() => JSON.parse(json)).not.toThrow();
     });
 
+    it('uses the live state passed in instead of the localStorage cache (#1543)', () => {
+        saveRubrics([makeRubric('stored')]);
+        const live = { ...loadStore(), rubrics: [makeRubric('live')] };
+        const fromLive = JSON.parse(exportFullBackup(live));
+        expect(fromLive.rubrics.map((r: Rubric) => r.id)).toEqual(['live']);
+        const fromCache = JSON.parse(exportFullBackup());
+        expect(fromCache.rubrics.map((r: Rubric) => r.id)).toEqual(['stored']);
+    });
+
     it('includes all keys', () => {
         const data = JSON.parse(exportFullBackup());
         expect(data).toHaveProperty('rubrics');

@@ -31,6 +31,7 @@ import { useAuthoring, useClasses, usePlatform } from '../../context/AppContext'
 import { useConfirm } from '../../hooks/useConfirm';
 import { useDbStatus } from '../../hooks/useDbStatus';
 import { useToast } from '../../hooks/useToast';
+import { formatDateTime } from '../../utils/dateFormat';
 
 // ─── Database tab ─────────────────────────────────────────────────────────────
 
@@ -183,7 +184,7 @@ export default function DatabaseTab() {
                         >
                             <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
                                 {dbStatus.lastSyncAt
-                                    ? t('admin.last_synced', { date: new Date(dbStatus.lastSyncAt).toLocaleString() })
+                                    ? t('admin.last_synced', { date: formatDateTime(dbStatus.lastSyncAt) })
                                     : t('admin.not_synced')}
                             </div>
                             {dbStatus.userId && (

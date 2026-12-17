@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useFlashcards } from '../../context/AppContext';
 import { computeCrossDeckOverview } from '../../utils/flashcardOverview';
 import FlashcardInsightsPanel from '../Flashcards/FlashcardInsightsPanel';
+import { formatDate } from '../../utils/dateFormat';
 
 const thStyle = { padding: '8px 10px', textAlign: 'center', color: 'var(--text-muted)' } as const;
 const tdStyle = { padding: '8px 10px', textAlign: 'center' } as const;
@@ -70,7 +71,7 @@ export default function FlashcardOverviewPanel() {
                                 <td style={tdStyle}>{insights.dueCount}</td>
                                 <td style={tdStyle}>
                                     {insights.lastStudied
-                                        ? new Date(insights.lastStudied).toLocaleDateString(i18n.language)
+                                        ? formatDate(insights.lastStudied, i18n.language)
                                         : t('vocabProfile.fc_never')}
                                 </td>
                             </tr>

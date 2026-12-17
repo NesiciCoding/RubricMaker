@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { initTestI18n } from '../test-utils/initI18n';
+import i18n from 'i18next';
+import nl from '../locales/nl.json';
 
 beforeAll(async () => {
     await initTestI18n();
@@ -318,6 +320,20 @@ describe('periodReportExport', () => {
         expect(styleHistory).toContain('#EAB308');
         getContextSpy.mockRestore();
         toBlobSpy.mockRestore();
+    });
+
+    it('formats the graded date in the app language', async () => {
+        if (!i18n.hasResourceBundle('nl', 'translation')) {
+            i18n.addResourceBundle('nl', 'translation', nl);
+        }
+        await i18n.changeLanguage('nl');
+        try {
+            await exportPeriodReport(baseInput);
+            const texts = vi.mocked(TextRun).mock.calls.map((call) => (call[0] as { text?: string }).text ?? '');
+            expect(texts).toContain(new Date(mockSr.gradedAt).toLocaleDateString('nl'));
+        } finally {
+            await i18n.changeLanguage('en');
+        }
     });
 
     it('uses a dash for the date when a rubric entry has no gradedAt', async () => {

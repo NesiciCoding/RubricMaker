@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Lock, RefreshCw, Sparkles, Unlock } from 'lucide-react';
 import type { LiveWritingRoundLogEntry, LiveWritingVoteResult } from '../../types';
 import { liveWritingSelfRatingKey } from '../../utils/liveWriting';
+import { formatTime } from '../../utils/dateFormat';
 
 interface Props {
     roundIndex: number;
@@ -145,10 +146,7 @@ export default function LiveWritingVotingPanel({
                         {log.map((entry) => (
                             <li key={entry.id} className="text-muted" style={{ fontSize: '0.85rem' }}>
                                 {t(logKey(entry.action))} ·{' '}
-                                {new Date(entry.createdAt).toLocaleTimeString([], {
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                })}
+                                {formatTime(entry.createdAt, undefined, { hour: '2-digit', minute: '2-digit' })}
                             </li>
                         ))}
                     </ol>

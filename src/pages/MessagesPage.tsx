@@ -6,6 +6,7 @@ import { Mail, Newspaper, Plus, Search, Send, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Topbar from '../components/Layout/Topbar';
 import { useEssays, useSettings, useStudents } from '../context/AppContext';
+import { formatDateTime } from '../utils/dateFormat';
 import { nanoid } from '../utils/nanoid';
 import { groupMessageThreads, MessageThread } from '../utils/messageThreads';
 import type { Message, MessageContextType } from '../types';
@@ -38,11 +39,6 @@ export default function MessagesPage() {
     const [newThreadText, setNewThreadText] = useState('');
 
     const threads = useMemo(() => groupMessageThreads(messages), [messages]);
-
-    const dateFormat = useMemo(
-        () => new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }),
-        [i18n.language]
-    );
 
     const studentLabelFor = useCallback(
         (studentId: string): string => {
@@ -318,7 +314,10 @@ export default function MessagesPage() {
                                                 </div>
                                             </div>
                                             <span className="text-muted text-xs" style={{ flexShrink: 0 }}>
-                                                {dateFormat.format(new Date(thread.lastMessage.createdAt))}
+                                                {formatDateTime(thread.lastMessage.createdAt, i18n.language, {
+                                                    dateStyle: 'medium',
+                                                    timeStyle: 'short',
+                                                })}
                                             </span>
                                         </button>
 
@@ -365,7 +364,10 @@ export default function MessagesPage() {
                                                                     marginTop: 4,
                                                                 }}
                                                             >
-                                                                {dateFormat.format(new Date(m.createdAt))}
+                                                                {formatDateTime(m.createdAt, i18n.language, {
+                                                                    dateStyle: 'medium',
+                                                                    timeStyle: 'short',
+                                                                })}
                                                             </div>
                                                         </div>
                                                     ))}

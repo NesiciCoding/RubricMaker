@@ -1693,8 +1693,10 @@ export function exportStore(state: StoreData): StoreData {
     return state;
 }
 
-export function exportFullBackup(): string {
-    const store = loadStore();
+export function exportFullBackup(state?: StoreData): string {
+    // Connected sessions keep edits in live state instead of localStorage, so callers
+    // that have the live store must pass it; loadStore() is only the local-mode fallback.
+    const store = state ?? loadStore();
     return JSON.stringify({ ...store, settings: withoutProtectedSettings(store.settings) }, null, 2);
 }
 

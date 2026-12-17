@@ -36,6 +36,7 @@ import { asksConfidence, autoScoreResponse, confidenceModeOf } from '../utils/te
 import { CbmRulesCard, ConfidencePicker } from '../components/Tests/ConfidencePicker';
 import { enqueueSubmission, removeSubmission, pendingSubmissions, isAlreadySubmitted } from '../utils/testSubmitOutbox';
 import { clozeInstructionKey } from '../utils/questionTypeKey';
+import { formatDateTime } from '../utils/dateFormat';
 import { versionForStudent, versionQuestion } from '../utils/testVersions';
 import { deliveredTest, deliveredVariantIds } from '../utils/variantDelivery';
 import SubmitReviewDialog from '../components/Tests/SubmitReviewDialog';
@@ -788,7 +789,7 @@ export default function StudentTestPage() {
                 <h2 style={{ marginBottom: 8, color: 'var(--text)' }}>{t('tests.taking.expired_title')}</h2>
                 <p style={{ color: 'var(--text-muted)' }}>
                     {effectiveExpiresAt
-                        ? t('tests.taking.expired_desc', { date: new Date(effectiveExpiresAt).toLocaleString() })
+                        ? t('tests.taking.expired_desc', { date: formatDateTime(effectiveExpiresAt) })
                         : t('tests.taking.expired_desc_no_date')}
                 </p>
             </CenteredMessage>
@@ -803,7 +804,7 @@ export default function StudentTestPage() {
                 <h2 style={{ marginBottom: 8, color: 'var(--text)' }}>{t('tests.taking.not_open_title')}</h2>
                 <p style={{ color: 'var(--text-muted)' }}>
                     {effectiveOpensAt
-                        ? t('tests.taking.not_open_desc', { date: new Date(effectiveOpensAt).toLocaleString() })
+                        ? t('tests.taking.not_open_desc', { date: formatDateTime(effectiveOpensAt) })
                         : t('tests.taking.not_open_desc_no_date')}
                 </p>
                 {/* SEB's config disallows quitting, so a student who launched it early needs a way out. */}

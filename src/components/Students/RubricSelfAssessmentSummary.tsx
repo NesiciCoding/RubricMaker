@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { Rubric, StudentRubric } from '../../types';
 import { rubricSelfAssessment } from '../../utils/rubricSelfAssessment';
+import { formatDate } from '../../utils/dateFormat';
 
 interface Props {
     sr: StudentRubric | undefined;
@@ -23,7 +24,7 @@ export default function RubricSelfAssessmentSummary({ sr, rubric }: Props) {
                         {' '}
                         &middot;{' '}
                         {t('gradeStudent.self_assessed_on', {
-                            date: new Date(sr.selfAssessedAt).toLocaleDateString(i18n.language),
+                            date: formatDate(sr.selfAssessedAt, i18n.language),
                         })}
                     </span>
                 )}

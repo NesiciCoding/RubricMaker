@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { History } from 'lucide-react';
+import { formatDateTime } from '../../utils/dateFormat';
 
 interface Props {
     savedAt: string;
@@ -10,8 +11,7 @@ interface Props {
 /** Offered when this device holds a newer draft of the test than the saved one. */
 export default function BuilderDraftBanner({ savedAt, onRestore, onDiscard }: Props) {
     const { t } = useTranslation();
-    const date = new Date(savedAt);
-    const time = Number.isNaN(date.getTime()) ? savedAt : date.toLocaleString();
+    const time = formatDateTime(savedAt) || savedAt;
     return (
         <div
             role="status"

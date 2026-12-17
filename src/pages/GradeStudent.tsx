@@ -35,6 +35,7 @@ import CommentBankModal from '../components/Comments/CommentBankModal';
 import RubricGrammarPanel from '../components/Grammar/RubricGrammarPanel';
 import RubricSelfAssessmentSummary from '../components/Students/RubricSelfAssessmentSummary';
 import { rubricSelfAssessment } from '../utils/rubricSelfAssessment';
+import { formatDate } from '../utils/dateFormat';
 import AttachmentViewer from '../components/Attachments/AttachmentViewer';
 import DocumentAnalysisPanel from '../components/Essay/DocumentAnalysisPanel';
 import ScanCaptureModal from '../components/Grading/ScanCaptureModal';
@@ -1258,7 +1259,7 @@ function GradeStudentEditor() {
                 <div className="print-only" style={{ marginBottom: 16 }}>
                     <h2 style={{ margin: 0 }}>{rubric.name}</h2>
                     <p style={{ margin: '4px 0 0', color: '#555', fontSize: '0.9rem' }}>
-                        {student.name} &middot; {new Date().toLocaleDateString()}
+                        {student.name} &middot; {formatDate(new Date())}
                     </p>
                 </div>
 

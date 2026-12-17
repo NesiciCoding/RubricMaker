@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Check, Printer } from 'lucide-react';
 import { decodeFeedbackCode } from '../utils/shareCode';
+import { formatDate } from '../utils/dateFormat';
 import { calcGradeSummary } from '../utils/gradeCalc';
 import { criteriaForTier } from '../utils/tieredRubric';
 import { audioDataUrlToBlob } from '../utils/safeUrl';
@@ -103,9 +104,7 @@ export default function StudentFeedbackPage() {
                             {sr.gradedAt && (
                                 <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: 4 }}>
                                     {t('sharedFeedback.graded_on', {
-                                        date: new Date(sr.gradedAt).toLocaleDateString(i18n.language, {
-                                            dateStyle: 'long',
-                                        }),
+                                        date: formatDate(sr.gradedAt, i18n.language, { dateStyle: 'long' }),
                                     })}
                                 </div>
                             )}

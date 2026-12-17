@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { useAssessment, useAuthoring, useClasses, useEssays, useGrading, useStudents } from '../../context/AppContext';
 import { useConfirm } from '../../hooks/useConfirm';
 import { useToast } from '../../hooks/useToast';
+import { formatDate } from '../../utils/dateFormat';
 
 // ─── Archive tab ─────────────────────────────────────────────────────────────
 
@@ -104,7 +105,7 @@ export default function ArchiveTab() {
                                             whiteSpace: 'nowrap',
                                         }}
                                     >
-                                        {r.archivedAt ? new Date(r.archivedAt).toLocaleDateString() : '—'}
+                                        {r.archivedAt ? formatDate(r.archivedAt) : '—'}
                                     </td>
                                     <td>{r.name}</td>
                                     <td style={{ color: 'var(--text-muted)' }}>{t('admin.archived_kind_rubric')}</td>
@@ -128,7 +129,7 @@ export default function ArchiveTab() {
                                             whiteSpace: 'nowrap',
                                         }}
                                     >
-                                        {test.archivedAt ? new Date(test.archivedAt).toLocaleDateString() : '—'}
+                                        {test.archivedAt ? formatDate(test.archivedAt) : '—'}
                                     </td>
                                     <td>{test.name}</td>
                                     <td style={{ color: 'var(--text-muted)' }}>{t('admin.archived_kind_test')}</td>
@@ -152,7 +153,7 @@ export default function ArchiveTab() {
                                             whiteSpace: 'nowrap',
                                         }}
                                     >
-                                        {group.archivedAt ? new Date(group.archivedAt).toLocaleDateString() : '—'}
+                                        {group.archivedAt ? formatDate(group.archivedAt) : '—'}
                                     </td>
                                     <td>{group.title}</td>
                                     <td style={{ color: 'var(--text-muted)' }}>{t('admin.archived_kind_essay')}</td>
@@ -192,7 +193,7 @@ export default function ArchiveTab() {
                                     <td
                                         style={{ color: 'var(--text-muted)', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
                                     >
-                                        {sr.deletedAt ? new Date(sr.deletedAt).toLocaleDateString() : '—'}
+                                        {sr.deletedAt ? formatDate(sr.deletedAt) : '—'}
                                     </td>
                                     <td>{studentMap.get(sr.studentId) ?? '—'}</td>
                                     <td style={{ color: 'var(--text-muted)' }}>{rubricMap.get(sr.rubricId) ?? '—'}</td>
@@ -231,7 +232,7 @@ export default function ArchiveTab() {
                                     <td
                                         style={{ color: 'var(--text-muted)', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
                                     >
-                                        {s.archivedAt ? new Date(s.archivedAt).toLocaleDateString() : '—'}
+                                        {s.archivedAt ? formatDate(s.archivedAt) : '—'}
                                     </td>
                                     <td>
                                         <span style={{ fontWeight: 500 }}>{s.name}</span>
