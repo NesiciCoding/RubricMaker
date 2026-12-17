@@ -22,7 +22,11 @@ async function storedBlobSize(page: Page, attachmentId: string): Promise<number 
                     const db = open.result;
                     if (!db.objectStoreNames.contains('blobs')) return resolve(null);
                     const get = db.transaction('blobs', 'readonly').objectStore('blobs').get(key);
-                    get.onsuccess = () => resolve((get.result as { blob: Blob } | undefined)?.blob.size ?? null);
+                    get.onsuccess = () => {
+                        // WebKit's private mode keeps the bytes as an ArrayBuffer instead of a Blob.
+                        const record = get.result as { blob?: Blob; bytes?: ArrayBuffer } | undefined;
+                        resolve(record?.blob?.size ?? record?.bytes?.byteLength ?? null);
+                    };
                     get.onerror = () => reject(get.error);
                 };
             }),
@@ -52,7 +56,8 @@ test.describe('Attachments on the device (offline mode)', () => {
             .poll(async () => (await readLocalStorage<StoredAttachment[]>(appPage, 'rm_attachments'))?.length ?? 0)
             .toBe(1);
         const [record] = (await readLocalStorage<StoredAttachment[]>(appPage, 'rm_attachments'))!;
-        expect(record.dataUrl).toBe('');
+        // Compared by length: a failure must not print the 4 MB data URL it would otherwise diff.
+        expect(record.dataUrl.length, 'bytes left inline in localStorage').toBe(0);
         expect(await storedBlobSize(appPage, record.id)).toBe(THREE_MB);
 
         await appPage.reload();
