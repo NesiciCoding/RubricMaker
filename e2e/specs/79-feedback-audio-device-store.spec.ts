@@ -23,7 +23,11 @@ async function storedBlobSize(page: Page, key: string): Promise<number | null> {
                     const db = open.result;
                     if (!db.objectStoreNames.contains('blobs')) return resolve(null);
                     const get = db.transaction('blobs', 'readonly').objectStore('blobs').get(k);
-                    get.onsuccess = () => resolve((get.result as { blob: Blob } | undefined)?.blob.size ?? null);
+                    get.onsuccess = () => {
+                        // WebKit's private mode keeps the bytes as an ArrayBuffer instead of a Blob.
+                        const record = get.result as { blob?: Blob; bytes?: ArrayBuffer } | undefined;
+                        resolve(record?.blob?.size ?? record?.bytes?.byteLength ?? null);
+                    };
                     get.onerror = () => reject(get.error);
                 };
             }),
