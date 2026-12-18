@@ -6,6 +6,7 @@ import { getExportTemplateBlob } from '../exportTemplateStore';
 import { dataUrlToBlob } from '../../utils/fileToDataUrl';
 
 const SIGNED_URL_CACHE_PREFIX = 'rm_signed_url_';
+const SIGN_BATCH_SIZE = 100;
 
 export class AttachmentSync {
     constructor(private adapter: SupabaseAdapter) {}
@@ -43,6 +44,32 @@ export class AttachmentSync {
         const url = await this.adapter.getAttachmentSignedUrl(storagePath);
         if (url) setCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id, url);
         return url ?? '';
+    }
+
+    /**
+     * Signed URLs for many attachments, keyed by attachment id: cached ones from the session cache,
+     * the rest signed in batches of SIGN_BATCH_SIZE paths per request rather than one request each.
+     */
+    async resolveAttachmentUrls(items: Array<Pick<Attachment, 'id' | 'storagePath'>>): Promise<Map<string, string>> {
+        const urls = new Map<string, string>();
+        const unsigned: Array<{ id: string; storagePath: string }> = [];
+        for (const { id, storagePath } of items) {
+            if (!storagePath) continue;
+            const cached = getCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id);
+            if (cached) urls.set(id, cached);
+            else unsigned.push({ id, storagePath });
+        }
+        for (let i = 0; i < unsigned.length; i += SIGN_BATCH_SIZE) {
+            const batch = unsigned.slice(i, i + SIGN_BATCH_SIZE);
+            const signed = await this.adapter.getAttachmentSignedUrls(batch.map((b) => b.storagePath));
+            for (const { id, storagePath } of batch) {
+                const url = signed.get(storagePath);
+                if (!url) continue;
+                setCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id, url);
+                urls.set(id, url);
+            }
+        }
+        return urls;
     }
 
     /** Update the metadata document only; corrections never rewrite the stored file. */

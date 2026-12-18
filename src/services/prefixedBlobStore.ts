@@ -1,4 +1,4 @@
-import { putBlob, getBlob, deleteBlob, listRecords } from './mediaStore';
+import { putBlob, getBlob, deleteBlob, listIds, listRecords } from './mediaStore';
 
 /** A blob this young may belong to a record that is not yet in the snapshot being pruned against. */
 const PRUNE_GRACE_MS = 10 * 60 * 1000;
@@ -47,6 +47,16 @@ export function prefixedBlobStore(prefix: string) {
             .map((r) => ({ id: r.id.slice(prefix.length), createdAt: r.createdAt }));
     }
 
+    /** Ids of the records whose bytes are on this device, read from the keys alone; empty when IndexedDB is unavailable. */
+    async function ids(): Promise<Set<string>> {
+        try {
+            const keys = await listIds();
+            return new Set(keys.filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length)));
+        } catch {
+            return new Set();
+        }
+    }
+
     async function clear(): Promise<void> {
         try {
             await remove((await storedIds()).map((r) => r.id));
@@ -67,5 +77,5 @@ export function prefixedBlobStore(prefix: string) {
         for (const r of orphaned) await deleteBlob(blobKey(r.id));
     }
 
-    return { put, get, remove, clear, prune };
+    return { put, get, remove, ids, clear, prune };
 }

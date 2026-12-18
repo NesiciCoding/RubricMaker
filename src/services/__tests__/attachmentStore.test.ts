@@ -7,6 +7,7 @@ import {
     deleteAttachmentBlobs,
     clearAttachmentBlobs,
     pruneOrphanedAttachmentBlobs,
+    storedAttachmentIds,
     hasInlineBytes,
     loadAttachmentBlob,
     downloadAttachmentFile,
@@ -86,6 +87,20 @@ describe('attachment blob store', () => {
 
         await clearAttachmentBlobs();
         expect([...records.keys()]).toEqual(['recording-1']);
+    });
+
+    it('lists the ids of attachments whose bytes are on this device, from the keys alone', async () => {
+        await putAttachmentBlob('a1', new Blob(['1']));
+        await putAttachmentBlob('a2', new Blob(['2']));
+        await media.putBlob('recording-1', new Blob(['r']), 'audio/webm');
+        await media.putBlob('tpl_t1', new Blob(['t']), 'application/octet-stream');
+
+        expect([...(await storedAttachmentIds())].sort()).toEqual(['a1', 'a2']);
+    });
+
+    it('lists no ids when IndexedDB is unavailable', async () => {
+        vi.spyOn(media, 'listIds').mockRejectedValueOnce(new Error('no IndexedDB'));
+        expect((await storedAttachmentIds()).size).toBe(0);
     });
 
     it('prunes only unreferenced attachment blobs older than the grace period', async () => {

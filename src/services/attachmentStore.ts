@@ -13,6 +13,7 @@ const store = prefixedBlobStore('att_');
 export const putAttachmentBlob = store.put;
 export const getAttachmentBlob = store.get;
 export const deleteAttachmentBlobs = store.remove;
+export const storedAttachmentIds = store.ids;
 /** Removes the bytes of every attachment on this device (local data wipe / account switch). */
 export const clearAttachmentBlobs = store.clear;
 /** Deletes the stored bytes of attachments no longer in `referencedIds`; see prefixedBlobStore. */
