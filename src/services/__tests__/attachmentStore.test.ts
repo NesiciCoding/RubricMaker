@@ -9,7 +9,6 @@ import {
     pruneOrphanedAttachmentBlobs,
     hasInlineBytes,
     loadAttachmentBlob,
-    loadAttachmentDataUrl,
     downloadAttachmentFile,
     openAttachmentInNewTab,
 } from '../attachmentStore';
@@ -115,7 +114,6 @@ describe('loading an attachment', () => {
         vi.stubGlobal('fetch', fetchSpy);
 
         expect(await (await loadAttachmentBlob(attachment({ dataUrl: inlineHello })))!.text()).toBe('hello');
-        expect(await loadAttachmentDataUrl(attachment({ dataUrl: inlineHello }))).toBe(inlineHello);
         expect(fetchSpy).not.toHaveBeenCalled();
     });
 
@@ -128,7 +126,6 @@ describe('loading an attachment', () => {
 
         expect(await blob!.text()).toBe('local');
         expect(fetchSpy).not.toHaveBeenCalled();
-        expect(await loadAttachmentDataUrl(attachment())).toBe('data:text/plain;base64,' + btoa('local'));
     });
 
     it('downloads a cloud file once and keeps it on the device for offline use', async () => {
@@ -161,7 +158,6 @@ describe('loading an attachment', () => {
         );
 
         expect(await loadAttachmentBlob(attachment({ storagePath: 'u/a1' }))).toBeNull();
-        expect(await loadAttachmentDataUrl(attachment({ storagePath: 'u/a1' }))).toBeNull();
         expect(await loadAttachmentBlob(attachment({ dataUrl: 'https://gone.example/x' }))).toBeNull();
     });
 });

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/app.fixture';
 import { readLocalStorage } from '../fixtures/storage.helpers';
+import { buildClass, buildRubric, buildStudent } from '../fixtures/data.factory';
 
 /**
  * Attachment bytes live in the `rm_media` IndexedDB store, not in localStorage: the attachment
@@ -102,5 +103,47 @@ test.describe('Attachments on the device (offline mode)', () => {
         const download = await downloadPromise;
         const bytes = await (await download.createReadStream()).toArray();
         expect(Buffer.concat(bytes).toString()).toBe('kept from before');
+    });
+
+    test('the grading view shows stored files through object URLs, not data URLs', async ({ appPage, seedStorage }) => {
+        const cls = buildClass();
+        const rubric = buildRubric({ id: 'rubric-files' });
+        const student = buildStudent(cls.id, { id: 'student-files' });
+        const inline = (mime: string, body: string) => `data:${mime};base64,${Buffer.from(body).toString('base64')}`;
+        const file = { size: 32, addedAt: '2026-01-01T00:00:00.000Z', studentId: student.id };
+        await seedStorage({
+            rm_classes: [cls],
+            rm_rubrics: [rubric],
+            rm_students: [student],
+            rm_attachments: [
+                {
+                    ...file,
+                    id: 'pdf-1',
+                    name: 'essay.pdf',
+                    mimeType: 'application/pdf',
+                    dataUrl: inline('application/pdf', '%PDF-1.4\n%%EOF'),
+                },
+                {
+                    ...file,
+                    id: 'html-1',
+                    name: 'essay.html',
+                    mimeType: 'text/html',
+                    dataUrl: inline('text/html', '<p>Fietsen naar school</p>'),
+                },
+            ],
+        });
+        await appPage.reload();
+        await expect
+            .poll(async () =>
+                (await readLocalStorage<StoredAttachment[]>(appPage, 'rm_attachments'))?.map((a) => a.dataUrl).join('')
+            )
+            .toBe('');
+
+        await appPage.goto(`/#/rubrics/${rubric.id}/grade/${student.id}`);
+        await appPage.getByRole('button', { name: 'More actions' }).click();
+        await appPage.getByRole('menuitem', { name: /^attachments$/i }).click();
+
+        await expect(appPage.locator('iframe[title="essay.pdf"]')).toHaveAttribute('src', /^blob:/);
+        await expect(appPage.getByText('Fietsen naar school')).toBeVisible();
     });
 });
