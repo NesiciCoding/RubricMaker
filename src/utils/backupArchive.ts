@@ -4,6 +4,7 @@ import { exportFullBackup } from '../store/storage';
 import { getDb } from '../services/database/lazyDb';
 import { getBlob, putBlob } from '../services/mediaStore';
 import { getAttachmentBlob } from '../services/attachmentStore';
+import { getExportTemplateBlob } from '../services/exportTemplateStore';
 import { getFeedbackAudioBlob } from '../services/feedbackAudioStore';
 
 export type BackupFileKind = 'attachment' | 'exportTemplate' | 'feedbackAudio' | 'recording';
@@ -41,6 +42,7 @@ export interface BackupArchiveDeps {
     fetchBlob(url: string): Promise<Blob | null>;
     getLocalRecording(id: string): Promise<{ blob: Blob; mimeType: string } | null>;
     getLocalAttachment(id: string): Promise<Blob | null>;
+    getLocalExportTemplate(id: string): Promise<Blob | null>;
     getLocalFeedbackAudio(key: string): Promise<Blob | null>;
 }
 
@@ -94,6 +96,7 @@ const defaultDeps: BackupArchiveDeps = {
     fetchBlob: defaultFetchBlob,
     getLocalRecording: defaultGetLocalRecording,
     getLocalAttachment: getAttachmentBlob,
+    getLocalExportTemplate: getExportTemplateBlob,
     getLocalFeedbackAudio: getFeedbackAudioBlob,
 };
 
@@ -124,7 +127,7 @@ function mimeFor(blob: Blob, fallback: string | undefined): string {
  * Build a portable ZIP backup from the given (live) store state.
  *
  * Files already stored inline as data URLs stay in backup.json. Files kept on this device
- * (attachments, voice feedback not yet uploaded) or in the cloud (attachments, export templates, voice feedback, recordings) go into the ZIP
+ * (attachments, export templates, voice feedback not yet uploaded) or in the cloud (attachments, export templates, voice feedback, recordings) go into the ZIP
  * and listed in manifest.json so a restore does not depend on expiring signed URLs.
  * Files that cannot be read are counted in `missingFiles` instead of being silently lost.
  */
@@ -152,10 +155,12 @@ export async function createBackupArchive(
         entries.push({ kind: 'attachment', id: attachment.id, path, mimeType });
     }
 
-    for (const template of listOf<ExportTemplate & { storagePath?: string }>(store.exportTemplates)) {
+    for (const template of listOf<ExportTemplate>(store.exportTemplates)) {
         if (!template || typeof template.id !== 'string') continue;
         if (typeof template.dataUrl === 'string' && template.dataUrl.startsWith('data:')) continue;
-        const blob = await fetchStoredBlob(deps, 'exportTemplate', template.storagePath, template.dataUrl);
+        const blob =
+            (await deps.getLocalExportTemplate(template.id).catch(() => null)) ??
+            (await fetchStoredBlob(deps, 'exportTemplate', template.storagePath, template.dataUrl));
         if (!blob) {
             missingFiles++;
             continue;

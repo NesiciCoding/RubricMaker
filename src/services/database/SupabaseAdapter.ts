@@ -1521,17 +1521,10 @@ export class SupabaseAdapter {
     }
 
     async upsertExportTemplate(t: Omit<ExportTemplate, 'dataUrl'>, storagePath?: string): Promise<SyncResult> {
-        const { error } = await this.db()
-            .from('export_templates')
-            .upsert(
-                {
-                    id: t.id,
-                    owner_id: this.uid(),
-                    storage_path: storagePath ?? null,
-                    data: t,
-                },
-                { onConflict: 'id' }
-            );
+        const row: Record<string, unknown> = { id: t.id, owner_id: this.uid(), data: t };
+        // As for attachments: a push that uploaded nothing must not null out the stored file's path.
+        if (storagePath !== undefined) row.storage_path = storagePath;
+        const { error } = await this.db().from('export_templates').upsert(row, { onConflict: 'id' });
         return error ? { success: false, error: error.message } : { success: true };
     }
 

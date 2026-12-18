@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { Attachment } from '../../types';
-import { useMoveAttachmentBytes } from '../useMoveAttachmentBytes';
+import { useMoveAttachmentBytes, useMoveExportTemplateBytes } from '../useMoveAttachmentBytes';
 import { useAttachmentDataUrl } from '../useAttachmentDataUrl';
 
 const store = vi.hoisted(() => ({
     putAttachmentBlob: vi.fn(async (_id: string, _blob: Blob) => true),
+    putExportTemplateBlob: vi.fn(async (_id: string, _blob: Blob) => true),
     loadAttachmentDataUrl: vi.fn(async (_a: Attachment): Promise<string | null> => 'data:text/plain;base64,aGk='),
 }));
 vi.mock('../../services/attachmentStore', () => ({
@@ -13,6 +14,7 @@ vi.mock('../../services/attachmentStore', () => ({
     putAttachmentBlob: store.putAttachmentBlob,
     loadAttachmentDataUrl: store.loadAttachmentDataUrl,
 }));
+vi.mock('../../services/exportTemplateStore', () => ({ putExportTemplateBlob: store.putExportTemplateBlob }));
 
 const att = (id: string, dataUrl: string): Attachment => ({
     id,
@@ -26,6 +28,7 @@ const INLINE = 'data:text/plain;base64,aGk=';
 
 beforeEach(() => {
     store.putAttachmentBlob.mockReset().mockResolvedValue(true);
+    store.putExportTemplateBlob.mockReset().mockResolvedValue(true);
     store.loadAttachmentDataUrl.mockReset().mockResolvedValue(INLINE);
 });
 
@@ -55,6 +58,20 @@ describe('useMoveAttachmentBytes', () => {
         await Promise.resolve();
         expect(store.putAttachmentBlob).toHaveBeenCalledTimes(1);
         expect(dispatch).not.toHaveBeenCalled();
+    });
+});
+
+describe('useMoveExportTemplateBytes', () => {
+    it('moves an inline .docx to the template store, not the attachment one', async () => {
+        const dispatch = vi.fn();
+        const tpl = { id: 't1', name: 'Style', dataUrl: INLINE, levelHeaders: [], size: 2, addedAt: 'x' };
+        renderHook(() => useMoveExportTemplateBytes([tpl, { ...tpl, id: 't2', dataUrl: '' }], dispatch));
+
+        await waitFor(() =>
+            expect(dispatch).toHaveBeenCalledWith({ type: 'EXPORT_TEMPLATE_BYTES_STORED', ids: ['t1'] })
+        );
+        expect(store.putExportTemplateBlob).toHaveBeenCalledTimes(1);
+        expect(store.putAttachmentBlob).not.toHaveBeenCalled();
     });
 });
 

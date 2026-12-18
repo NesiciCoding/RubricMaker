@@ -123,11 +123,11 @@ describe('realtime events applied as rows', () => {
 
     it('refetches tables that have no row decoder, and events that arrive without a payload', async () => {
         const rt = connectFakeChannel();
-        rt.emit('export_templates', { eventType: 'INSERT', new: { id: 't1', data: {} } });
+        rt.emit('comment_bank', { eventType: 'INSERT', new: { id: 'c1', data: {} } });
         rt.emit('rubrics');
         await tick();
         expect(rows).not.toHaveBeenCalled();
-        expect(new Set(tables.mock.calls[0][0])).toEqual(new Set(['export_templates', 'rubrics']));
+        expect(new Set(tables.mock.calls[0][0])).toEqual(new Set(['comment_bank', 'rubrics']));
     });
 
     it('refetches everything when nothing is listening for rows', async () => {

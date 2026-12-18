@@ -64,3 +64,19 @@ describe('SupabaseAdapter attachment metadata', () => {
         expect(builder.upsert.mock.calls[0]![0]).toMatchObject({ storage_path: 'user1/a1' });
     });
 });
+
+describe('SupabaseAdapter export template rows', () => {
+    const tpl = { id: 't1', name: 'House style', levelHeaders: [], size: 3, addedAt: '2024-01-01T00:00:00.000Z' };
+
+    it('leaves storage_path out when the push uploaded nothing, so the stored file is not orphaned', async () => {
+        const client = makeClient({ data: null, error: null });
+        await adapterWithClient(client, 'user1').upsertExportTemplate(tpl);
+        expect(firstBuilder(client).upsert.mock.calls[0]![0]).not.toHaveProperty('storage_path');
+    });
+
+    it('writes storage_path when this push uploaded the file', async () => {
+        const client = makeClient({ data: null, error: null });
+        await adapterWithClient(client, 'user1').upsertExportTemplate(tpl, 'user1/t1');
+        expect(firstBuilder(client).upsert.mock.calls[0]![0]).toMatchObject({ storage_path: 'user1/t1' });
+    });
+});

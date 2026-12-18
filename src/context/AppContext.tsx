@@ -49,8 +49,8 @@ import { baseLanguage, chosenUiLanguage } from '../utils/uiLanguage';
 import { initClientLogger, setLoggerContext, CLIENT_LOGGING_ENABLED } from '../services/logging/clientLogger';
 import { initAuditLogger, clearAuditLogger } from '../services/database/AuditLogger';
 import type { DatabaseConfig } from '../services/database';
-import type { Attachment, ScoreEntry, StudentRubric } from '../types';
-import { useMoveAttachmentBytes } from '../hooks/useMoveAttachmentBytes';
+import type { Attachment, ExportTemplate, ScoreEntry, StudentRubric } from '../types';
+import { useMoveAttachmentBytes, useMoveExportTemplateBytes } from '../hooks/useMoveAttachmentBytes';
 import { useFeedbackAudioDeviceStore } from '../hooks/useFeedbackAudioDeviceStore';
 
 export { useRoster, useStudents, useClasses, useGrading } from './domains/roster';
@@ -73,8 +73,8 @@ function resolveHydrated(result: HydrateResult, base: StoreData): Partial<StoreD
     };
 }
 
-function differsOnlyInDataUrl(a: Attachment, b: Attachment): boolean {
-    const keys = new Set([...Object.keys(a), ...Object.keys(b)] as (keyof Attachment)[]);
+function differsOnlyInDataUrl<T extends Attachment | ExportTemplate>(a: T, b: T): boolean {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)] as (keyof T)[]);
     keys.delete('dataUrl');
     return [...keys].every((k) => a[k] === b[k]);
 }
@@ -106,6 +106,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // useLayoutEffect — an effect-based sync (layout or passive) would lag behind by a commit.
     const currentStateRef = useRef(state);
     useMoveAttachmentBytes(state.attachments, dispatch);
+    useMoveExportTemplateBytes(state.exportTemplates, dispatch);
     useFeedbackAudioDeviceStore(state.studentRubrics, dispatch);
     // Synced during render (not in an effect) so ref-based action reads — including render-time
     // predicates like `isFavoriteStandard` — see the state being rendered. Deliberate deviation
@@ -697,7 +698,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         diff(prev.gradeScales, state.gradeScales, 'gradeScale', (gs) => gs.id);
         diff(prev.commentBank, state.commentBank, 'commentBankItem', (cb) => cb.id);
-        diff(prev.exportTemplates, state.exportTemplates, 'exportTemplate', (t) => t.id);
+        diff(prev.exportTemplates, state.exportTemplates, 'exportTemplate', (t) => t.id, differsOnlyInDataUrl);
         diff(prev.favoriteStandards, state.favoriteStandards, 'favoriteStandard', (fs) => fs.guid);
         diff(prev.selfAssessments, state.selfAssessments, 'selfAssessment', (sa) => sa.id);
         diff(prev.speakingSessions, state.speakingSessions, 'speakingSession', (ss) => ss.id);

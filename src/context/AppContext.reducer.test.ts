@@ -585,6 +585,24 @@ describe('AppContext reducer — settings, standards, comment bank, templates', 
         expect(run(state, { type: 'ATTACHMENT_BYTES_STORED', ids: ['a1', 'missing'] })).toBe(state);
     });
 
+    it('drops the inline .docx of export templates once it is in the device blob store', () => {
+        const inline = {
+            id: 't1',
+            name: 'Style',
+            dataUrl: 'data:application/octet-stream;base64,aGk=',
+            levelHeaders: [],
+            size: 2,
+            addedAt: now,
+        };
+        let state = run(makeState(), { type: 'ADD_EXPORT_TEMPLATE', payload: inline });
+        state = run(state, { type: 'ADD_EXPORT_TEMPLATE', payload: { ...inline, id: 't2' } });
+
+        state = run(state, { type: 'EXPORT_TEMPLATE_BYTES_STORED', ids: ['t1'] });
+
+        expect(state.exportTemplates.map((t) => t.dataUrl)).toEqual(['', inline.dataUrl]);
+        expect(run(state, { type: 'EXPORT_TEMPLATE_BYTES_STORED', ids: ['t1'] })).toBe(state);
+    });
+
     it('moves saved inline voice feedback to its device key without counting it as an edit', () => {
         const inline = 'data:audio/webm;base64,aGk=';
         const entry = (criterionId: string, audioDataUrl?: string) => ({
