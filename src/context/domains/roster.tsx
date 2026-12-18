@@ -21,6 +21,7 @@ import { StoreData } from '../../store/storage';
 import { nanoid } from '../../utils/nanoid';
 import { dataUrlToBlob } from '../../utils/fileToDataUrl';
 import { hasInlineBytes, putAttachmentBlob } from '../../services/attachmentStore';
+import { askToKeepDeviceData } from '../../services/persistentStorage';
 import { loadDb } from '../../services/database/lazyDb';
 import { loadSupabaseConfig } from '../../services/database/supabaseConfig';
 import { isLocalMode, loadPendingQueue, removePendingWrites } from '../../store/storage';
@@ -326,6 +327,7 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         void putAttachmentBlob(att.id, parsed.blob).then((stored) =>
             dispatch({ type: 'ADD_ATTACHMENT', payload: stored ? { ...att, dataUrl: '' } : att })
         );
+        if (isOffline()) void askToKeepDeviceData();
         return att;
     };
     const deleteAttachment = (id: string) => {

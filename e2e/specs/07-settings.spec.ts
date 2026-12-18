@@ -34,3 +34,12 @@ test.describe('Settings persistence', () => {
         await expect(appPage.locator('#setting-theme')).toBeVisible();
     });
 });
+
+test.describe('Data on this device', () => {
+    test("the Teaching tab says whether the browser keeps the app's data", async ({ appPage }) => {
+        await appPage.goto('/#/settings?tab=teaching');
+        const card = appPage.getByTestId('device-storage-card');
+        await expect(card.getByRole('heading', { name: 'Data on this device' })).toBeVisible({ timeout: 15_000 });
+        await expect(card.getByRole('status')).toHaveText(/keep the app's data|clear the app's data/);
+    });
+});
