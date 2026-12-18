@@ -110,10 +110,10 @@ export async function listRecords(): Promise<MediaRecord[]> {
     return records.map(toMediaRecord);
 }
 
-// Scans (services/scanStore), attachments (services/attachmentStore) and voice feedback
-// (services/feedbackAudioStore) share this store under their own key prefixes and have their own
+// Scans (services/scanStore), attachments (services/attachmentStore), voice feedback
+// (services/feedbackAudioStore) and export templates (services/exportTemplateStore) share this store under their own key prefixes and have their own
 // lifecycles; only un-prefixed recording keys are swept.
-const NAMESPACED_KEY = /^(scan|att|fba)_/;
+const NAMESPACED_KEY = /^(scan|att|fba|tpl)_/;
 
 /**
  * Deletes any stored recording blob whose id isn't in `referencedIds`. A recording's blob is

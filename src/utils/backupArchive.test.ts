@@ -19,7 +19,8 @@ function makeDeps(
     blobs: Map<string, Blob>,
     localRecordings: Map<string, Blob> = new Map(),
     localAttachments: Map<string, Blob> = new Map(),
-    localFeedbackAudio: Map<string, Blob> = new Map()
+    localFeedbackAudio: Map<string, Blob> = new Map(),
+    localExportTemplates: Map<string, Blob> = new Map()
 ): BackupArchiveDeps {
     return {
         resolveUrl: vi.fn(async (kind: string, storagePath: string) => `https://signed.example/${kind}/${storagePath}`),
@@ -30,6 +31,7 @@ function makeDeps(
         }),
         getLocalAttachment: vi.fn(async (id: string) => localAttachments.get(id) ?? null),
         getLocalFeedbackAudio: vi.fn(async (key: string) => localFeedbackAudio.get(key) ?? null),
+        getLocalExportTemplate: vi.fn(async (id: string) => localExportTemplates.get(id) ?? null),
     };
 }
 
@@ -184,6 +186,33 @@ describe('createBackupArchive', () => {
         expect(await zip.file('files/attachments/att-local')!.async('string')).toBe('LOCAL');
     });
 
+    it('packages an export template kept on this device without downloading it', async () => {
+        const template: ExportTemplate = {
+            id: 'tpl-local',
+            name: 'House style',
+            kind: 'style',
+            dataUrl: '',
+            storagePath: 'u/tpl-local',
+            levelHeaders: [],
+            size: 5,
+            addedAt: '2026-01-01T00:00:00.000Z',
+        };
+        const deps = makeDeps(
+            new Map(),
+            new Map(),
+            new Map(),
+            new Map(),
+            new Map([['tpl-local', new Blob(['LOCAL'])]])
+        );
+
+        const result = await createBackupArchive(makeStore({ exportTemplates: [template] }), deps);
+
+        expect(result.missingFiles).toBe(0);
+        expect(deps.resolveUrl).not.toHaveBeenCalled();
+        const zip = await JSZip.loadAsync(result.blob);
+        expect(await zip.file('files/export-templates/tpl-local')!.async('string')).toBe('LOCAL');
+    });
+
     it('packages voice feedback kept only on this device and restores it inline', async () => {
         const rubric = {
             id: 'sr-local',
@@ -239,6 +268,7 @@ describe('createBackupArchive', () => {
             getLocalRecording: vi.fn(async () => null),
             getLocalAttachment: vi.fn(async () => null),
             getLocalFeedbackAudio: vi.fn(async () => null),
+            getLocalExportTemplate: vi.fn(async () => null),
         };
 
         const result = await createBackupArchive(store, deps);

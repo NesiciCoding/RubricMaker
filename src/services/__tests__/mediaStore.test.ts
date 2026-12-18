@@ -43,7 +43,7 @@ describe('mediaStore', () => {
     });
 
     it('lists only recording ids, not the prefixed kinds that share the store', async () => {
-        for (const id of ['rec-a', 'scan_a', 'att_a', 'fba_a']) await putBlob(id, makeBlob(id), 'audio/webm');
+        for (const id of ['rec-a', 'scan_a', 'att_a', 'fba_a', 'tpl_a']) await putBlob(id, makeBlob(id), 'audio/webm');
         expect(await listRecordingIds()).toEqual(['rec-a']);
     });
 

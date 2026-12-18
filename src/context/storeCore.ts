@@ -163,6 +163,7 @@ export type Action =
     | { type: 'ADD_ATTACHMENT'; payload: Attachment }
     | { type: 'DELETE_ATTACHMENT'; id: string }
     | { type: 'ATTACHMENT_BYTES_STORED'; ids: string[] }
+    | { type: 'EXPORT_TEMPLATE_BYTES_STORED'; ids: string[] }
     | { type: 'FEEDBACK_AUDIO_STORED'; moves: FeedbackAudioMove[] }
     | { type: 'ADD_GRADE_SCALE'; payload: GradeScale }
     | { type: 'UPDATE_GRADE_SCALE'; payload: GradeScale }
@@ -592,6 +593,18 @@ export function reducer(state: StoreData, action: Action): StoreData {
             if (!changed) return state;
             if (isOffline()) saveAttachments(next);
             return { ...state, attachments: next };
+        }
+        case 'EXPORT_TEMPLATE_BYTES_STORED': {
+            const stored = new Set(action.ids);
+            let changed = false;
+            const next = state.exportTemplates.map((t) => {
+                if (!stored.has(t.id) || !t.dataUrl) return t;
+                changed = true;
+                return { ...t, dataUrl: '' };
+            });
+            if (!changed) return state;
+            if (isOffline()) saveExportTemplates(next);
+            return { ...state, exportTemplates: next };
         }
         case 'FEEDBACK_AUDIO_STORED': {
             // Moving a saved recording into the device blob store is not an edit: updatedAt stays,
@@ -1580,6 +1593,12 @@ export async function flushToLocalStorage(
         const { pruneOrphanedAttachmentBlobs } = await import('../services/attachmentStore');
         pruneOrphanedAttachmentBlobs(new Set(merged.attachments.map((a) => a.id))).catch(() => {
             // same as above: an orphaned attachment blob only costs storage quota
+        });
+    }
+    if (!changedKeys || changedKeys.has('exportTemplates')) {
+        const { pruneOrphanedExportTemplateBlobs } = await import('../services/exportTemplateStore');
+        pruneOrphanedExportTemplateBlobs(new Set(merged.exportTemplates.map((t) => t.id))).catch(() => {
+            // same as above: an orphaned template blob only costs storage quota
         });
     }
     if (!changedKeys || changedKeys.has('studentRubrics') || changedKeys.has('peerReviews')) {

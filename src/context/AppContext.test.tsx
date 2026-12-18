@@ -820,6 +820,18 @@ describe('AppContext', () => {
         onLine.mockRestore();
     });
 
+    it('adds an export template whose .docx the device store cannot take with the bytes kept inline', async () => {
+        const { result } = renderHook(() => useAuthoring(), { wrapper });
+        const dataUrl = 'data:application/octet-stream;base64,' + btoa('docx');
+
+        act(() => {
+            result.current.addExportTemplate({ name: 'Style', dataUrl, levelHeaders: [], size: 4 });
+        });
+
+        await waitFor(() => expect(result.current.exportTemplates).toHaveLength(1));
+        expect(result.current.exportTemplates[0].dataUrl).toBe(dataUrl);
+    });
+
     it('should manage export templates', () => {
         const { result } = renderHook(() => useAuthoring(), { wrapper });
 

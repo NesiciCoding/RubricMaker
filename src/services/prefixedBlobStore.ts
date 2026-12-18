@@ -1,0 +1,71 @@
+import { putBlob, getBlob, deleteBlob, listRecords } from './mediaStore';
+
+/** A blob this young may belong to a record that is not yet in the snapshot being pruned against. */
+const PRUNE_GRACE_MS = 10 * 60 * 1000;
+
+/**
+ * File bytes for one kind of record in the shared `rm_media` blob store (services/mediaStore),
+ * keyed by `prefix` plus the record id so ids of different kinds cannot collide. Every prefix
+ * must also be listed in mediaStore's NAMESPACED_KEY, or the recording sweep would delete it.
+ */
+export function prefixedBlobStore(prefix: string) {
+    const blobKey = (id: string) => prefix + id;
+    const pendingPuts = new Map<string, Promise<boolean>>();
+
+    /** Resolves true once the bytes are durably stored; false when IndexedDB is unavailable or the write failed. */
+    function put(id: string, blob: Blob): Promise<boolean> {
+        const write = putBlob(blobKey(id), blob, blob.type || 'application/octet-stream')
+            .then(() => true)
+            .catch(() => false)
+            .finally(() => {
+                if (pendingPuts.get(id) === write) pendingPuts.delete(id);
+            });
+        pendingPuts.set(id, write);
+        return write;
+    }
+
+    async function get(id: string): Promise<Blob | null> {
+        await pendingPuts.get(id);
+        try {
+            return (await getBlob(blobKey(id)))?.blob ?? null;
+        } catch {
+            return null;
+        }
+    }
+
+    async function remove(ids: Iterable<string>): Promise<void> {
+        for (const id of ids) {
+            await pendingPuts.get(id);
+            await deleteBlob(blobKey(id)).catch(() => {});
+        }
+    }
+
+    async function storedIds(): Promise<Array<{ id: string; createdAt: string }>> {
+        const records = await listRecords();
+        return records
+            .filter((r) => r.id.startsWith(prefix))
+            .map((r) => ({ id: r.id.slice(prefix.length), createdAt: r.createdAt }));
+    }
+
+    async function clear(): Promise<void> {
+        try {
+            await remove((await storedIds()).map((r) => r.id));
+        } catch {
+            // IndexedDB unavailable: there is nothing stored to wipe
+        }
+    }
+
+    /**
+     * Deletes the bytes of records no longer in `referencedIds` — e.g. deleted on another device, so
+     * no local delete ever ran. A blob written in the last few minutes is kept: its record may have
+     * been added after the snapshot `referencedIds` was taken from.
+     */
+    async function prune(referencedIds: ReadonlySet<string>, now: number = Date.now()): Promise<void> {
+        const orphaned = (await storedIds()).filter(
+            (r) => !referencedIds.has(r.id) && now - Date.parse(r.createdAt) > PRUNE_GRACE_MS
+        );
+        for (const r of orphaned) await deleteBlob(blobKey(r.id));
+    }
+
+    return { put, get, remove, clear, prune };
+}
