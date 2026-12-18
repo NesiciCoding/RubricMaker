@@ -16,16 +16,7 @@ import { computeTargetVerdict } from '../../utils/textLevelVerdict';
 import { lookupManyWordDetails, translationTarget } from '../../services/wordLookup';
 import { isWordnetInstalled, removeWordnetPack } from '../../services/wordnetPack';
 import { nanoid } from '../../utils/nanoid';
-import type { Attachment, CefrLevel } from '../../types';
-
-function readAsDataUrl(file: File): Promise<string> {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = () => reject(reader.error);
-        reader.readAsDataURL(file);
-    });
-}
+import type { CefrLevel } from '../../types';
 
 const VERDICT_COLOR = { suitable: 'var(--green)', slightly_above: 'var(--yellow)', too_hard: 'var(--red)' } as const;
 
@@ -61,16 +52,8 @@ export default function TextScreeningPanel() {
     async function handleFile(file: File) {
         setExtracting(true);
         try {
-            const attachment: Attachment = {
-                id: nanoid(),
-                name: file.name,
-                mimeType: file.type,
-                dataUrl: await readAsDataUrl(file),
-                size: file.size,
-                addedAt: new Date().toISOString(),
-            };
             const { extractText } = await import('../../utils/textExtraction');
-            const extracted = await extractText(attachment);
+            const extracted = await extractText({ name: file.name, mimeType: file.type }, undefined, file);
             if (mounted.current) setText(extracted);
         } catch {
             if (mounted.current) showToast(t('vocabProfile.screen_extract_failed'), 'error');

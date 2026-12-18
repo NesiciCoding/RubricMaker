@@ -187,8 +187,7 @@ describe('AttachmentViewer', () => {
     });
 
     it('switches to the docx-preview "view as sent" fallback when the toggle is clicked', async () => {
-        const origFetch = globalThis.fetch;
-        globalThis.fetch = vi.fn().mockRejectedValue(new Error('fetch failed'));
+        vi.mocked(renderAsync).mockRejectedValueOnce(new Error('render failed'));
         render(
             <AttachmentViewer
                 attachment={makeAttachment(
@@ -202,7 +201,6 @@ describe('AttachmentViewer', () => {
         await waitFor(() => {
             expect(screen.getByText(/Failed to preview Word document/i)).toBeInTheDocument();
         });
-        globalThis.fetch = origFetch;
     });
 
     it('falls back to the original view with no toggle when Mammoth conversion fails', async () => {
@@ -242,11 +240,8 @@ describe('AttachmentViewer', () => {
         expect(screen.queryByTestId('essay-editor')).not.toBeInTheDocument();
     });
 
-    it('clears the docx preview container when rendering the original view succeeds', async () => {
-        const origFetch = globalThis.fetch;
-        globalThis.fetch = vi
-            .fn()
-            .mockResolvedValue({ blob: () => Promise.resolve(new Blob(['fake docx bytes'])) } as unknown as Response);
+    it('renders the original view from the file bytes without fetching them', async () => {
+        const fetchSpy = vi.spyOn(globalThis, 'fetch');
         render(
             <AttachmentViewer
                 attachment={makeAttachment(
@@ -258,7 +253,9 @@ describe('AttachmentViewer', () => {
         const originalToggle = await screen.findByText('attachments.view_original');
         fireEvent.click(originalToggle);
         await waitFor(() => expect(renderAsync).toHaveBeenCalled());
-        globalThis.fetch = origFetch;
+        expect(await (vi.mocked(renderAsync).mock.lastCall![0] as Blob).text()).toBe('hello');
+        expect(fetchSpy).not.toHaveBeenCalled();
+        fetchSpy.mockRestore();
     });
 
     it('ignores the docx conversion result after unmounting', async () => {
@@ -301,8 +298,7 @@ describe('AttachmentViewer', () => {
     });
 
     it('switches back to the formatted view via its toggle', async () => {
-        const origFetch = globalThis.fetch;
-        globalThis.fetch = vi.fn().mockRejectedValue(new Error('fetch failed'));
+        vi.mocked(renderAsync).mockRejectedValueOnce(new Error('render failed'));
         render(
             <AttachmentViewer
                 attachment={makeAttachment(
@@ -315,7 +311,6 @@ describe('AttachmentViewer', () => {
         await screen.findByText(/Failed to preview Word document/i);
         fireEvent.click(screen.getByText('attachments.view_formatted'));
         expect(screen.getByText('attachments.view_formatted')).toHaveClass('btn-primary');
-        globalThis.fetch = origFetch;
     });
 
     it('renders the commentable document view for essay html when commentable is set (26.3)', () => {

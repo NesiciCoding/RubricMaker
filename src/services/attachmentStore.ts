@@ -1,5 +1,5 @@
 import type { Attachment } from '../types';
-import { dataUrlToBlob, fileToDataUrl } from '../utils/fileToDataUrl';
+import { dataUrlToBlob } from '../utils/fileToDataUrl';
 import { prefixedBlobStore } from './prefixedBlobStore';
 import { loadDb } from './database/lazyDb';
 
@@ -56,15 +56,6 @@ export async function loadAttachmentBlob(attachment: Attachment): Promise<Blob |
     const remote = await downloadAttachment(attachment);
     if (remote) void putAttachmentBlob(attachment.id, remote);
     return remote;
-}
-
-/** The attachment as a `data:` URL, for the viewers and text extraction that read one; null when unavailable. */
-export async function loadAttachmentDataUrl(attachment: Attachment): Promise<string | null> {
-    if (hasInlineBytes(attachment)) return attachment.dataUrl;
-    const blob = await loadAttachmentBlob(attachment);
-    if (!blob) return null;
-    const typed = blob.type ? blob : new Blob([blob], { type: attachment.mimeType || 'application/octet-stream' });
-    return fileToDataUrl(typed);
 }
 
 const OBJECT_URL_LIFETIME_MS = 60_000;
