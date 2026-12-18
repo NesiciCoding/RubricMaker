@@ -38,8 +38,8 @@ const withOwner = (key: CollectionKey): Decoder => ({
  * Tables whose change events can be applied row by row. Each decoder must produce what the
  * matching fetch in SupabaseAdapter produces for the same row (a test checks that), so a row that
  * arrives by event is indistinguishable from one that arrives by refetch. Tables missing here —
- * attachments and export templates (signed URLs), comment bank (legacy lift on hydrate),
- * user_settings — fall back to a refetch.
+ * export templates (signed URLs), comment bank (legacy lift on hydrate), user_settings — fall back
+ * to a refetch.
  */
 const DECODERS: Record<string, Decoder> = {
     rubrics: {
@@ -62,6 +62,21 @@ const DECODERS: Record<string, Decoder> = {
                 : {
                       key: row.is_peer_review === true ? 'peerReviews' : 'studentRubrics',
                       item: internSnapshots(row.data as StudentRubric),
+                  },
+    },
+    attachments: {
+        key: 'attachments',
+        idColumn: 'id',
+        decode: (row) =>
+            row.data === undefined || row.data === null
+                ? null
+                : {
+                      key: 'attachments',
+                      item: {
+                          ...(row.data as object),
+                          storagePath: (row.storage_path as string | null | undefined) ?? undefined,
+                          dataUrl: '',
+                      },
                   },
     },
     grade_scales: data('gradeScales'),

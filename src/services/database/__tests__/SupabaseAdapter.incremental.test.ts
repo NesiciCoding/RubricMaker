@@ -37,6 +37,7 @@ describe('incremental specs', () => {
         expect(INCREMENTAL_SPECS.map((s) => s.table).sort()).toEqual(
             [
                 'analysis_results',
+                'attachments',
                 'classes',
                 'self_assessments',
                 'speaking_sessions',
