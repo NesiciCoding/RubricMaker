@@ -1,3 +1,4 @@
+import type { DigestLanguage } from '@shared/notificationEmails';
 import type { SavedStatsQuery } from './analytics';
 import type { CefrLevel } from './cefr';
 import type { FlashcardDeck, SavedFlashcardStyle } from './flashcards';
@@ -179,6 +180,8 @@ export interface AppSettings {
     digestOverdueGradingEnabled?: boolean;
     /** Whether to receive a nightly email digest of unread student messages via pg_cron (roadmap 30.2). Supabase mode only; defaults off — distinct opt-in from digestEmailEnabled. */
     digestUnreadMessagesEnabled?: boolean;
+    /** Language the nightly digest email is written in. Unset keeps the bilingual Dutch + English email. */
+    digestLanguage?: DigestLanguage;
     /** Wider letter-spacing and increased line-height app-wide, for dyslexic readers. */
     dyslexiaFriendlyMode?: boolean;
     /** Bare letter/digit/punctuation shortcuts (grading, test builder, queue, monitor); off satisfies WCAG 2.1.4 (default on) */
