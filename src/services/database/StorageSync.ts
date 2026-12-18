@@ -721,6 +721,11 @@ class StorageSyncService {
         clearSupabaseConfig();
     }
 
+    /** Recordings whose only copy is on this device; read it while still signed in. */
+    deviceOnlyRecordingIds(): Promise<string[]> {
+        return this.recordingSync.deviceOnlyRecordingIds();
+    }
+
     async signOut(): Promise<void> {
         this.stopRealtimeSync();
         await this.adapter.signOut();

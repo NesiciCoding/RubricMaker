@@ -1,6 +1,15 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { putBlob, getBlob, deleteBlob, listIds, estimateUsage, pruneOrphanedBlobs } from '../mediaStore';
+import {
+    putBlob,
+    getBlob,
+    deleteBlob,
+    listIds,
+    estimateUsage,
+    pruneOrphanedBlobs,
+    listRecordingIds,
+    clearMediaStore,
+} from '../mediaStore';
 
 function makeBlob(content: string, type = 'audio/webm'): Blob {
     return new Blob([content], { type });
@@ -31,6 +40,17 @@ describe('mediaStore', () => {
         // fake-indexeddb's structured clone strips the jsdom Blob prototype, so
         // instanceof checks fail here even though real browsers round-trip Blobs.
         expect(record!.blob).toBeDefined();
+    });
+
+    it('lists only recording ids, not the prefixed kinds that share the store', async () => {
+        for (const id of ['rec-a', 'scan_a', 'att_a', 'fba_a']) await putBlob(id, makeBlob(id), 'audio/webm');
+        expect(await listRecordingIds()).toEqual(['rec-a']);
+    });
+
+    it('clearMediaStore empties the whole store', async () => {
+        for (const id of ['rec-b', 'scan_b', 'att_b']) await putBlob(id, makeBlob(id), 'audio/webm');
+        await clearMediaStore();
+        expect(await listIds()).toEqual([]);
     });
 
     it('getBlob returns null for a missing id', async () => {

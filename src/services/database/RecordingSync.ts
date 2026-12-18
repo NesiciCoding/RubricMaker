@@ -1,6 +1,6 @@
 import type { SessionRecording } from '../../types';
 import type { SupabaseAdapter } from './SupabaseAdapter';
-import { getBlob, deleteBlob } from '../mediaStore';
+import { getBlob, deleteBlob, listRecordingIds } from '../mediaStore';
 import { getCachedSignedUrl, setCachedSignedUrl } from './signedUrlCache';
 
 const SIGNED_URL_CACHE_PREFIX = 'rm_signed_url_rec_';
@@ -34,6 +34,19 @@ export class RecordingSync {
         const result = await this.adapter.upsertRecordingMetadata(rec, sessionId, storagePath);
         if (!result.success) throw new Error(result.error ?? 'Failed to upsert recording metadata');
         return { ...rec, storagePath, synced };
+    }
+
+    /**
+     * Recordings kept on this device whose file is not in the cloud. A failed upload is not queued,
+     * so the device copy is the only one; anything that can't be confirmed as uploaded counts.
+     */
+    async deviceOnlyRecordingIds(): Promise<string[]> {
+        const local = await listRecordingIds().catch(() => []);
+        if (local.length === 0) return [];
+        const uploaded = new Set(
+            (await this.adapter.fetchRecordingMetadata()).filter((r) => r.storagePath).map((r) => r.id)
+        );
+        return local.filter((id) => !uploaded.has(id));
     }
 
     /** Delete a recording's local blob and its cloud object + metadata. */
