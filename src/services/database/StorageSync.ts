@@ -1113,7 +1113,7 @@ class StorageSyncService {
                     scoped((r) => topUp('students', () => a.fetchStudents(r))),
                     limit(() => a.fetchFlashcardReviews()),
                     limit(() => a.fetchStudentTests()),
-                    limit(() => this.attachmentSync.hydrateAttachments()),
+                    limit(() => topUp('attachments', () => this.attachmentSync.hydrateAttachments())),
                     limit(() => a.fetchRubrics()),
                     limit(() => a.fetchMessages()),
                     limit(() => a.fetchFolders()),
