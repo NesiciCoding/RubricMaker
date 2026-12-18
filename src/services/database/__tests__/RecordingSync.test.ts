@@ -12,6 +12,9 @@ function makeAdapter() {
         getRecordingSignedUrl: vi.fn(async () => 'https://example.com/signed-url'),
         deleteRecordingMetadata: vi.fn(async () => ({ success: true })),
         fetchRecordingIdsForSession: vi.fn(async () => [] as string[]),
+        fetchRecordingMetadata: vi.fn(
+            async () => [] as Array<SessionRecording & { sessionId: string; storagePath?: string }>
+        ),
     } as unknown as SupabaseAdapter;
 }
 
@@ -28,6 +31,28 @@ describe('RecordingSync', () => {
     beforeEach(async () => {
         for (const id of await listIds()) await deleteBlob(id);
         sessionStorage.clear();
+    });
+
+    it('names the recordings on this device whose file the cloud does not have', async () => {
+        for (const id of ['rec-up', 'rec-no-path', 'rec-unknown', 'scan_x']) {
+            await putBlob(id, new Blob(['x']), 'audio/webm');
+        }
+        const adapter = makeAdapter();
+        vi.mocked(adapter.fetchRecordingMetadata).mockResolvedValue([
+            { ...recording, id: 'rec-up', sessionId: 's1', storagePath: 'user1/rec-up' },
+            { ...recording, id: 'rec-no-path', sessionId: 's1' },
+        ]);
+
+        expect((await new RecordingSync(adapter).deviceOnlyRecordingIds()).sort()).toEqual([
+            'rec-no-path',
+            'rec-unknown',
+        ]);
+    });
+
+    it('does not ask the cloud when no recording is on this device', async () => {
+        const adapter = makeAdapter();
+        expect(await new RecordingSync(adapter).deviceOnlyRecordingIds()).toEqual([]);
+        expect(adapter.fetchRecordingMetadata).not.toHaveBeenCalled();
     });
 
     it('pushRecording uploads the local blob and upserts metadata', async () => {

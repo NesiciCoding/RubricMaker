@@ -122,10 +122,22 @@ const NAMESPACED_KEY = /^(scan|att|fba)_/;
  * ever running (e.g. deleted on another device) — this sweeps those up after each sync.
  */
 export async function pruneOrphanedBlobs(referencedIds: ReadonlySet<string>): Promise<void> {
-    const ids = await listIds();
-    const orphaned = ids.filter((id) => !NAMESPACED_KEY.test(id) && !referencedIds.has(id));
+    const orphaned = (await listRecordingIds()).filter((id) => !referencedIds.has(id));
     for (const id of orphaned) {
         await deleteBlob(id);
+    }
+}
+
+export async function listRecordingIds(): Promise<string[]> {
+    return (await listIds()).filter((id) => !NAMESPACED_KEY.test(id));
+}
+
+/** Empties the whole store: recordings, scans, attachments and voice feedback all belong to one account. */
+export async function clearMediaStore(): Promise<void> {
+    try {
+        await withStore('readwrite', (store) => store.clear());
+    } catch {
+        // IndexedDB unavailable: there is nothing stored to wipe
     }
 }
 

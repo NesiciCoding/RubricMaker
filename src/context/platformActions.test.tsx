@@ -167,6 +167,7 @@ vi.mock('../services/database', () => ({
         signInWithMicrosoftPersonal: vi.fn(() => Promise.resolve({})),
         signInWithAzureAD: vi.fn(() => Promise.resolve({})),
         signOut: vi.fn(() => Promise.resolve()),
+        deviceOnlyRecordingIds: vi.fn(() => Promise.resolve([] as string[])),
         fetchSchools: vi.fn(() => Promise.resolve([])),
         createSchool: vi.fn(() => Promise.resolve({ id: 'sch1' })),
         joinSchool: vi.fn(() => Promise.resolve()),
@@ -620,6 +621,22 @@ describe('platform actions', () => {
         expect(storageSync.signOut).toHaveBeenCalled();
         expect(storage.clearLocalData).toHaveBeenCalled();
         expect(result.current.showLanding).toBe(true);
+    });
+
+    it('signOutFromDatabase keeps local data while a recording exists only on this device', async () => {
+        const { result } = renderHook(() => usePlatform(), { wrapper });
+        const { storageSync } = (await import('../services/database')) as unknown as {
+            storageSync: Record<string, Mock> & { adapter: { getClient: Mock } };
+        };
+        vi.mocked(storageSync.isConnected).mockReturnValue(true);
+        vi.mocked(storageSync.deviceOnlyRecordingIds).mockResolvedValueOnce(['rec-not-uploaded']);
+
+        await act(async () => {
+            await result.current.signOutFromDatabase();
+        });
+        expect(storageSync.signOut).toHaveBeenCalled();
+        expect(storage.clearLocalData).not.toHaveBeenCalled();
+        expect(mockShowToast).toHaveBeenCalledWith('toast.signout_pending_writes', 'warning');
     });
 
     it('signOutFromDatabase keeps local data when no cloud session is connected (#623)', async () => {

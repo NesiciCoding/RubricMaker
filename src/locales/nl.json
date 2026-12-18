@@ -6308,7 +6308,7 @@
         "gs_mode_offline_title": "Offline / Lokaal",
         "gs_mode_offline_desc": "Alle gegevens in de localStorage van de browser. Niets wordt naar een server verzonden. Werkt op elke statische hostingomgeving.",
         "gs_mode_cloud_title": "Cloudsynchronisatie",
-        "gs_mode_cloud_desc": "Koppel een Supabase-project (zelf gehost of supabase.com) voor toegang en delen vanaf meerdere apparaten. Afmelden doe je onderaan de zijbalk. Staan er al gegevens in deze browser wanneer je voor het eerst inlogt, dan wordt gevraagd ze naar je account te uploaden; Nu overslaan vraagt het de volgende sessie opnieuw, en gegevens die nooit zijn geüpload blijven bij uitloggen op dit apparaat staan.",
+        "gs_mode_cloud_desc": "Koppel een Supabase-project (zelf gehost of supabase.com) voor toegang en delen vanaf meerdere apparaten. Afmelden doe je onderaan de zijbalk. Staan er al gegevens in deze browser wanneer je voor het eerst inlogt, dan wordt gevraagd ze naar je account te uploaden; Nu overslaan vraagt het de volgende sessie opnieuw, en gegevens die nooit zijn geüpload blijven bij uitloggen op dit apparaat staan. Verder verwijdert afmelden de gegevens, bestanden en opnames van dit account uit de browser, tenzij een opname nog niet volledig is geüpload; dan blijft alles staan tot dat wel zo is.",
         "gs_mode_docker_title": "Docker (volledige stack)",
         "gs_mode_docker_desc": "docker-compose up start de frontend + Supabase + Caddy (HTTPS). Aanbevolen voor scholen.",
         "gs_themes_title": "Thema's & uiterlijk",

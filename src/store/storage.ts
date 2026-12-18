@@ -1620,8 +1620,15 @@ export function clearLocalData(): void {
     resetPersistedCollections();
     resetSnapshotPool();
     void clearSnapshots();
-    void import('../services/attachmentStore').then((m) => m.clearAttachmentBlobs());
-    void import('../services/feedbackAudioStore').then((m) => m.clearFeedbackAudioBlobs());
+    // The two prefixed clears settle their in-flight writes and session state first; then the rest
+    // of the media store (recordings, scans) goes, so no previous account's file outlives a wipe.
+    void Promise.all([
+        import('../services/attachmentStore').then((m) => m.clearAttachmentBlobs()),
+        import('../services/feedbackAudioStore').then((m) => m.clearFeedbackAudioBlobs()),
+    ])
+        .then(() => import('../services/mediaStore'))
+        .then((m) => m.clearMediaStore())
+        .catch(() => {});
 }
 
 // ─── Incremental-sync watermarks ───────────────────────────────────────────────
