@@ -16,6 +16,7 @@ import {
 import { mergeStoreData } from '../../utils/syncMerge';
 import { saveSupabaseConfig } from '../../services/database/supabaseConfig';
 import { getDb, loadDb } from '../../services/database/lazyDb';
+import { askToKeepDeviceData } from '../../services/persistentStorage';
 import type { DatabaseConfig, DbUser, SyncResult } from '../../services/database';
 import { clearAuditLogger, initAuditLogger } from '../../services/database/AuditLogger';
 
@@ -146,6 +147,7 @@ function createPlatformActions(ctx: PlatformCtx): PlatformActions {
     };
     const enterLocalMode = () => {
         setLocalMode();
+        void askToKeepDeviceData();
         setLandingState('hide');
     };
     const connectForOAuth = async (config: DatabaseConfig): Promise<boolean> => {

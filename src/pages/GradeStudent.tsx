@@ -71,6 +71,7 @@ import { useCanGradeStudentWork } from '../hooks/useRosterScope';
 import { SkeletonRow } from '../components/ui/Skeleton';
 import { useToast } from '../hooks/useToast';
 import { isOffline } from '../context/storeCore';
+import { askToKeepDeviceData } from '../services/persistentStorage';
 import { LOCAL_STORAGE_QUOTA_CHARS, localStorageUsedChars } from '../store/storage';
 import {
     LOW_STORAGE_RECORDING_SECONDS,
@@ -946,6 +947,7 @@ function GradeStudentEditor() {
             if (!result) return;
             // A second mark is pushed as a whole record without the upload step, so it keeps its audio inline.
             const audioBlobKey = secondMarker ? null : await storeFeedbackAudio(result.blob);
+            if (isOffline()) void askToKeepDeviceData();
             if (audioBlobKey) {
                 updateEntry(criterionId, { audioBlobKey, audioDataUrl: undefined });
                 return;
