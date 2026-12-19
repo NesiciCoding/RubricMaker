@@ -4,6 +4,7 @@ import { HardDrive } from 'lucide-react';
 import { estimateUsage, type StorageEstimate } from '../../services/mediaStore';
 import { persistState, requestPersistentStorage, type PersistState } from '../../services/persistentStorage';
 import { formatFileSize } from '../../utils/attachmentLimits';
+import SyncTallyDetails from './SyncTallyDetails';
 
 const STATE_KEY: Record<PersistState, string> = {
     persisted: 'settings.device_storage_persisted',
@@ -69,6 +70,7 @@ export default function DeviceStorageCard() {
             <p className="text-muted text-sm" style={{ marginTop: 12, marginBottom: 0 }}>
                 {t('settings.device_storage_note')}
             </p>
+            <SyncTallyDetails />
         </div>
     );
 }

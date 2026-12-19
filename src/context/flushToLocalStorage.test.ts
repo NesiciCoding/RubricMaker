@@ -1,6 +1,13 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { flushToLocalStorage } from './storeCore';
-import { loadStore, onStorageQuotaExceeded, clearLocalData, loadWatermarks, commitWatermarks } from '../store/storage';
+import {
+    loadStore,
+    onStorageQuotaExceeded,
+    clearLocalData,
+    loadWatermarks,
+    loadWithdrawnWatermarks,
+    commitWatermarks,
+} from '../store/storage';
 import type { StoreData } from '../store/storage';
 
 afterEach(() => {
@@ -135,6 +142,7 @@ describe('flushToLocalStorage', () => {
             });
             failing.mockRestore();
             expect(loadWatermarks('u1').students).toBeUndefined();
+            expect(loadWithdrawnWatermarks('u1')).toEqual({ students: 'write-dropped' });
         });
 
         it('withdraws the watermark, and does not remember the collection, when the cache had to be trimmed', async () => {
@@ -167,6 +175,7 @@ describe('flushToLocalStorage', () => {
             limited.mockRestore();
 
             expect(loadWatermarks('u1').studentRubrics).toBeUndefined();
+            expect(loadWithdrawnWatermarks('u1')).toEqual({ studentRubrics: 'write-trimmed' });
             const spy = writes();
             await flushToLocalStorage(store, new Set(['studentRubrics']));
             expect(spy).toHaveBeenCalled();
