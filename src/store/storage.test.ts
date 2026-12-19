@@ -61,6 +61,9 @@ import {
     loadWatermarks,
     commitWatermarks,
     invalidateWatermark,
+    loadWithdrawnWatermarks,
+    loadHydrateTally,
+    saveHydrateTally,
     loadRubricVersions,
     upsertRubricVersion,
     deleteRubricVersions,
@@ -1699,6 +1702,32 @@ describe('sync watermarks', () => {
         expect(Object.keys(loadWatermarks('u1'))).toEqual(['classes']);
     });
 
+    it('remembers why a watermark was withdrawn until the next one is recorded', () => {
+        commitWatermarks('u1', { students: wm('a'), classes: wm('b') });
+        invalidateWatermark('students', { userId: 'u1', cause: 'write-dropped' });
+        expect(Object.keys(loadWatermarks('u1'))).toEqual(['classes']);
+        expect(loadWithdrawnWatermarks('u1')).toEqual({ students: 'write-dropped' });
+        expect(loadWithdrawnWatermarks('u2')).toEqual({});
+
+        commitWatermarks('u1', { students: wm('c') });
+        expect(loadWithdrawnWatermarks('u1')).toEqual({});
+        expect(Object.keys(loadWatermarks('u1')).sort()).toEqual(['classes', 'students']);
+    });
+
+    it('remembers a withdrawal for a collection that never had a watermark, under the right account', () => {
+        commitWatermarks('u2', { students: wm('a') });
+        invalidateWatermark('studentRubrics', { userId: 'u1', cause: 'write-trimmed' });
+        expect(loadWithdrawnWatermarks('u1')).toEqual({ studentRubrics: 'write-trimmed' });
+        expect(loadWatermarks('u2')).toEqual({});
+    });
+
+    it('keeps other withdrawals when one collection gets its watermark back', () => {
+        invalidateWatermark('students', { userId: 'u1', cause: 'write-dropped' });
+        invalidateWatermark('classes', { userId: 'u1', cause: 'write-trimmed' });
+        commitWatermarks('u1', { students: wm('a') });
+        expect(loadWithdrawnWatermarks('u1')).toEqual({ classes: 'write-trimmed' });
+    });
+
     it('treats a corrupt file as no watermarks', () => {
         localStorage.setItem('rm_sync_watermarks', 'not json');
         expect(loadWatermarks('u1')).toEqual({});
@@ -1721,6 +1750,39 @@ describe('sync watermarks', () => {
         expect(() => commitWatermarks('u1', { students: wm('a') })).not.toThrow();
         failing.mockRestore();
         expect(loadWatermarks('u1')).toEqual({});
+    });
+});
+
+describe('hydrate tally', () => {
+    const tally = { since: '2026-12-01T00:00:00.000Z', hydrates: 2, collections: { students: { delta: 1, full: {} } } };
+
+    it('round-trips and can be cleared', () => {
+        expect(loadHydrateTally()).toBeNull();
+        saveHydrateTally(tally);
+        expect(loadHydrateTally()).toEqual(tally);
+        saveHydrateTally(null);
+        expect(loadHydrateTally()).toBeNull();
+    });
+
+    it('treats an unreadable tally as none', () => {
+        localStorage.setItem('rm_hydrate_tally', '{oops');
+        expect(loadHydrateTally()).toBeNull();
+        localStorage.setItem('rm_hydrate_tally', JSON.stringify({ since: 1 }));
+        expect(loadHydrateTally()).toBeNull();
+    });
+
+    it('is wiped with the rest of the local data', () => {
+        saveHydrateTally(tally);
+        clearLocalData();
+        expect(loadHydrateTally()).toBeNull();
+    });
+
+    it('drops a tally it cannot write instead of throwing', () => {
+        const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+            throw new DOMException('full', 'QuotaExceededError');
+        });
+        expect(() => saveHydrateTally(tally)).not.toThrow();
+        spy.mockRestore();
     });
 });
 

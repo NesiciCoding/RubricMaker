@@ -99,6 +99,7 @@ import {
     commitWatermarks,
     invalidateWatermark,
     type CollectionWatermark,
+    type WithdrawnCause,
 } from '../store/storage';
 import { nanoid } from '../utils/nanoid';
 import { dedupeStudentRubrics } from '../utils/syncMerge';
@@ -1558,7 +1559,7 @@ export async function flushToLocalStorage(
     for (const key of keys) {
         // The merge hands back the very same array for a collection the cloud did not change, so a
         // repeat hydrate skips re-serialising it. Only a write that fully landed is remembered.
-        let intact = true;
+        let lost: WithdrawnCause | null = null;
         if (!isCollectionPersisted(key, merged[key])) {
             const failuresBefore = storageWriteFailureCount();
             const partialBefore = storagePartialWriteCount();
@@ -1566,14 +1567,15 @@ export async function flushToLocalStorage(
             await COLLECTION_SAVERS[key]?.(merged);
             // A trimmed cache is not a failure to retry loudly, but it is no longer the whole
             // collection: never remember it as persisted, and never vouch for it.
-            intact = storageWriteFailureCount() === failuresBefore && storagePartialWriteCount() === partialBefore;
-            if (intact) markCollectionPersisted(key, merged[key], generation);
+            if (storageWriteFailureCount() !== failuresBefore) lost = 'write-dropped';
+            else if (storagePartialWriteCount() !== partialBefore) lost = 'write-trimmed';
+            if (!lost) markCollectionPersisted(key, merged[key], generation);
             else forgetPersistedCollection(key);
         }
         const watermark = watermarks?.collections[key];
         if (watermark) {
-            if (intact) commitWatermarks(watermarks!.userId, { [key]: watermark });
-            else invalidateWatermark(key);
+            if (!lost) commitWatermarks(watermarks!.userId, { [key]: watermark });
+            else invalidateWatermark(key, { userId: watermarks!.userId, cause: lost });
         }
     }
 

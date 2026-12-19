@@ -23,6 +23,7 @@ User-facing help lives in the app (`/docs`) and the [wiki](https://github.com/Ne
 | Document                                                       | What it covers                                                                |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | [CONCURRENCY.md](CONCURRENCY.md)                               | Where concurrent edits can lose an update, and how each case is guarded       |
+| [SYNC_MEASUREMENT.md](SYNC_MEASUREMENT.md)                     | How often hydrate tops collections up or refetches them, and why              |
 | [VOCAB_WORDLISTS_PROVENANCE.md](VOCAB_WORDLISTS_PROVENANCE.md) | Sources and licences of the bundled and downloadable word lists               |
 | [a11y/REPORT.md](a11y/REPORT.md)                               | Accessibility audit and the status of each WCAG criterion; scripts in `a11y/` |
 

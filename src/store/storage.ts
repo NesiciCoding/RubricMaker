@@ -47,6 +47,7 @@ import { mergeRestoredSettings, withoutProtectedSettings } from '../utils/backup
 import { SCHOOL_YEARS } from '../data/schoolYears';
 import { putSnapshot, getSnapshot, clearSnapshots, isCloudHydrated } from '../services/snapshotCache';
 import { BUILDER_DRAFT_KEY_PREFIX, type BuilderDraft } from '../utils/testBuilderDraft';
+import type { HydrateTally } from '../services/database/hydrateReport';
 
 export { DEFAULT_SETTINGS, withSettingsDefaults };
 
@@ -1643,9 +1644,14 @@ export interface CollectionWatermark {
     fullAt: string;
 }
 
+/** Why a collection's watermark was withdrawn: its cache write was refused, or trimmed to fit. */
+export type WithdrawnCause = 'write-dropped' | 'write-trimmed';
+
 interface WatermarkFile {
     userId: string;
     collections: Record<string, CollectionWatermark>;
+    /** Collections whose watermark was withdrawn, so the next full fetch can say why it had none. */
+    withdrawn?: Record<string, WithdrawnCause>;
 }
 
 function readWatermarkFile(): WatermarkFile | null {
@@ -1665,6 +1671,12 @@ export function loadWatermarks(userId: string): Record<string, CollectionWaterma
     return file && file.userId === userId ? file.collections : {};
 }
 
+/** The collections whose watermark this account lost to a refused or trimmed cache write. */
+export function loadWithdrawnWatermarks(userId: string): Record<string, WithdrawnCause> {
+    const file = readWatermarkFile();
+    return file && file.userId === userId ? (file.withdrawn ?? {}) : {};
+}
+
 /**
  * Records that `updates`' collections are now fully persisted up to their watermark. Quota-safe: a
  * watermark that cannot be written just means the next hydrate is a full one.
@@ -1672,28 +1684,68 @@ export function loadWatermarks(userId: string): Record<string, CollectionWaterma
 export function commitWatermarks(userId: string, updates: Record<string, CollectionWatermark>): void {
     try {
         const file = readWatermarkFile();
-        const collections = file && file.userId === userId ? { ...file.collections } : {};
-        Object.assign(collections, updates);
-        localStorage.setItem(WATERMARKS_KEY, JSON.stringify({ userId, collections }));
+        const own = file && file.userId === userId ? file : null;
+        const collections = { ...own?.collections, ...updates };
+        const withdrawn = { ...own?.withdrawn };
+        for (const key of Object.keys(updates)) delete withdrawn[key];
+        const next: WatermarkFile = { userId, collections };
+        if (Object.keys(withdrawn).length > 0) next.withdrawn = withdrawn;
+        localStorage.setItem(WATERMARKS_KEY, JSON.stringify(next));
     } catch {
         // can't record it — the collection will simply be fetched in full next time
     }
 }
 
-/** Withdraws a collection's watermark: its cache can no longer be vouched for. */
-export function invalidateWatermark(collection: string): void {
+/**
+ * Withdraws a collection's watermark: its cache can no longer be vouched for. With `why`, the cause is
+ * remembered for that account, so the next hydrate reports a full fetch caused by full storage rather
+ * than a routine missing watermark (#1563 item 0).
+ */
+export function invalidateWatermark(collection: string, why?: { userId: string; cause: WithdrawnCause }): void {
     try {
         const file = readWatermarkFile();
-        if (!file || !(collection in file.collections)) return;
-        const collections = { ...file.collections };
+        const own = why ? (file && file.userId === why.userId ? file : null) : file;
+        if (!why && (!own || !(collection in own.collections))) return;
+        const collections = { ...own?.collections };
         delete collections[collection];
-        localStorage.setItem(WATERMARKS_KEY, JSON.stringify({ userId: file.userId, collections }));
+        const next: WatermarkFile = { userId: why?.userId ?? own!.userId, collections };
+        const withdrawn = { ...own?.withdrawn, ...(why ? { [collection]: why.cause } : {}) };
+        if (Object.keys(withdrawn).length > 0) next.withdrawn = withdrawn;
+        localStorage.setItem(WATERMARKS_KEY, JSON.stringify(next));
     } catch {
         try {
             localStorage.removeItem(WATERMARKS_KEY);
         } catch {
             // storage unavailable
         }
+    }
+}
+
+// ─── Hydrate tally (#1563 item 0) ─────────────────────────────────────────────
+
+const HYDRATE_TALLY_KEY = 'rm_hydrate_tally';
+
+/** This device's running count of hydrate outcomes, or null when none was recorded or it is unreadable. */
+export function loadHydrateTally(): HydrateTally | null {
+    try {
+        const raw = localStorage.getItem(HYDRATE_TALLY_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as HydrateTally;
+        return parsed && typeof parsed.since === 'string' && typeof parsed.hydrates === 'number' && parsed.collections
+            ? parsed
+            : null;
+    } catch {
+        return null;
+    }
+}
+
+/** Quota-safe: a tally that cannot be written is only a measurement lost. */
+export function saveHydrateTally(tally: HydrateTally | null): void {
+    try {
+        if (tally) localStorage.setItem(HYDRATE_TALLY_KEY, JSON.stringify(tally));
+        else localStorage.removeItem(HYDRATE_TALLY_KEY);
+    } catch {
+        // storage full or unavailable
     }
 }
 
