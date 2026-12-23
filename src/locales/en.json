@@ -4427,6 +4427,7 @@
         "signout_pending_writes": "Some changes haven't synced yet — your local data was kept so nothing is lost.",
         "signout_unmigrated_local": "Your local data was never uploaded to your account, so it was kept on this device. Sign in again and choose Upload to account to sync it.",
         "voice_feedback_dropped": "Grades were saved, but {{count}} voice recording(s) did not fit in this device's storage and will be lost on reload. Connect to the cloud or remove old recordings to keep them.",
+        "attachment_not_saved": "\"{{name}}\" couldn't be saved on this device, so it wasn't added. Free up space, or connect to the cloud and add it again.",
         "sync_not_allowed": "That change was refused by the server: you can only change your own classes. Nothing was lost."
     },
     "pendingSync": {

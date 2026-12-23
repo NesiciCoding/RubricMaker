@@ -4427,6 +4427,7 @@
         "signout_pending_writes": "Algunos cambios aún no se han sincronizado — tus datos locales se han conservado para no perder nada.",
         "signout_unmigrated_local": "Tus datos locales nunca se subieron a tu cuenta, así que se han conservado en este dispositivo. Vuelve a iniciar sesión y elige Subir a la cuenta para sincronizarlos.",
         "voice_feedback_dropped": "Las calificaciones se guardaron, pero {{count}} grabación(es) de voz no cabían en el almacenamiento de este dispositivo y se perderán al recargar. Conéctate a la nube o elimina grabaciones antiguas para conservarlas.",
+        "attachment_not_saved": "No se pudo guardar «{{name}}» en este dispositivo, así que no se ha añadido. Libera espacio, o conéctate a la nube y vuelve a añadirlo.",
         "sync_not_allowed": "El servidor rechazó ese cambio: solo puedes modificar tus propias clases. No se ha perdido nada."
     },
     "pendingSync": {
