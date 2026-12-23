@@ -79,6 +79,6 @@ describe('AttachmentViewer with a file kept on the device', () => {
         );
 
         expect(await screen.findByTestId('editor')).toHaveTextContent('converted');
-        expect(mocks.convertDocxToHtml).toHaveBeenCalledWith(docx);
+        expect(await (mocks.convertDocxToHtml.mock.lastCall![0] as Blob).text()).toBe('docx');
     });
 });
