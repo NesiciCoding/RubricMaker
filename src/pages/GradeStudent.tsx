@@ -942,7 +942,7 @@ function GradeStudentEditor() {
                 const copies = audioCopies(criterionId);
                 budget = Math.floor(
                     voiceRecordingBudgetSeconds(
-                        used + copies * unsavedAudioChars(sr?.entries ?? [], existingSR?.entries),
+                        used + unsavedAudioChars(sr?.entries ?? [], existingSR?.entries, audioCopies),
                         LOCAL_STORAGE_QUOTA_CHARS
                     ) / copies
                 );
@@ -987,7 +987,8 @@ function GradeStudentEditor() {
             const draftEntries = sr?.entries ?? [];
             const savedEntries = existingSR?.entries;
             const grades = allStudentRubrics;
-            const copies = audioCopies(criterionId);
+            const copiesOf = audioCopies;
+            const copies = copiesOf(criterionId);
             // A recording begun before local data was wiped (sign-out, account switch) must not be kept after it.
             const generation = recordingGenerationRef.current ?? localDataGeneration();
             recordingGenerationRef.current = null;
@@ -1016,7 +1017,8 @@ function GradeStudentEditor() {
                     // The device store refused this recording after all and it was not limited to what fits
                     // inline, so a save that runs out of room would drop it: hand the teacher a copy.
                     const used = localStorageCharsAfterSavingGrades(grades);
-                    const needed = copies * (audioDataUrl.length + unsavedAudioChars(draftEntries, savedEntries));
+                    const needed =
+                        copies * audioDataUrl.length + unsavedAudioChars(draftEntries, savedEntries, copiesOf);
                     if (used === null || used + needed > LOCAL_STORAGE_QUOTA_CHARS) {
                         saveAs(result.blob, `voice-feedback-${criterionId}.webm`);
                         showToast(t('gradeStudent.voice_saved_as_download'), 'warning');
