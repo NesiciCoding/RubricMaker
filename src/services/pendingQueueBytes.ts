@@ -1,7 +1,7 @@
 import type { Attachment, ExportTemplate, StudentRubric } from '../types';
 import type { PendingWrite } from '../store/storage';
 import { dataUrlToBlob } from '../utils/fileToDataUrl';
-import { loadPendingQueue, localDataGeneration, replacePendingPayloads } from '../store/storage';
+import { addToPendingQueue, loadPendingQueue, localDataGeneration, replacePendingPayloads } from '../store/storage';
 import { deleteAttachmentBlobs, hasInlineBytes, putAttachmentBlob } from './attachmentStore';
 import { deleteExportTemplateBlobs, putExportTemplateBlob } from './exportTemplateStore';
 import { deleteFeedbackAudio, migratedFeedbackAudioKey, storeFeedbackAudioAs } from './feedbackAudioStore';
@@ -69,20 +69,21 @@ async function slim(op: Pick<PendingWrite, 'entity' | 'action' | 'payload'>): Pr
  * The entry is rewritten only while it is still queued. Bytes written after local data was wiped,
  * or after `guard` says the account changed, are deleted again instead of kept for the next account.
  */
-async function slimQueuedOp(op: PendingWrite, generation: number, guard?: () => void): Promise<void> {
-    const { payload, discard } = await slim(op);
-    if (payload === op.payload) return;
-    let owned = generation === localDataGeneration();
+function stillOwned(generation: number, guard?: () => void): boolean {
+    if (generation !== localDataGeneration()) return false;
     try {
-        if (owned) guard?.();
+        guard?.();
+        return true;
     } catch {
-        owned = false;
+        return false;
     }
-    if (!owned) {
-        await discard();
-        return;
-    }
-    replacePendingPayloads(new Map([[op.id, payload]]));
+}
+
+async function slimQueuedOp(op: PendingWrite, generation: number, guard?: () => void): Promise<void> {
+    const slimmed = await slim(op);
+    if (slimmed.payload === op.payload) return;
+    if (stillOwned(generation, guard)) replacePendingPayloads(new Map([[op.id, slimmed.payload]]));
+    else await slimmed.discard();
 }
 
 const inFlight = new Set<Promise<void>>();
@@ -104,6 +105,22 @@ export function slimPendingWrite(opId: string, guard: () => void): Promise<void>
     const generation = localDataGeneration();
     const op = loadPendingQueue().find((q) => q.id === opId);
     return op ? track(slimQueuedOp(op, generation, guard)) : Promise.resolve();
+}
+
+/**
+ * For a failed write too large to queue as it is: moves its bytes to the device store first, then
+ * queues the smaller entry, unless local data was wiped or the account changed meanwhile.
+ */
+export function queueSlimmedWrite(op: Omit<PendingWrite, 'id' | 'queuedAt'>, guard: () => void): Promise<void> {
+    const generation = localDataGeneration();
+    return track(
+        (async () => {
+            const slimmed = await slim(op);
+            if (slimmed.payload === op.payload) return;
+            if (stillOwned(generation, guard) && addToPendingQueue({ ...op, payload: slimmed.payload })) return;
+            await slimmed.discard();
+        })()
+    );
 }
 
 /** Slims the entries already queued, e.g. by a version of the app that queued bytes inline. */
