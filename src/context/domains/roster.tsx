@@ -27,7 +27,9 @@ import {
     markFeedbackAudioGradesErased,
     migratedFeedbackAudioKey,
     referencedFeedbackAudioKeys,
+    settleFeedbackAudioMigrations,
 } from '../../services/feedbackAudioStore';
+import { settlePendingQueueSlimming } from '../../services/pendingQueueBytes';
 import { getDb, loadDb } from '../../services/database/lazyDb';
 import { loadSupabaseConfig } from '../../services/database/supabaseConfig';
 import { isLocalMode, loadPendingQueue, localDataGeneration, removePendingWrites } from '../../store/storage';
@@ -384,10 +386,25 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
             leftoverFiles = result.leftoverFiles.length;
             erasedRemotely = true;
         }
+        // A queued write still moving its bytes into the device store would otherwise land after the deletes below.
+        await settlePendingQueueSlimming();
         const { next, changed, recordingIds, attachmentIds } = eraseStudentFromStore(getState(), id);
         const erasedGrades = getState().studentRubrics.filter((sr) => sr.studentId === id);
         markFeedbackAudioGradesErased(erasedGrades.map((sr) => sr.id));
-        if (erasedRemotely) removePendingWrites(pendingWritesForStudent(loadPendingQueue(), id, attachmentIds));
+        const queue = loadPendingQueue();
+        const droppedIds = erasedRemotely ? pendingWritesForStudent(queue, id, attachmentIds) : [];
+        const dropped = queue.filter((op) => droppedIds.includes(op.id) && op.action === 'upsert');
+        // The queue can hold the only reference to a slimmed write's bytes.
+        const queuedGrades = dropped
+            .filter((op) => op.entity === 'studentRubric')
+            .map((op) => op.payload as StudentRubric)
+            .filter((sr) => Array.isArray(sr?.entries));
+        for (const op of dropped) {
+            const attachmentId = (op.payload as { id?: unknown } | null)?.id;
+            if ((op.entity === 'attachment' || op.entity === 'attachmentMeta') && typeof attachmentId === 'string')
+                attachmentIds.add(attachmentId);
+        }
+        if (erasedRemotely) removePendingWrites(droppedIds);
         dispatch({ type: 'ERASE_STUDENT', id });
         if (!isOffline()) await flushToLocalStorage(next, changed);
         if (recordingIds.length > 0) {
@@ -397,14 +414,17 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         if (attachmentIds.size > 0) {
             await deleteAttachmentBlobs(attachmentIds).catch(() => undefined);
         }
+        // A batch still moving an erased grade's recording deletes its copy itself; wait for that.
+        await settleFeedbackAudioMigrations(erasedGrades.map((sr) => sr.id));
         // An inline recording may be mid-move into the device store under its migration key.
         const migrating = erasedGrades.flatMap((sr) =>
             sr.entries.filter((e) => e.audioDataUrl).map((e) => migratedFeedbackAudioKey(sr, e.criterionId))
         );
-        if (migrating.length > 0 || erasedGrades.some((sr) => sr.entries.some((e) => e.audioBlobKey))) {
+        const referenced = referencedFeedbackAudioKeys(erasedGrades, queuedGrades);
+        if (migrating.length > 0 || referenced.size > 0) {
             // A group grade shares its recording with the other members, who keep it.
             const kept = referencedFeedbackAudioKeys(next.studentRubrics);
-            const erased = [...referencedFeedbackAudioKeys(erasedGrades), ...migrating].filter((k) => !kept.has(k));
+            const erased = [...referenced, ...migrating].filter((k) => !kept.has(k));
             await deleteFeedbackAudio(erased);
         }
         return { success: true, leftoverFiles };
