@@ -1,7 +1,8 @@
 import { useEffect, useRef, type Dispatch } from 'react';
 import type { Attachment } from '../types';
 import { dataUrlToBlob } from '../utils/fileToDataUrl';
-import { hasInlineBytes, putAttachmentBlob } from '../services/attachmentStore';
+import { attachmentDeletionMark, hasInlineBytes, putAttachmentBlob } from '../services/attachmentStore';
+import { localDataGeneration } from '../store/storage';
 
 /**
  * Moves the bytes of any attachment still carrying them inline (just added, cached before this
@@ -20,11 +21,19 @@ export function useMoveAttachmentBytes(
         const inline = attachments.filter((a) => hasInlineBytes(a) && !attempted.current.has(a.id));
         if (inline.length === 0) return;
         for (const a of inline) attempted.current.add(a.id);
+        const generation = localDataGeneration();
+        const marks = new Map(inline.map((a) => [a.id, attachmentDeletionMark(a.id)]));
         void (async () => {
             const stored: string[] = [];
             for (const a of inline) {
-                // Deleted while an earlier write was pending: storing it now would leave a blob nothing deletes.
-                if (!current.current.some((live) => live.id === a.id)) continue;
+                // Deleted (or wiped) while an earlier write was pending: storing it now would leave a blob
+                // nothing deletes. The deletion mark catches a delete that ran before this hook re-rendered.
+                if (
+                    generation !== localDataGeneration() ||
+                    marks.get(a.id) !== attachmentDeletionMark(a.id) ||
+                    !current.current.some((live) => live.id === a.id)
+                )
+                    continue;
                 const parsed = dataUrlToBlob(a.dataUrl);
                 if (parsed && (await putAttachmentBlob(a.id, parsed.blob))) stored.push(a.id);
             }

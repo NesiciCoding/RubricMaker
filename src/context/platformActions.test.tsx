@@ -87,6 +87,7 @@ vi.mock('../store/storage', () => ({
     sanitizeClassYears: vi.fn((cls) => cls),
     clearLocalData: vi.fn(),
     importFullBackup: vi.fn(() => true),
+    storageWriteFailureCount: vi.fn(() => 0),
     setLocalMode: vi.fn(),
     isLocalMode: vi.fn(() => false),
     onStorageQuotaExceeded: vi.fn(),
@@ -689,6 +690,26 @@ describe('platform actions', () => {
             ok = await result.current.importBackup('garbage');
         });
         expect(ok).toBe(false);
+    });
+
+    it('importBackup loads what landed but reports failure when a collection was dropped for quota', async () => {
+        const { result } = renderHook(() => usePlatform(), { wrapper });
+        let failures = 0;
+        vi.mocked(storage.storageWriteFailureCount).mockImplementation(() => failures);
+        vi.mocked(storage.importFullBackup).mockImplementation(() => {
+            failures++;
+            return true;
+        });
+        vi.mocked(storage.loadStore).mockClear();
+
+        let ok = true;
+        await act(async () => {
+            ok = await result.current.importBackup('{"attachments":[]}');
+        });
+        expect(ok).toBe(false);
+        expect(storage.loadStore).toHaveBeenCalled();
+        vi.mocked(storage.storageWriteFailureCount).mockImplementation(() => 0);
+        vi.mocked(storage.importFullBackup).mockImplementation(() => true);
     });
 
     it('importBackup warns when the connected cloud push fails', async () => {

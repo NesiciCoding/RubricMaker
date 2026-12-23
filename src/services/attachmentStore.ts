@@ -54,8 +54,17 @@ export async function getAttachmentBlob(attachmentId: string): Promise<Blob | nu
     }
 }
 
+const deletions = new Map<string, number>();
+
+/** Changes whenever this attachment's bytes are deleted, so a write queued before then can tell it is stale. */
+export function attachmentDeletionMark(attachmentId: string): number {
+    return deletions.get(attachmentId) ?? 0;
+}
+
 export async function deleteAttachmentBlobs(attachmentIds: Iterable<string>): Promise<void> {
-    for (const id of attachmentIds) {
+    const ids = [...attachmentIds];
+    for (const id of ids) deletions.set(id, attachmentDeletionMark(id) + 1);
+    for (const id of ids) {
         await pendingPuts.get(id);
         await deleteBlob(blobKey(id)).catch(() => {});
     }
