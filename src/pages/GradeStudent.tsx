@@ -913,6 +913,17 @@ function GradeStudentEditor() {
     );
 
     const recordingGenerationRef = useRef<number | null>(null);
+    // Saving a group grade copies its collaborative entries, recordings included, into every member's grade.
+    const audioCopies = useCallback(
+        (criterionId: string) => {
+            const groupId = existingSR?.groupId;
+            if (secondMarker || !groupId) return 1;
+            if (rubric?.criteria.find((c) => c.id === criterionId)?.collaborative === false) return 1;
+            return Math.max(1, allStudentRubrics.filter((g) => g.groupId === groupId).length);
+        },
+        [existingSR?.groupId, secondMarker, rubric, allStudentRubrics]
+    );
+
     const beginAudioRecording = useCallback(
         (criterionId: string) => {
             recordingGenerationRef.current = localDataGeneration();
@@ -927,9 +938,12 @@ function GradeStudentEditor() {
                     showToast(t('gradeStudent.voice_storage_unavailable'), 'warning');
                     return;
                 }
-                budget = voiceRecordingBudgetSeconds(
-                    used + unsavedAudioChars(sr?.entries ?? [], existingSR?.entries),
-                    LOCAL_STORAGE_QUOTA_CHARS
+                const copies = audioCopies(criterionId);
+                budget = Math.floor(
+                    voiceRecordingBudgetSeconds(
+                        used + copies * unsavedAudioChars(sr?.entries ?? [], existingSR?.entries),
+                        LOCAL_STORAGE_QUOTA_CHARS
+                    ) / copies
                 );
                 if (budget < MIN_RECORDING_SECONDS) {
                     showToast(t('gradeStudent.voice_storage_full'), 'warning');
@@ -948,7 +962,7 @@ function GradeStudentEditor() {
                 recordingLimitRef.current = setTimeout(() => stopAudioRecordingRef.current(criterionId), limit * 1000);
             });
         },
-        [audioRecorder, showToast, t, sr?.entries, existingSR?.entries, secondMarker, allStudentRubrics]
+        [audioRecorder, showToast, t, sr?.entries, existingSR?.entries, secondMarker, allStudentRubrics, audioCopies]
     );
 
     const startAudioRecording = useCallback(
@@ -972,6 +986,7 @@ function GradeStudentEditor() {
             const draftEntries = sr?.entries ?? [];
             const savedEntries = existingSR?.entries;
             const grades = allStudentRubrics;
+            const copies = audioCopies(criterionId);
             // A recording begun before local data was wiped (sign-out, account switch) must not be kept after it.
             const generation = recordingGenerationRef.current ?? localDataGeneration();
             recordingGenerationRef.current = null;
@@ -999,7 +1014,7 @@ function GradeStudentEditor() {
                     // The device store refused this recording after all and it was not limited to what fits
                     // inline, so a save that runs out of room would drop it: hand the teacher a copy.
                     const used = localStorageCharsAfterSavingGrades(grades);
-                    const needed = audioDataUrl.length + unsavedAudioChars(draftEntries, savedEntries);
+                    const needed = copies * (audioDataUrl.length + unsavedAudioChars(draftEntries, savedEntries));
                     if (used === null || used + needed > LOCAL_STORAGE_QUOTA_CHARS) {
                         saveAs(result.blob, `voice-feedback-${criterionId}.webm`);
                         showToast(t('gradeStudent.voice_saved_as_download'), 'warning');
@@ -1010,7 +1025,17 @@ function GradeStudentEditor() {
                 console.error('Failed to encode voice feedback recording', err);
             }
         },
-        [audioRecorder, updateEntry, secondMarker, sr?.entries, existingSR?.entries, showToast, t, allStudentRubrics]
+        [
+            audioRecorder,
+            updateEntry,
+            secondMarker,
+            sr?.entries,
+            existingSR?.entries,
+            showToast,
+            t,
+            allStudentRubrics,
+            audioCopies,
+        ]
     );
     useEffect(() => {
         stopAudioRecordingRef.current = (criterionId) => void stopAudioRecording(criterionId);
