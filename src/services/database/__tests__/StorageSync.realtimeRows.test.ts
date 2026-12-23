@@ -152,6 +152,39 @@ describe('realtime events applied as rows', () => {
         expect((rows.mock.calls[0][0] as RowChange[]).map((c) => c.key)).toEqual(['tests']);
     });
 
+    it('refetches a table without timestamps while a hydrate runs, so the hydrate cannot land on top of it', async () => {
+        const rt = connectFakeChannel();
+        let finish!: () => void;
+        vi.spyOn(internals, '_hydrateImpl').mockReturnValue(
+            new Promise((resolve) => {
+                finish = () => resolve({ data: null });
+            })
+        );
+        const attachment = {
+            eventType: 'UPDATE',
+            new: { id: 'a1', data: { id: 'a1', name: 'b.pdf' }, storage_path: null },
+            old: {},
+            errors: null,
+        };
+        const hydrating = storageSync.hydrate();
+
+        rt.emit('attachments', attachment);
+        rt.emit('students', insert('s1'));
+        await tick();
+        expect(tables).toHaveBeenCalledWith(['attachments']);
+        expect(rows.mock.calls.flat(2).map((c) => c.key)).toEqual(['students']);
+
+        finish();
+        await hydrating;
+        tables.mockClear();
+        rt.emit('attachments', attachment);
+        await tick();
+        expect(tables).not.toHaveBeenCalled();
+        expect(rows.mock.calls.at(-1)![0]).toEqual([
+            { key: 'attachments', action: 'upsert', id: 'a1', item: { id: 'a1', name: 'b.pdf', dataUrl: '' } },
+        ]);
+    });
+
     it('does nothing when no event arrived', async () => {
         connectFakeChannel();
         await tick();
