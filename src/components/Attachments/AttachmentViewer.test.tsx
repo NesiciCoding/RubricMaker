@@ -1,18 +1,22 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AttachmentViewer from './AttachmentViewer';
 import type { Attachment } from '../../types';
 
 const mocks = vi.hoisted(() => ({
     updateAttachmentCorrection: vi.fn(),
+    deleteAttachment: vi.fn(),
     addDocumentMark: vi.fn(),
     commentable: null as { content: string; onApplyContent?: (html: string) => void } | null,
 }));
 
 vi.mock('../../context/AppContext', () => ({
     useAssessment: () => ({ addDocumentMark: mocks.addDocumentMark }),
-    useRoster: () => ({ updateAttachmentCorrection: mocks.updateAttachmentCorrection }),
+    useRoster: () => ({
+        updateAttachmentCorrection: mocks.updateAttachmentCorrection,
+        deleteAttachment: mocks.deleteAttachment,
+    }),
 }));
 
 vi.mock('react-i18next', () => ({
@@ -115,5 +119,40 @@ describe('AttachmentViewer corrected copy', () => {
         await waitFor(() => expect(mocks.commentable).not.toBeNull());
         expect(mocks.commentable?.content).toContain('Word document');
         expect(mocks.commentable?.onApplyContent).toBeUndefined();
+    });
+});
+
+describe('AttachmentViewer lost file', () => {
+    beforeEach(() => vi.clearAllMocks());
+
+    it('warns that a file saved without its bytes is lost and offers to remove the attachment', async () => {
+        render(<AttachmentViewer attachment={attachment({ dataUrl: '', fileLost: true })} />);
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('attachments.file_lost');
+        expect(screen.queryByText('attachments.file_unavailable_offline')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'attachments.file_lost_remove' }));
+        const dialog = await screen.findByRole('dialog');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'attachments.file_lost_remove' }));
+
+        await waitFor(() => expect(mocks.deleteAttachment).toHaveBeenCalledWith('a1'));
+    });
+
+    it('keeps the attachment when the removal is cancelled', async () => {
+        render(<AttachmentViewer attachment={attachment({ dataUrl: '', fileLost: true })} />);
+
+        fireEvent.click(await screen.findByRole('button', { name: 'attachments.file_lost_remove' }));
+        const dialog = await screen.findByRole('dialog');
+        fireEvent.click(within(dialog).getByRole('button', { name: /cancel/i }));
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(mocks.deleteAttachment).not.toHaveBeenCalled();
+    });
+
+    it('only says a file is out of reach when it was never marked lost', async () => {
+        render(<AttachmentViewer attachment={attachment({ dataUrl: '' })} />);
+
+        expect(await screen.findByText('attachments.file_unavailable_offline')).toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 });

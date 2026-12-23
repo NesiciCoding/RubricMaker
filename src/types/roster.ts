@@ -9,6 +9,11 @@ export interface Attachment {
     dataUrl: string;
     /** Where the file lives in the cloud `attachments` bucket, once uploaded. */
     storagePath?: string;
+    /**
+     * Set when the record was saved to the cloud without its file because the file was no longer on the
+     * device that added it, so it exists nowhere; the viewer offers to remove the attachment.
+     */
+    fileLost?: boolean;
     /** Teacher's corrected HTML for an imported essay; the original dataUrl is never edited. */
     correctedHtml?: string;
     /** ISO timestamp of the last accepted correction in the copy. */
