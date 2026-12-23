@@ -107,8 +107,11 @@ import { eraseStudentFromStore } from '../utils/eraseStudent';
 import { getDb, loadDb } from '../services/database/lazyDb';
 import type { DatabaseConfig, DbUser, SyncResult } from '../services/database';
 
-/** Outcome of erasing a student (#644); leftoverFiles counts files recorded in the audit log for an operator. */
-export type StudentEraseResult = SyncResult & { leftoverFiles: number };
+/**
+ * Outcome of erasing a student (#644). leftoverFiles counts files recorded in the audit log for an
+ * operator; deviceFilesLeft counts this device's copies whose delete failed, which the orphan prune retries.
+ */
+export type StudentEraseResult = SyncResult & { leftoverFiles: number; deviceFilesLeft: number };
 import { STRESS_TEST_LOGGING_ENABLED, logEvent } from '../services/logging/clientLogger';
 export type { StoreData } from '../store/storage';
 

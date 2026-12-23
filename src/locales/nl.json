@@ -5934,6 +5934,7 @@
         "erase_confirm": "{{name}} en alles wat aan deze leerling gekoppeld is definitief verwijderen — cijfers en feedback (ook die van andere docenten voor deze leerling), gesproken feedback, essays, toetsantwoorden, berichten, bijlagen, scans, zelfbeoordelingen en opnames — van dit apparaat en uit de database. Dit kan niet ongedaan worden gemaakt. Kopieën in eerdere back-ups blijven bestaan.",
         "erase_success": "De leerling en alle gegevens zijn gewist.",
         "erase_partial": "De leerling is gewist. {{n}} bestand(en) in de opslagmap van een andere docent konden hier niet worden verwijderd; ze staan in het auditlogboek voor een beheerder.",
+        "erase_device_partial": "De leerling is gewist, maar {{n}} bestand(en) op dit apparaat konden nog niet worden verwijderd. Ze zijn aan niemand meer gekoppeld en worden bij een latere synchronisatie automatisch verwijderd; de lokale gegevens van dit apparaat wissen verwijdert ze meteen.",
         "erase_offline": "Maak verbinding met de database om deze leerling te wissen, zodat er niets achterblijft op de server.",
         "erase_failed": "De leerling kon niet worden gewist: {{error}}",
         "role_change_confirm_title": "Rol wijzigen?",

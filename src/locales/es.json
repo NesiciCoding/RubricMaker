@@ -5934,6 +5934,7 @@
         "erase_confirm": "Eliminar definitivamente a {{name}} y todo lo vinculado — notas y comentarios (también los de otros docentes para este alumno), comentarios de voz, redacciones, respuestas de pruebas, mensajes, adjuntos, escaneos, autoevaluaciones y grabaciones — de este dispositivo y de la base de datos. No se puede deshacer. Las copias en copias de seguridad anteriores no se ven afectadas.",
         "erase_success": "Se ha borrado al alumno y todos sus datos.",
         "erase_partial": "Se ha borrado al alumno. {{n}} archivo(s) en la carpeta de almacenamiento de otro docente no se pudieron eliminar aquí; figuran en el registro de auditoría para un administrador.",
+        "erase_device_partial": "Se borró al estudiante, pero {{n}} archivo(s) guardado(s) en este dispositivo aún no se pudieron eliminar. Ya no están vinculados a nadie y se eliminan automáticamente en una sincronización posterior; borrar los datos locales de este dispositivo los elimina de inmediato.",
         "erase_offline": "Conéctate a la base de datos para borrar a este alumno, de modo que no quede nada en el servidor.",
         "erase_failed": "No se pudo borrar al alumno: {{error}}",
         "role_change_confirm_title": "¿Cambiar el rol?",

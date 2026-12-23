@@ -6030,6 +6030,7 @@
         "erase_confirm": "Supprimer définitivement {{name}} et tout ce qui lui est lié — notes et commentaires (y compris ceux d'autres enseignants pour cet élève), retours vocaux, rédactions, réponses aux tests, messages, pièces jointes, numérisations, auto-évaluations et enregistrements — de cet appareil et de la base de données. Cette action est irréversible. Les copies dans les sauvegardes antérieures ne sont pas concernées.",
         "erase_success": "L'élève et toutes ses données ont été effacés.",
         "erase_partial": "L'élève a été effacé. {{n}} fichier(s) dans le dossier de stockage d'un autre enseignant n'ont pas pu être supprimés ici ; ils figurent dans le journal d'audit pour un administrateur.",
+        "erase_device_partial": "L'élève a été effacé, mais {{n}} fichier(s) conservé(s) sur cet appareil n'ont pas encore pu être supprimés. Ils ne sont plus liés à personne et seront supprimés automatiquement lors d'une prochaine synchronisation ; effacer les données locales de cet appareil les supprime immédiatement.",
         "erase_offline": "Connectez-vous à la base de données pour effacer cet élève, afin que rien ne reste sur le serveur.",
         "erase_failed": "L'élève n'a pas pu être effacé : {{error}}",
         "role_change_confirm_title": "Modifier le rôle ?",

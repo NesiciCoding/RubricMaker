@@ -9,7 +9,7 @@ import { deleteFeedbackAudio, migratedFeedbackAudioKey, storeFeedbackAudioAs } f
 interface Slimmed {
     payload: unknown;
     /** Deletes what was written, for a write that turned out not to be wanted. */
-    discard: () => Promise<void>;
+    discard: () => Promise<unknown>;
 }
 
 const nothingWritten = async () => {};
@@ -17,7 +17,7 @@ const nothingWritten = async () => {};
 async function slimFile<T extends Attachment | ExportTemplate>(
     record: T,
     put: (id: string, blob: Blob) => Promise<boolean>,
-    remove: (ids: Iterable<string>) => Promise<void>
+    remove: (ids: Iterable<string>) => Promise<unknown>
 ): Promise<Slimmed> {
     const kept = { payload: record, discard: nothingWritten };
     if (typeof record?.dataUrl !== 'string' || !hasInlineBytes(record)) return kept;

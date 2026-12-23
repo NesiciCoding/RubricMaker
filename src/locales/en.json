@@ -5934,6 +5934,7 @@
         "erase_confirm": "Permanently delete {{name}} and everything linked to them — grades and feedback (including other teachers' grades for this student), voice feedback, essays, test answers, messages, attachments, scans, self-assessments and recordings — from this device and the database. This cannot be undone. Copies in earlier backups are not affected.",
         "erase_success": "The student and all their data were erased.",
         "erase_partial": "The student was erased. {{n}} file(s) in another teacher's storage folder could not be removed here; they are listed in the audit log for an administrator.",
+        "erase_device_partial": "The student was erased, but {{n}} file(s) kept on this device could not be removed yet. They are no longer linked to anyone and are removed automatically on a later sync; clearing this device's local data removes them at once.",
         "erase_offline": "Connect to the database to erase this student, so nothing is left behind on the server.",
         "erase_failed": "The student could not be erased: {{error}}",
         "role_change_confirm_title": "Change role?",
