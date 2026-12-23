@@ -45,6 +45,16 @@ describe('DeviceStorageCard', () => {
         expect(mocks.requestPersistentStorage).toHaveBeenCalledTimes(1);
     });
 
+    it('says the answer is unknown, not refused, when the browser throws, and keeps the button', async () => {
+        mocks.persistState.mockResolvedValue('not-persisted');
+        mocks.requestPersistentStorage.mockResolvedValue('unknown');
+        render(<DeviceStorageCard />);
+        fireEvent.click(await screen.findByRole('button', { name: /device_storage_action_keep/ }));
+        expect(await screen.findByText('settings.device_storage_unknown')).toBeInTheDocument();
+        expect(screen.queryByText('settings.device_storage_declined')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /device_storage_action_keep/ })).toBeEnabled();
+    });
+
     it('drops the button once the browser agrees', async () => {
         mocks.persistState.mockResolvedValue('not-persisted');
         mocks.requestPersistentStorage.mockResolvedValue('persisted');
