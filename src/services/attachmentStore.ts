@@ -8,7 +8,7 @@ import { localDataGeneration } from '../store/storage';
  * Attachment bytes live in the shared `rm_media` IndexedDB blob store under the `att_` prefix, so
  * the attachment record in state and in the localStorage cache carries metadata only.
  */
-const store = prefixedBlobStore('att_');
+const store = prefixedBlobStore('att_', ['attachment', 'attachmentMeta']);
 
 /** Resolves true once the bytes are durably stored; false when IndexedDB is unavailable or the write failed. */
 export const putAttachmentBlob = store.put;

@@ -11,6 +11,7 @@ import {
     pruneOrphanedFeedbackAudio,
     referencedFeedbackAudioKeys,
     storeFeedbackAudioAs,
+    trackFeedbackAudioMigration,
 } from '../services/feedbackAudioStore';
 
 /**
@@ -65,7 +66,7 @@ export function useFeedbackAudioDeviceStore(
         }
         if (pending.length === 0) return;
         const generation = localDataGeneration();
-        void (async () => {
+        const batch = (async () => {
             const written: FeedbackAudioMove[] = [];
             for (const move of pending) {
                 // Erased or wiped while earlier writes ran: writing it now would put the recording back.
@@ -89,7 +90,13 @@ export function useFeedbackAudioDeviceStore(
             if (rejected.length > 0) await deleteFeedbackAudio(rejected.map((m) => m.audioBlobKey));
             // A hydrate may bring the same recording back inline; it maps onto the same blob again.
             for (const move of moves) attempted.current.delete(move.audioBlobKey);
-        })();
+        })().catch(() => {
+            // a copy left behind costs storage quota; the next session's prune removes it
+        });
+        trackFeedbackAudioMigration(
+            pending.map((m) => m.studentRubricId),
+            batch
+        );
     }, [studentRubrics, dispatch]);
 }
 
