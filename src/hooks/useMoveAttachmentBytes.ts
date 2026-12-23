@@ -38,13 +38,14 @@ function useMoveInlineBytes(
     type: BytesStored['type'],
     dispatch: Dispatch<BytesStored>
 ): void {
-    const attempted = useRef(new Set<string>());
+    // By id and inline value: bytes that replace ones still being written (a restore) are moved too.
+    const attempted = useRef(new Map<string, string>());
     const current = useRef(items);
     useEffect(() => {
         current.current = items;
-        const inline = items.filter((a) => hasInlineBytes(a) && !attempted.current.has(a.id));
+        const inline = items.filter((a) => hasInlineBytes(a) && attempted.current.get(a.id) !== a.dataUrl);
         if (inline.length === 0) return;
-        for (const a of inline) attempted.current.add(a.id);
+        for (const a of inline) attempted.current.set(a.id, a.dataUrl);
         const generation = localDataGeneration();
         const marks = new Map(inline.map((a) => [a.id, deletionMark(a.id)]));
         void (async () => {
@@ -68,8 +69,9 @@ function useMoveInlineBytes(
                 moved.push({ id: a.id, dataUrl: a.dataUrl });
             }
             if (moved.length > 0) dispatch({ type, moved });
-            // A later record with the same id (a restore) may carry bytes again and should be moved too.
-            for (const { id } of moved) attempted.current.delete(id);
+            for (const { id, dataUrl } of moved) {
+                if (attempted.current.get(id) === dataUrl) attempted.current.delete(id);
+            }
         })();
     }, [items, put, remove, deletionMark, type, dispatch]);
 }
