@@ -9,20 +9,25 @@ const SIGNED_URL_CACHE_PREFIX = 'rm_signed_url_';
 const SIGN_BATCH_SIZE = 100;
 
 export class AttachmentSync {
+    private fileLostListeners = new Set<(id: string) => void>();
+
     constructor(private adapter: SupabaseAdapter) {}
 
+    /** Fires when an attachment was just saved to the cloud without its file, which no longer exists anywhere. */
+    onAttachmentFileLost(cb: (id: string) => void): () => void {
+        this.fileLostListeners.add(cb);
+        return () => this.fileLostListeners.delete(cb);
+    }
+
     /**
-     * Upload an attachment's bytes — inline, or from this device's blob store when the record has
-     * none and was never uploaded. Returns the storage path, or null when there was nothing to send.
+     * The bytes a push should upload — inline, or from this device's blob store when the record has
+     * none and was never uploaded; null when there is nothing to send.
      * A device read that fails throws, so the push is queued and retried rather than saved without its file.
      */
-    async uploadAttachment(att: Attachment, guard?: () => void): Promise<string | null> {
-        let blob: Blob | null = null;
-        if (att.dataUrl.startsWith('data:')) blob = dataUrlToBlob(att.dataUrl)?.blob ?? null;
-        else if (!att.storagePath) blob = await readAttachmentBlob(att.id);
-        if (!blob) return null;
-        guard?.();
-        return this.adapter.uploadAttachmentFile(att.id, blob, att.mimeType);
+    private async attachmentBytes(att: Attachment): Promise<Blob | null> {
+        if (att.dataUrl.startsWith('data:')) return dataUrlToBlob(att.dataUrl)?.blob ?? null;
+        if (!att.storagePath) return readAttachmentBlob(att.id);
+        return null;
     }
 
     /**
@@ -81,13 +86,22 @@ export class AttachmentSync {
 
     /** Push a single attachment to storage + metadata table. */
     async pushAttachment(att: Attachment, guard?: () => void): Promise<void> {
-        const { dataUrl: _dataUrl, ...meta } = att;
+        const { dataUrl, fileLost: _fileLost, ...rest } = att;
 
         guard?.();
-        const storagePath = (await this.uploadAttachment(att, guard)) ?? undefined;
+        const blob = await this.attachmentBytes(att);
+        // No bytes in the record, on this device or in the cloud: the file is gone for good. The record is
+        // still saved, marked, so every device can say so instead of waiting for a file that won't come.
+        const fileLost = !blob && !att.storagePath && !/^https?:/.test(dataUrl);
+        let storagePath: string | undefined;
+        if (blob) {
+            guard?.();
+            storagePath = (await this.adapter.uploadAttachmentFile(att.id, blob, att.mimeType)) ?? undefined;
+        }
         // The metadata row is written for whoever is signed in now, so re-check after the upload.
         guard?.();
-        await this.adapter.upsertAttachment(meta, storagePath);
+        await this.adapter.upsertAttachment(fileLost ? { ...rest, fileLost: true } : rest, storagePath);
+        if (fileLost && !att.fileLost) for (const cb of this.fileLostListeners) cb(att.id);
     }
 
     /** Push a single export template to storage + metadata table. */

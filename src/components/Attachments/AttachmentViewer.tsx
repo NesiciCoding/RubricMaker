@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
 import { useTranslation } from 'react-i18next';
-import { Download, FileText, ImageIcon } from 'lucide-react';
+import { AlertTriangle, Download, FileText, ImageIcon } from 'lucide-react';
 import { Attachment } from '../../types';
 import { convertDocxToHtml } from '../../utils/textExtraction';
 import { dataUrlToBlob } from '../../utils/fileToDataUrl';
@@ -11,6 +11,8 @@ import { MediaBoxSkeleton } from '../ui/Skeleton';
 import { useAssessment, useRoster } from '../../context/AppContext';
 import { useAttachmentFile } from '../../hooks/useAttachmentFile';
 import { downloadAttachmentFile } from '../../services/attachmentStore';
+import { useConfirm } from '../../hooks/useConfirm';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 
 interface Props {
     attachment: Attachment;
@@ -23,7 +25,8 @@ const noop = () => {};
 export default function AttachmentViewer({ attachment, commentable = false }: Props) {
     const { t } = useTranslation();
     const { addDocumentMark } = useAssessment();
-    const { updateAttachmentCorrection } = useRoster();
+    const { updateAttachmentCorrection, deleteAttachment } = useRoster();
+    const { confirm, dialogProps } = useConfirm();
     const file = useAttachmentFile(attachment);
     const url = file.url;
     const docxRef = useRef<HTMLDivElement>(null);
@@ -201,7 +204,48 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                     label={t('attachments.loading_preview')}
                 />
             )}
-            {file.status === 'unavailable' && (
+            {file.status === 'unavailable' && attachment.fileLost && (
+                <div
+                    role="alert"
+                    style={{
+                        marginTop: 8,
+                        padding: 10,
+                        borderRadius: 6,
+                        border: '1px solid var(--yellow-text)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                        fontSize: '0.85rem',
+                    }}
+                >
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                        <AlertTriangle
+                            size={16}
+                            aria-hidden="true"
+                            style={{ flexShrink: 0, color: 'var(--yellow-text)' }}
+                        />
+                        <span>{t('attachments.file_lost')}</span>
+                    </div>
+                    <div>
+                        <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={async () => {
+                                const ok = await confirm({
+                                    title: t('attachments.file_lost_remove_title'),
+                                    message: t('attachments.file_lost_remove_message', { name: attachment.name }),
+                                    confirmLabel: t('attachments.file_lost_remove'),
+                                    danger: true,
+                                });
+                                if (ok) deleteAttachment(attachment.id);
+                            }}
+                        >
+                            {t('attachments.file_lost_remove')}
+                        </button>
+                    </div>
+                </div>
+            )}
+            {file.status === 'unavailable' && !attachment.fileLost && (
                 <p role="status" style={{ marginTop: 8, fontSize: '0.85rem', color: 'var(--text-muted)' }}>
                     {t('attachments.file_unavailable_offline')}
                 </p>
@@ -415,6 +459,7 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                     Preview not available. Please download to view.
                 </div>
             )}
+            <ConfirmDialog {...dialogProps} />
         </div>
     );
 }
