@@ -912,6 +912,34 @@ describe('AppContext', () => {
         }
     });
 
+    it('drops an export-template add, and its stored .docx, that finishes after another account signed in', async () => {
+        const media = await import('../services/mediaStore');
+        const put = vi.spyOn(media, 'putBlob').mockImplementation(async (id, blob, mimeType) => {
+            lazyDb.userId = 'teacher-b';
+            return { id, blob, mimeType, createdAt: '' };
+        });
+        const del = vi.spyOn(media, 'deleteBlob').mockResolvedValue();
+        try {
+            const { result } = renderHook(() => useAuthoring(), { wrapper });
+            lazyDb.loaded = true;
+            lazyDb.userId = 'teacher-a';
+            const dataUrl = 'data:application/octet-stream;base64,' + btoa('docx');
+
+            act(() => {
+                result.current.addExportTemplate({ name: 'Style', dataUrl, levelHeaders: [], size: 4 });
+            });
+
+            await waitFor(() => expect(del).toHaveBeenCalledWith(expect.stringMatching(/^tpl_/)));
+            expect(put).toHaveBeenCalledTimes(1);
+            expect(result.current.exportTemplates).toHaveLength(0);
+        } finally {
+            put.mockRestore();
+            del.mockRestore();
+            lazyDb.loaded = false;
+            lazyDb.userId = null;
+        }
+    });
+
     it('should manage export templates', () => {
         const { result } = renderHook(() => useAuthoring(), { wrapper });
 
