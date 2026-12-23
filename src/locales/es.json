@@ -584,6 +584,7 @@
         "device_storage_persisted": "Este navegador ha aceptado no borrar los datos de la aplicación en este dispositivo cuando falte espacio.",
         "device_storage_not_persisted": "El navegador puede borrar los datos de la aplicación en este dispositivo si se queda sin espacio.",
         "device_storage_unsupported": "Este navegador no puede garantizar que conserve los datos de la aplicación en este dispositivo.",
+        "device_storage_unknown": "No se pudo comprobar si el navegador conservará los datos de la aplicación en este dispositivo. Inténtalo de nuevo.",
         "device_storage_usage": "{{used}} en uso de unos {{quota}} disponibles para este sitio.",
         "device_storage_action_keep": "Pedir al navegador que los conserve",
         "device_storage_declined": "Esta vez no ha funcionado. El navegador puede aceptar más adelante, por ejemplo cuando la aplicación esté instalada o guardada en marcadores.",

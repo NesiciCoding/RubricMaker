@@ -9,6 +9,7 @@ const STATE_KEY: Record<PersistState, string> = {
     persisted: 'settings.device_storage_persisted',
     'not-persisted': 'settings.device_storage_not_persisted',
     unsupported: 'settings.device_storage_unsupported',
+    unknown: 'settings.device_storage_unknown',
 };
 
 export default function DeviceStorageCard() {
@@ -56,7 +57,7 @@ export default function DeviceStorageCard() {
                     })}
                 </p>
             )}
-            {state === 'not-persisted' && (
+            {(state === 'not-persisted' || state === 'unknown') && (
                 <button className="btn btn-secondary btn-sm" onClick={() => void ask()} disabled={asking}>
                     <HardDrive size={14} aria-hidden="true" /> {t('settings.device_storage_action_keep')}
                 </button>

@@ -4,7 +4,8 @@
  * evicted; with it the browser may still clear it (Safari after seven days of use without a visit, unless the app is on the Home Screen), so a
  * backup or the cloud copy remains the only real protection.
  */
-export type PersistState = 'persisted' | 'not-persisted' | 'unsupported';
+/** `unknown`: the browser threw instead of answering, so neither a yes nor a no can be shown. */
+export type PersistState = 'persisted' | 'not-persisted' | 'unsupported' | 'unknown';
 
 function storageManager(): StorageManager | undefined {
     return typeof navigator === 'undefined' ? undefined : navigator.storage;
@@ -16,7 +17,7 @@ export async function persistState(): Promise<PersistState> {
     try {
         return (await storage.persisted()) ? 'persisted' : 'not-persisted';
     } catch {
-        return 'not-persisted';
+        return 'unknown';
     }
 }
 
@@ -28,7 +29,7 @@ export async function requestPersistentStorage(): Promise<PersistState> {
         if ((await storage.persisted?.()) === true) return 'persisted';
         return (await storage.persist()) ? 'persisted' : 'not-persisted';
     } catch {
-        return 'not-persisted';
+        return 'unknown';
     }
 }
 
