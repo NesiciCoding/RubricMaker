@@ -26,6 +26,7 @@ import {
     markFeedbackAudioGradesErased,
     migratedFeedbackAudioKey,
     referencedFeedbackAudioKeys,
+    settleFeedbackAudioMigrations,
 } from '../../services/feedbackAudioStore';
 import { getDb, loadDb } from '../../services/database/lazyDb';
 import { loadSupabaseConfig } from '../../services/database/supabaseConfig';
@@ -395,6 +396,8 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         if (attachmentIds.size > 0) {
             await deleteAttachmentBlobs(attachmentIds).catch(() => undefined);
         }
+        // A batch still moving an erased grade's recording deletes its copy itself; wait for that.
+        await settleFeedbackAudioMigrations(erasedGrades.map((sr) => sr.id));
         // An inline recording may be mid-move into the device store under its migration key.
         const migrating = erasedGrades.flatMap((sr) =>
             sr.entries.filter((e) => e.audioDataUrl).map((e) => migratedFeedbackAudioKey(sr, e.criterionId))

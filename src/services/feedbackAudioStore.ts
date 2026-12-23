@@ -124,6 +124,35 @@ export function isFeedbackAudioGradeErased(studentRubricId: string): boolean {
     return erasedGrades.has(studentRubricId);
 }
 
+const migrations = new Map<string, Set<Promise<void>>>();
+
+/**
+ * Registers a batch moving these grades' inline recordings into the store. Once a recording changes,
+ * its grade no longer names the key the batch is writing, so erasing the grade has to wait for the
+ * batch to delete that copy itself.
+ */
+export function trackFeedbackAudioMigration(studentRubricIds: Iterable<string>, batch: Promise<void>): void {
+    const ids = [...new Set(studentRubricIds)];
+    for (const id of ids) {
+        const batches = migrations.get(id) ?? new Set<Promise<void>>();
+        batches.add(batch);
+        migrations.set(id, batches);
+    }
+    void batch.then(() => {
+        for (const id of ids) {
+            const batches = migrations.get(id);
+            batches?.delete(batch);
+            if (batches?.size === 0) migrations.delete(id);
+        }
+    });
+}
+
+export async function settleFeedbackAudioMigrations(studentRubricIds: Iterable<string>): Promise<void> {
+    const batches = new Set<Promise<void>>();
+    for (const id of studentRubricIds) for (const batch of migrations.get(id) ?? []) batches.add(batch);
+    await Promise.all(batches);
+}
+
 export function referencedFeedbackAudioKeys(...collections: readonly StudentRubric[][]): Set<string> {
     const keys = new Set<string>();
     for (const records of collections)

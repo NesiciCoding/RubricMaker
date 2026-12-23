@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { renderHook, act } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
     AppProvider,
@@ -1019,6 +1019,56 @@ describe('domain action creators', () => {
 
         expect(audio.isFeedbackAudioGradeErased('sr-carol')).toBe(true);
         expect(deleted).toHaveBeenCalledWith([audio.migratedFeedbackAudioKey(saved, 'c1')]);
+        deleted.mockRestore();
+    });
+
+    it('waits for a stale move of a re-recorded voice recording to be cleaned up before erasure returns', async () => {
+        const audio = await import('../services/feedbackAudioStore');
+        let release!: (ok: boolean) => void;
+        const store = vi
+            .spyOn(audio, 'storeFeedbackAudioAs')
+            .mockImplementationOnce(() => new Promise<boolean>((r) => (release = r)));
+        const deleted = vi.spyOn(audio, 'deleteFeedbackAudio');
+        const { result } = renderHook(() => useRoster(), { wrapper });
+        let dave = '';
+        act(() => {
+            dave = result.current.addStudent({ name: 'Dave', classId: 'c1' }).id;
+        });
+        const entry = { criterionId: 'c1', levelId: null, checkedSubItems: [], comment: '' };
+        const sr = {
+            id: 'sr-dave',
+            rubricId: 'r-any',
+            studentId: dave,
+            entries: [{ ...entry, audioDataUrl: 'data:audio/webm;base64,aGk=' }],
+            createdAt: '2026-01-01',
+            updatedAt: '2026-01-02',
+        } as unknown as StudentRubric;
+        act(() => {
+            result.current.saveStudentRubric(sr);
+        });
+        await waitFor(() => expect(store).toHaveBeenCalled());
+        const staleKey = store.mock.calls[0][0];
+        act(() => {
+            result.current.saveStudentRubric({ ...sr, entries: [entry], updatedAt: '2026-01-03' } as StudentRubric);
+            result.current.deleteStudent(dave);
+        });
+
+        let returned = false;
+        let erasing!: Promise<unknown>;
+        act(() => {
+            erasing = result.current.eraseStudent(dave).then(() => (returned = true));
+        });
+        await act(async () => {
+            await new Promise((r) => setTimeout(r, 20));
+        });
+        expect(returned).toBe(false);
+
+        await act(async () => {
+            release(true);
+            await erasing;
+        });
+        expect(deleted).toHaveBeenCalledWith([staleKey]);
+        store.mockRestore();
         deleted.mockRestore();
     });
 
