@@ -7,6 +7,7 @@ import {
     getAttachmentBlob,
     readAttachmentBlob,
     deleteAttachmentBlobs,
+    attachmentDeletionMark,
     clearAttachmentBlobs,
     pruneOrphanedAttachmentBlobs,
     hasInlineBytes,
@@ -106,8 +107,10 @@ describe('attachment blob store', () => {
         await putAttachmentBlob('a3', new Blob(['3']));
         await media.putBlob('recording-1', new Blob(['r']), 'audio/webm');
 
+        const mark = attachmentDeletionMark('a1');
         await deleteAttachmentBlobs(['a1']);
         expect([...records.keys()].sort()).toEqual(['att_a2', 'att_a3', 'recording-1']);
+        expect(attachmentDeletionMark('a1')).not.toBe(mark);
 
         await clearAttachmentBlobs();
         expect([...records.keys()]).toEqual(['recording-1']);
