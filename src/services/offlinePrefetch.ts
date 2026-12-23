@@ -1,5 +1,5 @@
 import type { Attachment } from '../types';
-import { hasInlineBytes, putAttachmentBlob, storedAttachmentIds } from './attachmentStore';
+import { attachmentDeletionMark, hasInlineBytes, putAttachmentBlob, storedAttachmentIds } from './attachmentStore';
 import { estimateUsage } from './mediaStore';
 import { askToKeepDeviceData } from './persistentStorage';
 import { loadDb } from './database/lazyDb';
@@ -91,11 +91,13 @@ export async function prefetchAttachments(
 
     async function download(file: Attachment, url: string | undefined): Promise<boolean> {
         if (!url) return false;
+        const mark = attachmentDeletionMark(file.id);
         try {
             const response = await fetch(url, { signal });
             if (!response.ok) return false;
             const blob = await response.blob();
-            if (halted()) return false;
+            // Deleted while downloading: storing it now would leave bytes nothing deletes.
+            if (halted() || attachmentDeletionMark(file.id) !== mark) return false;
             return await putAttachmentBlob(file.id, blob);
         } catch {
             return false;
