@@ -2322,6 +2322,53 @@ describe('GradeStudent, more cases', () => {
             }
         });
 
+        it("counts an earlier group recording by its own criterion's copies when an individual one is stopped", async () => {
+            localStorage.setItem('test-filler', 'x'.repeat(2_500_000));
+            fileToDataUrlMock.mockResolvedValue('data:audio/webm;base64,' + 'A'.repeat(900_000));
+            const individual = { ...mockRubric.criteria[0], id: 'c2', title: 'Criterion 2', collaborative: false };
+            mockAppValue2.rubrics = [{ ...mockRubric, criteria: [...mockRubric.criteria, individual] }];
+            const member = (id: string, studentId: string) => ({
+                id,
+                rubricId: 'r1',
+                studentId,
+                groupId: 'g1',
+                entries: ['c1', 'c2'].map((criterionId) => ({
+                    criterionId,
+                    levelId: null,
+                    comment: '',
+                    checkedSubItems: [],
+                })),
+                overallComment: '',
+                createdAt: '2026-01-01',
+                updatedAt: '2026-01-01',
+            });
+            mockAppValue2.studentRubrics = [member('sr-g1', 's1'), member('sr-g2', 's2')] as never[];
+            const stop = async (criterionId: string, index: number) => {
+                recorderState.recordingKey = criterionId;
+                recorderState.stop.mockResolvedValueOnce({ blob: new Blob([criterionId]), mimeType: 'audio/webm' });
+                fireEvent.click(screen.getAllByLabelText('gradeStudent.comment_open_bank')[index]);
+                fireEvent.click(await screen.findByText('gradeStudent.audio_stop'));
+                await waitFor(() => expect(recorderState.stop).toHaveBeenCalledWith(criterionId));
+            };
+            try {
+                renderPage2();
+                await stop('c1', 0);
+                await waitFor(() => expect(fileToDataUrlMock).toHaveBeenCalledTimes(1));
+                expect(saveAs).not.toHaveBeenCalled();
+
+                await stop('c2', 1);
+
+                await waitFor(() => expect(saveAs).toHaveBeenCalledWith(expect.any(Blob), 'voice-feedback-c2.webm'));
+            } finally {
+                localStorage.removeItem('test-filler');
+                recorderState.recordingKey = null;
+                mockAppValue2.rubrics = mockRubricsArr2;
+                fileToDataUrlMock.mockReset();
+                mockShowToast2.mockClear();
+                vi.mocked(saveAs).mockClear();
+            }
+        });
+
         it('does not keep a recording whose stop finished after local data was wiped', async () => {
             let finish!: (r: { blob: Blob; mimeType: string }) => void;
             recorderState.recordingKey = 'c1';
