@@ -1,7 +1,7 @@
 import type { Attachment, ExportTemplate } from '../../types';
 import type { SupabaseAdapter } from './SupabaseAdapter';
 import { getCachedSignedUrl, setCachedSignedUrl } from './signedUrlCache';
-import { getAttachmentBlob } from '../attachmentStore';
+import { readAttachmentBlob } from '../attachmentStore';
 import { dataUrlToBlob } from '../../utils/fileToDataUrl';
 
 const SIGNED_URL_CACHE_PREFIX = 'rm_signed_url_';
@@ -30,11 +30,12 @@ export class AttachmentSync {
     /**
      * Upload an attachment's bytes — inline, or from this device's blob store when the record has
      * none and was never uploaded. Returns the storage path, or null when there was nothing to send.
+     * A device read that fails throws, so the push is queued and retried rather than saved without its file.
      */
     async uploadAttachment(att: Attachment, guard?: () => void): Promise<string | null> {
         let blob: Blob | null = null;
         if (att.dataUrl.startsWith('data:')) blob = dataUrlToBlob(att.dataUrl)?.blob ?? null;
-        else if (!att.storagePath) blob = await getAttachmentBlob(att.id);
+        else if (!att.storagePath) blob = await readAttachmentBlob(att.id);
         if (!blob) return null;
         guard?.();
         return this.adapter.uploadAttachmentFile(att.id, blob, att.mimeType);

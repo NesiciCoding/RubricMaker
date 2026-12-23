@@ -56,6 +56,22 @@ describe('useMoveAttachmentBytes', () => {
         expect(store.putAttachmentBlob).toHaveBeenCalledTimes(1);
         expect(dispatch).not.toHaveBeenCalled();
     });
+
+    it('skips an attachment deleted while an earlier write was still pending', async () => {
+        let release!: (stored: boolean) => void;
+        store.putAttachmentBlob.mockImplementationOnce(() => new Promise<boolean>((r) => (release = r)));
+        const dispatch = vi.fn();
+        const { rerender } = renderHook(({ list }) => useMoveAttachmentBytes(list, dispatch), {
+            initialProps: { list: [att('a1', INLINE), att('a2', INLINE)] },
+        });
+        await waitFor(() => expect(store.putAttachmentBlob).toHaveBeenCalledTimes(1));
+
+        rerender({ list: [att('a1', INLINE)] });
+        release(true);
+
+        await waitFor(() => expect(dispatch).toHaveBeenCalledWith({ type: 'ATTACHMENT_BYTES_STORED', ids: ['a1'] }));
+        expect(store.putAttachmentBlob).toHaveBeenCalledTimes(1);
+    });
 });
 
 describe('useAttachmentDataUrl', () => {
