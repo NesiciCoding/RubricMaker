@@ -12,6 +12,8 @@ import {
     createBackupArchive,
     parseBackupFile,
     restoreBackupRecordings,
+    stageBackupAttachments,
+    type BackupAttachmentFile,
     type BackupRecordingFile,
 } from '../../utils/backupArchive';
 import BackupSettingsChanges from './BackupSettingsChanges';
@@ -69,6 +71,7 @@ export function BackupRestoreCard() {
     const [backupPreview, setBackupPreview] = useState<{
         json: string;
         recordings: BackupRecordingFile[];
+        attachments: BackupAttachmentFile[];
         summary: BackupSummary;
     } | null>(null);
 
@@ -90,6 +93,7 @@ export function BackupRestoreCard() {
             setBackupPreview({
                 json: parsed.json,
                 recordings: parsed.recordings,
+                attachments: parsed.attachments,
                 summary: {
                     rubrics: data.rubrics !== undefined && Array.isArray(data.rubrics) ? data.rubrics.length : 0,
                     students: data.students !== undefined && Array.isArray(data.students) ? data.students.length : 0,
@@ -114,7 +118,8 @@ export function BackupRestoreCard() {
         if (!backupPreview) return;
         try {
             await restoreBackupRecordings(backupPreview.recordings);
-            const ok = await importBackup(backupPreview.json);
+            const json = await stageBackupAttachments(backupPreview.json, backupPreview.attachments);
+            const ok = await importBackup(json);
             if (ok) {
                 showToast(t('toast.import_success'), 'success');
                 setBackupPreview(null);
