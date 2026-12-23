@@ -1003,6 +1003,17 @@ export function onVoiceFeedbackDropped(handler: (count: number) => void): void {
     audioDroppedHandler = handler;
 }
 
+let attachmentNotSavedHandler: ((name: string) => void) | null = null;
+
+/** Registers a callback fired when a file added offline was refused because nothing on the device could keep it. */
+export function onAttachmentNotSaved(handler: (name: string) => void): void {
+    attachmentNotSavedHandler = handler;
+}
+
+export function notifyAttachmentNotSaved(name: string): void {
+    attachmentNotSavedHandler?.(name);
+}
+
 /** Rough localStorage quota in UTF-16 characters; browsers allow about 5M per origin. */
 export const LOCAL_STORAGE_QUOTA_CHARS = 5_000_000;
 

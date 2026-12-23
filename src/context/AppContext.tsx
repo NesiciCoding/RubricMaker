@@ -29,6 +29,7 @@ import {
     loadStore,
     loadPendingQueue,
     loadCachedStudentRubrics,
+    onAttachmentNotSaved,
     onStorageQuotaExceeded,
     onVoiceFeedbackDropped,
     sanitizeClassYears,
@@ -208,6 +209,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         onVoiceFeedbackDropped((count) => {
             if (isOffline()) showToast(t('toast.voice_feedback_dropped', { count }), 'warning');
         });
+        onAttachmentNotSaved((name) => showToast(t('toast.attachment_not_saved', { name }), 'error'));
     }, [showToast, t]);
 
     // 'checking' while we detect session; 'show' = show landing; 'hide' = in app
