@@ -3,7 +3,7 @@ import { test, expect } from '../fixtures/app.fixture';
 import { readLocalStorage } from '../fixtures/storage.helpers';
 
 /**
- * Attachment bytes live in the `rm_media` IndexedDB store, not in localStorage: the attachment
+ * Attachment bytes live in the `rm_files` IndexedDB database, not in localStorage: the attachment
  * record keeps metadata only. That is what lets offline (no database) mode take files well past
  * the old 2 MB localStorage limit, and keep them across reloads.
  */
@@ -16,7 +16,7 @@ async function storedBlobSize(page: Page, attachmentId: string): Promise<number 
     return page.evaluate(
         (key) =>
             new Promise<number | null>((resolve, reject) => {
-                const open = indexedDB.open('rm_media');
+                const open = indexedDB.open('rm_files');
                 open.onerror = () => reject(open.error);
                 open.onsuccess = () => {
                     const db = open.result;
