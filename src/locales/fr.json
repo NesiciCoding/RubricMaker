@@ -5347,6 +5347,10 @@
         "too_large": "« {{name}} » n'a pas été ajouté : il dépasse la limite de {{limit}}.",
         "too_large_local_hint": "Ce navigateur ne peut pas stocker de fichiers sur l'appareil ; ils partagent donc un petit espace avec le reste de vos données. Connectez-vous à une base de données pour joindre des fichiers plus volumineux.",
         "file_unavailable_offline": "Ce fichier n'est pas stocké sur cet appareil et ne peut pas être récupéré pour l'instant. Connectez-vous à Internet pour l'ouvrir.",
+        "file_lost": "Ce fichier est perdu. Il ne se trouvait plus sur l'appareil qui l'avait ajouté lorsque la modification a été enregistrée dans le cloud : seuls son nom et ses informations ont été enregistrés. Vous pouvez supprimer la pièce jointe pour annuler son ajout, puis ajouter à nouveau le fichier.",
+        "file_lost_remove": "Supprimer la pièce jointe",
+        "file_lost_remove_title": "Supprimer la pièce jointe perdue ?",
+        "file_lost_remove_message": "« {{name}} » sera supprimé de cet appareil et du cloud. Son fichier a déjà disparu.",
         "delete_title": "Supprimer la pièce jointe",
         "delete_message": "Cette pièce jointe sera définitivement supprimée."
     },
@@ -6877,6 +6881,7 @@
         "da_sync_item_conflict": "Résolution de conflit : lorsque les données locales et cloud diffèrent, le changement le plus récent l'emporte. Les modifications effectuées hors ligne sont protégées et ne sont jamais écrasées par des données cloud plus anciennes jusqu'à ce qu'elles aient été synchronisées.",
         "da_sync_item_loading": "Indicateur de chargement : après la connexion, une barre en haut de l'écran indique la progression du chargement de vos données depuis le cloud. Sur un nouvel appareil ou un compte volumineux, cela peut prendre un moment — vos grilles, notes et tests apparaissent dès la fin du chargement.",
         "da_sync_item_pending": "Indicateur de synchronisation en attente : lorsque des modifications ne peuvent pas être envoyées, un badge en haut de l'écran indique combien de modifications attendent et l'heure de la plus ancienne. Cliquez sur Réessayer maintenant pour les renvoyer.",
+        "da_sync_item_lost_file": "Fichiers perdus : si un fichier ajouté hors ligne ne se trouve plus sur l'appareil lorsque sa modification est envoyée (par exemple parce que le navigateur a vidé son stockage), la modification est tout de même enregistrée sans le fichier. À l'ouverture de la pièce jointe, un message indique que le fichier est perdu et propose Supprimer la pièce jointe pour annuler son ajout.",
         "da_stress_title": "Journalisation de test de charge",
         "da_stress_body_prefix": "Les administrateurs peuvent construire avec",
         "da_stress_body_mid": "pour enregistrer des événements de diagnostic (actions, résultats de synchronisation, erreurs — jamais le texte des rédactions, les commentaires ou les notes) dans une table",
