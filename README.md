@@ -420,7 +420,7 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `src/utils/testClone.ts` | Copies a test for Duplicate: fresh question/option ids, no list position or sharing |
 | `src/utils/materialSharing.ts` | Resolves a rubric/test/folder's effective sharing (own → folder chain → teacher default → private, mirroring migration 095) and groups colleagues' shared material per teacher |
 | `src/utils/hydratedGradeMerge.ts` | Lays edits made before a saved grade finished loading over that saved record, so untouched scores survive |
-| `src/utils/attachmentLimits.ts` | Per-file attachment size limits (50 MB; 2 MB offline in a browser without IndexedDB) and file-size formatting |
+| `src/utils/attachmentLimits.ts` | Per-file attachment size limits (50 MB; 2 MB offline in a browser without IndexedDB, and a larger offline file the device store refuses is not added — the user is told) and file-size formatting |
 | `src/utils/documentAnchorMapping.ts` | Comment and proof-mark anchors across document edits: moves each anchor through a transaction's text changes and reports which collapsed marks must become unanchored |
 | `src/utils/comparativeMatchups.ts` | Comparative-grading pairing logic: per-student matchup counts and next-pair selection against the persisted, per-rubric matchup history (`Rubric.comparativeMatchupLimit`) |
 | `src/utils/folders.ts` | Folder helpers for all four lists: `ALL_FOLDERS`, `MAX_FOLDER_DEPTH`, ordered folders per level (`childFolders`), paths (`folderPath`/`folderPathLabel`, `folderDepth`), `descendantFolderIds`, `countInFolderTree`, `canNestFolder`, `nextFolderOrder` per parent |
