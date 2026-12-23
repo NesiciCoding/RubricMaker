@@ -14,13 +14,17 @@ export function useMoveAttachmentBytes(
     dispatch: Dispatch<{ type: 'ATTACHMENT_BYTES_STORED'; ids: string[] }>
 ): void {
     const attempted = useRef(new Set<string>());
+    const current = useRef(attachments);
     useEffect(() => {
+        current.current = attachments;
         const inline = attachments.filter((a) => hasInlineBytes(a) && !attempted.current.has(a.id));
         if (inline.length === 0) return;
         for (const a of inline) attempted.current.add(a.id);
         void (async () => {
             const stored: string[] = [];
             for (const a of inline) {
+                // Deleted while an earlier write was pending: storing it now would leave a blob nothing deletes.
+                if (!current.current.some((live) => live.id === a.id)) continue;
                 const parsed = dataUrlToBlob(a.dataUrl);
                 if (parsed && (await putAttachmentBlob(a.id, parsed.blob))) stored.push(a.id);
             }

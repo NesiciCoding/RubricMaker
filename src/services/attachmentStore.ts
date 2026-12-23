@@ -2,6 +2,7 @@ import type { Attachment } from '../types';
 import { dataUrlToBlob, fileToDataUrl } from '../utils/fileToDataUrl';
 import { putBlob, getBlob, deleteBlob, listRecords } from './mediaStore';
 import { loadDb } from './database/lazyDb';
+import { localDataGeneration } from '../store/storage';
 
 /**
  * Attachment bytes live in the shared `rm_media` IndexedDB blob store (services/mediaStore),
@@ -34,10 +35,20 @@ export function putAttachmentBlob(attachmentId: string, blob: Blob): Promise<boo
     return put;
 }
 
-export async function getAttachmentBlob(attachmentId: string): Promise<Blob | null> {
+/** Like getAttachmentBlob, but a failed read throws instead of looking like a file that was never stored here. */
+export async function readAttachmentBlob(attachmentId: string): Promise<Blob | null> {
     await pendingPuts.get(attachmentId);
     try {
         return (await getBlob(blobKey(attachmentId)))?.blob ?? null;
+    } catch (error) {
+        if (typeof indexedDB === 'undefined') return null;
+        throw error;
+    }
+}
+
+export async function getAttachmentBlob(attachmentId: string): Promise<Blob | null> {
+    try {
+        return await readAttachmentBlob(attachmentId);
     } catch {
         return null;
     }
@@ -114,8 +125,10 @@ export async function loadAttachmentBlob(attachment: Attachment): Promise<Blob |
     if (hasInlineBytes(attachment)) return dataUrlToBlob(attachment.dataUrl)?.blob ?? null;
     const local = await getAttachmentBlob(attachment.id);
     if (local) return local;
+    const generation = localDataGeneration();
     const remote = await downloadAttachment(attachment);
-    if (remote) void putAttachmentBlob(attachment.id, remote);
+    // A download that outlives a local data wipe (sign-out, account switch) must not put the previous account's file back.
+    if (remote && generation === localDataGeneration()) void putAttachmentBlob(attachment.id, remote);
     return remote;
 }
 
@@ -149,9 +162,25 @@ export function downloadAttachmentFile(attachment: Attachment): Promise<boolean>
     });
 }
 
-/** Opens the file in a new tab; false when its bytes are neither on this device nor reachable. */
-export function openAttachmentInNewTab(attachment: Attachment): Promise<boolean> {
-    return withObjectUrl(attachment, (url) => {
-        window.open(url, '_blank', 'noopener,noreferrer');
-    });
+// A blob: document runs with this app's origin and CSP, so a tab only shows types the browser renders
+// without running scripts; an SVG, HTML or XML file is saved instead.
+const INERT_IN_TAB = /^(image\/(png|jpeg|gif|webp|avif|bmp)|application\/pdf|audio\/|video\/)/i;
+
+/** Opens the file in a new tab (or saves it, see INERT_IN_TAB); false when its bytes are neither on this device nor reachable. */
+export async function openAttachmentInNewTab(attachment: Attachment): Promise<boolean> {
+    if (!INERT_IN_TAB.test(attachment.mimeType)) return downloadAttachmentFile(attachment);
+    // Opened during the click, before any download, so the popup blocker still sees the user's gesture.
+    const tab = window.open('', '_blank');
+    if (!tab) return downloadAttachmentFile(attachment);
+    tab.opener = null;
+    const blob = await loadAttachmentBlob(attachment);
+    if (!blob) {
+        tab.close();
+        return false;
+    }
+    // Shown as the declared, inert type whatever the stored bytes claim to be, so nothing is sniffed into a document.
+    const url = URL.createObjectURL(new Blob([blob], { type: attachment.mimeType }));
+    tab.location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), OBJECT_URL_LIFETIME_MS);
+    return true;
 }
