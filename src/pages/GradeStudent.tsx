@@ -956,7 +956,10 @@ function GradeStudentEditor() {
             if (audioRecorder.recordingKey && audioRecorder.recordingKey !== criterionId) return;
             if (isOffline() && !secondMarker) {
                 // Find out whether the device store takes writes before deciding the recording needs no limit.
-                void checkFeedbackAudioStore().then(() => beginAudioRecording(criterionId));
+                const generation = localDataGeneration();
+                void checkFeedbackAudioStore().then(() => {
+                    if (generation === localDataGeneration()) beginAudioRecording(criterionId);
+                });
                 return;
             }
             beginAudioRecording(criterionId);
@@ -991,10 +994,11 @@ function GradeStudentEditor() {
             }
             try {
                 const audioDataUrl = await fileToDataUrl(result.blob);
+                if (wiped()) return;
                 if (!secondMarker && isOffline()) {
                     // The device store refused this recording after all and it was not limited to what fits
                     // inline, so a save that runs out of room would drop it: hand the teacher a copy.
-                    const used = secondMarker ? localStorageUsedChars() : localStorageCharsAfterSavingGrades(grades);
+                    const used = localStorageCharsAfterSavingGrades(grades);
                     const needed = audioDataUrl.length + unsavedAudioChars(draftEntries, savedEntries);
                     if (used === null || used + needed > LOCAL_STORAGE_QUOTA_CHARS) {
                         saveAs(result.blob, `voice-feedback-${criterionId}.webm`);
