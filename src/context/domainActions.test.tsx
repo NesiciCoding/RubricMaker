@@ -1022,6 +1022,39 @@ describe('domain action creators', () => {
         deleted.mockRestore();
     });
 
+    it('retries and reports a stale migration copy whose cleanup failed when its grade is erased', async () => {
+        const audio = await import('../services/feedbackAudioStore');
+        audio.noteStrandedFeedbackAudio([{ studentRubricId: 'sr-eve', key: 'fba_sr-eve.c1.old' }]);
+        const deleted = vi.spyOn(audio, 'deleteFeedbackAudio').mockResolvedValueOnce(['fba_sr-eve.c1.old']);
+        const { result } = renderHook(() => useRoster(), { wrapper });
+        let eve = '';
+        act(() => {
+            eve = result.current.addStudent({ name: 'Eve', classId: 'c1' }).id;
+        });
+        act(() => {
+            result.current.saveStudentRubric({
+                id: 'sr-eve',
+                rubricId: 'r-any',
+                studentId: eve,
+                entries: [{ criterionId: 'c1', levelId: null, checkedSubItems: [], comment: '' }],
+                createdAt: '2026-01-01',
+                updatedAt: '2026-01-02',
+            } as unknown as StudentRubric);
+        });
+        act(() => {
+            result.current.deleteStudent(eve);
+        });
+
+        let outcome: { success: boolean; deviceFilesLeft: number } | undefined;
+        await act(async () => {
+            outcome = await result.current.eraseStudent(eve);
+        });
+
+        expect(deleted).toHaveBeenCalledWith(['fba_sr-eve.c1.old']);
+        expect(outcome).toMatchObject({ success: true, deviceFilesLeft: 1 });
+        deleted.mockRestore();
+    });
+
     it('reports a device copy of an erased recording whose delete failed', async () => {
         const audio = await import('../services/feedbackAudioStore');
         const deleted = vi.spyOn(audio, 'deleteFeedbackAudio').mockResolvedValueOnce(['fba_stuck']);
