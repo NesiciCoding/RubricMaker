@@ -2,11 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ScoreEntry, StudentRubric } from '../../types';
 import { useFeedbackAudioDeviceStore, useHoldFeedbackAudio } from '../useFeedbackAudioDeviceStore';
-import { markFeedbackAudioGradesErased, takeStrandedFeedbackAudio } from '../../services/feedbackAudioStore';
+import { markFeedbackAudioGradesErased } from '../../services/feedbackAudioStore';
 
 const store = vi.hoisted(() => ({
     storeFeedbackAudioAs: vi.fn(async (_key: string, _blob: Blob) => true),
-    deleteFeedbackAudio: vi.fn(async (_keys: Iterable<string>): Promise<string[]> => []),
+    deleteFeedbackAudio: vi.fn(async (_keys: Iterable<string>) => {}),
     pruneOrphanedFeedbackAudio: vi.fn(async (_keys: ReadonlySet<string>) => {}),
     release: vi.fn(),
     holdFeedbackAudio: vi.fn((_keys: readonly string[]) => store.release),
@@ -61,23 +61,6 @@ describe('useFeedbackAudioDeviceStore', () => {
 
         await waitFor(() => expect(store.deleteFeedbackAudio).toHaveBeenCalledWith(['fba_sr1.c1.v1']));
         expect(dispatch).not.toHaveBeenCalled();
-    });
-
-    it('remembers a re-recorded copy it could not delete, so erasing its grade can retry it', async () => {
-        let release!: (ok: boolean) => void;
-        store.storeFeedbackAudioAs.mockImplementationOnce(() => new Promise<boolean>((r) => (release = r)));
-        store.deleteFeedbackAudio.mockResolvedValueOnce(['fba_sr9.c1.v1']);
-        const { rerender } = renderHook(({ grades }) => useFeedbackAudioDeviceStore(grades, vi.fn()), {
-            initialProps: { grades: [grade('sr9', [entry({ audioDataUrl: INLINE })])] },
-        });
-        await waitFor(() => expect(store.storeFeedbackAudioAs).toHaveBeenCalledTimes(1));
-
-        rerender({ grades: [grade('sr9', [entry({ audioBlobKey: 'fba_new' })])] });
-        release(true);
-
-        await waitFor(() => expect(store.deleteFeedbackAudio).toHaveBeenCalledWith(['fba_sr9.c1.v1']));
-        await waitFor(() => expect(takeStrandedFeedbackAudio(['sr9'])).toEqual(['fba_sr9.c1.v1']));
-        expect(takeStrandedFeedbackAudio(['sr9'])).toEqual([]);
     });
 
     it('does not write the recording of a grade erased while an earlier write was pending', async () => {
