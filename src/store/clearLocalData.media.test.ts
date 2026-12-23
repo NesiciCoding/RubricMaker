@@ -14,4 +14,14 @@ describe('clearLocalData and the device media store', () => {
 
         await vi.waitFor(async () => expect(await listIds()).toEqual([]));
     });
+
+    it('keeps a recording the next session saves while the wipe is still running', async () => {
+        await putBlob('rec-old', new Blob(['old']), 'audio/webm');
+
+        clearLocalData();
+        await putBlob('rec-next', new Blob(['next']), 'audio/webm');
+
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(await listIds()).toEqual(['rec-next']);
+    });
 });

@@ -640,6 +640,22 @@ describe('platform actions', () => {
         expect(mockShowToast).toHaveBeenCalledWith('toast.signout_pending_writes', 'warning');
     });
 
+    it('signOutFromDatabase keeps local data when the recordings on this device could not be listed', async () => {
+        const { result } = renderHook(() => usePlatform(), { wrapper });
+        const { storageSync } = (await import('../services/database')) as unknown as {
+            storageSync: Record<string, Mock> & { adapter: { getClient: Mock } };
+        };
+        vi.mocked(storageSync.isConnected).mockReturnValue(true);
+        vi.mocked(storageSync.deviceOnlyRecordingIds).mockRejectedValueOnce(new Error('idb broken'));
+
+        await act(async () => {
+            await result.current.signOutFromDatabase();
+        });
+        expect(storageSync.signOut).toHaveBeenCalled();
+        expect(storage.clearLocalData).not.toHaveBeenCalled();
+        expect(mockShowToast).toHaveBeenCalledWith('toast.signout_pending_writes', 'warning');
+    });
+
     it('signOutFromDatabase keeps local data when no cloud session is connected (#623)', async () => {
         const { result } = renderHook(() => usePlatform(), { wrapper });
         await act(async () => {
