@@ -2,7 +2,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import JSZip from 'jszip';
 import type { Attachment, ExportTemplate, SpeakingSession, StudentRubric } from '../types';
 import { loadStore, type StoreData } from '../store/storage';
-import { createBackupArchive, parseBackupFile, restoreBackupRecordings, type BackupArchiveDeps } from './backupArchive';
+import {
+    createBackupArchive,
+    parseBackupFile,
+    restoreBackupRecordings,
+    stageBackupAttachments,
+    type BackupArchiveDeps,
+} from './backupArchive';
 
 const mockPutBlob = vi.hoisted(() => vi.fn(async () => ({})));
 
@@ -157,6 +163,23 @@ describe('createBackupArchive', () => {
         expect(mockPutBlob).toHaveBeenCalledTimes(2);
         expect(mockPutBlob).toHaveBeenCalledWith('rec-cloud', expect.any(Blob), 'audio/webm');
         expect(mockPutBlob).toHaveBeenCalledWith('rec-local', expect.any(Blob), 'video/webm');
+    });
+
+    it('restores attachment files into the device store instead of the backup JSON, keeping refused ones inline', async () => {
+        const store = makeStoreWithFiles();
+        const blobs = new Map([['https://signed.example/attachment/u/att1', new Blob(['PDF'])]]);
+        const parsed = await parseBackupFile(
+            new File([(await createBackupArchive(store, makeDeps(blobs))).blob], 'rubric-maker-backup.zip')
+        );
+        expect(parsed.attachments.map((file) => file.id)).toEqual(['att1']);
+        expect(await parsed.attachments[0].blob.text()).toBe('PDF');
+
+        const staged = JSON.parse(await stageBackupAttachments(parsed.json, parsed.attachments));
+        expect(mockPutBlob).toHaveBeenCalledWith('att_att1', expect.any(Blob), 'application/pdf');
+        expect(staged.attachments[0].dataUrl).toBe('');
+
+        mockPutBlob.mockRejectedValueOnce(new Error('QuotaExceededError'));
+        expect(await stageBackupAttachments(parsed.json, parsed.attachments)).toBe(parsed.json);
     });
 
     it('packages an attachment kept only on this device without asking the cloud for it', async () => {
