@@ -5,11 +5,13 @@ import { useMoveAttachmentBytes } from '../useMoveAttachmentBytes';
 import { useAttachmentDataUrl } from '../useAttachmentDataUrl';
 
 const store = vi.hoisted(() => ({
+    marks: new Map<string, number>(),
     putAttachmentBlob: vi.fn(async (_id: string, _blob: Blob) => true),
     loadAttachmentDataUrl: vi.fn(async (_a: Attachment): Promise<string | null> => 'data:text/plain;base64,aGk='),
 }));
 vi.mock('../../services/attachmentStore', () => ({
     hasInlineBytes: (a: Attachment) => a.dataUrl.startsWith('data:'),
+    attachmentDeletionMark: (id: string) => store.marks.get(id) ?? 0,
     putAttachmentBlob: store.putAttachmentBlob,
     loadAttachmentDataUrl: store.loadAttachmentDataUrl,
 }));
@@ -25,6 +27,7 @@ const att = (id: string, dataUrl: string): Attachment => ({
 const INLINE = 'data:text/plain;base64,aGk=';
 
 beforeEach(() => {
+    store.marks.clear();
     store.putAttachmentBlob.mockReset().mockResolvedValue(true);
     store.loadAttachmentDataUrl.mockReset().mockResolvedValue(INLINE);
 });
@@ -67,6 +70,20 @@ describe('useMoveAttachmentBytes', () => {
         await waitFor(() => expect(store.putAttachmentBlob).toHaveBeenCalledTimes(1));
 
         rerender({ list: [att('a1', INLINE)] });
+        release(true);
+
+        await waitFor(() => expect(dispatch).toHaveBeenCalledWith({ type: 'ATTACHMENT_BYTES_STORED', ids: ['a1'] }));
+        expect(store.putAttachmentBlob).toHaveBeenCalledTimes(1);
+    });
+
+    it('skips an attachment whose bytes were deleted before the hook saw the new list', async () => {
+        let release!: (stored: boolean) => void;
+        store.putAttachmentBlob.mockImplementationOnce(() => new Promise<boolean>((r) => (release = r)));
+        const dispatch = vi.fn();
+        renderHook(() => useMoveAttachmentBytes([att('a1', INLINE), att('a2', INLINE)], dispatch));
+        await waitFor(() => expect(store.putAttachmentBlob).toHaveBeenCalledTimes(1));
+
+        store.marks.set('a2', 1);
         release(true);
 
         await waitFor(() => expect(dispatch).toHaveBeenCalledWith({ type: 'ATTACHMENT_BYTES_STORED', ids: ['a1'] }));
