@@ -21,6 +21,12 @@ import { StoreData } from '../../store/storage';
 import { nanoid } from '../../utils/nanoid';
 import { dataUrlToBlob } from '../../utils/fileToDataUrl';
 import { deleteAttachmentBlobs, hasInlineBytes, putAttachmentBlob } from '../../services/attachmentStore';
+import {
+    deleteFeedbackAudio,
+    markFeedbackAudioGradesErased,
+    migratedFeedbackAudioKey,
+    referencedFeedbackAudioKeys,
+} from '../../services/feedbackAudioStore';
 import { getDb, loadDb } from '../../services/database/lazyDb';
 import { loadSupabaseConfig } from '../../services/database/supabaseConfig';
 import { isLocalMode, loadPendingQueue, localDataGeneration, removePendingWrites } from '../../store/storage';
@@ -378,6 +384,7 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         }
         const { next, changed, recordingIds, attachmentIds } = eraseStudentFromStore(getState(), id);
         const erasedGrades = getState().studentRubrics.filter((sr) => sr.studentId === id);
+        markFeedbackAudioGradesErased(erasedGrades.map((sr) => sr.id));
         if (erasedRemotely) removePendingWrites(pendingWritesForStudent(loadPendingQueue(), id, attachmentIds));
         dispatch({ type: 'ERASE_STUDENT', id });
         if (!isOffline()) await flushToLocalStorage(next, changed);
@@ -388,12 +395,14 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         if (attachmentIds.size > 0) {
             await deleteAttachmentBlobs(attachmentIds).catch(() => undefined);
         }
-        if (erasedGrades.some((sr) => sr.entries.some((e) => e.audioBlobKey))) {
-            const { deleteFeedbackAudio, referencedFeedbackAudioKeys } =
-                await import('../../services/feedbackAudioStore');
+        // An inline recording may be mid-move into the device store under its migration key.
+        const migrating = erasedGrades.flatMap((sr) =>
+            sr.entries.filter((e) => e.audioDataUrl).map((e) => migratedFeedbackAudioKey(sr, e.criterionId))
+        );
+        if (migrating.length > 0 || erasedGrades.some((sr) => sr.entries.some((e) => e.audioBlobKey))) {
             // A group grade shares its recording with the other members, who keep it.
             const kept = referencedFeedbackAudioKeys(next.studentRubrics);
-            const erased = [...referencedFeedbackAudioKeys(erasedGrades)].filter((k) => !kept.has(k));
+            const erased = [...referencedFeedbackAudioKeys(erasedGrades), ...migrating].filter((k) => !kept.has(k));
             await deleteFeedbackAudio(erased);
         }
         return { success: true, leftoverFiles };

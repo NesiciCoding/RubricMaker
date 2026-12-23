@@ -24,12 +24,17 @@ export const NO_FEEDBACK_AUDIO: Pick<ScoreEntry, 'audioDataUrl' | 'audioStorageP
 
 const pendingPuts = new Map<string, Promise<boolean>>();
 const writtenThisSession = new Set<string>();
+let lastWriteFailed = false;
 
 function put(key: string, blob: Blob): Promise<boolean> {
     writtenThisSession.add(key);
     const write = putBlob(key, blob, blob.type || 'audio/webm')
         .then(() => true)
         .catch(() => false)
+        .then((ok) => {
+            lastWriteFailed = !ok;
+            return ok;
+        })
         .finally(() => {
             if (pendingPuts.get(key) === write) pendingPuts.delete(key);
         });
@@ -55,10 +60,34 @@ export function storeFeedbackAudioAs(key: string, blob: Blob): Promise<boolean> 
     return put(key, blob);
 }
 
-export async function getFeedbackAudioBlob(key: string): Promise<Blob | null> {
+/**
+ * True when a recording has to stay inline: there is no device store, or its last write failed.
+ * `checkFeedbackAudioStore` finds out before the first recording.
+ */
+export function feedbackAudioNeedsInline(): boolean {
+    return typeof indexedDB === 'undefined' || lastWriteFailed;
+}
+
+export async function checkFeedbackAudioStore(): Promise<void> {
+    if (typeof indexedDB === 'undefined') return;
+    const key = `${FEEDBACK_AUDIO_PREFIX}probe`;
+    if (await put(key, new Blob(['probe']))) await deleteFeedbackAudio([key]);
+}
+
+/** Like getFeedbackAudioBlob, but a failed read throws instead of looking like a recording that is gone. */
+export async function readFeedbackAudioBlob(key: string): Promise<Blob | null> {
     await pendingPuts.get(key);
     try {
         return (await getBlob(key))?.blob ?? null;
+    } catch (error) {
+        if (typeof indexedDB === 'undefined') return null;
+        throw error;
+    }
+}
+
+export async function getFeedbackAudioBlob(key: string): Promise<Blob | null> {
+    try {
+        return await readFeedbackAudioBlob(key);
     } catch {
         return null;
     }
@@ -74,12 +103,25 @@ export async function deleteFeedbackAudio(keys: Iterable<string>): Promise<void>
 /** Removes every voice-feedback recording kept on this device (local data wipe / account switch). */
 export async function clearFeedbackAudioBlobs(): Promise<void> {
     try {
+        // A write still in flight (waiting on blob.arrayBuffer(), say) commits after a listing taken now.
+        await Promise.all(pendingPuts.values());
         const records = await listRecords();
         await deleteFeedbackAudio(records.filter((r) => r.id.startsWith(FEEDBACK_AUDIO_PREFIX)).map((r) => r.id));
         writtenThisSession.clear();
     } catch {
         // IndexedDB unavailable: there is nothing stored to wipe
     }
+}
+
+const erasedGrades = new Set<string>();
+
+/** Stops a pending migration from writing these erased grades' recordings back onto the device. */
+export function markFeedbackAudioGradesErased(studentRubricIds: Iterable<string>): void {
+    for (const id of studentRubricIds) erasedGrades.add(id);
+}
+
+export function isFeedbackAudioGradeErased(studentRubricId: string): boolean {
+    return erasedGrades.has(studentRubricId);
 }
 
 export function referencedFeedbackAudioKeys(...collections: readonly StudentRubric[][]): Set<string> {
