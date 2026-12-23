@@ -1,4 +1,5 @@
 import { putBlob, getBlob, deleteBlob, listIds, listRecords } from './mediaStore';
+import { loadPendingQueue } from '../store/storage';
 
 /** A blob this young may belong to a record that is not yet in the snapshot being pruned against. */
 const PRUNE_GRACE_MS = 10 * 60 * 1000;
@@ -8,7 +9,7 @@ const PRUNE_GRACE_MS = 10 * 60 * 1000;
  * keyed by `prefix` plus the record id so ids of different kinds cannot collide. Every prefix
  * must also be listed in mediaStore's NAMESPACED_KEY, or the recording sweep would delete it.
  */
-export function prefixedBlobStore(prefix: string) {
+export function prefixedBlobStore(prefix: string, queuedEntities: readonly string[] = []) {
     const blobKey = (id: string) => prefix + id;
     const pendingPuts = new Map<string, Promise<boolean>>();
 
@@ -84,14 +85,25 @@ export function prefixedBlobStore(prefix: string) {
         }
     }
 
+    function queuedIds(): Set<string> {
+        return new Set(
+            loadPendingQueue()
+                .filter((op) => op.action === 'upsert' && queuedEntities.includes(op.entity))
+                .map((op) => (op.payload as { id?: unknown } | null)?.id)
+                .filter((id): id is string => typeof id === 'string')
+        );
+    }
+
     /**
      * Deletes the bytes of records no longer in `referencedIds` — e.g. deleted on another device, so
-     * no local delete ever ran. A blob written in the last few minutes is kept: its record may have
-     * been added after the snapshot `referencedIds` was taken from.
+     * no local delete ever ran. A record of `queuedEntities` waiting in the pending-sync queue counts
+     * as referenced: the queue may hold the only reference to bytes never uploaded. A blob written in
+     * the last few minutes is kept: its record may have been added after the snapshot was taken.
      */
     async function prune(referencedIds: ReadonlySet<string>, now: number = Date.now()): Promise<void> {
+        const queued = queuedIds();
         const orphaned = (await storedIds()).filter(
-            (r) => !referencedIds.has(r.id) && now - Date.parse(r.createdAt) > PRUNE_GRACE_MS
+            (r) => !referencedIds.has(r.id) && !queued.has(r.id) && now - Date.parse(r.createdAt) > PRUNE_GRACE_MS
         );
         for (const r of orphaned) await deleteBlob(blobKey(r.id));
     }

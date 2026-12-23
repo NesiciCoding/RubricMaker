@@ -40,6 +40,7 @@ import {
     skipMigrationForSession,
     isMigrationSkippedForSession,
     importFullBackup,
+    localStorageCharsAfterSavingGrades,
     updateDefaultFormat,
     DEFAULT_GRADE_SCALES,
     loadPendingQueue,
@@ -611,6 +612,20 @@ describe('exportFullBackup', () => {
         for (const key of ['userRole', 'userEmail', 'adminPin', 'standardsApiKey', 'schoolId']) {
             expect(settings).not.toHaveProperty(key);
         }
+    });
+});
+
+describe('localStorageCharsAfterSavingGrades', () => {
+    it('replaces what the grade key holds now with what saving these grades would write', () => {
+        localStorage.clear();
+        localStorage.setItem('other', 'abc');
+        const grades = [{ id: 'sr1', entries: [] }] as unknown as StudentRubric[];
+        const written = 'rm_student_rubrics'.length + JSON.stringify(grades).length;
+
+        expect(localStorageCharsAfterSavingGrades(grades)).toBe('other'.length + 3 + written);
+        localStorage.setItem('rm_student_rubrics', 'x'.repeat(1000));
+        expect(localStorageCharsAfterSavingGrades(grades)).toBe('other'.length + 3 + written);
+        localStorage.clear();
     });
 });
 
