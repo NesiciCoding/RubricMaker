@@ -17,6 +17,7 @@ function makeAdapter() {
             async (srId: string, cId: string) => `https://portal.example.com/${srId}/${cId}?token=xyz`
         ),
         deleteFeedbackAudio: vi.fn(async () => ({ success: true })),
+        fetchStoredFeedbackAudio: vi.fn(async () => ({})),
     } as unknown as SupabaseAdapter;
 }
 
@@ -198,6 +199,25 @@ describe('FeedbackAudioSync.prepareForPush with a recording kept on this device'
             read.mockRestore();
             vi.unstubAllGlobals();
         }
+    });
+
+    it('keeps the server copy of a recording whose device copy is gone and that has no path', async () => {
+        const adapter = makeAdapter();
+        vi.mocked(adapter.fetchStoredFeedbackAudio).mockResolvedValueOnce({ audioDataUrl: DATA_URL });
+        const sync = new FeedbackAudioSync(adapter);
+
+        const out = await sync.prepareForPush(makeSr([makeEntry({ audioBlobKey: 'fba_sr1.c1.v1' })]));
+
+        expect(adapter.fetchStoredFeedbackAudio).toHaveBeenCalledWith('sr1', 'c1');
+        expect(out.entries[0]).toEqual(makeEntry({ audioDataUrl: DATA_URL }));
+    });
+
+    it('fails the push when the server copy of a lost recording cannot be read', async () => {
+        const adapter = makeAdapter();
+        vi.mocked(adapter.fetchStoredFeedbackAudio).mockRejectedValueOnce(new Error('offline'));
+        const sync = new FeedbackAudioSync(adapter);
+
+        await expect(sync.prepareForPush(makeSr([makeEntry({ audioBlobKey: 'fba_gone' })]))).rejects.toThrow('offline');
     });
 
     it('inlines a device recording into a share link', async () => {
