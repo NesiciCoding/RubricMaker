@@ -4408,6 +4408,7 @@
         "signout_pending_writes": "Certaines modifications ne sont pas encore synchronisées — vos données locales ont été conservées pour ne rien perdre.",
         "signout_unmigrated_local": "Vos données locales n'ont jamais été téléversées vers votre compte : elles ont donc été conservées sur cet appareil. Reconnectez-vous et choisissez Téléverser vers le compte pour les synchroniser.",
         "voice_feedback_dropped": "Les notes ont été enregistrées, mais le stockage de cet appareil n'a pas pu conserver {{count}} enregistrement(s) vocal(aux), qui seront perdus au rechargement. Connectez-vous au cloud ou supprimez d'anciens enregistrements pour les conserver.",
+        "attachment_not_saved": "Impossible d'enregistrer « {{name}} » sur cet appareil : le fichier n'a pas été ajouté. Libérez de l'espace, ou connectez-vous au cloud et ajoutez-le à nouveau.",
         "sync_not_allowed": "Le serveur a refusé cette modification : vous ne pouvez modifier que vos propres classes. Rien n'a été perdu."
     },
     "pendingSync": {
