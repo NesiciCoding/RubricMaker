@@ -51,12 +51,13 @@ function useMoveInlineBytes(
         void (async () => {
             const moved: BytesStored['moved'] = [];
             for (const a of inline) {
-                // Deleted (or wiped) while an earlier write was pending: storing it now would leave a blob
-                // nothing deletes. The deletion mark catches a delete that ran before this hook re-rendered.
+                // Deleted, replaced or wiped while an earlier write was pending: storing it now would leave a
+                // blob nothing deletes, or put old bytes over new ones. The deletion mark catches a delete that
+                // ran before this hook re-rendered.
                 if (
                     generation !== localDataGeneration() ||
                     marks.get(a.id) !== deletionMark(a.id) ||
-                    !current.current.some((live) => live.id === a.id)
+                    !current.current.some((live) => live.id === a.id && live.dataUrl === a.dataUrl)
                 )
                     continue;
                 const parsed = dataUrlToBlob(a.dataUrl);

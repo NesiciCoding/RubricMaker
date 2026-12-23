@@ -165,6 +165,23 @@ describe('attachment blob store', () => {
         localStorage.clear();
     });
 
+    it('keeps the latest of two overlapping writes of the same bytes, even when the earlier one is slower', async () => {
+        const original = media.putBlob;
+        let resumeFirst!: () => void;
+        const firstPaused = new Promise<void>((r) => (resumeFirst = r));
+        vi.spyOn(media, 'putBlob').mockImplementationOnce(async (...args) => {
+            await firstPaused;
+            return original(...args);
+        });
+        const first = putAttachmentBlob('same', new Blob(['first']));
+        const second = putAttachmentBlob('same', new Blob(['second']));
+        await new Promise((r) => setTimeout(r, 0));
+        resumeFirst();
+
+        expect(await Promise.all([first, second])).toEqual([true, true]);
+        expect(await records.get('att_same')?.blob.text()).toBe('second');
+    });
+
     it('waits for every overlapping write of the same bytes before deleting them, not only the latest', async () => {
         const original = media.putBlob;
         let resumeFirst!: () => void;
@@ -174,12 +191,12 @@ describe('attachment blob store', () => {
             return original(...args);
         });
         const first = putAttachmentBlob('same', new Blob(['first']));
-        await putAttachmentBlob('same', new Blob(['second']));
+        const second = putAttachmentBlob('same', new Blob(['second']));
 
         const deleted = deleteAttachmentBlobs(['same']);
         await new Promise((r) => setTimeout(r, 0));
         resumeFirst();
-        await Promise.all([first, deleted]);
+        await Promise.all([first, second, deleted]);
 
         expect(records.has('att_same')).toBe(false);
     });
