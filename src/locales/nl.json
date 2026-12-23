@@ -5340,6 +5340,10 @@
         "too_large": "\"{{name}}\" is niet toegevoegd: het is groter dan de limiet van {{limit}}.",
         "too_large_local_hint": "Deze browser kan geen bestanden op het apparaat opslaan, dus delen ze een kleine ruimte met de rest van je gegevens. Maak verbinding met een database om grotere bestanden toe te voegen.",
         "file_unavailable_offline": "Dit bestand staat niet op dit apparaat en kan nu niet worden opgehaald. Maak verbinding met internet om het te openen.",
+        "file_lost": "Dit bestand is verloren gegaan. Het stond niet meer op het apparaat waarop het was toegevoegd toen de wijziging in de cloud werd opgeslagen, dus alleen de naam en gegevens zijn bewaard. Je kunt de bijlage verwijderen om het toevoegen ongedaan te maken en het bestand daarna opnieuw toevoegen.",
+        "file_lost_remove": "Bijlage verwijderen",
+        "file_lost_remove_title": "Verloren bijlage verwijderen?",
+        "file_lost_remove_message": "\"{{name}}\" wordt verwijderd van dit apparaat en uit de cloud. Het bestand zelf is al weg.",
         "delete_title": "Bijlage verwijderen",
         "delete_message": "Deze bijlage wordt definitief verwijderd."
     },
@@ -6869,6 +6873,7 @@
         "da_sync_item_conflict": "Conflictoplossing: als lokale en cloudgegevens verschillen, wint de nieuwste wijziging. Offline gemaakte wijzigingen zijn beschermd en worden nooit overschreven door oudere cloudgegevens totdat ze zijn gesynchroniseerd.",
         "da_sync_item_loading": "Laadindicator: na het inloggen toont een balk bovenaan het scherm de voortgang van het laden van je gegevens uit de cloud. Op een nieuw apparaat of bij een groot account kan dit even duren — je rubrics, cijfers en toetsen verschijnen zodra het klaar is.",
         "da_sync_item_pending": "Indicatie voor wachtende synchronisatie: als wijzigingen niet verstuurd kunnen worden, toont een badge bovenaan hoe veel wijzigingen wachten en hoe lang de oudste al in de wachtrij staat. Klik op Nu opnieuw proberen om ze opnieuw te versturen.",
+        "da_sync_item_lost_file": "Verloren bestanden: als een offline toegevoegd bestand niet meer op het apparaat staat wanneer de wijziging wordt verstuurd (bijvoorbeeld omdat de browser zijn opslag heeft gewist), wordt de wijziging toch zonder het bestand opgeslagen. Als je de bijlage opent, staat er dat het bestand verloren is, met de optie Bijlage verwijderen om het toevoegen ongedaan te maken.",
         "da_stress_title": "Stresstest-logging",
         "da_stress_body_prefix": "Admins kunnen bouwen met",
         "da_stress_body_mid": "om diagnostische gebeurtenissen (acties, synchronisatieresultaten, fouten — nooit essaytekst, opmerkingen of cijfers) vast te leggen in een",

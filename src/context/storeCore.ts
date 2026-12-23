@@ -156,6 +156,7 @@ export type Action =
     | { type: 'ADD_ATTACHMENT'; payload: Attachment }
     | { type: 'DELETE_ATTACHMENT'; id: string }
     | { type: 'ATTACHMENT_BYTES_STORED'; ids: string[] }
+    | { type: 'ATTACHMENT_FILE_LOST'; id: string }
     | { type: 'ADD_GRADE_SCALE'; payload: GradeScale }
     | { type: 'UPDATE_GRADE_SCALE'; payload: GradeScale }
     | { type: 'DELETE_GRADE_SCALE'; id: string }
@@ -570,6 +571,14 @@ export function reducer(state: StoreData, action: Action): StoreData {
                 if (isOffline()) saveDocumentMarks(remainingMarks);
                 return { ...state, attachments: next, documentMarks: remainingMarks };
             }
+            return { ...state, attachments: next };
+        }
+        case 'ATTACHMENT_FILE_LOST': {
+            const index = state.attachments.findIndex((a) => a.id === action.id);
+            if (index < 0 || state.attachments[index].fileLost) return state;
+            const next = state.attachments.slice();
+            next[index] = { ...next[index], fileLost: true };
+            if (isOffline()) saveAttachments(next);
             return { ...state, attachments: next };
         }
         case 'ATTACHMENT_BYTES_STORED': {
