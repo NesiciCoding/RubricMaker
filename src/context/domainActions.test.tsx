@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { renderHook, act } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
     AppProvider,
@@ -1022,6 +1022,56 @@ describe('domain action creators', () => {
         deleted.mockRestore();
     });
 
+    it('waits for a stale move of a re-recorded voice recording to be cleaned up before erasure returns', async () => {
+        const audio = await import('../services/feedbackAudioStore');
+        let release!: (ok: boolean) => void;
+        const store = vi
+            .spyOn(audio, 'storeFeedbackAudioAs')
+            .mockImplementationOnce(() => new Promise<boolean>((r) => (release = r)));
+        const deleted = vi.spyOn(audio, 'deleteFeedbackAudio');
+        const { result } = renderHook(() => useRoster(), { wrapper });
+        let dave = '';
+        act(() => {
+            dave = result.current.addStudent({ name: 'Dave', classId: 'c1' }).id;
+        });
+        const entry = { criterionId: 'c1', levelId: null, checkedSubItems: [], comment: '' };
+        const sr = {
+            id: 'sr-dave',
+            rubricId: 'r-any',
+            studentId: dave,
+            entries: [{ ...entry, audioDataUrl: 'data:audio/webm;base64,aGk=' }],
+            createdAt: '2026-01-01',
+            updatedAt: '2026-01-02',
+        } as unknown as StudentRubric;
+        act(() => {
+            result.current.saveStudentRubric(sr);
+        });
+        await waitFor(() => expect(store).toHaveBeenCalled());
+        const staleKey = store.mock.calls[0][0];
+        act(() => {
+            result.current.saveStudentRubric({ ...sr, entries: [entry], updatedAt: '2026-01-03' } as StudentRubric);
+            result.current.deleteStudent(dave);
+        });
+
+        let returned = false;
+        let erasing!: Promise<unknown>;
+        act(() => {
+            erasing = result.current.eraseStudent(dave).then(() => (returned = true));
+        });
+        await act(async () => {
+            await new Promise((r) => setTimeout(r, 20));
+        });
+        expect(returned).toBe(false);
+
+        await act(async () => {
+            release(true);
+            await erasing;
+        });
+        expect(deleted).toHaveBeenCalledWith([staleKey]);
+        store.mockRestore();
+        deleted.mockRestore();
+    });
+
     it('drops queued sync writes for the student only after the server erase succeeds (#644)', async () => {
         const { storageSync } = await import('../services/database');
         const eraseStudentData = vi.fn().mockResolvedValueOnce({ success: false, error: 'boom', failed: [] });
@@ -1055,6 +1105,60 @@ describe('domain action creators', () => {
             vi.mocked(storage.isLocalMode).mockReturnValue(true);
             vi.mocked(storageSync.isConnected).mockReturnValue(false);
             vi.mocked(storage.loadPendingQueue).mockReturnValue([]);
+        }
+    });
+
+    it('erases the bytes a dropped queued write refers to, after any move into the device store has landed', async () => {
+        const { storageSync } = await import('../services/database');
+        const audio = await import('../services/feedbackAudioStore');
+        const slimming = await import('../services/pendingQueueBytes');
+        const deleted = vi.spyOn(audio, 'deleteFeedbackAudio');
+        let finishSlimming!: () => void;
+        const settle = vi
+            .spyOn(slimming, 'settlePendingQueueSlimming')
+            .mockImplementationOnce(() => new Promise<void>((r) => (finishSlimming = r)));
+        (storageSync.adapter as unknown as Record<string, unknown>).eraseStudentData = vi
+            .fn()
+            .mockResolvedValue({ success: true, failed: [], leftoverFiles: [] });
+        const queued = {
+            id: 'sr-q',
+            studentId: 'gone',
+            entries: [{ criterionId: 'c1', audioBlobKey: 'fba_queued' }],
+        };
+        vi.mocked(storage.loadPendingQueue).mockReturnValue([
+            { id: 'w1', entity: 'studentRubric', action: 'upsert', payload: queued, queuedAt: '' },
+        ] as storage.PendingWrite[]);
+        vi.mocked(storage.isLocalMode).mockReturnValue(false);
+        vi.mocked(storageSync.isConnected).mockReturnValue(true);
+        localStorage.setItem(
+            'rm_supabase_config',
+            JSON.stringify({ supabaseUrl: 'https://x.supabase.co', supabaseAnonKey: 'k' })
+        );
+        try {
+            const { result } = renderHook(() => useRoster(), { wrapper });
+            let erasing!: Promise<unknown>;
+            act(() => {
+                erasing = result.current.eraseStudent('gone');
+            });
+            await act(async () => {
+                await new Promise((r) => setTimeout(r, 0));
+            });
+            expect(settle).toHaveBeenCalled();
+            expect(storage.removePendingWrites).not.toHaveBeenCalled();
+
+            await act(async () => {
+                finishSlimming();
+                await erasing;
+            });
+            expect(storage.removePendingWrites).toHaveBeenCalledWith(['w1']);
+            expect(deleted).toHaveBeenCalledWith(['fba_queued']);
+        } finally {
+            localStorage.removeItem('rm_supabase_config');
+            vi.mocked(storage.isLocalMode).mockReturnValue(true);
+            vi.mocked(storageSync.isConnected).mockReturnValue(false);
+            vi.mocked(storage.loadPendingQueue).mockReturnValue([]);
+            settle.mockRestore();
+            deleted.mockRestore();
         }
     });
 
