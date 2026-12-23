@@ -23,6 +23,7 @@ export const NO_FEEDBACK_AUDIO: Pick<ScoreEntry, 'audioDataUrl' | 'audioStorageP
 };
 
 const pendingPuts = new Map<string, Set<Promise<boolean>>>();
+const stranded = new Map<string, Set<string>>();
 const writtenThisSession = new Set<string>();
 let lastWriteFailed = false;
 
@@ -118,6 +119,7 @@ export async function clearFeedbackAudioBlobs(): Promise<void> {
         const records = await listRecords();
         await deleteFeedbackAudio(records.filter((r) => r.id.startsWith(FEEDBACK_AUDIO_PREFIX)).map((r) => r.id));
         writtenThisSession.clear();
+        stranded.clear();
     } catch {
         // IndexedDB unavailable: there is nothing stored to wipe
     }
@@ -161,6 +163,25 @@ export async function settleFeedbackAudioMigrations(studentRubricIds: Iterable<s
     const batches = new Set<Promise<void>>();
     for (const id of studentRubricIds) for (const batch of migrations.get(id) ?? []) batches.add(batch);
     await Promise.all(batches);
+}
+
+/**
+ * Remembers migration copies whose cleanup delete failed, by grade. Their grade no longer names the
+ * key, so erasing the grade could not find them otherwise.
+ */
+export function noteStrandedFeedbackAudio(copies: Iterable<{ studentRubricId: string; key: string }>): void {
+    for (const { studentRubricId, key } of copies)
+        stranded.set(studentRubricId, (stranded.get(studentRubricId) ?? new Set()).add(key));
+}
+
+/** Hands over (and forgets) the stranded copies of these grades, for their erasure to delete. */
+export function takeStrandedFeedbackAudio(studentRubricIds: Iterable<string>): string[] {
+    const keys: string[] = [];
+    for (const id of studentRubricIds) {
+        keys.push(...(stranded.get(id) ?? []));
+        stranded.delete(id);
+    }
+    return keys;
 }
 
 export function referencedFeedbackAudioKeys(...collections: readonly StudentRubric[][]): Set<string> {
