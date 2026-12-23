@@ -581,6 +581,7 @@
         "device_storage_persisted": "Ce navigateur a accepté de ne pas effacer les données de l'application sur cet appareil quand l'espace vient à manquer.",
         "device_storage_not_persisted": "Le navigateur peut effacer les données de l'application sur cet appareil si l'espace vient à manquer.",
         "device_storage_unsupported": "Ce navigateur ne peut pas garantir la conservation des données de l'application sur cet appareil.",
+        "device_storage_unknown": "Impossible de vérifier si le navigateur conservera les données de l'application sur cet appareil. Réessayez.",
         "device_storage_usage": "{{used}} utilisés sur environ {{quota}} disponibles pour ce site.",
         "device_storage_action_keep": "Demander au navigateur de les conserver",
         "device_storage_declined": "Cela n'a pas abouti cette fois. Le navigateur pourra accepter plus tard, par exemple une fois l'application installée ou ajoutée aux favoris.",
