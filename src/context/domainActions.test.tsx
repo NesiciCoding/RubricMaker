@@ -28,6 +28,7 @@ import type {
     NewsFlashRead,
     UserTemplate,
     QuestionBankItem,
+    StudentRubric,
 } from '../types';
 import { DEFAULT_FORMAT } from '../types';
 import * as storage from '../store/storage';
@@ -37,6 +38,7 @@ import * as storage from '../store/storage';
 const versionStore = vi.hoisted(() => new Map<string, RubricVersion[]>());
 
 vi.mock('../store/storage', () => ({
+    localDataGeneration: vi.fn(() => 0),
     isMigrationDone: vi.fn(() => false),
     markMigrationDone: vi.fn(),
     isLocalMode: vi.fn(() => true),
@@ -977,6 +979,47 @@ describe('domain action creators', () => {
         expect(result.current.roster.archivedStudents).toHaveLength(0);
         expect(result.current.roster.students.map((s) => s.id)).toEqual([bob]);
         expect(result.current.grading.studentRubrics.map((sr) => sr.studentId)).toEqual([bob]);
+    });
+
+    it('erases a voice recording that is still moving into the device store', async () => {
+        const audio = await import('../services/feedbackAudioStore');
+        const deleted = vi.spyOn(audio, 'deleteFeedbackAudio');
+        const { result } = renderHook(() => useRoster(), { wrapper });
+        let carol = '';
+        act(() => {
+            carol = result.current.addStudent({ name: 'Carol', classId: 'c1' }).id;
+        });
+        const sr = {
+            id: 'sr-carol',
+            rubricId: 'r-any',
+            studentId: carol,
+            entries: [
+                {
+                    criterionId: 'c1',
+                    levelId: null,
+                    checkedSubItems: [],
+                    comment: '',
+                    audioDataUrl: 'data:audio/webm;base64,aGk=',
+                },
+            ],
+            createdAt: '2026-01-01',
+            updatedAt: '2026-01-02',
+        } as unknown as StudentRubric;
+        act(() => {
+            result.current.saveStudentRubric(sr);
+        });
+        act(() => {
+            result.current.deleteStudent(carol);
+        });
+        const saved = result.current.studentRubrics.find((g) => g.id === 'sr-carol')!;
+
+        await act(async () => {
+            await result.current.eraseStudent(carol);
+        });
+
+        expect(audio.isFeedbackAudioGradeErased('sr-carol')).toBe(true);
+        expect(deleted).toHaveBeenCalledWith([audio.migratedFeedbackAudioKey(saved, 'c1')]);
+        deleted.mockRestore();
     });
 
     it('drops queued sync writes for the student only after the server erase succeeds (#644)', async () => {

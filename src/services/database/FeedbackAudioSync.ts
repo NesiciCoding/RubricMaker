@@ -1,7 +1,7 @@
 import type { StudentRubric, ScoreEntry } from '../../types';
 import type { SupabaseAdapter } from './SupabaseAdapter';
 import { dataUrlToBlob, fileToDataUrl } from '../../utils/fileToDataUrl';
-import { getFeedbackAudioBlob, inlineDeviceFeedbackAudio } from '../feedbackAudioStore';
+import { readFeedbackAudioBlob, inlineDeviceFeedbackAudio } from '../feedbackAudioStore';
 
 const SIGNED_URL_CACHE_PREFIX = 'rm_signed_url_fb_';
 const SIGNED_URL_TTL_MS = 55 * 60 * 1000; // 55 min (teacher-playback URLs valid 60 min)
@@ -161,7 +161,8 @@ export class FeedbackAudioSync {
         if (!key) return rest;
         const known = this.uploaded.get(key);
         if (known) return { ...rest, audioStoragePath: known, audioDataUrl: undefined };
-        const blob = await getFeedbackAudioBlob(key);
+        // A failed read throws, so the push is queued and retried rather than sent without the recording.
+        const blob = await readFeedbackAudioBlob(key);
         // The recording is gone from this device (storage cleared): push what the server already has.
         if (!blob) return rest;
         const mime = blob.type || 'audio/webm';
