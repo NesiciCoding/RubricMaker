@@ -239,7 +239,7 @@ describe('saving and opening an attachment', () => {
         expect(shown.type).toBe('image/png');
     });
 
-    it.each(['image/svg+xml', 'text/html', 'text/plain'])(
+    it.each(['image/svg+xml', 'text/html', 'text/plain', 'image/png+xml', 'video/x+xml', 'image/pngx', 'image/png; x'])(
         'saves a %s file instead of opening it as a page',
         async (mimeType) => {
             await putAttachmentBlob('a1', new Blob(['<svg/>']));
