@@ -428,7 +428,10 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         // A batch still moving an erased grade's recording deletes its copy itself; wait for that.
         await settleFeedbackAudioMigrations(erasedGrades.map((sr) => sr.id));
         // Copies whose cleanup failed are named by no grade any more; their keys still carry the grade id.
-        const stranded = await migratedFeedbackAudioOf(erasedGrades.map((sr) => sr.id));
+        const found = await migratedFeedbackAudioOf(erasedGrades.map((sr) => sr.id));
+        const stranded = found ?? [];
+        // Unlisted, a stale copy can't be ruled out, so the erasure is not reported as complete.
+        if (found === null) deviceFilesLeft += 1;
         // An inline recording may be mid-move into the device store under its migration key.
         const migrating = erasedGrades.flatMap((sr) =>
             sr.entries.filter((e) => e.audioDataUrl).map((e) => migratedFeedbackAudioKey(sr, e.criterionId))

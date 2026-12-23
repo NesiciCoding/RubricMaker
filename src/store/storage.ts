@@ -48,6 +48,7 @@ import { SCHOOL_YEARS } from '../data/schoolYears';
 import { putSnapshot, getSnapshot, clearSnapshots, isCloudHydrated } from '../services/snapshotCache';
 import { BUILDER_DRAFT_KEY_PREFIX, type BuilderDraft } from '../utils/testBuilderDraft';
 import type { HydrateTally } from '../services/database/hydrateReport';
+import { clearMediaStore } from '../services/mediaStore';
 
 export { DEFAULT_SETTINGS, withSettingsDefaults };
 
@@ -1646,15 +1647,12 @@ export function clearLocalData(): void {
     resetPersistedCollections();
     resetSnapshotPool();
     void clearSnapshots();
-    // The two prefixed clears settle their in-flight writes and session state first; then the rest
-    // of the media store (recordings, scans) goes, so no previous account's file outlives a wipe.
-    void Promise.all([
-        import('../services/attachmentStore').then((m) => m.clearAttachmentBlobs()),
-        import('../services/feedbackAudioStore').then((m) => m.clearFeedbackAudioBlobs()),
-    ])
-        .then(() => import('../services/mediaStore'))
-        .then((m) => m.clearMediaStore())
-        .catch(() => {});
+    // The whole-store clear is started now so its transaction is created before any write the next
+    // session makes (IndexedDB runs readwrite transactions on a store in creation order). The prefixed
+    // clears then wait for this session's in-flight attachment and voice-feedback writes and delete them.
+    void clearMediaStore();
+    void import('../services/attachmentStore').then((m) => m.clearAttachmentBlobs()).catch(() => {});
+    void import('../services/feedbackAudioStore').then((m) => m.clearFeedbackAudioBlobs()).catch(() => {});
 }
 
 // ─── Incremental-sync watermarks ───────────────────────────────────────────────

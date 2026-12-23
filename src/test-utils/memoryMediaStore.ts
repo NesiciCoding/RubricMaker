@@ -17,5 +17,6 @@ export function memoryMediaStore() {
         deleteBlob: async (id: string) => void records.delete(id),
         listIds: async () => [...records.keys()],
         listRecords: async () => [...records.values()],
+        clearMediaStore: async () => records.clear(),
     };
 }
