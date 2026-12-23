@@ -1059,6 +1059,39 @@ describe('domain action creators', () => {
         listed.mockRestore();
     });
 
+    it('reports the device erasure as incomplete when the device store cannot be listed', async () => {
+        const media = await import('../services/mediaStore');
+        const listed = vi.spyOn(media, 'listIds').mockRejectedValue(new Error('idb broken'));
+        vi.stubGlobal('indexedDB', {});
+        const { result } = renderHook(() => useRoster(), { wrapper });
+        let eve = '';
+        act(() => {
+            eve = result.current.addStudent({ name: 'Eve', classId: 'c1' }).id;
+        });
+        act(() => {
+            result.current.saveStudentRubric({
+                id: 'sr-eve',
+                rubricId: 'r-any',
+                studentId: eve,
+                entries: [{ criterionId: 'c1', levelId: null, checkedSubItems: [], comment: '' }],
+                createdAt: '2026-01-01',
+                updatedAt: '2026-01-02',
+            } as unknown as StudentRubric);
+        });
+        act(() => {
+            result.current.deleteStudent(eve);
+        });
+
+        let outcome: { success: boolean; deviceFilesLeft: number } | undefined;
+        await act(async () => {
+            outcome = await result.current.eraseStudent(eve);
+        });
+
+        vi.unstubAllGlobals();
+        expect(outcome).toMatchObject({ success: true, deviceFilesLeft: 1 });
+        listed.mockRestore();
+    });
+
     it('reports a device copy of an erased recording whose delete failed', async () => {
         const audio = await import('../services/feedbackAudioStore');
         const deleted = vi.spyOn(audio, 'deleteFeedbackAudio').mockResolvedValueOnce(['fba_stuck']);
