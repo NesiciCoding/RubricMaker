@@ -13,9 +13,14 @@ export function prefixedBlobStore(prefix: string, queuedEntities: readonly strin
     const blobKey = (id: string) => prefix + id;
     const pendingPuts = new Map<string, Set<Promise<boolean>>>();
 
-    /** Resolves true once the bytes are durably stored; false when IndexedDB is unavailable or the write failed. */
+    /**
+     * Resolves true once the bytes are durably stored; false when IndexedDB is unavailable or the write failed.
+     * Writes of one record's bytes run one after another, so the latest one is the one that stays.
+     */
     function put(id: string, blob: Blob): Promise<boolean> {
-        const write = putBlob(blobKey(id), blob, blob.type || 'application/octet-stream')
+        const earlier = Promise.all(pendingPuts.get(id) ?? []);
+        const write = earlier
+            .then(() => putBlob(blobKey(id), blob, blob.type || 'application/octet-stream'))
             .then(() => true)
             .catch(() => false)
             .finally(() => {
