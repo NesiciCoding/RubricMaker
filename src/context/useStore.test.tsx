@@ -78,6 +78,8 @@ vi.mock('../store/storage', () => ({
     saveEssayGroups: vi.fn(),
     onStorageQuotaExceeded: vi.fn(),
     onVoiceFeedbackDropped: vi.fn(),
+    onAttachmentNotSaved: vi.fn(),
+    notifyAttachmentNotSaved: vi.fn(),
     exportStore: vi.fn((state) => state),
     importFullBackup: vi.fn(() => true),
     loadRubricVersions: vi.fn(() => []),
