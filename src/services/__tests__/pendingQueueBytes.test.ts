@@ -114,6 +114,22 @@ describe('slimPendingWrite', () => {
         expect((loadPendingQueue()[0].payload as StudentRubric).entries[0].audioDataUrl).toBe(AUDIO);
     });
 
+    it('never deletes bytes that were on the device before it moved them', async () => {
+        await media.putBlob('att_a1', new Blob(['file bytes']), 'text/plain');
+        await media.putBlob('fba_sr1.c1.2026-03-01T00:00:00.000Z', new Blob(['voice']), 'audio/webm');
+        const queued = [
+            addToPendingQueue({ entity: 'attachment', action: 'upsert', payload: attachment(), entityId: 'a1' })!,
+            addToPendingQueue({ entity: 'studentRubric', action: 'upsert', payload: grade(AUDIO), entityId: 'sr1' })!,
+        ];
+        const guard = () => {
+            throw new Error('account changed');
+        };
+
+        for (const id of queued) await slimPendingWrite(id, guard);
+
+        expect([...records.keys()].sort()).toEqual(['att_a1', 'fba_sr1.c1.2026-03-01T00:00:00.000Z']);
+    });
+
     it('lets callers wait for a write still being moved', async () => {
         const id = addToPendingQueue({
             entity: 'attachment',
