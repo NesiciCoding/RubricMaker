@@ -1,7 +1,7 @@
 /**
  * Whether the browser has agreed to keep this site's data (localStorage and IndexedDB) when space
  * runs low, instead of clearing it like a cache. Without it the device copy of offline work can be
- * evicted; with it the browser may still clear it (Safari after seven days without a visit), so a
+ * evicted; with it the browser may still clear it (Safari after seven days of use without a visit, unless the app is on the Home Screen), so a
  * backup or the cloud copy remains the only real protection.
  */
 export type PersistState = 'persisted' | 'not-persisted' | 'unsupported';
