@@ -5,9 +5,9 @@ import { loadPendingQueue } from '../store/storage';
 const PRUNE_GRACE_MS = 10 * 60 * 1000;
 
 /**
- * File bytes for one kind of record in the shared `rm_media` blob store (services/mediaStore),
- * keyed by `prefix` plus the record id so ids of different kinds cannot collide. Every prefix
- * must also be listed in mediaStore's NAMESPACED_KEY, or the recording sweep would delete it.
+ * File bytes for one kind of record in the `rm_files` database (services/mediaStore), keyed by
+ * `prefix` plus the record id so ids of different kinds cannot collide. Every prefix must also be
+ * listed in mediaStore's FILE_KEY, or the bytes land in rm_media, where recording sweeps reach them.
  */
 export function prefixedBlobStore(prefix: string, queuedEntities: readonly string[] = []) {
     const blobKey = (id: string) => prefix + id;

@@ -4,7 +4,7 @@ import { test, expect } from '../fixtures/app.fixture';
 import { readLocalStorage } from '../fixtures/storage.helpers';
 
 /**
- * An uploaded export template's .docx lives in the `rm_media` IndexedDB store under `tpl_`; the
+ * An uploaded export template's .docx lives in the `rm_files` IndexedDB database under `tpl_`; the
  * template record keeps only the styling parsed from it, which is all an export reads.
  */
 
@@ -28,7 +28,7 @@ async function storedBlobSize(page: Page, key: string): Promise<number | null> {
     return page.evaluate(
         (k) =>
             new Promise<number | null>((resolve, reject) => {
-                const open = indexedDB.open('rm_media');
+                const open = indexedDB.open('rm_files');
                 open.onerror = () => reject(open.error);
                 open.onsuccess = () => {
                     const db = open.result;

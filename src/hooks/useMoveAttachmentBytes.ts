@@ -1,11 +1,30 @@
 import { useEffect, useRef, type Dispatch } from 'react';
 import type { Attachment, ExportTemplate } from '../types';
 import { dataUrlToBlob } from '../utils/fileToDataUrl';
-import { attachmentDeletionMark, hasInlineBytes, putAttachmentBlob } from '../services/attachmentStore';
-import { exportTemplateDeletionMark, putExportTemplateBlob } from '../services/exportTemplateStore';
+import {
+    attachmentDeletionMark,
+    deleteAttachmentBlobs,
+    hasInlineBytes,
+    putAttachmentBlob,
+} from '../services/attachmentStore';
+import {
+    deleteExportTemplateBlobs,
+    exportTemplateDeletionMark,
+    putExportTemplateBlob,
+} from '../services/exportTemplateStore';
 import { localDataGeneration } from '../store/storage';
 
-type BytesStored = { type: 'ATTACHMENT_BYTES_STORED' | 'EXPORT_TEMPLATE_BYTES_STORED'; ids: string[] };
+type BytesStored = {
+    type: 'ATTACHMENT_BYTES_STORED' | 'EXPORT_TEMPLATE_BYTES_STORED';
+    /** The inline value each record had when its bytes were stored: a record that has another by now keeps it. */
+    moved: Array<{ id: string; dataUrl: string }>;
+};
+
+interface ByteStore {
+    put: (id: string, blob: Blob) => Promise<boolean>;
+    remove: (ids: string[]) => Promise<unknown>;
+    deletionMark: (id: string) => number;
+}
 
 /**
  * Moves the bytes of any record still carrying them inline (just added, cached before this
@@ -15,8 +34,7 @@ type BytesStored = { type: 'ATTACHMENT_BYTES_STORED' | 'EXPORT_TEMPLATE_BYTES_ST
  */
 function useMoveInlineBytes(
     items: Array<{ id: string; dataUrl: string }>,
-    put: (id: string, blob: Blob) => Promise<boolean>,
-    deletionMark: (id: string) => number,
+    { put, remove, deletionMark }: ByteStore,
     type: BytesStored['type'],
     dispatch: Dispatch<BytesStored>
 ): void {
@@ -30,7 +48,7 @@ function useMoveInlineBytes(
         const generation = localDataGeneration();
         const marks = new Map(inline.map((a) => [a.id, deletionMark(a.id)]));
         void (async () => {
-            const stored: string[] = [];
+            const moved: BytesStored['moved'] = [];
             for (const a of inline) {
                 // Deleted (or wiped) while an earlier write was pending: storing it now would leave a blob
                 // nothing deletes. The deletion mark catches a delete that ran before this hook re-rendered.
@@ -41,25 +59,36 @@ function useMoveInlineBytes(
                 )
                     continue;
                 const parsed = dataUrlToBlob(a.dataUrl);
-                if (parsed && (await put(a.id, parsed.blob))) stored.push(a.id);
+                if (!parsed || !(await put(a.id, parsed.blob))) continue;
+                // A wipe that ran during the write did not wait for it, so the bytes outlived it.
+                if (generation !== localDataGeneration()) {
+                    void remove([a.id]);
+                    continue;
+                }
+                moved.push({ id: a.id, dataUrl: a.dataUrl });
             }
-            if (stored.length > 0) dispatch({ type, ids: stored });
+            if (moved.length > 0) dispatch({ type, moved });
             // A later record with the same id (a restore) may carry bytes again and should be moved too.
-            for (const id of stored) attempted.current.delete(id);
+            for (const { id } of moved) attempted.current.delete(id);
         })();
-    }, [items, put, deletionMark, type, dispatch]);
+    }, [items, put, remove, deletionMark, type, dispatch]);
 }
 
+const ATTACHMENT_BYTES: ByteStore = {
+    put: putAttachmentBlob,
+    remove: deleteAttachmentBlobs,
+    deletionMark: attachmentDeletionMark,
+};
+const EXPORT_TEMPLATE_BYTES: ByteStore = {
+    put: putExportTemplateBlob,
+    remove: deleteExportTemplateBlobs,
+    deletionMark: exportTemplateDeletionMark,
+};
+
 export function useMoveAttachmentBytes(attachments: Attachment[], dispatch: Dispatch<BytesStored>): void {
-    useMoveInlineBytes(attachments, putAttachmentBlob, attachmentDeletionMark, 'ATTACHMENT_BYTES_STORED', dispatch);
+    useMoveInlineBytes(attachments, ATTACHMENT_BYTES, 'ATTACHMENT_BYTES_STORED', dispatch);
 }
 
 export function useMoveExportTemplateBytes(templates: ExportTemplate[], dispatch: Dispatch<BytesStored>): void {
-    useMoveInlineBytes(
-        templates,
-        putExportTemplateBlob,
-        exportTemplateDeletionMark,
-        'EXPORT_TEMPLATE_BYTES_STORED',
-        dispatch
-    );
+    useMoveInlineBytes(templates, EXPORT_TEMPLATE_BYTES, 'EXPORT_TEMPLATE_BYTES_STORED', dispatch);
 }

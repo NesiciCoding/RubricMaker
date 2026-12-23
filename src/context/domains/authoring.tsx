@@ -17,7 +17,13 @@ import type {
     UserTemplate,
     VocabularyItem,
 } from '../../types';
-import { StoreData, addToPendingQueue, loadRubricVersions, upsertRubricVersion } from '../../store/storage';
+import {
+    StoreData,
+    addToPendingQueue,
+    loadRubricVersions,
+    localDataGeneration,
+    upsertRubricVersion,
+} from '../../store/storage';
 import { nanoid } from '../../utils/nanoid';
 import { dataUrlToBlob } from '../../utils/fileToDataUrl';
 import { hasInlineBytes } from '../../services/attachmentStore';
@@ -278,10 +284,18 @@ export function createAuthoringActions(ctx: StoreActionsCtx): AuthoringActions {
         }
         // As for attachments: the .docx reaches the device blob store before the record reaches
         // state, so neither state nor the localStorage cache holds it; a store that can't take it
-        // leaves it inline.
-        void putExportTemplateBlob(template.id, parsed.blob).then((stored) =>
-            dispatch({ type: 'ADD_EXPORT_TEMPLATE', payload: stored ? { ...template, dataUrl: '' } : template })
-        );
+        // leaves it inline. An add that outlives a wipe or an account switch belonged to the data
+        // that was there when it started.
+        const generation = localDataGeneration();
+        const owner = getDb()?.storageSync.getCurrentUserId() ?? null;
+        void putExportTemplateBlob(template.id, parsed.blob).then((stored) => {
+            const ownerNow = getDb()?.storageSync.getCurrentUserId() ?? null;
+            if (generation !== localDataGeneration() || (owner && ownerNow && owner !== ownerNow)) {
+                void deleteExportTemplateBlobs([template.id]);
+                return;
+            }
+            dispatch({ type: 'ADD_EXPORT_TEMPLATE', payload: stored ? { ...template, dataUrl: '' } : template });
+        });
         if (isOffline()) void askToKeepDeviceData();
         return template;
     };
