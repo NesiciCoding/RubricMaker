@@ -32,7 +32,14 @@ import {
 import { settlePendingQueueSlimming } from '../../services/pendingQueueBytes';
 import { getDb, loadDb } from '../../services/database/lazyDb';
 import { loadSupabaseConfig } from '../../services/database/supabaseConfig';
-import { isLocalMode, loadPendingQueue, localDataGeneration, removePendingWrites } from '../../store/storage';
+import {
+    isLocalMode,
+    loadPendingQueue,
+    localDataGeneration,
+    notifyAttachmentNotSaved,
+    removePendingWrites,
+} from '../../store/storage';
+import { LOCAL_ATTACHMENT_MAX_BYTES } from '../../utils/attachmentLimits';
 import { eraseStudentFromStore, pendingWritesForStudent } from '../../utils/eraseStudent';
 import { staleCohortOverridePatch } from '../../utils/cohortOverrides';
 import { logAuditEvent } from '../../services/database/AuditLogger';
@@ -340,6 +347,12 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
             const ownerNow = getDb()?.storageSync.getCurrentUserId() ?? null;
             if (generation !== localDataGeneration() || (owner && ownerNow && owner !== ownerNow)) {
                 void deleteAttachmentBlobs([att.id]);
+                return;
+            }
+            // Offline, inline bytes only last if they fit localStorage; a larger file would be shown now
+            // and gone on reload, so it is refused and the user told instead.
+            if (!stored && isOffline() && parsed.blob.size > LOCAL_ATTACHMENT_MAX_BYTES) {
+                notifyAttachmentNotSaved(att.name);
                 return;
             }
             dispatch({ type: 'ADD_ATTACHMENT', payload: stored ? { ...att, dataUrl: '' } : att });
