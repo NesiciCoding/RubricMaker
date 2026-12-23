@@ -26,7 +26,7 @@ describe('persistentStorage', () => {
         stubStorage({ persisted: vi.fn().mockResolvedValue(false) });
         expect(await persistState()).toBe('not-persisted');
         stubStorage({ persisted: vi.fn().mockRejectedValue(new Error('nope')) });
-        expect(await persistState()).toBe('not-persisted');
+        expect(await persistState()).toBe('unknown');
     });
 
     it('does not ask again when the data is already kept', async () => {
@@ -36,13 +36,13 @@ describe('persistentStorage', () => {
         expect(persist).not.toHaveBeenCalled();
     });
 
-    it("returns the browser's answer, and treats an error as a refusal", async () => {
+    it("returns the browser's answer, and an error as unknown rather than a refusal", async () => {
         stubStorage({ persisted: vi.fn().mockResolvedValue(false), persist: vi.fn().mockResolvedValue(true) });
         expect(await requestPersistentStorage()).toBe('persisted');
         stubStorage({ persisted: vi.fn().mockResolvedValue(false), persist: vi.fn().mockResolvedValue(false) });
         expect(await requestPersistentStorage()).toBe('not-persisted');
         stubStorage({ persist: vi.fn().mockRejectedValue(new Error('denied')) });
-        expect(await requestPersistentStorage()).toBe('not-persisted');
+        expect(await requestPersistentStorage()).toBe('unknown');
     });
 
     it('asks only once per session on its own', async () => {

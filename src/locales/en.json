@@ -584,6 +584,7 @@
         "device_storage_persisted": "This browser has agreed not to clear the app's data on this device when space runs low.",
         "device_storage_not_persisted": "The browser may clear the app's data on this device when space runs low.",
         "device_storage_unsupported": "This browser can't promise to keep the app's data on this device.",
+        "device_storage_unknown": "Couldn't check whether the browser will keep the app's data on this device. Try again.",
         "device_storage_usage": "Using {{used}} of about {{quota}} available to this site.",
         "device_storage_action_keep": "Ask the browser to keep it",
         "device_storage_declined": "The browser didn't keep it this time. It may agree later, for example once the app is installed or bookmarked.",

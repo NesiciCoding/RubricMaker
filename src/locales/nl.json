@@ -584,6 +584,7 @@
         "device_storage_persisted": "Deze browser heeft toegezegd de gegevens van de app op dit apparaat niet te wissen als de ruimte opraakt.",
         "device_storage_not_persisted": "De browser kan de gegevens van de app op dit apparaat wissen als de ruimte opraakt.",
         "device_storage_unsupported": "Deze browser kan niet toezeggen de gegevens van de app op dit apparaat te bewaren.",
+        "device_storage_unknown": "Kon niet controleren of de browser de gegevens van de app op dit apparaat bewaart. Probeer het opnieuw.",
         "device_storage_usage": "{{used}} in gebruik van de ongeveer {{quota}} die deze site mag gebruiken.",
         "device_storage_action_keep": "Vraag de browser ze te bewaren",
         "device_storage_declined": "Dat is deze keer niet gelukt. Later kan de browser wel instemmen, bijvoorbeeld als de app is geïnstalleerd of als bladwijzer is opgeslagen.",
