@@ -25,9 +25,9 @@ import {
     deleteFeedbackAudio,
     markFeedbackAudioGradesErased,
     migratedFeedbackAudioKey,
+    migratedFeedbackAudioOf,
     referencedFeedbackAudioKeys,
     settleFeedbackAudioMigrations,
-    takeStrandedFeedbackAudio,
 } from '../../services/feedbackAudioStore';
 import { getDb, loadDb } from '../../services/database/lazyDb';
 import { loadSupabaseConfig } from '../../services/database/supabaseConfig';
@@ -409,8 +409,8 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         }
         // A batch still moving an erased grade's recording deletes its copy itself; wait for that.
         await settleFeedbackAudioMigrations(erasedGrades.map((sr) => sr.id));
-        // Copies whose cleanup failed are named by no grade any more; only this list still knows them.
-        const stranded = takeStrandedFeedbackAudio(erasedGrades.map((sr) => sr.id));
+        // Copies whose cleanup failed are named by no grade any more; their keys still carry the grade id.
+        const stranded = await migratedFeedbackAudioOf(erasedGrades.map((sr) => sr.id));
         // An inline recording may be mid-move into the device store under its migration key.
         const migrating = erasedGrades.flatMap((sr) =>
             sr.entries.filter((e) => e.audioDataUrl).map((e) => migratedFeedbackAudioKey(sr, e.criterionId))
@@ -422,9 +422,9 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         ) {
             // A group grade shares its recording with the other members, who keep it.
             const kept = referencedFeedbackAudioKeys(next.studentRubrics);
-            const erased = [...referencedFeedbackAudioKeys(erasedGrades), ...migrating, ...stranded].filter(
-                (k) => !kept.has(k)
-            );
+            const erased = [
+                ...new Set([...referencedFeedbackAudioKeys(erasedGrades), ...migrating, ...stranded]),
+            ].filter((k) => !kept.has(k));
             deviceFilesLeft += (await deleteFeedbackAudio(erased)).length;
         }
         return { success: true, leftoverFiles, deviceFilesLeft };

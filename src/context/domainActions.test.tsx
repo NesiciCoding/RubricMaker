@@ -1022,9 +1022,12 @@ describe('domain action creators', () => {
         deleted.mockRestore();
     });
 
-    it('retries and reports a stale migration copy whose cleanup failed when its grade is erased', async () => {
+    it('deletes and reports a stale migration copy whose cleanup failed, found by its grade id after a reload', async () => {
         const audio = await import('../services/feedbackAudioStore');
-        audio.noteStrandedFeedbackAudio([{ studentRubricId: 'sr-eve', key: 'fba_sr-eve.c1.old' }]);
+        const media = await import('../services/mediaStore');
+        const listed = vi
+            .spyOn(media, 'listIds')
+            .mockResolvedValue(['fba_sr-eve.c1.old', 'fba_sr-eve2.c1.v1', 'fba_other', 'att_x']);
         const deleted = vi.spyOn(audio, 'deleteFeedbackAudio').mockResolvedValueOnce(['fba_sr-eve.c1.old']);
         const { result } = renderHook(() => useRoster(), { wrapper });
         let eve = '';
@@ -1053,6 +1056,7 @@ describe('domain action creators', () => {
         expect(deleted).toHaveBeenCalledWith(['fba_sr-eve.c1.old']);
         expect(outcome).toMatchObject({ success: true, deviceFilesLeft: 1 });
         deleted.mockRestore();
+        listed.mockRestore();
     });
 
     it('reports a device copy of an erased recording whose delete failed', async () => {
