@@ -22,7 +22,7 @@ export const NO_FEEDBACK_AUDIO: Pick<ScoreEntry, 'audioDataUrl' | 'audioStorageP
     audioBlobKey: undefined,
 };
 
-const pendingPuts = new Map<string, Promise<boolean>>();
+const pendingPuts = new Map<string, Set<Promise<boolean>>>();
 const writtenThisSession = new Set<string>();
 let lastWriteFailed = false;
 
@@ -36,10 +36,17 @@ function put(key: string, blob: Blob): Promise<boolean> {
             return ok;
         })
         .finally(() => {
-            if (pendingPuts.get(key) === write) pendingPuts.delete(key);
+            const writes = pendingPuts.get(key);
+            writes?.delete(write);
+            if (writes?.size === 0) pendingPuts.delete(key);
         });
-    pendingPuts.set(key, write);
+    pendingPuts.set(key, (pendingPuts.get(key) ?? new Set()).add(write));
     return write;
+}
+
+/** Waits for every write to `key` still in flight, not only the latest: an older one can commit last. */
+async function writesSettled(key: string): Promise<void> {
+    await Promise.all(pendingPuts.get(key) ?? []);
 }
 
 /** Stores a fresh recording; resolves to its key, or null when the device store can't take it. */
@@ -76,7 +83,7 @@ export async function checkFeedbackAudioStore(): Promise<void> {
 
 /** Like getFeedbackAudioBlob, but a failed read throws instead of looking like a recording that is gone. */
 export async function readFeedbackAudioBlob(key: string): Promise<Blob | null> {
-    await pendingPuts.get(key);
+    await writesSettled(key);
     try {
         return (await getBlob(key))?.blob ?? null;
     } catch (error) {
@@ -93,18 +100,21 @@ export async function getFeedbackAudioBlob(key: string): Promise<Blob | null> {
     }
 }
 
-export async function deleteFeedbackAudio(keys: Iterable<string>): Promise<void> {
+/** Resolves to the keys whose recording could not be deleted; the orphan prune retries them. */
+export async function deleteFeedbackAudio(keys: Iterable<string>): Promise<string[]> {
+    const failed: string[] = [];
     for (const key of keys) {
-        await pendingPuts.get(key);
-        await deleteBlob(key).catch(() => {});
+        await writesSettled(key);
+        await deleteBlob(key).catch(() => failed.push(key));
     }
+    return failed;
 }
 
 /** Removes every voice-feedback recording kept on this device (local data wipe / account switch). */
 export async function clearFeedbackAudioBlobs(): Promise<void> {
     try {
         // A write still in flight (waiting on blob.arrayBuffer(), say) commits after a listing taken now.
-        await Promise.all(pendingPuts.values());
+        await Promise.all([...pendingPuts.values()].flatMap((writes) => [...writes]));
         const records = await listRecords();
         await deleteFeedbackAudio(records.filter((r) => r.id.startsWith(FEEDBACK_AUDIO_PREFIX)).map((r) => r.id));
         writtenThisSession.clear();

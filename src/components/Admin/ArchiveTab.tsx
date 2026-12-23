@@ -60,8 +60,11 @@ export default function ArchiveTab() {
                         : t('admin.erase_failed', { error: result.error ?? t('common.unknown_error') }),
                     'error'
                 );
-            } else if (result.leftoverFiles > 0) {
-                showToast(t('admin.erase_partial', { n: result.leftoverFiles }), 'warning');
+            } else if (result.leftoverFiles > 0 || result.deviceFilesLeft > 0) {
+                if (result.leftoverFiles > 0)
+                    showToast(t('admin.erase_partial', { n: result.leftoverFiles }), 'warning');
+                if (result.deviceFilesLeft > 0)
+                    showToast(t('admin.erase_device_partial', { n: result.deviceFilesLeft }), 'warning');
             } else {
                 showToast(t('admin.erase_success'), 'success');
             }

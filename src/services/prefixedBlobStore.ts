@@ -11,7 +11,7 @@ const PRUNE_GRACE_MS = 10 * 60 * 1000;
  */
 export function prefixedBlobStore(prefix: string, queuedEntities: readonly string[] = []) {
     const blobKey = (id: string) => prefix + id;
-    const pendingPuts = new Map<string, Promise<boolean>>();
+    const pendingPuts = new Map<string, Set<Promise<boolean>>>();
 
     /** Resolves true once the bytes are durably stored; false when IndexedDB is unavailable or the write failed. */
     function put(id: string, blob: Blob): Promise<boolean> {
@@ -19,15 +19,22 @@ export function prefixedBlobStore(prefix: string, queuedEntities: readonly strin
             .then(() => true)
             .catch(() => false)
             .finally(() => {
-                if (pendingPuts.get(id) === write) pendingPuts.delete(id);
+                const writes = pendingPuts.get(id);
+                writes?.delete(write);
+                if (writes?.size === 0) pendingPuts.delete(id);
             });
-        pendingPuts.set(id, write);
+        pendingPuts.set(id, (pendingPuts.get(id) ?? new Set()).add(write));
         return write;
+    }
+
+    /** Waits for every write of these bytes still in flight, not only the latest: an older one can commit last. */
+    async function writesSettled(id: string): Promise<void> {
+        await Promise.all(pendingPuts.get(id) ?? []);
     }
 
     /** Like get, but a failed read throws instead of looking like bytes that were never stored here. */
     async function read(id: string): Promise<Blob | null> {
-        await pendingPuts.get(id);
+        await writesSettled(id);
         try {
             return (await getBlob(blobKey(id)))?.blob ?? null;
         } catch (error) {
@@ -51,13 +58,16 @@ export function prefixedBlobStore(prefix: string, queuedEntities: readonly strin
         return deletions.get(id) ?? 0;
     }
 
-    async function remove(records: Iterable<string>): Promise<void> {
+    /** Resolves to the ids whose bytes could not be deleted; the orphan prune retries them. */
+    async function remove(records: Iterable<string>): Promise<string[]> {
         const ids = [...records];
+        const failed: string[] = [];
         for (const id of ids) deletions.set(id, deletionMark(id) + 1);
         for (const id of ids) {
-            await pendingPuts.get(id);
-            await deleteBlob(blobKey(id)).catch(() => {});
+            await writesSettled(id);
+            await deleteBlob(blobKey(id)).catch(() => failed.push(id));
         }
+        return failed;
     }
 
     async function storedIds(): Promise<Array<{ id: string; createdAt: string }>> {
