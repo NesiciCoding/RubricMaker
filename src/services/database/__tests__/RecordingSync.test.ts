@@ -12,9 +12,7 @@ function makeAdapter() {
         getRecordingSignedUrl: vi.fn(async () => 'https://example.com/signed-url'),
         deleteRecordingMetadata: vi.fn(async () => ({ success: true })),
         fetchRecordingIdsForSession: vi.fn(async () => [] as string[]),
-        fetchRecordingMetadata: vi.fn(
-            async () => [] as Array<SessionRecording & { sessionId: string; storagePath?: string }>
-        ),
+        fetchUploadedRecordingIds: vi.fn(async (): Promise<Set<string> | null> => new Set()),
     } as unknown as SupabaseAdapter;
 }
 
@@ -38,21 +36,37 @@ describe('RecordingSync', () => {
             await putBlob(id, new Blob(['x']), 'audio/webm');
         }
         const adapter = makeAdapter();
-        vi.mocked(adapter.fetchRecordingMetadata).mockResolvedValue([
-            { ...recording, id: 'rec-up', sessionId: 's1', storagePath: 'user1/rec-up' },
-            { ...recording, id: 'rec-no-path', sessionId: 's1' },
-        ]);
+        vi.mocked(adapter.fetchUploadedRecordingIds).mockResolvedValue(new Set(['rec-up']));
 
         expect((await new RecordingSync(adapter).deviceOnlyRecordingIds()).sort()).toEqual([
             'rec-no-path',
             'rec-unknown',
         ]);
+        expect(vi.mocked(adapter.fetchUploadedRecordingIds).mock.calls[0][0].sort()).toEqual([
+            'rec-no-path',
+            'rec-unknown',
+            'rec-up',
+        ]);
+    });
+
+    it('counts every local recording as device-only when the cloud lookup fails', async () => {
+        await putBlob('rec-a', new Blob(['x']), 'audio/webm');
+        const adapter = makeAdapter();
+        vi.mocked(adapter.fetchUploadedRecordingIds).mockResolvedValue(null);
+        expect(await new RecordingSync(adapter).deviceOnlyRecordingIds()).toEqual(['rec-a']);
+    });
+
+    it('rejects instead of reporting none when the device store cannot be listed', async () => {
+        const media = await import('../../mediaStore');
+        const spy = vi.spyOn(media, 'listRecordingIds').mockRejectedValueOnce(new Error('idb broken'));
+        await expect(new RecordingSync(makeAdapter()).deviceOnlyRecordingIds()).rejects.toThrow('idb broken');
+        spy.mockRestore();
     });
 
     it('does not ask the cloud when no recording is on this device', async () => {
         const adapter = makeAdapter();
         expect(await new RecordingSync(adapter).deviceOnlyRecordingIds()).toEqual([]);
-        expect(adapter.fetchRecordingMetadata).not.toHaveBeenCalled();
+        expect(adapter.fetchUploadedRecordingIds).not.toHaveBeenCalled();
     });
 
     it('pushRecording uploads the local blob and upserts metadata', async () => {

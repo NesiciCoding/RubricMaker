@@ -1663,6 +1663,25 @@ export class SupabaseAdapter {
         }));
     }
 
+    /** Which of these recordings have a file in the cloud, asked in bounded batches; null if any batch failed. */
+    async fetchUploadedRecordingIds(ids: string[]): Promise<Set<string> | null> {
+        try {
+            const chunks = await mapLimit(chunkIds(ids), CHUNK_CONCURRENCY, async (chunk) => {
+                const { data, error } = await this.db()
+                    .from('recording_metadata')
+                    .select('id')
+                    .in('id', chunk)
+                    .not('storage_path', 'is', null);
+                if (error) throw error;
+                return (data ?? []).map((r: { id: string }) => r.id);
+            });
+            return new Set(chunks.flat());
+        } catch (error) {
+            console.error('fetchUploadedRecordingIds', error);
+            return null;
+        }
+    }
+
     async upsertRecordingMetadata(rec: SessionRecording, sessionId: string, storagePath?: string): Promise<SyncResult> {
         const { error } = await this.db()
             .from('recording_metadata')

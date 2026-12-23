@@ -190,7 +190,12 @@ function createPlatformActions(ctx: PlatformCtx): PlatformActions {
         // so it must survive a sign-out (#623). Read before signOut() drops the connection.
         const cloudBacked = !isLocalMode() && storageSync.isConnected();
         // A recording whose upload failed is not in the pending queue, and its device copy is the only one.
-        const deviceOnlyRecordings = cloudBacked && (await storageSync.deviceOnlyRecordingIds()).length > 0;
+        const deviceOnlyRecordings =
+            cloudBacked &&
+            (await storageSync.deviceOnlyRecordingIds().then(
+                (ids) => ids.length > 0,
+                () => true
+            ));
         // A failed write still being moved into the device store is queued (or dropped) by the time this resolves.
         const queueBytes = await import('../../services/pendingQueueBytes');
         await queueBytes.settlePendingQueueSlimming();
