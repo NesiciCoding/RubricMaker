@@ -2233,7 +2233,8 @@ function savePendingQueue(queue: PendingWrite[]): void {
 // cap; consider a per-entity eviction policy if teachers ever hit it.
 const MAX_PENDING_OPS = 500;
 
-export function addToPendingQueue(op: Omit<PendingWrite, 'id' | 'queuedAt'>): void {
+/** Queues a write for retry; returns the queue entry's id, or undefined when it could not be queued. */
+export function addToPendingQueue(op: Omit<PendingWrite, 'id' | 'queuedAt'>): string | undefined {
     try {
         const queue = loadPendingQueue();
         const key = pendingKey(op);
@@ -2256,10 +2257,12 @@ export function addToPendingQueue(op: Omit<PendingWrite, 'id' | 'queuedAt'>): vo
             queue.push(entry);
         }
         savePendingQueue(queue);
+        return entry.id;
     } catch (e) {
         // The queued edit now exists only in memory — surface it instead of losing it silently.
         console.error('[storage] pending-sync queue write failed:', e);
         if (isQuotaExceededError(e)) quotaExceededHandler?.();
+        return undefined;
     }
 }
 

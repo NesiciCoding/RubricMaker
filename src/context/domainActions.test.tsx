@@ -1108,6 +1108,60 @@ describe('domain action creators', () => {
         }
     });
 
+    it('erases the bytes a dropped queued write refers to, after any move into the device store has landed', async () => {
+        const { storageSync } = await import('../services/database');
+        const audio = await import('../services/feedbackAudioStore');
+        const slimming = await import('../services/pendingQueueBytes');
+        const deleted = vi.spyOn(audio, 'deleteFeedbackAudio');
+        let finishSlimming!: () => void;
+        const settle = vi
+            .spyOn(slimming, 'settlePendingQueueSlimming')
+            .mockImplementationOnce(() => new Promise<void>((r) => (finishSlimming = r)));
+        (storageSync.adapter as unknown as Record<string, unknown>).eraseStudentData = vi
+            .fn()
+            .mockResolvedValue({ success: true, failed: [], leftoverFiles: [] });
+        const queued = {
+            id: 'sr-q',
+            studentId: 'gone',
+            entries: [{ criterionId: 'c1', audioBlobKey: 'fba_queued' }],
+        };
+        vi.mocked(storage.loadPendingQueue).mockReturnValue([
+            { id: 'w1', entity: 'studentRubric', action: 'upsert', payload: queued, queuedAt: '' },
+        ] as storage.PendingWrite[]);
+        vi.mocked(storage.isLocalMode).mockReturnValue(false);
+        vi.mocked(storageSync.isConnected).mockReturnValue(true);
+        localStorage.setItem(
+            'rm_supabase_config',
+            JSON.stringify({ supabaseUrl: 'https://x.supabase.co', supabaseAnonKey: 'k' })
+        );
+        try {
+            const { result } = renderHook(() => useRoster(), { wrapper });
+            let erasing!: Promise<unknown>;
+            act(() => {
+                erasing = result.current.eraseStudent('gone');
+            });
+            await act(async () => {
+                await new Promise((r) => setTimeout(r, 0));
+            });
+            expect(settle).toHaveBeenCalled();
+            expect(storage.removePendingWrites).not.toHaveBeenCalled();
+
+            await act(async () => {
+                finishSlimming();
+                await erasing;
+            });
+            expect(storage.removePendingWrites).toHaveBeenCalledWith(['w1']);
+            expect(deleted).toHaveBeenCalledWith(['fba_queued']);
+        } finally {
+            localStorage.removeItem('rm_supabase_config');
+            vi.mocked(storage.isLocalMode).mockReturnValue(true);
+            vi.mocked(storageSync.isConnected).mockReturnValue(false);
+            vi.mocked(storage.loadPendingQueue).mockReturnValue([]);
+            settle.mockRestore();
+            deleted.mockRestore();
+        }
+    });
+
     it('creates student rubrics with empty entries when the rubric is unknown', () => {
         const { result } = renderHook(() => useRoster(), { wrapper });
 
