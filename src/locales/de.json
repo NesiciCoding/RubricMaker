@@ -4398,6 +4398,7 @@
         "signout_pending_writes": "Einige Änderungen wurden noch nicht synchronisiert — Ihre lokalen Daten wurden beibehalten, damit nichts verloren geht.",
         "signout_unmigrated_local": "Deine lokalen Daten wurden nie in dein Konto hochgeladen und deshalb auf diesem Gerät behalten. Melde dich erneut an und wähle In Konto hochladen, um sie zu synchronisieren.",
         "voice_feedback_dropped": "Die Bewertungen wurden gespeichert, aber {{count}} Sprachaufnahme(n) passten nicht in den Speicher dieses Geräts und gehen beim Neuladen verloren. Verbinden Sie sich mit der Cloud oder entfernen Sie alte Aufnahmen, um sie zu behalten.",
+        "attachment_not_saved": "„{{name}}“ konnte auf diesem Gerät nicht gespeichert werden und wurde daher nicht hinzugefügt. Geben Sie Speicherplatz frei oder verbinden Sie sich mit der Cloud und fügen Sie die Datei erneut hinzu.",
         "sync_not_allowed": "Der Server hat die Änderung abgelehnt: Du kannst nur deine eigenen Klassen ändern. Es ist nichts verloren gegangen."
     },
     "pendingSync": {

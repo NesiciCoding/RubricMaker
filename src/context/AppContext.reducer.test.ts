@@ -86,6 +86,8 @@ vi.mock('../store/storage', () => {
         'loadPendingQueue',
         'onStorageQuotaExceeded',
         'onVoiceFeedbackDropped',
+        'onAttachmentNotSaved',
+        'notifyAttachmentNotSaved',
         'clearLocalData',
         'sanitizeClassYears',
         'loadRubricVersions',
