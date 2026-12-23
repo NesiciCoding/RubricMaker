@@ -1365,6 +1365,23 @@ export function saveStudents(students: Student[]) {
 export function saveClasses(classes: Class[]) {
     save(KEYS.classes, classes);
 }
+/**
+ * localStorage use once `saveStudentRubrics(grades)` has run. After a connected session the grades
+ * live in the IndexedDB cache rather than here, and the next offline save writes all of them, so
+ * the current use alone can be far below what that save needs.
+ */
+export function localStorageCharsAfterSavingGrades(grades: StudentRubric[]): number | null {
+    const used = localStorageUsedChars();
+    if (used === null) return null;
+    try {
+        const stored = localStorage.getItem(KEYS.studentRubrics);
+        const current = stored === null ? 0 : KEYS.studentRubrics.length + stored.length;
+        return used - current + KEYS.studentRubrics.length + JSON.stringify(grades).length;
+    } catch {
+        return null;
+    }
+}
+
 export function saveStudentRubrics(srs: StudentRubric[]) {
     try {
         localStorage.setItem(KEYS.studentRubrics, JSON.stringify(srs));
@@ -2216,7 +2233,8 @@ function savePendingQueue(queue: PendingWrite[]): void {
 // cap; consider a per-entity eviction policy if teachers ever hit it.
 const MAX_PENDING_OPS = 500;
 
-export function addToPendingQueue(op: Omit<PendingWrite, 'id' | 'queuedAt'>): void {
+/** Queues a write for retry; returns the queue entry's id, or undefined when it could not be queued. */
+export function addToPendingQueue(op: Omit<PendingWrite, 'id' | 'queuedAt'>): string | undefined {
     try {
         const queue = loadPendingQueue();
         const key = pendingKey(op);
@@ -2239,10 +2257,12 @@ export function addToPendingQueue(op: Omit<PendingWrite, 'id' | 'queuedAt'>): vo
             queue.push(entry);
         }
         savePendingQueue(queue);
+        return entry.id;
     } catch (e) {
         // The queued edit now exists only in memory — surface it instead of losing it silently.
         console.error('[storage] pending-sync queue write failed:', e);
         if (isQuotaExceededError(e)) quotaExceededHandler?.();
+        return undefined;
     }
 }
 

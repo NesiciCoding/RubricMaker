@@ -1,19 +1,28 @@
 import type { Attachment, StudentRubric } from '../types';
+import type { PendingWrite } from '../store/storage';
 import { dataUrlToBlob } from '../utils/fileToDataUrl';
-import { loadPendingQueue, replacePendingPayloads } from '../store/storage';
-import { hasInlineBytes, putAttachmentBlob } from './attachmentStore';
-import { migratedFeedbackAudioKey, storeFeedbackAudioAs } from './feedbackAudioStore';
+import { loadPendingQueue, localDataGeneration, replacePendingPayloads } from '../store/storage';
+import { deleteAttachmentBlobs, hasInlineBytes, putAttachmentBlob } from './attachmentStore';
+import { deleteFeedbackAudio, migratedFeedbackAudioKey, storeFeedbackAudioAs } from './feedbackAudioStore';
 
-async function slimAttachment(att: Attachment): Promise<Attachment> {
-    if (typeof att?.dataUrl !== 'string' || !hasInlineBytes(att)) return att;
-    const parsed = dataUrlToBlob(att.dataUrl);
-    if (!parsed || !(await putAttachmentBlob(att.id, parsed.blob))) return att;
-    return { ...att, dataUrl: '' };
+interface Slimmed {
+    payload: unknown;
+    attachmentIds: string[];
+    audioKeys: string[];
 }
 
-async function slimGrade(sr: StudentRubric): Promise<StudentRubric> {
-    if (!Array.isArray(sr?.entries) || !sr.entries.some((e) => e.audioDataUrl?.startsWith('data:'))) return sr;
-    let changed = false;
+async function slimAttachment(att: Attachment): Promise<Slimmed> {
+    const kept = { payload: att, attachmentIds: [], audioKeys: [] };
+    if (typeof att?.dataUrl !== 'string' || !hasInlineBytes(att)) return kept;
+    const parsed = dataUrlToBlob(att.dataUrl);
+    if (!parsed || !(await putAttachmentBlob(att.id, parsed.blob))) return kept;
+    return { payload: { ...att, dataUrl: '' }, attachmentIds: [att.id], audioKeys: [] };
+}
+
+async function slimGrade(sr: StudentRubric): Promise<Slimmed> {
+    const audioKeys: string[] = [];
+    if (!Array.isArray(sr?.entries) || !sr.entries.some((e) => e.audioDataUrl?.startsWith('data:')))
+        return { payload: sr, attachmentIds: [], audioKeys };
     const entries = await Promise.all(
         sr.entries.map(async (e) => {
             if (!e.audioDataUrl?.startsWith('data:') || e.audioBlobKey) return e;
@@ -21,37 +30,85 @@ async function slimGrade(sr: StudentRubric): Promise<StudentRubric> {
             // The key the boot migration gives the same saved grade, so state and queue share one blob.
             const audioBlobKey = migratedFeedbackAudioKey(sr, e.criterionId);
             if (!parsed || !(await storeFeedbackAudioAs(audioBlobKey, parsed.blob))) return e;
-            changed = true;
+            audioKeys.push(audioBlobKey);
             return { ...e, audioDataUrl: undefined, audioBlobKey };
         })
     );
-    return changed ? { ...sr, entries } : sr;
+    return { payload: audioKeys.length > 0 ? { ...sr, entries } : sr, attachmentIds: [], audioKeys };
 }
 
-/**
- * The payload to put in the pending-sync queue (localStorage) for a failed push: file bytes and
- * recordings carried inline are moved to the device blob store first, so the queue holds a
- * reference instead of megabytes of base64. The queue flush reads them back from the store
- * (AttachmentSync.pushAttachment, FeedbackAudioSync.prepareForPush). Bytes the store can't take
- * stay inline. Second marks (peerReview) keep their audio: that push has no upload step.
- */
-export async function slimQueuedPayload(entity: string, action: string, payload: unknown): Promise<unknown> {
-    if (action !== 'upsert' || !payload) return payload;
+async function slim(op: Pick<PendingWrite, 'entity' | 'action' | 'payload'>): Promise<Slimmed> {
+    const kept = { payload: op.payload, attachmentIds: [], audioKeys: [] };
+    if (op.action !== 'upsert' || !op.payload) return kept;
     try {
-        if (entity === 'attachment' || entity === 'attachmentMeta') return await slimAttachment(payload as Attachment);
-        if (entity === 'studentRubric') return await slimGrade(payload as StudentRubric);
+        if (op.entity === 'attachment' || op.entity === 'attachmentMeta')
+            return await slimAttachment(op.payload as Attachment);
+        if (op.entity === 'studentRubric') return await slimGrade(op.payload as StudentRubric);
     } catch {
         // keeping the bytes inline is always safe
     }
-    return payload;
+    return kept;
+}
+
+/**
+ * Moves a queued entry's inline file bytes and recordings to the device blob store and rewrites
+ * the entry to refer to them, so the pending-sync queue (localStorage) holds a reference instead of
+ * megabytes of base64. The queue flush reads them back (AttachmentSync.pushAttachment,
+ * FeedbackAudioSync.prepareForPush). Bytes the store can't take stay inline; second marks
+ * (peerReview) keep their audio, since that push has no upload step.
+ *
+ * The entry is rewritten only while it is still queued. Bytes written after local data was wiped,
+ * or after `guard` says the account changed, are deleted again instead of kept for the next account.
+ */
+async function slimQueuedOp(op: PendingWrite, generation: number, guard?: () => void): Promise<void> {
+    const { payload, attachmentIds, audioKeys } = await slim(op);
+    if (payload === op.payload) return;
+    let owned = generation === localDataGeneration();
+    try {
+        if (owned) guard?.();
+    } catch {
+        owned = false;
+    }
+    if (!owned) {
+        await deleteAttachmentBlobs(attachmentIds).catch(() => undefined);
+        await deleteFeedbackAudio(audioKeys);
+        return;
+    }
+    replacePendingPayloads(new Map([[op.id, payload]]));
+}
+
+const inFlight = new Set<Promise<void>>();
+
+function track(work: Promise<void>): Promise<void> {
+    const settled = work.catch(() => undefined);
+    inFlight.add(settled);
+    void settled.then(() => inFlight.delete(settled));
+    return settled;
+}
+
+/** Resolves once every queue entry being slimmed now has been rewritten or left as it was. */
+export async function settlePendingQueueSlimming(): Promise<void> {
+    await Promise.all([...inFlight]);
+}
+
+/** Slims the queue entry `opId` just added for a failed push of the account `guard` checks. */
+export function slimPendingWrite(opId: string, guard: () => void): Promise<void> {
+    const generation = localDataGeneration();
+    const op = loadPendingQueue().find((q) => q.id === opId);
+    return op ? track(slimQueuedOp(op, generation, guard)) : Promise.resolve();
 }
 
 /** Slims the entries already queued, e.g. by a version of the app that queued bytes inline. */
-export async function slimPendingQueue(): Promise<void> {
-    const slimmed = new Map<string, unknown>();
-    for (const op of loadPendingQueue()) {
-        const payload = await slimQueuedPayload(op.entity, op.action, op.payload);
-        if (payload !== op.payload) slimmed.set(op.id, payload);
-    }
-    if (slimmed.size > 0) replacePendingPayloads(slimmed);
+export function slimPendingQueue(): Promise<void> {
+    return track(
+        (async () => {
+            const generation = localDataGeneration();
+            for (const { id } of loadPendingQueue()) {
+                if (generation !== localDataGeneration()) return;
+                // Flushed, replaced or removed (an erasure, say) while an earlier entry was slimmed.
+                const op = loadPendingQueue().find((q) => q.id === id);
+                if (op) await slimQueuedOp(op, generation);
+            }
+        })()
+    );
 }
