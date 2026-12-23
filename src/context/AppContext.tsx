@@ -522,6 +522,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 // protection, last-write-wins), then only touch state when something really changed —
                 // the echo of this device's own write is equal to what is already here and ends here.
                 unsubs.push(
+                    storageSync.attachmentSync.onAttachmentFileLost((id) =>
+                        dispatch({ type: 'ATTACHMENT_FILE_LOST', id })
+                    )
+                );
+                unsubs.push(
                     storageSync.onRealtimeRows(async (changes) => {
                         if (!storageSync.isConnected() || !navigator.onLine) return;
                         const current = currentStateRef.current;
