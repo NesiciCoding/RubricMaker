@@ -9,7 +9,7 @@ import { storageSync } from '../../services/database';
 import { resetSharedMaterialsCache } from '../../hooks/useSharedMaterials';
 import { saveAs } from 'file-saver';
 import { resetClassRolesCache } from '../../hooks/useClassRoles';
-import { LOCAL_STORAGE_QUOTA_CHARS, localStorageUsedChars } from '../../store/storage';
+import { LOCAL_STORAGE_QUOTA_CHARS, clearLocalData, localStorageUsedChars } from '../../store/storage';
 import {
     LOW_STORAGE_RECORDING_SECONDS,
     MIN_RECORDING_SECONDS,
@@ -2272,6 +2272,28 @@ describe('GradeStudent, more cases', () => {
                 recorderState.recordingKey = null;
                 mockShowToast2.mockClear();
                 vi.mocked(saveAs).mockClear();
+            }
+        });
+
+        it('does not keep a recording whose stop finished after local data was wiped', async () => {
+            let finish!: (r: { blob: Blob; mimeType: string }) => void;
+            recorderState.recordingKey = 'c1';
+            recorderState.stop.mockImplementationOnce(() => new Promise((r) => (finish = r)));
+            fileToDataUrlMock.mockClear();
+            try {
+                renderPage2();
+                fireEvent.click(screen.getByLabelText('gradeStudent.comment_open_bank'));
+                fireEvent.click(screen.getByText('gradeStudent.audio_stop'));
+                await waitFor(() => expect(recorderState.stop).toHaveBeenCalledWith('c1'));
+
+                clearLocalData();
+                await act(async () => {
+                    finish({ blob: new Blob(['old account'], { type: 'audio/webm' }), mimeType: 'audio/webm' });
+                });
+
+                expect(fileToDataUrlMock).not.toHaveBeenCalled();
+            } finally {
+                recorderState.recordingKey = null;
             }
         });
 
