@@ -5,8 +5,8 @@ import { loadDb } from './database/lazyDb';
 import { localDataGeneration } from '../store/storage';
 
 /**
- * Attachment bytes live in the shared `rm_media` IndexedDB blob store under the `att_` prefix, so
- * the attachment record in state and in the localStorage cache carries metadata only.
+ * Attachment bytes live in the `rm_files` IndexedDB database under the `att_` prefix, so the
+ * attachment record in state and in the localStorage cache carries metadata only.
  */
 const store = prefixedBlobStore('att_', ['attachment', 'attachmentMeta']);
 

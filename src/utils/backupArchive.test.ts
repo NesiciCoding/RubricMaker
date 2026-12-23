@@ -6,7 +6,7 @@ import {
     createBackupArchive,
     parseBackupFile,
     restoreBackupRecordings,
-    stageBackupAttachments,
+    stageBackupFiles,
     type BackupArchiveDeps,
 } from './backupArchive';
 
@@ -178,12 +178,36 @@ describe('createBackupArchive', () => {
         expect(parsed.attachments.map((file) => file.id)).toEqual(['att1']);
         expect(await parsed.attachments[0].blob.text()).toBe('PDF');
 
-        const staged = JSON.parse(await stageBackupAttachments(parsed.json, parsed.attachments));
+        const staged = JSON.parse(await stageBackupFiles(parsed.json, { ...parsed, exportTemplates: [] }));
         expect(mockPutBlob).toHaveBeenCalledWith('att_att1', expect.any(Blob), 'application/pdf');
         expect(staged.attachments[0].dataUrl).toBe('');
 
         mockPutBlob.mockRejectedValueOnce(new Error('QuotaExceededError'));
-        expect(await stageBackupAttachments(parsed.json, parsed.attachments)).toBe(parsed.json);
+        expect(await stageBackupFiles(parsed.json, { ...parsed, exportTemplates: [] })).toBe(parsed.json);
+    });
+
+    it('restores export-template files into the device store too, so a restore need not fit them in localStorage', async () => {
+        const store = makeStoreWithFiles();
+        const blobs = new Map([
+            ['https://signed.example/attachment/u/att1', new Blob(['PDF'])],
+            ['https://signed.example/exportTemplate/u/tpl1', new Blob(['DOC'])],
+        ]);
+        const parsed = await parseBackupFile(
+            new File([(await createBackupArchive(store, makeDeps(blobs))).blob], 'rubric-maker-backup.zip')
+        );
+        expect(parsed.exportTemplates.map((file) => file.id)).toEqual(['tpl1']);
+        expect(await parsed.exportTemplates[0].blob.text()).toBe('DOC');
+
+        mockPutBlob.mockClear();
+        mockPutBlob.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('QuotaExceededError'));
+        const staged = JSON.parse(await stageBackupFiles(parsed.json, parsed));
+        expect(mockPutBlob).toHaveBeenCalledWith('tpl_tpl1', expect.any(Blob), expect.any(String));
+        expect(staged.attachments[0].dataUrl).toBe('');
+        expect(staged.exportTemplates[0].dataUrl).toMatch(/^data:/);
+
+        mockPutBlob.mockClear();
+        const allStored = JSON.parse(await stageBackupFiles(parsed.json, parsed));
+        expect(allStored.exportTemplates[0].dataUrl).toBe('');
     });
 
     it('packages an attachment kept only on this device without asking the cloud for it', async () => {

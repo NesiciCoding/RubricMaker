@@ -580,11 +580,19 @@ describe('AppContext reducer — settings, standards, comment bank, templates', 
         let state = run(makeState(), { type: 'ADD_ATTACHMENT', payload: inline });
         state = run(state, { type: 'ADD_ATTACHMENT', payload: other });
 
-        state = run(state, { type: 'ATTACHMENT_BYTES_STORED', ids: ['a1'] });
+        state = run(state, { type: 'ATTACHMENT_BYTES_STORED', moved: [{ id: 'a1', dataUrl: inline.dataUrl }] });
 
         expect(state.attachments.map((a) => a.dataUrl)).toEqual(['', other.dataUrl]);
         expect(state.attachments[0]).toEqual({ ...inline, dataUrl: '' });
-        expect(run(state, { type: 'ATTACHMENT_BYTES_STORED', ids: ['a1', 'missing'] })).toBe(state);
+        expect(
+            run(state, {
+                type: 'ATTACHMENT_BYTES_STORED',
+                moved: [
+                    { id: 'a1', dataUrl: inline.dataUrl },
+                    { id: 'missing', dataUrl: inline.dataUrl },
+                ],
+            })
+        ).toBe(state);
     });
 
     it('drops the inline .docx of export templates once it is in the device blob store', () => {
@@ -599,10 +607,33 @@ describe('AppContext reducer — settings, standards, comment bank, templates', 
         let state = run(makeState(), { type: 'ADD_EXPORT_TEMPLATE', payload: inline });
         state = run(state, { type: 'ADD_EXPORT_TEMPLATE', payload: { ...inline, id: 't2' } });
 
-        state = run(state, { type: 'EXPORT_TEMPLATE_BYTES_STORED', ids: ['t1'] });
+        const moved = [{ id: 't1', dataUrl: inline.dataUrl }];
+        state = run(state, { type: 'EXPORT_TEMPLATE_BYTES_STORED', moved });
 
         expect(state.exportTemplates.map((t) => t.dataUrl)).toEqual(['', inline.dataUrl]);
-        expect(run(state, { type: 'EXPORT_TEMPLATE_BYTES_STORED', ids: ['t1'] })).toBe(state);
+        expect(run(state, { type: 'EXPORT_TEMPLATE_BYTES_STORED', moved })).toBe(state);
+    });
+
+    it('keeps bytes that replaced the ones being stored, such as a restore while the write ran', () => {
+        const inline = {
+            id: 't1',
+            name: 'Style',
+            dataUrl: 'data:application/octet-stream;base64,QQ==',
+            levelHeaders: [],
+            size: 1,
+            addedAt: now,
+        };
+        const restored = { ...inline, dataUrl: 'data:application/octet-stream;base64,Qg==' };
+        let state = run(makeState(), { type: 'ADD_EXPORT_TEMPLATE', payload: inline });
+        state = run(state, { type: 'SET_ALL', payload: { ...state, exportTemplates: [restored] } });
+
+        const after = run(state, {
+            type: 'EXPORT_TEMPLATE_BYTES_STORED',
+            moved: [{ id: 't1', dataUrl: inline.dataUrl }],
+        });
+
+        expect(after).toBe(state);
+        expect(after.exportTemplates[0].dataUrl).toBe(restored.dataUrl);
     });
 
     it('moves saved inline voice feedback to its device key without counting it as an edit', () => {
