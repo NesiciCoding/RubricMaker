@@ -43,7 +43,16 @@ export function prefixedBlobStore(prefix: string) {
         }
     }
 
-    async function remove(ids: Iterable<string>): Promise<void> {
+    const deletions = new Map<string, number>();
+
+    /** Changes whenever this record's bytes are deleted, so a write queued before then can tell it is stale. */
+    function deletionMark(id: string): number {
+        return deletions.get(id) ?? 0;
+    }
+
+    async function remove(records: Iterable<string>): Promise<void> {
+        const ids = [...records];
+        for (const id of ids) deletions.set(id, deletionMark(id) + 1);
         for (const id of ids) {
             await pendingPuts.get(id);
             await deleteBlob(blobKey(id)).catch(() => {});
@@ -77,5 +86,5 @@ export function prefixedBlobStore(prefix: string) {
         for (const r of orphaned) await deleteBlob(blobKey(r.id));
     }
 
-    return { put, get, read, remove, clear, prune };
+    return { put, get, read, remove, deletionMark, clear, prune };
 }

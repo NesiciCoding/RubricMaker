@@ -197,6 +197,18 @@ vi.mock('../services/database', (importOriginal) =>
     )
 );
 
+const lazyDb = vi.hoisted(() => ({ userId: null as string | null, loaded: false }));
+vi.mock('../services/database/lazyDb', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../services/database/lazyDb')>();
+    return {
+        ...actual,
+        getDb: () =>
+            lazyDb.loaded
+                ? ({ storageSync: { getCurrentUserId: () => lazyDb.userId, isConnected: () => false } } as never)
+                : actual.getDb(),
+    };
+});
+
 vi.mock('@azure/msal-react', (importOriginal) =>
     suiteMocks.pick(importOriginal, (importOriginal) => importOriginal(), {
         1: () => ({
@@ -831,6 +843,28 @@ describe('AppContext', () => {
 
         await waitFor(() => expect(result.current.exportTemplates).toHaveLength(1));
         expect(result.current.exportTemplates[0].dataUrl).toBe(dataUrl);
+    });
+
+    it('drops an attachment add that finishes after another account signed in', async () => {
+        try {
+            const { result } = renderHook(() => useRoster(), { wrapper });
+            lazyDb.loaded = true;
+            lazyDb.userId = 'teacher-a';
+            const dataUrl = 'data:text/plain;base64,' + btoa('essay');
+
+            act(() => {
+                result.current.addAttachment({ name: 'essay.txt', mimeType: 'text/plain', size: 5, dataUrl });
+            });
+            lazyDb.userId = 'teacher-b';
+
+            await act(async () => {
+                await new Promise((r) => setTimeout(r, 0));
+            });
+            expect(result.current.attachments).toHaveLength(0);
+        } finally {
+            lazyDb.loaded = false;
+            lazyDb.userId = null;
+        }
     });
 
     it('should manage export templates', () => {

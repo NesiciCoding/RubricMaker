@@ -12,4 +12,5 @@ export const getExportTemplateBlob = store.get;
 /** Like getExportTemplateBlob, but a failed read throws, so an upload is retried rather than skipped. */
 export const readExportTemplateBlob = store.read;
 export const deleteExportTemplateBlobs = store.remove;
+export const exportTemplateDeletionMark = store.deletionMark;
 export const pruneOrphanedExportTemplateBlobs = store.prune;

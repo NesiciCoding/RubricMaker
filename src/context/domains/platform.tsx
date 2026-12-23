@@ -12,6 +12,7 @@ import {
     isMigrationPending,
     skipMigrationForSession,
     setLocalMode,
+    storageWriteFailureCount,
 } from '../../store/storage';
 import { mergeStoreData } from '../../utils/syncMerge';
 import { saveSupabaseConfig } from '../../services/database/supabaseConfig';
@@ -212,7 +213,11 @@ function createPlatformActions(ctx: PlatformCtx): PlatformActions {
     const importBackup = async (json: string): Promise<boolean> => {
         // While connected, settings edits skip localStorage, so the stored copy can lag the live
         // state; protected values must come from the same live settings the restore preview showed.
+        const failuresBefore = storageWriteFailureCount();
         const ok = importFullBackup(json, getState().settings);
+        // A collection dropped for quota (inline attachment bytes a device store refused, say) means the
+        // restore is incomplete: show what did land, but don't report success.
+        const complete = ok && storageWriteFailureCount() === failuresBefore;
         if (ok) {
             const newState = loadStore();
             dispatch({ type: 'SET_ALL', payload: newState });
@@ -227,7 +232,7 @@ function createPlatformActions(ctx: PlatformCtx): PlatformActions {
                 }
             }
         }
-        return ok;
+        return complete;
     };
     const fetchSchools = async () => (await loadDb()).storageSync.fetchSchools();
     const createSchool = async (name: string, retentionYears: number) =>
