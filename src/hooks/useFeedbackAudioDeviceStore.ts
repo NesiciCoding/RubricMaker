@@ -4,6 +4,7 @@ import type { FeedbackAudioMove } from '../context/storeCore';
 import { dataUrlToBlob } from '../utils/fileToDataUrl';
 import { loadCachedStudentRubrics, localDataGeneration } from '../store/storage';
 import {
+    deleteFeedbackAudio,
     holdFeedbackAudio,
     isFeedbackAudioGradeErased,
     migratedFeedbackAudioKey,
@@ -65,14 +66,27 @@ export function useFeedbackAudioDeviceStore(
         if (pending.length === 0) return;
         const generation = localDataGeneration();
         void (async () => {
-            const moves: FeedbackAudioMove[] = [];
+            const written: FeedbackAudioMove[] = [];
             for (const move of pending) {
                 // Erased or wiped while earlier writes ran: writing it now would put the recording back.
                 if (generation !== localDataGeneration() || isFeedbackAudioGradeErased(move.studentRubricId)) continue;
                 const parsed = dataUrlToBlob(move.audioDataUrl);
-                if (parsed && (await storeFeedbackAudioAs(move.audioBlobKey, parsed.blob))) moves.push(move);
+                if (parsed && (await storeFeedbackAudioAs(move.audioBlobKey, parsed.blob))) written.push(move);
             }
+            // The reducer takes a move only while the grade still holds that exact recording. A copy whose
+            // move it won't take (re-recorded, removed, erased or wiped meanwhile) would otherwise stay.
+            const moves = written.filter((move) => {
+                if (generation !== localDataGeneration() || isFeedbackAudioGradeErased(move.studentRubricId))
+                    return false;
+                const sr = latest.current.find((g) => g.id === move.studentRubricId);
+                return sr?.entries.some(
+                    (e) => e.criterionId === move.criterionId && e.audioDataUrl === move.audioDataUrl
+                );
+            });
+            const referenced = referencedFeedbackAudioKeys(latest.current);
+            const rejected = written.filter((m) => !moves.includes(m) && !referenced.has(m.audioBlobKey));
             if (moves.length > 0) dispatch({ type: 'FEEDBACK_AUDIO_STORED', moves });
+            if (rejected.length > 0) await deleteFeedbackAudio(rejected.map((m) => m.audioBlobKey));
             // A hydrate may bring the same recording back inline; it maps onto the same blob again.
             for (const move of moves) attempted.current.delete(move.audioBlobKey);
         })();

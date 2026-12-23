@@ -6,6 +6,7 @@ import { markFeedbackAudioGradesErased } from '../../services/feedbackAudioStore
 
 const store = vi.hoisted(() => ({
     storeFeedbackAudioAs: vi.fn(async (_key: string, _blob: Blob) => true),
+    deleteFeedbackAudio: vi.fn(async (_keys: Iterable<string>) => {}),
     pruneOrphanedFeedbackAudio: vi.fn(async (_keys: ReadonlySet<string>) => {}),
     release: vi.fn(),
     holdFeedbackAudio: vi.fn((_keys: readonly string[]) => store.release),
@@ -13,6 +14,7 @@ const store = vi.hoisted(() => ({
 vi.mock('../../services/feedbackAudioStore', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../../services/feedbackAudioStore')>()),
     storeFeedbackAudioAs: store.storeFeedbackAudioAs,
+    deleteFeedbackAudio: store.deleteFeedbackAudio,
     pruneOrphanedFeedbackAudio: store.pruneOrphanedFeedbackAudio,
     holdFeedbackAudio: store.holdFeedbackAudio,
 }));
@@ -45,6 +47,22 @@ beforeEach(() => {
 });
 
 describe('useFeedbackAudioDeviceStore', () => {
+    it('deletes the copy of a recording that was re-recorded while its move was being written', async () => {
+        let release!: (ok: boolean) => void;
+        store.storeFeedbackAudioAs.mockImplementationOnce(() => new Promise<boolean>((r) => (release = r)));
+        const dispatch = vi.fn();
+        const { rerender } = renderHook(({ grades }) => useFeedbackAudioDeviceStore(grades, dispatch), {
+            initialProps: { grades: [grade('sr1', [entry({ audioDataUrl: INLINE })])] },
+        });
+        await waitFor(() => expect(store.storeFeedbackAudioAs).toHaveBeenCalledTimes(1));
+
+        rerender({ grades: [grade('sr1', [entry({ audioBlobKey: 'fba_new' })])] });
+        release(true);
+
+        await waitFor(() => expect(store.deleteFeedbackAudio).toHaveBeenCalledWith(['fba_sr1.c1.v1']));
+        expect(dispatch).not.toHaveBeenCalled();
+    });
+
     it('does not write the recording of a grade erased while an earlier write was pending', async () => {
         let release!: (ok: boolean) => void;
         store.storeFeedbackAudioAs.mockImplementationOnce(() => new Promise<boolean>((r) => (release = r)));
