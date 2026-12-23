@@ -6,6 +6,7 @@ import type {
     RubricVersion,
     Student,
     Class,
+    ScoreEntry,
     StudentRubric,
     Attachment,
     GradeScale,
@@ -1709,6 +1710,24 @@ export class SupabaseAdapter {
             upsert: true,
         });
         return error ? null : path;
+    }
+
+    /**
+     * The recording the server's copy of a grade holds for one criterion, inline or as a path.
+     * Throws when the server can't be read, so a caller never mistakes that for "no recording".
+     */
+    async fetchStoredFeedbackAudio(
+        studentRubricId: string,
+        criterionId: string
+    ): Promise<Pick<ScoreEntry, 'audioDataUrl' | 'audioStoragePath'>> {
+        const { data, error } = await this.db()
+            .from('student_rubrics')
+            .select('data')
+            .eq('id', studentRubricId)
+            .maybeSingle();
+        if (error) throw new Error(error.message);
+        const entry = (data?.data as StudentRubric | undefined)?.entries?.find((e) => e.criterionId === criterionId);
+        return { audioDataUrl: entry?.audioDataUrl, audioStoragePath: entry?.audioStoragePath };
     }
 
     /** Sign a feedback-audio path. Default 1h (teacher playback); pass a long TTL for share links. */
