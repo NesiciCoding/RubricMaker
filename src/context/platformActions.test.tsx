@@ -669,6 +669,25 @@ describe('platform actions', () => {
         vi.mocked(storage.loadPendingQueue).mockReturnValue([]);
     });
 
+    it('signOutFromDatabase keeps local data when a failed write could not be queued at all', async () => {
+        const { result } = renderHook(() => usePlatform(), { wrapper });
+        const { storageSync } = (await import('../services/database')) as unknown as {
+            storageSync: Record<string, Mock> & { adapter: { getClient: Mock } };
+        };
+        vi.mocked(storageSync.isConnected).mockReturnValue(true);
+        vi.mocked(storage.loadPendingQueue).mockReturnValue([]);
+        const bytes = await import('../services/pendingQueueBytes');
+        const unqueued = vi.spyOn(bytes, 'hasUnqueuedWrites').mockReturnValue(true);
+
+        await act(async () => {
+            await result.current.signOutFromDatabase();
+        });
+
+        expect(storage.clearLocalData).not.toHaveBeenCalled();
+        expect(mockShowToast).toHaveBeenCalledWith(expect.any(String), 'warning');
+        unqueued.mockRestore();
+    });
+
     it('signOutFromDatabase warns when the pending queue is not empty', async () => {
         const { result } = renderHook(() => usePlatform(), { wrapper });
         const { storageSync } = (await import('../services/database')) as unknown as {
