@@ -195,6 +195,36 @@ describe('AttachmentSync uploads from the device blob store', () => {
         expect(a.upsertAttachment).toHaveBeenCalledWith(expect.objectContaining({ id: 'dev1' }), undefined);
     });
 
+    it('marks a record whose file is nowhere as lost, and says so once', async () => {
+        const a = adapter();
+        const sync = new AttachmentSync(a);
+        const lost = vi.fn();
+        sync.onAttachmentFileLost(lost);
+
+        await sync.pushAttachment(stored);
+        await sync.pushAttachment({ ...stored, fileLost: true });
+
+        expect(a.upsertAttachment).toHaveBeenNthCalledWith(1, expect.objectContaining({ fileLost: true }), undefined);
+        expect(a.upsertAttachment).toHaveBeenNthCalledWith(2, expect.objectContaining({ fileLost: true }), undefined);
+        expect(lost).toHaveBeenCalledTimes(1);
+        expect(lost).toHaveBeenCalledWith('dev1');
+    });
+
+    it('does not mark a file as lost when the cloud holds it or its upload merely failed', async () => {
+        const a = adapter();
+        a.uploadAttachmentFile.mockResolvedValue(null);
+        const sync = new AttachmentSync(a);
+        const lost = vi.fn();
+        sync.onAttachmentFileLost(lost);
+
+        await sync.pushAttachment({ ...stored, storagePath: 'user1/dev1' });
+        await putAttachmentBlob('dev1', new Blob(['PDF'], { type: 'application/pdf' }));
+        await sync.pushAttachment(stored);
+
+        for (const [meta] of a.upsertAttachment.mock.calls) expect(meta).not.toHaveProperty('fileLost');
+        expect(lost).not.toHaveBeenCalled();
+    });
+
     it('re-checks the account after reading the file and before uploading it', async () => {
         await putAttachmentBlob('dev1', new Blob(['PDF'], { type: 'application/pdf' }));
         const a = adapter();
