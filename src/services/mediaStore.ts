@@ -48,10 +48,17 @@ function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
     });
 }
 
+// A request can succeed and its transaction still abort (a quota error is often reported only on the
+// transaction), so a write counts as stored only once the transaction has committed.
 async function withStore<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
     const db = await openDb();
     const tx = db.transaction(STORE_NAME, mode);
-    return requestToPromise(fn(tx.objectStore(STORE_NAME)));
+    const committed = new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'));
+    });
+    const [result] = await Promise.all([requestToPromise(fn(tx.objectStore(STORE_NAME))), committed]);
+    return result;
 }
 
 // WebKit's private mode (and older Safari) refuses Blob values in IndexedDB with an UnknownError or
