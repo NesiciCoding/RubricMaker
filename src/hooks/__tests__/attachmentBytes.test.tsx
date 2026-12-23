@@ -117,6 +117,29 @@ describe('useMoveAttachmentBytes', () => {
         expect(store.putAttachmentBlob).toHaveBeenCalledTimes(1);
     });
 
+    it('moves bytes that replaced ones still being written, such as a restore under the same id', async () => {
+        let release!: (stored: boolean) => void;
+        store.putAttachmentBlob.mockImplementationOnce(() => new Promise<boolean>((r) => (release = r)));
+        const dispatch = vi.fn();
+        const RESTORED = 'data:text/plain;base64,Qg==';
+        const { rerender } = renderHook(({ list }) => useMoveAttachmentBytes(list, dispatch), {
+            initialProps: { list: [att('a1', INLINE)] },
+        });
+        await waitFor(() => expect(store.putAttachmentBlob).toHaveBeenCalledTimes(1));
+
+        rerender({ list: [att('a1', RESTORED)] });
+
+        await waitFor(() => expect(store.putAttachmentBlob).toHaveBeenCalledTimes(2));
+        expect(await (store.putAttachmentBlob.mock.calls[1][1] as Blob).text()).toBe('B');
+        release(true);
+        await waitFor(() =>
+            expect(dispatch).toHaveBeenCalledWith({
+                type: 'ATTACHMENT_BYTES_STORED',
+                moved: [{ id: 'a1', dataUrl: RESTORED }],
+            })
+        );
+    });
+
     it('deletes bytes whose write outlived a local data wipe, and keeps the record inline', async () => {
         let release!: (stored: boolean) => void;
         store.putAttachmentBlob.mockImplementationOnce(() => new Promise<boolean>((r) => (release = r)));
