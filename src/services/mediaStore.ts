@@ -1,4 +1,9 @@
-const DB_NAME = 'rm_media';
+const MEDIA_DB = 'rm_media';
+// Bytes that can be a record's only copy live in a database of their own: a tab still running a
+// version from before they moved to IndexedDB sweeps every rm_media key that isn't one of its
+// recordings, and never opens this one.
+const FILES_DB = 'rm_files';
+const FILE_KEY = /^att_/;
 const STORE_NAME = 'blobs';
 const DB_VERSION = 1;
 
@@ -14,17 +19,18 @@ export interface StorageEstimate {
     quota: number;
 }
 
-let dbPromise: Promise<IDBDatabase> | null = null;
+const dbPromises = new Map<string, Promise<IDBDatabase>>();
 
-function openDb(): Promise<IDBDatabase> {
-    if (!dbPromise) {
-        dbPromise = new Promise((resolve, reject) => {
+function openDb(name: string): Promise<IDBDatabase> {
+    let promise = dbPromises.get(name);
+    if (!promise) {
+        promise = new Promise((resolve, reject) => {
             if (typeof indexedDB === 'undefined') {
-                dbPromise = null;
+                dbPromises.delete(name);
                 reject(new Error('IndexedDB unavailable'));
                 return;
             }
-            const request = indexedDB.open(DB_NAME, DB_VERSION);
+            const request = indexedDB.open(name, DB_VERSION);
             request.onupgradeneeded = () => {
                 const db = request.result;
                 if (!db.objectStoreNames.contains(STORE_NAME)) {
@@ -33,12 +39,17 @@ function openDb(): Promise<IDBDatabase> {
             };
             request.onsuccess = () => resolve(request.result);
             request.onerror = () => {
-                dbPromise = null;
+                dbPromises.delete(name);
                 reject(request.error ?? new Error('Failed to open IndexedDB'));
             };
         });
+        dbPromises.set(name, promise);
     }
-    return dbPromise;
+    return promise;
+}
+
+function dbFor(id: string): string {
+    return FILE_KEY.test(id) ? FILES_DB : MEDIA_DB;
 }
 
 function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
@@ -50,8 +61,12 @@ function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
 
 // A request can succeed and its transaction still abort (a quota error is often reported only on the
 // transaction), so a write counts as stored only once the transaction has committed.
-async function withStore<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-    const db = await openDb();
+async function withStore<T>(
+    name: string,
+    mode: IDBTransactionMode,
+    fn: (store: IDBObjectStore) => IDBRequest<T>
+): Promise<T> {
+    const db = await openDb(name);
     const tx = db.transaction(STORE_NAME, mode);
     const committed = new Promise<void>((resolve, reject) => {
         tx.oncomplete = () => resolve();
@@ -86,7 +101,7 @@ export async function putBlob(id: string, blob: Blob, mimeType: string): Promise
     const record: MediaRecord = { id, blob, mimeType, createdAt: new Date().toISOString() };
     if (!blobValuesRefused) {
         try {
-            await withStore('readwrite', (store) => store.put(record));
+            await withStore(dbFor(id), 'readwrite', (store) => store.put(record));
             return record;
         } catch (error) {
             if (!isBlobRefusal(error)) throw error;
@@ -94,32 +109,39 @@ export async function putBlob(id: string, blob: Blob, mimeType: string): Promise
         }
     }
     const stored: StoredRecord = { id, bytes: await blob.arrayBuffer(), mimeType, createdAt: record.createdAt };
-    await withStore('readwrite', (store) => store.put(stored));
+    await withStore(dbFor(id), 'readwrite', (store) => store.put(stored));
     return record;
 }
 
 export async function getBlob(id: string): Promise<MediaRecord | null> {
-    const result = await withStore<StoredRecord | undefined>('readonly', (store) => store.get(id));
+    const result = await withStore<StoredRecord | undefined>(dbFor(id), 'readonly', (store) => store.get(id));
     return result ? toMediaRecord(result) : null;
 }
 
 export async function deleteBlob(id: string): Promise<void> {
-    await withStore('readwrite', (store) => store.delete(id));
+    await withStore(dbFor(id), 'readwrite', (store) => store.delete(id));
 }
 
-export async function listIds(): Promise<string[]> {
-    const keys = await withStore('readonly', (store) => store.getAllKeys());
+async function idsIn(name: string): Promise<string[]> {
+    const keys = await withStore(name, 'readonly', (store) => store.getAllKeys());
     return keys.map(String);
 }
 
-export async function listRecords(): Promise<MediaRecord[]> {
-    const records = await withStore<StoredRecord[]>('readonly', (store) => store.getAll());
-    return records.map(toMediaRecord);
+export async function listIds(): Promise<string[]> {
+    const [media, files] = await Promise.all([idsIn(MEDIA_DB), idsIn(FILES_DB)]);
+    return [...media, ...files];
 }
 
-// Scans (services/scanStore) and attachments (services/attachmentStore) share this store under
-// their own key prefixes and have their own lifecycles; only un-prefixed recording keys are swept.
-const NAMESPACED_KEY = /^(scan|att)_/;
+export async function listRecords(): Promise<MediaRecord[]> {
+    const lists = await Promise.all(
+        [MEDIA_DB, FILES_DB].map((name) => withStore<StoredRecord[]>(name, 'readonly', (store) => store.getAll()))
+    );
+    return lists.flat().map(toMediaRecord);
+}
+
+// Scans (services/scanStore) share rm_media under their own key prefix and have their own
+// lifecycle; only un-prefixed recording keys are swept.
+const NAMESPACED_KEY = /^scan_/;
 
 /**
  * Deletes any stored recording blob whose id isn't in `referencedIds`. A recording's blob is
@@ -128,7 +150,7 @@ const NAMESPACED_KEY = /^(scan|att)_/;
  * ever running (e.g. deleted on another device) — this sweeps those up after each sync.
  */
 export async function pruneOrphanedBlobs(referencedIds: ReadonlySet<string>): Promise<void> {
-    const ids = await listIds();
+    const ids = await idsIn(MEDIA_DB);
     const orphaned = ids.filter((id) => !NAMESPACED_KEY.test(id) && !referencedIds.has(id));
     for (const id of orphaned) {
         await deleteBlob(id);
