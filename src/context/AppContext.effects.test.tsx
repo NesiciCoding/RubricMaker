@@ -107,6 +107,8 @@ vi.mock('../store/storage', () => ({
     isLocalMode: vi.fn(() => false),
     onStorageQuotaExceeded: vi.fn(),
     onVoiceFeedbackDropped: vi.fn(),
+    onAttachmentNotSaved: vi.fn(),
+    notifyAttachmentNotSaved: vi.fn(),
     exportStore: vi.fn((s) => s),
     loadRubricVersions: vi.fn(() => []),
     upsertRubricVersion: vi.fn(() => ({ versions: [], evictedIds: [] })),
