@@ -35,7 +35,7 @@ import {
     type FallbackReason,
     type HydrateReport,
 } from './hydrateReport';
-import { canApplyRow, decodeRealtimeEvent, decodeRow, ROSTER_SCOPED_TABLES } from './realtimeRows';
+import { canApplyRow, decodeRealtimeEvent, decodeRow, hydrateCanOverwrite, ROSTER_SCOPED_TABLES } from './realtimeRows';
 import {
     INCREMENTAL_SPECS,
     FULL_REFRESH_AFTER_MS,
@@ -638,8 +638,10 @@ class StorageSyncService {
             this.pendingRealtimeTables.clear();
             const rowChanges: RowChange[] = [];
             for (const [table, events] of this.pendingRealtimeEvents) {
+                // The refetch waits for the hydrate, so its older copy cannot land on top of this one.
                 const decoded =
-                    events.length > StorageSyncService.REALTIME_MAX_ROWS_PER_TABLE
+                    events.length > StorageSyncService.REALTIME_MAX_ROWS_PER_TABLE ||
+                    (this.hydratesRunning > 0 && hydrateCanOverwrite(table))
                         ? null
                         : this.decodeAll(table, events);
                 if (decoded) rowChanges.push(...decoded);
@@ -951,6 +953,7 @@ class StorageSyncService {
     private rosterFetch: RosterFetchMode = 'all';
     /** Settles when the last started full pull does — see the wait in hydratePartial. */
     private hydrateSettled: Promise<void> = Promise.resolve();
+    private hydratesRunning = 0;
     private hydrateProgress: { done: number; total: number } | null = null;
 
     /**
@@ -986,9 +989,10 @@ class StorageSyncService {
     async hydrate(): Promise<HydrateResult> {
         const gen = ++this.hydrationGeneration;
         const impl = this._hydrateImpl(gen);
+        this.hydratesRunning++;
         this.hydrateSettled = impl.then(
-            () => undefined,
-            () => undefined
+            () => void this.hydratesRunning--,
+            () => void this.hydratesRunning--
         );
         let timer: ReturnType<typeof setTimeout> | undefined;
         const timeout = new Promise<null>((resolve) => {
@@ -1391,7 +1395,7 @@ class StorageSyncService {
 
         if (!reason && horizon && saved && local) {
             try {
-                const result = await this.deltaChanges(spec, saved.wm, local);
+                const result = await this.deltaChanges(spec, saved.wm, horizon, local);
                 if ('changes' in result) {
                     out.changes.push(...result.changes);
                     out.watermarks[spec.id] = { wm: horizon, fullAt: saved.fullAt };
@@ -1417,17 +1421,20 @@ class StorageSyncService {
      * collection should be refetched whole.
      *
      * Rows changed since the watermark come straight from `updated_at`. A row that was deleted leaves
-     * no trace there, so the server's exact row count is compared with what the cache will hold: when
-     * they agree nothing was deleted (every surviving row is either unchanged and cached, or in the
-     * delta); when they differ the ids are compared to find the deleted rows and any the cache lacks.
+     * no trace there, so the server's exact count of rows at or below the horizon is compared with what
+     * the cache will hold at or below it: when they agree nothing was deleted (every surviving row is
+     * either unchanged and cached, or in the delta); when they differ the ids are compared to find the
+     * deleted rows and any the cache lacks. Bounding both sides by the horizon keeps a row added
+     * elsewhere during the hydrate from cancelling out a deletion this device never heard about.
      */
     private async deltaChanges(
         spec: IncrementalSpec,
         watermark: string,
+        horizon: string,
         local: Array<{ id: string }>
     ): Promise<DeltaResult> {
         const since = new Date(Date.parse(watermark) - WATERMARK_OVERLAP_MS).toISOString();
-        const changes: RowChange[] = [];
+        let changes: RowChange[] = [];
         const seen = new Set<string>();
         const upsert = (row: Record<string, unknown>): boolean => {
             const decoded = decodeRow(spec.table, row);
@@ -1436,8 +1443,11 @@ class StorageSyncService {
             seen.add(row.id);
             return true;
         };
+        const horizonMs = Date.parse(horizon);
+        const pastHorizon = new Set<string>();
         for (const row of await this.adapter.fetchChangedRows(spec, since)) {
             if (!upsert(row)) return { fallback: 'undecodable-row' };
+            if (Date.parse(row.updated_at as string) > horizonMs) pastHorizon.add(row.id as string);
         }
 
         // Unsent local creations are not on the server yet, so they must not count against it.
@@ -1451,9 +1461,13 @@ class StorageSyncService {
         const localIds = new Set(local.map((item) => item.id));
         const expected = new Set(seen);
         for (const id of localIds) if (!unsent.has(id)) expected.add(id);
+        for (const id of pastHorizon) expected.delete(id);
 
-        if (expected.size !== (await this.adapter.countRows(spec))) {
+        if (expected.size !== (await this.adapter.countRows(spec, horizon))) {
             const remoteIds = new Set(await this.adapter.fetchRowIds(spec));
+            // A row the delta returned can be deleted before the ids are read; it must not come back.
+            changes = changes.filter((c) => remoteIds.has(c.id));
+            for (const id of seen) if (!remoteIds.has(id)) seen.delete(id);
             for (const id of localIds) {
                 if (!unsent.has(id) && !remoteIds.has(id)) changes.push({ key: spec.id, action: 'delete', id });
             }

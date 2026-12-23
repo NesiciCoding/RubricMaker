@@ -294,6 +294,11 @@ export interface RowChange {
  * refetch — in particular, the echo of this device's own write equals the local row and changes
  * nothing.
  */
+/** Whether a collection's merge keeps the newer of two copies, rather than always taking the remote one. */
+export function mergesByUpdatedAt(key: string): boolean {
+    return COLLECTIONS.some((c) => c.key === key && c.getUpdatedAt !== undefined);
+}
+
 export function applyRowChanges(local: StoreData, changes: RowChange[]): Partial<StoreData> {
     const byKey = new Map<CollectionKey, RowChange[]>();
     for (const change of changes) {

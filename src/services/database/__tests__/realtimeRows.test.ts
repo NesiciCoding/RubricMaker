@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { canApplyRow, decodeRealtimeEvent, ROSTER_SCOPED_TABLES } from '../realtimeRows';
+import { canApplyRow, decodeRealtimeEvent, hydrateCanOverwrite, ROSTER_SCOPED_TABLES } from '../realtimeRows';
 import { AttachmentSync } from '../AttachmentSync';
 import { adapterWithClient, makePagedClient } from './supabaseTestUtils';
 
@@ -110,6 +110,16 @@ describe('attachment rows', () => {
         expect(decodeRealtimeEvent('attachments', { eventType: 'DELETE', old: { id: 'a1' } })).toEqual([
             { key: 'attachments', action: 'delete', id: 'a1' },
         ]);
+    });
+});
+
+describe('rows a hydrate in flight could overwrite', () => {
+    it('are those whose collection has no updatedAt to keep the newer copy by', () => {
+        expect(hydrateCanOverwrite('attachments')).toBe(true);
+        expect(hydrateCanOverwrite('favorite_standards')).toBe(true);
+        expect(hydrateCanOverwrite('students')).toBe(false);
+        expect(hydrateCanOverwrite('student_rubrics')).toBe(false);
+        expect(hydrateCanOverwrite('no_such_table')).toBe(false);
     });
 });
 
