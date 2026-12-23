@@ -24,10 +24,20 @@ export function prefixedBlobStore(prefix: string) {
         return write;
     }
 
-    async function get(id: string): Promise<Blob | null> {
+    /** Like get, but a failed read throws instead of looking like bytes that were never stored here. */
+    async function read(id: string): Promise<Blob | null> {
         await pendingPuts.get(id);
         try {
             return (await getBlob(blobKey(id)))?.blob ?? null;
+        } catch (error) {
+            if (typeof indexedDB === 'undefined') return null;
+            throw error;
+        }
+    }
+
+    async function get(id: string): Promise<Blob | null> {
+        try {
+            return await read(id);
         } catch {
             return null;
         }
@@ -77,5 +87,5 @@ export function prefixedBlobStore(prefix: string) {
         for (const r of orphaned) await deleteBlob(blobKey(r.id));
     }
 
-    return { put, get, remove, ids, clear, prune };
+    return { put, get, read, remove, ids, clear, prune };
 }
