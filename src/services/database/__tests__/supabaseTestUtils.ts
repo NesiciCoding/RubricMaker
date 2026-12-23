@@ -14,6 +14,7 @@ function makeQueryBuilder(result: QueryResult) {
     builder.eq = vi.fn(chain);
     builder.neq = vi.fn(chain);
     builder.in = vi.fn(chain);
+    builder.not = vi.fn(chain);
     builder.order = vi.fn(chain);
     builder.range = vi.fn(async (from: number, to: number) =>
         Array.isArray(result.data) ? { ...result, data: result.data.slice(from, to + 1) } : result
