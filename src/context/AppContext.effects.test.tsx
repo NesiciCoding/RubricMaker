@@ -16,6 +16,7 @@ const reconnectHandlers = vi.hoisted(() => [] as Array<() => void>);
 const lateHydrateHandlers = vi.hoisted(() => [] as Array<(r: { data: unknown; error?: string }) => Promise<void>>);
 const realtimeHandlers = vi.hoisted(() => [] as Array<(tables: string[]) => void>);
 const rowHandlers = vi.hoisted(() => [] as Array<(changes: unknown[]) => Promise<void>>);
+const fileLostHandlers = vi.hoisted(() => [] as Array<(id: string) => void>);
 
 const loadStoreValue = vi.hoisted(() => ({ current: null as ReturnType<typeof mockEmptyState> | null }));
 
@@ -168,6 +169,12 @@ vi.mock('../services/database', () => ({
             rowHandlers.push(handler);
             return () => {};
         }),
+        attachmentSync: {
+            onAttachmentFileLost: vi.fn((handler: (id: string) => void) => {
+                fileLostHandlers.push(handler);
+                return () => {};
+            }),
+        },
         onLateHydrate: vi.fn((handler: (r: { data: unknown; error?: string }) => Promise<void>) => {
             lateHydrateHandlers.push(handler);
             return () => {};
@@ -225,6 +232,7 @@ describe('AppContext startup effects', () => {
         reconnectHandlers.length = 0;
         realtimeHandlers.length = 0;
         rowHandlers.length = 0;
+        fileLostHandlers.length = 0;
         lateHydrateHandlers.length = 0;
         localStorage.clear();
         const { storageSync } = (await import('../services/database')) as unknown as {
@@ -1018,6 +1026,17 @@ describe('AppContext startup effects', () => {
         });
         expect(storageSync.hydrate).toHaveBeenCalled();
         expect(storage.saveClasses).toHaveBeenCalled();
+    });
+
+    it('marks an attachment lost when the sync reports it was saved without its file', async () => {
+        const att = { id: 'a1', name: 'scan.pdf', mimeType: 'application/pdf', dataUrl: '', size: 1, addedAt: '' };
+        renderProvider({ ...mockEmptyState(), attachments: [att] } as ReturnType<typeof mockEmptyState>);
+        await act(async () => {});
+        vi.mocked(storage.saveAttachments).mockClear();
+
+        act(() => fileLostHandlers.forEach((h) => h('a1')));
+
+        expect(storage.saveAttachments).toHaveBeenCalledWith([{ ...att, fileLost: true }]);
     });
 
     it('applies realtime row changes without refetching, and ignores the echo of what is already there', async () => {
@@ -1843,6 +1862,7 @@ describe('AppContext edge paths', () => {
         reconnectHandlers.length = 0;
         realtimeHandlers.length = 0;
         rowHandlers.length = 0;
+        fileLostHandlers.length = 0;
         lateHydrateHandlers.length = 0;
         localStorage.clear();
         const { storageSync } = (await import('../services/database')) as unknown as {

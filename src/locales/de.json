@@ -5366,6 +5366,10 @@
         "too_large": "„{{name}}“ wurde nicht hinzugefügt: Die Datei ist größer als das Limit von {{limit}}.",
         "too_large_local_hint": "Dieser Browser kann keine Dateien auf dem Gerät speichern, daher teilen sie sich wenig Platz mit deinen übrigen Daten. Verbinde dich mit einer Datenbank, um größere Dateien anzuhängen.",
         "file_unavailable_offline": "Diese Datei ist nicht auf diesem Gerät gespeichert und kann gerade nicht abgerufen werden. Stelle eine Internetverbindung her, um sie zu öffnen.",
+        "file_lost": "Diese Datei ist verloren. Sie befand sich nicht mehr auf dem Gerät, auf dem sie hinzugefügt wurde, als die Änderung in der Cloud gespeichert wurde. Daher wurden nur ihr Name und ihre Angaben gespeichert. Sie können den Anhang entfernen, um das Hinzufügen rückgängig zu machen, und die Datei anschließend erneut hinzufügen.",
+        "file_lost_remove": "Anhang entfernen",
+        "file_lost_remove_title": "Verlorenen Anhang entfernen?",
+        "file_lost_remove_message": "„{{name}}“ wird von diesem Gerät und aus der Cloud entfernt. Die Datei selbst ist bereits verloren.",
         "delete_title": "Anhang löschen",
         "delete_message": "Dieser Anhang wird dauerhaft entfernt."
     },
@@ -6896,6 +6900,7 @@
         "da_sync_item_conflict": "Konfliktlösung: Wenn lokale und Cloud-Daten abweichen, gewinnt die neueste Änderung. Offline vorgenommene Änderungen sind geschützt und werden nie von älteren Cloud-Daten überschrieben, bis sie synchronisiert wurden.",
         "da_sync_item_loading": "Ladeanzeige: Nach der Anmeldung zeigt ein Balken oben auf dem Bildschirm den Fortschritt beim Laden deiner Daten aus der Cloud. Auf einem neuen Gerät oder bei einem großen Konto kann das etwas dauern — deine Bewertungsraster, Noten und Tests erscheinen, sobald es abgeschlossen ist.",
         "da_sync_item_pending": "Hinweis auf ausstehende Synchronisierung: Wenn Änderungen nicht gesendet werden können, zeigt ein Badge oben, wie viele Änderungen warten und wann die älteste in die Warteschlange kam. Klicke auf Jetzt erneut versuchen, um sie erneut zu senden.",
+        "da_sync_item_lost_file": "Verlorene Dateien: Wenn eine offline hinzugefügte Datei beim Senden ihrer Änderung nicht mehr auf dem Gerät ist (zum Beispiel weil der Browser seinen Speicher geleert hat), wird die Änderung trotzdem ohne die Datei gespeichert. Beim Öffnen des Anhangs erscheint dann der Hinweis, dass die Datei verloren ist, mit der Option Anhang entfernen, um das Hinzufügen rückgängig zu machen.",
         "da_stress_title": "Stresstest-Protokollierung",
         "da_stress_body_prefix": "Admins können mit",
         "da_stress_body_mid": "bauen, um Diagnoseereignisse (Aktionen, Synchronisierungsergebnisse, Fehler — niemals Aufsatztext, Kommentare oder Bewertungen) während eines Pilotprojekts in einer",

@@ -5366,6 +5366,10 @@
         "too_large": "\"{{name}}\" was not added: it is larger than the {{limit}} limit.",
         "too_large_local_hint": "This browser can't store files on the device, so they share a small space with the rest of your data. Connect to a database to attach larger files.",
         "file_unavailable_offline": "This file is not stored on this device and can't be fetched right now. Connect to the internet to open it.",
+        "file_lost": "This file is lost. It was no longer on the device that added it when the change was saved to the cloud, so only its name and details were saved. You can remove the attachment to undo adding it, then add the file again.",
+        "file_lost_remove": "Remove attachment",
+        "file_lost_remove_title": "Remove the lost attachment?",
+        "file_lost_remove_message": "\"{{name}}\" will be removed from this device and the cloud. Its file is already gone.",
         "delete_title": "Delete attachment",
         "delete_message": "This attachment will be permanently removed."
     },
@@ -6894,6 +6898,7 @@
         "da_sync_item_conflict": "Conflict resolution: when local and cloud data differ, the newest change wins. Edits made while offline are protected and never overwritten by older cloud data until they have synced.",
         "da_sync_item_loading": "Loading indicator: after signing in, a bar at the top of the screen shows the progress of loading your data from the cloud. On a new device or a large account this can take a while — your rubrics, grades and tests appear as soon as it finishes.",
         "da_sync_item_pending": "Pending sync indicator: when changes cannot be sent, a badge in the top bar shows how many changes are waiting and the oldest queued time. Press Retry now to send them again.",
+        "da_sync_item_lost_file": "Lost files: if a file added offline is no longer on the device when its change is sent (for example because the browser cleared its storage), the change is still saved without the file. Opening the attachment then says the file is lost and offers Remove attachment to undo adding it.",
         "da_stress_title": "Stress-test logging",
         "da_stress_body_prefix": "Admins can build with",
         "da_stress_body_mid": "to record diagnostic events (actions, sync results, errors — never essay text, comments, or grades) to a",

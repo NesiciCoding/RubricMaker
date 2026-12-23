@@ -34,6 +34,7 @@ export default function DataTab() {
                         t('docs.da_sync_item_conflict'),
                         t('docs.da_sync_item_loading'),
                         t('docs.da_sync_item_pending'),
+                        t('docs.da_sync_item_lost_file'),
                     ]}
                 />
 
