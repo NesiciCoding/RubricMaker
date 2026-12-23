@@ -12,6 +12,7 @@ import {
     referencedFeedbackAudioKeys,
     storeFeedbackAudioAs,
     trackFeedbackAudioMigration,
+    noteStrandedFeedbackAudio,
 } from '../services/feedbackAudioStore';
 
 /**
@@ -87,7 +88,14 @@ export function useFeedbackAudioDeviceStore(
             const referenced = referencedFeedbackAudioKeys(latest.current);
             const rejected = written.filter((m) => !moves.includes(m) && !referenced.has(m.audioBlobKey));
             if (moves.length > 0) dispatch({ type: 'FEEDBACK_AUDIO_STORED', moves });
-            if (rejected.length > 0) await deleteFeedbackAudio(rejected.map((m) => m.audioBlobKey));
+            if (rejected.length > 0) {
+                const failed = new Set(await deleteFeedbackAudio(rejected.map((m) => m.audioBlobKey)));
+                noteStrandedFeedbackAudio(
+                    rejected
+                        .filter((m) => failed.has(m.audioBlobKey))
+                        .map((m) => ({ studentRubricId: m.studentRubricId, key: m.audioBlobKey }))
+                );
+            }
             // A hydrate may bring the same recording back inline; it maps onto the same blob again.
             for (const move of moves) attempted.current.delete(move.audioBlobKey);
         })().catch(() => {
