@@ -656,6 +656,17 @@ describe('importFullBackup', () => {
         expect(settings.schoolId).toBe('live-school');
     });
 
+    it('drops device audio keys a backup carries, so a file cannot point into this device store', () => {
+        const grade = {
+            id: 'sr1',
+            rubricId: 'r1',
+            studentId: 's1',
+            entries: [{ criterionId: 'c1', levelId: null, checkedSubItems: [], comment: '', audioBlobKey: 'att_x' }],
+        };
+        expect(importFullBackup(JSON.stringify({ studentRubrics: [grade] }))).toBe(true);
+        expect(loadStore().studentRubrics[0].entries[0]).not.toHaveProperty('audioBlobKey');
+    });
+
     it('restores data from valid JSON', () => {
         saveRubrics([makeRubric('r1')]);
         const backup = exportFullBackup();
