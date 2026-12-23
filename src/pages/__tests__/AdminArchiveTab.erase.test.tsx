@@ -4,8 +4,9 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { Student } from '../../types';
 
 const archived: Student[] = [{ id: 's1', name: 'Alice', classId: 'c1', archivedAt: '2026-09-01T00:00:00Z' }];
-const eraseStudent = vi.fn((): Promise<{ success: boolean; error?: string; leftoverFiles: number }> =>
-    Promise.resolve({ success: true, leftoverFiles: 0 })
+const eraseStudent = vi.fn(
+    (): Promise<{ success: boolean; error?: string; leftoverFiles: number; deviceFilesLeft: number }> =>
+        Promise.resolve({ success: true, leftoverFiles: 0, deviceFilesLeft: 0 })
 );
 const showToast = vi.fn();
 
@@ -69,15 +70,19 @@ describe('AdminPage ArchiveTab — erase student (#644)', () => {
         };
         await renderArchive();
 
-        eraseStudent.mockResolvedValueOnce({ success: false, error: 'offline', leftoverFiles: 0 });
+        eraseStudent.mockResolvedValueOnce({ success: false, error: 'offline', leftoverFiles: 0, deviceFilesLeft: 0 });
         await run();
         await waitFor(() => expect(showToast).toHaveBeenCalledWith('admin.erase_offline', 'error'));
 
-        eraseStudent.mockResolvedValueOnce({ success: true, leftoverFiles: 2 });
+        eraseStudent.mockResolvedValueOnce({ success: true, leftoverFiles: 2, deviceFilesLeft: 0 });
         await run();
         await waitFor(() => expect(showToast).toHaveBeenCalledWith('admin.erase_partial {"n":2}', 'warning'));
 
-        eraseStudent.mockResolvedValueOnce({ success: false, error: 'messages', leftoverFiles: 0 });
+        eraseStudent.mockResolvedValueOnce({ success: true, leftoverFiles: 0, deviceFilesLeft: 3 });
+        await run();
+        await waitFor(() => expect(showToast).toHaveBeenCalledWith('admin.erase_device_partial {"n":3}', 'warning'));
+
+        eraseStudent.mockResolvedValueOnce({ success: false, error: 'messages', leftoverFiles: 0, deviceFilesLeft: 0 });
         await run();
         await waitFor(() => expect(showToast).toHaveBeenCalledWith('admin.erase_failed {"error":"messages"}', 'error'));
     });
