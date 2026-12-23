@@ -71,7 +71,12 @@ import { useCanGradeStudentWork } from '../hooks/useRosterScope';
 import { SkeletonRow } from '../components/ui/Skeleton';
 import { useToast } from '../hooks/useToast';
 import { isOffline } from '../context/storeCore';
-import { LOCAL_STORAGE_QUOTA_CHARS, localDataGeneration, localStorageUsedChars } from '../store/storage';
+import {
+    LOCAL_STORAGE_QUOTA_CHARS,
+    localDataGeneration,
+    localStorageCharsAfterSavingGrades,
+    localStorageUsedChars,
+} from '../store/storage';
 import {
     LOW_STORAGE_RECORDING_SECONDS,
     MIN_RECORDING_SECONDS,
@@ -915,7 +920,9 @@ function GradeStudentEditor() {
             // Only a recording that has to stay inline counts against localStorage; the device blob store has its own quota.
             const inlineOnly = secondMarker || feedbackAudioNeedsInline();
             if (isOffline() && inlineOnly) {
-                const used = localStorageUsedChars();
+                const used = secondMarker
+                    ? localStorageUsedChars()
+                    : localStorageCharsAfterSavingGrades(allStudentRubrics);
                 if (used === null) {
                     showToast(t('gradeStudent.voice_storage_unavailable'), 'warning');
                     return;
@@ -941,7 +948,7 @@ function GradeStudentEditor() {
                 recordingLimitRef.current = setTimeout(() => stopAudioRecordingRef.current(criterionId), limit * 1000);
             });
         },
-        [audioRecorder, showToast, t, sr?.entries, existingSR?.entries, secondMarker]
+        [audioRecorder, showToast, t, sr?.entries, existingSR?.entries, secondMarker, allStudentRubrics]
     );
 
     const startAudioRecording = useCallback(
@@ -961,6 +968,7 @@ function GradeStudentEditor() {
         async (criterionId: string) => {
             const draftEntries = sr?.entries ?? [];
             const savedEntries = existingSR?.entries;
+            const grades = allStudentRubrics;
             // A recording begun before local data was wiped (sign-out, account switch) must not be kept after it.
             const generation = recordingGenerationRef.current ?? localDataGeneration();
             recordingGenerationRef.current = null;
@@ -986,7 +994,7 @@ function GradeStudentEditor() {
                 if (!secondMarker && isOffline()) {
                     // The device store refused this recording after all and it was not limited to what fits
                     // inline, so a save that runs out of room would drop it: hand the teacher a copy.
-                    const used = localStorageUsedChars();
+                    const used = secondMarker ? localStorageUsedChars() : localStorageCharsAfterSavingGrades(grades);
                     const needed = audioDataUrl.length + unsavedAudioChars(draftEntries, savedEntries);
                     if (used === null || used + needed > LOCAL_STORAGE_QUOTA_CHARS) {
                         saveAs(result.blob, `voice-feedback-${criterionId}.webm`);
@@ -998,7 +1006,7 @@ function GradeStudentEditor() {
                 console.error('Failed to encode voice feedback recording', err);
             }
         },
-        [audioRecorder, updateEntry, secondMarker, sr?.entries, existingSR?.entries, showToast, t]
+        [audioRecorder, updateEntry, secondMarker, sr?.entries, existingSR?.entries, showToast, t, allStudentRubrics]
     );
     useEffect(() => {
         stopAudioRecordingRef.current = (criterionId) => void stopAudioRecording(criterionId);

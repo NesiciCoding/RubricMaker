@@ -1365,6 +1365,23 @@ export function saveStudents(students: Student[]) {
 export function saveClasses(classes: Class[]) {
     save(KEYS.classes, classes);
 }
+/**
+ * localStorage use once `saveStudentRubrics(grades)` has run. After a connected session the grades
+ * live in the IndexedDB cache rather than here, and the next offline save writes all of them, so
+ * the current use alone can be far below what that save needs.
+ */
+export function localStorageCharsAfterSavingGrades(grades: StudentRubric[]): number | null {
+    const used = localStorageUsedChars();
+    if (used === null) return null;
+    try {
+        const stored = localStorage.getItem(KEYS.studentRubrics);
+        const current = stored === null ? 0 : KEYS.studentRubrics.length + stored.length;
+        return used - current + KEYS.studentRubrics.length + JSON.stringify(grades).length;
+    } catch {
+        return null;
+    }
+}
+
 export function saveStudentRubrics(srs: StudentRubric[]) {
     try {
         localStorage.setItem(KEYS.studentRubrics, JSON.stringify(srs));

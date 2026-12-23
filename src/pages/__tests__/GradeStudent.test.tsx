@@ -2222,6 +2222,23 @@ describe('GradeStudent, more cases', () => {
                 expect(recorderState.stop).not.toHaveBeenCalled();
             });
 
+            it('counts grades kept only in the device cache, which the next offline save writes back', async () => {
+                const cached = {
+                    id: 'sr-cached',
+                    rubricId: 'other-rubric',
+                    studentId: 'other-student',
+                    entries: [],
+                    overallComment: 'x'.repeat(4_950_000),
+                    createdAt: '2026-01-01',
+                    updatedAt: '2026-01-01',
+                };
+                mockAppValue2.studentRubrics = [cached] as never[];
+                renderPage2();
+                await startRecording();
+                expect(recorderState.start).not.toHaveBeenCalled();
+                expect(mockShowToast2).toHaveBeenCalledWith('gradeStudent.voice_storage_full', 'warning');
+            });
+
             it('refuses to record when local storage cannot be read', async () => {
                 localStorage.setItem('test-filler', 'x');
                 renderPage2();
