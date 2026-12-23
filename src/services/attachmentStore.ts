@@ -54,8 +54,17 @@ export async function getAttachmentBlob(attachmentId: string): Promise<Blob | nu
     }
 }
 
+const deletions = new Map<string, number>();
+
+/** Changes whenever this attachment's bytes are deleted, so a write queued before then can tell it is stale. */
+export function attachmentDeletionMark(attachmentId: string): number {
+    return deletions.get(attachmentId) ?? 0;
+}
+
 export async function deleteAttachmentBlobs(attachmentIds: Iterable<string>): Promise<void> {
-    for (const id of attachmentIds) {
+    const ids = [...attachmentIds];
+    for (const id of ids) deletions.set(id, attachmentDeletionMark(id) + 1);
+    for (const id of ids) {
         await pendingPuts.get(id);
         await deleteBlob(blobKey(id)).catch(() => {});
     }
@@ -163,8 +172,8 @@ export function downloadAttachmentFile(attachment: Attachment): Promise<boolean>
 }
 
 // A blob: document runs with this app's origin and CSP, so a tab only shows types the browser renders
-// without running scripts; an SVG, HTML or XML file is saved instead.
-const INERT_IN_TAB = /^(image\/(png|jpeg|gif|webp|avif|bmp)|application\/pdf|audio\/|video\/)/i;
+// without running scripts; an SVG, HTML or XML file (any `+xml` type included) is saved instead.
+const INERT_IN_TAB = /^(image\/(png|jpeg|gif|webp|avif|bmp)|application\/pdf|(audio|video)\/[a-z0-9.-]+)$/i;
 
 /** Opens the file in a new tab (or saves it, see INERT_IN_TAB); false when its bytes are neither on this device nor reachable. */
 export async function openAttachmentInNewTab(attachment: Attachment): Promise<boolean> {
