@@ -5,7 +5,7 @@ import { prefixedBlobStore } from './prefixedBlobStore';
  * template record carries metadata only. Exports read only the record's parsed fields; the bytes
  * are needed to upload the template and to put it in a backup.
  */
-const store = prefixedBlobStore('tpl_');
+const store = prefixedBlobStore('tpl_', ['exportTemplate']);
 
 export const putExportTemplateBlob = store.put;
 export const getExportTemplateBlob = store.get;
