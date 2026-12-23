@@ -5347,6 +5347,10 @@
         "too_large": "«{{name}}» no se añadió: supera el límite de {{limit}}.",
         "too_large_local_hint": "Este navegador no puede guardar archivos en el dispositivo, así que comparten un espacio pequeño con el resto de tus datos. Conéctate a una base de datos para adjuntar archivos más grandes.",
         "file_unavailable_offline": "Este archivo no está guardado en este dispositivo y no se puede obtener ahora. Conéctate a internet para abrirlo.",
+        "file_lost": "Este archivo se ha perdido. Ya no estaba en el dispositivo que lo añadió cuando el cambio se guardó en la nube, así que solo se guardaron su nombre y sus datos. Puedes eliminar el adjunto para deshacer el añadido y luego volver a añadir el archivo.",
+        "file_lost_remove": "Eliminar adjunto",
+        "file_lost_remove_title": "¿Eliminar el adjunto perdido?",
+        "file_lost_remove_message": "«{{name}}» se eliminará de este dispositivo y de la nube. Su archivo ya no existe.",
         "delete_title": "Eliminar archivo adjunto",
         "delete_message": "Este archivo adjunto se eliminará de forma permanente."
     },
@@ -6877,6 +6881,7 @@
         "da_sync_item_conflict": "Resolución de conflictos: cuando los datos locales y en la nube difieren, gana el cambio más reciente. Las ediciones realizadas sin conexión están protegidas y nunca se sobrescriben con datos en la nube más antiguos hasta que se hayan sincronizado.",
         "da_sync_item_loading": "Indicador de carga: tras iniciar sesión, una barra en la parte superior de la pantalla muestra el progreso de la carga de tus datos desde la nube. En un dispositivo nuevo o con una cuenta grande puede tardar un poco — tus rúbricas, notas y pruebas aparecen en cuanto termina.",
         "da_sync_item_pending": "Indicador de sincronización pendiente: cuando no se pueden enviar cambios, una insignia en la barra superior muestra cuántos cambios esperan y la hora del más antiguo. Pulsa Reintentar ahora para volver a enviarlos.",
+        "da_sync_item_lost_file": "Archivos perdidos: si un archivo añadido sin conexión ya no está en el dispositivo cuando se envía su cambio (por ejemplo, porque el navegador borró su almacenamiento), el cambio se guarda igualmente sin el archivo. Al abrir el adjunto, un aviso indica que el archivo se ha perdido y ofrece Eliminar adjunto para deshacer el añadido.",
         "da_stress_title": "Registro de pruebas de estrés",
         "da_stress_body_prefix": "Los administradores pueden compilar con",
         "da_stress_body_mid": "para registrar eventos de diagnóstico (acciones, resultados de sincronización, errores — nunca texto de redacciones, comentarios o calificaciones) en una tabla",

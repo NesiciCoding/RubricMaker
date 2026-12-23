@@ -630,6 +630,17 @@ describe('AppContext reducer — settings, standards, comment bank, templates', 
         ).toBe(state);
     });
 
+    it('marks an attachment whose file was lost, once', () => {
+        const att = { id: 'a1', name: 'F', mimeType: 'text/plain', dataUrl: '', size: 2, addedAt: now };
+        let state = run(makeState(), { type: 'ADD_ATTACHMENT', payload: att });
+
+        state = run(state, { type: 'ATTACHMENT_FILE_LOST', id: 'a1' });
+
+        expect(state.attachments[0]).toEqual({ ...att, fileLost: true });
+        expect(run(state, { type: 'ATTACHMENT_FILE_LOST', id: 'a1' })).toBe(state);
+        expect(run(state, { type: 'ATTACHMENT_FILE_LOST', id: 'missing' })).toBe(state);
+    });
+
     it('stores and clears a corrected copy without changing the original payload', () => {
         const original: Attachment = {
             id: 'a1',
