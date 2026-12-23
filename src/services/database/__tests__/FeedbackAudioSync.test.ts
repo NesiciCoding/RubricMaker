@@ -182,6 +182,24 @@ describe('FeedbackAudioSync.prepareForPush with a recording kept on this device'
         expect(out.entries[0]).toEqual(makeEntry({ audioStoragePath: 'user1/sr1/c1' }));
     });
 
+    it('fails the push when a device recording cannot be read, so it is retried with the recording', async () => {
+        vi.stubGlobal('indexedDB', {});
+        const media = await import('../../mediaStore');
+        const read = vi.spyOn(media, 'getBlob').mockRejectedValueOnce(new Error('read failed'));
+        try {
+            const adapter = makeAdapter();
+            const sync = new FeedbackAudioSync(adapter);
+
+            await expect(sync.prepareForPush(makeSr([makeEntry({ audioBlobKey: 'fba_k' })]))).rejects.toThrow(
+                'read failed'
+            );
+            expect(adapter.uploadFeedbackAudio).not.toHaveBeenCalled();
+        } finally {
+            read.mockRestore();
+            vi.unstubAllGlobals();
+        }
+    });
+
     it('inlines a device recording into a share link', async () => {
         const sync = new FeedbackAudioSync(makeAdapter());
         const key = await deviceRecording('shared');
