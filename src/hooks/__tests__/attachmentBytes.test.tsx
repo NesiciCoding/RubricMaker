@@ -3,10 +3,12 @@ import { renderHook, waitFor } from '@testing-library/react';
 import type { Attachment } from '../../types';
 import { useMoveAttachmentBytes, useMoveExportTemplateBytes } from '../useMoveAttachmentBytes';
 import { useAttachmentDataUrl } from '../useAttachmentDataUrl';
+import { clearLocalData } from '../../store/storage';
 
 const store = vi.hoisted(() => ({
     marks: new Map<string, number>(),
     putAttachmentBlob: vi.fn(async (_id: string, _blob: Blob) => true),
+    deleteAttachmentBlobs: vi.fn(async (_ids: string[]) => []),
     putExportTemplateBlob: vi.fn(async (_id: string, _blob: Blob) => true),
     loadAttachmentDataUrl: vi.fn(async (_a: Attachment): Promise<string | null> => 'data:text/plain;base64,aGk='),
 }));
@@ -14,10 +16,12 @@ vi.mock('../../services/attachmentStore', () => ({
     hasInlineBytes: (a: Attachment) => a.dataUrl.startsWith('data:'),
     attachmentDeletionMark: (id: string) => store.marks.get(id) ?? 0,
     putAttachmentBlob: store.putAttachmentBlob,
+    deleteAttachmentBlobs: store.deleteAttachmentBlobs,
     loadAttachmentDataUrl: store.loadAttachmentDataUrl,
 }));
 vi.mock('../../services/exportTemplateStore', () => ({
     putExportTemplateBlob: store.putExportTemplateBlob,
+    deleteExportTemplateBlobs: vi.fn(async () => []),
     exportTemplateDeletionMark: () => 0,
 }));
 
@@ -34,6 +38,7 @@ const INLINE = 'data:text/plain;base64,aGk=';
 beforeEach(() => {
     store.marks.clear();
     store.putAttachmentBlob.mockReset().mockResolvedValue(true);
+    store.deleteAttachmentBlobs.mockClear();
     store.putExportTemplateBlob.mockReset().mockResolvedValue(true);
     store.loadAttachmentDataUrl.mockReset().mockResolvedValue(INLINE);
 });
@@ -44,7 +49,13 @@ describe('useMoveAttachmentBytes', () => {
         renderHook(() => useMoveAttachmentBytes([att('a1', INLINE), att('a2', ''), att('a3', INLINE)], dispatch));
 
         await waitFor(() =>
-            expect(dispatch).toHaveBeenCalledWith({ type: 'ATTACHMENT_BYTES_STORED', ids: ['a1', 'a3'] })
+            expect(dispatch).toHaveBeenCalledWith({
+                type: 'ATTACHMENT_BYTES_STORED',
+                moved: [
+                    { id: 'a1', dataUrl: INLINE },
+                    { id: 'a3', dataUrl: INLINE },
+                ],
+            })
         );
         expect(store.putAttachmentBlob).toHaveBeenCalledTimes(2);
         expect(await (store.putAttachmentBlob.mock.calls[0][1] as Blob).text()).toBe('hi');
@@ -78,7 +89,12 @@ describe('useMoveAttachmentBytes', () => {
         rerender({ list: [att('a1', INLINE)] });
         release(true);
 
-        await waitFor(() => expect(dispatch).toHaveBeenCalledWith({ type: 'ATTACHMENT_BYTES_STORED', ids: ['a1'] }));
+        await waitFor(() =>
+            expect(dispatch).toHaveBeenCalledWith({
+                type: 'ATTACHMENT_BYTES_STORED',
+                moved: [{ id: 'a1', dataUrl: INLINE }],
+            })
+        );
         expect(store.putAttachmentBlob).toHaveBeenCalledTimes(1);
     });
 
@@ -92,8 +108,27 @@ describe('useMoveAttachmentBytes', () => {
         store.marks.set('a2', 1);
         release(true);
 
-        await waitFor(() => expect(dispatch).toHaveBeenCalledWith({ type: 'ATTACHMENT_BYTES_STORED', ids: ['a1'] }));
+        await waitFor(() =>
+            expect(dispatch).toHaveBeenCalledWith({
+                type: 'ATTACHMENT_BYTES_STORED',
+                moved: [{ id: 'a1', dataUrl: INLINE }],
+            })
+        );
         expect(store.putAttachmentBlob).toHaveBeenCalledTimes(1);
+    });
+
+    it('deletes bytes whose write outlived a local data wipe, and keeps the record inline', async () => {
+        let release!: (stored: boolean) => void;
+        store.putAttachmentBlob.mockImplementationOnce(() => new Promise<boolean>((r) => (release = r)));
+        const dispatch = vi.fn();
+        renderHook(() => useMoveAttachmentBytes([att('a1', INLINE)], dispatch));
+        await waitFor(() => expect(store.putAttachmentBlob).toHaveBeenCalledTimes(1));
+
+        clearLocalData();
+        release(true);
+
+        await waitFor(() => expect(store.deleteAttachmentBlobs).toHaveBeenCalledWith(['a1']));
+        expect(dispatch).not.toHaveBeenCalled();
     });
 });
 
@@ -104,7 +139,10 @@ describe('useMoveExportTemplateBytes', () => {
         renderHook(() => useMoveExportTemplateBytes([tpl, { ...tpl, id: 't2', dataUrl: '' }], dispatch));
 
         await waitFor(() =>
-            expect(dispatch).toHaveBeenCalledWith({ type: 'EXPORT_TEMPLATE_BYTES_STORED', ids: ['t1'] })
+            expect(dispatch).toHaveBeenCalledWith({
+                type: 'EXPORT_TEMPLATE_BYTES_STORED',
+                moved: [{ id: 't1', dataUrl: INLINE }],
+            })
         );
         expect(store.putExportTemplateBlob).toHaveBeenCalledTimes(1);
         expect(store.putAttachmentBlob).not.toHaveBeenCalled();
