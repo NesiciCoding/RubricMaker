@@ -163,8 +163,14 @@ export class FeedbackAudioSync {
         if (known) return { ...rest, audioStoragePath: known, audioDataUrl: undefined };
         // A failed read throws, so the push is queued and retried rather than sent without the recording.
         const blob = await readFeedbackAudioBlob(key);
-        // The recording is gone from this device (storage cleared): push what the server already has.
-        if (!blob) return rest;
+        if (!blob) {
+            // The recording is gone from this device (storage cleared). A path still names the server's
+            // copy; without one it may be inline in the server's grade, which a push of `rest` would erase.
+            if (rest.audioStoragePath) return rest;
+            guard?.();
+            const server = await this.adapter.fetchStoredFeedbackAudio(studentRubricId, entry.criterionId);
+            return { ...rest, ...server };
+        }
         const mime = blob.type || 'audio/webm';
         const path = await this.upload(studentRubricId, entry, blob, mime, guard);
         if (path) {

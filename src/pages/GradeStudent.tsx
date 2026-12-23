@@ -71,7 +71,7 @@ import { useCanGradeStudentWork } from '../hooks/useRosterScope';
 import { SkeletonRow } from '../components/ui/Skeleton';
 import { useToast } from '../hooks/useToast';
 import { isOffline } from '../context/storeCore';
-import { LOCAL_STORAGE_QUOTA_CHARS, localStorageUsedChars } from '../store/storage';
+import { LOCAL_STORAGE_QUOTA_CHARS, localDataGeneration, localStorageUsedChars } from '../store/storage';
 import {
     LOW_STORAGE_RECORDING_SECONDS,
     MIN_RECORDING_SECONDS,
@@ -114,6 +114,7 @@ import { saveAs } from 'file-saver';
 import {
     NO_FEEDBACK_AUDIO,
     checkFeedbackAudioStore,
+    deleteFeedbackAudio,
     feedbackAudioNeedsInline,
     storeFeedbackAudio,
 } from '../services/feedbackAudioStore';
@@ -906,8 +907,10 @@ function GradeStudentEditor() {
         []
     );
 
+    const recordingGenerationRef = useRef<number | null>(null);
     const beginAudioRecording = useCallback(
         (criterionId: string) => {
+            recordingGenerationRef.current = localDataGeneration();
             let budget: number | null = null;
             // Only a recording that has to stay inline counts against localStorage; the device blob store has its own quota.
             const inlineOnly = secondMarker || feedbackAudioNeedsInline();
@@ -958,14 +961,22 @@ function GradeStudentEditor() {
         async (criterionId: string) => {
             const draftEntries = sr?.entries ?? [];
             const savedEntries = existingSR?.entries;
+            // A recording begun before local data was wiped (sign-out, account switch) must not be kept after it.
+            const generation = recordingGenerationRef.current ?? localDataGeneration();
+            recordingGenerationRef.current = null;
+            const wiped = () => generation !== localDataGeneration();
             if (recordingLimitRef.current) {
                 clearTimeout(recordingLimitRef.current);
                 recordingLimitRef.current = null;
             }
             const result = await audioRecorder.stop(criterionId);
-            if (!result) return;
+            if (!result || wiped()) return;
             // A second mark is pushed as a whole record without the upload step, so it keeps its audio inline.
             const audioBlobKey = secondMarker ? null : await storeFeedbackAudio(result.blob);
+            if (wiped()) {
+                if (audioBlobKey) await deleteFeedbackAudio([audioBlobKey]);
+                return;
+            }
             if (audioBlobKey) {
                 updateEntry(criterionId, { audioBlobKey, audioDataUrl: undefined });
                 return;
