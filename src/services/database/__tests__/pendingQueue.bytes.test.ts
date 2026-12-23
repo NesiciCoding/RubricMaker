@@ -83,4 +83,53 @@ describe('pending-sync queue and file bytes', () => {
         expect(loadPendingQueue()).toEqual([]);
         expect(await media.getBlob('att_a-x')).toBeNull();
     });
+
+    it('does not queue a write whose push failed after the account changed', async () => {
+        vi.spyOn(adapter, 'isConnected').mockReturnValue(true);
+        const userId = vi.spyOn(adapter, 'getCurrentUserId').mockReturnValue('teacher-1');
+        vi.spyOn(storageSync.attachmentSync, 'pushAttachment').mockImplementation(async () => {
+            userId.mockReturnValue('teacher-2');
+            throw new Error('offline');
+        });
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const att: Attachment = {
+            id: 'a-late',
+            name: 'scan.pdf',
+            mimeType: 'application/pdf',
+            dataUrl: `data:application/pdf;base64,${btoa('%PDF')}`,
+            size: 4,
+            addedAt: '2026-01-01T00:00:00.000Z',
+        };
+
+        await storageSync.pushOne('attachment', 'upsert', att, att.id).catch(() => undefined);
+
+        expect(loadPendingQueue()).toEqual([]);
+    });
+
+    it('queues a failed write too large for the queue once its bytes are on the device', async () => {
+        vi.spyOn(adapter, 'isConnected').mockReturnValue(true);
+        vi.spyOn(adapter, 'getCurrentUserId').mockReturnValue('teacher-1');
+        vi.spyOn(storageSync.attachmentSync, 'pushAttachment').mockRejectedValue(new Error('offline'));
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const setItem = Storage.prototype.setItem;
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+            if (key === 'rm_pending_sync' && value.length > 10_000)
+                throw new DOMException('full', 'QuotaExceededError');
+            setItem.call(this, key, value);
+        });
+        const att: Attachment = {
+            id: 'a-big',
+            name: 'scan.pdf',
+            mimeType: 'application/pdf',
+            dataUrl: `data:application/pdf;base64,${btoa('%PDF'.repeat(5_000))}`,
+            size: 20_000,
+            addedAt: '2026-01-01T00:00:00.000Z',
+        };
+
+        await storageSync.pushOne('attachment', 'upsert', att, att.id);
+
+        expect(loadPendingQueue()).toMatchObject([{ entity: 'attachment', payload: { ...att, dataUrl: '' } }]);
+        expect(await (await media.getBlob('att_a-big'))!.blob.text()).toBe('%PDF'.repeat(5_000));
+    });
 });

@@ -645,6 +645,30 @@ describe('platform actions', () => {
         vi.mocked(storage.isMigrationPending).mockReturnValue(false);
     });
 
+    it('signOutFromDatabase waits for a failed write still being queued before deciding to wipe', async () => {
+        const { result } = renderHook(() => usePlatform(), { wrapper });
+        const { storageSync } = (await import('../services/database')) as unknown as {
+            storageSync: Record<string, Mock> & { adapter: { getClient: Mock } };
+        };
+        vi.mocked(storageSync.isConnected).mockReturnValue(true);
+        vi.mocked(storage.loadPendingQueue).mockReturnValue([]);
+        const bytes = await import('../services/pendingQueueBytes');
+        const settle = vi.spyOn(bytes, 'settlePendingQueueSlimming').mockImplementation(async () => {
+            vi.mocked(storage.loadPendingQueue).mockReturnValue([
+                { id: 'q', entity: 'attachment', action: 'upsert', payload: {}, queuedAt: '2024-01-01' },
+            ]);
+        });
+
+        await act(async () => {
+            await result.current.signOutFromDatabase();
+        });
+
+        expect(settle).toHaveBeenCalled();
+        expect(storage.clearLocalData).not.toHaveBeenCalled();
+        settle.mockRestore();
+        vi.mocked(storage.loadPendingQueue).mockReturnValue([]);
+    });
+
     it('signOutFromDatabase warns when the pending queue is not empty', async () => {
         const { result } = renderHook(() => usePlatform(), { wrapper });
         const { storageSync } = (await import('../services/database')) as unknown as {

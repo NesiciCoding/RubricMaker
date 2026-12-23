@@ -187,6 +187,8 @@ function createPlatformActions(ctx: PlatformCtx): PlatformActions {
         // In local mode (or a session that never connected) localStorage is the only copy,
         // so it must survive a sign-out (#623). Read before signOut() drops the connection.
         const cloudBacked = !isLocalMode() && storageSync.isConnected();
+        // A failed write still being moved into the device store is queued (or dropped) by the time this resolves.
+        await (await import('../../services/pendingQueueBytes')).settlePendingQueueSlimming();
         await storageSync.signOut();
         clearAuditLogger();
         // Shared-device hygiene: wipe this account's data from localStorage so the
