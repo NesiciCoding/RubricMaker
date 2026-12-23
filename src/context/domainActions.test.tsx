@@ -971,11 +971,11 @@ describe('domain action creators', () => {
             result.current.roster.deleteStudent(alice);
         });
 
-        let outcome: { success: boolean; leftoverFiles: number } | undefined;
+        let outcome: { success: boolean; leftoverFiles: number; deviceFilesLeft: number } | undefined;
         await act(async () => {
             outcome = await result.current.roster.eraseStudent(alice);
         });
-        expect(outcome).toEqual({ success: true, leftoverFiles: 0 });
+        expect(outcome).toEqual({ success: true, leftoverFiles: 0, deviceFilesLeft: 0 });
         expect(result.current.roster.archivedStudents).toHaveLength(0);
         expect(result.current.roster.students.map((s) => s.id)).toEqual([bob]);
         expect(result.current.grading.studentRubrics.map((sr) => sr.studentId)).toEqual([bob]);
@@ -1019,6 +1019,40 @@ describe('domain action creators', () => {
 
         expect(audio.isFeedbackAudioGradeErased('sr-carol')).toBe(true);
         expect(deleted).toHaveBeenCalledWith([audio.migratedFeedbackAudioKey(saved, 'c1')]);
+        deleted.mockRestore();
+    });
+
+    it('reports a device copy of an erased recording whose delete failed', async () => {
+        const audio = await import('../services/feedbackAudioStore');
+        const deleted = vi.spyOn(audio, 'deleteFeedbackAudio').mockResolvedValueOnce(['fba_stuck']);
+        const { result } = renderHook(() => useRoster(), { wrapper });
+        let dan = '';
+        act(() => {
+            dan = result.current.addStudent({ name: 'Dan', classId: 'c1' }).id;
+        });
+        act(() => {
+            result.current.saveStudentRubric({
+                id: 'sr-dan',
+                rubricId: 'r-any',
+                studentId: dan,
+                entries: [
+                    { criterionId: 'c1', levelId: null, checkedSubItems: [], comment: '', audioBlobKey: 'fba_stuck' },
+                ],
+                createdAt: '2026-01-01',
+                updatedAt: '2026-01-02',
+            } as unknown as StudentRubric);
+        });
+        act(() => {
+            result.current.deleteStudent(dan);
+        });
+
+        let outcome: { success: boolean; deviceFilesLeft: number } | undefined;
+        await act(async () => {
+            outcome = await result.current.eraseStudent(dan);
+        });
+
+        expect(deleted).toHaveBeenCalledWith(['fba_stuck']);
+        expect(outcome).toMatchObject({ success: true, deviceFilesLeft: 1 });
         deleted.mockRestore();
     });
 

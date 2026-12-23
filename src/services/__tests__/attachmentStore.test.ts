@@ -128,6 +128,34 @@ describe('attachment blob store', () => {
 
         expect([...records.keys()].sort()).toEqual(['att_fresh-orphan', 'att_kept', 'recording-1']);
     });
+
+    it('waits for every overlapping write of the same bytes before deleting them, not only the latest', async () => {
+        const original = media.putBlob;
+        let resumeFirst!: () => void;
+        const firstPaused = new Promise<void>((r) => (resumeFirst = r));
+        vi.spyOn(media, 'putBlob').mockImplementationOnce(async (...args) => {
+            await firstPaused;
+            return original(...args);
+        });
+        const first = putAttachmentBlob('same', new Blob(['first']));
+        await putAttachmentBlob('same', new Blob(['second']));
+
+        const deleted = deleteAttachmentBlobs(['same']);
+        await new Promise((r) => setTimeout(r, 0));
+        resumeFirst();
+        await Promise.all([first, deleted]);
+
+        expect(records.has('att_same')).toBe(false);
+    });
+
+    it('reports the attachments whose bytes it could not delete', async () => {
+        await putAttachmentBlob('a', new Blob(['a']));
+        await putAttachmentBlob('b', new Blob(['b']));
+        vi.spyOn(media, 'deleteBlob').mockRejectedValueOnce(new Error('blocked'));
+
+        expect(await deleteAttachmentBlobs(['a', 'b'])).toEqual(['a']);
+        expect(records.has('att_b')).toBe(false);
+    });
 });
 
 describe('loading an attachment', () => {

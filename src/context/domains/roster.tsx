@@ -377,9 +377,10 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         let erasedRemotely = false;
         if (!isLocalMode() && loadSupabaseConfig()) {
             const { storageSync } = await loadDb();
-            if (!storageSync.isConnected()) return { success: false, error: 'offline', leftoverFiles };
+            if (!storageSync.isConnected())
+                return { success: false, error: 'offline', leftoverFiles, deviceFilesLeft: 0 };
             const result = await storageSync.adapter.eraseStudentData(id);
-            if (!result.success) return { success: false, error: result.error, leftoverFiles };
+            if (!result.success) return { success: false, error: result.error, leftoverFiles, deviceFilesLeft: 0 };
             leftoverFiles = result.leftoverFiles.length;
             erasedRemotely = true;
         }
@@ -389,12 +390,21 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         if (erasedRemotely) removePendingWrites(pendingWritesForStudent(loadPendingQueue(), id, attachmentIds));
         dispatch({ type: 'ERASE_STUDENT', id });
         if (!isOffline()) await flushToLocalStorage(next, changed);
+        let deviceFilesLeft = 0;
         if (recordingIds.length > 0) {
             const { deleteBlob } = await import('../../services/mediaStore');
-            await Promise.all(recordingIds.map((rid) => deleteBlob(rid).catch(() => undefined)));
+            const deleted = await Promise.all(
+                recordingIds.map((rid) =>
+                    deleteBlob(rid).then(
+                        () => true,
+                        () => false
+                    )
+                )
+            );
+            deviceFilesLeft += deleted.filter((ok) => !ok).length;
         }
         if (attachmentIds.size > 0) {
-            await deleteAttachmentBlobs(attachmentIds).catch(() => undefined);
+            deviceFilesLeft += (await deleteAttachmentBlobs(attachmentIds)).length;
         }
         // A batch still moving an erased grade's recording deletes its copy itself; wait for that.
         await settleFeedbackAudioMigrations(erasedGrades.map((sr) => sr.id));
@@ -406,9 +416,9 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
             // A group grade shares its recording with the other members, who keep it.
             const kept = referencedFeedbackAudioKeys(next.studentRubrics);
             const erased = [...referencedFeedbackAudioKeys(erasedGrades), ...migrating].filter((k) => !kept.has(k));
-            await deleteFeedbackAudio(erased);
+            deviceFilesLeft += (await deleteFeedbackAudio(erased)).length;
         }
-        return { success: true, leftoverFiles };
+        return { success: true, leftoverFiles, deviceFilesLeft };
     };
     return {
         addStudent,
