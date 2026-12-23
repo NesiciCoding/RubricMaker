@@ -855,6 +855,34 @@ describe('AppContext', () => {
         }
     });
 
+    it('deletes the stored bytes of an add whose device write succeeded after another account signed in', async () => {
+        const media = await import('../services/mediaStore');
+        const put = vi.spyOn(media, 'putBlob').mockImplementation(async (id, blob, mimeType) => {
+            lazyDb.userId = 'teacher-b';
+            return { id, blob, mimeType, createdAt: '' };
+        });
+        const del = vi.spyOn(media, 'deleteBlob').mockResolvedValue();
+        try {
+            const { result } = renderHook(() => useRoster(), { wrapper });
+            lazyDb.loaded = true;
+            lazyDb.userId = 'teacher-a';
+            const dataUrl = 'data:text/plain;base64,' + btoa('essay');
+
+            act(() => {
+                result.current.addAttachment({ name: 'essay.txt', mimeType: 'text/plain', size: 5, dataUrl });
+            });
+
+            await waitFor(() => expect(del).toHaveBeenCalledWith(expect.stringMatching(/^att_/)));
+            expect(put).toHaveBeenCalledTimes(1);
+            expect(result.current.attachments).toHaveLength(0);
+        } finally {
+            put.mockRestore();
+            del.mockRestore();
+            lazyDb.loaded = false;
+            lazyDb.userId = null;
+        }
+    });
+
     it('should manage export templates', () => {
         const { result } = renderHook(() => useAuthoring(), { wrapper });
 
