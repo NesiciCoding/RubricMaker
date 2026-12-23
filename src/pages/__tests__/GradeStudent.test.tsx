@@ -2292,6 +2292,36 @@ describe('GradeStudent, more cases', () => {
             }
         });
 
+        it('counts a group recording once for every member grade the save copies it into', async () => {
+            localStorage.setItem('test-filler', 'x'.repeat(2_500_000));
+            fileToDataUrlMock.mockResolvedValueOnce('data:audio/webm;base64,' + 'A'.repeat(1_500_000));
+            const blob = new Blob(['x'], { type: 'audio/webm' });
+            recorderState.recordingKey = 'c1';
+            recorderState.stop.mockResolvedValueOnce({ blob, mimeType: 'audio/webm' });
+            const member = (id: string, studentId: string) => ({
+                id,
+                rubricId: 'r1',
+                studentId,
+                groupId: 'g1',
+                entries: [{ criterionId: 'c1', levelId: null, comment: '', checkedSubItems: [] }],
+                overallComment: '',
+                createdAt: '2026-01-01',
+                updatedAt: '2026-01-01',
+            });
+            mockAppValue2.studentRubrics = [member('sr-g1', 's1'), member('sr-g2', 's2')] as never[];
+            try {
+                renderPage2();
+                fireEvent.click(screen.getByLabelText('gradeStudent.comment_open_bank'));
+                fireEvent.click(screen.getByText('gradeStudent.audio_stop'));
+                await waitFor(() => expect(saveAs).toHaveBeenCalledWith(blob, 'voice-feedback-c1.webm'));
+            } finally {
+                localStorage.removeItem('test-filler');
+                recorderState.recordingKey = null;
+                mockShowToast2.mockClear();
+                vi.mocked(saveAs).mockClear();
+            }
+        });
+
         it('does not keep a recording whose stop finished after local data was wiped', async () => {
             let finish!: (r: { blob: Blob; mimeType: string }) => void;
             recorderState.recordingKey = 'c1';
