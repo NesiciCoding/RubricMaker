@@ -6,7 +6,7 @@ import { loadPendingQueue } from '../store/storage';
 
 /**
  * Voice-feedback recordings that have not reached the feedback-audio bucket yet live in the
- * shared `rm_media` IndexedDB blob store under this prefix, and the grade entry carries only the
+ * `rm_files` IndexedDB database under this prefix, and the grade entry carries only the
  * key (`ScoreEntry.audioBlobKey`). The key never leaves this device: every push either swaps it
  * for `audioStoragePath` or inlines the bytes (FeedbackAudioSync.prepareForPush).
  */

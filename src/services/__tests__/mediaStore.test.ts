@@ -47,8 +47,8 @@ describe('mediaStore', () => {
         expect(await listRecordingIds()).toEqual(['rec-a']);
     });
 
-    it('clearMediaStore empties the whole store', async () => {
-        for (const id of ['rec-b', 'scan_b', 'att_b']) await putBlob(id, makeBlob(id), 'audio/webm');
+    it('clearMediaStore empties both databases', async () => {
+        for (const id of ['rec-b', 'scan_b', 'att_b', 'fba_b']) await putBlob(id, makeBlob(id), 'audio/webm');
         await clearMediaStore();
         expect(await listIds()).toEqual([]);
     });
@@ -101,6 +101,43 @@ describe('mediaStore', () => {
             spy.mockRestore();
         }
         expect(await getBlob('aborted')).toBeNull();
+    });
+});
+
+describe('attachment and voice-feedback bytes', () => {
+    beforeEach(async () => {
+        for (const id of await listIds()) {
+            await deleteBlob(id);
+        }
+    });
+
+    function rmMediaKeys(): Promise<string[]> {
+        return new Promise((resolve, reject) => {
+            const open = indexedDB.open('rm_media');
+            open.onsuccess = () => {
+                const request = open.result.transaction('blobs', 'readonly').objectStore('blobs').getAllKeys();
+                request.onsuccess = () => {
+                    open.result.close();
+                    resolve(request.result.map(String));
+                };
+                request.onerror = () => reject(request.error);
+            };
+            open.onerror = () => reject(open.error);
+        });
+    }
+
+    it('are kept out of rm_media, where an older version sweeps every key that is not its recording', async () => {
+        await putBlob('att_a1', makeBlob('only copy'), 'application/pdf');
+        await putBlob('fba_f1', makeBlob('voice feedback'), 'audio/webm');
+        await putBlob('rec1', makeBlob('recording'), 'audio/webm');
+
+        expect(await rmMediaKeys()).toEqual(['rec1']);
+        expect(await getBlob('att_a1')).not.toBeNull();
+        expect(await getBlob('fba_f1')).not.toBeNull();
+        expect((await listIds()).sort()).toEqual(['att_a1', 'fba_f1', 'rec1']);
+
+        await deleteBlob('att_a1');
+        expect(await getBlob('att_a1')).toBeNull();
     });
 });
 

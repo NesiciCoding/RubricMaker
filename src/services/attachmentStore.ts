@@ -5,10 +5,9 @@ import { loadDb } from './database/lazyDb';
 import { loadPendingQueue, localDataGeneration } from '../store/storage';
 
 /**
- * Attachment bytes live in the shared `rm_media` IndexedDB blob store (services/mediaStore),
+ * Attachment bytes live in the `rm_files` IndexedDB database (services/mediaStore),
  * keyed by this prefix plus the attachment id, so the attachment record in state and in the
- * localStorage cache carries metadata only. Without the prefix an attachment id could collide
- * with a recording id in the same store.
+ * localStorage cache carries metadata only. The prefix is what sends the key to that database.
  */
 const ATTACHMENT_BLOB_PREFIX = 'att_';
 

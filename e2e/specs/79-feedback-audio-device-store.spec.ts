@@ -5,7 +5,7 @@ import { readLocalStorage } from '../fixtures/storage.helpers';
 import { GradeStudentPage } from '../pages/GradeStudentPage';
 
 /**
- * Voice feedback waiting for upload lives in the `rm_media` IndexedDB store, not inline in the
+ * Voice feedback waiting for upload lives in the `rm_files` IndexedDB database, not inline in the
  * grade: the entry keeps only a device key. Runs only on the `chromium-fake-media` project, whose
  * synthetic microphone gives MediaRecorder a stream to capture.
  */
@@ -17,7 +17,7 @@ async function storedBlobSize(page: Page, key: string): Promise<number | null> {
     return page.evaluate(
         (k) =>
             new Promise<number | null>((resolve, reject) => {
-                const open = indexedDB.open('rm_media');
+                const open = indexedDB.open('rm_files');
                 open.onerror = () => reject(open.error);
                 open.onsuccess = () => {
                     const db = open.result;
