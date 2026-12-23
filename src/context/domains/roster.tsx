@@ -22,7 +22,7 @@ import { nanoid } from '../../utils/nanoid';
 import { dataUrlToBlob } from '../../utils/fileToDataUrl';
 import { deleteAttachmentBlobs, hasInlineBytes, putAttachmentBlob } from '../../services/attachmentStore';
 import { askToKeepDeviceData } from '../../services/persistentStorage';
-import { loadDb } from '../../services/database/lazyDb';
+import { getDb, loadDb } from '../../services/database/lazyDb';
 import { loadSupabaseConfig } from '../../services/database/supabaseConfig';
 import { isLocalMode, loadPendingQueue, localDataGeneration, removePendingWrites } from '../../store/storage';
 import { eraseStudentFromStore, pendingWritesForStudent } from '../../utils/eraseStudent';
@@ -324,10 +324,13 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         }
         // The bytes reach the device's blob store before the record reaches state, so neither state
         // nor the localStorage cache ever holds them; a store that can't take them leaves them inline.
-        // An add that outlives a local data wipe (sign-out, account switch) belonged to the wiped data.
+        // An add that outlives a local data wipe (sign-out, account switch) belonged to the wiped data,
+        // and one that outlives a switch to another account belongs to the account that made it.
         const generation = localDataGeneration();
+        const owner = getDb()?.storageSync.getCurrentUserId() ?? null;
         void putAttachmentBlob(att.id, parsed.blob).then((stored) => {
-            if (generation !== localDataGeneration()) {
+            const ownerNow = getDb()?.storageSync.getCurrentUserId() ?? null;
+            if (generation !== localDataGeneration() || (owner && ownerNow && owner !== ownerNow)) {
                 void deleteAttachmentBlobs([att.id]);
                 return;
             }

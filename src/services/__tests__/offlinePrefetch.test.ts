@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Attachment } from '../../types';
 import * as media from '../mediaStore';
-import { putAttachmentBlob, getAttachmentBlob } from '../attachmentStore';
+import { putAttachmentBlob, getAttachmentBlob, deleteAttachmentBlobs } from '../attachmentStore';
 import { planPrefetch, prefetchAttachments, PREFETCH_CAP_BYTES } from '../offlinePrefetch';
 
 vi.mock('../mediaStore', async () => ({
@@ -163,6 +163,18 @@ describe('prefetchAttachments', () => {
         expect(result.kept).toBe(0);
         expect([...records.keys()]).toEqual([]);
         expect(persist.askToKeepDeviceData).not.toHaveBeenCalled();
+    });
+
+    it('does not keep a file deleted while it was downloading', async () => {
+        fetchMock.mockImplementation(async () => {
+            await deleteAttachmentBlobs(['a']);
+            return new Response('ok');
+        });
+
+        const result = await prefetchAttachments([cloudFile('a')]);
+
+        expect(result.kept).toBe(0);
+        expect([...records.keys()]).toEqual([]);
     });
 
     it('downloads nothing while disconnected or when signing fails', async () => {
