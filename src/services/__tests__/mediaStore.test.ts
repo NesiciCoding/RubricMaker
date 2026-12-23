@@ -84,6 +84,24 @@ describe('mediaStore', () => {
     it('listIds returns an empty array when the store is empty', async () => {
         expect(await listIds()).toEqual([]);
     });
+
+    it('putBlob rejects when the transaction aborts after the write request succeeded', async () => {
+        const realPut = IDBObjectStore.prototype.put;
+        const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+            this: IDBObjectStore,
+            ...args: Parameters<IDBObjectStore['put']>
+        ) {
+            const request = realPut.apply(this, args);
+            request.addEventListener('success', () => this.transaction.abort());
+            return request;
+        });
+        try {
+            await expect(putBlob('aborted', makeBlob('x'), 'audio/webm')).rejects.toBeDefined();
+        } finally {
+            spy.mockRestore();
+        }
+        expect(await getBlob('aborted')).toBeNull();
+    });
 });
 
 describe('pruneOrphanedBlobs', () => {

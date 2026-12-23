@@ -48,6 +48,7 @@ vi.mock('../store/storage', (importOriginal) =>
         importOriginal,
         () => ({
             loadCachedStudentRubrics: vi.fn(async () => []),
+            localDataGeneration: vi.fn(() => 0),
             isMigrationDone: vi.fn(() => false),
             markMigrationDone: vi.fn(),
             loadStore: vi.fn(() => ({

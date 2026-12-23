@@ -19,13 +19,17 @@ function useMoveInlineBytes(
     dispatch: Dispatch<BytesStored>
 ): void {
     const attempted = useRef(new Set<string>());
+    const current = useRef(items);
     useEffect(() => {
+        current.current = items;
         const inline = items.filter((a) => hasInlineBytes(a) && !attempted.current.has(a.id));
         if (inline.length === 0) return;
         for (const a of inline) attempted.current.add(a.id);
         void (async () => {
             const stored: string[] = [];
             for (const a of inline) {
+                // Deleted while an earlier write was pending: storing it now would leave a blob nothing deletes.
+                if (!current.current.some((live) => live.id === a.id)) continue;
                 const parsed = dataUrlToBlob(a.dataUrl);
                 if (parsed && (await put(a.id, parsed.blob))) stored.push(a.id);
             }

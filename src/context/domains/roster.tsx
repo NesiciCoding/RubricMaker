@@ -20,11 +20,11 @@ import type {
 import { StoreData } from '../../store/storage';
 import { nanoid } from '../../utils/nanoid';
 import { dataUrlToBlob } from '../../utils/fileToDataUrl';
-import { hasInlineBytes, putAttachmentBlob } from '../../services/attachmentStore';
+import { deleteAttachmentBlobs, hasInlineBytes, putAttachmentBlob } from '../../services/attachmentStore';
 import { askToKeepDeviceData } from '../../services/persistentStorage';
 import { loadDb } from '../../services/database/lazyDb';
 import { loadSupabaseConfig } from '../../services/database/supabaseConfig';
-import { isLocalMode, loadPendingQueue, removePendingWrites } from '../../store/storage';
+import { isLocalMode, loadPendingQueue, localDataGeneration, removePendingWrites } from '../../store/storage';
 import { eraseStudentFromStore, pendingWritesForStudent } from '../../utils/eraseStudent';
 import { staleCohortOverridePatch } from '../../utils/cohortOverrides';
 import { logAuditEvent } from '../../services/database/AuditLogger';
@@ -324,15 +324,21 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         }
         // The bytes reach the device's blob store before the record reaches state, so neither state
         // nor the localStorage cache ever holds them; a store that can't take them leaves them inline.
-        void putAttachmentBlob(att.id, parsed.blob).then((stored) =>
-            dispatch({ type: 'ADD_ATTACHMENT', payload: stored ? { ...att, dataUrl: '' } : att })
-        );
+        // An add that outlives a local data wipe (sign-out, account switch) belonged to the wiped data.
+        const generation = localDataGeneration();
+        void putAttachmentBlob(att.id, parsed.blob).then((stored) => {
+            if (generation !== localDataGeneration()) {
+                void deleteAttachmentBlobs([att.id]);
+                return;
+            }
+            dispatch({ type: 'ADD_ATTACHMENT', payload: stored ? { ...att, dataUrl: '' } : att });
+        });
         if (isOffline()) void askToKeepDeviceData();
         return att;
     };
     const deleteAttachment = (id: string) => {
         dispatch({ type: 'DELETE_ATTACHMENT', id });
-        void import('../../services/attachmentStore').then((m) => m.deleteAttachmentBlobs([id]));
+        void deleteAttachmentBlobs([id]);
     };
     const updateAttachmentCorrection = (id: string, html: string | null) =>
         dispatch({ type: 'UPDATE_ATTACHMENT_CORRECTION', id, html });
@@ -379,7 +385,6 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
             await Promise.all(recordingIds.map((rid) => deleteBlob(rid).catch(() => undefined)));
         }
         if (attachmentIds.size > 0) {
-            const { deleteAttachmentBlobs } = await import('../../services/attachmentStore');
             await deleteAttachmentBlobs(attachmentIds).catch(() => undefined);
         }
         if (erasedGrades.some((sr) => sr.entries.some((e) => e.audioBlobKey))) {
