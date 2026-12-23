@@ -16,6 +16,8 @@ export const getAttachmentBlob = store.get;
 /** Like getAttachmentBlob, but a failed read throws instead of looking like a file that was never stored here. */
 export const readAttachmentBlob = store.read;
 export const deleteAttachmentBlobs = store.remove;
+/** Changes whenever this attachment's bytes are deleted, so a write queued before then can tell it is stale. */
+export const attachmentDeletionMark = store.deletionMark;
 /** Removes the bytes of every attachment on this device (local data wipe / account switch). */
 export const clearAttachmentBlobs = store.clear;
 /** Deletes the stored bytes of attachments no longer in `referencedIds`; see prefixedBlobStore. */
@@ -85,8 +87,8 @@ export function downloadAttachmentFile(attachment: Attachment): Promise<boolean>
 }
 
 // A blob: document runs with this app's origin and CSP, so a tab only shows types the browser renders
-// without running scripts; an SVG, HTML or XML file is saved instead.
-const INERT_IN_TAB = /^(image\/(png|jpeg|gif|webp|avif|bmp)|application\/pdf|audio\/|video\/)/i;
+// without running scripts; an SVG, HTML or XML file (any `+xml` type included) is saved instead.
+const INERT_IN_TAB = /^(image\/(png|jpeg|gif|webp|avif|bmp)|application\/pdf|(audio|video)\/[a-z0-9.-]+)$/i;
 
 /** Opens the file in a new tab (or saves it, see INERT_IN_TAB); false when its bytes are neither on this device nor reachable. */
 export async function openAttachmentInNewTab(attachment: Attachment): Promise<boolean> {

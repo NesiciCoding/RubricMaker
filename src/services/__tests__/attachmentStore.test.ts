@@ -7,6 +7,7 @@ import {
     getAttachmentBlob,
     readAttachmentBlob,
     deleteAttachmentBlobs,
+    attachmentDeletionMark,
     clearAttachmentBlobs,
     pruneOrphanedAttachmentBlobs,
     hasInlineBytes,
@@ -105,8 +106,10 @@ describe('attachment blob store', () => {
         await putAttachmentBlob('a3', new Blob(['3']));
         await media.putBlob('recording-1', new Blob(['r']), 'audio/webm');
 
+        const mark = attachmentDeletionMark('a1');
         await deleteAttachmentBlobs(['a1']);
         expect([...records.keys()].sort()).toEqual(['att_a2', 'att_a3', 'recording-1']);
+        expect(attachmentDeletionMark('a1')).not.toBe(mark);
 
         await clearAttachmentBlobs();
         expect([...records.keys()]).toEqual(['recording-1']);
@@ -235,7 +238,7 @@ describe('saving and opening an attachment', () => {
         expect(shown.type).toBe('image/png');
     });
 
-    it.each(['image/svg+xml', 'text/html', 'text/plain'])(
+    it.each(['image/svg+xml', 'text/html', 'text/plain', 'image/png+xml', 'video/x+xml', 'image/pngx', 'image/png; x'])(
         'saves a %s file instead of opening it as a page',
         async (mimeType) => {
             await putAttachmentBlob('a1', new Blob(['<svg/>']));
