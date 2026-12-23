@@ -93,6 +93,8 @@ vi.mock('../store/storage', (importOriginal) =>
             savePeerReviews: vi.fn(),
             onStorageQuotaExceeded: vi.fn(),
             onVoiceFeedbackDropped: vi.fn(),
+            onAttachmentNotSaved: vi.fn(),
+            notifyAttachmentNotSaved: vi.fn(),
             exportStore: vi.fn((state) => state),
             importFullBackup: vi.fn(() => true),
             loadRubricVersions: vi.fn(() => []),
@@ -140,6 +142,8 @@ vi.mock('../store/storage', (importOriginal) =>
                 savePeerReviews: vi.fn(),
                 onStorageQuotaExceeded: vi.fn(),
                 onVoiceFeedbackDropped: vi.fn(),
+                onAttachmentNotSaved: vi.fn(),
+                notifyAttachmentNotSaved: vi.fn(),
                 saveSelfAssessments: vi.fn(),
                 saveSpeakingSessions: vi.fn(),
                 saveAnalysisResults: vi.fn(),
@@ -814,6 +818,19 @@ describe('AppContext', () => {
         expect(result.current.attachments[0].dataUrl).toBe(dataUrl);
     });
 
+    it('refuses an offline file too large for localStorage when the device store cannot take it, and says so', async () => {
+        // jsdom has no IndexedDB, so the blob store refuses the bytes; inline they would not survive a reload.
+        const { result } = renderHook(() => useRoster(), { wrapper });
+        const dataUrl = 'data:application/pdf;base64,' + 'A'.repeat(Math.ceil(((2 * 1024 * 1024 + 3) * 4) / 3));
+
+        act(() => {
+            result.current.addAttachment({ name: 'scan.pdf', mimeType: 'application/pdf', size: 3_000_000, dataUrl });
+        });
+
+        await waitFor(() => expect(storage.notifyAttachmentNotSaved).toHaveBeenCalledWith('scan.pdf'));
+        expect(result.current.attachments).toHaveLength(0);
+    });
+
     it('drops an attachment add that finishes after another account signed in', async () => {
         try {
             const { result } = renderHook(() => useRoster(), { wrapper });
@@ -962,6 +979,14 @@ describe('AppContext', () => {
             expect(registered).toBeDefined();
             act(() => registered!(2));
             expect(mockShowToast).toHaveBeenCalledWith(expect.any(String), 'warning');
+        });
+
+        it('says when a file added offline could not be saved on the device', () => {
+            renderHook(() => useSettings(), { wrapper });
+            const registered = vi.mocked(storage.onAttachmentNotSaved).mock.calls[0]?.[0];
+            expect(registered).toBeDefined();
+            act(() => registered!('scan.pdf'));
+            expect(mockShowToast).toHaveBeenCalledWith(expect.stringContaining('attachment_not_saved'), 'error');
         });
 
         it('stays silent about dropped recordings while connected (the cloud copy has them)', () => {
