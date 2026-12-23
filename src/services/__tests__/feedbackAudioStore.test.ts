@@ -200,6 +200,34 @@ describe('feedbackAudioStore', () => {
         expect([...records.keys()].filter((k) => k.startsWith('fba_'))).toEqual([]);
     });
 
+    it('waits for every overlapping write to the same key before wiping, not only the latest', async () => {
+        const original = media.putBlob;
+        let resumeFirst!: () => void;
+        const firstPaused = new Promise<void>((r) => (resumeFirst = r));
+        vi.spyOn(media, 'putBlob').mockImplementationOnce(async (...args) => {
+            await firstPaused;
+            return original(...args);
+        });
+        const first = storeFeedbackAudioAs('fba_same', new Blob(['first']));
+        await storeFeedbackAudioAs('fba_same', new Blob(['second']));
+
+        const cleared = clearFeedbackAudioBlobs();
+        await new Promise((r) => setTimeout(r, 0));
+        resumeFirst();
+        await Promise.all([first, cleared]);
+
+        expect(records.has('fba_same')).toBe(false);
+    });
+
+    it('reports the recordings it could not delete', async () => {
+        await storeFeedbackAudioAs('fba_a', new Blob(['a']));
+        await storeFeedbackAudioAs('fba_b', new Blob(['b']));
+        vi.spyOn(media, 'deleteBlob').mockRejectedValueOnce(new Error('blocked'));
+
+        expect(await deleteFeedbackAudio(['fba_a', 'fba_b'])).toEqual(['fba_a']);
+        expect(records.has('fba_b')).toBe(false);
+    });
+
     it('inlines device recordings for a record that leaves the device', async () => {
         await storeFeedbackAudioAs('fba_k', new Blob(['hi'], { type: 'audio/webm' }));
         const sr = grade('sr1', [{ audioBlobKey: 'fba_k' }, { audioBlobKey: 'fba_gone' }, { comment: 'x' }]);
