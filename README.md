@@ -457,7 +457,7 @@ A map of what each path renders — for how a page actually behaves, read its co
 | `src/utils/scanRecord.ts` | Builds the persisted `Scan` record on review confirm and the discard-after-OCR decision |
 | `src/utils/scanRetention.ts` | One-academic-year retention: finds and sweeps scans past the cap (client counterpart to the server `get_overdue_scans()`) |
 | `src/services/scanStore.ts` | Scan image blobs in the shared `rm_media` IndexedDB store, namespaced by a `scan_` id prefix |
-| `src/services/attachmentStore.ts` | Attachment bytes in the shared `rm_media` IndexedDB store (`att_` prefix), so attachment records hold metadata only; `loadAttachmentBlob` reads them from the record, the device or the cloud (keeping a cloud download for offline use) |
+| `src/services/attachmentStore.ts` | Attachment bytes in the `rm_files` IndexedDB database (`att_` prefix), apart from `rm_media`, so attachment records hold metadata only; `loadAttachmentBlob` reads them from the record, the device or the cloud (keeping a cloud download for offline use) |
 | `src/services/database/ScanSync.ts` | Cloud sync for scans (blob upload + metadata upsert to the `scans` bucket / `scan_metadata` table, signed-URL read), mirroring `RecordingSync` |
 | `src/utils/examScanRegions.ts` | Maps a CITO exam answer sheet's `answerSheetGeometry()` mm boxes onto scanned-page pixel regions, and detects marked choice bubbles and one-mark-per-row bubble grids by ink coverage (OMR, not OCR), flagging rows with two marks or none |
 | `src/utils/examScanAnswers.ts` | Reads one printed page of a scanned answer sheet into draft `TestAnswer`s (bubble detection or per-region OCR) and merges a student's pages in printed question order |
