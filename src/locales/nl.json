@@ -4408,6 +4408,7 @@
         "signout_pending_writes": "Sommige wijzigingen zijn nog niet gesynchroniseerd — je lokale gegevens zijn bewaard zodat niets verloren gaat.",
         "signout_unmigrated_local": "Je lokale gegevens zijn nooit naar je account geüpload en zijn daarom op dit apparaat bewaard. Log opnieuw in en kies Uploaden naar account om ze te synchroniseren.",
         "voice_feedback_dropped": "De cijfers zijn opgeslagen, maar {{count}} spraakopname(n) pasten niet in de opslag van dit apparaat en gaan verloren bij herladen. Maak verbinding met de cloud of verwijder oude opnames om ze te bewaren.",
+        "attachment_not_saved": "\"{{name}}\" kon niet op dit apparaat worden opgeslagen en is daarom niet toegevoegd. Maak ruimte vrij, of maak verbinding met de cloud en voeg het opnieuw toe.",
         "sync_not_allowed": "De server heeft die wijziging geweigerd: je kunt alleen je eigen klassen aanpassen. Er is niets verloren gegaan."
     },
     "pendingSync": {
