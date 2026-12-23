@@ -163,8 +163,8 @@ export function downloadAttachmentFile(attachment: Attachment): Promise<boolean>
 }
 
 // A blob: document runs with this app's origin and CSP, so a tab only shows types the browser renders
-// without running scripts; an SVG, HTML or XML file is saved instead.
-const INERT_IN_TAB = /^(image\/(png|jpeg|gif|webp|avif|bmp)|application\/pdf|audio\/|video\/)/i;
+// without running scripts; an SVG, HTML or XML file (any `+xml` type included) is saved instead.
+const INERT_IN_TAB = /^(image\/(png|jpeg|gif|webp|avif|bmp)|application\/pdf|(audio|video)\/[a-z0-9.-]+)$/i;
 
 /** Opens the file in a new tab (or saves it, see INERT_IN_TAB); false when its bytes are neither on this device nor reachable. */
 export async function openAttachmentInNewTab(attachment: Attachment): Promise<boolean> {
