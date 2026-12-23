@@ -166,13 +166,14 @@ export async function settleFeedbackAudioMigrations(studentRubricIds: Iterable<s
 /**
  * Every migration copy of these grades still on the device, current or stale. A copy whose cleanup
  * failed is named by no grade any more; its key, derived from the grade id, is all that is left of
- * it, also after a reload.
+ * it, also after a reload. Null when the device store can't be listed: such a copy may still be there.
  */
-export async function migratedFeedbackAudioOf(studentRubricIds: Iterable<string>): Promise<string[]> {
+export async function migratedFeedbackAudioOf(studentRubricIds: Iterable<string>): Promise<string[] | null> {
     const prefixes = [...studentRubricIds].map((id) => `${FEEDBACK_AUDIO_PREFIX}${id}.`);
     if (prefixes.length === 0) return [];
-    const ids = await listIds().catch((): string[] => []);
-    return ids.filter((key) => prefixes.some((prefix) => key.startsWith(prefix)));
+    // Without IndexedDB nothing was ever stored; only a store that exists but won't list is unknown.
+    const ids = await listIds().catch(() => (typeof indexedDB === 'undefined' ? [] : null));
+    return ids && ids.filter((key) => prefixes.some((prefix) => key.startsWith(prefix)));
 }
 
 export function referencedFeedbackAudioKeys(...collections: readonly StudentRubric[][]): Set<string> {
