@@ -35,7 +35,7 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
     const [docxHtml, setDocxHtml] = useState<string | null>(null);
     const [docxHtmlFailed, setDocxHtmlFailed] = useState(false);
     const [viewMode, setViewMode] = useState<'formatted' | 'original'>('formatted');
-    const originalRendered = useRef(false);
+    const renderedInto = useRef<HTMLDivElement | null>(null);
     // Hold a media box until the browser has decoded the image, otherwise the viewer collapses and
     // then shoves the layout down.
     const [imageLoaded, setImageLoaded] = useState(false);
@@ -117,10 +117,14 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
 
     // docx-preview's own render — the "view as sent" fallback, only rendered once actually viewed.
     useEffect(() => {
-        if (!isDocx || viewMode !== 'original' || originalRendered.current || !url || !docxRef.current) return;
+        // The original view's container unmounts in the formatted view, so each one it mounts is rendered once.
+        const container = docxRef.current;
+        if (!isDocx || viewMode !== 'original' || !url || !container || renderedInto.current === container) return;
+        renderedInto.current = container;
+        let cancelled = false;
+        let done = false;
 
         const loadDocx = async () => {
-            originalRendered.current = true;
             setLoading(true);
             try {
                 const { renderAsync } = await import('docx-preview');
@@ -128,12 +132,10 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                 // Not fetch(url): the CSP's connect-src allows neither data: nor blob: URLs.
                 const blob = file.blob ?? dataUrlToBlob(url)?.blob;
                 if (!blob) throw new Error('unreadable document');
+                if (cancelled) return;
 
-                // Clear any existing content
-                /* v8 ignore next -- the ref div is always mounted while in original view mode */
-                if (docxRef.current) docxRef.current.innerHTML = '';
-
-                await renderAsync(blob, docxRef.current as HTMLElement, undefined, {
+                container.innerHTML = '';
+                await renderAsync(blob, container, undefined, {
                     className: 'docx-preview-wrapper',
                     inWrapper: true,
                     ignoreWidth: true,
@@ -142,15 +144,22 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                     breakPages: true,
                     useBase64URL: true,
                 });
+                done = true;
             } catch (err) {
+                done = true;
                 console.error('Error rendering docx:', err);
-                setError('Failed to preview Word document. Please download to view.');
+                if (!cancelled) setError('Failed to preview Word document. Please download to view.');
             } finally {
-                setLoading(false);
+                if (!cancelled) setLoading(false);
             }
         };
 
-        loadDocx();
+        void loadDocx();
+        return () => {
+            cancelled = true;
+            // Cut short before it rendered, e.g. by a new file: this container still needs a render.
+            if (!done && renderedInto.current === container) renderedInto.current = null;
+        };
         // file.blob changes only together with url.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isDocx, viewMode, url]);

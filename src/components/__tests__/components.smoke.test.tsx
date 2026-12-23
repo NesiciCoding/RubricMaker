@@ -258,6 +258,26 @@ describe('AttachmentViewer', () => {
         fetchSpy.mockRestore();
     });
 
+    it('renders the original view again each time it is shown, into the container now on screen', async () => {
+        const { container } = render(
+            <AttachmentViewer
+                attachment={makeAttachment(
+                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    'doc.docx'
+                )}
+            />
+        );
+        fireEvent.click(await screen.findByText('attachments.view_original'));
+        await waitFor(() => expect(renderAsync).toHaveBeenCalledTimes(1));
+
+        fireEvent.click(screen.getByText('attachments.view_formatted'));
+        fireEvent.click(screen.getByText('attachments.view_original'));
+
+        await waitFor(() => expect(renderAsync).toHaveBeenCalledTimes(2));
+        const target = vi.mocked(renderAsync).mock.lastCall![1];
+        expect(container.contains(target)).toBe(true);
+    });
+
     it('ignores the docx conversion result after unmounting', async () => {
         let resolveConvert: (v: { value: string }) => void = () => {};
         (mammoth.convertToHtml as ReturnType<typeof vi.fn>).mockImplementationOnce(

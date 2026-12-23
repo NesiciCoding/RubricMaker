@@ -238,6 +238,41 @@ describe('useAttachmentFile', () => {
         await waitFor(() => expect(result.current.url).toBe('blob:2'));
     });
 
+    it('does not hand out an object URL it revoked when the file moves under the same id', async () => {
+        let n = 0;
+        const revoke = vi.fn();
+        Object.assign(URL, { createObjectURL: vi.fn(() => `blob:${++n}`), revokeObjectURL: revoke });
+        const { result, rerender } = renderHook(({ a }) => useAttachmentFile(a), {
+            initialProps: { a: att('a1', '') },
+        });
+        await waitFor(() => expect(result.current.url).toBe('blob:1'));
+
+        let release!: (blob: Blob) => void;
+        store.loadAttachmentBlob.mockReturnValueOnce(new Promise<Blob>((r) => (release = r)));
+        rerender({ a: { ...att('a1', ''), storagePath: 'u/a1' } });
+
+        expect(revoke).toHaveBeenCalledWith('blob:1');
+        expect(result.current).toEqual({ status: 'loading', url: '', blob: null });
+        release(new Blob(['hi'], { type: 'text/plain' }));
+        await waitFor(() => expect(result.current.url).toBe('blob:2'));
+    });
+
+    it("serves a stored file as the record's type, not the type the stored blob claims", async () => {
+        const made: Blob[] = [];
+        Object.assign(URL, {
+            createObjectURL: vi.fn((b: Blob) => (made.push(b), 'blob:pdf')),
+            revokeObjectURL: vi.fn(),
+        });
+        store.loadAttachmentBlob.mockResolvedValue(new Blob(['<script>x</script>'], { type: 'text/html' }));
+        const { result } = renderHook(() =>
+            useAttachmentFile({ ...att('a1', ''), name: 'essay.pdf', mimeType: 'application/pdf' })
+        );
+
+        await waitFor(() => expect(result.current.url).toBe('blob:pdf'));
+        expect(made[0].type).toBe('application/pdf');
+        expect(result.current.blob!.type).toBe('application/pdf');
+    });
+
     it('falls back to a data URL where no object URL can be made, and says when the file cannot be had', async () => {
         Object.assign(URL, {
             createObjectURL: () => {
