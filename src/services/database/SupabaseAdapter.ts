@@ -939,9 +939,12 @@ export class SupabaseAdapter {
         );
     }
 
-    /** Exactly how many rows the collection has, without downloading any. */
-    async countRows(spec: IncrementalSpec): Promise<number> {
-        const { count, error } = await this.incrementalQuery(spec, 'id', { count: 'exact', head: true });
+    /** Exactly how many rows the collection has at or below `upTo`, without downloading any. */
+    async countRows(spec: IncrementalSpec, upTo: string): Promise<number> {
+        const { count, error } = await this.incrementalQuery(spec, 'id', { count: 'exact', head: true }).lte(
+            'updated_at',
+            upTo
+        );
         if (error) throw error;
         if (typeof count !== 'number') throw new Error(`no row count for ${spec.table}`);
         return count;

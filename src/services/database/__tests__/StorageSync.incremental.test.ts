@@ -111,6 +111,40 @@ describe('incremental hydrate', () => {
         expect(fetchStudents).not.toHaveBeenCalled();
     });
 
+    it('still finds a missed deletion when a row added elsewhere during the hydrate would even the count', async () => {
+        const LATER = '2026-12-01T11:31:00.000Z';
+        vi.mocked(adapter.fetchChangedRows).mockImplementation(async (spec) =>
+            spec.id === 'students' ? [{ ...row('s3'), updated_at: LATER }] : []
+        );
+        // s2 was deleted while this device was away; s3 arrived after the horizon. The whole table
+        // still holds two rows, but only s1 is at or below the horizon.
+        vi.mocked(adapter.countRows).mockImplementation(async (spec, upTo) => {
+            if (spec.id !== 'students') return 0;
+            expect(upTo).toBe(HORIZON);
+            return 1;
+        });
+        vi.mocked(adapter.fetchRowIds).mockImplementation(async (spec) => (spec.id === 'students' ? ['s1', 's3'] : []));
+
+        const result = await storageSync.hydrate();
+
+        expect(result.incremental?.map((c) => `${c.action}:${c.id}`)).toEqual(['upsert:s3', 'delete:s2']);
+        expect(fetchStudents).not.toHaveBeenCalled();
+    });
+
+    it('drops a changed row that was deleted before the ids were read', async () => {
+        vi.mocked(adapter.fetchChangedRows).mockImplementation(async (spec) =>
+            spec.id === 'students' ? [row('s3')] : []
+        );
+        vi.mocked(adapter.countRows).mockImplementation(async (spec) => (spec.id === 'students' ? 2 : 0));
+        vi.mocked(adapter.fetchRowIds).mockImplementation(async (spec) => (spec.id === 'students' ? ['s1', 's2'] : []));
+
+        const result = await storageSync.hydrate();
+
+        expect(result.incremental ?? []).toEqual([]);
+        expect(adapter.fetchRowsByIds).not.toHaveBeenCalled();
+        expect(fetchStudents).not.toHaveBeenCalled();
+    });
+
     it('fetches rows the cache lacks when there are only a few', async () => {
         vi.mocked(adapter.countRows).mockImplementation(async (spec) => (spec.id === 'students' ? 3 : 0));
         vi.mocked(adapter.fetchRowIds).mockImplementation(async (spec) =>
