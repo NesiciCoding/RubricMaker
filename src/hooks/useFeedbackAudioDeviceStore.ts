@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, type Dispatch } from 'react';
 import type { ScoreEntry, StudentRubric } from '../types';
 import type { FeedbackAudioMove } from '../context/storeCore';
 import { dataUrlToBlob } from '../utils/fileToDataUrl';
-import { loadCachedStudentRubrics } from '../store/storage';
+import { loadCachedStudentRubrics, localDataGeneration } from '../store/storage';
 import {
     holdFeedbackAudio,
+    isFeedbackAudioGradeErased,
     migratedFeedbackAudioKey,
     pruneOrphanedFeedbackAudio,
     referencedFeedbackAudioKeys,
@@ -62,9 +63,12 @@ export function useFeedbackAudioDeviceStore(
             }
         }
         if (pending.length === 0) return;
+        const generation = localDataGeneration();
         void (async () => {
             const moves: FeedbackAudioMove[] = [];
             for (const move of pending) {
+                // Erased or wiped while earlier writes ran: writing it now would put the recording back.
+                if (generation !== localDataGeneration() || isFeedbackAudioGradeErased(move.studentRubricId)) continue;
                 const parsed = dataUrlToBlob(move.audioDataUrl);
                 if (parsed && (await storeFeedbackAudioAs(move.audioBlobKey, parsed.blob))) moves.push(move);
             }

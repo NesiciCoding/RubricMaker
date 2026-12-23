@@ -2,8 +2,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ScoreEntry, StudentRubric } from '../../types';
 import * as media from '../mediaStore';
 import {
+    checkFeedbackAudioStore,
     clearFeedbackAudioBlobs,
     deleteFeedbackAudio,
+    feedbackAudioNeedsInline,
+    isFeedbackAudioGradeErased,
+    markFeedbackAudioGradesErased,
+    readFeedbackAudioBlob,
     getFeedbackAudioBlob,
     holdFeedbackAudio,
     inlineDeviceFeedbackAudio,
@@ -58,6 +63,43 @@ describe('feedbackAudioStore', () => {
     it('reports a failed write as no key, so the caller keeps the audio inline', async () => {
         vi.spyOn(media, 'putBlob').mockRejectedValueOnce(new Error('quota'));
         expect(await storeFeedbackAudio(new Blob(['voice']))).toBeNull();
+    });
+
+    it('reads strictly for an upload, but a reader sees a failed read as no recording', async () => {
+        vi.stubGlobal('indexedDB', {});
+        const read = vi.spyOn(media, 'getBlob').mockRejectedValue(new Error('read failed'));
+        try {
+            await expect(readFeedbackAudioBlob('fba_k')).rejects.toThrow('read failed');
+            expect(await getFeedbackAudioBlob('fba_k')).toBeNull();
+        } finally {
+            read.mockRestore();
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it('needs inline recordings without a device store, and after the store refused a write', async () => {
+        expect(feedbackAudioNeedsInline()).toBe(true);
+        vi.stubGlobal('indexedDB', {});
+        try {
+            await checkFeedbackAudioStore();
+            expect(feedbackAudioNeedsInline()).toBe(false);
+            expect(records.size).toBe(0);
+
+            vi.spyOn(media, 'putBlob').mockRejectedValueOnce(new Error('quota'));
+            await checkFeedbackAudioStore();
+            expect(feedbackAudioNeedsInline()).toBe(true);
+
+            await storeFeedbackAudio(new Blob(['voice']));
+            expect(feedbackAudioNeedsInline()).toBe(false);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it('remembers erased grades so a pending migration skips them', () => {
+        expect(isFeedbackAudioGradeErased('sr-erased')).toBe(false);
+        markFeedbackAudioGradesErased(['sr-erased']);
+        expect(isFeedbackAudioGradeErased('sr-erased')).toBe(true);
     });
 
     it('derives a stable migration key from the saved version', () => {
@@ -139,6 +181,23 @@ describe('feedbackAudioStore', () => {
 
         await clearFeedbackAudioBlobs();
         expect([...records.keys()]).toEqual(['att_file']);
+    });
+
+    it('waits for a write still in flight before wiping, so it cannot commit afterwards', async () => {
+        const original = media.putBlob;
+        let resume!: () => void;
+        const paused = new Promise<void>((r) => (resume = r));
+        vi.spyOn(media, 'putBlob').mockImplementationOnce(async (...args) => {
+            await paused;
+            return original(...args);
+        });
+        const stored = storeFeedbackAudio(new Blob(['old account']));
+
+        const cleared = clearFeedbackAudioBlobs();
+        resume();
+        await Promise.all([stored, cleared]);
+
+        expect([...records.keys()].filter((k) => k.startsWith('fba_'))).toEqual([]);
     });
 
     it('inlines device recordings for a record that leaves the device', async () => {
