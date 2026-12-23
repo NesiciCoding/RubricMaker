@@ -110,6 +110,7 @@ import { logAuditEvent } from '../services/database/AuditLogger';
 import { storageSync } from '../services/database';
 import { getGradingTourSteps } from '../data/TutorialSteps';
 import { fileToDataUrl } from '../utils/fileToDataUrl';
+import { saveAs } from 'file-saver';
 import {
     NO_FEEDBACK_AUDIO,
     checkFeedbackAudioStore,
@@ -904,13 +905,9 @@ function GradeStudentEditor() {
         },
         []
     );
-    useEffect(() => {
-        void checkFeedbackAudioStore();
-    }, []);
 
-    const startAudioRecording = useCallback(
+    const beginAudioRecording = useCallback(
         (criterionId: string) => {
-            if (audioRecorder.recordingKey && audioRecorder.recordingKey !== criterionId) return;
             let budget: number | null = null;
             // Only a recording that has to stay inline counts against localStorage; the device blob store has its own quota.
             const inlineOnly = secondMarker || feedbackAudioNeedsInline();
@@ -944,8 +941,23 @@ function GradeStudentEditor() {
         [audioRecorder, showToast, t, sr?.entries, existingSR?.entries, secondMarker]
     );
 
+    const startAudioRecording = useCallback(
+        (criterionId: string) => {
+            if (audioRecorder.recordingKey && audioRecorder.recordingKey !== criterionId) return;
+            if (isOffline() && !secondMarker) {
+                // Find out whether the device store takes writes before deciding the recording needs no limit.
+                void checkFeedbackAudioStore().then(() => beginAudioRecording(criterionId));
+                return;
+            }
+            beginAudioRecording(criterionId);
+        },
+        [audioRecorder.recordingKey, secondMarker, beginAudioRecording]
+    );
+
     const stopAudioRecording = useCallback(
         async (criterionId: string) => {
+            const draftEntries = sr?.entries ?? [];
+            const savedEntries = existingSR?.entries;
             if (recordingLimitRef.current) {
                 clearTimeout(recordingLimitRef.current);
                 recordingLimitRef.current = null;
@@ -960,12 +972,22 @@ function GradeStudentEditor() {
             }
             try {
                 const audioDataUrl = await fileToDataUrl(result.blob);
+                if (!secondMarker && isOffline()) {
+                    // The device store refused this recording after all and it was not limited to what fits
+                    // inline, so a save that runs out of room would drop it: hand the teacher a copy.
+                    const used = localStorageUsedChars();
+                    const needed = audioDataUrl.length + unsavedAudioChars(draftEntries, savedEntries);
+                    if (used === null || used + needed > LOCAL_STORAGE_QUOTA_CHARS) {
+                        saveAs(result.blob, `voice-feedback-${criterionId}.webm`);
+                        showToast(t('gradeStudent.voice_saved_as_download'), 'warning');
+                    }
+                }
                 updateEntry(criterionId, { audioDataUrl, audioBlobKey: undefined });
             } catch (err) {
                 console.error('Failed to encode voice feedback recording', err);
             }
         },
-        [audioRecorder, updateEntry, secondMarker]
+        [audioRecorder, updateEntry, secondMarker, sr?.entries, existingSR?.entries, showToast, t]
     );
     useEffect(() => {
         stopAudioRecordingRef.current = (criterionId) => void stopAudioRecording(criterionId);

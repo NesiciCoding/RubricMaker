@@ -7,6 +7,7 @@ import type { AppSettings, Class, EssayAssignment, GradeScale, Rubric, Student, 
 import { useTTS } from '../../hooks/useTTS';
 import { storageSync } from '../../services/database';
 import { resetSharedMaterialsCache } from '../../hooks/useSharedMaterials';
+import { saveAs } from 'file-saver';
 import { resetClassRolesCache } from '../../hooks/useClassRoles';
 import { LOCAL_STORAGE_QUOTA_CHARS, localStorageUsedChars } from '../../store/storage';
 import {
@@ -123,6 +124,7 @@ const mockShowToast2 = vi.hoisted(() => vi.fn());
 
 const fileToDataUrlMock = vi.hoisted(() => vi.fn());
 
+vi.mock('file-saver', () => ({ saveAs: vi.fn() }));
 vi.mock('../../context/AppContext', (importOriginal) =>
     suiteMocks.pick(
         importOriginal,
@@ -2135,11 +2137,11 @@ describe('GradeStudent, more cases', () => {
         });
 
         // ---------- Audio recording ----------
-        it('starts an audio recording from the inline editor', () => {
+        it('starts an audio recording from the inline editor', async () => {
             renderPage2();
             fireEvent.click(screen.getByLabelText('gradeStudent.comment_open_bank'));
             fireEvent.click(screen.getByText('gradeStudent.audio_record'));
-            expect(recorderState.start).toHaveBeenCalledWith({ key: 'c1' });
+            await waitFor(() => expect(recorderState.start).toHaveBeenCalledWith({ key: 'c1' }));
         });
 
         describe('voice feedback near the local storage quota (#678)', () => {
@@ -2149,13 +2151,15 @@ describe('GradeStudent, more cases', () => {
                 vi.useRealTimers();
             });
 
-            it('refuses to start and warns when there is no room left offline', () => {
+            it('refuses to start and warns when there is no room left offline', async () => {
                 localStorage.setItem('test-filler', 'x'.repeat(4_950_000));
                 renderPage2();
                 fireEvent.click(screen.getByLabelText('gradeStudent.comment_open_bank'));
                 fireEvent.click(screen.getByText('gradeStudent.audio_record'));
+                await waitFor(() =>
+                    expect(mockShowToast2).toHaveBeenCalledWith('gradeStudent.voice_storage_full', 'warning')
+                );
                 expect(recorderState.start).not.toHaveBeenCalled();
-                expect(mockShowToast2).toHaveBeenCalledWith('gradeStudent.voice_storage_full', 'warning');
             });
 
             const startRecording = async () => {
@@ -2249,6 +2253,26 @@ describe('GradeStudent, more cases', () => {
                 expect(recorderState.start).not.toHaveBeenCalled();
                 expect(mockShowToast2).toHaveBeenCalledWith('gradeStudent.voice_storage_full', 'warning');
             });
+        });
+
+        it('downloads an offline recording the device could not store and that will not fit inline', async () => {
+            localStorage.setItem('test-filler', 'x'.repeat(4_000_000));
+            fileToDataUrlMock.mockResolvedValueOnce('data:audio/webm;base64,' + 'A'.repeat(1_500_000));
+            const blob = new Blob(['x'], { type: 'audio/webm' });
+            recorderState.recordingKey = 'c1';
+            recorderState.stop.mockResolvedValueOnce({ blob, mimeType: 'audio/webm' });
+            try {
+                renderPage2();
+                fireEvent.click(screen.getByLabelText('gradeStudent.comment_open_bank'));
+                fireEvent.click(screen.getByText('gradeStudent.audio_stop'));
+                await waitFor(() => expect(saveAs).toHaveBeenCalledWith(blob, 'voice-feedback-c1.webm'));
+                expect(mockShowToast2).toHaveBeenCalledWith('gradeStudent.voice_saved_as_download', 'warning');
+            } finally {
+                localStorage.removeItem('test-filler');
+                recorderState.recordingKey = null;
+                mockShowToast2.mockClear();
+                vi.mocked(saveAs).mockClear();
+            }
         });
 
         it('stops, encodes, and saves recorded audio', async () => {
