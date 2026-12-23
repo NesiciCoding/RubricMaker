@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Attachment } from '../../types';
 import * as media from '../mediaStore';
+import { clearLocalData } from '../../store/storage';
 import {
     putAttachmentBlob,
     getAttachmentBlob,
+    readAttachmentBlob,
     deleteAttachmentBlobs,
     clearAttachmentBlobs,
     pruneOrphanedAttachmentBlobs,
@@ -69,6 +71,28 @@ describe('attachment blob store', () => {
         const read = getAttachmentBlob('a1');
         await put;
         expect(await (await read)!.text()).toBe('late');
+    });
+
+    it('tells a failed read apart from a file that was never stored, where IndexedDB exists', async () => {
+        vi.stubGlobal('indexedDB', {});
+        vi.spyOn(records, 'get').mockImplementationOnce(() => {
+            throw new Error('read failed');
+        });
+        await expect(readAttachmentBlob('a1')).rejects.toThrow('read failed');
+        expect(await readAttachmentBlob('a1')).toBeNull();
+
+        vi.spyOn(records, 'get').mockImplementationOnce(() => {
+            throw new Error('read failed');
+        });
+        expect(await getAttachmentBlob('a1')).toBeNull();
+    });
+
+    it('treats an unreadable store as empty when the browser has no IndexedDB', async () => {
+        vi.stubGlobal('indexedDB', undefined);
+        vi.spyOn(records, 'get').mockImplementationOnce(() => {
+            throw new Error('IndexedDB unavailable');
+        });
+        expect(await readAttachmentBlob('a1')).toBeNull();
     });
 
     it('reports a failed write instead of throwing', async () => {
@@ -155,6 +179,20 @@ describe('loading an attachment', () => {
         expect(await (await getAttachmentBlob('a1'))!.text()).toBe('cloud');
     });
 
+    it('does not keep a download that finishes after the local data was wiped', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => {
+                clearLocalData();
+                return new Response('previous account');
+            })
+        );
+
+        expect(await (await loadAttachmentBlob(attachment({ storagePath: 'u/a1' })))!.text()).toBe('previous account');
+        await new Promise((r) => setTimeout(r, 0));
+        expect(records.has('att_a1')).toBe(false);
+    });
+
     it('falls back to a signed URL cached by an older version', async () => {
         const fetchSpy = vi.fn(async () => new Response('legacy'));
         vi.stubGlobal('fetch', fetchSpy);
@@ -194,17 +232,54 @@ describe('saving and opening an attachment', () => {
         expect(anchor.href).toBe('blob:x');
     });
 
-    it('opens the file in a new tab', async () => {
-        await putAttachmentBlob('a1', new Blob(['local']));
-        const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    function fakeTab() {
+        return { opener: window as unknown, location: { href: '' }, close: vi.fn() };
+    }
 
-        expect(await openAttachmentInNewTab(attachment())).toBe(true);
-        expect(open).toHaveBeenCalledWith('blob:x', '_blank', 'noopener,noreferrer');
+    it('opens an image in a tab reserved before the bytes load, cut off from this page', async () => {
+        await putAttachmentBlob('a1', new Blob(['local'], { type: 'image/svg+xml' }));
+        const tab = fakeTab();
+        const open = vi.spyOn(window, 'open').mockImplementation(() => tab as unknown as Window);
+
+        expect(await openAttachmentInNewTab(attachment({ mimeType: 'image/png' }))).toBe(true);
+
+        expect(open).toHaveBeenCalledWith('', '_blank');
+        expect(tab.opener).toBeNull();
+        expect(tab.location.href).toBe('blob:x');
+        const shown = vi.mocked(URL.createObjectURL).mock.calls[0][0] as Blob;
+        expect(shown.type).toBe('image/png');
     });
 
-    it('reports a file it cannot reach', async () => {
+    it.each(['image/svg+xml', 'text/html', 'text/plain'])(
+        'saves a %s file instead of opening it as a page',
+        async (mimeType) => {
+            await putAttachmentBlob('a1', new Blob(['<svg/>']));
+            const open = vi.spyOn(window, 'open');
+            const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+            expect(await openAttachmentInNewTab(attachment({ mimeType }))).toBe(true);
+
+            expect(open).not.toHaveBeenCalled();
+            expect(click).toHaveBeenCalledTimes(1);
+        }
+    );
+
+    it('saves the file when the browser blocks the tab', async () => {
+        await putAttachmentBlob('a1', new Blob(['local']));
+        vi.spyOn(window, 'open').mockImplementation(() => null);
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+        expect(await openAttachmentInNewTab(attachment({ mimeType: 'image/png' }))).toBe(true);
+        expect(click).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports a file it cannot reach and closes the tab it reserved', async () => {
         db.connected = false;
+        const tab = fakeTab();
+        vi.spyOn(window, 'open').mockImplementation(() => tab as unknown as Window);
+
         expect(await downloadAttachmentFile(attachment())).toBe(false);
-        expect(await openAttachmentInNewTab(attachment())).toBe(false);
+        expect(await openAttachmentInNewTab(attachment({ mimeType: 'image/png' }))).toBe(false);
+        expect(tab.close).toHaveBeenCalled();
     });
 });

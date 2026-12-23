@@ -1606,7 +1606,15 @@ export function saveComparativeMatchups(matchups: ComparativeMatchup[]) {
 // (entity data, pending queue, migration/tour flags, last-sync marker) goes.
 const WIPE_PRESERVED_KEYS = new Set(['rm_supabase_config', 'rm_local_mode']);
 
+let wipes = 0;
+
+/** Changes on every local data wipe, so async work started before one can tell its result belongs to the wiped data. */
+export function localDataGeneration(): number {
+    return wipes;
+}
+
 export function clearLocalData(): void {
+    wipes++;
     try {
         const doomed: string[] = [];
         for (let i = 0; i < localStorage.length; i++) {
