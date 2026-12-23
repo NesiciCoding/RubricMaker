@@ -39,14 +39,13 @@ export class RecordingSync {
     /**
      * Recordings kept on this device whose file is not in the cloud. A failed upload is not queued,
      * so the device copy is the only one; anything that can't be confirmed as uploaded counts.
+     * Rejects when the device store can't be listed: an unknown inventory is not an empty one.
      */
     async deviceOnlyRecordingIds(): Promise<string[]> {
-        const local = await listRecordingIds().catch(() => []);
+        const local = await listRecordingIds();
         if (local.length === 0) return [];
-        const uploaded = new Set(
-            (await this.adapter.fetchRecordingMetadata()).filter((r) => r.storagePath).map((r) => r.id)
-        );
-        return local.filter((id) => !uploaded.has(id));
+        const uploaded = await this.adapter.fetchUploadedRecordingIds(local);
+        return uploaded ? local.filter((id) => !uploaded.has(id)) : local;
     }
 
     /** Delete a recording's local blob and its cloud object + metadata. */
