@@ -20,4 +20,13 @@ describe('unsavedAudioChars', () => {
         expect(unsavedAudioChars(current)).toBe('data:aa'.length + 'data:bbbb'.length);
         expect(unsavedAudioChars([])).toBe(0);
     });
+
+    it("counts each recording as often as its own criterion's save copies it", () => {
+        const current = [
+            { criterionId: 'shared', audioDataUrl: 'data:aa' },
+            { criterionId: 'own', audioDataUrl: 'data:bbbb' },
+        ];
+        const copies = (criterionId: string) => (criterionId === 'shared' ? 3 : 1);
+        expect(unsavedAudioChars(current, [], copies)).toBe(3 * 'data:aa'.length + 'data:bbbb'.length);
+    });
 });
