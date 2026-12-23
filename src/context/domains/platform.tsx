@@ -192,7 +192,8 @@ function createPlatformActions(ctx: PlatformCtx): PlatformActions {
         // A recording whose upload failed is not in the pending queue, and its device copy is the only one.
         const deviceOnlyRecordings = cloudBacked && (await storageSync.deviceOnlyRecordingIds()).length > 0;
         // A failed write still being moved into the device store is queued (or dropped) by the time this resolves.
-        await (await import('../../services/pendingQueueBytes')).settlePendingQueueSlimming();
+        const queueBytes = await import('../../services/pendingQueueBytes');
+        await queueBytes.settlePendingQueueSlimming();
         await storageSync.signOut();
         clearAuditLogger();
         // Shared-device hygiene: wipe this account's data from localStorage so the
@@ -202,7 +203,9 @@ function createPlatformActions(ctx: PlatformCtx): PlatformActions {
         // Local data that was never uploaded (migration skipped or failed) isn't in the pending
         // queue either, so it is kept too.
         const unmigrated = isMigrationPending();
-        if (cloudBacked && loadPendingQueue().length === 0 && !unmigrated && !deviceOnlyRecordings) {
+        // A failed write that could not be queued at all is only in memory; wiping would lose the copy on disk too.
+        const unsaved = loadPendingQueue().length > 0 || queueBytes.hasUnqueuedWrites();
+        if (cloudBacked && !unsaved && !unmigrated && !deviceOnlyRecordings) {
             clearLocalData();
             dispatch({ type: 'SET_ALL', payload: loadStore() });
         } else if (cloudBacked) {
