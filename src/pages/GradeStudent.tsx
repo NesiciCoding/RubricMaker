@@ -111,7 +111,12 @@ import { logAuditEvent } from '../services/database/AuditLogger';
 import { storageSync } from '../services/database';
 import { getGradingTourSteps } from '../data/TutorialSteps';
 import { fileToDataUrl } from '../utils/fileToDataUrl';
-import { NO_FEEDBACK_AUDIO, storeFeedbackAudio } from '../services/feedbackAudioStore';
+import {
+    NO_FEEDBACK_AUDIO,
+    checkFeedbackAudioStore,
+    feedbackAudioNeedsInline,
+    storeFeedbackAudio,
+} from '../services/feedbackAudioStore';
 import { useHoldFeedbackAudio } from '../hooks/useFeedbackAudioDeviceStore';
 import { resolveScanOcrSettings } from '../utils/scanSettings';
 import { useHerePath } from '../hooks/useHerePath';
@@ -900,13 +905,16 @@ function GradeStudentEditor() {
         },
         []
     );
+    useEffect(() => {
+        void checkFeedbackAudioStore();
+    }, []);
 
     const startAudioRecording = useCallback(
         (criterionId: string) => {
             if (audioRecorder.recordingKey && audioRecorder.recordingKey !== criterionId) return;
             let budget: number | null = null;
             // Only a recording that has to stay inline counts against localStorage; the device blob store has its own quota.
-            const inlineOnly = secondMarker || typeof indexedDB === 'undefined';
+            const inlineOnly = secondMarker || feedbackAudioNeedsInline();
             if (isOffline() && inlineOnly) {
                 const used = localStorageUsedChars();
                 if (used === null) {

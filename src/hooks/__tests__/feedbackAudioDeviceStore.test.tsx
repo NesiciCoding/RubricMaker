@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ScoreEntry, StudentRubric } from '../../types';
 import { useFeedbackAudioDeviceStore, useHoldFeedbackAudio } from '../useFeedbackAudioDeviceStore';
+import { markFeedbackAudioGradesErased } from '../../services/feedbackAudioStore';
 
 const store = vi.hoisted(() => ({
     storeFeedbackAudioAs: vi.fn(async (_key: string, _blob: Blob) => true),
@@ -44,6 +45,27 @@ beforeEach(() => {
 });
 
 describe('useFeedbackAudioDeviceStore', () => {
+    it('does not write the recording of a grade erased while an earlier write was pending', async () => {
+        let release!: (ok: boolean) => void;
+        store.storeFeedbackAudioAs.mockImplementationOnce(() => new Promise<boolean>((r) => (release = r)));
+        const dispatch = vi.fn();
+        const grades = [
+            grade('sr1', [entry({ audioDataUrl: INLINE })]),
+            grade('sr-gone', [entry({ audioDataUrl: INLINE })]),
+        ];
+        renderHook(() => useFeedbackAudioDeviceStore(grades, dispatch));
+        await waitFor(() => expect(store.storeFeedbackAudioAs).toHaveBeenCalledTimes(1));
+
+        markFeedbackAudioGradesErased(['sr-gone']);
+        release(true);
+
+        await waitFor(() => expect(dispatch).toHaveBeenCalled());
+        expect(store.storeFeedbackAudioAs).toHaveBeenCalledTimes(1);
+        expect(dispatch.mock.calls[0][0].moves.map((m: { studentRubricId: string }) => m.studentRubricId)).toEqual([
+            'sr1',
+        ]);
+    });
+
     it('moves saved inline recordings into the device store under a stable key', async () => {
         const dispatch = vi.fn();
         const grades = [grade('sr1', [entry({ audioDataUrl: INLINE }), entry({ criterionId: 'c2' })])];

@@ -1796,6 +1796,16 @@ function isObjectArray(v: unknown): boolean {
  * false only when the JSON itself is unparseable or the top-level value is not
  * a plain object.
  */
+// A device key is only meaningful on the device that made it, and a backup's recordings come back as bytes
+// (backupArchive): a key left in the file must never be taken as a pointer into this device's store.
+function withoutDeviceAudioKeys(grades: StudentRubric[]): StudentRubric[] {
+    return grades.map((sr) =>
+        Array.isArray(sr.entries) && sr.entries.some((e) => e?.audioBlobKey)
+            ? { ...sr, entries: sr.entries.map(({ audioBlobKey: _key, ...e }) => e) }
+            : sr
+    );
+}
+
 export function importFullBackup(json: string, currentSettings?: AppSettings): boolean {
     try {
         const raw = JSON.parse(json) as unknown;
@@ -1829,7 +1839,8 @@ export function importFullBackup(json: string, currentSettings?: AppSettings): b
             else console.warn('[importFullBackup] classes failed validation — skipped');
         }
         if (data.studentRubrics !== undefined) {
-            if (isObjectArray(data.studentRubrics)) saveStudentRubrics(data.studentRubrics as StudentRubric[]);
+            if (isObjectArray(data.studentRubrics))
+                saveStudentRubrics(withoutDeviceAudioKeys(data.studentRubrics as StudentRubric[]));
             else console.warn('[importFullBackup] studentRubrics failed validation — skipped');
         }
         if (data.attachments !== undefined) {
