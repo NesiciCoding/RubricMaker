@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Attachment } from '../../types';
 import * as media from '../mediaStore';
-import { clearLocalData } from '../../store/storage';
+import { addToPendingQueue, clearLocalData } from '../../store/storage';
 import {
     putAttachmentBlob,
     getAttachmentBlob,
@@ -127,6 +127,28 @@ describe('attachment blob store', () => {
         await pruneOrphanedAttachmentBlobs(new Set(['kept']));
 
         expect([...records.keys()].sort()).toEqual(['att_fresh-orphan', 'att_kept', 'recording-1']);
+    });
+
+    it('keeps the bytes of an attachment waiting in the pending-sync queue', async () => {
+        await putAttachmentBlob('queued', new Blob(['q']));
+        await putAttachmentBlob('queued-meta', new Blob(['m']));
+        records.get('att_queued')!.createdAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+        records.get('att_queued-meta')!.createdAt = records.get('att_queued')!.createdAt;
+        addToPendingQueue({
+            entity: 'attachment',
+            action: 'upsert',
+            payload: attachment({ id: 'queued', dataUrl: '' }),
+        });
+        addToPendingQueue({
+            entity: 'attachmentMeta',
+            action: 'upsert',
+            payload: attachment({ id: 'queued-meta', dataUrl: '' }),
+        });
+
+        await pruneOrphanedAttachmentBlobs(new Set());
+
+        expect([...records.keys()].sort()).toEqual(['att_queued', 'att_queued-meta']);
+        localStorage.clear();
     });
 });
 

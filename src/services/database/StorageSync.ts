@@ -45,7 +45,7 @@ import {
 } from './incrementalSpecs';
 import type { RowChange } from '../../utils/syncMerge';
 import { logEvent } from '../logging/clientLogger';
-import { slimQueuedPayload } from '../pendingQueueBytes';
+import { slimPendingWrite } from '../pendingQueueBytes';
 import type {
     Rubric,
     Folder,
@@ -2146,13 +2146,9 @@ class StorageSyncService {
             if (e instanceof AccountChangedError) throw e;
             console.warn(`[sync] pushOne(${entity}, ${action}) failed`, e);
             logEvent('sync', `pushOne:${entity}:${action}`, { id, error: String(e) }, 'warn');
-            // Writes to one row run one at a time (serialize), so awaiting here can't reorder them.
-            addToPendingQueue({
-                entity,
-                action,
-                payload: await slimQueuedPayload(entity, action, payload),
-                entityId: id,
-            });
+            // Queued before its bytes move to the device store, so a sign-out in between sees it.
+            const opId = addToPendingQueue({ entity, action, payload, entityId: id });
+            if (opId) await slimPendingWrite(opId, guard);
             savePendingSyncError(e instanceof Error ? e.message : String(e));
             this.pushOneFailCount++;
             if (this.pushOneFailCount === 3 && this.toastFn) {
