@@ -32,6 +32,34 @@ describe('clearSignedUrlCache', () => {
         expect(sessionStorage.getItem('rm_signed_url_a2')).toBeNull();
     });
 
+    it('caches nothing from a signing batch that returns while a sign-out is still pending', async () => {
+        const adapter = storageSync.adapter;
+        vi.spyOn(adapter, 'getCurrentUserId').mockReturnValue('teacher-1');
+        let finishSignOut: () => void = () => {};
+        vi.spyOn(adapter, 'signOut').mockImplementation(
+            () => new Promise<void>((resolve) => (finishSignOut = resolve)) as never
+        );
+        let signingOut: Promise<void> = Promise.resolve();
+        vi.spyOn(adapter, 'getAttachmentSignedUrls').mockImplementation(async (paths: string[]) => {
+            signingOut = storageSync.signOut();
+            return new Map(paths.map((p) => [p, `https://signed/${p}`]));
+        });
+        const signOutsAtStart = storageSync.getSignOutCount();
+
+        const urls = await storageSync.attachmentSync.resolveAttachmentUrls(
+            [{ id: 'a1', storagePath: 'teacher-1/a1' }],
+            {
+                shouldStop: () => storageSync.getSignOutCount() !== signOutsAtStart,
+            }
+        );
+
+        expect(urls.size).toBe(0);
+        expect(sessionStorage.getItem('rm_signed_url_a1')).toBeNull();
+        finishSignOut();
+        await signingOut;
+        expect(sessionStorage.getItem('rm_signed_url_a1')).toBeNull();
+    });
+
     it('also clears what a request cached while the sign-out was still pending', async () => {
         let finish: () => void = () => {};
         vi.spyOn(storageSync.adapter, 'signOut').mockImplementation(
