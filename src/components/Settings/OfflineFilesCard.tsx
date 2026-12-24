@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Search, Square } from 'lucide-react';
 import { useStoreSelector } from '../../context/useStore';
@@ -16,14 +16,14 @@ import { formatFileSize } from '../../utils/attachmentLimits';
 type Phase =
     | { kind: 'idle' }
     | { kind: 'checking' }
-    | { kind: 'planned'; plan: PrefetchPlan }
+    | { kind: 'planned'; plan: PrefetchPlan; scopeKey: string }
     | { kind: 'downloading'; done: number; total: number }
     | { kind: 'done'; result: PrefetchResult };
 
 /** Downloads the cloud files of the current classes so they open without a connection. */
 export default function OfflineFilesCard() {
     const { t } = useTranslation();
-    const { isConnected } = useDbStatus();
+    const { isConnected, userId } = useDbStatus();
     const { attachments, students, classes, rubrics, activeClassId } = useStoreSelector((s) => ({
         attachments: s.attachments,
         students: s.students,
@@ -31,33 +31,49 @@ export default function OfflineFilesCard() {
         rubrics: s.rubrics,
         activeClassId: s.settings.activeClassId,
     }));
-    const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+    const candidates = useMemo(
+        () =>
+            isConnected ? attachmentsForActiveClasses({ attachments, students, classes, rubrics, activeClassId }) : [],
+        [isConnected, attachments, students, classes, rubrics, activeClassId]
+    );
+    // The files a plan was made for: another class, a wider roster or a deleted or archived file makes it stale.
+    const scopeKey = useMemo(
+        () =>
+            candidates
+                .map((a) => a.id)
+                .sort()
+                .join('\u0000'),
+        [candidates]
+    );
+    const [stored, setPhase] = useState<Phase>({ kind: 'idle' });
     const abort = useRef<AbortController | null>(null);
 
     useEffect(() => () => abort.current?.abort(), []);
 
     if (!isConnected) return null;
 
+    // A plan for other files, or made under another account, is never offered.
+    const phase: Phase =
+        stored.kind === 'planned' && (stored.scopeKey !== scopeKey || stored.plan.owner !== userId)
+            ? { kind: 'idle' }
+            : stored;
+
     const activeClass = classes.find((c) => c.id === activeClassId);
     const scope = activeClass?.name ?? t('settings.offline_files_scope_all');
 
     async function check() {
+        const key = scopeKey;
         setPhase({ kind: 'checking' });
-        const candidates = attachmentsForActiveClasses({
-            attachments,
-            students,
-            classes,
-            rubrics,
-            activeClassId,
-        });
-        setPhase({ kind: 'planned', plan: await planPrefetch(candidates) });
+        const plan = await planPrefetch(candidates);
+        setPhase(plan ? { kind: 'planned', plan, scopeKey: key } : { kind: 'idle' });
     }
 
     async function keep(plan: PrefetchPlan) {
+        if (plan.owner !== userId) return setPhase({ kind: 'idle' });
         const controller = new AbortController();
         abort.current = controller;
         setPhase({ kind: 'downloading', done: 0, total: plan.files.length });
-        const result = await prefetchAttachments(plan.files, {
+        const result = await prefetchAttachments(plan, {
             signal: controller.signal,
             onProgress: (done, total) => {
                 if (!controller.signal.aborted) setPhase({ kind: 'downloading', done, total });
@@ -79,9 +95,12 @@ export default function OfflineFilesCard() {
             </p>
 
             <div role="status">
-                {phase.kind === 'planned' && phase.plan.files.length === 0 && phase.plan.overCap === 0 && (
-                    <p className="text-sm">{t('settings.offline_files_none_missing')}</p>
-                )}
+                {phase.kind === 'planned' &&
+                    phase.plan.files.length === 0 &&
+                    phase.plan.overCap === 0 &&
+                    phase.plan.unavailable === 0 && (
+                        <p className="text-sm">{t('settings.offline_files_none_missing')}</p>
+                    )}
                 {phase.kind === 'planned' && phase.plan.files.length > 0 && (
                     <p className="text-sm">
                         {t('settings.offline_files_missing', {
@@ -97,6 +116,11 @@ export default function OfflineFilesCard() {
                             size: formatFileSize(phase.plan.overCapBytes),
                             cap: formatFileSize(PREFETCH_CAP_BYTES),
                         })}
+                    </p>
+                )}
+                {phase.kind === 'planned' && phase.plan.unavailable > 0 && (
+                    <p className="text-muted text-sm">
+                        {t('settings.offline_files_unavailable', { count: phase.plan.unavailable })}
                     </p>
                 )}
                 {phase.kind === 'downloading' && (

@@ -25,3 +25,17 @@ export function setCachedSignedUrl(key: string, url: string) {
         /* ignore */
     }
 }
+
+/** Every cached signed URL (attachments, scans, recordings, voice feedback): a sign-out leaves none behind. */
+export function clearSignedUrlCache() {
+    try {
+        const keys: string[] = [];
+        for (let i = 0; i < sessionStorage.length; i++) {
+            const key = sessionStorage.key(i);
+            if (key?.startsWith('rm_signed_url_')) keys.push(key);
+        }
+        for (const key of keys) sessionStorage.removeItem(key);
+    } catch {
+        /* ignore */
+    }
+}

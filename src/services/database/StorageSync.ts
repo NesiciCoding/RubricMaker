@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SupabaseAdapter } from './SupabaseAdapter';
 import { AttachmentSync } from './AttachmentSync';
+import { clearSignedUrlCache } from './signedUrlCache';
 import { RecordingSync } from './RecordingSync';
 import { FeedbackAudioSync } from './FeedbackAudioSync';
 import type { DatabaseConfig, SyncStatus, SyncResult, DbUser } from './types';
@@ -735,6 +736,7 @@ class StorageSyncService {
 
     async signOut(): Promise<void> {
         this.stopRealtimeSync();
+        clearSignedUrlCache();
         await this.adapter.signOut();
         this.setStatus('offline');
         clearSupabaseConfig();

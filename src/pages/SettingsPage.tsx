@@ -188,6 +188,7 @@ export default function SettingsPage() {
             <ConfirmDialog {...confirmDialogProps} />
             <Topbar
                 title={t('settings.title')}
+                classSelector
                 actions={
                     <button className="btn btn-ghost btn-sm" onClick={tour.start}>
                         {t('tutorial.page_tour_button')}

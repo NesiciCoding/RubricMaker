@@ -340,6 +340,21 @@ describe('AttachmentSync.resolveAttachmentUrls', () => {
         expect(getAttachmentSignedUrls).toHaveBeenCalledWith(['path/1']);
     });
 
+    it('signs and caches nothing more once told to stop', async () => {
+        let stop = false;
+        const getAttachmentSignedUrls = vi.fn(async (paths: string[]) => {
+            stop = true;
+            return new Map(paths.map((p) => [p, `https://signed/${p}`]));
+        });
+        const sync = new AttachmentSync({ getAttachmentSignedUrls } as unknown as SupabaseAdapter);
+
+        const urls = await sync.resolveAttachmentUrls(makeRows(150), { shouldStop: () => stop });
+
+        expect(getAttachmentSignedUrls).toHaveBeenCalledTimes(1);
+        expect(urls.size).toBe(0);
+        expect(Object.keys(sessionStorage).filter((k) => k.startsWith('rm_signed_url_'))).toEqual([]);
+    });
+
     it('skips records without a storage path and paths the server did not sign', async () => {
         const getAttachmentSignedUrls = vi.fn(async () => new Map([['path/0', 'https://signed/path/0']]));
         const sync = new AttachmentSync({ getAttachmentSignedUrls } as unknown as SupabaseAdapter);
