@@ -309,7 +309,10 @@ describe('AttachmentSync.resolveAttachmentUrls', () => {
 
     it('signs uncached paths in batches of a hundred and caches each URL for the session', async () => {
         const getAttachmentSignedUrls = signer();
-        const sync = new AttachmentSync({ getAttachmentSignedUrls } as unknown as SupabaseAdapter);
+        const sync = new AttachmentSync({
+            getAttachmentSignedUrls,
+            getCurrentUserId: () => 'teacher-1',
+        } as unknown as SupabaseAdapter);
         const items = makeRows(150);
 
         const urls = await sync.resolveAttachmentUrls(items);
@@ -331,6 +334,7 @@ describe('AttachmentSync.resolveAttachmentUrls', () => {
         const sync = new AttachmentSync({
             getAttachmentSignedUrl,
             getAttachmentSignedUrls,
+            getCurrentUserId: () => 'teacher-1',
         } as unknown as SupabaseAdapter);
         await sync.resolveAttachmentUrl('a0', 'path/0');
 
@@ -346,7 +350,10 @@ describe('AttachmentSync.resolveAttachmentUrls', () => {
             stop = true;
             return new Map(paths.map((p) => [p, `https://signed/${p}`]));
         });
-        const sync = new AttachmentSync({ getAttachmentSignedUrls } as unknown as SupabaseAdapter);
+        const sync = new AttachmentSync({
+            getAttachmentSignedUrls,
+            getCurrentUserId: () => 'teacher-1',
+        } as unknown as SupabaseAdapter);
 
         const urls = await sync.resolveAttachmentUrls(makeRows(150), { shouldStop: () => stop });
 
@@ -355,9 +362,33 @@ describe('AttachmentSync.resolveAttachmentUrls', () => {
         expect(Object.keys(sessionStorage).filter((k) => k.startsWith('rm_signed_url_'))).toEqual([]);
     });
 
+    it('serves a cached URL only to the account whose request signed it, even when that request finished late', async () => {
+        let user: string | null = 'teacher-1';
+        let finish: (url: string) => void = () => {};
+        const getAttachmentSignedUrl = vi.fn(() => new Promise<string>((resolve) => (finish = resolve)));
+        const getAttachmentSignedUrls = signer();
+        const sync = new AttachmentSync({
+            getAttachmentSignedUrl,
+            getAttachmentSignedUrls,
+            getCurrentUserId: () => user,
+        } as unknown as SupabaseAdapter);
+
+        const pending = sync.resolveAttachmentUrl('a0', 'path/0');
+        user = 'teacher-2';
+        finish('https://old-account/path/0');
+        await pending;
+        const urls = await sync.resolveAttachmentUrls(makeRows(1));
+
+        expect(urls.get('a0')).toBe('https://signed/path/0');
+        expect(getAttachmentSignedUrls).toHaveBeenCalledWith(['path/0']);
+    });
+
     it('skips records without a storage path and paths the server did not sign', async () => {
         const getAttachmentSignedUrls = vi.fn(async () => new Map([['path/0', 'https://signed/path/0']]));
-        const sync = new AttachmentSync({ getAttachmentSignedUrls } as unknown as SupabaseAdapter);
+        const sync = new AttachmentSync({
+            getAttachmentSignedUrls,
+            getCurrentUserId: () => 'teacher-1',
+        } as unknown as SupabaseAdapter);
 
         const urls = await sync.resolveAttachmentUrls([...makeRows(2), { id: 'local', storagePath: undefined }]);
 

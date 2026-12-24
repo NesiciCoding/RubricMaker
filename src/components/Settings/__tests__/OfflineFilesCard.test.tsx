@@ -84,6 +84,7 @@ describe('OfflineFilesCard', () => {
 
         expect(await screen.findByText('settings.offline_files_none_missing')).toBeInTheDocument();
         expect(mocks.planPrefetch.mock.calls[0][0].map((a: Attachment) => a.id)).toEqual(['a']);
+        expect(mocks.planPrefetch.mock.calls[0][1]).toBe('teacher-1');
     });
 
     it('says "all your classes" when no class is active', () => {

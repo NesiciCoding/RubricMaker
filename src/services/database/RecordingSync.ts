@@ -10,10 +10,11 @@ export class RecordingSync {
 
     /** Resolve a storage path to a signed URL, with session-level caching. */
     async resolveRecordingUrl(id: string, storagePath: string): Promise<string> {
-        const cached = getCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id);
+        const owner = this.adapter.getCurrentUserId();
+        const cached = getCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id, owner);
         if (cached) return cached;
         const url = await this.adapter.getRecordingSignedUrl(storagePath);
-        if (url) setCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id, url);
+        if (url) setCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id, url, owner);
         return url ?? '';
     }
 
