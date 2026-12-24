@@ -211,8 +211,8 @@ describe('wiping the device on sign-out', () => {
     it('keeps the marker when the files could not be swept, so the next start tries again', async () => {
         await stored();
         vi.spyOn(
-            media as unknown as { deleteFilesWrittenBefore: () => Promise<boolean> },
-            'deleteFilesWrittenBefore'
+            media as unknown as { deleteFilesWrittenUpTo: () => Promise<boolean> },
+            'deleteFilesWrittenUpTo'
         ).mockResolvedValue(false);
 
         await clearLocalData();
