@@ -15,6 +15,7 @@ vi.mock('../persistentStorage', () => persist);
 const db = vi.hoisted(() => ({
     connected: true,
     userId: 'teacher-1' as string | null,
+    signOuts: 0,
     resolveAttachmentUrls: vi.fn(),
 }));
 vi.mock('../database/lazyDb', () => ({
@@ -22,6 +23,7 @@ vi.mock('../database/lazyDb', () => ({
         storageSync: {
             isConnected: () => db.connected,
             getCurrentUserId: () => db.userId,
+            getSignOutCount: () => db.signOuts,
             attachmentSync: { resolveAttachmentUrls: db.resolveAttachmentUrls },
         },
     }),
@@ -206,6 +208,22 @@ describe('prefetchAttachments', () => {
 
         expect(result).toMatchObject({ kept: 1, failed: 1 });
         expect([...records.keys()]).toEqual(['att_a']);
+    });
+
+    it('stops signing and caching as soon as a sign-out starts, while the old account is still reported', async () => {
+        db.resolveAttachmentUrls.mockImplementation(
+            async (files: Attachment[], { shouldStop }: { shouldStop: () => boolean }) => {
+                db.signOuts++;
+                expect(db.userId).toBe('teacher-1');
+                expect(shouldStop()).toBe(true);
+                return new Map(files.map((f) => [f.id, `https://signed.example/${f.id}`]));
+            }
+        );
+
+        const result = await run([cloudFile('a')]);
+
+        expect(result).toEqual({ kept: 0, failed: 0, stopped: true });
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('stops while the files are being signed, and downloads nothing', async () => {
