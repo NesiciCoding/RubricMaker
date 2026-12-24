@@ -22,6 +22,19 @@ describe('clearSignedUrlCache', () => {
         expect(sessionStorage.getItem('rm_other')).toBe('kept');
     });
 
+    it('also clears what a request cached while the sign-out was still pending', async () => {
+        let finish: () => void = () => {};
+        vi.spyOn(storageSync.adapter, 'signOut').mockImplementation(
+            () => new Promise<void>((resolve) => (finish = resolve)) as never
+        );
+        const signingOut = storageSync.signOut();
+        setCachedSignedUrl('rm_signed_url_late', 'https://signed/late');
+        finish();
+        await signingOut;
+
+        expect(getCachedSignedUrl('rm_signed_url_late')).toBeNull();
+    });
+
     it("runs on sign-out, so the next account in this tab cannot reuse the last one's links", async () => {
         vi.spyOn(storageSync.adapter, 'signOut').mockResolvedValue(undefined as never);
         setCachedSignedUrl('rm_signed_url_a1', 'https://signed/a1');

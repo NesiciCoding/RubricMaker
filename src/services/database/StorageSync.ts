@@ -156,6 +156,7 @@ class StorageSyncService {
     private listeners: Set<() => void> = new Set();
     private authListeners: Set<(user: DbUser | null) => void> = new Set();
     private pushOneFailCount = 0;
+    private signOutCount = 0;
     /**
      * Attachments whose create (upload + row insert) is still in flight, keyed by id. A correction
      * accepted while that create is pending would otherwise be written as a metadata-only update
@@ -734,10 +735,20 @@ class StorageSyncService {
         return this.recordingSync.deviceOnlyRecordingIds();
     }
 
+    /** Bumped when a sign-out starts, while the adapter can still report the account that is leaving. */
+    getSignOutCount(): number {
+        return this.signOutCount;
+    }
+
     async signOut(): Promise<void> {
+        this.signOutCount++;
         this.stopRealtimeSync();
         clearSignedUrlCache();
-        await this.adapter.signOut();
+        try {
+            await this.adapter.signOut();
+        } finally {
+            clearSignedUrlCache();
+        }
         this.setStatus('offline');
         clearSupabaseConfig();
     }

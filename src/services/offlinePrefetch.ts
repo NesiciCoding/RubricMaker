@@ -50,11 +50,12 @@ async function byteBudget(): Promise<number> {
 export async function planPrefetch(candidates: Attachment[]): Promise<PrefetchPlan | null> {
     const { storageSync } = await loadDb();
     const owner = storageSync.getCurrentUserId();
+    const signOuts = storageSync.getSignOutCount();
     const onDevice = await storedAttachmentIds();
     const absent = candidates.filter((a) => !hasInlineBytes(a) && !onDevice.has(a.id));
     const missing = absent.filter((a) => a.storagePath);
     const budget = await byteBudget();
-    if (storageSync.getCurrentUserId() !== owner) return null;
+    if (storageSync.getCurrentUserId() !== owner || storageSync.getSignOutCount() !== signOuts) return null;
 
     const plan: PrefetchPlan = {
         files: [],
@@ -96,7 +97,12 @@ export async function prefetchAttachments(
 
     const { storageSync } = await loadDb();
     if (!storageSync.isConnected()) return { ...result, failed: files.length };
-    const accountChanged = () => storageSync.getCurrentUserId() !== owner || localDataGeneration() !== generation;
+    const signOuts = storageSync.getSignOutCount();
+    // A sign-out counts from the moment it starts: until it finishes the adapter still reports the leaving account.
+    const accountChanged = () =>
+        storageSync.getCurrentUserId() !== owner ||
+        storageSync.getSignOutCount() !== signOuts ||
+        localDataGeneration() !== generation;
     const halted = () => signal?.aborted || accountChanged();
     if (halted()) return { ...result, stopped: true };
 

@@ -177,6 +177,43 @@ describe('OfflineFilesCard', () => {
         expect(mocks.prefetchAttachments).not.toHaveBeenCalled();
     });
 
+    it('does not bring a plan or a check back when the scope returns to what it was', async () => {
+        mocks.planPrefetch.mockResolvedValue(plan([file('a', 's1')], { bytes: 1 }));
+        const { rerender } = render(<OfflineFilesCard />);
+        fireEvent.click(screen.getByRole('button', { name: /offline_files_action_check/ }));
+        await screen.findByRole('button', { name: /offline_files_action_keep/ });
+
+        const scopeA = mocks.state;
+        mocks.state = { ...scopeA, settings: { activeClassId: 'c2' } };
+        rerender(<OfflineFilesCard />);
+        mocks.state = scopeA;
+        rerender(<OfflineFilesCard />);
+        expect(screen.queryByRole('button', { name: /offline_files_action_keep/ })).not.toBeInTheDocument();
+
+        let finish: (p: unknown) => void = () => {};
+        mocks.planPrefetch.mockReturnValueOnce(new Promise((r) => (finish = r)));
+        fireEvent.click(screen.getByRole('button', { name: /offline_files_action_check/ }));
+        mocks.state = { ...scopeA, settings: { activeClassId: 'c2' } };
+        rerender(<OfflineFilesCard />);
+        mocks.state = scopeA;
+        rerender(<OfflineFilesCard />);
+        await act(async () => finish(plan([file('a', 's1')], { bytes: 1 })));
+
+        expect(screen.queryByRole('button', { name: /offline_files_action_keep/ })).not.toBeInTheDocument();
+    });
+
+    it('drops a plan when a file in it was uploaded again under another path', async () => {
+        mocks.planPrefetch.mockResolvedValue(plan([file('a', 's1')], { bytes: 1 }));
+        const { rerender } = render(<OfflineFilesCard />);
+        fireEvent.click(screen.getByRole('button', { name: /offline_files_action_check/ }));
+        await screen.findByRole('button', { name: /offline_files_action_keep/ });
+
+        mocks.state = { ...mocks.state, attachments: [{ ...file('a', 's1'), storagePath: 'u/a-2' }, file('b', 's2')] };
+        rerender(<OfflineFilesCard />);
+
+        expect(screen.queryByRole('button', { name: /offline_files_action_keep/ })).not.toBeInTheDocument();
+    });
+
     it('offers no plan made under another account, nor one whose check saw the account change', async () => {
         mocks.planPrefetch.mockResolvedValue(plan([file('a', 's1')], { bytes: 1 }));
         const { rerender } = render(<OfflineFilesCard />);

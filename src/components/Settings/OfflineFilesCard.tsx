@@ -15,8 +15,8 @@ import { formatFileSize } from '../../utils/attachmentLimits';
 
 type Phase =
     | { kind: 'idle' }
-    | { kind: 'checking' }
-    | { kind: 'planned'; plan: PrefetchPlan; scopeKey: string }
+    | { kind: 'checking'; token: object }
+    | { kind: 'planned'; plan: PrefetchPlan }
     | { kind: 'downloading'; done: number; total: number }
     | { kind: 'done'; result: PrefetchResult };
 
@@ -36,36 +36,43 @@ export default function OfflineFilesCard() {
             isConnected ? attachmentsForActiveClasses({ attachments, students, classes, rubrics, activeClassId }) : [],
         [isConnected, attachments, students, classes, rubrics, activeClassId]
     );
-    // The files a plan was made for: another class, a wider roster or a deleted or archived file makes it stale.
+    // Another class, a wider roster, a deleted, archived or re-uploaded file or another account makes a plan stale.
     const scopeKey = useMemo(
         () =>
             candidates
-                .map((a) => a.id)
+                .map((a) => `${a.id}\u0001${a.storagePath ?? ''}`)
                 .sort()
-                .join('\u0000'),
-        [candidates]
+                .join('\u0000') + `\u0002${userId ?? ''}`,
+        [candidates, userId]
     );
-    const [stored, setPhase] = useState<Phase>({ kind: 'idle' });
+    const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+    const [seenScope, setSeenScope] = useState(scopeKey);
     const abort = useRef<AbortController | null>(null);
 
     useEffect(() => () => abort.current?.abort(), []);
 
-    if (!isConnected) return null;
+    // Discarded rather than hidden, so returning to the same scope never brings an old plan or check back.
+    if (seenScope !== scopeKey) {
+        setSeenScope(scopeKey);
+        if (phase.kind === 'planned' || phase.kind === 'checking') setPhase({ kind: 'idle' });
+    }
 
-    // A plan for other files, or made under another account, is never offered.
-    const phase: Phase =
-        stored.kind === 'planned' && (stored.scopeKey !== scopeKey || stored.plan.owner !== userId)
-            ? { kind: 'idle' }
-            : stored;
+    if (!isConnected) return null;
 
     const activeClass = classes.find((c) => c.id === activeClassId);
     const scope = activeClass?.name ?? t('settings.offline_files_scope_all');
 
     async function check() {
-        const key = scopeKey;
-        setPhase({ kind: 'checking' });
+        const token = {};
+        setPhase({ kind: 'checking', token });
         const plan = await planPrefetch(candidates);
-        setPhase(plan ? { kind: 'planned', plan, scopeKey: key } : { kind: 'idle' });
+        setPhase((current) =>
+            current.kind === 'checking' && current.token === token
+                ? plan
+                    ? { kind: 'planned', plan }
+                    : { kind: 'idle' }
+                : current
+        );
     }
 
     async function keep(plan: PrefetchPlan) {
