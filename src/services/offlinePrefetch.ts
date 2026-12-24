@@ -149,11 +149,11 @@ export async function prefetchAttachments(
             reserved = declared;
             const blob = await response.blob();
             read = true;
-            // Deleted since the run started: storing it now would leave bytes nothing deletes.
-            if (halted() || attachmentDeletionMark(file.id) !== marks.get(file.id)) return false;
-            if (written - reserved + blob.size > budget) return false;
             written += blob.size - reserved;
             reserved = blob.size;
+            // Deleted since the run started: storing it now would leave bytes nothing deletes.
+            if (halted() || attachmentDeletionMark(file.id) !== marks.get(file.id)) return false;
+            if (written > budget) return false;
             if (!(await putAttachmentBlob(file.id, blob))) return false;
             // A sign-out wipe that started during the write may have run first, leaving these bytes behind.
             if (accountChanged()) {
