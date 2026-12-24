@@ -314,6 +314,33 @@ describe('prefetchAttachments', () => {
         expect(reads).toHaveLength(1);
     });
 
+    it('counts the real size of a body it read for a file deleted meanwhile, whatever the size it was told', async () => {
+        vi.mocked(media.estimateUsage).mockResolvedValue({ usage: 0, quota: 10 * MB });
+        const reads: string[] = [];
+        let firstRead: () => void = () => {};
+        const afterFirstRead = new Promise<void>((resolve) => (firstRead = resolve));
+        fetchMock.mockImplementation(async (url: string) => {
+            if (url.endsWith('/b')) await afterFirstRead;
+            const response = new Response(new Uint8Array(3 * MB));
+            const blob = response.blob.bind(response);
+            vi.spyOn(response, 'blob').mockImplementation(async () => {
+                reads.push(url);
+                const body = await blob();
+                if (url.endsWith('/a')) {
+                    await deleteAttachmentBlobs(['a']);
+                    setTimeout(firstRead, 0);
+                }
+                return body;
+            });
+            return response;
+        });
+
+        const result = await run([cloudFile('a', MB), cloudFile('b', 3 * MB)]);
+
+        expect(result).toEqual({ kept: 0, failed: 2, stopped: false });
+        expect(reads).toEqual(['https://signed.example/a']);
+    });
+
     it('downloads nothing while disconnected or when signing fails', async () => {
         db.connected = false;
         expect(await run([cloudFile('a')])).toEqual({ kept: 0, failed: 1, stopped: false });
