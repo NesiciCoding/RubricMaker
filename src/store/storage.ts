@@ -1642,7 +1642,11 @@ export function localDataGeneration(): number {
     return wipes;
 }
 
-export function clearLocalData(): void {
+/**
+ * Wipes this account's data from the device. localStorage is cleared at once; the promise settles
+ * once the device stores (cached snapshots, attachment bytes) are cleared too.
+ */
+export function clearLocalData(): Promise<void> {
     wipes++;
     try {
         const doomed: string[] = [];
@@ -1657,13 +1661,56 @@ export function clearLocalData(): void {
     notifyPendingSync();
     resetPersistedCollections();
     resetSnapshotPool();
-    void clearSnapshots();
-    // The whole-store clear is started now so its transaction is created before any write the next
-    // session makes (IndexedDB runs readwrite transactions on a store in creation order). The prefixed
-    // clears then wait for this session's in-flight attachment and voice-feedback writes and delete them.
-    void clearMediaStore();
-    void import('../services/attachmentStore').then((m) => m.clearAttachmentBlobs()).catch(() => {});
-    void import('../services/feedbackAudioStore').then((m) => m.clearFeedbackAudioBlobs()).catch(() => {});
+    return wipeDeviceStores();
+}
+
+const DEVICE_WIPE_PENDING_KEY = 'rm_device_wipe_pending';
+
+/**
+ * Clears the device stores. The marker is written synchronously and removed only once every clear has
+ * settled, so a tab closed part-way through leaves it behind for `finishInterruptedDeviceWipe`.
+ */
+function wipeDeviceStores(): Promise<void> {
+    const generation = wipes;
+    try {
+        localStorage.setItem(DEVICE_WIPE_PENDING_KEY, '1');
+    } catch {
+        // storage unavailable — the wipe still runs, it just can't be resumed
+    }
+    return Promise.all([
+        clearSnapshots(),
+        // The whole-store clear is started now so its transaction is created before any write the next
+        // session makes (IndexedDB runs readwrite transactions on a store in creation order). The prefixed
+        // clears then wait for this session's in-flight attachment and voice-feedback writes and delete them.
+        clearMediaStore(),
+        import('../services/attachmentStore').then((m) => m.clearAttachmentBlobs()).catch(() => {}),
+        import('../services/feedbackAudioStore').then((m) => m.clearFeedbackAudioBlobs()).catch(() => {}),
+    ]).then(() => {
+        if (wipes !== generation) return;
+        try {
+            localStorage.removeItem(DEVICE_WIPE_PENDING_KEY);
+        } catch {
+            // storage unavailable
+        }
+    });
+}
+
+/**
+ * Run once at start: finishes a device wipe that a closed tab cut short, so the previous account's
+ * files do not stay on a shared device. It is skipped (and forgotten) once this device holds work
+ * that is not in the cloud — local mode or queued edits — because their files may be in those stores.
+ */
+export function finishInterruptedDeviceWipe(): Promise<void> {
+    try {
+        if (localStorage.getItem(DEVICE_WIPE_PENDING_KEY) === null) return Promise.resolve();
+        if (isLocalMode() || loadPendingQueue().length > 0) {
+            localStorage.removeItem(DEVICE_WIPE_PENDING_KEY);
+            return Promise.resolve();
+        }
+    } catch {
+        return Promise.resolve();
+    }
+    return wipeDeviceStores();
 }
 
 // ─── Incremental-sync watermarks ───────────────────────────────────────────────
