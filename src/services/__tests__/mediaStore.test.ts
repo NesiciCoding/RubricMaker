@@ -7,8 +7,9 @@ import {
     listIds,
     estimateUsage,
     pruneOrphanedBlobs,
-    deleteFilesWrittenBefore,
+    deleteFilesWrittenUpTo,
 } from '../mediaStore';
+import { takeWipeCutoff } from '../recordClock';
 
 function makeBlob(content: string, type = 'audio/webm'): Blob {
     return new Blob([content], { type });
@@ -135,9 +136,24 @@ describe('attachment bytes', () => {
         await tick();
         await putBlob('att_new', makeBlob('this session'), 'application/pdf');
 
-        expect(await deleteFilesWrittenBefore(cutoff)).toBe(true);
+        expect(await deleteFilesWrittenUpTo(cutoff)).toBe(true);
 
         expect((await listIds()).sort()).toEqual(['att_new', 'rec1']);
+    });
+
+    it('tells apart an old and a new file written in the very millisecond the wipe started', async () => {
+        const now = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-24T10:00:00.000Z'));
+        try {
+            await putBlob('att_old', makeBlob('previous account'), 'application/pdf');
+            const cutoff = takeWipeCutoff();
+            await putBlob('att_new', makeBlob('this session'), 'application/pdf');
+
+            expect(await deleteFilesWrittenUpTo(cutoff)).toBe(true);
+
+            expect(await listIds()).toEqual(['att_new']);
+        } finally {
+            now.mockRestore();
+        }
     });
 
     it('reports a sweep it could not make', async () => {
@@ -147,7 +163,7 @@ describe('attachment bytes', () => {
         try {
             vi.resetModules();
             const fresh = await import('../mediaStore');
-            expect(await fresh.deleteFilesWrittenBefore(new Date().toISOString())).toBe(false);
+            expect(await fresh.deleteFilesWrittenUpTo(new Date().toISOString())).toBe(false);
         } finally {
             open.mockRestore();
         }
