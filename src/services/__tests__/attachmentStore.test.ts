@@ -140,7 +140,7 @@ describe('wiping the device on sign-out', () => {
         await stored();
 
         const wiped = clearLocalData();
-        expect(localStorage.getItem(marker)).toBe('1');
+        expect(localStorage.getItem(marker)).not.toBeNull();
         await wiped;
 
         expect(records.has('att_a1')).toBe(false);
@@ -160,20 +160,38 @@ describe('wiping the device on sign-out', () => {
         const second = clearLocalData();
 
         await first;
-        expect(localStorage.getItem(marker)).toBe('1');
+        expect(localStorage.getItem(marker)).not.toBeNull();
         finishSecond();
         await second;
         expect(localStorage.getItem(marker)).toBeNull();
     });
 
-    it('finishes on the next start a wipe that a closed tab cut short', async () => {
+    it('finishes on the next start a wipe that a closed tab cut short, sparing what this session saved', async () => {
         await stored();
-        localStorage.setItem(marker, '1');
+        await new Promise((r) => setTimeout(r, 5));
+        localStorage.setItem(marker, new Date().toISOString());
+        await new Promise((r) => setTimeout(r, 5));
+        await putAttachmentBlob('a2', new Blob(['saved just after start']));
 
         await finishInterruptedDeviceWipe();
 
         expect(records.has('att_a1')).toBe(false);
+        expect(records.has('att_a2')).toBe(true);
         expect(localStorage.getItem(marker)).toBeNull();
+    });
+
+    it('keeps the marker when the files could not be swept, so the next start tries again', async () => {
+        await stored();
+        vi.spyOn(
+            media as unknown as { deleteFilesWrittenBefore: () => Promise<boolean> },
+            'deleteFilesWrittenBefore'
+        ).mockResolvedValue(false);
+
+        await clearLocalData();
+        expect(localStorage.getItem(marker)).not.toBeNull();
+
+        await finishInterruptedDeviceWipe();
+        expect(localStorage.getItem(marker)).not.toBeNull();
     });
 
     it('leaves the device stores alone when no wipe was cut short', async () => {
@@ -184,13 +202,13 @@ describe('wiping the device on sign-out', () => {
 
     it('forgets a cut-short wipe instead of finishing it once there is work the cloud does not have', async () => {
         await stored();
-        localStorage.setItem(marker, '1');
+        localStorage.setItem(marker, new Date().toISOString());
         addToPendingQueue({ entity: 'attachments', op: 'upsert', payload: { id: 'a1' } } as never);
 
         await finishInterruptedDeviceWipe();
         localStorage.removeItem('rm_pending_sync');
         localStorage.setItem('rm_local_mode', 'true');
-        localStorage.setItem(marker, '1');
+        localStorage.setItem(marker, new Date().toISOString());
         await finishInterruptedDeviceWipe();
 
         expect(records.has('att_a1')).toBe(true);
