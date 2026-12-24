@@ -187,6 +187,9 @@ function createPlatformActions(ctx: PlatformCtx): PlatformActions {
         // In local mode (or a session that never connected) localStorage is the only copy,
         // so it must survive a sign-out (#623). Read before signOut() drops the connection.
         const cloudBacked = !isLocalMode() && storageSync.isConnected();
+        // A failed write still being moved into the device store is queued (or dropped) by the time this resolves.
+        const queueBytes = await import('../../services/pendingQueueBytes');
+        await queueBytes.settlePendingQueueSlimming();
         await storageSync.signOut();
         clearAuditLogger();
         // Shared-device hygiene: wipe this account's data from localStorage so the
@@ -196,7 +199,9 @@ function createPlatformActions(ctx: PlatformCtx): PlatformActions {
         // Local data that was never uploaded (migration skipped or failed) isn't in the pending
         // queue either, so it is kept too.
         const unmigrated = isMigrationPending();
-        if (cloudBacked && loadPendingQueue().length === 0 && !unmigrated) {
+        // A failed write that could not be queued at all is only in memory; wiping would lose the copy on disk too.
+        const unsaved = loadPendingQueue().length > 0 || queueBytes.hasUnqueuedWrites();
+        if (cloudBacked && !unsaved && !unmigrated) {
             const wiped = clearLocalData();
             dispatch({ type: 'SET_ALL', payload: loadStore() });
             // The sign-out is not finished while the previous account's files are still on the device.

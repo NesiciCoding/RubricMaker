@@ -129,6 +129,28 @@ describe('attachment blob store', () => {
         expect([...records.keys()].sort()).toEqual(['att_fresh-orphan', 'att_kept', 'recording-1']);
     });
 
+    it('keeps the bytes of an attachment waiting in the pending-sync queue', async () => {
+        await putAttachmentBlob('queued', new Blob(['q']));
+        await putAttachmentBlob('queued-meta', new Blob(['m']));
+        records.get('att_queued')!.createdAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+        records.get('att_queued-meta')!.createdAt = records.get('att_queued')!.createdAt;
+        addToPendingQueue({
+            entity: 'attachment',
+            action: 'upsert',
+            payload: attachment({ id: 'queued', dataUrl: '' }),
+        });
+        addToPendingQueue({
+            entity: 'attachmentMeta',
+            action: 'upsert',
+            payload: attachment({ id: 'queued-meta', dataUrl: '' }),
+        });
+
+        await pruneOrphanedAttachmentBlobs(new Set());
+
+        expect([...records.keys()].sort()).toEqual(['att_queued', 'att_queued-meta']);
+        localStorage.clear();
+    });
+
     it('waits for every overlapping write of the same bytes before deleting them, not only the latest', async () => {
         const original = media.putBlob;
         let resumeFirst!: () => void;
