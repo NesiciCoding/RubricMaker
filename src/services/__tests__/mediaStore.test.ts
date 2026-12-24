@@ -45,12 +45,12 @@ describe('mediaStore', () => {
     });
 
     it('lists only recording ids, not the prefixed kinds that share the store', async () => {
-        for (const id of ['rec-a', 'scan_a', 'att_a', 'fba_a']) await putBlob(id, makeBlob(id), 'audio/webm');
+        for (const id of ['rec-a', 'scan_a', 'att_a', 'fba_a', 'tpl_a']) await putBlob(id, makeBlob(id), 'audio/webm');
         expect(await listRecordingIds()).toEqual(['rec-a']);
     });
 
     it('clearMediaStore empties both databases', async () => {
-        for (const id of ['rec-b', 'scan_b', 'att_b', 'fba_b']) await putBlob(id, makeBlob(id), 'audio/webm');
+        for (const id of ['rec-b', 'scan_b', 'att_b', 'fba_b', 'tpl_b']) await putBlob(id, makeBlob(id), 'audio/webm');
         await clearMediaStore();
         expect(await listIds()).toEqual([]);
     });
@@ -106,7 +106,7 @@ describe('mediaStore', () => {
     });
 });
 
-describe('attachment and voice-feedback bytes', () => {
+describe('attachment, voice-feedback and export-template bytes', () => {
     beforeEach(async () => {
         for (const id of await listIds()) {
             await deleteBlob(id);
@@ -131,12 +131,13 @@ describe('attachment and voice-feedback bytes', () => {
     it('are kept out of rm_media, where an older version sweeps every key that is not its recording', async () => {
         await putBlob('att_a1', makeBlob('only copy'), 'application/pdf');
         await putBlob('fba_f1', makeBlob('voice feedback'), 'audio/webm');
+        await putBlob('tpl_t1', makeBlob('template'), 'application/octet-stream');
         await putBlob('rec1', makeBlob('recording'), 'audio/webm');
 
         expect(await rmMediaKeys()).toEqual(['rec1']);
         expect(await getBlob('att_a1')).not.toBeNull();
         expect(await getBlob('fba_f1')).not.toBeNull();
-        expect((await listIds()).sort()).toEqual(['att_a1', 'fba_f1', 'rec1']);
+        expect((await listIds()).sort()).toEqual(['att_a1', 'fba_f1', 'rec1', 'tpl_t1']);
 
         await deleteBlob('att_a1');
         expect(await getBlob('att_a1')).toBeNull();

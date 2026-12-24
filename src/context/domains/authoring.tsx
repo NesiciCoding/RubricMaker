@@ -17,8 +17,18 @@ import type {
     UserTemplate,
     VocabularyItem,
 } from '../../types';
-import { StoreData, addToPendingQueue, loadRubricVersions, upsertRubricVersion } from '../../store/storage';
+import {
+    StoreData,
+    addToPendingQueue,
+    loadRubricVersions,
+    localDataGeneration,
+    upsertRubricVersion,
+} from '../../store/storage';
 import { nanoid } from '../../utils/nanoid';
+import { dataUrlToBlob } from '../../utils/fileToDataUrl';
+import { hasInlineBytes } from '../../services/attachmentStore';
+import { deleteExportTemplateBlobs, putExportTemplateBlob } from '../../services/exportTemplateStore';
+import { askToKeepDeviceData } from '../../services/persistentStorage';
 import { getDb } from '../../services/database/lazyDb';
 import { logAuditEvent } from '../../services/database/AuditLogger';
 
@@ -267,10 +277,32 @@ export function createAuthoringActions(ctx: StoreActionsCtx): AuthoringActions {
     ) => dispatch({ type: 'BULK_UPDATE_QUESTION_BANK_ITEMS', ids, patch });
     const addExportTemplate = (t: Omit<ExportTemplate, 'id' | 'addedAt'>): ExportTemplate => {
         const template: ExportTemplate = { ...t, id: nanoid(), addedAt: new Date().toISOString() };
-        dispatch({ type: 'ADD_EXPORT_TEMPLATE', payload: template });
+        const parsed = hasInlineBytes(template) ? dataUrlToBlob(template.dataUrl) : null;
+        if (!parsed) {
+            dispatch({ type: 'ADD_EXPORT_TEMPLATE', payload: template });
+            return template;
+        }
+        // As for attachments: the .docx reaches the device blob store before the record reaches
+        // state, so neither state nor the localStorage cache holds it; a store that can't take it
+        // leaves it inline. An add that outlives a wipe or an account switch belonged to the data
+        // that was there when it started.
+        const generation = localDataGeneration();
+        const owner = getDb()?.storageSync.getCurrentUserId() ?? null;
+        void putExportTemplateBlob(template.id, parsed.blob).then((stored) => {
+            const ownerNow = getDb()?.storageSync.getCurrentUserId() ?? null;
+            if (generation !== localDataGeneration() || (owner && ownerNow && owner !== ownerNow)) {
+                void deleteExportTemplateBlobs([template.id]);
+                return;
+            }
+            dispatch({ type: 'ADD_EXPORT_TEMPLATE', payload: stored ? { ...template, dataUrl: '' } : template });
+        });
+        if (isOffline()) void askToKeepDeviceData();
         return template;
     };
-    const deleteExportTemplate = (id: string) => dispatch({ type: 'DELETE_EXPORT_TEMPLATE', id });
+    const deleteExportTemplate = (id: string) => {
+        dispatch({ type: 'DELETE_EXPORT_TEMPLATE', id });
+        void deleteExportTemplateBlobs([id]);
+    };
     const syncRubricSnapshot = (rubricId: string, updatedRubric: Rubric) => {
         dispatch({ type: 'SYNC_RUBRIC_SNAPSHOT', rubricId, updatedRubric });
     };

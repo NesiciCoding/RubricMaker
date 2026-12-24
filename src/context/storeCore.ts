@@ -138,6 +138,23 @@ export interface FeedbackAudioMove {
     audioBlobKey: string;
 }
 
+interface MovedBytes {
+    id: string;
+    dataUrl: string;
+}
+
+/** Drops the inline bytes of records that still hold exactly what was stored; null when none do. */
+function dropMovedBytes<T extends { id: string; dataUrl: string }>(records: T[], moved: MovedBytes[]): T[] | null {
+    const stored = new Map(moved.map((m) => [m.id, m.dataUrl]));
+    let changed = false;
+    const next = records.map((r) => {
+        if (!r.dataUrl || stored.get(r.id) !== r.dataUrl) return r;
+        changed = true;
+        return { ...r, dataUrl: '' };
+    });
+    return changed ? next : null;
+}
+
 export type Action =
     | { type: 'SET_ALL'; payload: StoreData }
     | { type: 'MERGE_CACHED_STUDENT_RUBRICS'; payload: StudentRubric[] }
@@ -165,7 +182,8 @@ export type Action =
     | { type: 'ERASE_STUDENT'; id: string }
     | { type: 'ADD_ATTACHMENT'; payload: Attachment }
     | { type: 'DELETE_ATTACHMENT'; id: string }
-    | { type: 'ATTACHMENT_BYTES_STORED'; ids: string[] }
+    | { type: 'ATTACHMENT_BYTES_STORED'; moved: MovedBytes[] }
+    | { type: 'EXPORT_TEMPLATE_BYTES_STORED'; moved: MovedBytes[] }
     | { type: 'FEEDBACK_AUDIO_STORED'; moves: FeedbackAudioMove[] }
     | { type: 'ATTACHMENT_FILE_LOST'; id: string }
     | { type: 'ADD_GRADE_SCALE'; payload: GradeScale }
@@ -594,16 +612,16 @@ export function reducer(state: StoreData, action: Action): StoreData {
         }
         case 'ATTACHMENT_BYTES_STORED': {
             // The bytes are durably in the IndexedDB blob store, so the record keeps metadata only.
-            const stored = new Set(action.ids);
-            let changed = false;
-            const next = state.attachments.map((a) => {
-                if (!stored.has(a.id) || !a.dataUrl) return a;
-                changed = true;
-                return { ...a, dataUrl: '' };
-            });
-            if (!changed) return state;
+            const next = dropMovedBytes(state.attachments, action.moved);
+            if (!next) return state;
             if (isOffline()) saveAttachments(next);
             return { ...state, attachments: next };
+        }
+        case 'EXPORT_TEMPLATE_BYTES_STORED': {
+            const next = dropMovedBytes(state.exportTemplates, action.moved);
+            if (!next) return state;
+            if (isOffline()) saveExportTemplates(next);
+            return { ...state, exportTemplates: next };
         }
         case 'FEEDBACK_AUDIO_STORED': {
             // Moving a saved recording into the device blob store is not an edit: updatedAt stays,
@@ -1592,6 +1610,12 @@ export async function flushToLocalStorage(
         const { pruneOrphanedAttachmentBlobs } = await import('../services/attachmentStore');
         pruneOrphanedAttachmentBlobs(new Set(merged.attachments.map((a) => a.id))).catch(() => {
             // same as above: an orphaned attachment blob only costs storage quota
+        });
+    }
+    if (!changedKeys || changedKeys.has('exportTemplates')) {
+        const { pruneOrphanedExportTemplateBlobs } = await import('../services/exportTemplateStore');
+        pruneOrphanedExportTemplateBlobs(new Set(merged.exportTemplates.map((t) => t.id))).catch(() => {
+            // same as above: an orphaned template blob only costs storage quota
         });
     }
     if (!changedKeys || changedKeys.has('studentRubrics') || changedKeys.has('peerReviews')) {

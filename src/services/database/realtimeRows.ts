@@ -34,12 +34,28 @@ const withOwner = (key: CollectionKey): Decoder => ({
             : { key, item: { ...(row.data as object), ownerId: row.owner_id as string } },
 });
 
+/** A file's metadata row: the bytes stay in the bucket, or on this device, and never in state. */
+const storedFile = (key: CollectionKey): Decoder => ({
+    key,
+    idColumn: 'id',
+    decode: (row) =>
+        row.data === undefined || row.data === null
+            ? null
+            : {
+                  key,
+                  item: {
+                      ...(row.data as object),
+                      storagePath: (row.storage_path as string | null | undefined) ?? undefined,
+                      dataUrl: '',
+                  },
+              },
+});
+
 /**
  * Tables whose change events can be applied row by row. Each decoder must produce what the
  * matching fetch in SupabaseAdapter produces for the same row (a test checks that), so a row that
  * arrives by event is indistinguishable from one that arrives by refetch. Tables missing here —
- * export templates (signed URLs), comment bank (legacy lift on hydrate), user_settings — fall back
- * to a refetch.
+ * comment bank (legacy lift on hydrate), user_settings — fall back to a refetch.
  */
 const DECODERS: Record<string, Decoder> = {
     rubrics: {
@@ -64,21 +80,8 @@ const DECODERS: Record<string, Decoder> = {
                       item: internSnapshots(row.data as StudentRubric),
                   },
     },
-    attachments: {
-        key: 'attachments',
-        idColumn: 'id',
-        decode: (row) =>
-            row.data === undefined || row.data === null
-                ? null
-                : {
-                      key: 'attachments',
-                      item: {
-                          ...(row.data as object),
-                          storagePath: (row.storage_path as string | null | undefined) ?? undefined,
-                          dataUrl: '',
-                      },
-                  },
-    },
+    attachments: storedFile('attachments'),
+    export_templates: storedFile('exportTemplates'),
     grade_scales: data('gradeScales'),
     favorite_standards: { ...data('favoriteStandards'), idColumn: 'guid' },
     self_assessments: data('selfAssessments'),

@@ -5,7 +5,7 @@ const MEDIA_DB = 'rm_media';
 // version from before they moved to IndexedDB sweeps every rm_media key that isn't one of its
 // recordings, and never opens this one.
 const FILES_DB = 'rm_files';
-const FILE_KEY = /^(att|fba)_/;
+const FILE_KEY = /^(att|fba|tpl)_/;
 const STORE_NAME = 'blobs';
 const DB_VERSION = 1;
 

@@ -1,126 +1,27 @@
 import type { Attachment } from '../types';
 import { dataUrlToBlob, fileToDataUrl } from '../utils/fileToDataUrl';
-import { putBlob, getBlob, deleteBlob, listRecords } from './mediaStore';
+import { prefixedBlobStore } from './prefixedBlobStore';
 import { loadDb } from './database/lazyDb';
-import { loadPendingQueue, localDataGeneration } from '../store/storage';
+import { localDataGeneration } from '../store/storage';
 
 /**
- * Attachment bytes live in the `rm_files` IndexedDB database (services/mediaStore),
- * keyed by this prefix plus the attachment id, so the attachment record in state and in the
- * localStorage cache carries metadata only. The prefix is what sends the key to that database.
+ * Attachment bytes live in the `rm_files` IndexedDB database under the `att_` prefix, so the
+ * attachment record in state and in the localStorage cache carries metadata only.
  */
-const ATTACHMENT_BLOB_PREFIX = 'att_';
-
-/** A blob this young may belong to an attachment that is not yet in the snapshot being pruned against. */
-const PRUNE_GRACE_MS = 10 * 60 * 1000;
-
-const blobKey = (attachmentId: string) => ATTACHMENT_BLOB_PREFIX + attachmentId;
-
-function isAttachmentBlobKey(key: string): boolean {
-    return key.startsWith(ATTACHMENT_BLOB_PREFIX);
-}
-
-const pendingPuts = new Map<string, Set<Promise<boolean>>>();
+const store = prefixedBlobStore('att_', ['attachment', 'attachmentMeta']);
 
 /** Resolves true once the bytes are durably stored; false when IndexedDB is unavailable or the write failed. */
-export function putAttachmentBlob(attachmentId: string, blob: Blob): Promise<boolean> {
-    const put = putBlob(blobKey(attachmentId), blob, blob.type || 'application/octet-stream')
-        .then(() => true)
-        .catch(() => false)
-        .finally(() => {
-            const puts = pendingPuts.get(attachmentId);
-            puts?.delete(put);
-            if (puts?.size === 0) pendingPuts.delete(attachmentId);
-        });
-    pendingPuts.set(attachmentId, (pendingPuts.get(attachmentId) ?? new Set()).add(put));
-    return put;
-}
-
-/** Waits for every write of these bytes still in flight, not only the latest: an older one can commit last. */
-async function putsSettled(attachmentId: string): Promise<void> {
-    await Promise.all(pendingPuts.get(attachmentId) ?? []);
-}
-
+export const putAttachmentBlob = store.put;
+export const getAttachmentBlob = store.get;
 /** Like getAttachmentBlob, but a failed read throws instead of looking like a file that was never stored here. */
-export async function readAttachmentBlob(attachmentId: string): Promise<Blob | null> {
-    await putsSettled(attachmentId);
-    try {
-        return (await getBlob(blobKey(attachmentId)))?.blob ?? null;
-    } catch (error) {
-        if (typeof indexedDB === 'undefined') return null;
-        throw error;
-    }
-}
-
-export async function getAttachmentBlob(attachmentId: string): Promise<Blob | null> {
-    try {
-        return await readAttachmentBlob(attachmentId);
-    } catch {
-        return null;
-    }
-}
-
-const deletions = new Map<string, number>();
-
+export const readAttachmentBlob = store.read;
+export const deleteAttachmentBlobs = store.remove;
 /** Changes whenever this attachment's bytes are deleted, so a write queued before then can tell it is stale. */
-export function attachmentDeletionMark(attachmentId: string): number {
-    return deletions.get(attachmentId) ?? 0;
-}
-
-/** Resolves to the ids whose bytes could not be deleted; the orphan prune retries them. */
-export async function deleteAttachmentBlobs(attachmentIds: Iterable<string>): Promise<string[]> {
-    const ids = [...attachmentIds];
-    const failed: string[] = [];
-    for (const id of ids) deletions.set(id, attachmentDeletionMark(id) + 1);
-    for (const id of ids) {
-        await putsSettled(id);
-        await deleteBlob(blobKey(id)).catch(() => failed.push(id));
-    }
-    return failed;
-}
-
+export const attachmentDeletionMark = store.deletionMark;
 /** Removes the bytes of every attachment on this device (local data wipe / account switch). */
-export async function clearAttachmentBlobs(): Promise<void> {
-    try {
-        const records = await listRecords();
-        await deleteAttachmentBlobs(
-            records.filter((r) => isAttachmentBlobKey(r.id)).map((r) => r.id.slice(ATTACHMENT_BLOB_PREFIX.length))
-        );
-    } catch {
-        // IndexedDB unavailable: there is nothing stored to wipe
-    }
-}
-
-function queuedAttachmentIds(): Set<string> {
-    return new Set(
-        loadPendingQueue()
-            .filter((op) => op.action === 'upsert' && (op.entity === 'attachment' || op.entity === 'attachmentMeta'))
-            .map((op) => (op.payload as Attachment | null)?.id)
-            .filter((id): id is string => typeof id === 'string')
-    );
-}
-
-/**
- * Deletes the stored bytes of attachments no longer in `referencedIds` — e.g. deleted on another
- * device, so no local delete ever ran. An attachment waiting in the pending-sync queue counts as
- * referenced: the queue may hold the only reference to bytes never uploaded. A blob written in the
- * last few minutes is kept: its attachment may have been added after the snapshot was taken.
- */
-export async function pruneOrphanedAttachmentBlobs(
-    referencedIds: ReadonlySet<string>,
-    now: number = Date.now()
-): Promise<void> {
-    const records = await listRecords();
-    const queued = queuedAttachmentIds();
-    const orphaned = records
-        .filter((r) => isAttachmentBlobKey(r.id))
-        .filter((r) => {
-            const id = r.id.slice(ATTACHMENT_BLOB_PREFIX.length);
-            return !referencedIds.has(id) && !queued.has(id);
-        })
-        .filter((r) => now - Date.parse(r.createdAt) > PRUNE_GRACE_MS);
-    for (const r of orphaned) await deleteBlob(r.id);
-}
+export const clearAttachmentBlobs = store.clear;
+/** Deletes the stored bytes of attachments no longer in `referencedIds`; see prefixedBlobStore. */
+export const pruneOrphanedAttachmentBlobs = store.prune;
 
 /** True when the attachment's bytes are still inline in its record rather than in the blob store. */
 export function hasInlineBytes(attachment: Pick<Attachment, 'dataUrl'>): boolean {

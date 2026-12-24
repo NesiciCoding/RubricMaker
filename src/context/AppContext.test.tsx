@@ -837,6 +837,18 @@ describe('AppContext', () => {
         onLine.mockRestore();
     });
 
+    it('adds an export template whose .docx the device store cannot take with the bytes kept inline', async () => {
+        const { result } = renderHook(() => useAuthoring(), { wrapper });
+        const dataUrl = 'data:application/octet-stream;base64,' + btoa('docx');
+
+        act(() => {
+            result.current.addExportTemplate({ name: 'Style', dataUrl, levelHeaders: [], size: 4 });
+        });
+
+        await waitFor(() => expect(result.current.exportTemplates).toHaveLength(1));
+        expect(result.current.exportTemplates[0].dataUrl).toBe(dataUrl);
+    });
+
     it('refuses an offline file too large for localStorage when the device store cannot take it, and says so', async () => {
         // jsdom has no IndexedDB, so the blob store refuses the bytes; inline they would not survive a reload.
         const { result } = renderHook(() => useRoster(), { wrapper });
@@ -892,6 +904,34 @@ describe('AppContext', () => {
             await waitFor(() => expect(del).toHaveBeenCalledWith(expect.stringMatching(/^att_/)));
             expect(put).toHaveBeenCalledTimes(1);
             expect(result.current.attachments).toHaveLength(0);
+        } finally {
+            put.mockRestore();
+            del.mockRestore();
+            lazyDb.loaded = false;
+            lazyDb.userId = null;
+        }
+    });
+
+    it('drops an export-template add, and its stored .docx, that finishes after another account signed in', async () => {
+        const media = await import('../services/mediaStore');
+        const put = vi.spyOn(media, 'putBlob').mockImplementation(async (id, blob, mimeType) => {
+            lazyDb.userId = 'teacher-b';
+            return { id, blob, mimeType, createdAt: '' };
+        });
+        const del = vi.spyOn(media, 'deleteBlob').mockResolvedValue();
+        try {
+            const { result } = renderHook(() => useAuthoring(), { wrapper });
+            lazyDb.loaded = true;
+            lazyDb.userId = 'teacher-a';
+            const dataUrl = 'data:application/octet-stream;base64,' + btoa('docx');
+
+            act(() => {
+                result.current.addExportTemplate({ name: 'Style', dataUrl, levelHeaders: [], size: 4 });
+            });
+
+            await waitFor(() => expect(del).toHaveBeenCalledWith(expect.stringMatching(/^tpl_/)));
+            expect(put).toHaveBeenCalledTimes(1);
+            expect(result.current.exportTemplates).toHaveLength(0);
         } finally {
             put.mockRestore();
             del.mockRestore();

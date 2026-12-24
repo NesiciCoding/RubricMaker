@@ -47,6 +47,12 @@ describe('slimPendingWrite', () => {
         expect(await slimmed('attachmentMeta', 'upsert', attachment())).toEqual(attachment({ dataUrl: '' }));
     });
 
+    it('moves an inline export template to its own prefix in the device store', async () => {
+        const tpl = { id: 't1', name: 'Style', dataUrl: INLINE, levelHeaders: [], size: 10, addedAt: 'x' };
+        expect(await slimmed('exportTemplate', 'upsert', tpl)).toEqual({ ...tpl, dataUrl: '' });
+        expect(await records.get('tpl_t1')!.blob.text()).toBe('file bytes');
+    });
+
     it('keeps the bytes inline when the device store refuses them', async () => {
         vi.spyOn(media, 'putBlob').mockRejectedValue(new Error('quota'));
         expect(await slimmed('attachment', 'upsert', attachment())).toEqual(attachment());

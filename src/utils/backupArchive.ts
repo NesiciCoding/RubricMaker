@@ -4,6 +4,7 @@ import { exportFullBackup } from '../store/storage';
 import { getDb } from '../services/database/lazyDb';
 import { getBlob, putBlob } from '../services/mediaStore';
 import { getAttachmentBlob, putAttachmentBlob } from '../services/attachmentStore';
+import { getExportTemplateBlob, putExportTemplateBlob } from '../services/exportTemplateStore';
 import { getFeedbackAudioBlob } from '../services/feedbackAudioStore';
 
 export type BackupFileKind = 'attachment' | 'exportTemplate' | 'feedbackAudio' | 'recording';
@@ -41,6 +42,7 @@ export interface BackupArchiveDeps {
     fetchBlob(url: string): Promise<Blob | null>;
     getLocalRecording(id: string): Promise<{ blob: Blob; mimeType: string } | null>;
     getLocalAttachment(id: string): Promise<Blob | null>;
+    getLocalExportTemplate(id: string): Promise<Blob | null>;
     getLocalFeedbackAudio(key: string): Promise<Blob | null>;
 }
 
@@ -53,8 +55,10 @@ export interface ParsedBackupFile {
     json: string;
     data: Record<string, unknown>;
     recordings: BackupRecordingFile[];
-    /** The archive's attachment files, also inline in `json` for a device that cannot store them; see stageBackupAttachments. */
+    /** The archive's attachment files, also inline in `json` for a device that cannot store them; see stageBackupFiles. */
     attachments: BackupAttachmentFile[];
+    /** The archive's export-template files, inline in `json` the same way. */
+    exportTemplates: BackupAttachmentFile[];
 }
 
 async function defaultResolveUrl(kind: BackupFileKind, storagePath: string): Promise<string | null> {
@@ -101,6 +105,7 @@ const defaultDeps: BackupArchiveDeps = {
     fetchBlob: defaultFetchBlob,
     getLocalRecording: defaultGetLocalRecording,
     getLocalAttachment: getAttachmentBlob,
+    getLocalExportTemplate: getExportTemplateBlob,
     getLocalFeedbackAudio: getFeedbackAudioBlob,
 };
 
@@ -131,7 +136,7 @@ function mimeFor(blob: Blob, fallback: string | undefined): string {
  * Build a portable ZIP backup from the given (live) store state.
  *
  * Files already stored inline as data URLs stay in backup.json. Files kept on this device
- * (attachments, voice feedback not yet uploaded) or in the cloud (attachments, export templates, voice feedback, recordings) go into the ZIP
+ * (attachments, export templates, voice feedback not yet uploaded) or in the cloud (attachments, export templates, voice feedback, recordings) go into the ZIP
  * and listed in manifest.json so a restore does not depend on expiring signed URLs.
  * Files that cannot be read are counted in `missingFiles` instead of being silently lost.
  */
@@ -159,10 +164,12 @@ export async function createBackupArchive(
         entries.push({ kind: 'attachment', id: attachment.id, path, mimeType });
     }
 
-    for (const template of listOf<ExportTemplate & { storagePath?: string }>(store.exportTemplates)) {
+    for (const template of listOf<ExportTemplate>(store.exportTemplates)) {
         if (!template || typeof template.id !== 'string') continue;
         if (typeof template.dataUrl === 'string' && template.dataUrl.startsWith('data:')) continue;
-        const blob = await fetchStoredBlob(deps, 'exportTemplate', template.storagePath, template.dataUrl);
+        const blob =
+            (await deps.getLocalExportTemplate(template.id).catch(() => null)) ??
+            (await fetchStoredBlob(deps, 'exportTemplate', template.storagePath, template.dataUrl));
         if (!blob) {
             missingFiles++;
             continue;
@@ -303,7 +310,13 @@ export async function parseBackupFile(file: File): Promise<ParsedBackupFile> {
     if (!isZipBuffer(bytes, file.name)) {
         const text = new TextDecoder().decode(bytes);
         const parsed = JSON.parse(text) as unknown;
-        return { json: text, data: parsed as Record<string, unknown>, recordings: [], attachments: [] };
+        return {
+            json: text,
+            data: parsed as Record<string, unknown>,
+            recordings: [],
+            attachments: [],
+            exportTemplates: [],
+        };
     }
 
     const JSZip = (await import('jszip')).default;
@@ -317,8 +330,9 @@ export async function parseBackupFile(file: File): Promise<ParsedBackupFile> {
     const data = parsed as Record<string, unknown>;
     const recordings: BackupRecordingFile[] = [];
     const attachments: BackupAttachmentFile[] = [];
+    const exportTemplates: BackupAttachmentFile[] = [];
     const manifestFile = zip.file('manifest.json');
-    if (!manifestFile) return { json: JSON.stringify(data), data, recordings, attachments };
+    if (!manifestFile) return { json: JSON.stringify(data), data, recordings, attachments, exportTemplates };
 
     let manifestFiles: unknown[];
     try {
@@ -357,6 +371,7 @@ export async function parseBackupFile(file: File): Promise<ParsedBackupFile> {
             if (!template) continue;
             template.dataUrl = dataUrl;
             delete template.storagePath;
+            exportTemplates.push({ id: entry.id, blob: new Blob([fileBytes.slice()], { type: mimeType }) });
         } else if (entry.kind === 'feedbackAudio') {
             if (typeof entry.studentRubricId !== 'string' || typeof entry.criterionId !== 'string') continue;
             const rubric = listOf<Record<string, unknown>>(data.studentRubrics).find(
@@ -394,21 +409,34 @@ export async function parseBackupFile(file: File): Promise<ParsedBackupFile> {
         }
     }
 
-    return { json: JSON.stringify(data), data, recordings, attachments };
+    return { json: JSON.stringify(data), data, recordings, attachments, exportTemplates };
 }
 
 /**
- * Puts the archive's attachment files in the device blob store and drops their inline copies from
- * the backup JSON, so the restore does not have to fit them in localStorage. A file the store
- * refuses stays inline.
+ * Puts the archive's attachment and export-template files in the device blob store and drops their
+ * inline copies from the backup JSON, so the restore does not have to fit them in localStorage. A
+ * file the store refuses stays inline.
  */
-export async function stageBackupAttachments(json: string, files: BackupAttachmentFile[]): Promise<string> {
-    const stored = new Set<string>();
-    for (const file of files) if (await putAttachmentBlob(file.id, file.blob)) stored.add(file.id);
+export async function stageBackupFiles(
+    json: string,
+    files: Pick<ParsedBackupFile, 'attachments' | 'exportTemplates'>
+): Promise<string> {
+    const kinds = [
+        { key: 'attachments', files: files.attachments, put: putAttachmentBlob },
+        { key: 'exportTemplates', files: files.exportTemplates, put: putExportTemplateBlob },
+    ];
+    const stored = new Map<string, Set<string>>();
+    for (const kind of kinds) {
+        const ids = new Set<string>();
+        for (const file of kind.files) if (await kind.put(file.id, file.blob)) ids.add(file.id);
+        if (ids.size > 0) stored.set(kind.key, ids);
+    }
     if (stored.size === 0) return json;
     const data = JSON.parse(json) as Record<string, unknown>;
-    for (const attachment of listOf<Record<string, unknown>>(data.attachments)) {
-        if (attachment && typeof attachment.id === 'string' && stored.has(attachment.id)) attachment.dataUrl = '';
+    for (const [key, ids] of stored) {
+        for (const record of listOf<Record<string, unknown>>(data[key])) {
+            if (record && typeof record.id === 'string' && ids.has(record.id)) record.dataUrl = '';
+        }
     }
     return JSON.stringify(data);
 }

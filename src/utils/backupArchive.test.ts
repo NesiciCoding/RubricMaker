@@ -6,7 +6,7 @@ import {
     createBackupArchive,
     parseBackupFile,
     restoreBackupRecordings,
-    stageBackupAttachments,
+    stageBackupFiles,
     type BackupArchiveDeps,
 } from './backupArchive';
 
@@ -25,7 +25,8 @@ function makeDeps(
     blobs: Map<string, Blob>,
     localRecordings: Map<string, Blob> = new Map(),
     localAttachments: Map<string, Blob> = new Map(),
-    localFeedbackAudio: Map<string, Blob> = new Map()
+    localFeedbackAudio: Map<string, Blob> = new Map(),
+    localExportTemplates: Map<string, Blob> = new Map()
 ): BackupArchiveDeps {
     return {
         resolveUrl: vi.fn(async (kind: string, storagePath: string) => `https://signed.example/${kind}/${storagePath}`),
@@ -36,6 +37,7 @@ function makeDeps(
         }),
         getLocalAttachment: vi.fn(async (id: string) => localAttachments.get(id) ?? null),
         getLocalFeedbackAudio: vi.fn(async (key: string) => localFeedbackAudio.get(key) ?? null),
+        getLocalExportTemplate: vi.fn(async (id: string) => localExportTemplates.get(id) ?? null),
     };
 }
 
@@ -176,12 +178,36 @@ describe('createBackupArchive', () => {
         expect(parsed.attachments.map((file) => file.id)).toEqual(['att1']);
         expect(await parsed.attachments[0].blob.text()).toBe('PDF');
 
-        const staged = JSON.parse(await stageBackupAttachments(parsed.json, parsed.attachments));
+        const staged = JSON.parse(await stageBackupFiles(parsed.json, { ...parsed, exportTemplates: [] }));
         expect(mockPutBlob).toHaveBeenCalledWith('att_att1', expect.any(Blob), 'application/pdf');
         expect(staged.attachments[0].dataUrl).toBe('');
 
         mockPutBlob.mockRejectedValueOnce(new Error('QuotaExceededError'));
-        expect(await stageBackupAttachments(parsed.json, parsed.attachments)).toBe(parsed.json);
+        expect(await stageBackupFiles(parsed.json, { ...parsed, exportTemplates: [] })).toBe(parsed.json);
+    });
+
+    it('restores export-template files into the device store too, so a restore need not fit them in localStorage', async () => {
+        const store = makeStoreWithFiles();
+        const blobs = new Map([
+            ['https://signed.example/attachment/u/att1', new Blob(['PDF'])],
+            ['https://signed.example/exportTemplate/u/tpl1', new Blob(['DOC'])],
+        ]);
+        const parsed = await parseBackupFile(
+            new File([(await createBackupArchive(store, makeDeps(blobs))).blob], 'rubric-maker-backup.zip')
+        );
+        expect(parsed.exportTemplates.map((file) => file.id)).toEqual(['tpl1']);
+        expect(await parsed.exportTemplates[0].blob.text()).toBe('DOC');
+
+        mockPutBlob.mockClear();
+        mockPutBlob.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('QuotaExceededError'));
+        const staged = JSON.parse(await stageBackupFiles(parsed.json, parsed));
+        expect(mockPutBlob).toHaveBeenCalledWith('tpl_tpl1', expect.any(Blob), expect.any(String));
+        expect(staged.attachments[0].dataUrl).toBe('');
+        expect(staged.exportTemplates[0].dataUrl).toMatch(/^data:/);
+
+        mockPutBlob.mockClear();
+        const allStored = JSON.parse(await stageBackupFiles(parsed.json, parsed));
+        expect(allStored.exportTemplates[0].dataUrl).toBe('');
     });
 
     it('packages an attachment kept only on this device without asking the cloud for it', async () => {
@@ -205,6 +231,33 @@ describe('createBackupArchive', () => {
         expect(deps.resolveUrl).not.toHaveBeenCalledWith('attachment', expect.anything());
         const zip = await JSZip.loadAsync(result.blob);
         expect(await zip.file('files/attachments/att-local')!.async('string')).toBe('LOCAL');
+    });
+
+    it('packages an export template kept on this device without downloading it', async () => {
+        const template: ExportTemplate = {
+            id: 'tpl-local',
+            name: 'House style',
+            kind: 'style',
+            dataUrl: '',
+            storagePath: 'u/tpl-local',
+            levelHeaders: [],
+            size: 5,
+            addedAt: '2026-01-01T00:00:00.000Z',
+        };
+        const deps = makeDeps(
+            new Map(),
+            new Map(),
+            new Map(),
+            new Map(),
+            new Map([['tpl-local', new Blob(['LOCAL'])]])
+        );
+
+        const result = await createBackupArchive(makeStore({ exportTemplates: [template] }), deps);
+
+        expect(result.missingFiles).toBe(0);
+        expect(deps.resolveUrl).not.toHaveBeenCalled();
+        const zip = await JSZip.loadAsync(result.blob);
+        expect(await zip.file('files/export-templates/tpl-local')!.async('string')).toBe('LOCAL');
     });
 
     it('packages voice feedback kept only on this device and restores it inline', async () => {
@@ -262,6 +315,7 @@ describe('createBackupArchive', () => {
             getLocalRecording: vi.fn(async () => null),
             getLocalAttachment: vi.fn(async () => null),
             getLocalFeedbackAudio: vi.fn(async () => null),
+            getLocalExportTemplate: vi.fn(async () => null),
         };
 
         const result = await createBackupArchive(store, deps);

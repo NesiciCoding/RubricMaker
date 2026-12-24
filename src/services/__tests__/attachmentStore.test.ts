@@ -151,6 +151,37 @@ describe('attachment blob store', () => {
         localStorage.clear();
     });
 
+    it('keeps the bytes of an export template waiting in the pending-sync queue', async () => {
+        const { putExportTemplateBlob, pruneOrphanedExportTemplateBlobs } = await import('../exportTemplateStore');
+        await putExportTemplateBlob('t-queued', new Blob(['t']));
+        await putExportTemplateBlob('t-orphan', new Blob(['o']));
+        const old = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+        for (const key of ['tpl_t-queued', 'tpl_t-orphan']) records.get(key)!.createdAt = old;
+        addToPendingQueue({ entity: 'exportTemplate', action: 'upsert', payload: { id: 't-queued', dataUrl: '' } });
+
+        await pruneOrphanedExportTemplateBlobs(new Set());
+
+        expect([...records.keys()]).toEqual(['tpl_t-queued']);
+        localStorage.clear();
+    });
+
+    it('keeps the latest of two overlapping writes of the same bytes, even when the earlier one is slower', async () => {
+        const original = media.putBlob;
+        let resumeFirst!: () => void;
+        const firstPaused = new Promise<void>((r) => (resumeFirst = r));
+        vi.spyOn(media, 'putBlob').mockImplementationOnce(async (...args) => {
+            await firstPaused;
+            return original(...args);
+        });
+        const first = putAttachmentBlob('same', new Blob(['first']));
+        const second = putAttachmentBlob('same', new Blob(['second']));
+        await new Promise((r) => setTimeout(r, 0));
+        resumeFirst();
+
+        expect(await Promise.all([first, second])).toEqual([true, true]);
+        expect(await records.get('att_same')?.blob.text()).toBe('second');
+    });
+
     it('waits for every overlapping write of the same bytes before deleting them, not only the latest', async () => {
         const original = media.putBlob;
         let resumeFirst!: () => void;
@@ -160,12 +191,12 @@ describe('attachment blob store', () => {
             return original(...args);
         });
         const first = putAttachmentBlob('same', new Blob(['first']));
-        await putAttachmentBlob('same', new Blob(['second']));
+        const second = putAttachmentBlob('same', new Blob(['second']));
 
         const deleted = deleteAttachmentBlobs(['same']);
         await new Promise((r) => setTimeout(r, 0));
         resumeFirst();
-        await Promise.all([first, deleted]);
+        await Promise.all([first, second, deleted]);
 
         expect(records.has('att_same')).toBe(false);
     });

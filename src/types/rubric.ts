@@ -107,8 +107,13 @@ export interface ExportTemplate {
     id: string;
     name: string;
     kind?: 'table' | 'style';
-    /** base64-encoded .docx file content */
+    /**
+     * The .docx as a `data:` URL only until the device blob store takes it (services/exportTemplateStore);
+     * empty after that. Exports read the parsed fields below, never the file.
+     */
     dataUrl: string;
+    /** Where the uploaded .docx is in the export-templates bucket, once a push has stored it. */
+    storagePath?: string;
     /** Column headers (level names) extracted from the template (kind: 'table') */
     levelHeaders: string[];
     /** Header background colour extracted from template (hex, e.g. '#1e3a5f') (kind: 'table') */

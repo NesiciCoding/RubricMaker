@@ -1,8 +1,9 @@
-import type { Attachment, StudentRubric } from '../types';
+import type { Attachment, ExportTemplate, StudentRubric } from '../types';
 import type { PendingWrite } from '../store/storage';
 import { dataUrlToBlob } from '../utils/fileToDataUrl';
 import { addToPendingQueue, loadPendingQueue, localDataGeneration, replacePendingPayloads } from '../store/storage';
 import { deleteAttachmentBlobs, getAttachmentBlob, hasInlineBytes, putAttachmentBlob } from './attachmentStore';
+import { deleteExportTemplateBlobs, getExportTemplateBlob, putExportTemplateBlob } from './exportTemplateStore';
 import {
     deleteFeedbackAudio,
     getFeedbackAudioBlob,
@@ -10,28 +11,35 @@ import {
     storeFeedbackAudioAs,
 } from './feedbackAudioStore';
 
-/** `attachmentIds` and `audioKeys` name only the blobs this slimming created, the ones it may delete again. */
 interface Slimmed {
     payload: unknown;
-    attachmentIds: string[];
-    audioKeys: string[];
+    /** Deletes the blobs this slimming created (never one already on the device), for a write not wanted after all. */
+    discard: () => Promise<unknown>;
 }
 
-async function slimAttachment(att: Attachment): Promise<Slimmed> {
-    const kept = { payload: att, attachmentIds: [], audioKeys: [] };
-    if (typeof att?.dataUrl !== 'string' || !hasInlineBytes(att)) return kept;
-    const parsed = dataUrlToBlob(att.dataUrl);
+const nothingWritten = async () => {};
+
+async function slimFile<T extends Attachment | ExportTemplate>(
+    record: T,
+    get: (id: string) => Promise<Blob | null>,
+    put: (id: string, blob: Blob) => Promise<boolean>,
+    remove: (ids: Iterable<string>) => Promise<unknown>
+): Promise<Slimmed> {
+    const kept = { payload: record, discard: nothingWritten };
+    if (typeof record?.dataUrl !== 'string' || !hasInlineBytes(record)) return kept;
+    const parsed = dataUrlToBlob(record.dataUrl);
     if (!parsed) return kept;
-    const existed = (await getAttachmentBlob(att.id)) !== null;
-    if (!(await putAttachmentBlob(att.id, parsed.blob))) return kept;
-    return { payload: { ...att, dataUrl: '' }, attachmentIds: existed ? [] : [att.id], audioKeys: [] };
+    const existed = (await get(record.id)) !== null;
+    if (!(await put(record.id, parsed.blob))) return kept;
+    const discard = existed ? nothingWritten : () => remove([record.id]).catch(() => undefined);
+    return { payload: { ...record, dataUrl: '' }, discard };
 }
 
 async function slimGrade(sr: StudentRubric): Promise<Slimmed> {
     const audioKeys: string[] = [];
     let moved = false;
     if (!Array.isArray(sr?.entries) || !sr.entries.some((e) => e.audioDataUrl?.startsWith('data:')))
-        return { payload: sr, attachmentIds: [], audioKeys };
+        return { payload: sr, discard: nothingWritten };
     const entries = await Promise.all(
         sr.entries.map(async (e) => {
             if (!e.audioDataUrl?.startsWith('data:') || e.audioBlobKey) return e;
@@ -48,15 +56,27 @@ async function slimGrade(sr: StudentRubric): Promise<Slimmed> {
             return { ...e, audioDataUrl: undefined, audioBlobKey };
         })
     );
-    return { payload: moved ? { ...sr, entries } : sr, attachmentIds: [], audioKeys };
+    return { payload: moved ? { ...sr, entries } : sr, discard: () => deleteFeedbackAudio(audioKeys) };
 }
 
 async function slim(op: Pick<PendingWrite, 'entity' | 'action' | 'payload'>): Promise<Slimmed> {
-    const kept = { payload: op.payload, attachmentIds: [], audioKeys: [] };
+    const kept = { payload: op.payload, discard: nothingWritten };
     if (op.action !== 'upsert' || !op.payload) return kept;
     try {
         if (op.entity === 'attachment' || op.entity === 'attachmentMeta')
-            return await slimAttachment(op.payload as Attachment);
+            return await slimFile(
+                op.payload as Attachment,
+                getAttachmentBlob,
+                putAttachmentBlob,
+                deleteAttachmentBlobs
+            );
+        if (op.entity === 'exportTemplate')
+            return await slimFile(
+                op.payload as ExportTemplate,
+                getExportTemplateBlob,
+                putExportTemplateBlob,
+                deleteExportTemplateBlobs
+            );
         if (op.entity === 'studentRubric') return await slimGrade(op.payload as StudentRubric);
     } catch {
         // keeping the bytes inline is always safe
@@ -67,8 +87,8 @@ async function slim(op: Pick<PendingWrite, 'entity' | 'action' | 'payload'>): Pr
 /**
  * Moves a queued entry's inline file bytes and recordings to the device blob store and rewrites
  * the entry to refer to them, so the pending-sync queue (localStorage) holds a reference instead of
- * megabytes of base64. The queue flush reads them back (AttachmentSync.pushAttachment,
- * FeedbackAudioSync.prepareForPush). Bytes the store can't take stay inline; second marks
+ * megabytes of base64. The queue flush reads them back (AttachmentSync.pushAttachment /
+ * pushExportTemplate, FeedbackAudioSync.prepareForPush). Bytes the store can't take stay inline; second marks
  * (peerReview) keep their audio, since that push has no upload step.
  *
  * The entry is rewritten only while it is still queued. Bytes written after local data was wiped,
@@ -84,16 +104,11 @@ function stillOwned(generation: number, guard?: () => void): boolean {
     }
 }
 
-async function discard({ attachmentIds, audioKeys }: Slimmed): Promise<void> {
-    await deleteAttachmentBlobs(attachmentIds).catch(() => undefined);
-    await deleteFeedbackAudio(audioKeys);
-}
-
 async function slimQueuedOp(op: PendingWrite, generation: number, guard?: () => void): Promise<void> {
     const slimmed = await slim(op);
     if (slimmed.payload === op.payload) return;
     if (stillOwned(generation, guard)) replacePendingPayloads(new Map([[op.id, slimmed.payload]]));
-    else await discard(slimmed);
+    else await slimmed.discard();
 }
 
 let unqueuedGeneration: number | null = null;
@@ -136,7 +151,10 @@ export function queueSlimmedWrite(op: Omit<PendingWrite, 'id' | 'queuedAt'>, gua
     return track(
         (async () => {
             const slimmed = await slim(op);
-            if (!stillOwned(generation, guard)) return discard(slimmed);
+            if (!stillOwned(generation, guard)) {
+                await slimmed.discard();
+                return;
+            }
             if (slimmed.payload !== op.payload && addToPendingQueue({ ...op, payload: slimmed.payload })) return;
             // Same account: the blobs stay for the orphan prune, which keeps them while anything refers to them.
             unqueuedGeneration = generation;

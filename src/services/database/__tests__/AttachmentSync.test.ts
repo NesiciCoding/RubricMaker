@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AttachmentSync } from '../AttachmentSync';
 import type { SupabaseAdapter } from '../SupabaseAdapter';
-import type { Attachment } from '../../../types';
+import type { Attachment, ExportTemplate } from '../../../types';
 import { putAttachmentBlob, deleteAttachmentBlobs } from '../../attachmentStore';
+import { putExportTemplateBlob, deleteExportTemplateBlobs } from '../../exportTemplateStore';
 
 vi.mock('../../mediaStore', async () => (await import('../../../test-utils/memoryMediaStore')).memoryMediaStore());
 
@@ -236,5 +237,67 @@ describe('AttachmentSync uploads from the device blob store', () => {
             })
         ).rejects.toThrow('account changed');
         expect(a.uploadAttachmentFile).not.toHaveBeenCalled();
+    });
+});
+
+describe('AttachmentSync export templates and the device blob store', () => {
+    const stored: ExportTemplate = {
+        id: 'tpl1',
+        name: 'House style',
+        kind: 'style',
+        dataUrl: '',
+        levelHeaders: [],
+        size: 3,
+        addedAt: '2026-01-01T00:00:00.000Z',
+    };
+    const adapter = () =>
+        ({
+            uploadExportTemplateFile: vi.fn(async () => 'user1/tpl1'),
+            upsertExportTemplate: vi.fn(async () => ({ success: true })),
+        }) as unknown as SupabaseAdapter & {
+            uploadExportTemplateFile: ReturnType<typeof vi.fn>;
+            upsertExportTemplate: ReturnType<typeof vi.fn>;
+        };
+
+    beforeEach(async () => {
+        await deleteExportTemplateBlobs(['tpl1']);
+    });
+
+    it('hydrates metadata only, without asking for a signed URL per template', async () => {
+        const getExportTemplateSignedUrl = vi.fn();
+        const a = {
+            fetchExportTemplates: vi.fn().mockResolvedValue([{ ...stored, storagePath: 'user1/tpl1' }]),
+            getExportTemplateSignedUrl,
+        } as unknown as SupabaseAdapter;
+
+        const [tpl] = await new AttachmentSync(a).hydrateExportTemplates();
+
+        expect(tpl).toEqual({ ...stored, storagePath: 'user1/tpl1', dataUrl: '' });
+        expect(getExportTemplateSignedUrl).not.toHaveBeenCalled();
+    });
+
+    it('uploads the stored .docx of a template that carries none', async () => {
+        await putExportTemplateBlob('tpl1', new Blob(['DOCX']));
+        const a = adapter();
+
+        await new AttachmentSync(a).pushExportTemplate(stored);
+
+        expect(await (a.uploadExportTemplateFile.mock.calls[0][1] as Blob).text()).toBe('DOCX');
+        expect(a.upsertExportTemplate).toHaveBeenCalledWith(
+            expect.not.objectContaining({ dataUrl: expect.anything() }),
+            'user1/tpl1'
+        );
+    });
+
+    it('does not re-upload a template the cloud already holds, nor one with no bytes on this device', async () => {
+        await putExportTemplateBlob('tpl1', new Blob(['DOCX']));
+        const a = adapter();
+        await new AttachmentSync(a).pushExportTemplate({ ...stored, storagePath: 'user1/tpl1' });
+        await deleteExportTemplateBlobs(['tpl1']);
+        await new AttachmentSync(a).pushExportTemplate(stored);
+
+        expect(a.uploadExportTemplateFile).not.toHaveBeenCalled();
+        expect(a.upsertExportTemplate).toHaveBeenNthCalledWith(1, expect.objectContaining({ id: 'tpl1' }), undefined);
+        expect(a.upsertExportTemplate).toHaveBeenNthCalledWith(2, expect.objectContaining({ id: 'tpl1' }), undefined);
     });
 });

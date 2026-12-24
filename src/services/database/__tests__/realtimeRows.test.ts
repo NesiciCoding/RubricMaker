@@ -89,26 +89,32 @@ describe('realtime row decoding matches the fetch it replaces', () => {
     });
 });
 
-describe('attachment rows', () => {
+// table → collection key, the AttachmentSync hydrate it must match
+const FILE_TABLES = [
+    ['attachments', 'attachments', 'hydrateAttachments'],
+    ['export_templates', 'exportTemplates', 'hydrateExportTemplates'],
+] as const;
+
+describe.each(FILE_TABLES)('%s rows', (table, key, hydrate) => {
     // A row from before the device blob store can still hold the file inline; neither path may
     // bring those bytes back into state.
-    const meta = { id: 'a1', name: 'essay.pdf', mimeType: 'application/pdf', size: 3, dataUrl: 'data:x;base64,AAA' };
+    const meta = { id: 'a1', name: 'file', size: 3, dataUrl: 'data:x;base64,AAA' };
     it.each([
-        ['an uploaded file', { id: 'a1', owner_id: 'o1', data: meta, storage_path: 'o1/a1.pdf' }],
+        ['an uploaded file', { id: 'a1', owner_id: 'o1', data: meta, storage_path: 'o1/a1' }],
         ['a file never uploaded', { id: 'a1', owner_id: 'o1', data: meta, storage_path: null }],
     ])('decode %s exactly as the hydrate builds it', async (_label, row) => {
-        const adapter = adapterWithClient(makePagedClient('attachments', [row]), 'o1');
-        const [hydrated] = await new AttachmentSync(adapter).hydrateAttachments();
+        const adapter = adapterWithClient(makePagedClient(table, [row]), 'o1');
+        const [hydrated] = await new AttachmentSync(adapter)[hydrate]();
 
-        const changes = decodeRealtimeEvent('attachments', { eventType: 'UPDATE', new: row, old: { id: 'a1' } });
+        const changes = decodeRealtimeEvent(table, { eventType: 'UPDATE', new: row, old: { id: 'a1' } });
 
-        expect(changes).toEqual([{ key: 'attachments', action: 'upsert', id: 'a1', item: hydrated }]);
+        expect(changes).toEqual([{ key, action: 'upsert', id: 'a1', item: hydrated }]);
         expect(hydrated.dataUrl).toBe('');
     });
 
     it('match a delete on its id', () => {
-        expect(decodeRealtimeEvent('attachments', { eventType: 'DELETE', old: { id: 'a1' } })).toEqual([
-            { key: 'attachments', action: 'delete', id: 'a1' },
+        expect(decodeRealtimeEvent(table, { eventType: 'DELETE', old: { id: 'a1' } })).toEqual([
+            { key, action: 'delete', id: 'a1' },
         ]);
     });
 });
@@ -126,7 +132,7 @@ describe('rows a hydrate in flight could overwrite', () => {
 describe('events that cannot be applied safely', () => {
     const row = dataRow();
     it.each([
-        ['an unknown table', 'export_templates', { eventType: 'INSERT', new: row }],
+        ['an unknown table', 'comment_bank', { eventType: 'INSERT', new: row }],
         ['a server-flagged error', 'students', { eventType: 'UPDATE', new: row, errors: ['payload too large'] }],
         ['a missing row', 'students', { eventType: 'UPDATE', new: undefined }],
         ['a row without its data column', 'students', { eventType: 'UPDATE', new: { id: 'x1', owner_id: 'o1' } }],
@@ -140,7 +146,8 @@ describe('events that cannot be applied safely', () => {
     it('knows which tables it can apply and which depend on a roster scope', () => {
         expect(canApplyRow('students')).toBe(true);
         expect(canApplyRow('attachments')).toBe(true);
-        for (const t of ['export_templates', 'comment_bank', 'comment_snippets', 'user_settings']) {
+        expect(canApplyRow('export_templates')).toBe(true);
+        for (const t of ['comment_bank', 'comment_snippets', 'user_settings']) {
             expect(canApplyRow(t)).toBe(false);
         }
         expect([...ROSTER_SCOPED_TABLES].sort()).toEqual(['classes', 'student_rubrics', 'students']);
