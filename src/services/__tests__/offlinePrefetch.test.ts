@@ -44,6 +44,8 @@ function cloudFile(id: string, size = MB, overrides: Partial<Attachment> = {}): 
 }
 
 const fetchMock = vi.fn();
+const run = (files: Attachment[], options?: Parameters<typeof prefetchAttachments>[1]) =>
+    prefetchAttachments({ files, owner: 'teacher-1' }, options);
 
 beforeEach(() => {
     records.clear();
@@ -67,24 +69,33 @@ afterEach(() => {
 describe('planPrefetch', () => {
     it('counts only cloud files whose bytes are neither on this device nor inline', async () => {
         await putAttachmentBlob('stored', new Blob(['x']));
-        const plan = await planPrefetch([
+        const plan = (await planPrefetch([
             cloudFile('missing', 2 * MB),
             cloudFile('stored'),
             cloudFile('inline', MB, { dataUrl: 'data:application/pdf;base64,AAAA' }),
             cloudFile('local-only', MB, { storagePath: undefined }),
-        ]);
+        ]))!;
 
         expect(plan.files.map((f) => f.id)).toEqual(['missing']);
         expect(plan.bytes).toBe(2 * MB);
-        expect(plan).toMatchObject({ overCap: 0, overCapBytes: 0 });
+        expect(plan).toMatchObject({ overCap: 0, overCapBytes: 0, unavailable: 1, owner: 'teacher-1' });
+    });
+
+    it('gives no plan when another account signed in while it looked', async () => {
+        vi.mocked(media.estimateUsage).mockImplementationOnce(async () => {
+            db.userId = 'teacher-2';
+            return { usage: 0, quota: 0 };
+        });
+
+        expect(await planPrefetch([cloudFile('a')])).toBeNull();
     });
 
     it('stops at the fixed cap, still taking smaller files that fit', async () => {
-        const plan = await planPrefetch([
+        const plan = (await planPrefetch([
             cloudFile('big', PREFETCH_CAP_BYTES - 10 * MB),
             cloudFile('too-big', 20 * MB),
             cloudFile('small', 5 * MB),
-        ]);
+        ]))!;
 
         expect(plan.files.map((f) => f.id)).toEqual(['big', 'small']);
         expect(plan.overCap).toBe(1);
@@ -93,7 +104,7 @@ describe('planPrefetch', () => {
 
     it('stays within half of the free space the browser reports', async () => {
         vi.mocked(media.estimateUsage).mockResolvedValue({ usage: 80 * MB, quota: 100 * MB });
-        const plan = await planPrefetch([cloudFile('a', 6 * MB), cloudFile('b', 6 * MB)]);
+        const plan = (await planPrefetch([cloudFile('a', 6 * MB), cloudFile('b', 6 * MB)]))!;
 
         expect(plan.files.map((f) => f.id)).toEqual(['a']);
         expect(plan.overCap).toBe(1);
@@ -105,11 +116,11 @@ describe('prefetchAttachments', () => {
         const files = [cloudFile('a'), cloudFile('b'), cloudFile('c'), cloudFile('d')];
         const progress: Array<[number, number]> = [];
 
-        const result = await prefetchAttachments(files, { onProgress: (done, total) => progress.push([done, total]) });
+        const result = await run(files, { onProgress: (done, total) => progress.push([done, total]) });
 
         expect(result).toEqual({ kept: 4, failed: 0, stopped: false });
         expect(db.resolveAttachmentUrls).toHaveBeenCalledTimes(1);
-        expect(db.resolveAttachmentUrls).toHaveBeenCalledWith(files);
+        expect(db.resolveAttachmentUrls).toHaveBeenCalledWith(files, { shouldStop: expect.any(Function) });
         expect(fetchMock).toHaveBeenCalledTimes(4);
         expect(await (await getAttachmentBlob('c'))!.text()).toBe('bytes of https://signed.example/c');
         expect(progress.at(-1)).toEqual([4, 4]);
@@ -128,7 +139,7 @@ describe('prefetchAttachments', () => {
             url.endsWith('/b') ? new Response('gone', { status: 404 }) : new Response('ok')
         );
 
-        const result = await prefetchAttachments([cloudFile('a'), cloudFile('b'), cloudFile('unsigned')]);
+        const result = await run([cloudFile('a'), cloudFile('b'), cloudFile('unsigned')]);
 
         expect(result).toEqual({ kept: 1, failed: 2, stopped: false });
         expect(await getAttachmentBlob('a')).not.toBeNull();
@@ -139,7 +150,7 @@ describe('prefetchAttachments', () => {
         const controller = new AbortController();
         const files = Array.from({ length: 10 }, (_, i) => cloudFile(`f${i}`));
 
-        const result = await prefetchAttachments(files, {
+        const result = await run(files, {
             signal: controller.signal,
             onProgress: (done) => {
                 if (done === 1) controller.abort();
@@ -157,7 +168,7 @@ describe('prefetchAttachments', () => {
             return new Response('ok');
         });
 
-        const result = await prefetchAttachments([cloudFile('a'), cloudFile('b'), cloudFile('c'), cloudFile('d')]);
+        const result = await run([cloudFile('a'), cloudFile('b'), cloudFile('c'), cloudFile('d')]);
 
         expect(result.stopped).toBe(true);
         expect(result.kept).toBe(0);
@@ -171,24 +182,84 @@ describe('prefetchAttachments', () => {
             return new Response('ok');
         });
 
-        const result = await prefetchAttachments([cloudFile('a')]);
+        const result = await run([cloudFile('a')]);
 
         expect(result.kept).toBe(0);
         expect([...records.keys()]).toEqual([]);
     });
 
+    it('runs no plan made for another account', async () => {
+        const result = await prefetchAttachments({ files: [cloudFile('a')], owner: 'teacher-2' });
+
+        expect(result).toEqual({ kept: 0, failed: 0, stopped: true });
+        expect(db.resolveAttachmentUrls).not.toHaveBeenCalled();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('does not bring back a file deleted after the run started, before its download began', async () => {
+        db.resolveAttachmentUrls.mockImplementation(async (files: Attachment[]) => {
+            await deleteAttachmentBlobs(['b']);
+            return new Map(files.map((f) => [f.id, `https://signed.example/${f.id}`]));
+        });
+
+        const result = await run([cloudFile('a'), cloudFile('b')]);
+
+        expect(result).toMatchObject({ kept: 1, failed: 1 });
+        expect([...records.keys()]).toEqual(['att_a']);
+    });
+
+    it('stops while the files are being signed, and downloads nothing', async () => {
+        const controller = new AbortController();
+        db.resolveAttachmentUrls.mockImplementation(
+            async (files: Attachment[], { shouldStop }: { shouldStop: () => boolean }) => {
+                controller.abort();
+                expect(shouldStop()).toBe(true);
+                return new Map(files.map((f) => [f.id, `https://signed.example/${f.id}`]));
+            }
+        );
+
+        const result = await run([cloudFile('a'), cloudFile('b')], { signal: controller.signal });
+
+        expect(result).toEqual({ kept: 0, failed: 0, stopped: true });
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('removes a file whose write finished after another account signed in', async () => {
+        const original = media.putBlob;
+        vi.spyOn(media, 'putBlob').mockImplementationOnce(async (...args) => {
+            const record = await original(...args);
+            db.userId = 'teacher-2';
+            return record;
+        });
+
+        const result = await run([cloudFile('a')]);
+
+        expect(result).toMatchObject({ kept: 0, stopped: true });
+        expect([...records.keys()]).toEqual([]);
+    });
+
+    it('writes no more than the budget, even when files weigh more than their records say', async () => {
+        vi.mocked(media.estimateUsage).mockResolvedValue({ usage: 0, quota: 10 * MB });
+        fetchMock.mockImplementation(async () => new Response(new Uint8Array(3 * MB)));
+
+        const result = await run([cloudFile('a', 1), cloudFile('b', 1)]);
+
+        expect(result).toEqual({ kept: 1, failed: 1, stopped: false });
+        expect(records.size).toBe(1);
+    });
+
     it('downloads nothing while disconnected or when signing fails', async () => {
         db.connected = false;
-        expect(await prefetchAttachments([cloudFile('a')])).toEqual({ kept: 0, failed: 1, stopped: false });
+        expect(await run([cloudFile('a')])).toEqual({ kept: 0, failed: 1, stopped: false });
 
         db.connected = true;
         db.resolveAttachmentUrls.mockRejectedValue(new Error('network'));
-        expect(await prefetchAttachments([cloudFile('a')])).toEqual({ kept: 0, failed: 1, stopped: false });
+        expect(await run([cloudFile('a')])).toEqual({ kept: 0, failed: 1, stopped: false });
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('does nothing for no files', async () => {
-        expect(await prefetchAttachments([])).toEqual({ kept: 0, failed: 0, stopped: false });
+        expect(await run([])).toEqual({ kept: 0, failed: 0, stopped: false });
         expect(db.resolveAttachmentUrls).not.toHaveBeenCalled();
     });
 });

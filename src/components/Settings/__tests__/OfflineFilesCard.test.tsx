@@ -5,12 +5,15 @@ import OfflineFilesCard from '../OfflineFilesCard';
 
 const mocks = vi.hoisted(() => ({
     connected: true,
+    userId: 'teacher-1' as string | null,
     state: {} as Record<string, unknown>,
     planPrefetch: vi.fn(),
     prefetchAttachments: vi.fn(),
 }));
 
-vi.mock('../../../hooks/useDbStatus', () => ({ useDbStatus: () => ({ isConnected: mocks.connected }) }));
+vi.mock('../../../hooks/useDbStatus', () => ({
+    useDbStatus: () => ({ isConnected: mocks.connected, userId: mocks.userId }),
+}));
 vi.mock('../../../context/useStore', () => ({
     useStoreSelector: (select: (s: Record<string, unknown>) => unknown) => select(mocks.state),
 }));
@@ -36,9 +39,20 @@ const file = (id: string, studentId: string): Attachment => ({
     studentId,
 });
 
+const plan = (files: Attachment[], extra: Record<string, unknown> = {}) => ({
+    files,
+    bytes: 0,
+    overCap: 0,
+    overCapBytes: 0,
+    unavailable: 0,
+    owner: 'teacher-1',
+    ...extra,
+});
+
 beforeEach(() => {
     vi.clearAllMocks();
     mocks.connected = true;
+    mocks.userId = 'teacher-1';
     mocks.state = {
         attachments: [file('a', 's1'), file('b', 's2')],
         students: [
@@ -62,7 +76,7 @@ describe('OfflineFilesCard', () => {
     });
 
     it('names the active class and checks only its files', async () => {
-        mocks.planPrefetch.mockResolvedValue({ files: [], bytes: 0, overCap: 0, overCapBytes: 0 });
+        mocks.planPrefetch.mockResolvedValue(plan([]));
         render(<OfflineFilesCard />);
         expect(screen.getByText(/offline_files_intro/).textContent).toContain('"scope":"3A"');
 
@@ -79,11 +93,15 @@ describe('OfflineFilesCard', () => {
     });
 
     it('shows the estimate and the cap, then downloads and reports what it kept', async () => {
-        const plan = { files: [file('a', 's1')], bytes: 2 * 1024 * 1024, overCap: 2, overCapBytes: 600 * 1024 * 1024 };
-        mocks.planPrefetch.mockResolvedValue(plan);
+        const planned = plan([file('a', 's1')], {
+            bytes: 2 * 1024 * 1024,
+            overCap: 2,
+            overCapBytes: 600 * 1024 * 1024,
+        });
+        mocks.planPrefetch.mockResolvedValue(planned);
         let finish: (r: unknown) => void = () => {};
         mocks.prefetchAttachments.mockImplementation(
-            (_files: Attachment[], { onProgress }: { onProgress: (d: number, t: number) => void }) => {
+            (_plan: unknown, { onProgress }: { onProgress: (d: number, t: number) => void }) => {
                 onProgress(0, 1);
                 return new Promise((resolve) => (finish = resolve));
             }
@@ -97,7 +115,7 @@ describe('OfflineFilesCard', () => {
         fireEvent.click(screen.getByRole('button', { name: /offline_files_action_keep/ }));
         expect(await screen.findByText(/offline_files_progress /)).toBeInTheDocument();
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
-        expect(mocks.prefetchAttachments).toHaveBeenCalledWith(plan.files, expect.anything());
+        expect(mocks.prefetchAttachments).toHaveBeenCalledWith(planned, expect.anything());
 
         await act(async () => finish({ kept: 1, failed: 0, stopped: false }));
         expect(screen.getByText(/offline_files_kept/).textContent).toContain('"count":1');
@@ -106,10 +124,10 @@ describe('OfflineFilesCard', () => {
     });
 
     it('stops a run on request and says files are missing when some failed', async () => {
-        mocks.planPrefetch.mockResolvedValue({ files: [file('a', 's1')], bytes: 1, overCap: 0, overCapBytes: 0 });
+        mocks.planPrefetch.mockResolvedValue(plan([file('a', 's1')], { bytes: 1 }));
         let signal: AbortSignal | undefined;
         mocks.prefetchAttachments.mockImplementation(
-            (_files: Attachment[], opts: { signal: AbortSignal }) =>
+            (_plan: unknown, opts: { signal: AbortSignal }) =>
                 new Promise((resolve) => {
                     signal = opts.signal;
                     opts.signal.addEventListener('abort', () => resolve({ kept: 0, failed: 0, stopped: true }));
@@ -127,5 +145,51 @@ describe('OfflineFilesCard', () => {
         fireEvent.click(screen.getByRole('button', { name: /offline_files_action_check/ }));
         fireEvent.click(await screen.findByRole('button', { name: /offline_files_action_keep/ }));
         expect((await screen.findByText(/offline_files_failed/)).textContent).toContain('"count":1');
+    });
+
+    it('says which files no download can bring, instead of calling everything present', async () => {
+        mocks.planPrefetch.mockResolvedValue(plan([], { unavailable: 2 }));
+        render(<OfflineFilesCard />);
+        fireEvent.click(screen.getByRole('button', { name: /offline_files_action_check/ }));
+
+        expect((await screen.findByText(/offline_files_unavailable/)).textContent).toContain('"count":2');
+        expect(screen.queryByText('settings.offline_files_none_missing')).not.toBeInTheDocument();
+    });
+
+    it('drops a plan once the class or roster in scope changes, and ignores a check that finishes after', async () => {
+        mocks.planPrefetch.mockResolvedValue(plan([file('a', 's1')], { bytes: 1 }));
+        const { rerender } = render(<OfflineFilesCard />);
+        fireEvent.click(screen.getByRole('button', { name: /offline_files_action_check/ }));
+        await screen.findByRole('button', { name: /offline_files_action_keep/ });
+
+        mocks.state = { ...mocks.state, settings: { activeClassId: 'c2' } };
+        rerender(<OfflineFilesCard />);
+        expect(screen.queryByRole('button', { name: /offline_files_action_keep/ })).not.toBeInTheDocument();
+
+        let finish: (p: unknown) => void = () => {};
+        mocks.planPrefetch.mockReturnValueOnce(new Promise((r) => (finish = r)));
+        fireEvent.click(screen.getByRole('button', { name: /offline_files_action_check/ }));
+        mocks.state = { ...mocks.state, settings: {} };
+        rerender(<OfflineFilesCard />);
+        await act(async () => finish(plan([file('b', 's2')], { bytes: 1 })));
+
+        expect(screen.queryByRole('button', { name: /offline_files_action_keep/ })).not.toBeInTheDocument();
+        expect(mocks.prefetchAttachments).not.toHaveBeenCalled();
+    });
+
+    it('offers no plan made under another account, nor one whose check saw the account change', async () => {
+        mocks.planPrefetch.mockResolvedValue(plan([file('a', 's1')], { bytes: 1 }));
+        const { rerender } = render(<OfflineFilesCard />);
+        fireEvent.click(screen.getByRole('button', { name: /offline_files_action_check/ }));
+        await screen.findByRole('button', { name: /offline_files_action_keep/ });
+
+        mocks.userId = 'teacher-2';
+        rerender(<OfflineFilesCard />);
+        expect(screen.queryByRole('button', { name: /offline_files_action_keep/ })).not.toBeInTheDocument();
+
+        mocks.planPrefetch.mockResolvedValue(null);
+        fireEvent.click(screen.getByRole('button', { name: /offline_files_action_check/ }));
+        expect(await screen.findByRole('button', { name: /offline_files_action_check/ })).toBeEnabled();
+        expect(mocks.prefetchAttachments).not.toHaveBeenCalled();
     });
 });

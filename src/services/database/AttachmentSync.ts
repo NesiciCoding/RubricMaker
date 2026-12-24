@@ -55,8 +55,13 @@ export class AttachmentSync {
     /**
      * Signed URLs for many attachments, keyed by attachment id: cached ones from the session cache,
      * the rest signed in batches of SIGN_BATCH_SIZE paths per request rather than one request each.
+     * `shouldStop` is asked before each batch and before its URLs are kept: once it says stop (a
+     * cancel, or another account signed in), no more paths are signed and nothing more is cached.
      */
-    async resolveAttachmentUrls(items: Array<Pick<Attachment, 'id' | 'storagePath'>>): Promise<Map<string, string>> {
+    async resolveAttachmentUrls(
+        items: Array<Pick<Attachment, 'id' | 'storagePath'>>,
+        { shouldStop }: { shouldStop?: () => boolean } = {}
+    ): Promise<Map<string, string>> {
         const urls = new Map<string, string>();
         const unsigned: Array<{ id: string; storagePath: string }> = [];
         for (const { id, storagePath } of items) {
@@ -66,8 +71,10 @@ export class AttachmentSync {
             else unsigned.push({ id, storagePath });
         }
         for (let i = 0; i < unsigned.length; i += SIGN_BATCH_SIZE) {
+            if (shouldStop?.()) break;
             const batch = unsigned.slice(i, i + SIGN_BATCH_SIZE);
             const signed = await this.adapter.getAttachmentSignedUrls(batch.map((b) => b.storagePath));
+            if (shouldStop?.()) break;
             for (const { id, storagePath } of batch) {
                 const url = signed.get(storagePath);
                 if (!url) continue;
