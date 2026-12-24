@@ -915,6 +915,7 @@ describe('SettingsPage', () => {
         delete mockSettings.digestOverdueGradingEnabled;
         delete mockSettings.digestUnreadMessagesEnabled;
         delete mockSettings.digestEmailEnabled;
+        delete mockSettings.digestLanguage;
         delete mockSettings.overdueReminderThreshold;
         delete mockSettings.masteryColorBands;
         mockGradeScalesArr.length = 0;
@@ -1094,6 +1095,17 @@ describe('SettingsPage', () => {
             fireEvent.click(screen.getByText('settings.tab_teaching'));
             fireEvent.change(screen.getByLabelText('settings.overdue_threshold_label'), { target: { value: '10' } });
             expect(mockUpdateSettings2).toHaveBeenCalledWith({ overdueReminderThreshold: 10 });
+        });
+
+        it('sets the digest language and resets it to the bilingual default', () => {
+            mockDbStatus.isConnected = true;
+            renderPage();
+            fireEvent.click(screen.getByText('settings.tab_teaching'));
+            const select = screen.getByLabelText('Digest language');
+            fireEvent.change(select, { target: { value: 'fr' } });
+            expect(mockUpdateSettings2).toHaveBeenCalledWith({ digestLanguage: 'fr' });
+            fireEvent.change(select, { target: { value: 'both' } });
+            expect(mockUpdateSettings2).toHaveBeenCalledWith({ digestLanguage: undefined });
         });
     });
 

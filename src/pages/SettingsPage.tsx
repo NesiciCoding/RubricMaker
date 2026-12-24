@@ -34,6 +34,7 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { isLocalMode } from '../store/storage';
 import { useDbStatus } from '../hooks/useDbStatus';
 import type { AppSettings, GradeScale, UserRole } from '../types';
+import { DIGEST_LANGUAGES, isDigestLanguage } from '@shared/notificationEmails';
 import { resolveUserRole } from '../utils/userRole';
 import AccountPasswordCard from '../components/Settings/AccountPasswordCard';
 import { hashPin, verifyPin, isHashed } from '../utils/pinHash';
@@ -778,6 +779,45 @@ export default function SettingsPage() {
                                         </div>
                                     </div>
                                 </label>
+
+                                <div style={{ marginTop: 16 }}>
+                                    <label
+                                        htmlFor="setting-digest-language"
+                                        style={{ display: 'block', fontWeight: 500, marginBottom: 6 }}
+                                    >
+                                        {t('settings.digest_language_label', 'Digest language')}
+                                    </label>
+                                    <select
+                                        id="setting-digest-language"
+                                        aria-describedby="setting-digest-language-help"
+                                        value={settings.digestLanguage ?? 'both'}
+                                        onChange={(e) => {
+                                            const next = e.target.value;
+                                            updateSettings({
+                                                digestLanguage: isDigestLanguage(next) ? next : undefined,
+                                            });
+                                        }}
+                                    >
+                                        <option value="both">
+                                            {t('settings.digest_language_both', 'Dutch + English (default)')}
+                                        </option>
+                                        {DIGEST_LANGUAGES.map((code) => (
+                                            <option key={code} value={code}>
+                                                {t(`settings.language_${code}`)}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <div
+                                        id="setting-digest-language-help"
+                                        className="text-xs text-muted"
+                                        style={{ marginTop: 4 }}
+                                    >
+                                        {t(
+                                            'settings.digest_language_help',
+                                            'The language the digest is sent in. Pick one language for a single-language email; the default sends both Dutch and English.'
+                                        )}
+                                    </div>
+                                </div>
                             </div>
                         )}
 
