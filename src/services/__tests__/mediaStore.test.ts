@@ -93,7 +93,7 @@ describe('mediaStore', () => {
     });
 });
 
-describe('attachment bytes', () => {
+describe('attachment and voice-feedback bytes', () => {
     beforeEach(async () => {
         for (const id of await listIds()) {
             await deleteBlob(id);
@@ -117,11 +117,13 @@ describe('attachment bytes', () => {
 
     it('are kept out of rm_media, where an older version sweeps every key that is not its recording', async () => {
         await putBlob('att_a1', makeBlob('only copy'), 'application/pdf');
+        await putBlob('fba_f1', makeBlob('voice feedback'), 'audio/webm');
         await putBlob('rec1', makeBlob('recording'), 'audio/webm');
 
         expect(await rmMediaKeys()).toEqual(['rec1']);
         expect(await getBlob('att_a1')).not.toBeNull();
-        expect((await listIds()).sort()).toEqual(['att_a1', 'rec1']);
+        expect(await getBlob('fba_f1')).not.toBeNull();
+        expect((await listIds()).sort()).toEqual(['att_a1', 'fba_f1', 'rec1']);
 
         await deleteBlob('att_a1');
         expect(await getBlob('att_a1')).toBeNull();

@@ -7,8 +7,9 @@ import type { AppSettings, Class, EssayAssignment, GradeScale, Rubric, Student, 
 import { useTTS } from '../../hooks/useTTS';
 import { storageSync } from '../../services/database';
 import { resetSharedMaterialsCache } from '../../hooks/useSharedMaterials';
+import { saveAs } from 'file-saver';
 import { resetClassRolesCache } from '../../hooks/useClassRoles';
-import { LOCAL_STORAGE_QUOTA_CHARS, localStorageUsedChars } from '../../store/storage';
+import { LOCAL_STORAGE_QUOTA_CHARS, clearLocalData, localStorageUsedChars } from '../../store/storage';
 import {
     LOW_STORAGE_RECORDING_SECONDS,
     MIN_RECORDING_SECONDS,
@@ -123,6 +124,7 @@ const mockShowToast2 = vi.hoisted(() => vi.fn());
 
 const fileToDataUrlMock = vi.hoisted(() => vi.fn());
 
+vi.mock('file-saver', () => ({ saveAs: vi.fn() }));
 vi.mock('../../context/AppContext', (importOriginal) =>
     suiteMocks.pick(
         importOriginal,
@@ -2135,11 +2137,11 @@ describe('GradeStudent, more cases', () => {
         });
 
         // ---------- Audio recording ----------
-        it('starts an audio recording from the inline editor', () => {
+        it('starts an audio recording from the inline editor', async () => {
             renderPage2();
             fireEvent.click(screen.getByLabelText('gradeStudent.comment_open_bank'));
             fireEvent.click(screen.getByText('gradeStudent.audio_record'));
-            expect(recorderState.start).toHaveBeenCalledWith({ key: 'c1' });
+            await waitFor(() => expect(recorderState.start).toHaveBeenCalledWith({ key: 'c1' }));
         });
 
         describe('voice feedback near the local storage quota (#678)', () => {
@@ -2149,13 +2151,15 @@ describe('GradeStudent, more cases', () => {
                 vi.useRealTimers();
             });
 
-            it('refuses to start and warns when there is no room left offline', () => {
+            it('refuses to start and warns when there is no room left offline', async () => {
                 localStorage.setItem('test-filler', 'x'.repeat(4_950_000));
                 renderPage2();
                 fireEvent.click(screen.getByLabelText('gradeStudent.comment_open_bank'));
                 fireEvent.click(screen.getByText('gradeStudent.audio_record'));
+                await waitFor(() =>
+                    expect(mockShowToast2).toHaveBeenCalledWith('gradeStudent.voice_storage_full', 'warning')
+                );
                 expect(recorderState.start).not.toHaveBeenCalled();
-                expect(mockShowToast2).toHaveBeenCalledWith('gradeStudent.voice_storage_full', 'warning');
             });
 
             const startRecording = async () => {
@@ -2218,6 +2222,23 @@ describe('GradeStudent, more cases', () => {
                 expect(recorderState.stop).not.toHaveBeenCalled();
             });
 
+            it('counts grades kept only in the device cache, which the next offline save writes back', async () => {
+                const cached = {
+                    id: 'sr-cached',
+                    rubricId: 'other-rubric',
+                    studentId: 'other-student',
+                    entries: [],
+                    overallComment: 'x'.repeat(4_950_000),
+                    createdAt: '2026-01-01',
+                    updatedAt: '2026-01-01',
+                };
+                mockAppValue2.studentRubrics = [cached] as never[];
+                renderPage2();
+                await startRecording();
+                expect(recorderState.start).not.toHaveBeenCalled();
+                expect(mockShowToast2).toHaveBeenCalledWith('gradeStudent.voice_storage_full', 'warning');
+            });
+
             it('refuses to record when local storage cannot be read', async () => {
                 localStorage.setItem('test-filler', 'x');
                 renderPage2();
@@ -2249,6 +2270,181 @@ describe('GradeStudent, more cases', () => {
                 expect(recorderState.start).not.toHaveBeenCalled();
                 expect(mockShowToast2).toHaveBeenCalledWith('gradeStudent.voice_storage_full', 'warning');
             });
+        });
+
+        it('downloads an offline recording the device could not store and that will not fit inline', async () => {
+            localStorage.setItem('test-filler', 'x'.repeat(4_000_000));
+            fileToDataUrlMock.mockResolvedValueOnce('data:audio/webm;base64,' + 'A'.repeat(1_500_000));
+            const blob = new Blob(['x'], { type: 'audio/webm' });
+            recorderState.recordingKey = 'c1';
+            recorderState.stop.mockResolvedValueOnce({ blob, mimeType: 'audio/webm' });
+            try {
+                renderPage2();
+                fireEvent.click(screen.getByLabelText('gradeStudent.comment_open_bank'));
+                fireEvent.click(screen.getByText('gradeStudent.audio_stop'));
+                await waitFor(() => expect(saveAs).toHaveBeenCalledWith(blob, 'voice-feedback-c1.webm'));
+                expect(mockShowToast2).toHaveBeenCalledWith('gradeStudent.voice_saved_as_download', 'warning');
+            } finally {
+                localStorage.removeItem('test-filler');
+                recorderState.recordingKey = null;
+                mockShowToast2.mockClear();
+                vi.mocked(saveAs).mockClear();
+            }
+        });
+
+        it('counts a group recording once for every member grade the save copies it into', async () => {
+            localStorage.setItem('test-filler', 'x'.repeat(2_500_000));
+            fileToDataUrlMock.mockResolvedValueOnce('data:audio/webm;base64,' + 'A'.repeat(1_500_000));
+            const blob = new Blob(['x'], { type: 'audio/webm' });
+            recorderState.recordingKey = 'c1';
+            recorderState.stop.mockResolvedValueOnce({ blob, mimeType: 'audio/webm' });
+            const member = (id: string, studentId: string) => ({
+                id,
+                rubricId: 'r1',
+                studentId,
+                groupId: 'g1',
+                entries: [{ criterionId: 'c1', levelId: null, comment: '', checkedSubItems: [] }],
+                overallComment: '',
+                createdAt: '2026-01-01',
+                updatedAt: '2026-01-01',
+            });
+            mockAppValue2.studentRubrics = [member('sr-g1', 's1'), member('sr-g2', 's2')] as never[];
+            try {
+                renderPage2();
+                fireEvent.click(screen.getByLabelText('gradeStudent.comment_open_bank'));
+                fireEvent.click(screen.getByText('gradeStudent.audio_stop'));
+                await waitFor(() => expect(saveAs).toHaveBeenCalledWith(blob, 'voice-feedback-c1.webm'));
+            } finally {
+                localStorage.removeItem('test-filler');
+                recorderState.recordingKey = null;
+                mockShowToast2.mockClear();
+                vi.mocked(saveAs).mockClear();
+            }
+        });
+
+        it("counts an earlier group recording by its own criterion's copies when an individual one is stopped", async () => {
+            localStorage.setItem('test-filler', 'x'.repeat(2_500_000));
+            fileToDataUrlMock.mockResolvedValue('data:audio/webm;base64,' + 'A'.repeat(900_000));
+            const individual = { ...mockRubric.criteria[0], id: 'c2', title: 'Criterion 2', collaborative: false };
+            mockAppValue2.rubrics = [{ ...mockRubric, criteria: [...mockRubric.criteria, individual] }];
+            const member = (id: string, studentId: string) => ({
+                id,
+                rubricId: 'r1',
+                studentId,
+                groupId: 'g1',
+                entries: ['c1', 'c2'].map((criterionId) => ({
+                    criterionId,
+                    levelId: null,
+                    comment: '',
+                    checkedSubItems: [],
+                })),
+                overallComment: '',
+                createdAt: '2026-01-01',
+                updatedAt: '2026-01-01',
+            });
+            mockAppValue2.studentRubrics = [member('sr-g1', 's1'), member('sr-g2', 's2')] as never[];
+            const stop = async (criterionId: string, index: number) => {
+                recorderState.recordingKey = criterionId;
+                recorderState.stop.mockResolvedValueOnce({ blob: new Blob([criterionId]), mimeType: 'audio/webm' });
+                fireEvent.click(screen.getAllByLabelText('gradeStudent.comment_open_bank')[index]);
+                fireEvent.click(await screen.findByText('gradeStudent.audio_stop'));
+                await waitFor(() => expect(recorderState.stop).toHaveBeenCalledWith(criterionId));
+            };
+            try {
+                renderPage2();
+                await stop('c1', 0);
+                await waitFor(() => expect(fileToDataUrlMock).toHaveBeenCalledTimes(1));
+                expect(saveAs).not.toHaveBeenCalled();
+
+                await stop('c2', 1);
+
+                await waitFor(() => expect(saveAs).toHaveBeenCalledWith(expect.any(Blob), 'voice-feedback-c2.webm'));
+            } finally {
+                localStorage.removeItem('test-filler');
+                recorderState.recordingKey = null;
+                mockAppValue2.rubrics = mockRubricsArr2;
+                fileToDataUrlMock.mockReset();
+                mockShowToast2.mockClear();
+                vi.mocked(saveAs).mockClear();
+            }
+        });
+
+        it('does not keep a recording whose stop finished after local data was wiped', async () => {
+            let finish!: (r: { blob: Blob; mimeType: string }) => void;
+            recorderState.recordingKey = 'c1';
+            recorderState.stop.mockImplementationOnce(() => new Promise((r) => (finish = r)));
+            fileToDataUrlMock.mockClear();
+            try {
+                renderPage2();
+                fireEvent.click(screen.getByLabelText('gradeStudent.comment_open_bank'));
+                fireEvent.click(screen.getByText('gradeStudent.audio_stop'));
+                await waitFor(() => expect(recorderState.stop).toHaveBeenCalledWith('c1'));
+
+                clearLocalData();
+                await act(async () => {
+                    finish({ blob: new Blob(['old account'], { type: 'audio/webm' }), mimeType: 'audio/webm' });
+                });
+
+                expect(fileToDataUrlMock).not.toHaveBeenCalled();
+            } finally {
+                recorderState.recordingKey = null;
+            }
+        });
+
+        it('does not start a recording asked for before a wipe that came while the device store was checked', async () => {
+            const audioStore = await import('../../services/feedbackAudioStore');
+            let checked!: () => void;
+            const check = vi
+                .spyOn(audioStore, 'checkFeedbackAudioStore')
+                .mockImplementationOnce(() => new Promise<void>((r) => (checked = r)));
+            try {
+                renderPage2();
+                fireEvent.click(screen.getByLabelText('gradeStudent.comment_open_bank'));
+                fireEvent.click(screen.getByText('gradeStudent.audio_record'));
+                await waitFor(() => expect(check).toHaveBeenCalled());
+
+                clearLocalData();
+                await act(async () => {
+                    checked();
+                });
+
+                expect(recorderState.start).not.toHaveBeenCalled();
+            } finally {
+                check.mockRestore();
+            }
+        });
+
+        it('does not put back a recording whose encoding finished after local data was wiped', async () => {
+            let encoded!: (dataUrl: string) => void;
+            recorderState.recordingKey = 'c1';
+            recorderState.stop.mockResolvedValueOnce({
+                blob: new Blob(['old account'], { type: 'audio/webm' }),
+                mimeType: 'audio/webm',
+            });
+            fileToDataUrlMock.mockImplementationOnce(() => new Promise((r) => (encoded = r)));
+            mockSaveStudentRubric.mockClear();
+            try {
+                renderPage2();
+                fireEvent.click(screen.getByLabelText('gradeStudent.comment_open_bank'));
+                fireEvent.click(screen.getByText('gradeStudent.audio_stop'));
+                await waitFor(() => expect(fileToDataUrlMock).toHaveBeenCalled());
+
+                clearLocalData();
+                await act(async () => {
+                    encoded('data:audio/webm;base64,b2xk');
+                });
+                fireEvent.click(screen.getAllByText('gradeStudent.action_save')[0]);
+
+                expect(mockSaveStudentRubric).not.toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        entries: expect.arrayContaining([
+                            expect.objectContaining({ audioDataUrl: 'data:audio/webm;base64,b2xk' }),
+                        ]),
+                    })
+                );
+            } finally {
+                recorderState.recordingKey = null;
+            }
         });
 
         it('stops, encodes, and saves recorded audio', async () => {

@@ -40,6 +40,7 @@ import {
     skipMigrationForSession,
     isMigrationSkippedForSession,
     importFullBackup,
+    localStorageCharsAfterSavingGrades,
     updateDefaultFormat,
     DEFAULT_GRADE_SCALES,
     loadPendingQueue,
@@ -611,6 +612,20 @@ describe('exportFullBackup', () => {
     });
 });
 
+describe('localStorageCharsAfterSavingGrades', () => {
+    it('replaces what the grade key holds now with what saving these grades would write', () => {
+        localStorage.clear();
+        localStorage.setItem('other', 'abc');
+        const grades = [{ id: 'sr1', entries: [] }] as unknown as StudentRubric[];
+        const written = 'rm_student_rubrics'.length + JSON.stringify(grades).length;
+
+        expect(localStorageCharsAfterSavingGrades(grades)).toBe('other'.length + 3 + written);
+        localStorage.setItem('rm_student_rubrics', 'x'.repeat(1000));
+        expect(localStorageCharsAfterSavingGrades(grades)).toBe('other'.length + 3 + written);
+        localStorage.clear();
+    });
+});
+
 describe('importFullBackup', () => {
     it('never changes role, PIN, email, school or API key, but restores other settings (#633)', () => {
         saveSettings({
@@ -654,6 +669,17 @@ describe('importFullBackup', () => {
         expect(settings.theme).toBe('light');
         expect(settings.userRole).toBe('admin');
         expect(settings.schoolId).toBe('live-school');
+    });
+
+    it('drops device audio keys a backup carries, so a file cannot point into this device store', () => {
+        const grade = {
+            id: 'sr1',
+            rubricId: 'r1',
+            studentId: 's1',
+            entries: [{ criterionId: 'c1', levelId: null, checkedSubItems: [], comment: '', audioBlobKey: 'att_x' }],
+        };
+        expect(importFullBackup(JSON.stringify({ studentRubrics: [grade] }))).toBe(true);
+        expect(loadStore().studentRubrics[0].entries[0]).not.toHaveProperty('audioBlobKey');
     });
 
     it('restores data from valid JSON', () => {

@@ -7,12 +7,15 @@ export const LOW_STORAGE_RECORDING_SECONDS = 120;
 
 /** Characters of recorded audio held in the grading form that the stored copy doesn't contain yet. */
 export function unsavedAudioChars(
-    entries: readonly { audioDataUrl?: string }[],
-    savedEntries: readonly { audioDataUrl?: string }[] = []
+    entries: readonly { criterionId?: string; audioDataUrl?: string }[],
+    savedEntries: readonly { audioDataUrl?: string }[] = [],
+    copiesOf: (criterionId: string) => number = () => 1
 ): number {
     const saved = new Set(savedEntries.map((e) => e.audioDataUrl));
     return entries.reduce(
-        (sum, e) => sum + (e.audioDataUrl && !saved.has(e.audioDataUrl) ? e.audioDataUrl.length : 0),
+        (sum, e) =>
+            sum +
+            (e.audioDataUrl && !saved.has(e.audioDataUrl) ? e.audioDataUrl.length * copiesOf(e.criterionId ?? '') : 0),
         0
     );
 }

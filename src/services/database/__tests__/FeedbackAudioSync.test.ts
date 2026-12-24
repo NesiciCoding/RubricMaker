@@ -3,6 +3,9 @@ import { FeedbackAudioSync } from '../FeedbackAudioSync';
 import { dataUrlToBlob } from '../../../utils/fileToDataUrl';
 import type { StudentRubric, ScoreEntry } from '../../../types';
 import type { SupabaseAdapter } from '../SupabaseAdapter';
+import { storeFeedbackAudio } from '../../feedbackAudioStore';
+
+vi.mock('../../mediaStore', async () => (await import('../../../test-utils/memoryMediaStore')).memoryMediaStore());
 
 const DATA_URL = 'data:audio/webm;base64,' + btoa('fake-audio-bytes');
 
@@ -14,6 +17,7 @@ function makeAdapter() {
             async (srId: string, cId: string) => `https://portal.example.com/${srId}/${cId}?token=xyz`
         ),
         deleteFeedbackAudio: vi.fn(async () => ({ success: true })),
+        fetchStoredFeedbackAudio: vi.fn(async () => ({})),
     } as unknown as SupabaseAdapter;
 }
 
@@ -118,6 +122,112 @@ describe('FeedbackAudioSync.prepareForPush', () => {
         await sync.prepareForPush(makeSr([makeEntry({ audioDataUrl: v2 })]));
 
         expect(adapter.uploadFeedbackAudio).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('FeedbackAudioSync.prepareForPush with a recording kept on this device', () => {
+    beforeEach(() => sessionStorage.clear());
+
+    async function deviceRecording(bytes = 'device-audio'): Promise<string> {
+        const key = await storeFeedbackAudio(new Blob([bytes], { type: 'audio/ogg' }));
+        expect(key).toMatch(/^fba_/);
+        return key!;
+    }
+
+    it('uploads the stored blob and pushes the storage path, never the device key', async () => {
+        const adapter = makeAdapter();
+        const sync = new FeedbackAudioSync(adapter);
+        const key = await deviceRecording();
+        const guard = vi.fn();
+
+        const out = await sync.prepareForPush(makeSr([makeEntry({ audioBlobKey: key })]), guard);
+
+        expect(guard).toHaveBeenCalledTimes(1);
+        expect(adapter.uploadFeedbackAudio).toHaveBeenCalledWith('sr1/c1', expect.any(Blob), 'audio/ogg');
+        expect(out.entries[0]).toMatchObject({ audioStoragePath: 'user1/sr1/c1' });
+        expect(out.entries[0]).not.toHaveProperty('audioBlobKey');
+        expect(out.entries[0].audioDataUrl).toBeUndefined();
+    });
+
+    it('reuses the upload for the same recording within a session', async () => {
+        const adapter = makeAdapter();
+        const sync = new FeedbackAudioSync(adapter);
+        const sr = makeSr([makeEntry({ audioBlobKey: await deviceRecording() })]);
+
+        await sync.prepareForPush(sr);
+        const again = await sync.prepareForPush(sr);
+
+        expect(adapter.uploadFeedbackAudio).toHaveBeenCalledTimes(1);
+        expect(again.entries[0].audioStoragePath).toBe('user1/sr1/c1');
+    });
+
+    it('inlines the bytes when the upload fails, so the server copy still has the recording', async () => {
+        const adapter = makeAdapter();
+        adapter.uploadFeedbackAudio = vi.fn(async () => null);
+        const sync = new FeedbackAudioSync(adapter);
+
+        const out = await sync.prepareForPush(makeSr([makeEntry({ audioBlobKey: await deviceRecording('x') })]));
+
+        expect(out.entries[0].audioDataUrl).toBe('data:audio/ogg;base64,' + btoa('x'));
+        expect(out.entries[0]).not.toHaveProperty('audioBlobKey');
+    });
+
+    it('drops a key whose recording is gone and keeps the path the server already has', async () => {
+        const adapter = makeAdapter();
+        const sync = new FeedbackAudioSync(adapter);
+        const sr = makeSr([makeEntry({ audioBlobKey: 'fba_missing', audioStoragePath: 'user1/sr1/c1' })]);
+
+        const out = await sync.prepareForPush(sr);
+
+        expect(adapter.uploadFeedbackAudio).not.toHaveBeenCalled();
+        expect(out.entries[0]).toEqual(makeEntry({ audioStoragePath: 'user1/sr1/c1' }));
+    });
+
+    it('fails the push when a device recording cannot be read, so it is retried with the recording', async () => {
+        vi.stubGlobal('indexedDB', {});
+        const media = await import('../../mediaStore');
+        const read = vi.spyOn(media, 'getBlob').mockRejectedValueOnce(new Error('read failed'));
+        try {
+            const adapter = makeAdapter();
+            const sync = new FeedbackAudioSync(adapter);
+
+            await expect(sync.prepareForPush(makeSr([makeEntry({ audioBlobKey: 'fba_k' })]))).rejects.toThrow(
+                'read failed'
+            );
+            expect(adapter.uploadFeedbackAudio).not.toHaveBeenCalled();
+        } finally {
+            read.mockRestore();
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it('keeps the server copy of a recording whose device copy is gone and that has no path', async () => {
+        const adapter = makeAdapter();
+        vi.mocked(adapter.fetchStoredFeedbackAudio).mockResolvedValueOnce({ audioDataUrl: DATA_URL });
+        const sync = new FeedbackAudioSync(adapter);
+
+        const out = await sync.prepareForPush(makeSr([makeEntry({ audioBlobKey: 'fba_sr1.c1.v1' })]));
+
+        expect(adapter.fetchStoredFeedbackAudio).toHaveBeenCalledWith('sr1', 'c1');
+        expect(out.entries[0]).toEqual(makeEntry({ audioDataUrl: DATA_URL }));
+    });
+
+    it('fails the push when the server copy of a lost recording cannot be read', async () => {
+        const adapter = makeAdapter();
+        vi.mocked(adapter.fetchStoredFeedbackAudio).mockRejectedValueOnce(new Error('offline'));
+        const sync = new FeedbackAudioSync(adapter);
+
+        await expect(sync.prepareForPush(makeSr([makeEntry({ audioBlobKey: 'fba_gone' })]))).rejects.toThrow('offline');
+    });
+
+    it('inlines a device recording into a share link', async () => {
+        const sync = new FeedbackAudioSync(makeAdapter());
+        const key = await deviceRecording('shared');
+
+        const out = await sync.inlineForShare(makeSr([makeEntry({ audioBlobKey: key })]));
+
+        expect(out.entries[0].audioDataUrl).toBe('data:audio/ogg;base64,' + btoa('shared'));
+        expect(out.entries[0]).not.toHaveProperty('audioBlobKey');
     });
 });
 

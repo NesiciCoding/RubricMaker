@@ -71,7 +71,12 @@ import { useCanGradeStudentWork } from '../hooks/useRosterScope';
 import { SkeletonRow } from '../components/ui/Skeleton';
 import { useToast } from '../hooks/useToast';
 import { isOffline } from '../context/storeCore';
-import { LOCAL_STORAGE_QUOTA_CHARS, localStorageUsedChars } from '../store/storage';
+import {
+    LOCAL_STORAGE_QUOTA_CHARS,
+    localDataGeneration,
+    localStorageCharsAfterSavingGrades,
+    localStorageUsedChars,
+} from '../store/storage';
 import {
     LOW_STORAGE_RECORDING_SECONDS,
     MIN_RECORDING_SECONDS,
@@ -110,6 +115,15 @@ import { logAuditEvent } from '../services/database/AuditLogger';
 import { storageSync } from '../services/database';
 import { getGradingTourSteps } from '../data/TutorialSteps';
 import { fileToDataUrl } from '../utils/fileToDataUrl';
+import { saveAs } from 'file-saver';
+import {
+    NO_FEEDBACK_AUDIO,
+    checkFeedbackAudioStore,
+    deleteFeedbackAudio,
+    feedbackAudioNeedsInline,
+    storeFeedbackAudio,
+} from '../services/feedbackAudioStore';
+import { useHoldFeedbackAudio } from '../hooks/useFeedbackAudioDeviceStore';
 import { resolveScanOcrSettings } from '../utils/scanSettings';
 import { useHerePath } from '../hooks/useHerePath';
 import { libraryPath } from '../utils/libraryTabs';
@@ -440,6 +454,8 @@ function GradeStudentEditor() {
         [checklistCriteria]
     );
 
+    useHoldFeedbackAudio(sr?.entries);
+
     const summary = useMemo(() => {
         if (!sr || !rubric) return null;
         return calcGradeSummary(sr, rubric.criteria, scale, rubric);
@@ -480,7 +496,9 @@ function GradeStudentEditor() {
         !Object.keys(sr.requirementsMet ?? {}).length &&
         !sr.tierId &&
         !stripCommentHtml(sr.overallComment ?? '').trim() &&
-        !sr.entries.some((e) => stripCommentHtml(e.comment ?? '').trim() || e.audioDataUrl || e.audioStoragePath);
+        !sr.entries.some(
+            (e) => stripCommentHtml(e.comment ?? '').trim() || e.audioDataUrl || e.audioStoragePath || e.audioBlobKey
+        );
 
     // Saving with nothing chosen records a graded 0% that counts in class stats and the portal.
     const confirmSaveNothingScored = useCallback(
@@ -894,19 +912,38 @@ function GradeStudentEditor() {
         []
     );
 
-    const startAudioRecording = useCallback(
+    const recordingGenerationRef = useRef<number | null>(null);
+    // Saving a group grade copies its collaborative entries, recordings included, into every member's grade.
+    const audioCopies = useCallback(
         (criterionId: string) => {
-            if (audioRecorder.recordingKey && audioRecorder.recordingKey !== criterionId) return;
+            const groupId = existingSR?.groupId;
+            if (secondMarker || !groupId) return 1;
+            if (rubric?.criteria.find((c) => c.id === criterionId)?.collaborative === false) return 1;
+            return Math.max(1, allStudentRubrics.filter((g) => g.groupId === groupId).length);
+        },
+        [existingSR?.groupId, secondMarker, rubric, allStudentRubrics]
+    );
+
+    const beginAudioRecording = useCallback(
+        (criterionId: string) => {
+            recordingGenerationRef.current = localDataGeneration();
             let budget: number | null = null;
-            if (isOffline()) {
-                const used = localStorageUsedChars();
+            // Only a recording that has to stay inline counts against localStorage; the device blob store has its own quota.
+            const inlineOnly = secondMarker || feedbackAudioNeedsInline();
+            if (isOffline() && inlineOnly) {
+                const used = secondMarker
+                    ? localStorageUsedChars()
+                    : localStorageCharsAfterSavingGrades(allStudentRubrics);
                 if (used === null) {
                     showToast(t('gradeStudent.voice_storage_unavailable'), 'warning');
                     return;
                 }
-                budget = voiceRecordingBudgetSeconds(
-                    used + unsavedAudioChars(sr?.entries ?? [], existingSR?.entries),
-                    LOCAL_STORAGE_QUOTA_CHARS
+                const copies = audioCopies(criterionId);
+                budget = Math.floor(
+                    voiceRecordingBudgetSeconds(
+                        used + unsavedAudioChars(sr?.entries ?? [], existingSR?.entries, audioCopies),
+                        LOCAL_STORAGE_QUOTA_CHARS
+                    ) / copies
                 );
                 if (budget < MIN_RECORDING_SECONDS) {
                     showToast(t('gradeStudent.voice_storage_full'), 'warning');
@@ -925,25 +962,82 @@ function GradeStudentEditor() {
                 recordingLimitRef.current = setTimeout(() => stopAudioRecordingRef.current(criterionId), limit * 1000);
             });
         },
-        [audioRecorder, showToast, t, sr?.entries, existingSR?.entries]
+        [audioRecorder, showToast, t, sr?.entries, existingSR?.entries, secondMarker, allStudentRubrics, audioCopies]
+    );
+
+    const startAudioRecording = useCallback(
+        (criterionId: string) => {
+            if (audioRecorder.recordingKey && audioRecorder.recordingKey !== criterionId) return;
+            if (isOffline() && !secondMarker) {
+                // Find out whether the device store takes writes before deciding the recording needs no limit.
+                const generation = localDataGeneration();
+                void checkFeedbackAudioStore().then(() => {
+                    if (generation === localDataGeneration()) beginAudioRecording(criterionId);
+                });
+                return;
+            }
+            beginAudioRecording(criterionId);
+        },
+        [audioRecorder.recordingKey, secondMarker, beginAudioRecording]
     );
 
     const stopAudioRecording = useCallback(
         async (criterionId: string) => {
+            const draftEntries = sr?.entries ?? [];
+            const savedEntries = existingSR?.entries;
+            const grades = allStudentRubrics;
+            const copiesOf = audioCopies;
+            const copies = copiesOf(criterionId);
+            // A recording begun before local data was wiped (sign-out, account switch) must not be kept after it.
+            const generation = recordingGenerationRef.current ?? localDataGeneration();
+            recordingGenerationRef.current = null;
+            const wiped = () => generation !== localDataGeneration();
             if (recordingLimitRef.current) {
                 clearTimeout(recordingLimitRef.current);
                 recordingLimitRef.current = null;
             }
             const result = await audioRecorder.stop(criterionId);
-            if (!result) return;
+            if (!result || wiped()) return;
+            // A second mark is pushed as a whole record without the upload step, so it keeps its audio inline.
+            const audioBlobKey = secondMarker ? null : await storeFeedbackAudio(result.blob);
+            if (wiped()) {
+                if (audioBlobKey) await deleteFeedbackAudio([audioBlobKey]);
+                return;
+            }
+            if (audioBlobKey) {
+                updateEntry(criterionId, { audioBlobKey, audioDataUrl: undefined });
+                return;
+            }
             try {
                 const audioDataUrl = await fileToDataUrl(result.blob);
-                updateEntry(criterionId, { audioDataUrl });
+                if (wiped()) return;
+                if (!secondMarker && isOffline()) {
+                    // The device store refused this recording after all and it was not limited to what fits
+                    // inline, so a save that runs out of room would drop it: hand the teacher a copy.
+                    const used = localStorageCharsAfterSavingGrades(grades);
+                    const needed =
+                        copies * audioDataUrl.length + unsavedAudioChars(draftEntries, savedEntries, copiesOf);
+                    if (used === null || used + needed > LOCAL_STORAGE_QUOTA_CHARS) {
+                        saveAs(result.blob, `voice-feedback-${criterionId}.webm`);
+                        showToast(t('gradeStudent.voice_saved_as_download'), 'warning');
+                    }
+                }
+                updateEntry(criterionId, { audioDataUrl, audioBlobKey: undefined });
             } catch (err) {
                 console.error('Failed to encode voice feedback recording', err);
             }
         },
-        [audioRecorder, updateEntry]
+        [
+            audioRecorder,
+            updateEntry,
+            secondMarker,
+            sr?.entries,
+            existingSR?.entries,
+            showToast,
+            t,
+            allStudentRubrics,
+            audioCopies,
+        ]
     );
     useEffect(() => {
         stopAudioRecordingRef.current = (criterionId) => void stopAudioRecording(criterionId);
@@ -2248,15 +2342,13 @@ function GradeStudentEditor() {
                                                 <FeedbackAudioPlayer
                                                     audioDataUrl={entry.audioDataUrl}
                                                     audioStoragePath={entry.audioStoragePath}
+                                                    audioBlobKey={entry.audioBlobKey}
                                                     onRemove={() => {
                                                         if (entry.audioStoragePath)
                                                             void storageSync.feedbackAudioSync.deleteByPath(
                                                                 entry.audioStoragePath
                                                             );
-                                                        updateEntry(c.id, {
-                                                            audioDataUrl: undefined,
-                                                            audioStoragePath: undefined,
-                                                        });
+                                                        updateEntry(c.id, NO_FEEDBACK_AUDIO);
                                                     }}
                                                 />
                                             </div>

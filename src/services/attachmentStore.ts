@@ -20,7 +20,7 @@ function isAttachmentBlobKey(key: string): boolean {
     return key.startsWith(ATTACHMENT_BLOB_PREFIX);
 }
 
-const pendingPuts = new Map<string, Promise<boolean>>();
+const pendingPuts = new Map<string, Set<Promise<boolean>>>();
 
 /** Resolves true once the bytes are durably stored; false when IndexedDB is unavailable or the write failed. */
 export function putAttachmentBlob(attachmentId: string, blob: Blob): Promise<boolean> {
@@ -28,15 +28,22 @@ export function putAttachmentBlob(attachmentId: string, blob: Blob): Promise<boo
         .then(() => true)
         .catch(() => false)
         .finally(() => {
-            if (pendingPuts.get(attachmentId) === put) pendingPuts.delete(attachmentId);
+            const puts = pendingPuts.get(attachmentId);
+            puts?.delete(put);
+            if (puts?.size === 0) pendingPuts.delete(attachmentId);
         });
-    pendingPuts.set(attachmentId, put);
+    pendingPuts.set(attachmentId, (pendingPuts.get(attachmentId) ?? new Set()).add(put));
     return put;
+}
+
+/** Waits for every write of these bytes still in flight, not only the latest: an older one can commit last. */
+async function putsSettled(attachmentId: string): Promise<void> {
+    await Promise.all(pendingPuts.get(attachmentId) ?? []);
 }
 
 /** Like getAttachmentBlob, but a failed read throws instead of looking like a file that was never stored here. */
 export async function readAttachmentBlob(attachmentId: string): Promise<Blob | null> {
-    await pendingPuts.get(attachmentId);
+    await putsSettled(attachmentId);
     try {
         return (await getBlob(blobKey(attachmentId)))?.blob ?? null;
     } catch (error) {
@@ -60,13 +67,16 @@ export function attachmentDeletionMark(attachmentId: string): number {
     return deletions.get(attachmentId) ?? 0;
 }
 
-export async function deleteAttachmentBlobs(attachmentIds: Iterable<string>): Promise<void> {
+/** Resolves to the ids whose bytes could not be deleted; the orphan prune retries them. */
+export async function deleteAttachmentBlobs(attachmentIds: Iterable<string>): Promise<string[]> {
     const ids = [...attachmentIds];
+    const failed: string[] = [];
     for (const id of ids) deletions.set(id, attachmentDeletionMark(id) + 1);
     for (const id of ids) {
-        await pendingPuts.get(id);
-        await deleteBlob(blobKey(id)).catch(() => {});
+        await putsSettled(id);
+        await deleteBlob(blobKey(id)).catch(() => failed.push(id));
     }
+    return failed;
 }
 
 /** Removes the bytes of every attachment on this device (local data wipe / account switch). */

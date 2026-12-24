@@ -106,8 +106,11 @@ import { eraseStudentFromStore } from '../utils/eraseStudent';
 import { getDb, loadDb } from '../services/database/lazyDb';
 import type { DatabaseConfig, DbUser, SyncResult } from '../services/database';
 
-/** Outcome of erasing a student (#644); leftoverFiles counts files recorded in the audit log for an operator. */
-export type StudentEraseResult = SyncResult & { leftoverFiles: number };
+/**
+ * Outcome of erasing a student (#644). leftoverFiles counts files recorded in the audit log for an
+ * operator; deviceFilesLeft counts this device's copies whose delete failed, which the orphan prune retries.
+ */
+export type StudentEraseResult = SyncResult & { leftoverFiles: number; deviceFilesLeft: number };
 import { STRESS_TEST_LOGGING_ENABLED, logEvent } from '../services/logging/clientLogger';
 export type { StoreData } from '../store/storage';
 
@@ -126,6 +129,13 @@ export interface PlatformCtx extends StoreActionsCtx {
     setBootPhase: (phase: BootPhase) => void;
     setShowMigrationPrompt: (b: boolean) => void;
     applyHydrated: (merged: StoreData, seedDiffBaseline: boolean) => StoreData;
+}
+
+export interface FeedbackAudioMove {
+    studentRubricId: string;
+    criterionId: string;
+    audioDataUrl: string;
+    audioBlobKey: string;
 }
 
 export type Action =
@@ -156,6 +166,7 @@ export type Action =
     | { type: 'ADD_ATTACHMENT'; payload: Attachment }
     | { type: 'DELETE_ATTACHMENT'; id: string }
     | { type: 'ATTACHMENT_BYTES_STORED'; ids: string[] }
+    | { type: 'FEEDBACK_AUDIO_STORED'; moves: FeedbackAudioMove[] }
     | { type: 'ATTACHMENT_FILE_LOST'; id: string }
     | { type: 'ADD_GRADE_SCALE'; payload: GradeScale }
     | { type: 'UPDATE_GRADE_SCALE'; payload: GradeScale }
@@ -593,6 +604,27 @@ export function reducer(state: StoreData, action: Action): StoreData {
             if (!changed) return state;
             if (isOffline()) saveAttachments(next);
             return { ...state, attachments: next };
+        }
+        case 'FEEDBACK_AUDIO_STORED': {
+            // Moving a saved recording into the device blob store is not an edit: updatedAt stays,
+            // and an entry whose audio changed since the move started is left alone.
+            const moves = new Map(action.moves.map((m) => [`${m.studentRubricId}/${m.criterionId}`, m]));
+            let changed = false;
+            const next = state.studentRubrics.map((sr) => {
+                let touched = false;
+                const entries = sr.entries.map((e) => {
+                    const move = moves.get(`${sr.id}/${e.criterionId}`);
+                    if (!move || e.audioDataUrl !== move.audioDataUrl) return e;
+                    touched = true;
+                    return { ...e, audioDataUrl: undefined, audioBlobKey: move.audioBlobKey };
+                });
+                if (!touched) return sr;
+                changed = true;
+                return { ...sr, entries };
+            });
+            if (!changed) return state;
+            if (isOffline()) saveStudentRubrics(next);
+            return { ...state, studentRubrics: next };
         }
         case 'UPDATE_ATTACHMENT_CORRECTION': {
             const correctedAt = action.html === null ? undefined : new Date().toISOString();
@@ -1560,6 +1592,13 @@ export async function flushToLocalStorage(
         const { pruneOrphanedAttachmentBlobs } = await import('../services/attachmentStore');
         pruneOrphanedAttachmentBlobs(new Set(merged.attachments.map((a) => a.id))).catch(() => {
             // same as above: an orphaned attachment blob only costs storage quota
+        });
+    }
+    if (!changedKeys || changedKeys.has('studentRubrics') || changedKeys.has('peerReviews')) {
+        const { pruneOrphanedFeedbackAudio, referencedFeedbackAudioKeys } =
+            await import('../services/feedbackAudioStore');
+        pruneOrphanedFeedbackAudio(referencedFeedbackAudioKeys(merged.studentRubrics, merged.peerReviews)).catch(() => {
+            // same as above: a recording the server already holds only costs storage quota
         });
     }
 }

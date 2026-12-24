@@ -21,6 +21,14 @@ import { StoreData } from '../../store/storage';
 import { nanoid } from '../../utils/nanoid';
 import { dataUrlToBlob } from '../../utils/fileToDataUrl';
 import { deleteAttachmentBlobs, hasInlineBytes, putAttachmentBlob } from '../../services/attachmentStore';
+import {
+    deleteFeedbackAudio,
+    markFeedbackAudioGradesErased,
+    migratedFeedbackAudioKey,
+    migratedFeedbackAudioOf,
+    referencedFeedbackAudioKeys,
+    settleFeedbackAudioMigrations,
+} from '../../services/feedbackAudioStore';
 import { getDb, loadDb } from '../../services/database/lazyDb';
 import { loadSupabaseConfig } from '../../services/database/supabaseConfig';
 import {
@@ -383,24 +391,59 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         let erasedRemotely = false;
         if (!isLocalMode() && loadSupabaseConfig()) {
             const { storageSync } = await loadDb();
-            if (!storageSync.isConnected()) return { success: false, error: 'offline', leftoverFiles };
+            if (!storageSync.isConnected())
+                return { success: false, error: 'offline', leftoverFiles, deviceFilesLeft: 0 };
             const result = await storageSync.adapter.eraseStudentData(id);
-            if (!result.success) return { success: false, error: result.error, leftoverFiles };
+            if (!result.success) return { success: false, error: result.error, leftoverFiles, deviceFilesLeft: 0 };
             leftoverFiles = result.leftoverFiles.length;
             erasedRemotely = true;
         }
         const { next, changed, recordingIds, attachmentIds } = eraseStudentFromStore(getState(), id);
+        const erasedGrades = getState().studentRubrics.filter((sr) => sr.studentId === id);
+        markFeedbackAudioGradesErased(erasedGrades.map((sr) => sr.id));
         if (erasedRemotely) removePendingWrites(pendingWritesForStudent(loadPendingQueue(), id, attachmentIds));
         dispatch({ type: 'ERASE_STUDENT', id });
         if (!isOffline()) await flushToLocalStorage(next, changed);
+        let deviceFilesLeft = 0;
         if (recordingIds.length > 0) {
             const { deleteBlob } = await import('../../services/mediaStore');
-            await Promise.all(recordingIds.map((rid) => deleteBlob(rid).catch(() => undefined)));
+            const deleted = await Promise.all(
+                recordingIds.map((rid) =>
+                    deleteBlob(rid).then(
+                        () => true,
+                        () => false
+                    )
+                )
+            );
+            deviceFilesLeft += deleted.filter((ok) => !ok).length;
         }
         if (attachmentIds.size > 0) {
-            await deleteAttachmentBlobs(attachmentIds).catch(() => undefined);
+            deviceFilesLeft += (await deleteAttachmentBlobs(attachmentIds)).length;
         }
-        return { success: true, leftoverFiles };
+        // A batch still moving an erased grade's recording deletes its copy itself; wait for that.
+        await settleFeedbackAudioMigrations(erasedGrades.map((sr) => sr.id));
+        // Copies whose cleanup failed are named by no grade any more; their keys still carry the grade id.
+        const found = await migratedFeedbackAudioOf(erasedGrades.map((sr) => sr.id));
+        const stranded = found ?? [];
+        // Unlisted, a stale copy can't be ruled out, so the erasure is not reported as complete.
+        if (found === null) deviceFilesLeft += 1;
+        // An inline recording may be mid-move into the device store under its migration key.
+        const migrating = erasedGrades.flatMap((sr) =>
+            sr.entries.filter((e) => e.audioDataUrl).map((e) => migratedFeedbackAudioKey(sr, e.criterionId))
+        );
+        if (
+            migrating.length > 0 ||
+            stranded.length > 0 ||
+            erasedGrades.some((sr) => sr.entries.some((e) => e.audioBlobKey))
+        ) {
+            // A group grade shares its recording with the other members, who keep it.
+            const kept = referencedFeedbackAudioKeys(next.studentRubrics);
+            const erased = [
+                ...new Set([...referencedFeedbackAudioKeys(erasedGrades), ...migrating, ...stranded]),
+            ].filter((k) => !kept.has(k));
+            deviceFilesLeft += (await deleteFeedbackAudio(erased)).length;
+        }
+        return { success: true, leftoverFiles, deviceFilesLeft };
     };
     return {
         addStudent,

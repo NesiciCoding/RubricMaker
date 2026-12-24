@@ -50,8 +50,9 @@ import { baseLanguage, chosenUiLanguage } from '../utils/uiLanguage';
 import { initClientLogger, setLoggerContext, CLIENT_LOGGING_ENABLED } from '../services/logging/clientLogger';
 import { initAuditLogger, clearAuditLogger } from '../services/database/AuditLogger';
 import type { DatabaseConfig } from '../services/database';
-import type { Attachment } from '../types';
+import type { Attachment, ScoreEntry, StudentRubric } from '../types';
 import { useMoveAttachmentBytes } from '../hooks/useMoveAttachmentBytes';
+import { useFeedbackAudioDeviceStore } from '../hooks/useFeedbackAudioDeviceStore';
 
 export { useRoster, useStudents, useClasses, useGrading } from './domains/roster';
 export { useAuthoring } from './domains/authoring';
@@ -79,6 +80,19 @@ function differsOnlyInDataUrl(a: Attachment, b: Attachment): boolean {
     return [...keys].every((k) => a[k] === b[k]);
 }
 
+const DEVICE_AUDIO_FIELDS = new Set<string>(['audioDataUrl', 'audioBlobKey']);
+
+function sameExcept<T extends object>(a: T, b: T, ignored: ReadonlySet<string>): boolean {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)] as (keyof T & string)[]);
+    return [...keys].every((k) => ignored.has(k) || a[k] === b[k]);
+}
+
+/** True when `b` only moved `a`'s recordings between inline and the device blob store. */
+function differsOnlyInDeviceAudio(a: StudentRubric, b: StudentRubric): boolean {
+    if (a.entries.length !== b.entries.length || !sameExcept(a, b, new Set(['entries']))) return false;
+    return a.entries.every((e: ScoreEntry, i) => sameExcept(e, b.entries[i], DEVICE_AUDIO_FIELDS));
+}
+
 function hasUnmigratedLocalData(s: StoreData): boolean {
     return s.rubrics.length > 0 || s.students.length > 0 || s.classes.some((c) => c.id !== 'default');
 }
@@ -93,6 +107,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // useLayoutEffect — an effect-based sync (layout or passive) would lag behind by a commit.
     const currentStateRef = useRef(state);
     useMoveAttachmentBytes(state.attachments, dispatch);
+    useFeedbackAudioDeviceStore(state.studentRubrics, dispatch);
     // Synced during render (not in an effect) so ref-based action reads — including render-time
     // predicates like `isFavoriteStandard` — see the state being rendered. Deliberate deviation
     // from the react-hooks/refs rule: a discarded render is corrected by the next committed one,
@@ -626,8 +641,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // `id`/`guid` field on the payload itself (they're keyed by a composite of other
         // fields), so the pending-queue dedup/protection logic needs it explicitly rather
         // than deriving it from the payload.
-        function diff<T>(prevArr: T[], currArr: T[], entity: string, getId: (x: T) => string) {
-            const { upserted, deletedIds } = diffCollection(prevArr, currArr, getId);
+        function diff<T>(
+            prevArr: T[],
+            currArr: T[],
+            entity: string,
+            getId: (x: T) => string,
+            unchanged?: (before: T, after: T) => boolean
+        ) {
+            const changes = diffCollection(prevArr, currArr, getId);
+            const { deletedIds } = changes;
+            let { upserted } = changes;
+            if (unchanged) {
+                const before = new Map(prevArr.map((x) => [getId(x), x]));
+                upserted = upserted.filter((x) => {
+                    const b = before.get(getId(x));
+                    return !b || !unchanged(b, x);
+                });
+            }
             // Bulk actions (e.g. assign a rubric to a whole class) go through pushMany, which
             // collapses them into a single array upsert / delete where the entity supports it and
             // falls back to per-row otherwise. A single change stays a plain pushOne.
@@ -641,7 +671,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         diff(prev.folders, state.folders, 'folder', (f) => f.id);
         diff(prev.classes, state.classes, 'class', (c) => c.id);
         diff(prev.students, state.students, 'student', (s) => s.id);
-        diff(prev.studentRubrics, state.studentRubrics, 'studentRubric', (sr) => sr.id);
+        // Moving a recording into the device blob store changes nothing the server holds.
+        diff(prev.studentRubrics, state.studentRubrics, 'studentRubric', (sr) => sr.id, differsOnlyInDeviceAudio);
         diff(prev.peerReviews, state.peerReviews, 'peerReview', (sr) => sr.id);
         // An attachment update must never re-upload the file or rewrite storage_path; only an id
         // that was not here before is an add. See StorageSync's attachmentMeta case.

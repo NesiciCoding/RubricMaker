@@ -587,6 +587,49 @@ describe('AppContext reducer — settings, standards, comment bank, templates', 
         expect(run(state, { type: 'ATTACHMENT_BYTES_STORED', ids: ['a1', 'missing'] })).toBe(state);
     });
 
+    it('moves saved inline voice feedback to its device key without counting it as an edit', () => {
+        const inline = 'data:audio/webm;base64,aGk=';
+        const entry = (criterionId: string, audioDataUrl?: string) => ({
+            criterionId,
+            levelId: null,
+            checkedSubItems: [],
+            comment: '',
+            audioDataUrl,
+        });
+        const sr = {
+            id: 'sr1',
+            rubricId: 'r1',
+            studentId: 's1',
+            entries: [entry('c1', inline), entry('c2', 'data:audio/webm;base64,bmV3')],
+            overallComment: '',
+            isPeerReview: false,
+            createdAt: now,
+            updatedAt: now,
+        } as StudentRubric;
+        const other = { ...sr, id: 'sr2', entries: [entry('c1')] } as StudentRubric;
+        const state = makeState({ studentRubrics: [sr, other] });
+
+        const next = run(state, {
+            type: 'FEEDBACK_AUDIO_STORED',
+            moves: [
+                { studentRubricId: 'sr1', criterionId: 'c1', audioDataUrl: inline, audioBlobKey: 'fba_1' },
+                // re-recorded since the move began: the newer recording stays
+                { studentRubricId: 'sr1', criterionId: 'c2', audioDataUrl: inline, audioBlobKey: 'fba_2' },
+            ],
+        });
+
+        expect(next.studentRubrics[0].updatedAt).toBe(now);
+        expect(next.studentRubrics[0].entries[0]).toMatchObject({ audioBlobKey: 'fba_1', audioDataUrl: undefined });
+        expect(next.studentRubrics[0].entries[1]).toBe(sr.entries[1]);
+        expect(next.studentRubrics[1]).toBe(other);
+        expect(
+            run(state, {
+                type: 'FEEDBACK_AUDIO_STORED',
+                moves: [{ studentRubricId: 'sr2', criterionId: 'c1', audioDataUrl: inline, audioBlobKey: 'k' }],
+            })
+        ).toBe(state);
+    });
+
     it('marks an attachment whose file was lost, once', () => {
         const att = { id: 'a1', name: 'F', mimeType: 'text/plain', dataUrl: '', size: 2, addedAt: now };
         let state = run(makeState(), { type: 'ADD_ATTACHMENT', payload: att });

@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { renderHook, act } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
     AppProvider,
@@ -28,6 +28,7 @@ import type {
     NewsFlashRead,
     UserTemplate,
     QuestionBankItem,
+    StudentRubric,
 } from '../types';
 import { DEFAULT_FORMAT } from '../types';
 import * as storage from '../store/storage';
@@ -37,6 +38,7 @@ import * as storage from '../store/storage';
 const versionStore = vi.hoisted(() => new Map<string, RubricVersion[]>());
 
 vi.mock('../store/storage', () => ({
+    localDataGeneration: vi.fn(() => 0),
     isMigrationDone: vi.fn(() => false),
     markMigrationDone: vi.fn(),
     isLocalMode: vi.fn(() => true),
@@ -971,14 +973,209 @@ describe('domain action creators', () => {
             result.current.roster.deleteStudent(alice);
         });
 
-        let outcome: { success: boolean; leftoverFiles: number } | undefined;
+        let outcome: { success: boolean; leftoverFiles: number; deviceFilesLeft: number } | undefined;
         await act(async () => {
             outcome = await result.current.roster.eraseStudent(alice);
         });
-        expect(outcome).toEqual({ success: true, leftoverFiles: 0 });
+        expect(outcome).toEqual({ success: true, leftoverFiles: 0, deviceFilesLeft: 0 });
         expect(result.current.roster.archivedStudents).toHaveLength(0);
         expect(result.current.roster.students.map((s) => s.id)).toEqual([bob]);
         expect(result.current.grading.studentRubrics.map((sr) => sr.studentId)).toEqual([bob]);
+    });
+
+    it('erases a voice recording that is still moving into the device store', async () => {
+        const audio = await import('../services/feedbackAudioStore');
+        const deleted = vi.spyOn(audio, 'deleteFeedbackAudio');
+        const { result } = renderHook(() => useRoster(), { wrapper });
+        let carol = '';
+        act(() => {
+            carol = result.current.addStudent({ name: 'Carol', classId: 'c1' }).id;
+        });
+        const sr = {
+            id: 'sr-carol',
+            rubricId: 'r-any',
+            studentId: carol,
+            entries: [
+                {
+                    criterionId: 'c1',
+                    levelId: null,
+                    checkedSubItems: [],
+                    comment: '',
+                    audioDataUrl: 'data:audio/webm;base64,aGk=',
+                },
+            ],
+            createdAt: '2026-01-01',
+            updatedAt: '2026-01-02',
+        } as unknown as StudentRubric;
+        act(() => {
+            result.current.saveStudentRubric(sr);
+        });
+        act(() => {
+            result.current.deleteStudent(carol);
+        });
+        const saved = result.current.studentRubrics.find((g) => g.id === 'sr-carol')!;
+
+        await act(async () => {
+            await result.current.eraseStudent(carol);
+        });
+
+        expect(audio.isFeedbackAudioGradeErased('sr-carol')).toBe(true);
+        expect(deleted).toHaveBeenCalledWith([audio.migratedFeedbackAudioKey(saved, 'c1')]);
+        deleted.mockRestore();
+    });
+
+    it('deletes and reports a stale migration copy whose cleanup failed, found by its grade id after a reload', async () => {
+        const audio = await import('../services/feedbackAudioStore');
+        const media = await import('../services/mediaStore');
+        const listed = vi
+            .spyOn(media, 'listIds')
+            .mockResolvedValue(['fba_sr-eve.c1.old', 'fba_sr-eve2.c1.v1', 'fba_other', 'att_x']);
+        const deleted = vi.spyOn(audio, 'deleteFeedbackAudio').mockResolvedValueOnce(['fba_sr-eve.c1.old']);
+        const { result } = renderHook(() => useRoster(), { wrapper });
+        let eve = '';
+        act(() => {
+            eve = result.current.addStudent({ name: 'Eve', classId: 'c1' }).id;
+        });
+        act(() => {
+            result.current.saveStudentRubric({
+                id: 'sr-eve',
+                rubricId: 'r-any',
+                studentId: eve,
+                entries: [{ criterionId: 'c1', levelId: null, checkedSubItems: [], comment: '' }],
+                createdAt: '2026-01-01',
+                updatedAt: '2026-01-02',
+            } as unknown as StudentRubric);
+        });
+        act(() => {
+            result.current.deleteStudent(eve);
+        });
+
+        let outcome: { success: boolean; deviceFilesLeft: number } | undefined;
+        await act(async () => {
+            outcome = await result.current.eraseStudent(eve);
+        });
+
+        expect(deleted).toHaveBeenCalledWith(['fba_sr-eve.c1.old']);
+        expect(outcome).toMatchObject({ success: true, deviceFilesLeft: 1 });
+        deleted.mockRestore();
+        listed.mockRestore();
+    });
+
+    it('reports the device erasure as incomplete when the device store cannot be listed', async () => {
+        const media = await import('../services/mediaStore');
+        const listed = vi.spyOn(media, 'listIds').mockRejectedValue(new Error('idb broken'));
+        vi.stubGlobal('indexedDB', {});
+        const { result } = renderHook(() => useRoster(), { wrapper });
+        let eve = '';
+        act(() => {
+            eve = result.current.addStudent({ name: 'Eve', classId: 'c1' }).id;
+        });
+        act(() => {
+            result.current.saveStudentRubric({
+                id: 'sr-eve',
+                rubricId: 'r-any',
+                studentId: eve,
+                entries: [{ criterionId: 'c1', levelId: null, checkedSubItems: [], comment: '' }],
+                createdAt: '2026-01-01',
+                updatedAt: '2026-01-02',
+            } as unknown as StudentRubric);
+        });
+        act(() => {
+            result.current.deleteStudent(eve);
+        });
+
+        let outcome: { success: boolean; deviceFilesLeft: number } | undefined;
+        await act(async () => {
+            outcome = await result.current.eraseStudent(eve);
+        });
+
+        vi.unstubAllGlobals();
+        expect(outcome).toMatchObject({ success: true, deviceFilesLeft: 1 });
+        listed.mockRestore();
+    });
+
+    it('reports a device copy of an erased recording whose delete failed', async () => {
+        const audio = await import('../services/feedbackAudioStore');
+        const deleted = vi.spyOn(audio, 'deleteFeedbackAudio').mockResolvedValueOnce(['fba_stuck']);
+        const { result } = renderHook(() => useRoster(), { wrapper });
+        let dan = '';
+        act(() => {
+            dan = result.current.addStudent({ name: 'Dan', classId: 'c1' }).id;
+        });
+        act(() => {
+            result.current.saveStudentRubric({
+                id: 'sr-dan',
+                rubricId: 'r-any',
+                studentId: dan,
+                entries: [
+                    { criterionId: 'c1', levelId: null, checkedSubItems: [], comment: '', audioBlobKey: 'fba_stuck' },
+                ],
+                createdAt: '2026-01-01',
+                updatedAt: '2026-01-02',
+            } as unknown as StudentRubric);
+        });
+        act(() => {
+            result.current.deleteStudent(dan);
+        });
+
+        let outcome: { success: boolean; deviceFilesLeft: number } | undefined;
+        await act(async () => {
+            outcome = await result.current.eraseStudent(dan);
+        });
+
+        expect(deleted).toHaveBeenCalledWith(['fba_stuck']);
+        expect(outcome).toMatchObject({ success: true, deviceFilesLeft: 1 });
+        deleted.mockRestore();
+    });
+
+    it('waits for a stale move of a re-recorded voice recording to be cleaned up before erasure returns', async () => {
+        const audio = await import('../services/feedbackAudioStore');
+        let release!: (ok: boolean) => void;
+        const store = vi
+            .spyOn(audio, 'storeFeedbackAudioAs')
+            .mockImplementationOnce(() => new Promise<boolean>((r) => (release = r)));
+        const deleted = vi.spyOn(audio, 'deleteFeedbackAudio');
+        const { result } = renderHook(() => useRoster(), { wrapper });
+        let dave = '';
+        act(() => {
+            dave = result.current.addStudent({ name: 'Dave', classId: 'c1' }).id;
+        });
+        const entry = { criterionId: 'c1', levelId: null, checkedSubItems: [], comment: '' };
+        const sr = {
+            id: 'sr-dave',
+            rubricId: 'r-any',
+            studentId: dave,
+            entries: [{ ...entry, audioDataUrl: 'data:audio/webm;base64,aGk=' }],
+            createdAt: '2026-01-01',
+            updatedAt: '2026-01-02',
+        } as unknown as StudentRubric;
+        act(() => {
+            result.current.saveStudentRubric(sr);
+        });
+        await waitFor(() => expect(store).toHaveBeenCalled());
+        const staleKey = store.mock.calls[0][0];
+        act(() => {
+            result.current.saveStudentRubric({ ...sr, entries: [entry], updatedAt: '2026-01-03' } as StudentRubric);
+            result.current.deleteStudent(dave);
+        });
+
+        let returned = false;
+        let erasing!: Promise<unknown>;
+        act(() => {
+            erasing = result.current.eraseStudent(dave).then(() => (returned = true));
+        });
+        await act(async () => {
+            await new Promise((r) => setTimeout(r, 20));
+        });
+        expect(returned).toBe(false);
+
+        await act(async () => {
+            release(true);
+            await erasing;
+        });
+        expect(deleted).toHaveBeenCalledWith([staleKey]);
+        store.mockRestore();
+        deleted.mockRestore();
     });
 
     it('drops queued sync writes for the student only after the server erase succeeds (#644)', async () => {

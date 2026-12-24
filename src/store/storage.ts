@@ -1377,6 +1377,23 @@ export function saveStudents(students: Student[]) {
 export function saveClasses(classes: Class[]) {
     save(KEYS.classes, classes);
 }
+/**
+ * localStorage use once `saveStudentRubrics(grades)` has run. After a connected session the grades
+ * live in the IndexedDB cache rather than here, and the next offline save writes all of them, so
+ * the current use alone can be far below what that save needs.
+ */
+export function localStorageCharsAfterSavingGrades(grades: StudentRubric[]): number | null {
+    const used = localStorageUsedChars();
+    if (used === null) return null;
+    try {
+        const stored = localStorage.getItem(KEYS.studentRubrics);
+        const current = stored === null ? 0 : KEYS.studentRubrics.length + stored.length;
+        return used - current + KEYS.studentRubrics.length + JSON.stringify(grades).length;
+    } catch {
+        return null;
+    }
+}
+
 export function saveStudentRubrics(srs: StudentRubric[]) {
     try {
         localStorage.setItem(KEYS.studentRubrics, JSON.stringify(srs));
@@ -1664,6 +1681,7 @@ function wipeDeviceStores(): Promise<void> {
     return Promise.all([
         clearSnapshots(),
         import('../services/attachmentStore').then((m) => m.clearAttachmentBlobs()).catch(() => {}),
+        import('../services/feedbackAudioStore').then((m) => m.clearFeedbackAudioBlobs()).catch(() => {}),
     ]).then(() => sweepFilesWrittenUpTo(startedAt, generation));
 }
 
@@ -1807,6 +1825,16 @@ function isObjectArray(v: unknown): boolean {
  * false only when the JSON itself is unparseable or the top-level value is not
  * a plain object.
  */
+// A device key is only meaningful on the device that made it, and a backup's recordings come back as bytes
+// (backupArchive): a key left in the file must never be taken as a pointer into this device's store.
+function withoutDeviceAudioKeys(grades: StudentRubric[]): StudentRubric[] {
+    return grades.map((sr) =>
+        Array.isArray(sr.entries) && sr.entries.some((e) => e?.audioBlobKey)
+            ? { ...sr, entries: sr.entries.map(({ audioBlobKey: _key, ...e }) => e) }
+            : sr
+    );
+}
+
 export function importFullBackup(json: string, currentSettings?: AppSettings): boolean {
     try {
         const raw = JSON.parse(json) as unknown;
@@ -1840,7 +1868,8 @@ export function importFullBackup(json: string, currentSettings?: AppSettings): b
             else console.warn('[importFullBackup] classes failed validation — skipped');
         }
         if (data.studentRubrics !== undefined) {
-            if (isObjectArray(data.studentRubrics)) saveStudentRubrics(data.studentRubrics as StudentRubric[]);
+            if (isObjectArray(data.studentRubrics))
+                saveStudentRubrics(withoutDeviceAudioKeys(data.studentRubrics as StudentRubric[]));
             else console.warn('[importFullBackup] studentRubrics failed validation — skipped');
         }
         if (data.attachments !== undefined) {
