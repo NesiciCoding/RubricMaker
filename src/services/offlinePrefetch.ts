@@ -134,8 +134,9 @@ export async function prefetchAttachments(
         if (!url) return false;
         // Bytes this download holds against the budget: reserved from the declared size before the body
         // is read, so concurrent downloads together never fetch past it, then corrected to the real size.
+        // A body once read stays counted whether or not it is kept: the budget caps what a run fetches.
         let reserved = 0;
-        let kept = false;
+        let read = false;
         try {
             const response = await fetch(url, { signal });
             if (!response.ok) return false;
@@ -147,6 +148,7 @@ export async function prefetchAttachments(
             written += declared;
             reserved = declared;
             const blob = await response.blob();
+            read = true;
             // Deleted since the run started: storing it now would leave bytes nothing deletes.
             if (halted() || attachmentDeletionMark(file.id) !== marks.get(file.id)) return false;
             if (written - reserved + blob.size > budget) return false;
@@ -158,12 +160,11 @@ export async function prefetchAttachments(
                 await deleteAttachmentBlobs([file.id]);
                 return false;
             }
-            kept = true;
             return true;
         } catch {
             return false;
         } finally {
-            if (!kept) written -= reserved;
+            if (!read) written -= reserved;
         }
     }
 
