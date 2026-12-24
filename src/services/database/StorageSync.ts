@@ -706,7 +706,7 @@ class StorageSyncService {
             if (this.adapter.isAnonymousSession()) return;
             const previousOwner = localStorage.getItem(OWNER_KEY);
             if (previousOwner && previousOwner !== uid) {
-                clearLocalData();
+                void clearLocalData();
                 this.lastSyncAt = null;
                 this.wipedLocalDataOnConfigure = true;
             }
