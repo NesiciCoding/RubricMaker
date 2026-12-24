@@ -1666,13 +1666,15 @@ export function clearLocalData(): Promise<void> {
 const DEVICE_WIPE_PENDING_KEY = 'rm_device_wipe_pending';
 
 /**
- * Clears the device stores. The marker is written synchronously and removed only once every clear has
- * settled, so a tab closed part-way through leaves it behind for `finishInterruptedDeviceWipe`.
+ * Clears the device stores. The marker holds the time the wipe started; it is written synchronously and
+ * removed only once a final sweep has deleted every file written before then, so a tab closed part-way
+ * through, or a delete that failed, leaves it behind for `finishInterruptedDeviceWipe`.
  */
 function wipeDeviceStores(): Promise<void> {
     const generation = wipes;
+    const startedAt = new Date().toISOString();
     try {
-        localStorage.setItem(DEVICE_WIPE_PENDING_KEY, '1');
+        localStorage.setItem(DEVICE_WIPE_PENDING_KEY, startedAt);
     } catch {
         // storage unavailable — the wipe still runs, it just can't be resumed
     }
@@ -1684,24 +1686,33 @@ function wipeDeviceStores(): Promise<void> {
         clearMediaStore(),
         import('../services/attachmentStore').then((m) => m.clearAttachmentBlobs()).catch(() => {}),
         import('../services/feedbackAudioStore').then((m) => m.clearFeedbackAudioBlobs()).catch(() => {}),
-    ]).then(() => {
-        if (wipes !== generation) return;
-        try {
+    ]).then(() => sweepFilesWrittenBefore(startedAt, generation));
+}
+
+async function sweepFilesWrittenBefore(startedAt: string, generation: number): Promise<void> {
+    const swept = await import('../services/mediaStore')
+        .then((m) => m.deleteFilesWrittenBefore(startedAt))
+        .catch(() => false);
+    if (!swept || wipes !== generation) return;
+    try {
+        if (localStorage.getItem(DEVICE_WIPE_PENDING_KEY) === startedAt)
             localStorage.removeItem(DEVICE_WIPE_PENDING_KEY);
-        } catch {
-            // storage unavailable
-        }
-    });
+    } catch {
+        // storage unavailable
+    }
 }
 
 /**
- * Run once at start: finishes a device wipe that a closed tab cut short, so the previous account's
- * files do not stay on a shared device. It is skipped (and forgotten) once this device holds work
- * that is not in the cloud — local mode or queued edits — because their files may be in those stores.
+ * Run once at start: finishes a device wipe that a closed tab or a failed delete cut short, so the
+ * previous account's files do not stay on a shared device. Only files written before that wipe started
+ * are deleted, so nothing this session saves can be lost to it. It is skipped (and forgotten) once this
+ * device holds work that is not in the cloud — local mode or queued edits.
  */
 export function finishInterruptedDeviceWipe(): Promise<void> {
+    let startedAt: string | null;
     try {
-        if (localStorage.getItem(DEVICE_WIPE_PENDING_KEY) === null) return Promise.resolve();
+        startedAt = localStorage.getItem(DEVICE_WIPE_PENDING_KEY);
+        if (startedAt === null) return Promise.resolve();
         if (isLocalMode() || loadPendingQueue().length > 0) {
             localStorage.removeItem(DEVICE_WIPE_PENDING_KEY);
             return Promise.resolve();
@@ -1709,7 +1720,8 @@ export function finishInterruptedDeviceWipe(): Promise<void> {
     } catch {
         return Promise.resolve();
     }
-    return wipeDeviceStores();
+    void clearSnapshots();
+    return sweepFilesWrittenBefore(startedAt, wipes);
 }
 
 // ─── Incremental-sync watermarks ───────────────────────────────────────────────
