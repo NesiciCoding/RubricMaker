@@ -18,5 +18,9 @@ export function memoryMediaStore() {
         listIds: async () => [...records.keys()],
         listRecords: async () => [...records.values()],
         clearMediaStore: async () => records.clear(),
+        deleteFilesWrittenBefore: async (cutoff: string) => {
+            for (const [id, record] of records) if (record.createdAt < cutoff) records.delete(id);
+            return true;
+        },
     };
 }
