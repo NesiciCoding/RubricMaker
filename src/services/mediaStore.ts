@@ -113,6 +113,33 @@ export async function putBlob(id: string, blob: Blob, mimeType: string): Promise
     return record;
 }
 
+/**
+ * Deletes, in one transaction, every file record written before `cutoff` (an ISO time); anything written
+ * since is kept. False when that could not be done, so a caller can try again later.
+ */
+export async function deleteFilesWrittenBefore(cutoff: string): Promise<boolean> {
+    if (typeof indexedDB === 'undefined') return true;
+    try {
+        const db = await openDb(FILES_DB);
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const committed = new Promise<void>((resolve, reject) => {
+            tx.oncomplete = () => resolve();
+            tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'));
+        });
+        const cursor = tx.objectStore(STORE_NAME).openCursor();
+        cursor.onsuccess = () => {
+            const at = cursor.result;
+            if (!at) return;
+            if ((at.value as StoredRecord).createdAt < cutoff) at.delete();
+            at.continue();
+        };
+        await committed;
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 export async function getBlob(id: string): Promise<MediaRecord | null> {
     const result = await withStore<StoredRecord | undefined>(dbFor(id), 'readonly', (store) => store.get(id));
     return result ? toMediaRecord(result) : null;
