@@ -14,7 +14,7 @@ function recordingClient(
         const call = { table, ops: [] as Op[] };
         calls.push(call);
         const builder: Record<string, unknown> = {};
-        for (const op of ['select', 'eq', 'gt', 'in', 'order', 'limit']) {
+        for (const op of ['select', 'eq', 'gt', 'lte', 'in', 'order', 'limit']) {
             builder[op] = (...args: unknown[]) => {
                 call.ops.push({ op, args });
                 return builder;
@@ -37,6 +37,7 @@ describe('incremental specs', () => {
         expect(INCREMENTAL_SPECS.map((s) => s.table).sort()).toEqual(
             [
                 'analysis_results',
+                'attachments',
                 'classes',
                 'self_assessments',
                 'speaking_sessions',
@@ -86,15 +87,16 @@ describe('SupabaseAdapter incremental reads', () => {
         expect(await adapterWithClient(client).fetchChangedRows(spec('students'), 'x')).toHaveLength(2300);
     });
 
-    it('counts rows on the server without downloading them', async () => {
+    it('counts the rows up to the horizon on the server without downloading them', async () => {
         const { client, calls } = recordingClient(() => ({ count: 42 }));
-        expect(await adapterWithClient(client).countRows(spec('classes'))).toBe(42);
+        expect(await adapterWithClient(client).countRows(spec('classes'), '2026-12-01T10:00:00Z')).toBe(42);
         expect(ops(calls[0], 'select')).toEqual([['id', { count: 'exact', head: true }]]);
+        expect(ops(calls[0], 'lte')).toEqual([['updated_at', '2026-12-01T10:00:00Z']]);
     });
 
     it('refuses to guess when the server gives no count', async () => {
         const { client } = recordingClient(() => ({ count: null }));
-        await expect(adapterWithClient(client).countRows(spec('classes'))).rejects.toThrow(/no row count/);
+        await expect(adapterWithClient(client).countRows(spec('classes'), 'x')).rejects.toThrow(/no row count/);
     });
 
     it('lists the ids of a collection in order', async () => {
@@ -118,6 +120,6 @@ describe('SupabaseAdapter incremental reads', () => {
     it('surfaces a server error instead of returning partial data', async () => {
         const { client } = recordingClient(() => ({ error: { message: 'rls' } }));
         await expect(adapterWithClient(client).fetchMaxUpdatedAt(spec('students'))).rejects.toEqual({ message: 'rls' });
-        await expect(adapterWithClient(client).countRows(spec('students'))).rejects.toEqual({ message: 'rls' });
+        await expect(adapterWithClient(client).countRows(spec('students'), 'x')).rejects.toEqual({ message: 'rls' });
     });
 });

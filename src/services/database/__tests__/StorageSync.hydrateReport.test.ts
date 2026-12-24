@@ -111,6 +111,30 @@ describe('hydrate report', () => {
         expect(studentsReport()).toMatchObject({ mode: 'delta', upserts: 0, deletes: 1, patched: 2 });
     });
 
+    it('tops up attachments on a repeat hydrate instead of downloading the table again', async () => {
+        commitWatermarks(USER, { attachments: { wm: WM, fullAt: FULL_AT } });
+        local = { ...local, attachments: [{ id: 'a1' }] } as never;
+        const att = { id: 'a2', owner_id: 'o1', data: { id: 'a2', name: 'b.pdf' }, storage_path: 'o1/a2.pdf' };
+        vi.mocked(adapter.fetchChangedRows).mockImplementation(async (spec) =>
+            spec.id === 'attachments' ? [{ ...att, updated_at: HORIZON }] : []
+        );
+        vi.mocked(adapter.countRows).mockImplementation(async (spec) =>
+            spec.id === 'attachments' ? 2 : spec.id === 'students' ? 2 : 0
+        );
+
+        const result = await storageSync.hydrate();
+
+        const report = storageSync.getHydrateReport()!.collections.find((c) => c.id === 'attachments')!;
+        expect(report).toMatchObject({ mode: 'delta', upserts: 1, deletes: 0, patched: 0 });
+        expect(attachmentSync.hydrateAttachments).not.toHaveBeenCalled();
+        expect(result.incremental).toContainEqual({
+            key: 'attachments',
+            action: 'upsert',
+            id: 'a2',
+            item: { id: 'a2', name: 'b.pdf', storagePath: 'o1/a2.pdf', dataUrl: '' },
+        });
+    });
+
     it('calls a hydrate where every collection was topped up incremental', async () => {
         localStorage.clear();
         for (const spec of INCREMENTAL_SPECS) commitWatermarks(USER, { [spec.id]: { wm: WM, fullAt: FULL_AT } });

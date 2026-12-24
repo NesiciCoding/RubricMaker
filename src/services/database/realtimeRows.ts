@@ -1,5 +1,5 @@
 import type { StoreData } from '../../store/storage';
-import type { RowChange } from '../../utils/syncMerge';
+import { mergesByUpdatedAt, type RowChange } from '../../utils/syncMerge';
 import type { StudentRubric } from '../../types';
 import { internSnapshots } from '../../utils/snapshotIntern';
 import { migrateLegacyRubricVersions } from '../../store/storage';
@@ -38,8 +38,8 @@ const withOwner = (key: CollectionKey): Decoder => ({
  * Tables whose change events can be applied row by row. Each decoder must produce what the
  * matching fetch in SupabaseAdapter produces for the same row (a test checks that), so a row that
  * arrives by event is indistinguishable from one that arrives by refetch. Tables missing here —
- * attachments and export templates (signed URLs), comment bank (legacy lift on hydrate),
- * user_settings — fall back to a refetch.
+ * export templates (signed URLs), comment bank (legacy lift on hydrate), user_settings — fall back
+ * to a refetch.
  */
 const DECODERS: Record<string, Decoder> = {
     rubrics: {
@@ -62,6 +62,21 @@ const DECODERS: Record<string, Decoder> = {
                 : {
                       key: row.is_peer_review === true ? 'peerReviews' : 'studentRubrics',
                       item: internSnapshots(row.data as StudentRubric),
+                  },
+    },
+    attachments: {
+        key: 'attachments',
+        idColumn: 'id',
+        decode: (row) =>
+            row.data === undefined || row.data === null
+                ? null
+                : {
+                      key: 'attachments',
+                      item: {
+                          ...(row.data as object),
+                          storagePath: (row.storage_path as string | null | undefined) ?? undefined,
+                          dataUrl: '',
+                      },
                   },
     },
     grade_scales: data('gradeScales'),
@@ -104,6 +119,15 @@ export function decodeRow(table: string, row: Row): { key: CollectionKey; item: 
 
 export function canApplyRow(table: string): boolean {
     return Object.prototype.hasOwnProperty.call(DECODERS, table);
+}
+
+/**
+ * Whether a hydrate still in flight could overwrite this table's rows with older copies: its
+ * collection has no `updatedAt` for the merge to keep the newer one by.
+ */
+export function hydrateCanOverwrite(table: string): boolean {
+    const key = DECODERS[table]?.key;
+    return key !== null && key !== undefined && !mergesByUpdatedAt(key);
 }
 
 /**

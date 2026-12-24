@@ -40,6 +40,7 @@ export const INCREMENTAL_SPECS: readonly IncrementalSpec[] = [
     { id: 'selfAssessments', table: 'self_assessments', columns: 'id, data', pendingEntity: 'selfAssessment' },
     { id: 'speakingSessions', table: 'speaking_sessions', columns: 'id, data', pendingEntity: 'speakingSession' },
     { id: 'analysisResults', table: 'analysis_results', columns: 'id, data', pendingEntity: 'analysisResult' },
+    { id: 'attachments', table: 'attachments', columns: 'id, data, storage_path', pendingEntity: 'attachment' },
 ];
 
 /** A cache older than this is rebuilt from a full fetch, whatever its watermark says. */

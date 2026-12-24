@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { canApplyRow, decodeRealtimeEvent, ROSTER_SCOPED_TABLES } from '../realtimeRows';
+import { canApplyRow, decodeRealtimeEvent, hydrateCanOverwrite, ROSTER_SCOPED_TABLES } from '../realtimeRows';
+import { AttachmentSync } from '../AttachmentSync';
 import { adapterWithClient, makePagedClient } from './supabaseTestUtils';
 
 type Row = Record<string, unknown>;
@@ -88,10 +89,44 @@ describe('realtime row decoding matches the fetch it replaces', () => {
     });
 });
 
+describe('attachment rows', () => {
+    // A row from before the device blob store can still hold the file inline; neither path may
+    // bring those bytes back into state.
+    const meta = { id: 'a1', name: 'essay.pdf', mimeType: 'application/pdf', size: 3, dataUrl: 'data:x;base64,AAA' };
+    it.each([
+        ['an uploaded file', { id: 'a1', owner_id: 'o1', data: meta, storage_path: 'o1/a1.pdf' }],
+        ['a file never uploaded', { id: 'a1', owner_id: 'o1', data: meta, storage_path: null }],
+    ])('decode %s exactly as the hydrate builds it', async (_label, row) => {
+        const adapter = adapterWithClient(makePagedClient('attachments', [row]), 'o1');
+        const [hydrated] = await new AttachmentSync(adapter).hydrateAttachments();
+
+        const changes = decodeRealtimeEvent('attachments', { eventType: 'UPDATE', new: row, old: { id: 'a1' } });
+
+        expect(changes).toEqual([{ key: 'attachments', action: 'upsert', id: 'a1', item: hydrated }]);
+        expect(hydrated.dataUrl).toBe('');
+    });
+
+    it('match a delete on its id', () => {
+        expect(decodeRealtimeEvent('attachments', { eventType: 'DELETE', old: { id: 'a1' } })).toEqual([
+            { key: 'attachments', action: 'delete', id: 'a1' },
+        ]);
+    });
+});
+
+describe('rows a hydrate in flight could overwrite', () => {
+    it('are those whose collection has no updatedAt to keep the newer copy by', () => {
+        expect(hydrateCanOverwrite('attachments')).toBe(true);
+        expect(hydrateCanOverwrite('favorite_standards')).toBe(true);
+        expect(hydrateCanOverwrite('students')).toBe(false);
+        expect(hydrateCanOverwrite('student_rubrics')).toBe(false);
+        expect(hydrateCanOverwrite('no_such_table')).toBe(false);
+    });
+});
+
 describe('events that cannot be applied safely', () => {
     const row = dataRow();
     it.each([
-        ['an unknown table', 'attachments', { eventType: 'INSERT', new: row }],
+        ['an unknown table', 'export_templates', { eventType: 'INSERT', new: row }],
         ['a server-flagged error', 'students', { eventType: 'UPDATE', new: row, errors: ['payload too large'] }],
         ['a missing row', 'students', { eventType: 'UPDATE', new: undefined }],
         ['a row without its data column', 'students', { eventType: 'UPDATE', new: { id: 'x1', owner_id: 'o1' } }],
@@ -104,7 +139,8 @@ describe('events that cannot be applied safely', () => {
 
     it('knows which tables it can apply and which depend on a roster scope', () => {
         expect(canApplyRow('students')).toBe(true);
-        for (const t of ['attachments', 'export_templates', 'comment_bank', 'comment_snippets', 'user_settings']) {
+        expect(canApplyRow('attachments')).toBe(true);
+        for (const t of ['export_templates', 'comment_bank', 'comment_snippets', 'user_settings']) {
             expect(canApplyRow(t)).toBe(false);
         }
         expect([...ROSTER_SCOPED_TABLES].sort()).toEqual(['classes', 'student_rubrics', 'students']);
