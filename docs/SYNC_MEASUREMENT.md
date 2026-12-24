@@ -57,5 +57,12 @@ group by 1, 2
 order by sessions desc;
 ```
 
-Rows are kept for 30 days. Compare `sessions` for `write-dropped` / `write-trimmed` with the number of
-signed-in sessions in the same window to see what share of sessions lose a watermark to storage.
+Rows are kept for 30 days. The result counts the sessions and users that reported each reason, not the
+share of all sessions: errors-only logging records nothing for a session without an error-category row,
+so `client_logs` has no count of the signed-in sessions to divide by (its "Active sessions" panel is
+stress-test only). For a share, use the per-device tally above, which counts every hydrate on that device,
+or a stress-test window, which logs every session.
+
+These rows are logged at level `warn`. They have their own allowance of 5 per session, apart from the
+20 error rows, so they cannot crowd out a real error, and the "Burst of browser errors" alert and the
+"JS errors" panel count `level = 'error'` only.

@@ -26,7 +26,7 @@ An error row holds:
 | `app_version`                                | The build: the first 12 characters of the commit SHA (`dev` for a local build)                                                                                                         |
 | `role`, `school_id`, `user_id`, `session_id` | What `client_logs` already stored (a random per-tab session id)                                                                                                                        |
 
-A session records at most 20 error rows and drops a repeat of the same signature. Rows older than 30 days
+A session records at most 20 error rows and drops a repeat of the same signature. Rows at level `warn` (measurements such as `sync:incremental-fallback`, not failures) have a separate allowance of 5, so they never use up the error rows, and the browser-error alert counts `level = 'error'` only. Rows older than 30 days
 are deleted nightly by `client-logs-cleanup` (migration 089).
 
 The rule is enforced in code, not by convention: `src/services/logging/errorSanitizer.ts` builds the

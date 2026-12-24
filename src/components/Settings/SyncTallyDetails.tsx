@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RotateCcw } from 'lucide-react';
-import { loadHydrateTally, saveHydrateTally } from '../../store/storage';
+import { loadHydrateTally, onHydrateTallyChange, saveHydrateTally } from '../../store/storage';
 import { tallyTotals, type CollectionTally } from '../../services/database/hydrateReport';
 import { formatDate } from '../../utils/dateFormat';
 
@@ -30,6 +30,9 @@ const storageFull = (reason: string) => reason === 'write-dropped' || reason ===
 export default function SyncTallyDetails() {
     const { t } = useTranslation();
     const [tally, setTally] = useState(loadHydrateTally);
+
+    // A reconnect can finish another sync while Settings stays open.
+    useEffect(() => onHydrateTallyChange(() => setTally(loadHydrateTally())), []);
 
     if (!tally || tally.hydrates === 0) return null;
     const totals = tallyTotals(tally);

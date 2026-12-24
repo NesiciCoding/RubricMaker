@@ -606,7 +606,7 @@
         "sync_tally_collection_speaking_sessions": "Spreeksessies",
         "sync_tally_collection_analysis_results": "Documentanalyses",
         "sync_tally_collection_attachments": "Bestanden",
-        "sync_tally_note": "Aangevuld betekent dat alleen de wijzigingen zijn gedownload. Een volledige download is normaal de eerste keer en eens per week; vaker betekent meestal dat de opslag van het apparaat vol is.",
+        "sync_tally_note": "Aangevuld betekent dat alleen de wijzigingen zijn gedownload. Een volledige download is normaal de eerste keer, eens per week, voor soorten gegevens waar nog niets in staat, en bij elke synchronisatie zolang een beheerder Mijn klassen bekijkt in plaats van de hele school. Het aantal hieronder dat door opslag kwam, wijst op volle opslag.",
         "sync_tally_action_reset": "Tellingen wissen",
         "offline_files_title": "Bestanden voor offline werken",
         "offline_files_intro": "Een bestand dat je opent, blijft op dit apparaat bewaard. Voordat je zonder verbinding werkt, kun je nu alle bestanden voor {{scope}} bewaren: de bestanden van leerlingen en die bij hun rubrics.",

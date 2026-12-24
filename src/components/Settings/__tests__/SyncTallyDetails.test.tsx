@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import SyncTallyDetails from '../SyncTallyDetails';
 import { loadHydrateTally, saveHydrateTally } from '../../../store/storage';
@@ -51,6 +51,17 @@ describe('SyncTallyDetails', () => {
         saveHydrateTally({ ...tally, collections: { students: { delta: 2, full: { 'no-watermark': 1 } } } });
         render(<SyncTallyDetails />);
         expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('shows the counts a sync saves while Settings stays open', () => {
+        render(<SyncTallyDetails />);
+        expect(screen.queryByTestId('sync-tally')).not.toBeInTheDocument();
+
+        act(() => saveHydrateTally(tally));
+        expect(screen.getByTestId('sync-tally')).toBeInTheDocument();
+
+        act(() => saveHydrateTally({ ...tally, hydrates: 9 }));
+        expect(screen.getByText(/sync_tally_summary/).textContent).toContain('"count":9');
     });
 
     it('resets the counts', () => {

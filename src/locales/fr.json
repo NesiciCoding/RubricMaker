@@ -603,7 +603,7 @@
         "sync_tally_collection_speaking_sessions": "Sessions d'expression orale",
         "sync_tally_collection_analysis_results": "Analyses de documents",
         "sync_tally_collection_attachments": "Fichiers",
-        "sync_tally_note": "Complétées signifie que seules les modifications ont été téléchargées. Un téléchargement complet est normal la première fois et une fois par semaine ; plus souvent, cela signifie en général que le stockage de l'appareil est plein.",
+        "sync_tally_note": "Complétées signifie que seules les modifications ont été téléchargées. Un téléchargement complet est normal la première fois, une fois par semaine, pour les types de données encore vides, et à chaque synchronisation tant qu'un administrateur affiche Mes classes au lieu de tout l'établissement. C'est le nombre dû au stockage, ci-dessous, qui signale un stockage plein.",
         "sync_tally_action_reset": "Remettre les compteurs à zéro",
         "offline_files_title": "Fichiers pour travailler hors ligne",
         "offline_files_intro": "Un fichier que vous ouvrez est conservé sur cet appareil. Avant de travailler sans connexion, vous pouvez conserver dès maintenant tous les fichiers de {{scope}} : ceux des élèves et ceux de leurs grilles.",

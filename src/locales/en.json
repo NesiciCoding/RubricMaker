@@ -606,7 +606,7 @@
         "sync_tally_collection_speaking_sessions": "Speaking sessions",
         "sync_tally_collection_analysis_results": "Document analyses",
         "sync_tally_collection_attachments": "Files",
-        "sync_tally_note": "Topped up means only the changes were downloaded. A full download is normal the first time and once a week; more often usually means the device's storage is full.",
+        "sync_tally_note": "Topped up means only the changes were downloaded. A full download is normal the first time, once a week, for kinds of data with nothing in them yet, and on every sync while an admin views My classes instead of the whole school. The storage count below is what points to full storage.",
         "sync_tally_action_reset": "Reset counts",
         "offline_files_title": "Files for offline work",
         "offline_files_intro": "A file you open is kept on this device. Before working without a connection, you can keep every file for {{scope}} now: students' files and the files on their rubrics.",

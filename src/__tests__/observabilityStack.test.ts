@@ -178,6 +178,8 @@ describe('alerting (#869)', () => {
         const queries = rawQueries().filter((query) => /\bclient_logs\b/.test(query));
         expect(queries).toHaveLength(1);
         expect(queries[0]).toContain("category = 'error'");
+        // Warn-level rows are measurements (an unexpected sync fallback), not JavaScript errors.
+        expect(queries[0]).toContain("level = 'error'");
         // Counts only: the rule must not pull `meta` (or any row content) into an alert.
         expect(queries[0]).not.toMatch(/\bmeta\b/);
         const policy = read('supabase/migrations/092_monitoring_dashboard_reads.sql');

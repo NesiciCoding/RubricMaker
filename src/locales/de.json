@@ -603,7 +603,7 @@
         "sync_tally_collection_speaking_sessions": "Sprechsitzungen",
         "sync_tally_collection_analysis_results": "Dokumentanalysen",
         "sync_tally_collection_attachments": "Dateien",
-        "sync_tally_note": "Ergänzt heißt, dass nur die Änderungen heruntergeladen wurden. Ein vollständiger Download ist beim ersten Mal und einmal pro Woche normal; häufiger bedeutet meist, dass der Speicher des Geräts voll ist.",
+        "sync_tally_note": "Ergänzt heißt, dass nur die Änderungen heruntergeladen wurden. Ein vollständiger Download ist normal beim ersten Mal, einmal pro Woche, für Datenarten, die noch leer sind, und bei jeder Synchronisierung, solange ein Admin Meine Klassen statt der ganzen Schule ansieht. Auf vollen Speicher weist die Anzahl unten hin, die auf den Speicher zurückgeht.",
         "sync_tally_action_reset": "Zähler zurücksetzen",
         "offline_files_title": "Dateien für die Offline-Arbeit",
         "offline_files_intro": "Eine Datei, die Sie öffnen, bleibt auf diesem Gerät gespeichert. Bevor Sie ohne Verbindung arbeiten, können Sie jetzt alle Dateien für {{scope}} speichern: die Dateien der Schüler und die ihrer Bewertungsraster.",

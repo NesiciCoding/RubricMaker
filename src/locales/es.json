@@ -606,7 +606,7 @@
         "sync_tally_collection_speaking_sessions": "Sesiones orales",
         "sync_tally_collection_analysis_results": "Análisis de documentos",
         "sync_tally_collection_attachments": "Archivos",
-        "sync_tally_note": "Completados significa que solo se descargaron los cambios. Una descarga completa es normal la primera vez y una vez por semana; más a menudo suele indicar que el almacenamiento del dispositivo está lleno.",
+        "sync_tally_note": "Completados significa que solo se descargaron los cambios. Una descarga completa es normal la primera vez, una vez por semana, para los tipos de datos que aún están vacíos y en cada sincronización mientras un administrador ve Mis clases en lugar de todo el centro. Lo que indica almacenamiento lleno es el número debido al almacenamiento, más abajo.",
         "sync_tally_action_reset": "Reiniciar contadores",
         "offline_files_title": "Archivos para trabajar sin conexión",
         "offline_files_intro": "Un archivo que abres se guarda en este dispositivo. Antes de trabajar sin conexión, puedes guardar ahora todos los archivos de {{scope}}: los de los alumnos y los de sus rúbricas.",

@@ -1743,8 +1743,23 @@ export function invalidateWatermark(collection: string, why?: { userId: string; 
         const collections = { ...own?.collections };
         delete collections[collection];
         const next: WatermarkFile = { userId: why?.userId ?? own!.userId, collections };
-        const withdrawn = { ...own?.withdrawn, ...(why ? { [collection]: why.cause } : {}) };
-        if (Object.keys(withdrawn).length > 0) next.withdrawn = withdrawn;
+        if (own?.withdrawn && Object.keys(own.withdrawn).length > 0) next.withdrawn = { ...own.withdrawn };
+        const hadWatermark = !!own && collection in own.collections;
+        if (why) {
+            try {
+                localStorage.setItem(
+                    WATERMARKS_KEY,
+                    JSON.stringify({ ...next, withdrawn: { ...next.withdrawn, [collection]: why.cause } })
+                );
+                return;
+            } catch {
+                // The cause is best effort: the storage that refused the cache write may refuse this one too.
+                // Nothing unsafe is left when there was no watermark, so the other collections' entries stay.
+                if (!hadWatermark) return;
+            }
+        }
+        // Without the new cause the file is no larger than before, so this keeps the other collections'
+        // watermarks and causes; only if even that is refused does the whole file go.
         localStorage.setItem(WATERMARKS_KEY, JSON.stringify(next));
     } catch {
         try {
@@ -1759,15 +1774,40 @@ export function invalidateWatermark(collection: string, why?: { userId: string; 
 
 const HYDRATE_TALLY_KEY = 'rm_hydrate_tally';
 
+const isCount = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** A hand-edited or corrupt tally must not reach the code that adds to it while a hydrate is running. */
+function isHydrateTally(value: unknown): value is HydrateTally {
+    if (!isRecord(value) || typeof value.since !== 'string' || !isCount(value.hydrates)) return false;
+    if (!isRecord(value.collections)) return false;
+    return Object.values(value.collections).every(
+        (c) => isRecord(c) && isCount(c.delta) && isRecord(c.full) && Object.values(c.full).every(isCount)
+    );
+}
+
+const tallyListeners = new Set<() => void>();
+
+/** Calls `listener` after every change to the saved tally, in this tab or another; returns the unsubscribe. */
+export function onHydrateTallyChange(listener: () => void): () => void {
+    const fromOtherTab = (e: StorageEvent) => {
+        if (e.key === HYDRATE_TALLY_KEY || e.key === null) listener();
+    };
+    tallyListeners.add(listener);
+    window.addEventListener('storage', fromOtherTab);
+    return () => {
+        tallyListeners.delete(listener);
+        window.removeEventListener('storage', fromOtherTab);
+    };
+}
+
 /** This device's running count of hydrate outcomes, or null when none was recorded or it is unreadable. */
 export function loadHydrateTally(): HydrateTally | null {
     try {
         const raw = localStorage.getItem(HYDRATE_TALLY_KEY);
         if (!raw) return null;
         const parsed = JSON.parse(raw) as HydrateTally;
-        return parsed && typeof parsed.since === 'string' && typeof parsed.hydrates === 'number' && parsed.collections
-            ? parsed
-            : null;
+        return isHydrateTally(parsed) ? parsed : null;
     } catch {
         return null;
     }
@@ -1781,6 +1821,7 @@ export function saveHydrateTally(tally: HydrateTally | null): void {
     } catch {
         // storage full or unavailable
     }
+    for (const listener of tallyListeners) listener();
 }
 
 // ─── Full Backup / Restore ─────────────────────────────────────────────────────
