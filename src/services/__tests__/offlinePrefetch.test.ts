@@ -288,6 +288,32 @@ describe('prefetchAttachments', () => {
         expect(bodies.filter((read) => read.mock.calls.length > 0)).toHaveLength(1);
     });
 
+    it('counts a body it read but did not keep, so a failed write does not let the run fetch past its budget', async () => {
+        vi.mocked(media.estimateUsage).mockResolvedValue({ usage: 0, quota: 10 * MB });
+        const reads: string[] = [];
+        let firstWriteFailed: () => void = () => {};
+        const afterFirstWrite = new Promise<void>((resolve) => (firstWriteFailed = resolve));
+        fetchMock.mockImplementation(async (url: string) => {
+            if (url.endsWith('/b')) await afterFirstWrite;
+            const response = new Response(new Uint8Array(3 * MB), { headers: { 'content-length': String(3 * MB) } });
+            const blob = response.blob.bind(response);
+            vi.spyOn(response, 'blob').mockImplementation(() => {
+                reads.push(url);
+                return blob();
+            });
+            return response;
+        });
+        vi.spyOn(media, 'putBlob').mockImplementationOnce(async () => {
+            setTimeout(firstWriteFailed, 0);
+            throw new Error('quota');
+        });
+
+        const result = await run([cloudFile('a', 1), cloudFile('b', 1)]);
+
+        expect(result).toEqual({ kept: 0, failed: 2, stopped: false });
+        expect(reads).toHaveLength(1);
+    });
+
     it('downloads nothing while disconnected or when signing fails', async () => {
         db.connected = false;
         expect(await run([cloudFile('a')])).toEqual({ kept: 0, failed: 1, stopped: false });
