@@ -27,7 +27,7 @@ services:
 
   # Grafana Alloy replaced Promtail, which reached end-of-life on 2026-03-02.
   alloy:
-    image: grafana/alloy:v1.22.1
+    image: grafana/alloy:v1.23.0
     restart: unless-stopped
     volumes:
       - ./docker/observability/config.alloy:/etc/alloy/config.alloy:ro
