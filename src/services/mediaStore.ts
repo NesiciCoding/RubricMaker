@@ -1,3 +1,5 @@
+import { recordTimestamp } from './recordClock';
+
 const MEDIA_DB = 'rm_media';
 // Bytes that can be a record's only copy live in a database of their own: a tab still running a
 // version from before they moved to IndexedDB sweeps every rm_media key that isn't one of its
@@ -98,7 +100,7 @@ function toMediaRecord({ id, blob, bytes, mimeType, createdAt }: StoredRecord): 
 }
 
 export async function putBlob(id: string, blob: Blob, mimeType: string): Promise<MediaRecord> {
-    const record: MediaRecord = { id, blob, mimeType, createdAt: new Date().toISOString() };
+    const record: MediaRecord = { id, blob, mimeType, createdAt: recordTimestamp() };
     if (!blobValuesRefused) {
         try {
             await withStore(dbFor(id), 'readwrite', (store) => store.put(record));
@@ -114,10 +116,10 @@ export async function putBlob(id: string, blob: Blob, mimeType: string): Promise
 }
 
 /**
- * Deletes, in one transaction, every file record written before `cutoff` (an ISO time); anything written
- * since is kept. False when that could not be done, so a caller can try again later.
+ * Deletes, in one transaction, every file record written up to `cutoff` (from `takeWipeCutoff`); anything
+ * written since is kept. False when that could not be done, so a caller can try again later.
  */
-export async function deleteFilesWrittenBefore(cutoff: string): Promise<boolean> {
+export async function deleteFilesWrittenUpTo(cutoff: string): Promise<boolean> {
     if (typeof indexedDB === 'undefined') return true;
     try {
         const db = await openDb(FILES_DB);
@@ -130,7 +132,7 @@ export async function deleteFilesWrittenBefore(cutoff: string): Promise<boolean>
         cursor.onsuccess = () => {
             const at = cursor.result;
             if (!at) return;
-            if ((at.value as StoredRecord).createdAt < cutoff) at.delete();
+            if ((at.value as StoredRecord).createdAt <= cutoff) at.delete();
             at.continue();
         };
         await committed;

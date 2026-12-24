@@ -1,4 +1,5 @@
 import type { MediaRecord } from '../services/mediaStore';
+import { recordTimestamp } from '../services/recordClock';
 
 /**
  * An in-memory stand-in for services/mediaStore: fake-indexeddb's structured clone strips jsdom's
@@ -9,7 +10,7 @@ export function memoryMediaStore() {
     return {
         records,
         putBlob: async (id: string, blob: Blob, mimeType: string) => {
-            const record = { id, blob, mimeType, createdAt: new Date().toISOString() };
+            const record = { id, blob, mimeType, createdAt: recordTimestamp() };
             records.set(id, record);
             return record;
         },
@@ -17,8 +18,8 @@ export function memoryMediaStore() {
         deleteBlob: async (id: string) => void records.delete(id),
         listIds: async () => [...records.keys()],
         listRecords: async () => [...records.values()],
-        deleteFilesWrittenBefore: async (cutoff: string) => {
-            for (const [id, record] of records) if (record.createdAt < cutoff) records.delete(id);
+        deleteFilesWrittenUpTo: async (cutoff: string) => {
+            for (const [id, record] of records) if (record.createdAt <= cutoff) records.delete(id);
             return true;
         },
     };
