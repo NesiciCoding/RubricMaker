@@ -9,6 +9,7 @@ import {
     pruneOrphanedBlobs,
     listRecordingIds,
     clearMediaStore,
+    deleteFilesWrittenBefore,
 } from '../mediaStore';
 
 function makeBlob(content: string, type = 'audio/webm'): Blob {
@@ -138,6 +139,35 @@ describe('attachment and voice-feedback bytes', () => {
 
         await deleteBlob('att_a1');
         expect(await getBlob('att_a1')).toBeNull();
+    });
+
+    it('deletes, in one sweep, only the records written before a given time, in both databases', async () => {
+        const tick = () => new Promise((r) => setTimeout(r, 5));
+        await putBlob('att_old', makeBlob('previous account'), 'application/pdf');
+        await putBlob('rec_old', makeBlob('recording'), 'audio/webm');
+        await putBlob('scan_old', makeBlob('scan'), 'image/png');
+        await tick();
+        const cutoff = new Date().toISOString();
+        await tick();
+        await putBlob('att_new', makeBlob('this session'), 'application/pdf');
+        await putBlob('rec_new', makeBlob('this session'), 'audio/webm');
+
+        expect(await deleteFilesWrittenBefore(cutoff)).toBe(true);
+
+        expect((await listIds()).sort()).toEqual(['att_new', 'rec_new']);
+    });
+
+    it('reports a sweep it could not make', async () => {
+        const open = vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+            throw new DOMException('broken', 'UnknownError');
+        });
+        try {
+            vi.resetModules();
+            const fresh = await import('../mediaStore');
+            expect(await fresh.deleteFilesWrittenBefore(new Date().toISOString())).toBe(false);
+        } finally {
+            open.mockRestore();
+        }
     });
 });
 
