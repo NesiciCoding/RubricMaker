@@ -6319,7 +6319,7 @@
         "gs_mode_offline_title": "Offline / Lokal",
         "gs_mode_offline_desc": "Alle Daten im localStorage des Browsers. Nichts wird an einen Server gesendet. Funktioniert auf jedem statischen Hosting.",
         "gs_mode_cloud_title": "Cloud-Synchronisierung",
-        "gs_mode_cloud_desc": "Verbinde ein Supabase-Projekt (selbst gehostet oder supabase.com) für Zugriff und Teilen über mehrere Geräte. Abmelden kannst du unten in der Seitenleiste. Sind beim ersten Anmelden bereits Daten in diesem Browser, wirst du gefragt, ob du sie in dein Konto hochladen möchtest; Jetzt überspringen fragt in der nächsten Sitzung erneut, und nie hochgeladene Daten bleiben beim Abmelden auf diesem Gerät.",
+        "gs_mode_cloud_desc": "Verbinde ein Supabase-Projekt (selbst gehostet oder supabase.com) für Zugriff und Teilen über mehrere Geräte. Abmelden kannst du unten in der Seitenleiste. Sind beim ersten Anmelden bereits Daten in diesem Browser, wirst du gefragt, ob du sie in dein Konto hochladen möchtest; Jetzt überspringen fragt in der nächsten Sitzung erneut, und nie hochgeladene Daten bleiben beim Abmelden auf diesem Gerät. Ansonsten entfernt das Abmelden die Daten, Dateien und Aufnahmen dieses Kontos aus dem Browser, außer wenn eine Aufnahme noch nicht vollständig hochgeladen ist; dann bleibt alles erhalten, bis das geschehen ist.",
         "gs_mode_docker_title": "Docker (vollständiger Stack)",
         "gs_mode_docker_desc": "docker-compose up startet Frontend + Supabase + Caddy (HTTPS). Für Schulen empfohlen.",
         "gs_themes_title": "Themes & Erscheinungsbild",

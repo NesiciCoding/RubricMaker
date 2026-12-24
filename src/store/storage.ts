@@ -48,6 +48,7 @@ import { SCHOOL_YEARS } from '../data/schoolYears';
 import { putSnapshot, getSnapshot, clearSnapshots, isCloudHydrated } from '../services/snapshotCache';
 import { takeWipeCutoff } from '../services/recordClock';
 import { BUILDER_DRAFT_KEY_PREFIX, type BuilderDraft } from '../utils/testBuilderDraft';
+import { clearMediaStore } from '../services/mediaStore';
 
 export { DEFAULT_SETTINGS, withSettingsDefaults };
 
@@ -1680,6 +1681,10 @@ function wipeDeviceStores(): Promise<void> {
     }
     return Promise.all([
         clearSnapshots(),
+        // The whole-store clear is started now so its transaction is created before any write the next
+        // session makes (IndexedDB runs readwrite transactions on a store in creation order). The prefixed
+        // clears then wait for this session's in-flight attachment and voice-feedback writes and delete them.
+        clearMediaStore(),
         import('../services/attachmentStore').then((m) => m.clearAttachmentBlobs()).catch(() => {}),
         import('../services/feedbackAudioStore').then((m) => m.clearFeedbackAudioBlobs()).catch(() => {}),
     ]).then(() => sweepFilesWrittenUpTo(startedAt, generation));

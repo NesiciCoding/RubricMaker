@@ -6319,7 +6319,7 @@
         "gs_mode_offline_title": "Offline / Local",
         "gs_mode_offline_desc": "All data in browser localStorage. Nothing sent to a server. Works on any static host.",
         "gs_mode_cloud_title": "Cloud sync",
-        "gs_mode_cloud_desc": "Connect a Supabase project (self-hosted or supabase.com) for multi-device access and sharing. Sign out from the bottom of the sidebar. If this browser already holds data when you first sign in, you're asked to upload it to your account; Skip for now asks again next session, and data that was never uploaded stays on this device when you sign out.",
+        "gs_mode_cloud_desc": "Connect a Supabase project (self-hosted or supabase.com) for multi-device access and sharing. Sign out from the bottom of the sidebar. If this browser already holds data when you first sign in, you're asked to upload it to your account; Skip for now asks again next session, and data that was never uploaded stays on this device when you sign out. Otherwise signing out removes this account's data, files and recordings from the browser, unless a recording never finished uploading; then everything stays until it has.",
         "gs_mode_docker_title": "Docker (full stack)",
         "gs_mode_docker_desc": "docker-compose up spins up the frontend + Supabase + Caddy (HTTPS). Recommended for schools.",
         "gs_themes_title": "Themes & appearance",

@@ -18,6 +18,7 @@ export function memoryMediaStore() {
         deleteBlob: async (id: string) => void records.delete(id),
         listIds: async () => [...records.keys()],
         listRecords: async () => [...records.values()],
+        clearMediaStore: async () => records.clear(),
         deleteFilesWrittenUpTo: async (cutoff: string) => {
             for (const [id, record] of records) if (record.createdAt <= cutoff) records.delete(id);
             return true;

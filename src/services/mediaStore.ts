@@ -116,13 +116,19 @@ export async function putBlob(id: string, blob: Blob, mimeType: string): Promise
 }
 
 /**
- * Deletes, in one transaction, every file record written up to `cutoff` (from `takeWipeCutoff`); anything
- * written since is kept. False when that could not be done, so a caller can try again later.
+ * Deletes every record in both databases (recordings, scans, attachments, voice feedback) written up to
+ * `cutoff` (from `takeWipeCutoff`), one transaction per database; anything written since is kept. False when
+ * that could not be done, so a caller can try again later.
  */
 export async function deleteFilesWrittenUpTo(cutoff: string): Promise<boolean> {
     if (typeof indexedDB === 'undefined') return true;
+    const results = await Promise.all([MEDIA_DB, FILES_DB].map((name) => deleteWrittenUpTo(name, cutoff)));
+    return results.every(Boolean);
+}
+
+async function deleteWrittenUpTo(name: string, cutoff: string): Promise<boolean> {
     try {
-        const db = await openDb(FILES_DB);
+        const db = await openDb(name);
         const tx = db.transaction(STORE_NAME, 'readwrite');
         const committed = new Promise<void>((resolve, reject) => {
             tx.oncomplete = () => resolve();
@@ -179,11 +185,25 @@ const NAMESPACED_KEY = /^scan_/;
  * ever running (e.g. deleted on another device) — this sweeps those up after each sync.
  */
 export async function pruneOrphanedBlobs(referencedIds: ReadonlySet<string>): Promise<void> {
-    const ids = await idsIn(MEDIA_DB);
-    const orphaned = ids.filter((id) => !NAMESPACED_KEY.test(id) && !referencedIds.has(id));
+    const orphaned = (await listRecordingIds()).filter((id) => !referencedIds.has(id));
     for (const id of orphaned) {
         await deleteBlob(id);
     }
+}
+
+export async function listRecordingIds(): Promise<string[]> {
+    return (await idsIn(MEDIA_DB)).filter((id) => !NAMESPACED_KEY.test(id));
+}
+
+/** Empties both databases: recordings, scans, attachments and voice feedback all belong to one account. */
+export async function clearMediaStore(): Promise<void> {
+    await Promise.all(
+        [MEDIA_DB, FILES_DB].map((name) =>
+            withStore(name, 'readwrite', (store) => store.clear()).catch(() => {
+                // IndexedDB unavailable: there is nothing stored to wipe
+            })
+        )
+    );
 }
 
 export async function estimateUsage(): Promise<StorageEstimate> {

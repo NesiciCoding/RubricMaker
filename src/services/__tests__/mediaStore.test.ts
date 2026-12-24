@@ -7,6 +7,8 @@ import {
     listIds,
     estimateUsage,
     pruneOrphanedBlobs,
+    listRecordingIds,
+    clearMediaStore,
     deleteFilesWrittenUpTo,
 } from '../mediaStore';
 import { takeWipeCutoff } from '../recordClock';
@@ -40,6 +42,17 @@ describe('mediaStore', () => {
         // fake-indexeddb's structured clone strips the jsdom Blob prototype, so
         // instanceof checks fail here even though real browsers round-trip Blobs.
         expect(record!.blob).toBeDefined();
+    });
+
+    it('lists only recording ids, not the prefixed kinds that share the store', async () => {
+        for (const id of ['rec-a', 'scan_a', 'att_a', 'fba_a']) await putBlob(id, makeBlob(id), 'audio/webm');
+        expect(await listRecordingIds()).toEqual(['rec-a']);
+    });
+
+    it('clearMediaStore empties both databases', async () => {
+        for (const id of ['rec-b', 'scan_b', 'att_b', 'fba_b']) await putBlob(id, makeBlob(id), 'audio/webm');
+        await clearMediaStore();
+        expect(await listIds()).toEqual([]);
     });
 
     it('getBlob returns null for a missing id', async () => {
@@ -129,18 +142,20 @@ describe('attachment and voice-feedback bytes', () => {
         expect(await getBlob('att_a1')).toBeNull();
     });
 
-    it('deletes, in one sweep, only the files written before a given time', async () => {
+    it('deletes, in one sweep, only the records written before a given time, in both databases', async () => {
         const tick = () => new Promise((r) => setTimeout(r, 5));
         await putBlob('att_old', makeBlob('previous account'), 'application/pdf');
-        await putBlob('rec1', makeBlob('recording'), 'audio/webm');
+        await putBlob('rec_old', makeBlob('recording'), 'audio/webm');
+        await putBlob('scan_old', makeBlob('scan'), 'image/png');
         await tick();
         const cutoff = new Date().toISOString();
         await tick();
         await putBlob('att_new', makeBlob('this session'), 'application/pdf');
+        await putBlob('rec_new', makeBlob('this session'), 'audio/webm');
 
         expect(await deleteFilesWrittenUpTo(cutoff)).toBe(true);
 
-        expect((await listIds()).sort()).toEqual(['att_new', 'rec1']);
+        expect((await listIds()).sort()).toEqual(['att_new', 'rec_new']);
     });
 
     it('tells apart an old and a new file written in the very millisecond the wipe started', async () => {
