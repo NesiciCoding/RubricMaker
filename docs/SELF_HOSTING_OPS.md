@@ -474,7 +474,9 @@ Migration `059_scheduled_digest.sql` schedules a `teacher-email-digest` cron job
 
 3. **The `scheduled-digest` function deployed** — same deploy step as `nightly-backup` (copy `index.ts` into the official self-hosted stack's `volumes/functions/scheduled-digest/index.ts`, or deploy via Cloud).
 
-The job only emails teachers who opted in via Settings → Email Digest (`digestEmailEnabled`); it's a no-op for everyone else.
+The job only emails teachers who opted in via Settings → Email Digest (`digestEmailEnabled`, plus `digestOverdueGradingEnabled` / `digestUnreadMessagesEnabled`); it's a no-op for everyone else and for teachers with nothing waiting in their enabled categories. Since migration `127_scheduled_digest_details.sql` the email leads with the total and a section per enabled category that has items: the oldest overdue tests/essays (with oldest waiting time and the teacher's own overdue threshold), unread student conversations by student and context, and pending disputes with rubric and second marker — each linking straight to `/to-grade`, `/messages` or `/second-marking`. If the detail RPCs are not deployed yet it falls back to the count-only bullets.
+
+The digest language is a per-teacher setting too: Settings → Email Digest → Digest language stores `user_settings.settings.digestLanguage` as one of `nl`, `en`, `fr`, `de` or `es`, and the email is then sent in that single language only. Unset keeps the bilingual Dutch + English email, so existing teachers see no change until they pick a language.
 
 **"Scheduled HTTP call failed" e-mails every morning.** Confirm which call failed before touching anything (run this soon after the alert — pg_net prunes responses after `pg_net.ttl`, 6 hours by default):
 
