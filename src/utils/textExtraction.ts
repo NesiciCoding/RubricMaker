@@ -15,18 +15,28 @@ export class UnsupportedFormatError extends Error {
     }
 }
 
-function base64ToArrayBuffer(dataUrl: string): ArrayBuffer {
-    const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
-    const binary = atob(base64);
+/**
+ * A file's bytes: a `data:` URL (inline records, tests) or a Blob straight from the device store or a
+ * file picker, which skips the base64 round trip — a 50 MB PDF as a data URL is a ~67 MB string.
+ */
+type FileSource = string | Blob;
+
+function base64Payload(dataUrl: string): string {
+    return dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+}
+
+async function toArrayBuffer(source: FileSource): Promise<ArrayBuffer> {
+    if (typeof source !== 'string') return source.arrayBuffer();
+    const binary = atob(base64Payload(source));
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
     return bytes.buffer;
 }
 
-async function extractFromPdf(dataUrl: string): Promise<string> {
+async function extractFromPdf(source: FileSource): Promise<string> {
     const pdfjsLib = await loadPdfjs();
 
-    const buffer = base64ToArrayBuffer(dataUrl);
+    const buffer = await toArrayBuffer(source);
     const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
     const pages: string[] = [];
 
@@ -40,10 +50,9 @@ async function extractFromPdf(dataUrl: string): Promise<string> {
     return pages.join('\n\n');
 }
 
-async function extractFromDocx(dataUrl: string): Promise<string> {
+async function extractFromDocx(source: FileSource): Promise<string> {
     const mammoth = await import('mammoth');
-    const buffer = base64ToArrayBuffer(dataUrl);
-    const result = await mammoth.extractRawText({ arrayBuffer: buffer });
+    const result = await mammoth.extractRawText({ arrayBuffer: await toArrayBuffer(source) });
     return result.value;
 }
 
@@ -51,22 +60,23 @@ async function extractFromDocx(dataUrl: string): Promise<string> {
  * Converts a .docx attachment to sanitized TipTap-loadable HTML (Mammoth's semantic
  * conversion, not extractFromDocx's plain-text one) for the shared read-only document view.
  */
-export async function convertDocxToHtml(dataUrl: string): Promise<string> {
+export async function convertDocxToHtml(source: FileSource): Promise<string> {
     const mammoth = await import('mammoth');
-    const buffer = base64ToArrayBuffer(dataUrl);
-    const result = await mammoth.convertToHtml({ arrayBuffer: buffer });
+    const result = await mammoth.convertToHtml({ arrayBuffer: await toArrayBuffer(source) });
     return DOMPurify.sanitize(result.value);
 }
 
-function extractFromPlainText(dataUrl: string): string {
-    const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
-    return atob(base64);
+async function extractFromPlainText(source: FileSource): Promise<string> {
+    return typeof source === 'string' ? atob(base64Payload(source)) : source.text();
 }
 
-function extractFromHtml(dataUrl: string): string {
-    const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
-    const html = decodeURIComponent(escape(atob(base64)));
-    const doc = new DOMParser().parseFromString(html, 'text/html');
+/** An HTML file's markup, decoded as UTF-8. */
+async function readHtmlSource(source: FileSource): Promise<string> {
+    return typeof source === 'string' ? decodeURIComponent(escape(atob(base64Payload(source)))) : source.text();
+}
+
+async function extractFromHtml(source: FileSource): Promise<string> {
+    const doc = new DOMParser().parseFromString(await readHtmlSource(source), 'text/html');
     return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
@@ -172,7 +182,7 @@ async function recognizeWithWorker(
     worker: TesseractWorker,
     tesseract: TesseractModule,
     langs: string,
-    dataUrl: string,
+    image: FileSource,
     opts: Omit<RecognizeImageOptions, 'langs'>,
     dict: DictState = { key: NO_DICT_KEY }
 ): Promise<OcrResult> {
@@ -207,7 +217,7 @@ async function recognizeWithWorker(
         }
     }
     await worker.setParameters({ tessedit_pageseg_mode: psm });
-    const { data } = (await worker.recognize(dataUrl, {}, { blocks: true })) as unknown as { data: RecognizeData };
+    const { data } = (await worker.recognize(image, {}, { blocks: true })) as unknown as { data: RecognizeData };
     const words = collectWords(data);
     const meanWordConfidence =
         words.length > 0 ? words.reduce((sum, w) => sum + w.confidence, 0) / words.length : undefined;
@@ -228,11 +238,11 @@ async function recognizeWithWorker(
  * batch (a multi-page scan, a class of answer sheets) should use `createOcrSession()` instead —
  * re-creating the engine (and reloading its language data) per image is the expensive part.
  */
-export async function recognizeImage(dataUrl: string, opts: RecognizeImageOptions = {}): Promise<OcrResult> {
+export async function recognizeImage(image: FileSource, opts: RecognizeImageOptions = {}): Promise<OcrResult> {
     const langs = resolveOcrLanguages(opts.langs);
     const { tesseract, worker } = await loadTesseractWorker(langs);
     try {
-        return await recognizeWithWorker(worker, tesseract, langs, dataUrl, opts);
+        return await recognizeWithWorker(worker, tesseract, langs, image, opts);
     } finally {
         await worker.terminate();
     }
@@ -262,22 +272,25 @@ export async function createOcrSession(langs?: RecognizeImageOptions['langs']): 
     };
 }
 
-async function extractFromImage(dataUrl: string): Promise<string> {
-    const { text } = await recognizeImage(dataUrl);
+async function extractFromImage(image: FileSource): Promise<string> {
+    const { text } = await recognizeImage(image);
     return text;
 }
 
+/** `file` is the bytes when they are not inline in `attachment.dataUrl` (device store, file picker). */
 export async function extractText(
-    attachment: Attachment,
-    onProgress?: (pct: number, status: string) => void
+    attachment: Pick<Attachment, 'mimeType' | 'name'> & { dataUrl?: string },
+    onProgress?: (pct: number, status: string) => void,
+    file?: Blob
 ): Promise<string> {
-    const { mimeType, dataUrl, name } = attachment;
+    const { mimeType, name } = attachment;
+    const source: FileSource = file ?? attachment.dataUrl ?? '';
 
     onProgress?.(5, 'Reading file…');
 
     if (mimeType === 'application/pdf') {
         onProgress?.(20, 'Extracting text from PDF…');
-        const text = await extractFromPdf(dataUrl);
+        const text = await extractFromPdf(source);
         onProgress?.(100, 'Done');
         return text;
     }
@@ -287,28 +300,28 @@ export async function extractText(
         name.toLowerCase().endsWith('.docx')
     ) {
         onProgress?.(20, 'Extracting text from Word document…');
-        const text = await extractFromDocx(dataUrl);
+        const text = await extractFromDocx(source);
         onProgress?.(100, 'Done');
         return text;
     }
 
     if (mimeType === 'text/plain' || name.toLowerCase().endsWith('.txt')) {
         onProgress?.(50, 'Reading plain text…');
-        const text = extractFromPlainText(dataUrl);
+        const text = await extractFromPlainText(source);
         onProgress?.(100, 'Done');
         return text;
     }
 
     if (mimeType === 'text/html' || name.toLowerCase().endsWith('.html')) {
         onProgress?.(50, 'Reading text from essay…');
-        const text = extractFromHtml(dataUrl);
+        const text = await extractFromHtml(source);
         onProgress?.(100, 'Done');
         return text;
     }
 
     if (mimeType.startsWith('image/')) {
         onProgress?.(10, 'Loading OCR engine…');
-        const text = await extractFromImage(dataUrl);
+        const text = await extractFromImage(source);
         onProgress?.(100, 'Done');
         return text;
     }

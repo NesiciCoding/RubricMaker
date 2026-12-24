@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { Attachment } from '../../types';
 import { useMoveAttachmentBytes, useMoveExportTemplateBytes } from '../useMoveAttachmentBytes';
-import { useAttachmentDataUrl } from '../useAttachmentDataUrl';
+import { useAttachmentFile } from '../useAttachmentFile';
 import { clearLocalData } from '../../store/storage';
 
 const store = vi.hoisted(() => ({
@@ -10,14 +10,14 @@ const store = vi.hoisted(() => ({
     putAttachmentBlob: vi.fn(async (_id: string, _blob: Blob) => true),
     deleteAttachmentBlobs: vi.fn(async (_ids: string[]) => []),
     putExportTemplateBlob: vi.fn(async (_id: string, _blob: Blob) => true),
-    loadAttachmentDataUrl: vi.fn(async (_a: Attachment): Promise<string | null> => 'data:text/plain;base64,aGk='),
+    loadAttachmentBlob: vi.fn(async (_a: Attachment): Promise<Blob | null> => new Blob(['hi'], { type: 'text/plain' })),
 }));
 vi.mock('../../services/attachmentStore', () => ({
     hasInlineBytes: (a: Attachment) => a.dataUrl.startsWith('data:'),
     attachmentDeletionMark: (id: string) => store.marks.get(id) ?? 0,
     putAttachmentBlob: store.putAttachmentBlob,
     deleteAttachmentBlobs: store.deleteAttachmentBlobs,
-    loadAttachmentDataUrl: store.loadAttachmentDataUrl,
+    loadAttachmentBlob: store.loadAttachmentBlob,
 }));
 vi.mock('../../services/exportTemplateStore', () => ({
     putExportTemplateBlob: store.putExportTemplateBlob,
@@ -40,7 +40,7 @@ beforeEach(() => {
     store.putAttachmentBlob.mockReset().mockResolvedValue(true);
     store.deleteAttachmentBlobs.mockClear();
     store.putExportTemplateBlob.mockReset().mockResolvedValue(true);
-    store.loadAttachmentDataUrl.mockReset().mockResolvedValue(INLINE);
+    store.loadAttachmentBlob.mockReset().mockResolvedValue(new Blob(['hi'], { type: 'text/plain' }));
 });
 
 describe('useMoveAttachmentBytes', () => {
@@ -197,21 +197,94 @@ describe('useMoveExportTemplateBytes', () => {
     });
 });
 
-describe('useAttachmentDataUrl', () => {
-    it('serves inline bytes at once', () => {
-        const { result } = renderHook(() => useAttachmentDataUrl(att('a1', INLINE)));
-        expect(result.current).toEqual({ status: 'ready', dataUrl: INLINE });
-        expect(store.loadAttachmentDataUrl).not.toHaveBeenCalled();
+describe('useAttachmentFile', () => {
+    const { createObjectURL, revokeObjectURL } = URL;
+    afterEach(() => {
+        Object.assign(URL, { createObjectURL, revokeObjectURL });
     });
 
-    it('loads stored bytes, and says so when they cannot be had', async () => {
-        const { result, rerender } = renderHook(({ a }) => useAttachmentDataUrl(a), {
+    it('serves inline bytes at once', () => {
+        const { result } = renderHook(() => useAttachmentFile(att('a1', INLINE)));
+        expect(result.current).toEqual({ status: 'ready', url: INLINE, blob: null });
+        expect(store.loadAttachmentBlob).not.toHaveBeenCalled();
+    });
+
+    it('shows a stored file through an object URL and revokes it on unmount', async () => {
+        const revoke = vi.fn();
+        Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:a1'), revokeObjectURL: revoke });
+
+        const { result, unmount } = renderHook(() => useAttachmentFile(att('a1', '')));
+        expect(result.current.status).toBe('loading');
+        await waitFor(() => expect(result.current).toMatchObject({ status: 'ready', url: 'blob:a1' }));
+        expect(await result.current.blob!.text()).toBe('hi');
+        expect(revoke).not.toHaveBeenCalled();
+
+        unmount();
+        expect(revoke).toHaveBeenCalledWith('blob:a1');
+    });
+
+    it('revokes the old object URL when the attachment changes', async () => {
+        let n = 0;
+        const revoke = vi.fn();
+        Object.assign(URL, { createObjectURL: vi.fn(() => `blob:${++n}`), revokeObjectURL: revoke });
+        const { result, rerender } = renderHook(({ a }) => useAttachmentFile(a), {
             initialProps: { a: att('a1', '') },
         });
-        expect(result.current.status).toBe('loading');
-        await waitFor(() => expect(result.current).toEqual({ status: 'ready', dataUrl: INLINE }));
+        await waitFor(() => expect(result.current.url).toBe('blob:1'));
 
-        store.loadAttachmentDataUrl.mockResolvedValue(null);
+        rerender({ a: att('a2', '') });
+
+        expect(revoke).toHaveBeenCalledWith('blob:1');
+        await waitFor(() => expect(result.current.url).toBe('blob:2'));
+    });
+
+    it('does not hand out an object URL it revoked when the file moves under the same id', async () => {
+        let n = 0;
+        const revoke = vi.fn();
+        Object.assign(URL, { createObjectURL: vi.fn(() => `blob:${++n}`), revokeObjectURL: revoke });
+        const { result, rerender } = renderHook(({ a }) => useAttachmentFile(a), {
+            initialProps: { a: att('a1', '') },
+        });
+        await waitFor(() => expect(result.current.url).toBe('blob:1'));
+
+        let release!: (blob: Blob) => void;
+        store.loadAttachmentBlob.mockReturnValueOnce(new Promise<Blob>((r) => (release = r)));
+        rerender({ a: { ...att('a1', ''), storagePath: 'u/a1' } });
+
+        expect(revoke).toHaveBeenCalledWith('blob:1');
+        expect(result.current).toEqual({ status: 'loading', url: '', blob: null });
+        release(new Blob(['hi'], { type: 'text/plain' }));
+        await waitFor(() => expect(result.current.url).toBe('blob:2'));
+    });
+
+    it("serves a stored file as the record's type, not the type the stored blob claims", async () => {
+        const made: Blob[] = [];
+        Object.assign(URL, {
+            createObjectURL: vi.fn((b: Blob) => (made.push(b), 'blob:pdf')),
+            revokeObjectURL: vi.fn(),
+        });
+        store.loadAttachmentBlob.mockResolvedValue(new Blob(['<script>x</script>'], { type: 'text/html' }));
+        const { result } = renderHook(() =>
+            useAttachmentFile({ ...att('a1', ''), name: 'essay.pdf', mimeType: 'application/pdf' })
+        );
+
+        await waitFor(() => expect(result.current.url).toBe('blob:pdf'));
+        expect(made[0].type).toBe('application/pdf');
+        expect(result.current.blob!.type).toBe('application/pdf');
+    });
+
+    it('falls back to a data URL where no object URL can be made, and says when the file cannot be had', async () => {
+        Object.assign(URL, {
+            createObjectURL: () => {
+                throw new TypeError('not a Blob');
+            },
+        });
+        const { result, rerender } = renderHook(({ a }) => useAttachmentFile(a), {
+            initialProps: { a: att('a1', '') },
+        });
+        await waitFor(() => expect(result.current).toMatchObject({ status: 'ready', url: INLINE }));
+
+        store.loadAttachmentBlob.mockResolvedValue(null);
         rerender({ a: att('a2', '') });
         expect(result.current.status).toBe('loading');
         await waitFor(() => expect(result.current.status).toBe('unavailable'));

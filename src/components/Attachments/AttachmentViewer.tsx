@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Download, FileText, ImageIcon } from 'lucide-react';
 import { Attachment } from '../../types';
 import { convertDocxToHtml } from '../../utils/textExtraction';
+import { dataUrlToBlob } from '../../utils/fileToDataUrl';
 import EssayEditor from '../Editor/EssayEditor';
 import CommentableDocumentView from '../Editor/CommentableDocumentView';
 import { MediaBoxSkeleton } from '../ui/Skeleton';
 import { useAssessment, useRoster } from '../../context/AppContext';
-import { useAttachmentDataUrl } from '../../hooks/useAttachmentDataUrl';
+import { useAttachmentFile } from '../../hooks/useAttachmentFile';
 import { downloadAttachmentFile } from '../../services/attachmentStore';
 import { useConfirm } from '../../hooks/useConfirm';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -26,23 +27,23 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
     const { addDocumentMark } = useAssessment();
     const { updateAttachmentCorrection, deleteAttachment } = useRoster();
     const { confirm, dialogProps } = useConfirm();
-    const file = useAttachmentDataUrl(attachment);
-    const dataUrl = file.dataUrl;
+    const file = useAttachmentFile(attachment);
+    const url = file.url;
     const docxRef = useRef<HTMLDivElement>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [docxHtml, setDocxHtml] = useState<string | null>(null);
     const [docxHtmlFailed, setDocxHtmlFailed] = useState(false);
     const [viewMode, setViewMode] = useState<'formatted' | 'original'>('formatted');
-    const originalRendered = useRef(false);
-    // Images decode from their base64 payload; hold a media box until the browser has it,
-    // otherwise the viewer collapses and then shoves the layout down.
+    const renderedInto = useRef<HTMLDivElement | null>(null);
+    // Hold a media box until the browser has decoded the image, otherwise the viewer collapses and
+    // then shoves the layout down.
     const [imageLoaded, setImageLoaded] = useState(false);
     const [imageError, setImageError] = useState(false);
     useEffect(() => {
         setImageLoaded(false);
         setImageError(false);
-    }, [dataUrl]);
+    }, [url]);
     const [showOriginalHtml, setShowOriginalHtml] = useState(false);
     useEffect(() => setShowOriginalHtml(false), [attachment.id, attachment.correctedHtml]);
 
@@ -53,16 +54,34 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
         attachment.name.endsWith('.docx');
     const isHtml = attachment.mimeType === 'text/html' || attachment.name.endsWith('.html');
 
-    const originalHtml = useMemo(() => {
-        if (!isHtml) return '';
+    const inlineHtml = useMemo(() => {
+        if (!isHtml || file.status !== 'ready' || file.blob) return null;
         try {
-            const payload = dataUrl.split(',')[1];
+            const payload = url.split(',')[1];
             const source = payload ? decodeURIComponent(escape(atob(payload))) : '';
             return source ? DOMPurify.sanitize(source) : '';
         } catch {
             return '';
         }
-    }, [isHtml, dataUrl]);
+    }, [isHtml, file.status, file.blob, url]);
+    const [storedHtml, setStoredHtml] = useState<{ blob: Blob; html: string } | null>(null);
+    useEffect(() => {
+        const blob = file.blob;
+        if (!isHtml || !blob) return;
+        let cancelled = false;
+        blob.text()
+            .then((source) => (source ? DOMPurify.sanitize(source) : ''))
+            .catch(() => '')
+            .then((html) => {
+                if (!cancelled) setStoredHtml({ blob, html });
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [isHtml, file.blob]);
+    const storedHtmlReady = !!file.blob && storedHtml?.blob === file.blob;
+    const originalHtml = inlineHtml ?? (storedHtmlReady ? storedHtml!.html : '');
+    const htmlRead = inlineHtml !== null || storedHtmlReady;
 
     const essayHtml = useMemo(() => {
         if (!isHtml) return '';
@@ -76,9 +95,9 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
 
     // Mammoth's semantic HTML conversion feeds the shared read-only page view (default).
     useEffect(() => {
-        if (!isDocx || !dataUrl) return;
+        if (!isDocx || !url) return;
         let cancelled = false;
-        convertDocxToHtml(dataUrl)
+        convertDocxToHtml(file.blob ?? url)
             .then((html) => {
                 if (!cancelled) setDocxHtml(html);
             })
@@ -92,27 +111,31 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
         return () => {
             cancelled = true;
         };
-    }, [isDocx, dataUrl]);
+        // file.blob changes only together with url.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isDocx, url]);
 
     // docx-preview's own render — the "view as sent" fallback, only rendered once actually viewed.
     useEffect(() => {
-        if (!isDocx || viewMode !== 'original' || originalRendered.current || !dataUrl || !docxRef.current) return;
+        // The original view's container unmounts in the formatted view, so each one it mounts is rendered once.
+        const container = docxRef.current;
+        if (!isDocx || viewMode !== 'original' || !url || !container || renderedInto.current === container) return;
+        renderedInto.current = container;
+        let cancelled = false;
+        let done = false;
 
         const loadDocx = async () => {
-            originalRendered.current = true;
             setLoading(true);
             try {
                 const { renderAsync } = await import('docx-preview');
 
-                // Convert base64 dataUrl back to Blob for docx-preview
-                const res = await fetch(dataUrl);
-                const blob = await res.blob();
+                // Not fetch(url): the CSP's connect-src allows neither data: nor blob: URLs.
+                const blob = file.blob ?? dataUrlToBlob(url)?.blob;
+                if (!blob) throw new Error('unreadable document');
+                if (cancelled) return;
 
-                // Clear any existing content
-                /* v8 ignore next -- the ref div is always mounted while in original view mode */
-                if (docxRef.current) docxRef.current.innerHTML = '';
-
-                await renderAsync(blob, docxRef.current as HTMLElement, undefined, {
+                container.innerHTML = '';
+                await renderAsync(blob, container, undefined, {
                     className: 'docx-preview-wrapper',
                     inWrapper: true,
                     ignoreWidth: true,
@@ -121,16 +144,25 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                     breakPages: true,
                     useBase64URL: true,
                 });
+                done = true;
             } catch (err) {
+                done = true;
                 console.error('Error rendering docx:', err);
-                setError('Failed to preview Word document. Please download to view.');
+                if (!cancelled) setError('Failed to preview Word document. Please download to view.');
             } finally {
-                setLoading(false);
+                if (!cancelled) setLoading(false);
             }
         };
 
-        loadDocx();
-    }, [isDocx, viewMode, dataUrl]);
+        void loadDocx();
+        return () => {
+            cancelled = true;
+            // Cut short before it rendered, e.g. by a new file: this container still needs a render.
+            if (!done && renderedInto.current === container) renderedInto.current = null;
+        };
+        // file.blob changes only together with url.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isDocx, viewMode, url]);
 
     return (
         <div
@@ -227,14 +259,14 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                     {t('attachments.file_unavailable_offline')}
                 </p>
             )}
-            {isImage && dataUrl && (
+            {isImage && url && (
                 <div style={{ width: '100%', marginTop: 8 }}>
                     {!imageLoaded && !imageError && (
                         <MediaBoxSkeleton aspectRatio="4 / 3" label={t('attachments.loading_preview')} />
                     )}
                     {!imageError && (
                         <img
-                            src={dataUrl}
+                            src={url}
                             onLoad={() => setImageLoaded(true)}
                             onError={() => setImageError(true)}
                             style={{
@@ -254,10 +286,10 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                 </div>
             )}
 
-            {isPdf && dataUrl && (
+            {isPdf && url && (
                 <div style={{ width: '100%', height: '400px', marginTop: 8 }}>
                     <iframe
-                        src={dataUrl}
+                        src={url}
                         style={{ width: '100%', height: '100%', borderRadius: 4, border: '1px solid var(--border)' }}
                         title={attachment.name}
                     />
@@ -422,7 +454,7 @@ export default function AttachmentViewer({ attachment, commentable = false }: Pr
                 </div>
             )}
 
-            {((!isImage && !isPdf && !isDocx && !isHtml) || (isHtml && dataUrl && !essayHtml)) && (
+            {((!isImage && !isPdf && !isDocx && !isHtml) || (isHtml && htmlRead && !essayHtml)) && (
                 <div
                     className="text-xs text-muted"
                     style={{

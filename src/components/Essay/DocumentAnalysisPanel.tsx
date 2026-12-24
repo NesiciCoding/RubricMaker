@@ -25,7 +25,7 @@ import type {
 import Modal from '../ui/Modal';
 import { extractText, UnsupportedFormatError } from '../../utils/textExtraction';
 import { OcrUnavailableError } from '../../utils/ocrErrors';
-import { hasInlineBytes, loadAttachmentDataUrl } from '../../services/attachmentStore';
+import { hasInlineBytes, loadAttachmentBlob } from '../../services/attachmentStore';
 import { analyseVocabulary } from '../../utils/vocabularyAnalyser';
 import { checkGrammar, profileGrammar, LT_ATTRIBUTION_URL } from '../../utils/grammarChecker';
 import { resolveGrammarLanguage, type GrammarEnglishVariant } from '../../utils/grammarLanguage';
@@ -175,11 +175,13 @@ export default function DocumentAnalysisPanel({
             } else {
                 /* v8 ignore next -- the analyse button is disabled when no attachment is selected */
                 if (!selectedAttachment) throw new Error('No attachment selected.');
-                const dataUrl = hasInlineBytes(selectedAttachment)
-                    ? selectedAttachment.dataUrl
-                    : await loadAttachmentDataUrl(selectedAttachment);
-                if (!dataUrl) throw new Error(t('attachments.file_unavailable_offline'));
-                text = await extractText({ ...selectedAttachment, dataUrl }, handleProgress);
+                if (hasInlineBytes(selectedAttachment)) {
+                    text = await extractText(selectedAttachment, handleProgress);
+                } else {
+                    const file = await loadAttachmentBlob(selectedAttachment);
+                    if (!file) throw new Error(t('attachments.file_unavailable_offline'));
+                    text = await extractText(selectedAttachment, handleProgress, file);
+                }
             }
 
             handleProgress(60, 'Matching vocabulary…');
