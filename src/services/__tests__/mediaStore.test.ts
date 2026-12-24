@@ -1,6 +1,14 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { putBlob, getBlob, deleteBlob, listIds, estimateUsage, pruneOrphanedBlobs } from '../mediaStore';
+import {
+    putBlob,
+    getBlob,
+    deleteBlob,
+    listIds,
+    estimateUsage,
+    pruneOrphanedBlobs,
+    deleteFilesWrittenBefore,
+} from '../mediaStore';
 
 function makeBlob(content: string, type = 'audio/webm'): Blob {
     return new Blob([content], { type });
@@ -118,6 +126,33 @@ describe('attachment and voice-feedback bytes', () => {
 
         await deleteBlob('att_a1');
         expect(await getBlob('att_a1')).toBeNull();
+    });
+
+    it('deletes, in one sweep, only the files written before a given time', async () => {
+        const tick = () => new Promise((r) => setTimeout(r, 5));
+        await putBlob('att_old', makeBlob('previous account'), 'application/pdf');
+        await putBlob('rec1', makeBlob('recording'), 'audio/webm');
+        await tick();
+        const cutoff = new Date().toISOString();
+        await tick();
+        await putBlob('att_new', makeBlob('this session'), 'application/pdf');
+
+        expect(await deleteFilesWrittenBefore(cutoff)).toBe(true);
+
+        expect((await listIds()).sort()).toEqual(['att_new', 'rec1']);
+    });
+
+    it('reports a sweep it could not make', async () => {
+        const open = vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+            throw new DOMException('broken', 'UnknownError');
+        });
+        try {
+            vi.resetModules();
+            const fresh = await import('../mediaStore');
+            expect(await fresh.deleteFilesWrittenBefore(new Date().toISOString())).toBe(false);
+        } finally {
+            open.mockRestore();
+        }
     });
 });
 
