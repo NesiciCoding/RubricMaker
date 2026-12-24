@@ -45,10 +45,11 @@ export class AttachmentSync {
 
     /** Resolve a storage path to a signed URL, with session-level caching. */
     async resolveAttachmentUrl(id: string, storagePath: string): Promise<string> {
-        const cached = getCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id);
+        const owner = this.adapter.getCurrentUserId();
+        const cached = getCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id, owner);
         if (cached) return cached;
         const url = await this.adapter.getAttachmentSignedUrl(storagePath);
-        if (url) setCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id, url);
+        if (url) setCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id, url, owner);
         return url ?? '';
     }
 
@@ -62,11 +63,12 @@ export class AttachmentSync {
         items: Array<Pick<Attachment, 'id' | 'storagePath'>>,
         { shouldStop }: { shouldStop?: () => boolean } = {}
     ): Promise<Map<string, string>> {
+        const owner = this.adapter.getCurrentUserId();
         const urls = new Map<string, string>();
         const unsigned: Array<{ id: string; storagePath: string }> = [];
         for (const { id, storagePath } of items) {
             if (!storagePath) continue;
-            const cached = getCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id);
+            const cached = getCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id, owner);
             if (cached) urls.set(id, cached);
             else unsigned.push({ id, storagePath });
         }
@@ -78,7 +80,7 @@ export class AttachmentSync {
             for (const { id, storagePath } of batch) {
                 const url = signed.get(storagePath);
                 if (!url) continue;
-                setCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id, url);
+                setCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id, url, owner);
                 urls.set(id, url);
             }
         }

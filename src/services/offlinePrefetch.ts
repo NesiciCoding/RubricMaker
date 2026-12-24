@@ -45,11 +45,11 @@ async function byteBudget(): Promise<number> {
 
 /**
  * Which of `candidates` are in the cloud but not on this device, and how many of those fit under
- * the byte budget. Null when the signed-in account changed while it looked.
+ * the byte budget. `owner` is the account the candidates were chosen under; null when another account
+ * is signed in by the time it looks, or signs in while it looks.
  */
-export async function planPrefetch(candidates: Attachment[]): Promise<PrefetchPlan | null> {
+export async function planPrefetch(candidates: Attachment[], owner: string | null): Promise<PrefetchPlan | null> {
     const { storageSync } = await loadDb();
-    const owner = storageSync.getCurrentUserId();
     const signOuts = storageSync.getSignOutCount();
     const onDevice = await storedAttachmentIds();
     const absent = candidates.filter((a) => !hasInlineBytes(a) && !onDevice.has(a.id));
@@ -132,26 +132,38 @@ export async function prefetchAttachments(
 
     async function download(file: Attachment, url: string | undefined): Promise<boolean> {
         if (!url) return false;
+        // Bytes this download holds against the budget: reserved from the declared size before the body
+        // is read, so concurrent downloads together never fetch past it, then corrected to the real size.
+        let reserved = 0;
+        let kept = false;
         try {
             const response = await fetch(url, { signal });
             if (!response.ok) return false;
+            const declared = Number(response.headers.get('content-length')) || file.size || 0;
+            if (written + declared > budget) {
+                void response.body?.cancel().catch(() => {});
+                return false;
+            }
+            written += declared;
+            reserved = declared;
             const blob = await response.blob();
             // Deleted since the run started: storing it now would leave bytes nothing deletes.
             if (halted() || attachmentDeletionMark(file.id) !== marks.get(file.id)) return false;
-            if (written + blob.size > budget) return false;
-            written += blob.size;
-            if (!(await putAttachmentBlob(file.id, blob))) {
-                written -= blob.size;
-                return false;
-            }
+            if (written - reserved + blob.size > budget) return false;
+            written += blob.size - reserved;
+            reserved = blob.size;
+            if (!(await putAttachmentBlob(file.id, blob))) return false;
             // A sign-out wipe that started during the write may have run first, leaving these bytes behind.
             if (accountChanged()) {
                 await deleteAttachmentBlobs([file.id]);
                 return false;
             }
+            kept = true;
             return true;
         } catch {
             return false;
+        } finally {
+            if (!kept) written -= reserved;
         }
     }
 

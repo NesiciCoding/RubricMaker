@@ -71,16 +71,23 @@ afterEach(() => {
 describe('planPrefetch', () => {
     it('counts only cloud files whose bytes are neither on this device nor inline', async () => {
         await putAttachmentBlob('stored', new Blob(['x']));
-        const plan = (await planPrefetch([
-            cloudFile('missing', 2 * MB),
-            cloudFile('stored'),
-            cloudFile('inline', MB, { dataUrl: 'data:application/pdf;base64,AAAA' }),
-            cloudFile('local-only', MB, { storagePath: undefined }),
-        ]))!;
+        const plan = (await planPrefetch(
+            [
+                cloudFile('missing', 2 * MB),
+                cloudFile('stored'),
+                cloudFile('inline', MB, { dataUrl: 'data:application/pdf;base64,AAAA' }),
+                cloudFile('local-only', MB, { storagePath: undefined }),
+            ],
+            'teacher-1'
+        ))!;
 
         expect(plan.files.map((f) => f.id)).toEqual(['missing']);
         expect(plan.bytes).toBe(2 * MB);
         expect(plan).toMatchObject({ overCap: 0, overCapBytes: 0, unavailable: 1, owner: 'teacher-1' });
+    });
+
+    it('gives no plan for files chosen under another account', async () => {
+        expect(await planPrefetch([cloudFile('a')], 'teacher-2')).toBeNull();
     });
 
     it('gives no plan when another account signed in while it looked', async () => {
@@ -89,15 +96,14 @@ describe('planPrefetch', () => {
             return { usage: 0, quota: 0 };
         });
 
-        expect(await planPrefetch([cloudFile('a')])).toBeNull();
+        expect(await planPrefetch([cloudFile('a')], 'teacher-1')).toBeNull();
     });
 
     it('stops at the fixed cap, still taking smaller files that fit', async () => {
-        const plan = (await planPrefetch([
-            cloudFile('big', PREFETCH_CAP_BYTES - 10 * MB),
-            cloudFile('too-big', 20 * MB),
-            cloudFile('small', 5 * MB),
-        ]))!;
+        const plan = (await planPrefetch(
+            [cloudFile('big', PREFETCH_CAP_BYTES - 10 * MB), cloudFile('too-big', 20 * MB), cloudFile('small', 5 * MB)],
+            'teacher-1'
+        ))!;
 
         expect(plan.files.map((f) => f.id)).toEqual(['big', 'small']);
         expect(plan.overCap).toBe(1);
@@ -106,7 +112,7 @@ describe('planPrefetch', () => {
 
     it('stays within half of the free space the browser reports', async () => {
         vi.mocked(media.estimateUsage).mockResolvedValue({ usage: 80 * MB, quota: 100 * MB });
-        const plan = (await planPrefetch([cloudFile('a', 6 * MB), cloudFile('b', 6 * MB)]))!;
+        const plan = (await planPrefetch([cloudFile('a', 6 * MB), cloudFile('b', 6 * MB)], 'teacher-1'))!;
 
         expect(plan.files.map((f) => f.id)).toEqual(['a']);
         expect(plan.overCap).toBe(1);
@@ -264,6 +270,22 @@ describe('prefetchAttachments', () => {
 
         expect(result).toEqual({ kept: 1, failed: 1, stopped: false });
         expect(records.size).toBe(1);
+    });
+
+    it('does not fetch a body that would take the run past its budget, going by its declared size', async () => {
+        vi.mocked(media.estimateUsage).mockResolvedValue({ usage: 0, quota: 10 * MB });
+        const bodies: Array<ReturnType<typeof vi.fn>> = [];
+        fetchMock.mockImplementation(async () => {
+            const response = new Response(new Uint8Array(3 * MB), { headers: { 'content-length': String(3 * MB) } });
+            const read = vi.spyOn(response, 'blob');
+            bodies.push(read as unknown as ReturnType<typeof vi.fn>);
+            return response;
+        });
+
+        const result = await run([cloudFile('a', 1), cloudFile('b', 1)]);
+
+        expect(result).toEqual({ kept: 1, failed: 1, stopped: false });
+        expect(bodies.filter((read) => read.mock.calls.length > 0)).toHaveLength(1);
     });
 
     it('downloads nothing while disconnected or when signing fails', async () => {

@@ -65,7 +65,7 @@ export default function OfflineFilesCard() {
     async function check() {
         const token = {};
         setPhase({ kind: 'checking', token });
-        const plan = await planPrefetch(candidates);
+        const plan = await planPrefetch(candidates, userId);
         setPhase((current) =>
             current.kind === 'checking' && current.token === token
                 ? plan

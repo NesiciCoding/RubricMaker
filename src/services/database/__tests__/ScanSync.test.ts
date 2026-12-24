@@ -11,6 +11,7 @@ function makeAdapter() {
         uploadScanFile: vi.fn(async (id: string) => `user1/${id}`),
         upsertScanMetadata: vi.fn(async () => ({ success: true })),
         getScanSignedUrl: vi.fn(async () => 'https://example.com/signed-url'),
+        getCurrentUserId: vi.fn(() => 'user1' as string | null),
         deleteScanMetadata: vi.fn(async () => ({ success: true })),
         fetchScanIdsForStudent: vi.fn(async () => [] as string[]),
     } as unknown as SupabaseAdapter;
