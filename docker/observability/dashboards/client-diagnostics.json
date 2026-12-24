@@ -131,7 +131,7 @@
           "refId": "A",
           "datasource": { "type": "postgres", "uid": "client_logs_postgres" },
           "format": "table",
-          "rawSql": "SELECT count(*) FROM client_logs WHERE $__timeFilter(created_at) AND category = 'error'",
+          "rawSql": "SELECT count(*) FROM client_logs WHERE $__timeFilter(created_at) AND category = 'error' AND level = 'error'",
           "rawQuery": true
         }
       ]

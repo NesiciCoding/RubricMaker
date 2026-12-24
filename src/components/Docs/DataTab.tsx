@@ -91,6 +91,7 @@ export default function DataTab() {
                         t('docs.da_settings_item_tour'),
                         t('docs.da_settings_item_backup'),
                         t('docs.da_settings_item_device_storage'),
+                        t('docs.da_settings_item_sync_tally'),
                         t('docs.da_settings_item_offline_files'),
                         t('docs.da_settings_item_export_templates'),
                     ]}

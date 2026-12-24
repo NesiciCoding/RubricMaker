@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { storageSync } from '../StorageSync';
-import { commitWatermarks } from '../../../store/storage';
+import { commitWatermarks, invalidateWatermark, loadHydrateTally } from '../../../store/storage';
 import { INCREMENTAL_SPECS } from '../incrementalSpecs';
 import { scrubMeta } from '../../logging/errorSanitizer';
 import { logEvent } from '../../logging/clientLogger';
@@ -165,6 +165,27 @@ describe('hydrate report', () => {
             'stale-watermark',
             false,
         ],
+        [
+            'a cache write the browser refused',
+            () => invalidateWatermark('students', { userId: USER, cause: 'write-dropped' }),
+            'write-dropped',
+            true,
+        ],
+        [
+            'a cache trimmed to fit',
+            () => invalidateWatermark('students', { userId: USER, cause: 'write-trimmed' }),
+            'write-trimmed',
+            true,
+        ],
+        [
+            "another account's withdrawal",
+            () => {
+                localStorage.clear();
+                invalidateWatermark('students', { userId: 'someone-else', cause: 'write-dropped' });
+            },
+            'no-watermark',
+            false,
+        ],
         ['a narrowed admin roster', () => storageSync.setRosterFetch('mine'), 'roster-narrowed', false],
         ['no way to read local state', () => storageSync.setLocalSnapshotProvider(null), 'no-local-state', false],
         ['an empty collection', () => vi.mocked(adapter.fetchMaxUpdatedAt).mockResolvedValue(null), 'empty', false],
@@ -210,6 +231,22 @@ describe('hydrate report', () => {
         expect(studentsReport()).toMatchObject({ mode: 'full', reason });
         const errorEvents = vi.mocked(logEvent).mock.calls.filter((c) => c[0] === 'error');
         expect(errorEvents.length > 0).toBe(unexpected);
+    });
+});
+
+describe('the tally on this device', () => {
+    it('adds every hydrate to a tally kept across sessions', async () => {
+        await storageSync.hydrate();
+        localStorage.removeItem('rm_sync_watermarks');
+        invalidateWatermark('students', { userId: USER, cause: 'write-trimmed' });
+        await storageSync.hydrate();
+
+        const tally = loadHydrateTally()!;
+        expect(tally.hydrates).toBe(2);
+        expect(tally.since).toBe(NOW.toISOString());
+        expect(tally.collections.students).toEqual({ delta: 1, full: { 'write-trimmed': 1 } });
+        expect(tally.collections.classes).toEqual({ delta: 0, full: { 'no-watermark': 2 } });
+        expect(Object.keys(tally.collections).sort()).toEqual(INCREMENTAL_SPECS.map((s) => s.id).sort());
     });
 });
 

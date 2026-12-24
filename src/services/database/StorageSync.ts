@@ -19,6 +19,9 @@ import {
     removePendingWrites,
     clearLocalData,
     loadWatermarks,
+    loadWithdrawnWatermarks,
+    loadHydrateTally,
+    saveHydrateTally,
     savePendingSyncError,
     type CollectionWatermark,
     DEFAULT_SETTINGS,
@@ -32,6 +35,8 @@ import {
     buildHydrateReport,
     isUnexpectedFallback,
     reportMeta,
+    addToTally,
+    emptyHydrateTally,
     type CollectionReport,
     type FallbackReason,
     type HydrateReport,
@@ -1326,6 +1331,7 @@ class StorageSyncService {
     private publishHydrateReport(out: IncrementalOutput, startedAt: number): void {
         const report = buildHydrateReport(out.reports, performance.now() - startedAt);
         this.lastHydrateReport = report;
+        saveHydrateTally(addToTally(loadHydrateTally() ?? emptyHydrateTally(), report));
         // Recorded only in stress-test builds; the production logger keeps `error` rows alone.
         logEvent('sync', 'hydrate:report', reportMeta(report));
         for (const c of report.collections) {
@@ -1402,7 +1408,7 @@ class StorageSyncService {
             Date.now() - Date.parse(saved.fullAt) < FULL_REFRESH_AFTER_MS;
         let reason: FallbackReason | null = null;
         if (!horizon) reason = 'empty';
-        else if (!saved) reason = 'no-watermark';
+        else if (!saved) reason = loadWithdrawnWatermarks(userId)[spec.id] ?? 'no-watermark';
         else if (!fresh) reason = 'stale-watermark';
         else if (!local) reason = 'no-local-state';
 

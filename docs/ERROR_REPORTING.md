@@ -14,19 +14,19 @@ Only rows with `category = 'error'` are written: no actions, page views or metri
 
 An error row holds:
 
-| Column / field                               | Value                                                                                                                       |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                       | Where it was caught: `unhandled_rejection`, `window_error`, `react_error_boundary`, `scan_ocr_failed`                       |
-| `meta.errorName`                             | `TypeError`, `RangeError`, … (identifier-shaped names only)                                                                 |
-| `meta.messageHash`                           | A hash of the message with quoted text, numbers, urls, emails and ids removed. **The message itself is never stored.**      |
-| `meta.signature`                             | Hash of error name + message hash + top frame. The same failure has the same signature in every session.                    |
-| `meta.frames`                                | Up to 5 `assets/<file>.js:line:col` positions in **our own** bundle. Other origins, function names and queries are dropped. |
-| `meta.componentFrames`                       | Up to 3 component-stack positions, for React boundary catches                                                               |
-| `path`                                       | The route **pattern**: `/rubrics/:id/grade`, `/essay/:id`. Record ids and share codes become `:id`.                         |
-| `app_version`                                | The build: the first 12 characters of the commit SHA (`dev` for a local build)                                              |
-| `role`, `school_id`, `user_id`, `session_id` | What `client_logs` already stored (a random per-tab session id)                                                             |
+| Column / field                               | Value                                                                                                                                                                                  |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                       | Where it was caught: `unhandled_rejection`, `window_error`, `react_error_boundary`, `scan_ocr_failed`, or `sync:incremental-fallback` (see [SYNC_MEASUREMENT.md](SYNC_MEASUREMENT.md)) |
+| `meta.errorName`                             | `TypeError`, `RangeError`, … (identifier-shaped names only)                                                                                                                            |
+| `meta.messageHash`                           | A hash of the message with quoted text, numbers, urls, emails and ids removed. **The message itself is never stored.**                                                                 |
+| `meta.signature`                             | Hash of error name + message hash + top frame. The same failure has the same signature in every session.                                                                               |
+| `meta.frames`                                | Up to 5 `assets/<file>.js:line:col` positions in **our own** bundle. Other origins, function names and queries are dropped.                                                            |
+| `meta.componentFrames`                       | Up to 3 component-stack positions, for React boundary catches                                                                                                                          |
+| `path`                                       | The route **pattern**: `/rubrics/:id/grade`, `/essay/:id`. Record ids and share codes become `:id`.                                                                                    |
+| `app_version`                                | The build: the first 12 characters of the commit SHA (`dev` for a local build)                                                                                                         |
+| `role`, `school_id`, `user_id`, `session_id` | What `client_logs` already stored (a random per-tab session id)                                                                                                                        |
 
-A session records at most 20 error rows and drops a repeat of the same signature. Rows older than 30 days
+A session records at most 20 error rows and drops a repeat of the same signature. Rows at level `warn` (measurements such as `sync:incremental-fallback`, not failures) have a separate allowance of 5, so they never use up the error rows, and the browser-error alert counts `level = 'error'` only. Rows older than 30 days
 are deleted nightly by `client-logs-cleanup` (migration 089).
 
 The rule is enforced in code, not by convention: `src/services/logging/errorSanitizer.ts` builds the

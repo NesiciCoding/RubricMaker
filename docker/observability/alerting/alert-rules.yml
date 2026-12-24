@@ -527,7 +527,7 @@ groups:
       datasourceUid: client_logs_postgres
       model:
         refId: A
-        rawSql: SELECT CASE WHEN count(*) >= 10 THEN count(DISTINCT session_id) ELSE 0 END AS affected_sessions FROM public.client_logs WHERE category = 'error' AND created_at > now() - interval '15 minutes'
+        rawSql: SELECT CASE WHEN count(*) >= 10 THEN count(DISTINCT session_id) ELSE 0 END AS affected_sessions FROM public.client_logs WHERE category = 'error' AND level = 'error' AND created_at > now() - interval '15 minutes'
         rawQuery: true
         editorMode: code
         format: table

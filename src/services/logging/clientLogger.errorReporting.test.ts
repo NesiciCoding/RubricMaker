@@ -110,6 +110,17 @@ describe('errors-only client reporting (#870)', () => {
         expect(inserted.length).toBeGreaterThan(0);
     });
 
+    it('keeps warnings on their own allowance, so they cannot use up the errors one', async () => {
+        const { logger, inserted, flush } = await load({ errors: true });
+
+        for (let i = 0; i < 30; i++) logger.logEvent('error', `measurement${i}`, { n: i }, 'warn');
+        for (let i = 0; i < 20; i++) logger.logEvent('error', `failure${i}`, { n: i }, 'error');
+        flush();
+
+        expect(inserted.filter((row) => row.level === 'warn')).toHaveLength(5);
+        expect(inserted.filter((row) => row.level === 'error')).toHaveLength(20);
+    });
+
     it('leaves stress-test mode recording everything, uncapped and unscrubbed', async () => {
         const { logger, inserted, flush } = await load({ stress: true });
 

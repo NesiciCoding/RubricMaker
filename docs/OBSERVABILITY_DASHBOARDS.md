@@ -307,19 +307,19 @@ Dashboards only help when someone is looking. Grafana evaluates the rules in
 alerts to the `rubricmaker-oncall` contact point (folder **RubricMaker alerts**
 under **Alerting → Alert rules**).
 
-| Rule                                  | Fires when                                                                                                        | Severity |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------- |
-| Disk almost full                      | A disk is over 90% full for 10 minutes                                                                            | critical |
-| Disk full within 2 days               | At the growth rate of the last 6 hours, a disk is full within 2 days                                              | warning  |
-| Monitoring target down                | Alloy cannot scrape a target (Loki, Grafana, Prometheus, exporters)                                               | warning  |
-| Host metrics stopped arriving         | No host metrics for 10 minutes (Alloy or Prometheus is down)                                                      | critical |
-| CPU steal high                        | Over 10% of CPU time is stolen by the hypervisor for 15 minutes                                                   | warning  |
-| Postgres unreachable                  | postgres-exporter cannot connect (only once `SUPABASE_DB_HOST` is set)                                            | critical |
-| Postgres connections nearly exhausted | Over 80% of `max_connections` in use for 5 minutes                                                                | warning  |
-| Scheduled database job failed         | A `pg_cron` run failed in the last 24 hours                                                                       | warning  |
-| Scheduled HTTP call failed            | A `pg_net` call made by a scheduled job (e.g. the teacher digest) failed                                          | warning  |
-| Burst of HTTP 5xx errors              | More than 25 server errors in the web server logs within 5 minutes                                                | warning  |
-| Burst of browser errors               | At least 5 browser sessions (and 10 error rows) reported JavaScript errors in 15 minutes (`VITE_ERROR_REPORTING`) | warning  |
+| Rule                                  | Fires when                                                                                                                                     | Severity |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Disk almost full                      | A disk is over 90% full for 10 minutes                                                                                                         | critical |
+| Disk full within 2 days               | At the growth rate of the last 6 hours, a disk is full within 2 days                                                                           | warning  |
+| Monitoring target down                | Alloy cannot scrape a target (Loki, Grafana, Prometheus, exporters)                                                                            | warning  |
+| Host metrics stopped arriving         | No host metrics for 10 minutes (Alloy or Prometheus is down)                                                                                   | critical |
+| CPU steal high                        | Over 10% of CPU time is stolen by the hypervisor for 15 minutes                                                                                | warning  |
+| Postgres unreachable                  | postgres-exporter cannot connect (only once `SUPABASE_DB_HOST` is set)                                                                         | critical |
+| Postgres connections nearly exhausted | Over 80% of `max_connections` in use for 5 minutes                                                                                             | warning  |
+| Scheduled database job failed         | A `pg_cron` run failed in the last 24 hours                                                                                                    | warning  |
+| Scheduled HTTP call failed            | A `pg_net` call made by a scheduled job (e.g. the teacher digest) failed                                                                       | warning  |
+| Burst of HTTP 5xx errors              | More than 25 server errors in the web server logs within 5 minutes                                                                             | warning  |
+| Burst of browser errors               | At least 5 browser sessions (and 10 error rows) reported JavaScript errors in 15 minutes (`VITE_ERROR_REPORTING`; `level = 'error'` rows only) | warning  |
 
 The thresholds are plain numbers in the rule queries; edit the file and
 restart Grafana to tune them.

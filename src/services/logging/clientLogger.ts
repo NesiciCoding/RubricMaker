@@ -35,6 +35,11 @@ const RELEASE = typeof __APP_RELEASE__ === 'string' ? __APP_RELEASE__ : null;
 
 /** One browser session cannot flood the table: a render loop throws the same error thousands of times. */
 const MAX_ERRORS_PER_SESSION = 20;
+/**
+ * `warn` rows (measurements such as an unexpected sync fallback, not failures) have their own allowance,
+ * so they can never use up the one that keeps a later real error from being dropped.
+ */
+const MAX_WARNINGS_PER_SESSION = 5;
 
 const FLUSH_INTERVAL_MS = 5000;
 const MAX_BUFFER_SIZE = 20;
@@ -87,6 +92,7 @@ let context: ClientLoggerContext = {};
 let buffer: LogRow[] = [];
 let flushTimer: ReturnType<typeof setInterval> | null = null;
 let errorRows = 0;
+let warningRows = 0;
 const seenErrorSignatures = new Set<string>();
 
 /** Wire up the Supabase client and identifying context used to tag every log row. Safe no-op when logging is disabled. */
@@ -127,8 +133,13 @@ export function logEvent(
     // and the session is capped. Stress-test mode keeps its full, uncapped behaviour.
     const errorsOnly = !STRESS_TEST_LOGGING_ENABLED;
     if (errorsOnly) {
-        if (errorRows >= MAX_ERRORS_PER_SESSION) return;
-        errorRows++;
+        if (level === 'warn') {
+            if (warningRows >= MAX_WARNINGS_PER_SESSION) return;
+            warningRows++;
+        } else {
+            if (errorRows >= MAX_ERRORS_PER_SESSION) return;
+            errorRows++;
+        }
     }
     buffer.push(
         boundLogRow({
