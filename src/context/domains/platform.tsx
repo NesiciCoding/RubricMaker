@@ -202,8 +202,10 @@ function createPlatformActions(ctx: PlatformCtx): PlatformActions {
         // A failed write that could not be queued at all is only in memory; wiping would lose the copy on disk too.
         const unsaved = loadPendingQueue().length > 0 || queueBytes.hasUnqueuedWrites();
         if (cloudBacked && !unsaved && !unmigrated) {
-            clearLocalData();
+            const wiped = clearLocalData();
             dispatch({ type: 'SET_ALL', payload: loadStore() });
+            // The sign-out is not finished while the previous account's files are still on the device.
+            await wiped;
         } else if (cloudBacked) {
             showToast(t(unmigrated ? 'toast.signout_unmigrated_local' : 'toast.signout_pending_writes'), 'warning');
         }
