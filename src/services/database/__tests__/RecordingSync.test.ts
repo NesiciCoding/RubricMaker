@@ -10,6 +10,7 @@ function makeAdapter() {
         uploadRecordingFile: vi.fn(async (id: string) => `user1/${id}`),
         upsertRecordingMetadata: vi.fn(async () => ({ success: true })),
         getRecordingSignedUrl: vi.fn(async () => 'https://example.com/signed-url'),
+        getCurrentUserId: vi.fn(() => 'user1' as string | null),
         deleteRecordingMetadata: vi.fn(async () => ({ success: true })),
         fetchRecordingIdsForSession: vi.fn(async () => [] as string[]),
         fetchUploadedRecordingIds: vi.fn(async (): Promise<Set<string> | null> => new Set()),

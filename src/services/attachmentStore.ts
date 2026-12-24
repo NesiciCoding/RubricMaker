@@ -16,6 +16,7 @@ export const getAttachmentBlob = store.get;
 /** Like getAttachmentBlob, but a failed read throws instead of looking like a file that was never stored here. */
 export const readAttachmentBlob = store.read;
 export const deleteAttachmentBlobs = store.remove;
+export const storedAttachmentIds = store.ids;
 /** Changes whenever this attachment's bytes are deleted, so a write queued before then can tell it is stale. */
 export const attachmentDeletionMark = store.deletionMark;
 /** Removes the bytes of every attachment on this device (local data wipe / account switch). */

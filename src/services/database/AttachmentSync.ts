@@ -6,6 +6,7 @@ import { readExportTemplateBlob } from '../exportTemplateStore';
 import { dataUrlToBlob } from '../../utils/fileToDataUrl';
 
 const SIGNED_URL_CACHE_PREFIX = 'rm_signed_url_';
+const SIGN_BATCH_SIZE = 100;
 
 export class AttachmentSync {
     private fileLostListeners = new Set<(id: string) => void>();
@@ -44,11 +45,46 @@ export class AttachmentSync {
 
     /** Resolve a storage path to a signed URL, with session-level caching. */
     async resolveAttachmentUrl(id: string, storagePath: string): Promise<string> {
-        const cached = getCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id);
+        const owner = this.adapter.getCurrentUserId();
+        const cached = getCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id, owner);
         if (cached) return cached;
         const url = await this.adapter.getAttachmentSignedUrl(storagePath);
-        if (url) setCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id, url);
+        if (url) setCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id, url, owner);
         return url ?? '';
+    }
+
+    /**
+     * Signed URLs for many attachments, keyed by attachment id: cached ones from the session cache,
+     * the rest signed in batches of SIGN_BATCH_SIZE paths per request rather than one request each.
+     * `shouldStop` is asked before each batch and before its URLs are kept: once it says stop (a
+     * cancel, or another account signed in), no more paths are signed and nothing more is cached.
+     */
+    async resolveAttachmentUrls(
+        items: Array<Pick<Attachment, 'id' | 'storagePath'>>,
+        { shouldStop }: { shouldStop?: () => boolean } = {}
+    ): Promise<Map<string, string>> {
+        const owner = this.adapter.getCurrentUserId();
+        const urls = new Map<string, string>();
+        const unsigned: Array<{ id: string; storagePath: string }> = [];
+        for (const { id, storagePath } of items) {
+            if (!storagePath) continue;
+            const cached = getCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id, owner);
+            if (cached) urls.set(id, cached);
+            else unsigned.push({ id, storagePath });
+        }
+        for (let i = 0; i < unsigned.length; i += SIGN_BATCH_SIZE) {
+            if (shouldStop?.()) break;
+            const batch = unsigned.slice(i, i + SIGN_BATCH_SIZE);
+            const signed = await this.adapter.getAttachmentSignedUrls(batch.map((b) => b.storagePath));
+            if (shouldStop?.()) break;
+            for (const { id, storagePath } of batch) {
+                const url = signed.get(storagePath);
+                if (!url) continue;
+                setCachedSignedUrl(SIGNED_URL_CACHE_PREFIX + id, url, owner);
+                urls.set(id, url);
+            }
+        }
+        return urls;
     }
 
     /** Update the metadata document only; corrections never rewrite the stored file. */

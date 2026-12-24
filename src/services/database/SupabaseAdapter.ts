@@ -1264,6 +1264,17 @@ export class SupabaseAdapter {
         return error ? null : (data?.signedUrl ?? null);
     }
 
+    /** Signs many attachment paths in one request; a path the server would not sign is left out. */
+    async getAttachmentSignedUrls(storagePaths: string[]): Promise<Map<string, string>> {
+        const urls = new Map<string, string>();
+        if (storagePaths.length === 0) return urls;
+        const { data, error } = await this.db().storage.from('attachments').createSignedUrls(storagePaths, 3600);
+        if (error || !data) return urls;
+        for (const entry of data)
+            if (entry.path && entry.signedUrl && !entry.error) urls.set(entry.path, entry.signedUrl);
+        return urls;
+    }
+
     // ── Grade Scales ──────────────────────────────────────────────────────────
 
     async fetchGradeScales(): Promise<GradeScale[]> {

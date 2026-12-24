@@ -656,6 +656,17 @@ describe('SettingsPage', () => {
         expect(screen.getByText('settings.tab_general')).toBeInTheDocument();
     });
 
+    it('lets the teacher pick in the top bar which class to keep files offline for', () => {
+        const classes = mockClassesArr as unknown as Array<{ id: string; name: string }>;
+        classes.push({ id: 'c1', name: '3A' });
+        try {
+            renderPage();
+            expect(screen.getByLabelText('search.active_class_label')).toBeInTheDocument();
+        } finally {
+            classes.length = 0;
+        }
+    });
+
     it('changes the language', () => {
         renderPage();
         const langSelect = screen.getByLabelText('settings.language_selection');
@@ -858,6 +869,7 @@ const mockAppValue2 = {
     students: [] as never[],
     classes: [] as never[],
     studentRubrics: [] as never[],
+    attachments: [] as never[],
     importBackup: mockImportBackup,
     standardMasteryTargets: mockTargetsArr,
     addStandardMasteryTarget: vi.fn(),

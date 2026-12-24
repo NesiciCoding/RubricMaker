@@ -47,6 +47,7 @@ import DisplaySettingsCard from '../components/Settings/DisplaySettingsCard';
 import AdminPasswordCard from '../components/Settings/AdminPasswordCard';
 import { BackupExportCard } from '../components/Settings/BackupCards';
 import DeviceStorageCard from '../components/Settings/DeviceStorageCard';
+import OfflineFilesCard from '../components/Settings/OfflineFilesCard';
 import { RoleBadge } from '../components/Settings/RoleReferenceCard';
 import { ROLE_META } from '../utils/roleMeta';
 import { adminPath } from '../utils/adminTabs';
@@ -188,6 +189,7 @@ export default function SettingsPage() {
             <ConfirmDialog {...confirmDialogProps} />
             <Topbar
                 title={t('settings.title')}
+                classSelector
                 actions={
                     <button className="btn btn-ghost btn-sm" onClick={tour.start}>
                         {t('tutorial.page_tour_button')}
@@ -897,6 +899,8 @@ export default function SettingsPage() {
                         <BackupExportCard />
 
                         <DeviceStorageCard />
+
+                        <OfflineFilesCard />
                     </>
                 )}
 
