@@ -46,6 +46,7 @@ import ExportTemplatesCard from '../components/Settings/ExportTemplatesCard';
 import DisplaySettingsCard from '../components/Settings/DisplaySettingsCard';
 import AdminPasswordCard from '../components/Settings/AdminPasswordCard';
 import { BackupExportCard } from '../components/Settings/BackupCards';
+import DeviceStorageCard from '../components/Settings/DeviceStorageCard';
 import { RoleBadge } from '../components/Settings/RoleReferenceCard';
 import { ROLE_META } from '../utils/roleMeta';
 import { adminPath } from '../utils/adminTabs';
@@ -894,6 +895,8 @@ export default function SettingsPage() {
                         <ExportTemplatesCard />
 
                         <BackupExportCard />
+
+                        <DeviceStorageCard />
                     </>
                 )}
 

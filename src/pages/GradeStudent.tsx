@@ -71,6 +71,7 @@ import { useCanGradeStudentWork } from '../hooks/useRosterScope';
 import { SkeletonRow } from '../components/ui/Skeleton';
 import { useToast } from '../hooks/useToast';
 import { isOffline } from '../context/storeCore';
+import { askToKeepDeviceData } from '../services/persistentStorage';
 import {
     LOCAL_STORAGE_QUOTA_CHARS,
     localDataGeneration,
@@ -1004,6 +1005,7 @@ function GradeStudentEditor() {
                 if (audioBlobKey) await deleteFeedbackAudio([audioBlobKey]);
                 return;
             }
+            if (isOffline()) void askToKeepDeviceData();
             if (audioBlobKey) {
                 updateEntry(criterionId, { audioBlobKey, audioDataUrl: undefined });
                 return;

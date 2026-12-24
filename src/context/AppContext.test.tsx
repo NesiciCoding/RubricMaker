@@ -28,6 +28,8 @@ const versionStore = vi.hoisted(() => new Map<string, RubricVersion[]>());
 // (vi.mock factories are hoisted above regular imports/consts) and still be referenced
 // from inside tests below.
 const mockShowToast = vi.hoisted(() => vi.fn());
+const mockAskToKeepDeviceData = vi.hoisted(() => vi.fn().mockResolvedValue('persisted'));
+vi.mock('../services/persistentStorage', () => ({ askToKeepDeviceData: mockAskToKeepDeviceData }));
 vi.mock('../hooks/useToast', (importOriginal) =>
     suiteMocks.pick(
         importOriginal,
@@ -205,7 +207,9 @@ vi.mock('../services/database/lazyDb', async (importOriginal) => {
     return {
         ...actual,
         getDb: () =>
-            lazyDb.loaded ? ({ storageSync: { getCurrentUserId: () => lazyDb.userId } } as never) : actual.getDb(),
+            lazyDb.loaded
+                ? ({ storageSync: { getCurrentUserId: () => lazyDb.userId, isConnected: () => false } } as never)
+                : actual.getDb(),
     };
 });
 
@@ -816,6 +820,21 @@ describe('AppContext', () => {
 
         await waitFor(() => expect(result.current.attachments).toHaveLength(1));
         expect(result.current.attachments[0].dataUrl).toBe(dataUrl);
+    });
+
+    it('asks the browser to keep device data when a file is added offline', () => {
+        const { result } = renderHook(() => useRoster(), { wrapper });
+        const dataUrl = 'data:text/plain;base64,' + btoa('notes');
+        const onLine = vi.spyOn(navigator, 'onLine', 'get');
+        mockAskToKeepDeviceData.mockClear();
+
+        onLine.mockReturnValue(false);
+        act(() => {
+            result.current.addAttachment({ name: 'a.txt', mimeType: 'text/plain', size: 5, dataUrl });
+        });
+        expect(mockAskToKeepDeviceData).toHaveBeenCalledTimes(1);
+
+        onLine.mockRestore();
     });
 
     it('refuses an offline file too large for localStorage when the device store cannot take it, and says so', async () => {

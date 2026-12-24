@@ -7,6 +7,8 @@ import * as storage from '../store/storage';
 import type { StoreData } from '../store/storage';
 
 const mockShowToast = vi.hoisted(() => vi.fn());
+const mockAskToKeepDeviceData = vi.hoisted(() => vi.fn().mockResolvedValue('persisted'));
+vi.mock('../services/persistentStorage', () => ({ askToKeepDeviceData: mockAskToKeepDeviceData }));
 vi.mock('../hooks/useToast', () => ({
     useToast: () => ({ showToast: mockShowToast }),
 }));
@@ -517,6 +519,7 @@ describe('platform actions', () => {
             result.current.enterLocalMode();
         });
         expect(storage.setLocalMode).toHaveBeenCalled();
+        expect(mockAskToKeepDeviceData).toHaveBeenCalled();
         expect(result.current.showLanding).toBe(false);
     });
 

@@ -21,6 +21,7 @@ import { StoreData } from '../../store/storage';
 import { nanoid } from '../../utils/nanoid';
 import { dataUrlToBlob } from '../../utils/fileToDataUrl';
 import { deleteAttachmentBlobs, hasInlineBytes, putAttachmentBlob } from '../../services/attachmentStore';
+import { askToKeepDeviceData } from '../../services/persistentStorage';
 import {
     deleteFeedbackAudio,
     markFeedbackAudioGradesErased,
@@ -357,6 +358,7 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
             }
             dispatch({ type: 'ADD_ATTACHMENT', payload: stored ? { ...att, dataUrl: '' } : att });
         });
+        if (isOffline()) void askToKeepDeviceData();
         return att;
     };
     const deleteAttachment = (id: string) => {

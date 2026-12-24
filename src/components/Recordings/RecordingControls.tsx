@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Mic, Video, Square, Trash2, AlertTriangle, Download, RotateCcw } from 'lucide-react';
 import { useMediaRecorder } from '../../hooks/useMediaRecorder';
 import { putBlob, estimateUsage } from '../../services/mediaStore';
+import { askToKeepDeviceData } from '../../services/persistentStorage';
+import { isOffline } from '../../context/storeCore';
 import { useToast } from '../../hooks/useToast';
 import { nanoid } from '../../utils/nanoid';
 import type { SessionRecording } from '../../types';
@@ -78,6 +80,7 @@ export default function RecordingControls({ recordings, onChange, syncConfigured
     async function persistRecording(pending: PendingRecording) {
         try {
             await putBlob(pending.id, pending.blob, pending.mimeType);
+            if (isOffline()) void askToKeepDeviceData();
             const newRecording: SessionRecording = {
                 id: pending.id,
                 mediaType: pending.mediaType,
