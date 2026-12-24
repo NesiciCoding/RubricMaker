@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Attachment } from '../../types';
 import * as media from '../mediaStore';
-import { clearLocalData } from '../../store/storage';
+import { addToPendingQueue, clearLocalData, finishInterruptedDeviceWipe } from '../../store/storage';
 import {
     putAttachmentBlob,
     getAttachmentBlob,
@@ -127,6 +127,74 @@ describe('attachment blob store', () => {
         await pruneOrphanedAttachmentBlobs(new Set(['kept']));
 
         expect([...records.keys()].sort()).toEqual(['att_fresh-orphan', 'att_kept', 'recording-1']);
+    });
+});
+
+describe('wiping the device on sign-out', () => {
+    const marker = 'rm_device_wipe_pending';
+    const stored = () => putAttachmentBlob('a1', new Blob(['previous account']));
+
+    beforeEach(() => localStorage.clear());
+
+    it('settles once the bytes are gone, and only then forgets the wipe', async () => {
+        await stored();
+
+        const wiped = clearLocalData();
+        expect(localStorage.getItem(marker)).toBe('1');
+        await wiped;
+
+        expect(records.has('att_a1')).toBe(false);
+        expect(localStorage.getItem(marker)).toBeNull();
+    });
+
+    it('keeps the marker while a second wipe started meanwhile is still clearing', async () => {
+        const first = clearLocalData();
+        let finishSecond!: () => void;
+        const held = new Promise<void>((r) => (finishSecond = r));
+        const realList = media.listRecords;
+        let calls = 0;
+        vi.spyOn(media, 'listRecords').mockImplementation(async () => {
+            if (++calls === 2) await held;
+            return realList();
+        });
+        const second = clearLocalData();
+
+        await first;
+        expect(localStorage.getItem(marker)).toBe('1');
+        finishSecond();
+        await second;
+        expect(localStorage.getItem(marker)).toBeNull();
+    });
+
+    it('finishes on the next start a wipe that a closed tab cut short', async () => {
+        await stored();
+        localStorage.setItem(marker, '1');
+
+        await finishInterruptedDeviceWipe();
+
+        expect(records.has('att_a1')).toBe(false);
+        expect(localStorage.getItem(marker)).toBeNull();
+    });
+
+    it('leaves the device stores alone when no wipe was cut short', async () => {
+        await stored();
+        await finishInterruptedDeviceWipe();
+        expect(records.has('att_a1')).toBe(true);
+    });
+
+    it('forgets a cut-short wipe instead of finishing it once there is work the cloud does not have', async () => {
+        await stored();
+        localStorage.setItem(marker, '1');
+        addToPendingQueue({ entity: 'attachments', op: 'upsert', payload: { id: 'a1' } } as never);
+
+        await finishInterruptedDeviceWipe();
+        localStorage.removeItem('rm_pending_sync');
+        localStorage.setItem('rm_local_mode', 'true');
+        localStorage.setItem(marker, '1');
+        await finishInterruptedDeviceWipe();
+
+        expect(records.has('att_a1')).toBe(true);
+        expect(localStorage.getItem(marker)).toBeNull();
     });
 });
 

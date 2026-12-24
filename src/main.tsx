@@ -6,6 +6,7 @@ import { AppProvider } from './context/AppContext';
 import { ToastProvider } from './context/ToastContext';
 import './index.css';
 import { i18nReady } from './i18n';
+import { finishInterruptedDeviceWipe } from './store/storage';
 import { logError, logMetric, STRESS_TEST_LOGGING_ENABLED } from './services/logging/clientLogger';
 import { setupPwaUpdatePrompt } from './pwa';
 import { UpdateAvailableToast } from './components/ui/UpdateAvailableToast';
@@ -143,6 +144,9 @@ function handleWindowError(event: ErrorEvent) {
 }
 window.removeEventListener('error', handleWindowError);
 window.addEventListener('error', handleWindowError);
+
+// Before anything can write to the device stores, so a previous account's files cannot outlive a sign-out.
+void finishInterruptedDeviceWipe();
 
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 
