@@ -85,7 +85,7 @@ vi.mock('../store/storage', () => ({
     retargetPendingUpsertToDelete: vi.fn(),
     loadCachedStudentRubrics: vi.fn(async () => []),
     sanitizeClassYears: vi.fn((cls) => cls),
-    clearLocalData: vi.fn(),
+    clearLocalData: vi.fn(() => Promise.resolve()),
     importFullBackup: vi.fn(() => true),
     storageWriteFailureCount: vi.fn(() => 0),
     setLocalMode: vi.fn(),
@@ -620,6 +620,33 @@ describe('platform actions', () => {
         expect(storageSync.signOut).toHaveBeenCalled();
         expect(storage.clearLocalData).toHaveBeenCalled();
         expect(result.current.showLanding).toBe(true);
+    });
+
+    it('signOutFromDatabase does not finish before the device copy of the account is wiped', async () => {
+        const { result } = renderHook(() => usePlatform(), { wrapper });
+        const { storageSync } = (await import('../services/database')) as unknown as {
+            storageSync: Record<string, Mock> & { adapter: { getClient: Mock } };
+        };
+        vi.mocked(storageSync.isConnected).mockReturnValue(true);
+        let finishWipe!: () => void;
+        vi.mocked(storage.clearLocalData).mockReturnValueOnce(new Promise<void>((r) => (finishWipe = r)));
+
+        let done = false;
+        let signingOut!: Promise<void>;
+        act(() => {
+            signingOut = result.current.signOutFromDatabase().then(() => {
+                done = true;
+            });
+        });
+        await vi.waitFor(() => expect(storage.clearLocalData).toHaveBeenCalled());
+        await new Promise((r) => setTimeout(r, 10));
+        expect(done).toBe(false);
+
+        await act(async () => {
+            finishWipe();
+            await signingOut;
+        });
+        expect(done).toBe(true);
     });
 
     it('signOutFromDatabase keeps local data when no cloud session is connected (#623)', async () => {

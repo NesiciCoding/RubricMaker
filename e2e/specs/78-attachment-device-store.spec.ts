@@ -34,6 +34,10 @@ async function storedBlobSize(page: Page, attachmentId: string): Promise<number 
     );
 }
 
+const SVG_RAN = 'rm_e2e_svg_script_ran';
+// Script in an SVG document opened from a blob: URL would run on the app's origin and could read its storage.
+const SCRIPTED_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>localStorage.setItem('${SVG_RAN}', '1')</script><rect width="10" height="10"/></svg>`;
+
 async function openAttachmentsTab(page: Page) {
     await page.goto('/#/library?tab=attachments');
     await expect(page.getByText(/up to 50\.0 MB per file/i)).toBeVisible({ timeout: 15_000 });
@@ -102,5 +106,69 @@ test.describe('Attachments on the device (offline mode)', () => {
         const download = await downloadPromise;
         const bytes = await (await download.createReadStream()).toArray();
         expect(Buffer.concat(bytes).toString()).toBe('kept from before');
+    });
+
+    test('a scripted SVG never runs on the app origin, whatever type it was uploaded as', async ({ appPage }) => {
+        await openAttachmentsTab(appPage);
+        const ran = () => appPage.evaluate((key) => localStorage.getItem(key), SVG_RAN);
+        const upload = async (name: string, mimeType: string) => {
+            await appPage
+                .locator('input[type="file"]')
+                .setInputFiles({ name, mimeType, buffer: Buffer.from(SCRIPTED_SVG) });
+            await expect(appPage.getByText(name)).toBeVisible({ timeout: 15_000 });
+        };
+        const preview = (name: string) =>
+            appPage
+                .getByRole('row', { name: new RegExp(name.replace('.', '\\.')) })
+                .getByRole('button', { name: 'Preview' });
+
+        // Declared as a PNG, with the stored bytes themselves claiming to be an SVG (as a doctored backup
+        // could): the tab still gets an image document, which runs no script.
+        await upload('chart.png', 'image/png');
+        await appPage.evaluate(
+            () =>
+                new Promise<void>((resolve, reject) => {
+                    const open = indexedDB.open('rm_files');
+                    open.onerror = () => reject(open.error);
+                    open.onsuccess = () => {
+                        const store = open.result.transaction('blobs', 'readwrite').objectStore('blobs');
+                        const all = store.getAll();
+                        all.onsuccess = () => {
+                            for (const record of all.result as { id: string; blob?: Blob }[]) {
+                                if (!record.id.startsWith('att_') || !record.blob) continue;
+                                store.put({ ...record, blob: new Blob([record.blob], { type: 'image/svg+xml' }) });
+                            }
+                            store.transaction.oncomplete = () => resolve();
+                        };
+                        all.onerror = () => reject(all.error);
+                    };
+                })
+        );
+        const [tab] = await Promise.all([appPage.waitForEvent('popup'), preview('chart.png').click()]);
+        await tab.waitForURL(/^blob:/);
+        await tab.waitForLoadState('load');
+        expect(await tab.evaluate(() => document.contentType)).toBe('image/png');
+        await appPage.waitForTimeout(500);
+        expect(await ran()).toBeNull();
+        await tab.close();
+
+        // Declared as an SVG: saved as a file, never opened as a document.
+        await upload('drawing.svg', 'image/svg+xml');
+        const opened: unknown[] = [];
+        appPage.on('popup', (p) => opened.push(p));
+        const [download] = await Promise.all([appPage.waitForEvent('download'), preview('drawing.svg').click()]);
+        expect(download.suggestedFilename()).toBe('drawing.svg');
+        expect(opened).toHaveLength(0);
+        expect(await ran()).toBeNull();
+
+        // The check above can fail: the same bytes opened as an SVG document do run their script.
+        const [control] = await Promise.all([
+            appPage.waitForEvent('popup'),
+            appPage.evaluate((svg) => {
+                window.open(URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), '_blank');
+            }, SCRIPTED_SVG),
+        ]);
+        await control.waitForLoadState('load');
+        await expect.poll(ran).toBe('1');
     });
 });

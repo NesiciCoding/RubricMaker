@@ -197,8 +197,10 @@ function createPlatformActions(ctx: PlatformCtx): PlatformActions {
         // queue either, so it is kept too.
         const unmigrated = isMigrationPending();
         if (cloudBacked && loadPendingQueue().length === 0 && !unmigrated) {
-            clearLocalData();
+            const wiped = clearLocalData();
             dispatch({ type: 'SET_ALL', payload: loadStore() });
+            // The sign-out is not finished while the previous account's files are still on the device.
+            await wiped;
         } else if (cloudBacked) {
             showToast(t(unmigrated ? 'toast.signout_unmigrated_local' : 'toast.signout_pending_writes'), 'warning');
         }
