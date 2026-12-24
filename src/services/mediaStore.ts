@@ -1,3 +1,5 @@
+import { recordTimestamp } from './recordClock';
+
 const MEDIA_DB = 'rm_media';
 // Bytes that can be a record's only copy live in a database of their own: a tab still running a
 // version from before they moved to IndexedDB sweeps every rm_media key that isn't one of its
@@ -98,7 +100,7 @@ function toMediaRecord({ id, blob, bytes, mimeType, createdAt }: StoredRecord): 
 }
 
 export async function putBlob(id: string, blob: Blob, mimeType: string): Promise<MediaRecord> {
-    const record: MediaRecord = { id, blob, mimeType, createdAt: new Date().toISOString() };
+    const record: MediaRecord = { id, blob, mimeType, createdAt: recordTimestamp() };
     if (!blobValuesRefused) {
         try {
             await withStore(dbFor(id), 'readwrite', (store) => store.put(record));
@@ -114,17 +116,17 @@ export async function putBlob(id: string, blob: Blob, mimeType: string): Promise
 }
 
 /**
- * Deletes every record in both databases (recordings, scans, attachments, voice feedback) written before
- * `cutoff` (an ISO time), one transaction per database; anything written since is kept. False when that
- * could not be done, so a caller can try again later.
+ * Deletes every record in both databases (recordings, scans, attachments, voice feedback) written up to
+ * `cutoff` (from `takeWipeCutoff`), one transaction per database; anything written since is kept. False when
+ * that could not be done, so a caller can try again later.
  */
-export async function deleteFilesWrittenBefore(cutoff: string): Promise<boolean> {
+export async function deleteFilesWrittenUpTo(cutoff: string): Promise<boolean> {
     if (typeof indexedDB === 'undefined') return true;
-    const results = await Promise.all([MEDIA_DB, FILES_DB].map((name) => deleteWrittenBefore(name, cutoff)));
+    const results = await Promise.all([MEDIA_DB, FILES_DB].map((name) => deleteWrittenUpTo(name, cutoff)));
     return results.every(Boolean);
 }
 
-async function deleteWrittenBefore(name: string, cutoff: string): Promise<boolean> {
+async function deleteWrittenUpTo(name: string, cutoff: string): Promise<boolean> {
     try {
         const db = await openDb(name);
         const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -136,7 +138,7 @@ async function deleteWrittenBefore(name: string, cutoff: string): Promise<boolea
         cursor.onsuccess = () => {
             const at = cursor.result;
             if (!at) return;
-            if ((at.value as StoredRecord).createdAt < cutoff) at.delete();
+            if ((at.value as StoredRecord).createdAt <= cutoff) at.delete();
             at.continue();
         };
         await committed;
