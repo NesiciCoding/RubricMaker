@@ -155,6 +155,8 @@ export type Action =
     | { type: 'ERASE_STUDENT'; id: string }
     | { type: 'ADD_ATTACHMENT'; payload: Attachment }
     | { type: 'DELETE_ATTACHMENT'; id: string }
+    | { type: 'ATTACHMENT_BYTES_STORED'; ids: string[] }
+    | { type: 'ATTACHMENT_FILE_LOST'; id: string }
     | { type: 'ADD_GRADE_SCALE'; payload: GradeScale }
     | { type: 'UPDATE_GRADE_SCALE'; payload: GradeScale }
     | { type: 'DELETE_GRADE_SCALE'; id: string }
@@ -569,6 +571,27 @@ export function reducer(state: StoreData, action: Action): StoreData {
                 if (isOffline()) saveDocumentMarks(remainingMarks);
                 return { ...state, attachments: next, documentMarks: remainingMarks };
             }
+            return { ...state, attachments: next };
+        }
+        case 'ATTACHMENT_FILE_LOST': {
+            const index = state.attachments.findIndex((a) => a.id === action.id);
+            if (index < 0 || state.attachments[index].fileLost) return state;
+            const next = state.attachments.slice();
+            next[index] = { ...next[index], fileLost: true };
+            if (isOffline()) saveAttachments(next);
+            return { ...state, attachments: next };
+        }
+        case 'ATTACHMENT_BYTES_STORED': {
+            // The bytes are durably in the IndexedDB blob store, so the record keeps metadata only.
+            const stored = new Set(action.ids);
+            let changed = false;
+            const next = state.attachments.map((a) => {
+                if (!stored.has(a.id) || !a.dataUrl) return a;
+                changed = true;
+                return { ...a, dataUrl: '' };
+            });
+            if (!changed) return state;
+            if (isOffline()) saveAttachments(next);
             return { ...state, attachments: next };
         }
         case 'UPDATE_ATTACHMENT_CORRECTION': {
@@ -1224,6 +1247,7 @@ export interface AppContextValue extends StoreData {
     restoreStudentRubric: (id: string) => void;
     /** Soft-deleted grades (Phase 15.3), surfaced for a "recently deleted" restore view; excluded from `studentRubrics`. */
     deletedStudentRubrics: StudentRubric[];
+    /** Adds the attachment once its bytes are stored (a moment later); returns the record being added. */
     addAttachment: (a: Omit<Attachment, 'id' | 'addedAt'>) => Attachment;
     deleteAttachment: (id: string) => void;
     /** Writes (or clears) the teacher's corrected copy; the original attachment is untouched. */
@@ -1530,6 +1554,12 @@ export async function flushToLocalStorage(
         );
         pruneOrphanedBlobs(referencedRecordingIds).catch(() => {
             // stray IndexedDB blob costs storage quota, not correctness — not worth surfacing
+        });
+    }
+    if (!changedKeys || changedKeys.has('attachments')) {
+        const { pruneOrphanedAttachmentBlobs } = await import('../services/attachmentStore');
+        pruneOrphanedAttachmentBlobs(new Set(merged.attachments.map((a) => a.id))).catch(() => {
+            // same as above: an orphaned attachment blob only costs storage quota
         });
     }
 }

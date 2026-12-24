@@ -117,6 +117,8 @@ vi.mock('../store/storage', () => ({
     saveComparativeMatchups: vi.fn(),
     onStorageQuotaExceeded: vi.fn(),
     onVoiceFeedbackDropped: vi.fn(),
+    onAttachmentNotSaved: vi.fn(),
+    notifyAttachmentNotSaved: vi.fn(),
     exportStore: vi.fn((s) => s),
     importFullBackup: vi.fn(() => true),
     loadPendingQueue: vi.fn(() => []),

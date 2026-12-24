@@ -85,12 +85,15 @@ vi.mock('../store/storage', () => ({
     retargetPendingUpsertToDelete: vi.fn(),
     loadCachedStudentRubrics: vi.fn(async () => []),
     sanitizeClassYears: vi.fn((cls) => cls),
-    clearLocalData: vi.fn(),
+    clearLocalData: vi.fn(() => Promise.resolve()),
     importFullBackup: vi.fn(() => true),
+    storageWriteFailureCount: vi.fn(() => 0),
     setLocalMode: vi.fn(),
     isLocalMode: vi.fn(() => false),
     onStorageQuotaExceeded: vi.fn(),
     onVoiceFeedbackDropped: vi.fn(),
+    onAttachmentNotSaved: vi.fn(),
+    notifyAttachmentNotSaved: vi.fn(),
     exportStore: vi.fn((s) => s),
     loadRubricVersions: vi.fn(() => []),
     upsertRubricVersion: vi.fn(() => ({ versions: [], evictedIds: [] })),
@@ -619,6 +622,33 @@ describe('platform actions', () => {
         expect(result.current.showLanding).toBe(true);
     });
 
+    it('signOutFromDatabase does not finish before the device copy of the account is wiped', async () => {
+        const { result } = renderHook(() => usePlatform(), { wrapper });
+        const { storageSync } = (await import('../services/database')) as unknown as {
+            storageSync: Record<string, Mock> & { adapter: { getClient: Mock } };
+        };
+        vi.mocked(storageSync.isConnected).mockReturnValue(true);
+        let finishWipe!: () => void;
+        vi.mocked(storage.clearLocalData).mockReturnValueOnce(new Promise<void>((r) => (finishWipe = r)));
+
+        let done = false;
+        let signingOut!: Promise<void>;
+        act(() => {
+            signingOut = result.current.signOutFromDatabase().then(() => {
+                done = true;
+            });
+        });
+        await vi.waitFor(() => expect(storage.clearLocalData).toHaveBeenCalled());
+        await new Promise((r) => setTimeout(r, 10));
+        expect(done).toBe(false);
+
+        await act(async () => {
+            finishWipe();
+            await signingOut;
+        });
+        expect(done).toBe(true);
+    });
+
     it('signOutFromDatabase keeps local data when no cloud session is connected (#623)', async () => {
         const { result } = renderHook(() => usePlatform(), { wrapper });
         await act(async () => {
@@ -689,6 +719,26 @@ describe('platform actions', () => {
             ok = await result.current.importBackup('garbage');
         });
         expect(ok).toBe(false);
+    });
+
+    it('importBackup loads what landed but reports failure when a collection was dropped for quota', async () => {
+        const { result } = renderHook(() => usePlatform(), { wrapper });
+        let failures = 0;
+        vi.mocked(storage.storageWriteFailureCount).mockImplementation(() => failures);
+        vi.mocked(storage.importFullBackup).mockImplementation(() => {
+            failures++;
+            return true;
+        });
+        vi.mocked(storage.loadStore).mockClear();
+
+        let ok = true;
+        await act(async () => {
+            ok = await result.current.importBackup('{"attachments":[]}');
+        });
+        expect(ok).toBe(false);
+        expect(storage.loadStore).toHaveBeenCalled();
+        vi.mocked(storage.storageWriteFailureCount).mockImplementation(() => 0);
+        vi.mocked(storage.importFullBackup).mockImplementation(() => true);
     });
 
     it('importBackup warns when the connected cloud push fails', async () => {

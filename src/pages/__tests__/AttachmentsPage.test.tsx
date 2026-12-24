@@ -95,6 +95,12 @@ vi.mock('../../utils/fileToDataUrl', () => ({
     fileToDataUrl: mockFileToDataUrl,
 }));
 
+const fileActions = vi.hoisted(() => ({
+    downloadAttachmentFile: vi.fn(async () => true),
+    openAttachmentInNewTab: vi.fn(async () => true),
+}));
+vi.mock('../../services/attachmentStore', () => fileActions);
+
 let AttachmentsPageComp: React.ComponentType;
 
 function renderPage(initialRoute = '/') {
@@ -156,13 +162,19 @@ describe('AttachmentsPage', () => {
         expect(screen.getAllByText(/Alice/).length).toBeGreaterThan(0);
     });
 
-    it('calls downloadAttachment when download button clicked', () => {
+    it('downloads the file through the attachment store when download is clicked', () => {
         (mockAppValue as Record<string, unknown>).attachments = [mockAttachment];
-        const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
         renderPage();
         fireEvent.click(screen.getByTitle('common.download'));
-        expect(clickSpy).toHaveBeenCalled();
-        clickSpy.mockRestore();
+        expect(fileActions.downloadAttachmentFile).toHaveBeenCalledWith(mockAttachment);
+    });
+
+    it('opens an image preview through the attachment store', () => {
+        const image = { ...mockAttachment, id: 'img', mimeType: 'image/png' };
+        (mockAppValue as Record<string, unknown>).attachments = [image];
+        renderPage();
+        fireEvent.click(screen.getByTitle('common.preview'));
+        expect(fileActions.openAttachmentInNewTab).toHaveBeenCalledWith(image);
     });
 });
 
@@ -289,8 +301,8 @@ describe('AttachmentsPage', () => {
         expect(screen.getByText('300 B')).toBeInTheDocument();
         // The unlinked attachment renders the em-dash fallbacks in both columns.
         expect(screen.getAllByText('—').length).toBe(2);
-        // Image attachments get a preview anchor.
-        expect(screen.getByTitle('common.preview')).toHaveAttribute('href', 'data:application/pdf;base64,abc');
+        // Only the image attachment gets a preview button.
+        expect(screen.getAllByTitle('common.preview')).toHaveLength(1);
     });
 
     it('deletes after confirmation and keeps the attachment on cancel', async () => {

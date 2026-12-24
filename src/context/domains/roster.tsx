@@ -19,9 +19,18 @@ import type {
 } from '../../types';
 import { StoreData } from '../../store/storage';
 import { nanoid } from '../../utils/nanoid';
-import { loadDb } from '../../services/database/lazyDb';
+import { dataUrlToBlob } from '../../utils/fileToDataUrl';
+import { deleteAttachmentBlobs, hasInlineBytes, putAttachmentBlob } from '../../services/attachmentStore';
+import { getDb, loadDb } from '../../services/database/lazyDb';
 import { loadSupabaseConfig } from '../../services/database/supabaseConfig';
-import { isLocalMode, loadPendingQueue, removePendingWrites } from '../../store/storage';
+import {
+    isLocalMode,
+    loadPendingQueue,
+    localDataGeneration,
+    notifyAttachmentNotSaved,
+    removePendingWrites,
+} from '../../store/storage';
+import { LOCAL_ATTACHMENT_MAX_BYTES } from '../../utils/attachmentLimits';
 import { eraseStudentFromStore, pendingWritesForStudent } from '../../utils/eraseStudent';
 import { staleCohortOverridePatch } from '../../utils/cohortOverrides';
 import { logAuditEvent } from '../../services/database/AuditLogger';
@@ -314,10 +323,37 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
     };
     const addAttachment = (a: Omit<Attachment, 'id' | 'addedAt'>): Attachment => {
         const att: Attachment = { ...a, id: nanoid(), addedAt: new Date().toISOString() };
-        dispatch({ type: 'ADD_ATTACHMENT', payload: att });
+        const parsed = hasInlineBytes(att) ? dataUrlToBlob(att.dataUrl) : null;
+        if (!parsed) {
+            dispatch({ type: 'ADD_ATTACHMENT', payload: att });
+            return att;
+        }
+        // The bytes reach the device's blob store before the record reaches state, so neither state
+        // nor the localStorage cache ever holds them; a store that can't take them leaves them inline.
+        // An add that outlives a local data wipe (sign-out, account switch) belonged to the wiped data,
+        // and one that outlives a switch to another account belongs to the account that made it.
+        const generation = localDataGeneration();
+        const owner = getDb()?.storageSync.getCurrentUserId() ?? null;
+        void putAttachmentBlob(att.id, parsed.blob).then((stored) => {
+            const ownerNow = getDb()?.storageSync.getCurrentUserId() ?? null;
+            if (generation !== localDataGeneration() || (owner && ownerNow && owner !== ownerNow)) {
+                void deleteAttachmentBlobs([att.id]);
+                return;
+            }
+            // Offline, inline bytes only last if they fit localStorage; a larger file would be shown now
+            // and gone on reload, so it is refused and the user told instead.
+            if (!stored && isOffline() && parsed.blob.size > LOCAL_ATTACHMENT_MAX_BYTES) {
+                notifyAttachmentNotSaved(att.name);
+                return;
+            }
+            dispatch({ type: 'ADD_ATTACHMENT', payload: stored ? { ...att, dataUrl: '' } : att });
+        });
         return att;
     };
-    const deleteAttachment = (id: string) => dispatch({ type: 'DELETE_ATTACHMENT', id });
+    const deleteAttachment = (id: string) => {
+        dispatch({ type: 'DELETE_ATTACHMENT', id });
+        void deleteAttachmentBlobs([id]);
+    };
     const updateAttachmentCorrection = (id: string, html: string | null) =>
         dispatch({ type: 'UPDATE_ATTACHMENT_CORRECTION', id, html });
     const addComparativeMatchup = (rubricId: string, studentAId: string, studentBId: string) => {
@@ -360,6 +396,9 @@ export function createRosterActions(ctx: StoreActionsCtx): RosterActions {
         if (recordingIds.length > 0) {
             const { deleteBlob } = await import('../../services/mediaStore');
             await Promise.all(recordingIds.map((rid) => deleteBlob(rid).catch(() => undefined)));
+        }
+        if (attachmentIds.size > 0) {
+            await deleteAttachmentBlobs(attachmentIds).catch(() => undefined);
         }
         return { success: true, leftoverFiles };
     };

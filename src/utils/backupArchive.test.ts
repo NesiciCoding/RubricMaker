@@ -2,7 +2,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import JSZip from 'jszip';
 import type { Attachment, ExportTemplate, SpeakingSession, StudentRubric } from '../types';
 import { loadStore, type StoreData } from '../store/storage';
-import { createBackupArchive, parseBackupFile, restoreBackupRecordings, type BackupArchiveDeps } from './backupArchive';
+import {
+    createBackupArchive,
+    parseBackupFile,
+    restoreBackupRecordings,
+    stageBackupAttachments,
+    type BackupArchiveDeps,
+} from './backupArchive';
 
 const mockPutBlob = vi.hoisted(() => vi.fn(async () => ({})));
 
@@ -15,7 +21,11 @@ function makeStore(overrides: Partial<StoreData>): StoreData {
     return { ...loadStore(), ...overrides };
 }
 
-function makeDeps(blobs: Map<string, Blob>, localRecordings: Map<string, Blob> = new Map()): BackupArchiveDeps {
+function makeDeps(
+    blobs: Map<string, Blob>,
+    localRecordings: Map<string, Blob> = new Map(),
+    localAttachments: Map<string, Blob> = new Map()
+): BackupArchiveDeps {
     return {
         resolveUrl: vi.fn(async (kind: string, storagePath: string) => `https://signed.example/${kind}/${storagePath}`),
         fetchBlob: vi.fn(async (url: string) => blobs.get(url) ?? null),
@@ -23,6 +33,7 @@ function makeDeps(blobs: Map<string, Blob>, localRecordings: Map<string, Blob> =
             const blob = localRecordings.get(id);
             return blob ? { blob, mimeType: blob.type || 'audio/webm' } : null;
         }),
+        getLocalAttachment: vi.fn(async (id: string) => localAttachments.get(id) ?? null),
     };
 }
 
@@ -154,6 +165,46 @@ describe('createBackupArchive', () => {
         expect(mockPutBlob).toHaveBeenCalledWith('rec-local', expect.any(Blob), 'video/webm');
     });
 
+    it('restores attachment files into the device store instead of the backup JSON, keeping refused ones inline', async () => {
+        const store = makeStoreWithFiles();
+        const blobs = new Map([['https://signed.example/attachment/u/att1', new Blob(['PDF'])]]);
+        const parsed = await parseBackupFile(
+            new File([(await createBackupArchive(store, makeDeps(blobs))).blob], 'rubric-maker-backup.zip')
+        );
+        expect(parsed.attachments.map((file) => file.id)).toEqual(['att1']);
+        expect(await parsed.attachments[0].blob.text()).toBe('PDF');
+
+        const staged = JSON.parse(await stageBackupAttachments(parsed.json, parsed.attachments));
+        expect(mockPutBlob).toHaveBeenCalledWith('att_att1', expect.any(Blob), 'application/pdf');
+        expect(staged.attachments[0].dataUrl).toBe('');
+
+        mockPutBlob.mockRejectedValueOnce(new Error('QuotaExceededError'));
+        expect(await stageBackupAttachments(parsed.json, parsed.attachments)).toBe(parsed.json);
+    });
+
+    it('packages an attachment kept only on this device without asking the cloud for it', async () => {
+        const attachment: Attachment = {
+            id: 'att-local',
+            name: 'essay.pdf',
+            mimeType: 'application/pdf',
+            dataUrl: '',
+            size: 5,
+            addedAt: '2026-01-01T00:00:00.000Z',
+        };
+        const deps = makeDeps(
+            new Map(),
+            new Map(),
+            new Map([['att-local', new Blob(['LOCAL'], { type: 'application/pdf' })]])
+        );
+
+        const result = await createBackupArchive(makeStore({ attachments: [attachment] }), deps);
+
+        expect(result.missingFiles).toBe(0);
+        expect(deps.resolveUrl).not.toHaveBeenCalledWith('attachment', expect.anything());
+        const zip = await JSZip.loadAsync(result.blob);
+        expect(await zip.file('files/attachments/att-local')!.async('string')).toBe('LOCAL');
+    });
+
     it('keeps inline data URLs in backup.json and counts unreadable cloud files as missing', async () => {
         const inline = {
             id: 'att-inline',
@@ -184,6 +235,7 @@ describe('createBackupArchive', () => {
             resolveUrl: vi.fn(async () => null),
             fetchBlob: vi.fn(async () => null),
             getLocalRecording: vi.fn(async () => null),
+            getLocalAttachment: vi.fn(async () => null),
         };
 
         const result = await createBackupArchive(store, deps);

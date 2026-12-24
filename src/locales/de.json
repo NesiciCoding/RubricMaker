@@ -4401,6 +4401,7 @@
         "signout_pending_writes": "Einige Änderungen wurden noch nicht synchronisiert — Ihre lokalen Daten wurden beibehalten, damit nichts verloren geht.",
         "signout_unmigrated_local": "Deine lokalen Daten wurden nie in dein Konto hochgeladen und deshalb auf diesem Gerät behalten. Melde dich erneut an und wähle In Konto hochladen, um sie zu synchronisieren.",
         "voice_feedback_dropped": "Die Bewertungen wurden gespeichert, aber {{count}} Sprachaufnahme(n) passten nicht in den Speicher dieses Geräts und gehen beim Neuladen verloren. Verbinden Sie sich mit der Cloud oder entfernen Sie alte Aufnahmen, um sie zu behalten.",
+        "attachment_not_saved": "„{{name}}“ konnte auf diesem Gerät nicht gespeichert werden und wurde daher nicht hinzugefügt. Geben Sie Speicherplatz frei oder verbinden Sie sich mit der Cloud und fügen Sie die Datei erneut hinzu.",
         "sync_not_allowed": "Der Server hat die Änderung abgelehnt: Du kannst nur deine eigenen Klassen ändern. Es ist nichts verloren gegangen."
     },
     "pendingSync": {
@@ -5337,7 +5338,12 @@
         "loading_preview": "Vorschau wird geladen…",
         "size_limit_hint": "bis zu {{limit}} pro Datei",
         "too_large": "„{{name}}“ wurde nicht hinzugefügt: Die Datei ist größer als das Limit von {{limit}}.",
-        "too_large_local_hint": "Ohne Datenbankverbindung werden Dateien in diesem Browser gespeichert, der wenig Platz hat. Verbinden Sie sich mit einer Datenbank, um größere Dateien anzuhängen.",
+        "too_large_local_hint": "Dieser Browser kann keine Dateien auf dem Gerät speichern, daher teilen sie sich wenig Platz mit deinen übrigen Daten. Verbinde dich mit einer Datenbank, um größere Dateien anzuhängen.",
+        "file_unavailable_offline": "Diese Datei ist nicht auf diesem Gerät gespeichert und kann gerade nicht abgerufen werden. Stelle eine Internetverbindung her, um sie zu öffnen.",
+        "file_lost": "Diese Datei ist verloren. Sie befand sich nicht mehr auf dem Gerät, auf dem sie hinzugefügt wurde, als die Änderung in der Cloud gespeichert wurde. Daher wurden nur ihr Name und ihre Angaben gespeichert. Sie können den Anhang entfernen, um das Hinzufügen rückgängig zu machen, und die Datei anschließend erneut hinzufügen.",
+        "file_lost_remove": "Anhang entfernen",
+        "file_lost_remove_title": "Verlorenen Anhang entfernen?",
+        "file_lost_remove_message": "„{{name}}“ wird von diesem Gerät und aus der Cloud entfernt. Die Datei selbst ist bereits verloren.",
         "delete_title": "Anhang löschen",
         "delete_message": "Dieser Anhang wird dauerhaft entfernt."
     },
@@ -6474,7 +6480,7 @@
         "gr_feedback_item_comment_bank": "Kommentarbank — füge wiederverwendbare Schnipsel nach Tag ein. Baue die Bank über die Seite Kommentarbank auf.",
         "gr_feedback_item_voice": "Sprachbewertung — diktiere Kommentare freihändig über die Spracherkennungs-API des Browsers.",
         "gr_feedback_item_notes": "Notizen pro Kriterium zusätzlich zum allgemeinen Feedbackfeld.",
-        "gr_feedback_item_attachments": "Dateianhänge — lade Nachweisdateien (Bilder, PDFs) pro bewertetem Raster hoch. Mit Datenbankverbindung sind Dateien bis 50 MB möglich; ohne Verbindung werden sie in diesem Browser gespeichert und sind auf 2 MB pro Datei begrenzt, größere Dateien werden mit einer Meldung abgelehnt.",
+        "gr_feedback_item_attachments": "Dateianhänge — lade Nachweisdateien (Bilder, PDFs) pro bewertetem Raster hoch. Dateien können bis zu 50 MB groß sein und werden auf diesem Gerät gespeichert, sodass sie auch offline geöffnet werden können; mit Datenbankverbindung werden sie zusätzlich hochgeladen, und eine auf einem anderen Gerät hinzugefügte Datei wird hier gespeichert, sobald du sie zum ersten Mal öffnest. In einem Browser, der keine Dateien auf dem Gerät speichern kann, sind sie ohne Datenbankverbindung auf 2 MB pro Datei begrenzt. Größere Dateien werden mit einer Meldung abgelehnt.",
         "gr_document_view_title": "Dokumentenansicht",
         "gr_document_view_body": "Aufsatzabgaben und hochgeladene Word-Anhänge (.docx) werden sowohl bei der Einzel- als auch bei der vergleichenden Bewertung über dieselbe paginierte, formatierte Dokumentenansicht dargestellt — kein roher HTML-Dump und kein abweichender Word-Viewer mehr. Bei .docx-Dateien wechselt ein Schalter „Wie gesendet anzeigen“ zur Originaldatei-Darstellung, falls die formatierte Konvertierung Layoutdetails verliert.",
         "gr_document_comments_body": "Wähle Text in dieser Dokumentenansicht aus, um einen Inline-Kommentar zu hinterlassen, der direkt an der betreffenden Textstelle verankert ist. Kommentare erscheinen in einer Seitenleiste unter dem Dokument — erledige oder lösche sie nach Bedarf. Dies ist ein Anmerkungswerkzeug für die Lehrkraft; Schüler sehen diese Kommentare nicht und können nicht darauf antworten.",
@@ -6867,6 +6873,7 @@
         "da_sync_item_conflict": "Konfliktlösung: Wenn lokale und Cloud-Daten abweichen, gewinnt die neueste Änderung. Offline vorgenommene Änderungen sind geschützt und werden nie von älteren Cloud-Daten überschrieben, bis sie synchronisiert wurden.",
         "da_sync_item_loading": "Ladeanzeige: Nach der Anmeldung zeigt ein Balken oben auf dem Bildschirm den Fortschritt beim Laden deiner Daten aus der Cloud. Auf einem neuen Gerät oder bei einem großen Konto kann das etwas dauern — deine Bewertungsraster, Noten und Tests erscheinen, sobald es abgeschlossen ist.",
         "da_sync_item_pending": "Hinweis auf ausstehende Synchronisierung: Wenn Änderungen nicht gesendet werden können, zeigt ein Badge oben, wie viele Änderungen warten und wann die älteste in die Warteschlange kam. Klicke auf Jetzt erneut versuchen, um sie erneut zu senden.",
+        "da_sync_item_lost_file": "Verlorene Dateien: Wenn eine offline hinzugefügte Datei beim Senden ihrer Änderung nicht mehr auf dem Gerät ist (zum Beispiel weil der Browser seinen Speicher geleert hat), wird die Änderung trotzdem ohne die Datei gespeichert. Beim Öffnen des Anhangs erscheint dann der Hinweis, dass die Datei verloren ist, mit der Option Anhang entfernen, um das Hinzufügen rückgängig zu machen.",
         "da_stress_title": "Stresstest-Protokollierung",
         "da_stress_body_prefix": "Admins können mit",
         "da_stress_body_mid": "bauen, um Diagnoseereignisse (Aktionen, Synchronisierungsergebnisse, Fehler — niemals Aufsatztext, Kommentare oder Bewertungen) während eines Pilotprojekts in einer",

@@ -86,6 +86,8 @@ vi.mock('../store/storage', () => {
         'loadPendingQueue',
         'onStorageQuotaExceeded',
         'onVoiceFeedbackDropped',
+        'onAttachmentNotSaved',
+        'notifyAttachmentNotSaved',
         'clearLocalData',
         'sanitizeClassYears',
         'loadRubricVersions',
@@ -563,6 +565,37 @@ describe('AppContext reducer — settings, standards, comment bank, templates', 
         expect(state.attachments).toHaveLength(1);
         state = run(state, { type: 'DELETE_ATTACHMENT', id: 'a1' });
         expect(state.attachments).toHaveLength(0);
+    });
+
+    it('drops the inline bytes of attachments once they are in the device blob store', () => {
+        const inline = {
+            id: 'a1',
+            name: 'F',
+            mimeType: 'text/plain',
+            dataUrl: 'data:text/plain;base64,aGk=',
+            size: 2,
+            addedAt: now,
+        };
+        const other = { ...inline, id: 'a2' };
+        let state = run(makeState(), { type: 'ADD_ATTACHMENT', payload: inline });
+        state = run(state, { type: 'ADD_ATTACHMENT', payload: other });
+
+        state = run(state, { type: 'ATTACHMENT_BYTES_STORED', ids: ['a1'] });
+
+        expect(state.attachments.map((a) => a.dataUrl)).toEqual(['', other.dataUrl]);
+        expect(state.attachments[0]).toEqual({ ...inline, dataUrl: '' });
+        expect(run(state, { type: 'ATTACHMENT_BYTES_STORED', ids: ['a1', 'missing'] })).toBe(state);
+    });
+
+    it('marks an attachment whose file was lost, once', () => {
+        const att = { id: 'a1', name: 'F', mimeType: 'text/plain', dataUrl: '', size: 2, addedAt: now };
+        let state = run(makeState(), { type: 'ADD_ATTACHMENT', payload: att });
+
+        state = run(state, { type: 'ATTACHMENT_FILE_LOST', id: 'a1' });
+
+        expect(state.attachments[0]).toEqual({ ...att, fileLost: true });
+        expect(run(state, { type: 'ATTACHMENT_FILE_LOST', id: 'a1' })).toBe(state);
+        expect(run(state, { type: 'ATTACHMENT_FILE_LOST', id: 'missing' })).toBe(state);
     });
 
     it('stores and clears a corrected copy without changing the original payload', () => {

@@ -4401,6 +4401,7 @@
         "signout_pending_writes": "Algunos cambios aún no se han sincronizado — tus datos locales se han conservado para no perder nada.",
         "signout_unmigrated_local": "Tus datos locales nunca se subieron a tu cuenta, así que se han conservado en este dispositivo. Vuelve a iniciar sesión y elige Subir a la cuenta para sincronizarlos.",
         "voice_feedback_dropped": "Las calificaciones se guardaron, pero {{count}} grabación(es) de voz no cabían en el almacenamiento de este dispositivo y se perderán al recargar. Conéctate a la nube o elimina grabaciones antiguas para conservarlas.",
+        "attachment_not_saved": "No se pudo guardar «{{name}}» en este dispositivo, así que no se ha añadido. Libera espacio, o conéctate a la nube y vuelve a añadirlo.",
         "sync_not_allowed": "El servidor rechazó ese cambio: solo puedes modificar tus propias clases. No se ha perdido nada."
     },
     "pendingSync": {
@@ -5337,7 +5338,12 @@
         "loading_preview": "Cargando vista previa…",
         "size_limit_hint": "hasta {{limit}} por archivo",
         "too_large": "«{{name}}» no se añadió: supera el límite de {{limit}}.",
-        "too_large_local_hint": "Sin conexión a una base de datos, los archivos se guardan en este navegador, que tiene poco espacio. Conéctate a una base de datos para adjuntar archivos más grandes.",
+        "too_large_local_hint": "Este navegador no puede guardar archivos en el dispositivo, así que comparten un espacio pequeño con el resto de tus datos. Conéctate a una base de datos para adjuntar archivos más grandes.",
+        "file_unavailable_offline": "Este archivo no está guardado en este dispositivo y no se puede obtener ahora. Conéctate a internet para abrirlo.",
+        "file_lost": "Este archivo se ha perdido. Ya no estaba en el dispositivo que lo añadió cuando el cambio se guardó en la nube, así que solo se guardaron su nombre y sus datos. Puedes eliminar el adjunto para deshacer el añadido y luego volver a añadir el archivo.",
+        "file_lost_remove": "Eliminar adjunto",
+        "file_lost_remove_title": "¿Eliminar el adjunto perdido?",
+        "file_lost_remove_message": "«{{name}}» se eliminará de este dispositivo y de la nube. Su archivo ya no existe.",
         "delete_title": "Eliminar archivo adjunto",
         "delete_message": "Este archivo adjunto se eliminará de forma permanente."
     },
@@ -6474,7 +6480,7 @@
         "gr_feedback_item_comment_bank": "Banco de comentarios — inserta fragmentos reutilizables por etiqueta. Crea el banco desde la página Banco de comentarios.",
         "gr_feedback_item_voice": "Calificación por voz — dicta comentarios con las manos libres usando la API de reconocimiento de voz del navegador.",
         "gr_feedback_item_notes": "Notas por criterio además del campo de retroalimentación general.",
-        "gr_feedback_item_attachments": "Archivos adjuntos — sube archivos de evidencia (imágenes, PDF) por rúbrica calificada. Con conexión a una base de datos los archivos pueden ocupar hasta 50 MB; sin ella se guardan en este navegador con un límite de 2 MB cada uno, y los archivos más grandes se rechazan con un mensaje.",
+        "gr_feedback_item_attachments": "Archivos adjuntos — sube archivos de evidencia (imágenes, PDF) por rúbrica calificada. Los archivos pueden ocupar hasta 50 MB cada uno y se guardan en este dispositivo, así que también se abren sin conexión; con conexión a una base de datos además se suben, y un archivo añadido en otro dispositivo se guarda aquí la primera vez que lo abres. En un navegador que no puede guardar archivos en el dispositivo, sin conexión a una base de datos el límite es de 2 MB por archivo. Los archivos más grandes se rechazan con un mensaje.",
         "gr_document_view_title": "Vista de documento",
         "gr_document_view_body": "Las entregas de ensayos y los archivos Word (.docx) adjuntos se muestran ahora en la misma vista de documento paginada y con formato, tanto en la calificación individual como en la comparativa — sin más volcados de HTML sin formato ni un visor de Word inconsistente. Para archivos .docx, un interruptor \"Ver como se envió\" cambia a la representación del archivo original si la conversión con formato pierde detalles de diseño.",
         "gr_document_comments_body": "Selecciona texto en esa vista de documento para dejar un comentario en línea, anclado directamente al pasaje al que se refiere. Los comentarios aparecen en una barra lateral debajo del documento — resuélvelos o elimínalos según sea necesario. Es una herramienta de anotación del lado del profesor; los estudiantes no ven ni pueden responder a estos comentarios.",
@@ -6867,6 +6873,7 @@
         "da_sync_item_conflict": "Resolución de conflictos: cuando los datos locales y en la nube difieren, gana el cambio más reciente. Las ediciones realizadas sin conexión están protegidas y nunca se sobrescriben con datos en la nube más antiguos hasta que se hayan sincronizado.",
         "da_sync_item_loading": "Indicador de carga: tras iniciar sesión, una barra en la parte superior de la pantalla muestra el progreso de la carga de tus datos desde la nube. En un dispositivo nuevo o con una cuenta grande puede tardar un poco — tus rúbricas, notas y pruebas aparecen en cuanto termina.",
         "da_sync_item_pending": "Indicador de sincronización pendiente: cuando no se pueden enviar cambios, una insignia en la barra superior muestra cuántos cambios esperan y la hora del más antiguo. Pulsa Reintentar ahora para volver a enviarlos.",
+        "da_sync_item_lost_file": "Archivos perdidos: si un archivo añadido sin conexión ya no está en el dispositivo cuando se envía su cambio (por ejemplo, porque el navegador borró su almacenamiento), el cambio se guarda igualmente sin el archivo. Al abrir el adjunto, un aviso indica que el archivo se ha perdido y ofrece Eliminar adjunto para deshacer el añadido.",
         "da_stress_title": "Registro de pruebas de estrés",
         "da_stress_body_prefix": "Los administradores pueden compilar con",
         "da_stress_body_mid": "para registrar eventos de diagnóstico (acciones, resultados de sincronización, errores — nunca texto de redacciones, comentarios o calificaciones) en una tabla",

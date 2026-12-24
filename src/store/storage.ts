@@ -46,6 +46,7 @@ import { resetSnapshotPool } from '../utils/snapshotIntern';
 import { mergeRestoredSettings, withoutProtectedSettings } from '../utils/backupSettings';
 import { SCHOOL_YEARS } from '../data/schoolYears';
 import { putSnapshot, getSnapshot, clearSnapshots, isCloudHydrated } from '../services/snapshotCache';
+import { takeWipeCutoff } from '../services/recordClock';
 import { BUILDER_DRAFT_KEY_PREFIX, type BuilderDraft } from '../utils/testBuilderDraft';
 
 export { DEFAULT_SETTINGS, withSettingsDefaults };
@@ -1001,6 +1002,17 @@ export function onVoiceFeedbackDropped(handler: (count: number) => void): void {
     audioDroppedHandler = handler;
 }
 
+let attachmentNotSavedHandler: ((name: string) => void) | null = null;
+
+/** Registers a callback fired when a file added offline was refused because nothing on the device could keep it. */
+export function onAttachmentNotSaved(handler: (name: string) => void): void {
+    attachmentNotSavedHandler = handler;
+}
+
+export function notifyAttachmentNotSaved(name: string): void {
+    attachmentNotSavedHandler?.(name);
+}
+
 /** Rough localStorage quota in UTF-16 characters; browsers allow about 5M per origin. */
 export const LOCAL_STORAGE_QUOTA_CHARS = 5_000_000;
 
@@ -1605,7 +1617,19 @@ export function saveComparativeMatchups(matchups: ComparativeMatchup[]) {
 // (entity data, pending queue, migration/tour flags, last-sync marker) goes.
 const WIPE_PRESERVED_KEYS = new Set(['rm_supabase_config', 'rm_local_mode']);
 
-export function clearLocalData(): void {
+let wipes = 0;
+
+/** Changes on every local data wipe, so async work started before one can tell its result belongs to the wiped data. */
+export function localDataGeneration(): number {
+    return wipes;
+}
+
+/**
+ * Wipes this account's data from the device. localStorage is cleared at once; the promise settles
+ * once the device stores (cached snapshots, attachment bytes) are cleared too.
+ */
+export function clearLocalData(): Promise<void> {
+    wipes++;
     try {
         const doomed: string[] = [];
         for (let i = 0; i < localStorage.length; i++) {
@@ -1619,7 +1643,63 @@ export function clearLocalData(): void {
     notifyPendingSync();
     resetPersistedCollections();
     resetSnapshotPool();
+    return wipeDeviceStores();
+}
+
+const DEVICE_WIPE_PENDING_KEY = 'rm_device_wipe_pending';
+
+/**
+ * Clears the device stores. The marker holds the time the wipe started; it is written synchronously and
+ * removed only once a final sweep has deleted every file written up to then, so a tab closed part-way
+ * through, or a delete that failed, leaves it behind for `finishInterruptedDeviceWipe`.
+ */
+function wipeDeviceStores(): Promise<void> {
+    const generation = wipes;
+    const startedAt = takeWipeCutoff();
+    try {
+        localStorage.setItem(DEVICE_WIPE_PENDING_KEY, startedAt);
+    } catch {
+        // storage unavailable — the wipe still runs, it just can't be resumed
+    }
+    return Promise.all([
+        clearSnapshots(),
+        import('../services/attachmentStore').then((m) => m.clearAttachmentBlobs()).catch(() => {}),
+    ]).then(() => sweepFilesWrittenUpTo(startedAt, generation));
+}
+
+async function sweepFilesWrittenUpTo(startedAt: string, generation: number): Promise<void> {
+    const swept = await import('../services/mediaStore')
+        .then((m) => m.deleteFilesWrittenUpTo(startedAt))
+        .catch(() => false);
+    if (!swept || wipes !== generation) return;
+    try {
+        if (localStorage.getItem(DEVICE_WIPE_PENDING_KEY) === startedAt)
+            localStorage.removeItem(DEVICE_WIPE_PENDING_KEY);
+    } catch {
+        // storage unavailable
+    }
+}
+
+/**
+ * Run once at start: finishes a device wipe that a closed tab or a failed delete cut short, so the
+ * previous account's files do not stay on a shared device. Only files written up to the moment that wipe
+ * started are deleted, so nothing this session saves can be lost to it. It is skipped (and forgotten) once this
+ * device holds work that is not in the cloud — local mode or queued edits.
+ */
+export function finishInterruptedDeviceWipe(): Promise<void> {
+    let startedAt: string | null;
+    try {
+        startedAt = localStorage.getItem(DEVICE_WIPE_PENDING_KEY);
+        if (startedAt === null) return Promise.resolve();
+        if (isLocalMode() || loadPendingQueue().length > 0) {
+            localStorage.removeItem(DEVICE_WIPE_PENDING_KEY);
+            return Promise.resolve();
+        }
+    } catch {
+        return Promise.resolve();
+    }
     void clearSnapshots();
+    return sweepFilesWrittenUpTo(startedAt, wipes);
 }
 
 // ─── Incremental-sync watermarks ───────────────────────────────────────────────

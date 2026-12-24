@@ -4401,6 +4401,7 @@
         "signout_pending_writes": "Certaines modifications ne sont pas encore synchronisées — vos données locales ont été conservées pour ne rien perdre.",
         "signout_unmigrated_local": "Vos données locales n'ont jamais été téléversées vers votre compte : elles ont donc été conservées sur cet appareil. Reconnectez-vous et choisissez Téléverser vers le compte pour les synchroniser.",
         "voice_feedback_dropped": "Les notes ont été enregistrées, mais le stockage de cet appareil n'a pas pu conserver {{count}} enregistrement(s) vocal(aux), qui seront perdus au rechargement. Connectez-vous au cloud ou supprimez d'anciens enregistrements pour les conserver.",
+        "attachment_not_saved": "Impossible d'enregistrer « {{name}} » sur cet appareil : le fichier n'a pas été ajouté. Libérez de l'espace, ou connectez-vous au cloud et ajoutez-le à nouveau.",
         "sync_not_allowed": "Le serveur a refusé cette modification : vous ne pouvez modifier que vos propres classes. Rien n'a été perdu."
     },
     "pendingSync": {
@@ -5337,7 +5338,12 @@
         "loading_preview": "Chargement de l'aperçu…",
         "size_limit_hint": "jusqu'à {{limit}} par fichier",
         "too_large": "« {{name}} » n'a pas été ajouté : il dépasse la limite de {{limit}}.",
-        "too_large_local_hint": "Sans connexion à une base de données, les fichiers sont stockés dans ce navigateur, qui a peu d'espace. Connectez-vous à une base de données pour joindre des fichiers plus volumineux.",
+        "too_large_local_hint": "Ce navigateur ne peut pas stocker de fichiers sur l'appareil ; ils partagent donc un petit espace avec le reste de vos données. Connectez-vous à une base de données pour joindre des fichiers plus volumineux.",
+        "file_unavailable_offline": "Ce fichier n'est pas stocké sur cet appareil et ne peut pas être récupéré pour l'instant. Connectez-vous à Internet pour l'ouvrir.",
+        "file_lost": "Ce fichier est perdu. Il ne se trouvait plus sur l'appareil qui l'avait ajouté lorsque la modification a été enregistrée dans le cloud : seuls son nom et ses informations ont été enregistrés. Vous pouvez supprimer la pièce jointe pour annuler son ajout, puis ajouter à nouveau le fichier.",
+        "file_lost_remove": "Supprimer la pièce jointe",
+        "file_lost_remove_title": "Supprimer la pièce jointe perdue ?",
+        "file_lost_remove_message": "« {{name}} » sera supprimé de cet appareil et du cloud. Son fichier a déjà disparu.",
         "delete_title": "Supprimer la pièce jointe",
         "delete_message": "Cette pièce jointe sera définitivement supprimée."
     },
@@ -6474,7 +6480,7 @@
         "gr_feedback_item_comment_bank": "Banque de commentaires — insérez des extraits réutilisables par étiquette. Constituez la banque depuis la page Banque de commentaires.",
         "gr_feedback_item_voice": "Notation vocale — dictez des commentaires mains libres à l'aide de l'API de reconnaissance vocale du navigateur.",
         "gr_feedback_item_notes": "Notes par critère en plus du champ de feedback global.",
-        "gr_feedback_item_attachments": "Pièces jointes — téléversez des fichiers justificatifs (images, PDF) par grille notée. Les fichiers peuvent atteindre 50 Mo avec une connexion à une base de données ; sans connexion, ils sont conservés dans ce navigateur et limités à 2 Mo chacun, et les fichiers plus volumineux sont refusés avec un message.",
+        "gr_feedback_item_attachments": "Pièces jointes — téléversez des fichiers justificatifs (images, PDF) par grille notée. Les fichiers peuvent atteindre 50 Mo chacun et sont conservés sur cet appareil, ils s'ouvrent donc aussi hors ligne ; avec une connexion à une base de données, ils sont aussi téléversés, et un fichier ajouté sur un autre appareil est conservé ici dès que vous l'ouvrez. Dans un navigateur qui ne peut pas stocker de fichiers sur l'appareil, ils sont limités à 2 Mo chacun sans connexion à une base de données. Les fichiers plus volumineux sont refusés avec un message.",
         "gr_document_view_title": "Vue du document",
         "gr_document_view_body": "Les copies d'essai et les pièces jointes Word (.docx) importées s'affichent désormais dans la même vue de document paginée et mise en forme, en notation individuelle comme comparative — fini le dump HTML brut ou la visionneuse Word incohérente. Pour les fichiers .docx, un bouton « Afficher tel qu'envoyé » bascule vers le rendu du fichier original si la conversion mise en forme perd des détails de mise en page.",
         "gr_document_comments_body": "Sélectionnez du texte dans cette vue de document pour laisser un commentaire en ligne, ancré directement sur le passage concerné. Les commentaires s'affichent dans une barre latérale sous le document — résolvez-les ou supprimez-les selon les besoins. Il s'agit d'un outil d'annotation côté enseignant ; les élèves ne voient pas ces commentaires et ne peuvent pas y répondre.",
@@ -6867,6 +6873,7 @@
         "da_sync_item_conflict": "Résolution de conflit : lorsque les données locales et cloud diffèrent, le changement le plus récent l'emporte. Les modifications effectuées hors ligne sont protégées et ne sont jamais écrasées par des données cloud plus anciennes jusqu'à ce qu'elles aient été synchronisées.",
         "da_sync_item_loading": "Indicateur de chargement : après la connexion, une barre en haut de l'écran indique la progression du chargement de vos données depuis le cloud. Sur un nouvel appareil ou un compte volumineux, cela peut prendre un moment — vos grilles, notes et tests apparaissent dès la fin du chargement.",
         "da_sync_item_pending": "Indicateur de synchronisation en attente : lorsque des modifications ne peuvent pas être envoyées, un badge en haut de l'écran indique combien de modifications attendent et l'heure de la plus ancienne. Cliquez sur Réessayer maintenant pour les renvoyer.",
+        "da_sync_item_lost_file": "Fichiers perdus : si un fichier ajouté hors ligne ne se trouve plus sur l'appareil lorsque sa modification est envoyée (par exemple parce que le navigateur a vidé son stockage), la modification est tout de même enregistrée sans le fichier. À l'ouverture de la pièce jointe, un message indique que le fichier est perdu et propose Supprimer la pièce jointe pour annuler son ajout.",
         "da_stress_title": "Journalisation de test de charge",
         "da_stress_body_prefix": "Les administrateurs peuvent construire avec",
         "da_stress_body_mid": "pour enregistrer des événements de diagnostic (actions, résultats de synchronisation, erreurs — jamais le texte des rédactions, les commentaires ou les notes) dans une table",

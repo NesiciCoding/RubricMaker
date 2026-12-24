@@ -17,6 +17,9 @@ export default defineConfig({
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 2 : 0,
+    // Ends a hung shard inside the job's 30-minute limit, so it fails with its log and report kept
+    // instead of being cancelled without either.
+    globalTimeout: process.env.CI ? 25 * 60_000 : 0,
     workers: process.env.CI ? 2 : undefined,
     reporter: [
         ['list'],

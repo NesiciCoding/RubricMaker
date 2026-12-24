@@ -7,9 +7,13 @@ import {
 } from './attachmentLimits';
 
 describe('attachmentLimits', () => {
-    it('allows larger files only with a database connection', () => {
-        expect(attachmentMaxBytes(false)).toBe(LOCAL_ATTACHMENT_MAX_BYTES);
-        expect(attachmentMaxBytes(true)).toBe(CLOUD_ATTACHMENT_MAX_BYTES);
+    it('allows the cloud limit when connected or when the device blob store is available', () => {
+        expect(attachmentMaxBytes(true, false)).toBe(CLOUD_ATTACHMENT_MAX_BYTES);
+        expect(attachmentMaxBytes(false, true)).toBe(CLOUD_ATTACHMENT_MAX_BYTES);
+    });
+
+    it('keeps the small localStorage limit offline without IndexedDB', () => {
+        expect(attachmentMaxBytes(false, false)).toBe(LOCAL_ATTACHMENT_MAX_BYTES);
     });
 
     it('formats sizes in B, KB and MB', () => {

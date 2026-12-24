@@ -4401,6 +4401,7 @@
         "signout_pending_writes": "Some changes haven't synced yet — your local data was kept so nothing is lost.",
         "signout_unmigrated_local": "Your local data was never uploaded to your account, so it was kept on this device. Sign in again and choose Upload to account to sync it.",
         "voice_feedback_dropped": "Grades were saved, but {{count}} voice recording(s) did not fit in this device's storage and will be lost on reload. Connect to the cloud or remove old recordings to keep them.",
+        "attachment_not_saved": "\"{{name}}\" couldn't be saved on this device, so it wasn't added. Free up space, or connect to the cloud and add it again.",
         "sync_not_allowed": "That change was refused by the server: you can only change your own classes. Nothing was lost."
     },
     "pendingSync": {
@@ -5337,7 +5338,12 @@
         "loading_preview": "Loading preview…",
         "size_limit_hint": "up to {{limit}} per file",
         "too_large": "\"{{name}}\" was not added: it is larger than the {{limit}} limit.",
-        "too_large_local_hint": "Without a database connection files are stored in this browser, which has little room. Connect to a database to attach larger files.",
+        "too_large_local_hint": "This browser can't store files on the device, so they share a small space with the rest of your data. Connect to a database to attach larger files.",
+        "file_unavailable_offline": "This file is not stored on this device and can't be fetched right now. Connect to the internet to open it.",
+        "file_lost": "This file is lost. It was no longer on the device that added it when the change was saved to the cloud, so only its name and details were saved. You can remove the attachment to undo adding it, then add the file again.",
+        "file_lost_remove": "Remove attachment",
+        "file_lost_remove_title": "Remove the lost attachment?",
+        "file_lost_remove_message": "\"{{name}}\" will be removed from this device and the cloud. Its file is already gone.",
         "delete_title": "Delete attachment",
         "delete_message": "This attachment will be permanently removed."
     },
@@ -6472,7 +6478,7 @@
         "gr_feedback_item_comment_bank": "Comment Bank — insert reusable snippets by tag. Build the bank from the Comment Bank page.",
         "gr_feedback_item_voice": "Voice grading — dictate comments hands-free using the browser's speech recognition API.",
         "gr_feedback_item_notes": "Per-criterion notes in addition to the overall feedback field.",
-        "gr_feedback_item_attachments": "File attachments — upload evidence files (images, PDFs) per graded rubric. Files can be up to 50 MB with a database connection; without one they are kept in this browser and limited to 2 MB each, and larger files are refused with a message.",
+        "gr_feedback_item_attachments": "File attachments — upload evidence files (images, PDFs) per graded rubric. Files can be up to 50 MB each and are kept on this device, so they also open offline; with a database connection they are uploaded too, and a file added on another device is stored here the first time you open it. In a browser that can't store files on the device, files are limited to 2 MB each without a database connection. Larger files are refused with a message.",
         "gr_document_view_title": "Document view",
         "gr_document_view_body": "Essay submissions and uploaded Word (.docx) attachments render through the same paginated, formatted document view in both single-student and comparative grading — no more raw HTML dumps or a mismatched Word viewer. For .docx files, a \"View as sent\" toggle switches to the original file rendering if the formatted conversion loses layout detail.",
         "gr_document_comments_body": "Select text in that document view to leave an inline comment, anchored right on the passage it refers to. Comments show in a sidebar below the document — resolve or delete them as needed. This is a grading-side annotation tool for the teacher; students don't see or reply to these comments.",
@@ -6865,6 +6871,7 @@
         "da_sync_item_conflict": "Conflict resolution: when local and cloud data differ, the newest change wins. Edits made while offline are protected and never overwritten by older cloud data until they have synced.",
         "da_sync_item_loading": "Loading indicator: after signing in, a bar at the top of the screen shows the progress of loading your data from the cloud. On a new device or a large account this can take a while — your rubrics, grades and tests appear as soon as it finishes.",
         "da_sync_item_pending": "Pending sync indicator: when changes cannot be sent, a badge in the top bar shows how many changes are waiting and the oldest queued time. Press Retry now to send them again.",
+        "da_sync_item_lost_file": "Lost files: if a file added offline is no longer on the device when its change is sent (for example because the browser cleared its storage), the change is still saved without the file. Opening the attachment then says the file is lost and offers Remove attachment to undo adding it.",
         "da_stress_title": "Stress-test logging",
         "da_stress_body_prefix": "Admins can build with",
         "da_stress_body_mid": "to record diagnostic events (actions, sync results, errors — never essay text, comments, or grades) to a",

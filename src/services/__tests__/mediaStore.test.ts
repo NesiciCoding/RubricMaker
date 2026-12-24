@@ -1,6 +1,15 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { putBlob, getBlob, deleteBlob, listIds, estimateUsage, pruneOrphanedBlobs } from '../mediaStore';
+import {
+    putBlob,
+    getBlob,
+    deleteBlob,
+    listIds,
+    estimateUsage,
+    pruneOrphanedBlobs,
+    deleteFilesWrittenUpTo,
+} from '../mediaStore';
+import { takeWipeCutoff } from '../recordClock';
 
 function makeBlob(content: string, type = 'audio/webm'): Blob {
     return new Blob([content], { type });
@@ -64,6 +73,101 @@ describe('mediaStore', () => {
     it('listIds returns an empty array when the store is empty', async () => {
         expect(await listIds()).toEqual([]);
     });
+
+    it('putBlob rejects when the transaction aborts after the write request succeeded', async () => {
+        const realPut = IDBObjectStore.prototype.put;
+        const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+            this: IDBObjectStore,
+            ...args: Parameters<IDBObjectStore['put']>
+        ) {
+            const request = realPut.apply(this, args);
+            request.addEventListener('success', () => this.transaction.abort());
+            return request;
+        });
+        try {
+            await expect(putBlob('aborted', makeBlob('x'), 'audio/webm')).rejects.toBeDefined();
+        } finally {
+            spy.mockRestore();
+        }
+        expect(await getBlob('aborted')).toBeNull();
+    });
+});
+
+describe('attachment bytes', () => {
+    beforeEach(async () => {
+        for (const id of await listIds()) {
+            await deleteBlob(id);
+        }
+    });
+
+    function rmMediaKeys(): Promise<string[]> {
+        return new Promise((resolve, reject) => {
+            const open = indexedDB.open('rm_media');
+            open.onsuccess = () => {
+                const request = open.result.transaction('blobs', 'readonly').objectStore('blobs').getAllKeys();
+                request.onsuccess = () => {
+                    open.result.close();
+                    resolve(request.result.map(String));
+                };
+                request.onerror = () => reject(request.error);
+            };
+            open.onerror = () => reject(open.error);
+        });
+    }
+
+    it('are kept out of rm_media, where an older version sweeps every key that is not its recording', async () => {
+        await putBlob('att_a1', makeBlob('only copy'), 'application/pdf');
+        await putBlob('rec1', makeBlob('recording'), 'audio/webm');
+
+        expect(await rmMediaKeys()).toEqual(['rec1']);
+        expect(await getBlob('att_a1')).not.toBeNull();
+        expect((await listIds()).sort()).toEqual(['att_a1', 'rec1']);
+
+        await deleteBlob('att_a1');
+        expect(await getBlob('att_a1')).toBeNull();
+    });
+
+    it('deletes, in one sweep, only the files written before a given time', async () => {
+        const tick = () => new Promise((r) => setTimeout(r, 5));
+        await putBlob('att_old', makeBlob('previous account'), 'application/pdf');
+        await putBlob('rec1', makeBlob('recording'), 'audio/webm');
+        await tick();
+        const cutoff = new Date().toISOString();
+        await tick();
+        await putBlob('att_new', makeBlob('this session'), 'application/pdf');
+
+        expect(await deleteFilesWrittenUpTo(cutoff)).toBe(true);
+
+        expect((await listIds()).sort()).toEqual(['att_new', 'rec1']);
+    });
+
+    it('tells apart an old and a new file written in the very millisecond the wipe started', async () => {
+        const now = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-24T10:00:00.000Z'));
+        try {
+            await putBlob('att_old', makeBlob('previous account'), 'application/pdf');
+            const cutoff = takeWipeCutoff();
+            await putBlob('att_new', makeBlob('this session'), 'application/pdf');
+
+            expect(await deleteFilesWrittenUpTo(cutoff)).toBe(true);
+
+            expect(await listIds()).toEqual(['att_new']);
+        } finally {
+            now.mockRestore();
+        }
+    });
+
+    it('reports a sweep it could not make', async () => {
+        const open = vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+            throw new DOMException('broken', 'UnknownError');
+        });
+        try {
+            vi.resetModules();
+            const fresh = await import('../mediaStore');
+            expect(await fresh.deleteFilesWrittenUpTo(new Date().toISOString())).toBe(false);
+        } finally {
+            open.mockRestore();
+        }
+    });
 });
 
 describe('pruneOrphanedBlobs', () => {
@@ -80,6 +184,16 @@ describe('pruneOrphanedBlobs', () => {
         await pruneOrphanedBlobs(new Set(['kept']));
 
         expect((await listIds()).sort()).toEqual(['kept']);
+    });
+
+    it('leaves attachment and scan blobs alone: they are not recordings', async () => {
+        await putBlob('att_a1', makeBlob('1'), 'application/pdf');
+        await putBlob('scan_s1', makeBlob('2'), 'image/jpeg');
+        await putBlob('orphan', makeBlob('3'), 'audio/webm');
+
+        await pruneOrphanedBlobs(new Set());
+
+        expect((await listIds()).sort()).toEqual(['att_a1', 'scan_s1']);
     });
 
     it('deletes nothing when every blob is referenced', async () => {
@@ -126,5 +240,50 @@ describe('estimateUsage', () => {
             storage: { estimate: vi.fn().mockRejectedValue(new Error('nope')) },
         });
         expect(await estimateUsage()).toEqual({ usage: 0, quota: 0 });
+    });
+});
+
+describe('mediaStore where IndexedDB refuses Blob values (WebKit private mode)', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.resetModules();
+    });
+
+    it('keeps the bytes as an ArrayBuffer and gives them back as a Blob', async () => {
+        vi.resetModules();
+        const store = await import('../mediaStore');
+        const realPut = IDBObjectStore.prototype.put;
+        const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+            this: IDBObjectStore,
+            value: unknown,
+            key?: IDBValidKey
+        ) {
+            if ((value as { blob?: unknown }).blob) {
+                throw new DOMException('Error preparing Blob/File data to be stored in object store', 'UnknownError');
+            }
+            return realPut.call(this, value, key);
+        });
+
+        await store.putBlob('wk1', new Blob(['private bytes'], { type: 'text/plain' }), 'text/plain');
+        const record = await store.getBlob('wk1');
+        expect(record?.blob).toBeInstanceOf(Blob);
+        expect(record?.blob.type).toBe('text/plain');
+        expect(await record?.blob.text()).toBe('private bytes');
+        expect((await store.listRecords()).find((r) => r.id === 'wk1')?.blob.size).toBe(13);
+
+        put.mockClear();
+        await store.putBlob('wk2', new Blob(['again']), 'text/plain');
+        expect(put).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not retry a refusal that is not about the Blob, such as a full quota', async () => {
+        vi.resetModules();
+        const store = await import('../mediaStore');
+        vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+            throw new DOMException('full', 'QuotaExceededError');
+        });
+        await expect(store.putBlob('q1', new Blob(['x']), 'text/plain')).rejects.toMatchObject({
+            name: 'QuotaExceededError',
+        });
     });
 });

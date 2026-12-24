@@ -1,11 +1,13 @@
 import type { Attachment, ExportTemplate } from '../../types';
 import type { SupabaseAdapter } from './SupabaseAdapter';
 import { getCachedSignedUrl, setCachedSignedUrl } from './signedUrlCache';
+import { readAttachmentBlob } from '../attachmentStore';
+import { dataUrlToBlob } from '../../utils/fileToDataUrl';
 
 const SIGNED_URL_CACHE_PREFIX = 'rm_signed_url_';
 
-// Caps in-flight signed-URL requests during hydrate — an unbounded Promise.all over every
-// row would burst the storage endpoint with one request per attachment/template on every
+// Caps in-flight signed-URL requests during an export-template hydrate — an unbounded Promise.all
+// over every row would burst the storage endpoint with one request per template on every
 // cold-cache login, which doesn't scale as a self-hosted deployment's library grows.
 const HYDRATE_CONCURRENCY = 8;
 
@@ -22,30 +24,32 @@ async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T)
     return results;
 }
 
-function base64ToBlob(dataUrl: string): Blob {
-    const [header, b64] = dataUrl.split(',');
-    const mimeMatch = header.match(/:(.*?);/);
-    const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
-    const bytes = atob(b64);
-    const arr = new Uint8Array(bytes.length);
-    for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
-    return new Blob([arr], { type: mime });
-}
-
 export class AttachmentSync {
+    private fileLostListeners = new Set<(id: string) => void>();
+
     constructor(private adapter: SupabaseAdapter) {}
 
-    /** Upload an attachment that has a base64 dataUrl. Returns the storage path. */
-    async uploadAttachment(att: Attachment): Promise<string | null> {
-        if (!att.dataUrl.startsWith('data:')) return null; // already a URL
-        const blob = base64ToBlob(att.dataUrl);
-        return this.adapter.uploadAttachmentFile(att.id, blob, att.mimeType);
+    /** Fires when an attachment was just saved to the cloud without its file, which no longer exists anywhere. */
+    onAttachmentFileLost(cb: (id: string) => void): () => void {
+        this.fileLostListeners.add(cb);
+        return () => this.fileLostListeners.delete(cb);
+    }
+
+    /**
+     * The bytes a push should upload — inline, or from this device's blob store when the record has
+     * none and was never uploaded; null when there is nothing to send.
+     * A device read that fails throws, so the push is queued and retried rather than saved without its file.
+     */
+    private async attachmentBytes(att: Attachment): Promise<Blob | null> {
+        if (att.dataUrl.startsWith('data:')) return dataUrlToBlob(att.dataUrl)?.blob ?? null;
+        if (!att.storagePath) return readAttachmentBlob(att.id);
+        return null;
     }
 
     /** Upload an export template that has a base64 dataUrl. Returns the storage path. */
     async uploadExportTemplate(tpl: ExportTemplate): Promise<string | null> {
-        if (!tpl.dataUrl.startsWith('data:')) return null;
-        const blob = base64ToBlob(tpl.dataUrl);
+        const blob = dataUrlToBlob(tpl.dataUrl)?.blob;
+        if (!blob) return null;
         return this.adapter.uploadExportTemplateFile(tpl.id, blob);
     }
 
@@ -75,17 +79,22 @@ export class AttachmentSync {
 
     /** Push a single attachment to storage + metadata table. */
     async pushAttachment(att: Attachment, guard?: () => void): Promise<void> {
-        const { dataUrl, ...meta } = att;
-        let storagePath: string | undefined;
+        const { dataUrl, fileLost: _fileLost, ...rest } = att;
 
         guard?.();
-        if (dataUrl.startsWith('data:')) {
-            const path = await this.uploadAttachment(att);
-            storagePath = path ?? undefined;
+        const blob = await this.attachmentBytes(att);
+        // No bytes in the record, on this device or in the cloud: the file is gone for good. The record is
+        // still saved, marked, so every device can say so instead of waiting for a file that won't come.
+        const fileLost = !blob && !att.storagePath && !/^https?:/.test(dataUrl);
+        let storagePath: string | undefined;
+        if (blob) {
+            guard?.();
+            storagePath = (await this.adapter.uploadAttachmentFile(att.id, blob, att.mimeType)) ?? undefined;
         }
         // The metadata row is written for whoever is signed in now, so re-check after the upload.
         guard?.();
-        await this.adapter.upsertAttachment(meta, storagePath);
+        await this.adapter.upsertAttachment(fileLost ? { ...rest, fileLost: true } : rest, storagePath);
+        if (fileLost && !att.fileLost) for (const cb of this.fileLostListeners) cb(att.id);
     }
 
     /** Push a single export template to storage + metadata table. */
@@ -102,13 +111,14 @@ export class AttachmentSync {
         await this.adapter.upsertExportTemplate(meta, storagePath);
     }
 
-    /** Hydrate attachments: fetch metadata + resolve signed URLs. Returns Attachment[] with dataUrl set. */
+    /**
+     * Hydrate attachment metadata only. The bytes are fetched when a file is opened
+     * (services/attachmentStore → resolveAttachmentUrl) and then kept on the device, so a hydrate
+     * makes no per-attachment signed-URL request and its records stay stable between hydrates.
+     */
     async hydrateAttachments(): Promise<Attachment[]> {
         const rows = await this.adapter.fetchAttachments();
-        return mapWithConcurrency(rows, HYDRATE_CONCURRENCY, async (row) => {
-            const dataUrl = row.storagePath ? await this.resolveAttachmentUrl(row.id, row.storagePath) : '';
-            return { ...(row as Omit<Attachment, 'dataUrl'>), dataUrl };
-        });
+        return rows.map((row) => ({ ...row, dataUrl: '' }));
     }
 
     /** Hydrate export templates: fetch metadata + resolve signed URLs. */
