@@ -86,6 +86,12 @@ export interface GradeScale {
     name: string;
     type: GradeScaleType;
     ranges: GradeRange[];
+    /** Published read-only to every teacher in the same school (migration 128). */
+    sharedWithSchool?: boolean;
+    /** Optional school default within the shared library; teachers can use it as their own default. */
+    schoolDefault?: boolean;
+    /** Transient marker for a colleague's shared row; it is never pushed back to the server. */
+    schoolShared?: boolean;
     /** ISO timestamp of the last local edit; used for last-write-wins sync conflict resolution */
     updatedAt?: string;
 }
@@ -124,6 +130,12 @@ export interface ExportTemplate {
     headingSize?: number;
     headingColor?: string;
     bodyFont?: string;
+    /** Published read-only to every teacher in the same school (migration 128). */
+    sharedWithSchool?: boolean;
+    /** Optional school default within the shared library; teachers can use it as their own default. */
+    schoolDefault?: boolean;
+    /** Transient marker for a colleague's shared row; it is never pushed back to the server. */
+    schoolShared?: boolean;
     size: number;
     addedAt: string;
 }

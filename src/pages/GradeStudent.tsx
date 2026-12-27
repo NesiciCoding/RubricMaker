@@ -34,6 +34,7 @@ import Topbar from '../components/Layout/Topbar';
 import CommentBankModal from '../components/Comments/CommentBankModal';
 import RubricGrammarPanel from '../components/Grammar/RubricGrammarPanel';
 import RubricSelfAssessmentSummary from '../components/Students/RubricSelfAssessmentSummary';
+import AccommodationBadges from '../components/Students/AccommodationBadges';
 import { rubricSelfAssessment } from '../utils/rubricSelfAssessment';
 import { formatDate } from '../utils/dateFormat';
 import AttachmentViewer from '../components/Attachments/AttachmentViewer';
@@ -1351,6 +1352,14 @@ function GradeStudentEditor() {
                 }
             />
             <div className="page-content fade-in" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+                <div className="no-print" style={{ marginBottom: 8 }}>
+                    <AccommodationBadges
+                        readAloud={student.readAloudAccommodation}
+                        time={student.timeAccommodation}
+                        extraTimePercent={student.extraTimePercent}
+                        style={{ marginLeft: 0, marginRight: 6 }}
+                    />
+                </div>
                 {/* Print-only header */}
                 <div className="print-only" style={{ marginBottom: 16 }}>
                     <h2 style={{ margin: 0 }}>{rubric.name}</h2>

@@ -14,6 +14,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { isAssignmentNotYetOpen } from '../_shared/assignmentWindow.ts';
+import { accommodatedDeadline, parseStudentAccommodations } from '../_shared/accommodations.ts';
 
 const CORS = {
     'Access-Control-Allow-Origin': '*',
@@ -63,14 +64,34 @@ serve(async (req) => {
     const { data: assignment, error: assignErr } = await admin
         .from('essay_assignments')
         .select(
-            'rubric_id, student_id, title, prompt, min_words, max_words, time_limit_minutes, require_seb, expires_at, opens_at, read_only_after_submit, content_language'
+            'owner_id, rubric_id, student_id, title, prompt, min_words, max_words, time_limit_minutes, require_seb, expires_at, opens_at, created_at, read_only_after_submit, content_language'
         )
         .eq('id', assignmentId)
         .single();
 
     if (assignErr || !assignment) return json({ error: 'Assignment not found' }, 404);
 
-    if (assignment.expires_at && new Date(assignment.expires_at) < new Date()) {
+    // Best-effort: a missing/anonymized student row must not fail the whole request, the
+    // accommodation just defaults off.
+    const { data: student } = await admin
+        .from('students')
+        .select('data')
+        .eq('id', assignment.student_id)
+        .eq('owner_id', assignment.owner_id)
+        .single();
+    const {
+        readAloud: readAloudAccommodation,
+        time: timeAccommodation,
+        extraTimePercent,
+    } = parseStudentAccommodations(student?.data);
+    const effectiveExpiresAt = accommodatedDeadline(
+        assignment.opens_at ?? assignment.created_at,
+        assignment.expires_at,
+        timeAccommodation,
+        extraTimePercent
+    );
+
+    if (effectiveExpiresAt && new Date(effectiveExpiresAt) < new Date()) {
         return json({ error: 'Assignment has expired' }, 410);
     }
 
@@ -87,9 +108,12 @@ serve(async (req) => {
         maxWords: assignment.max_words ?? null,
         timeLimitMinutes: assignment.time_limit_minutes ?? null,
         requireSEB: assignment.require_seb,
-        expiresAt: assignment.expires_at ?? null,
+        expiresAt: effectiveExpiresAt,
         opensAt: assignment.opens_at ?? null,
         readOnlyAfterSubmit: assignment.read_only_after_submit,
         contentLanguage: assignment.content_language ?? null,
+        readAloudAccommodation,
+        timeAccommodation,
+        extraTimePercent,
     });
 });

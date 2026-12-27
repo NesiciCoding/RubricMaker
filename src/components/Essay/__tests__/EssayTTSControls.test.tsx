@@ -140,4 +140,31 @@ describe('EssayTTSControls', () => {
         render(<EssayTTSControls contentHtml="<p>Hello</p>" lang="en" />);
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     });
+
+    it('renders the instructions button only when instructionsText is present and speaks the instructions', () => {
+        mockStatus('idle');
+        const { rerender } = render(
+            <EssayTTSControls
+                promptText="Read me"
+                instructionsText="Write 200 words"
+                contentHtml="<p>Hello</p>"
+                lang="en"
+            />
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'tts.read_instructions' }));
+        expect(mockSpeak).toHaveBeenCalledWith('Write 200 words');
+
+        mockStatus('speaking');
+        rerender(<EssayTTSControls instructionsText="Write 200 words" contentHtml="<p>Hello</p>" lang="en" />);
+        fireEvent.click(screen.getByRole('button', { name: 'tts.read_instructions' }));
+        expect(mockPause).toHaveBeenCalledTimes(1);
+
+        mockStatus('paused');
+        rerender(<EssayTTSControls instructionsText="Write 200 words" contentHtml="<p>Hello</p>" lang="en" />);
+        fireEvent.click(screen.getByRole('button', { name: 'tts.read_instructions' }));
+        expect(mockResume).toHaveBeenCalledTimes(1);
+
+        rerender(<EssayTTSControls contentHtml="<p>Hello</p>" lang="en" />);
+        expect(screen.queryByRole('button', { name: 'tts.read_instructions' })).not.toBeInTheDocument();
+    });
 });

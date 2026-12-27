@@ -40,7 +40,13 @@ import Papa from 'papaparse';
 import { staleCohortOverridePatch } from '../utils/cohortOverrides';
 import { CSV_UNPARSE_OPTIONS } from '../utils/csvOptions';
 import { downloadCsv } from '../utils/csvDownload';
-import { parseTimeAccommodation } from '../utils/timeAccommodation';
+import {
+    DEFAULT_EXTRA_TIME_PERCENT,
+    MAX_EXTRA_TIME_PERCENT,
+    MIN_EXTRA_TIME_PERCENT,
+    parseExtraTimePercent,
+    parseTimeAccommodation,
+} from '../utils/timeAccommodation';
 import { findDuplicateStudent, isValidEmail, studentExportRows } from '../utils/studentValidation';
 import CsvImportModal from '../components/Students/CsvImportModal';
 import ClassShareModal from '../components/Students/ClassShareModal';
@@ -211,6 +217,7 @@ export default function StudentsPage() {
     const [editStudentTrack, setEditStudentTrack] = useState<VoTrack | ''>('');
     const [editStudentReadAloud, setEditStudentReadAloud] = useState(false);
     const [editStudentTimeAccommodation, setEditStudentTimeAccommodation] = useState<TimeAccommodation | ''>('');
+    const [editStudentExtraTimePercent, setEditStudentExtraTimePercent] = useState(String(DEFAULT_EXTRA_TIME_PERCENT));
     const rowMenu = useContextMenu();
     const [rowMenuStudentId, setRowMenuStudentId] = useState<string | null>(null);
     const { close: closeRowMenu } = rowMenu;
@@ -621,6 +628,10 @@ export default function StudentsPage() {
                 schoolYear: targetYears.length ? editStudentYear || undefined : undefined,
                 readAloudAccommodation: editStudentReadAloud || undefined,
                 timeAccommodation: editStudentTimeAccommodation || undefined,
+                extraTimePercent:
+                    editStudentTimeAccommodation === 'extra'
+                        ? parseExtraTimePercent(editStudentExtraTimePercent)
+                        : undefined,
                 pastClassMemberships: isTransfer
                     ? [
                           ...(prev.pastClassMemberships ?? []),
@@ -642,6 +653,10 @@ export default function StudentsPage() {
                 schoolYear: getClassYears(newStudentClass).length ? editStudentYear || undefined : undefined,
                 readAloudAccommodation: editStudentReadAloud || undefined,
                 timeAccommodation: editStudentTimeAccommodation || undefined,
+                extraTimePercent:
+                    editStudentTimeAccommodation === 'extra'
+                        ? parseExtraTimePercent(editStudentExtraTimePercent)
+                        : undefined,
             });
         }
         setName('');
@@ -661,6 +676,7 @@ export default function StudentsPage() {
         setEditStudentYear('');
         setEditStudentReadAloud(false);
         setEditStudentTimeAccommodation('');
+        setEditStudentExtraTimePercent(String(DEFAULT_EXTRA_TIME_PERCENT));
         setShowAddModal(true);
     }
 
@@ -690,6 +706,7 @@ export default function StudentsPage() {
         setEditStudentYear(s.schoolYear ?? '');
         setEditStudentReadAloud(s.readAloudAccommodation ?? false);
         setEditStudentTimeAccommodation(s.timeAccommodation ?? '');
+        setEditStudentExtraTimePercent(String(s.extraTimePercent ?? DEFAULT_EXTRA_TIME_PERCENT));
         setShowAddModal(true);
     }
 
@@ -1658,6 +1675,31 @@ export default function StudentsPage() {
                                             {t('studentsPage.form_time_accommodation_untimed')}
                                         </option>
                                     </select>
+                                    {editStudentTimeAccommodation === 'extra' && (
+                                        <div style={{ marginTop: 8 }}>
+                                            <label htmlFor="student-extra-time-percent">
+                                                {t('studentsPage.form_extra_time_percent')}
+                                            </label>
+                                            <input
+                                                id="student-extra-time-percent"
+                                                type="number"
+                                                min={MIN_EXTRA_TIME_PERCENT}
+                                                max={MAX_EXTRA_TIME_PERCENT}
+                                                step={1}
+                                                value={editStudentExtraTimePercent}
+                                                onChange={(e) => setEditStudentExtraTimePercent(e.target.value)}
+                                                onBlur={() =>
+                                                    setEditStudentExtraTimePercent(
+                                                        String(parseExtraTimePercent(editStudentExtraTimePercent))
+                                                    )
+                                                }
+                                                style={{ maxWidth: 120 }}
+                                            />
+                                            <p className="text-xs text-muted" style={{ margin: '4px 0 0' }}>
+                                                {t('studentsPage.form_extra_time_percent_hint')}
+                                            </p>
+                                        </div>
+                                    )}
                                     <p className="text-xs text-muted" style={{ margin: '4px 0 0' }}>
                                         {t('studentsPage.form_time_accommodation_hint')}
                                     </p>

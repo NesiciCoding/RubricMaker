@@ -35,6 +35,51 @@ describe('StorageSync.pushAll', () => {
         expect(result).toEqual({ success: false, error: 'student rejected' });
     });
 
+    it('skips school-shared library rows, so colleagues items are never pushed as own', async () => {
+        vi.spyOn(adapter, 'isConnected').mockReturnValue(true);
+        const upsertScale = vi.spyOn(adapter, 'upsertGradeScale').mockResolvedValue({ success: true });
+        const pushTemplate = vi.spyOn(storageSync.attachmentSync, 'pushExportTemplate').mockResolvedValue(undefined);
+        vi.spyOn(adapter, 'saveSettings').mockResolvedValue({ success: true });
+        vi.spyOn(adapter, 'getCurrentUserId').mockReturnValue('user1');
+
+        const empty = Object.fromEntries(
+            Object.entries(loadStore()).map(([k, v]) => [k, Array.isArray(v) ? [] : v])
+        ) as ReturnType<typeof loadStore>;
+        const ownScale = { id: 'gs-own', name: 'Own', type: 'custom' as const, ranges: [] };
+        const sharedScale = {
+            id: 'gs-shared',
+            name: 'Shared',
+            type: 'custom' as const,
+            ranges: [],
+            schoolShared: true,
+        };
+        const ownTemplate = {
+            id: 'et-own',
+            name: 'Own',
+            dataUrl: '',
+            levelHeaders: [],
+            size: 1,
+            addedAt: '2026-01-01T00:00:00.000Z',
+        };
+        const sharedTemplate = {
+            ...ownTemplate,
+            id: 'et-shared',
+            name: 'Shared',
+            schoolShared: true,
+        };
+        const result = await storageSync.pushAll({
+            ...empty,
+            gradeScales: [ownScale, sharedScale],
+            exportTemplates: [ownTemplate, sharedTemplate],
+        });
+
+        expect(upsertScale).toHaveBeenCalledTimes(1);
+        expect(upsertScale).toHaveBeenCalledWith(ownScale);
+        expect(pushTemplate).toHaveBeenCalledTimes(1);
+        expect(pushTemplate).toHaveBeenCalledWith(ownTemplate, expect.any(Function));
+        expect(result).toEqual({ success: true });
+    });
+
     it('uploads folders on the first push, so local folders reach the cloud (#850)', async () => {
         vi.spyOn(adapter, 'isConnected').mockReturnValue(true);
         const upsertFolder = vi.spyOn(adapter, 'upsertFolder').mockResolvedValue({ success: true });

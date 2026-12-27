@@ -72,6 +72,7 @@ export type AuthoringValue = Pick<
     | 'deleteQuestionBankItems'
     | 'bulkUpdateQuestionBankItems'
     | 'addExportTemplate'
+    | 'updateExportTemplate'
     | 'deleteExportTemplate'
     | 'saveUserTemplate'
     | 'deleteUserTemplate'
@@ -116,6 +117,7 @@ export type AuthoringActions = Pick<
     | 'deleteQuestionBankItems'
     | 'bulkUpdateQuestionBankItems'
     | 'addExportTemplate'
+    | 'updateExportTemplate'
     | 'deleteExportTemplate'
     | 'syncRubricSnapshot'
     | 'fetchRubricVersions'
@@ -299,6 +301,7 @@ export function createAuthoringActions(ctx: StoreActionsCtx): AuthoringActions {
         if (isOffline()) void askToKeepDeviceData();
         return template;
     };
+    const updateExportTemplate = (t: ExportTemplate) => dispatch({ type: 'UPDATE_EXPORT_TEMPLATE', payload: t });
     const deleteExportTemplate = (id: string) => {
         dispatch({ type: 'DELETE_EXPORT_TEMPLATE', id });
         void deleteExportTemplateBlobs([id]);
@@ -385,6 +388,7 @@ export function createAuthoringActions(ctx: StoreActionsCtx): AuthoringActions {
         deleteQuestionBankItems,
         bulkUpdateQuestionBankItems,
         addExportTemplate,
+        updateExportTemplate,
         deleteExportTemplate,
         syncRubricSnapshot,
         fetchRubricVersions,

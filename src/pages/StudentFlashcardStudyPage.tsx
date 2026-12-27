@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, AlertTriangle, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useFlashcards, useSettings, useStudents } from '../context/AppContext';
+import AccommodationBadges from '../components/Students/AccommodationBadges';
 import { useDbStatus } from '../hooks/useDbStatus';
 import FlashcardStudySession from '../components/Flashcards/FlashcardStudySession';
 import FlashcardInsightsPanel from '../components/Flashcards/FlashcardInsightsPanel';
@@ -31,6 +32,7 @@ export default function StudentFlashcardStudyPage() {
     const { isConnected } = useDbStatus();
 
     const student = students.find((s) => s.id === studentId);
+    const readAloud = student?.readAloudAccommodation ?? false;
     const localDeck = flashcardDecks.find((d) => d.id === deckId) ?? null;
     const localReview = flashcardReviews.find((r) => r.id === `${deckId}:${studentId}`) ?? null;
 
@@ -71,6 +73,7 @@ export default function StudentFlashcardStudyPage() {
     const initialReview = remoteReview ?? localReview;
     // Frozen at first render of the session; live insights come from sessionStates.
     const [sessionStates, setSessionStates] = useState<Record<string, FlashcardCardState> | null>(null);
+    const speechLang = (document.documentElement.lang || 'en').split('-')[0];
 
     const insights = useMemo(() => {
         if (!deck) return null;
@@ -149,6 +152,12 @@ export default function StudentFlashcardStudyPage() {
                             {student.name}
                         </div>
                     )}
+                    <AccommodationBadges
+                        readAloud={readAloud}
+                        time={student?.timeAccommodation}
+                        extraTimePercent={student?.extraTimePercent}
+                        style={{ marginLeft: 0, marginTop: 4 }}
+                    />
                 </div>
             </div>
 
@@ -210,6 +219,8 @@ export default function StudentFlashcardStudyPage() {
                                 deck={deck}
                                 initialStates={initialReview?.cardStates ?? {}}
                                 onStatesChange={handleStatesChange}
+                                readAloud={readAloud}
+                                lang={speechLang}
                             />
                         </div>
                     </>

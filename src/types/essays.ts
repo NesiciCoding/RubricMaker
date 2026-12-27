@@ -1,4 +1,5 @@
 import type { ProctorEvent } from './tests';
+import type { TimeAccommodation } from './roster';
 
 /** Payload returned by the get-essay-assignment edge function. */
 export interface EssayAssignmentContent {
@@ -16,6 +17,12 @@ export interface EssayAssignmentContent {
     readOnlyAfterSubmit: boolean;
     /** BCP-47 base code of the language the essay is written in — drives read-aloud voices and `lang` attributes (#956). Null when unset (English). */
     contentLanguage: string | null;
+    /** The assigned student's current Student.readAloudAccommodation, resolved server-side. */
+    readAloudAccommodation?: boolean;
+    /** The assigned student's current Student.timeAccommodation, resolved server-side. */
+    timeAccommodation?: TimeAccommodation;
+    /** The assigned student's current Student.extraTimePercent, resolved server-side. */
+    extraTimePercent?: number;
 }
 
 /** Configuration for a teacher-created essay assignment, encoded into the student's URL */
@@ -64,6 +71,12 @@ export interface EssayAssignment {
      * fall back to the interface language (Dutch UI reading an English essay with a Dutch voice).
      */
     contentLanguage?: string;
+    /** Snapshot of the student's Student.readAloudAccommodation at share-link generation time. */
+    readAloudAccommodation?: boolean;
+    /** Snapshot of the student's Student.timeAccommodation at share-link generation time. */
+    timeAccommodation?: TimeAccommodation;
+    /** Snapshot of the student's Student.extraTimePercent at share-link generation time. */
+    extraTimePercent?: number;
 }
 
 /** Saved essay configuration not yet assigned to any student — used to prepare assignments in advance */

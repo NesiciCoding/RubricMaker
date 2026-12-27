@@ -7,6 +7,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { resolveStudentEmail } from './email.ts';
 import { isAssignmentNotYetOpen } from '../_shared/assignmentWindow.ts';
+import { accommodatedDeadline, parseStudentAccommodations } from '../_shared/accommodations.ts';
 
 const CORS = {
     'Access-Control-Allow-Origin': '*',
@@ -93,7 +94,7 @@ serve(async (req) => {
     // Fetch assignment for server-side validation (include student_id for roster check below)
     const { data: assignment, error: assignErr } = await admin
         .from('essay_assignments')
-        .select('id, student_id, max_words, min_words, expires_at, opens_at')
+        .select('id, owner_id, student_id, max_words, min_words, expires_at, opens_at, created_at')
         .eq('id', assignmentId)
         .single();
 
@@ -117,8 +118,21 @@ serve(async (req) => {
         }
     }
 
-    // Expiry check
-    if (assignment.expires_at && new Date(assignment.expires_at) < new Date()) {
+    // Expiry check (with the student's extra time applied, as on the get-essay-assignment read)
+    const { data: accommodationRow } = await admin
+        .from('students')
+        .select('data')
+        .eq('id', assignment.student_id)
+        .eq('owner_id', assignment.owner_id)
+        .single();
+    const { time: timeAccommodation, extraTimePercent } = parseStudentAccommodations(accommodationRow?.data);
+    const effectiveExpiresAt = accommodatedDeadline(
+        assignment.opens_at ?? assignment.created_at,
+        assignment.expires_at,
+        timeAccommodation,
+        extraTimePercent
+    );
+    if (effectiveExpiresAt && new Date(effectiveExpiresAt) < new Date()) {
         return json({ error: 'Assignment deadline has passed' }, 403);
     }
 

@@ -86,7 +86,7 @@ const TEACHER_FEATURES = [
         icon: BarChart3,
         key: 'analytics_export',
         title: 'Analytics & Export',
-        desc: 'Your dashboard opens with a student snapshot — CEFR, grammar, and vocabulary mastery plus a needs-attention flag for every student, colour-coded and filterable by class — follow progress across rubrics and tests, ask your own statistics questions, then export grades (with ready-made gradebook presets), report cards, essays, and assignment deadlines in the format that works for you. Rubric criteria get the same quality analysis as test questions, so you can see which descriptors are doing the work.',
+        desc: 'Your dashboard opens with a student snapshot — CEFR, grammar, and vocabulary mastery plus a needs-attention flag for every student, colour-coded and filterable by class — follow progress across rubrics and tests, ask your own statistics questions, then export grades (with ready-made gradebook presets), report cards, essays, and assignment deadlines in the format that works for you. Rubric criteria get the same quality analysis as test questions, so you can see which descriptors are doing the work. Share grade scales and export templates with your school library, mark an optional school default, and use a shared item as your default without copying it so later owner changes are followed, while keeping your own items.',
         color: '#06b6d4',
     },
     {
@@ -257,7 +257,7 @@ const STUDENT_FEATURES = [
         icon: ClipboardCheck,
         key: 'take_a_test',
         title: 'Take a Test',
-        desc: 'Open a test link from your teacher, answer the questions with a countdown timer, flag any to revisit, and jump between them from a colour-coded question map, then submit — your answers save automatically as you go. Practice tests can be retaken and never affect your graded results. If your teacher has enabled the read-aloud accommodation for you, passages, questions and answer options can be read aloud in any test, including graded ones. Your teacher can also give you extra time, or no time limit, on timed grammaticality-judgement sentences.',
+        desc: 'Open a test link from your teacher, answer the questions with a countdown timer, flag any to revisit, and jump between them from a colour-coded question map, then submit — your answers save automatically as you go. Practice tests can be retaken and never affect your graded results. If your teacher has enabled the read-aloud accommodation for you, passages, questions, answer options, essay prompts and instructions, flashcards and rubric feedback can be read aloud. Your teacher can also give you extra time, with a percentage they choose, or no time limit, on whole tests, essays, assignment deadlines and timed grammaticality-judgement sentences.',
         color: '#3b82f6',
     },
     {

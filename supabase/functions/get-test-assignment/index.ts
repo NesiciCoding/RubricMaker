@@ -33,6 +33,7 @@ import {
 } from '../_shared/testScoring.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { isAssignmentNotYetOpen } from '../_shared/assignmentWindow.ts';
+import { accommodatedDeadline, parseStudentAccommodations } from '../_shared/accommodations.ts';
 
 const CORS = {
     'Access-Control-Allow-Origin': '*',
@@ -231,13 +232,33 @@ serve(async (req) => {
 
     const { data: assignment, error: assignErr } = await admin
         .from('test_assignments')
-        .select('owner_id, test_id, student_id, require_seb, duration_minutes, expires_at, opens_at')
+        .select('owner_id, test_id, student_id, require_seb, duration_minutes, expires_at, opens_at, created_at')
         .eq('id', assignmentId)
         .single();
 
     if (assignErr || !assignment) return json({ error: 'Assignment not found' }, 404);
 
-    if (assignment.expires_at && new Date(assignment.expires_at) < new Date()) {
+    // Best-effort: a missing/anonymized student row must not fail the whole request, the
+    // accommodation just defaults off.
+    const { data: student } = await admin
+        .from('students')
+        .select('data')
+        .eq('id', assignment.student_id)
+        .eq('owner_id', assignment.owner_id)
+        .single();
+    const {
+        readAloud: readAloudAccommodation,
+        time: timeAccommodation,
+        extraTimePercent,
+    } = parseStudentAccommodations(student?.data);
+    const effectiveExpiresAt = accommodatedDeadline(
+        assignment.opens_at ?? assignment.created_at,
+        assignment.expires_at,
+        timeAccommodation,
+        extraTimePercent
+    );
+
+    if (effectiveExpiresAt && new Date(effectiveExpiresAt) < new Date()) {
         return json({ error: 'Assignment has expired' }, 410);
     }
 
@@ -254,29 +275,16 @@ serve(async (req) => {
 
     if (testErr || !test) return json({ error: 'Test not found' }, 404);
 
-    // Best-effort: a missing/anonymized student row must not fail the whole request, the
-    // accommodation just defaults off.
-    const { data: student } = await admin
-        .from('students')
-        .select('data')
-        .eq('id', assignment.student_id)
-        .eq('owner_id', assignment.owner_id)
-        .single();
-    const readAloudAccommodation = !!(student?.data as { readAloudAccommodation?: boolean } | null)
-        ?.readAloudAccommodation;
-    const rawTimeAccommodation = (student?.data as { timeAccommodation?: unknown } | null)?.timeAccommodation;
-    const timeAccommodation =
-        rawTimeAccommodation === 'extra' || rawTimeAccommodation === 'untimed' ? rawTimeAccommodation : undefined;
-
     return json({
         testId: assignment.test_id,
         studentId: assignment.student_id,
         requireSEB: assignment.require_seb,
         durationMinutes: assignment.duration_minutes ?? null,
-        expiresAt: assignment.expires_at ?? null,
+        expiresAt: effectiveExpiresAt,
         opensAt: assignment.opens_at ?? null,
         test: toStudentSafeTest(test.data),
         readAloudAccommodation,
         timeAccommodation,
+        extraTimePercent,
     });
 });

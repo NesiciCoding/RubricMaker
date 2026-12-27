@@ -10,6 +10,7 @@ interface Props {
     onChange: (value: string) => void;
     lang?: string;
     timeAccommodation?: TimeAccommodation;
+    extraTimePercent?: number;
 }
 
 const encode = (response: GjtResponse) => JSON.stringify(response);
@@ -30,12 +31,12 @@ const textareaStyle: React.CSSProperties = {
  * when there is one (a sentence that runs out is recorded as timed out). With the correction step on, the
  * sentences judged incorrect are then rewritten without a time limit.
  */
-export default function GjtAnswer({ question, value, onChange, lang, timeAccommodation }: Props) {
+export default function GjtAnswer({ question, value, onChange, lang, timeAccommodation, extraTimePercent }: Props) {
     const { t } = useTranslation();
     const id = useId();
     const items = (question.gjtItems ?? []).filter((item) => item.sentence.trim() !== '');
     const response = parseGjtResponse(value);
-    const seconds = accommodatedSeconds(question.gjtSecondsPerItem ?? 0, timeAccommodation);
+    const seconds = accommodatedSeconds(question.gjtSecondsPerItem ?? 0, timeAccommodation, extraTimePercent);
     const index = items.findIndex((item) => !(item.id in response.judgements));
     const current = index >= 0 ? items[index] : undefined;
     const [started, setStarted] = useState(false);

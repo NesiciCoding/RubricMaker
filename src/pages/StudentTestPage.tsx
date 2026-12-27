@@ -42,6 +42,8 @@ import { deliveredTest, deliveredVariantIds } from '../utils/variantDelivery';
 import SubmitReviewDialog from '../components/Tests/SubmitReviewDialog';
 import PageTour from '../components/Tour/PageTour';
 import { usePageTourState } from '../hooks/usePageTourState';
+import AccommodationBadges from '../components/Students/AccommodationBadges';
+import { accommodatedDeadline, accommodatedMinutes } from '@shared/accommodations';
 import type {
     TestAnswer,
     CertaintyLevel,
@@ -148,6 +150,7 @@ export default function StudentTestPage() {
                   test: assignment.test,
                   readAloudAccommodation: assignment.readAloudAccommodation,
                   timeAccommodation: assignment.timeAccommodation,
+                  extraTimePercent: assignment.extraTimePercent,
               }
             : undefined
     );
@@ -172,10 +175,11 @@ export default function StudentTestPage() {
     // (assessment/placement) it's gated on the student's accommodation setting (roadmap
     // Phase 44, §6.2) so it doesn't quietly help everyone on a test that's meant to measure
     // unassisted reading.
-    const readAloudAllowed =
-        test?.mode === 'practice' ||
-        (resolvedContent?.readAloudAccommodation ?? assignment?.readAloudAccommodation ?? false);
+    const readAloudAccommodation =
+        resolvedContent?.readAloudAccommodation ?? assignment?.readAloudAccommodation ?? false;
+    const readAloudAllowed = test?.mode === 'practice' || readAloudAccommodation;
     const timeAccommodation = resolvedContent?.timeAccommodation ?? assignment?.timeAccommodation;
+    const extraTimePercent = resolvedContent?.extraTimePercent ?? assignment?.extraTimePercent;
     // Tracks an 'expired' result from the edge function so the expiry guard fires
     // even for short-code links that have no expiresAt embedded in the URL.
     const [contentExpired, setContentExpired] = useState(false);
@@ -781,7 +785,16 @@ export default function StudentTestPage() {
     // ── Guard: expired ─────────────────────────────────────────────────────────
     // contentExpired is set when the edge function returns 410 for a short-code
     // link; effectiveExpiresAt also covers legacy links with expiresAt embedded.
-    const effectiveExpiresAt = resolvedContent?.expiresAt ?? assignment.expiresAt ?? null;
+    // Offline share links carry no server-resolved content, so their deadline is extended here
+    // with the same rule the edge functions use. DB content already comes with the extension.
+    const effectiveExpiresAt = assignment?.test
+        ? accommodatedDeadline(
+              assignment.opensAt ?? assignment.createdAt,
+              assignment.expiresAt,
+              timeAccommodation,
+              extraTimePercent
+          )
+        : (resolvedContent?.expiresAt ?? assignment?.expiresAt ?? null);
     if (contentExpired || (effectiveExpiresAt && new Date(effectiveExpiresAt) < new Date())) {
         return (
             <CenteredMessage>
@@ -1037,8 +1050,17 @@ export default function StudentTestPage() {
                                       })}
                             </div>
                         )}
+                        <AccommodationBadges
+                            readAloud={readAloudAccommodation}
+                            time={timeAccommodation}
+                            extraTimePercent={extraTimePercent}
+                        />
                         <CountdownTimer
-                            durationMinutes={assignment?.durationMinutes ?? resolvedContent?.durationMinutes ?? null}
+                            durationMinutes={accommodatedMinutes(
+                                assignment?.durationMinutes ?? resolvedContent?.durationMinutes ?? null,
+                                timeAccommodation,
+                                extraTimePercent
+                            )}
                             storageKey={draftKey + '_timer'}
                             submitted={submitted}
                             resetSignal={retakeCount}
@@ -1369,6 +1391,7 @@ export default function StudentTestPage() {
                                         hideTotal={isStaircase || isGenerator}
                                         readAloudAllowed={readAloudAllowed}
                                         timeAccommodation={timeAccommodation}
+                                        extraTimePercent={extraTimePercent}
                                         lang={resolveQuestionContentLanguage(
                                             question,
                                             (test?.sections ?? []).find((sec) => sec.id === question.sectionId),

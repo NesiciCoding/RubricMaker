@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import Avatar from '../components/ui/Avatar';
 import LanguageSelect from '../components/ui/LanguageSelect';
 import PassageReadAloud from '../components/Tests/PassageReadAloud';
+import AccommodationBadges from '../components/Students/AccommodationBadges';
 import PageTour from '../components/Tour/PageTour';
 import { STATUS } from 'react-joyride';
 import type { EventData } from 'react-joyride';
@@ -95,6 +96,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { usePortalPeerReviews } from '../hooks/usePortalPeerReviews';
 import { PortalPeerReviewsToWrite } from '../components/Students/PortalPeerReviewsToWrite';
 import { portalTaskPath } from '../utils/portalReturn';
+import { accommodatedDeadline, accommodatedMinutes } from '@shared/accommodations';
 
 // How many times, 10 s apart, a just-opened assignment missing from every list is asked for again.
 const OPENING_RETRIES = 6;
@@ -108,6 +110,10 @@ function scrollToSection(id: string) {
         typeof window.matchMedia === 'function' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.getElementById(id)?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+}
+
+function openPortalLocation(path: string) {
+    window.location.hash = path;
 }
 
 function criterionPct(
@@ -706,21 +712,27 @@ export default function StudentPortalPage() {
     const dbConfig = loadSupabaseConfig();
 
     function buildEssayUrl(row: StudentEssayAssignmentSummary): string {
+        // The card passed here carries the display deadline; the link takes the raw row, because
+        // the essay page applies the student's extra time itself.
+        const source = essayRows.find((r) => r.teacherKey === row.teacherKey && r.studentId === row.studentId) ?? row;
         const assignment: EssayAssignment = {
-            teacherKey: row.teacherKey,
-            rubricId: row.rubricId,
-            studentId: row.studentId,
-            title: row.title,
-            prompt: row.prompt ?? undefined,
-            minWords: row.minWords ?? undefined,
-            maxWords: row.maxWords ?? undefined,
-            timeLimitMinutes: row.timeLimitMinutes ?? undefined,
-            requireSEB: row.requireSEB,
-            readOnlyAfterSubmit: row.readOnlyAfterSubmit,
-            createdAt: row.createdAt,
-            expiresAt: row.expiresAt ?? undefined,
+            teacherKey: source.teacherKey,
+            rubricId: source.rubricId,
+            studentId: source.studentId,
+            title: source.title,
+            prompt: source.prompt ?? undefined,
+            minWords: source.minWords ?? undefined,
+            maxWords: source.maxWords ?? undefined,
+            timeLimitMinutes: source.timeLimitMinutes ?? undefined,
+            requireSEB: source.requireSEB,
+            readOnlyAfterSubmit: source.readOnlyAfterSubmit,
+            createdAt: source.createdAt,
+            expiresAt: source.expiresAt ?? undefined,
             supabaseUrl: dbConfig?.supabaseUrl,
             supabaseAnonKey: dbConfig?.supabaseAnonKey,
+            readAloudAccommodation: student?.readAloudAccommodation,
+            timeAccommodation: student?.timeAccommodation,
+            extraTimePercent: student?.extraTimePercent,
         };
         return `#${portalTaskPath(`/essay/${encodeEssayAssignment(assignment)}`, row.studentId)}`;
     }
@@ -787,24 +799,27 @@ export default function StudentPortalPage() {
                 setTestOpenErrorKey(row.teacherKey);
                 return;
             }
+            // Keep the link's timer and deadline raw: the test page applies the accommodation once.
+            const source = testRowsForStudent.find((r) => r.teacherKey === row.teacherKey) ?? row;
             const payload: TestAssignmentPayload = {
-                testId: row.testId,
-                studentId: row.studentId,
-                teacherKey: row.teacherKey,
-                requireSEB: row.requireSEB,
-                durationMinutes: row.durationMinutes ?? undefined,
-                createdAt: row.createdAt,
-                expiresAt: row.expiresAt ?? undefined,
+                testId: source.testId,
+                studentId: source.studentId,
+                teacherKey: source.teacherKey,
+                requireSEB: source.requireSEB,
+                durationMinutes: source.durationMinutes ?? undefined,
+                createdAt: source.createdAt,
+                expiresAt: source.expiresAt ?? undefined,
                 test: content,
                 readAloudAccommodation,
                 timeAccommodation,
+                extraTimePercent: student?.extraTimePercent,
             };
             const code = encodeTestAssignment(payload);
             if (!code) {
                 setTestOpenErrorKey(row.teacherKey);
                 return;
             }
-            window.location.hash = portalTaskPath(`/test/${code}`, row.studentId);
+            openPortalLocation(portalTaskPath(`/test/${code}`, row.studentId));
         } catch {
             setTestOpenErrorKey(row.teacherKey);
         } finally {
@@ -845,8 +860,22 @@ export default function StudentPortalPage() {
                 return !archivedEssayKeys.has(row.teacherKey) && !scopeExcludedEssayKeys.has(row.teacherKey);
             return !row.testId || (!archivedTestIds.has(row.testId) && !scopeExcludedTestIds.has(row.testId));
         })
-        .sort((a, b) => a.opensAt.localeCompare(b.opensAt));
+        .sort((a, b) => a.opensAt.localeCompare(b.opensAt))
+        .map((row) => ({
+            ...row,
+            limitMinutes:
+                row.limitMinutes === null
+                    ? null
+                    : accommodatedMinutes(row.limitMinutes, student.timeAccommodation, student.extraTimePercent),
+            expiresAt: accommodatedDeadline(
+                row.opensAt,
+                row.expiresAt,
+                student.timeAccommodation,
+                student.extraTimePercent
+            ),
+        }));
 
+    // Deadlines shown in the portal are the ones this student may actually submit until.
     const allWork: WorkEntry[] = [
         ...essayRows
             .filter(
@@ -855,8 +884,36 @@ export default function StudentPortalPage() {
                     !archivedEssayKeys.has(row.teacherKey) &&
                     !scopeExcludedEssayKeys.has(row.teacherKey)
             )
-            .map((row) => ({ kind: 'essay' as const, key: `essay-${row.teacherKey}`, row })),
-        ...testRowsForStudent.map((row) => ({ kind: 'test' as const, key: `test-${row.teacherKey}`, row })),
+            .map((row) => ({
+                kind: 'essay' as const,
+                key: `essay-${row.teacherKey}`,
+                row: {
+                    ...row,
+                    expiresAt: accommodatedDeadline(
+                        row.createdAt,
+                        row.expiresAt,
+                        student.timeAccommodation,
+                        student.extraTimePercent
+                    ),
+                },
+            })),
+        ...testRowsForStudent.map((row) => ({
+            kind: 'test' as const,
+            key: `test-${row.teacherKey}`,
+            row: {
+                ...row,
+                durationMinutes:
+                    row.durationMinutes === null
+                        ? null
+                        : accommodatedMinutes(row.durationMinutes, student.timeAccommodation, student.extraTimePercent),
+                expiresAt: accommodatedDeadline(
+                    row.createdAt,
+                    row.expiresAt,
+                    student.timeAccommodation,
+                    student.extraTimePercent
+                ),
+            },
+        })),
     ];
 
     const now = new Date();
@@ -1064,6 +1121,12 @@ export default function StudentPortalPage() {
                                     {cls.name}
                                 </div>
                             )}
+                            <AccommodationBadges
+                                readAloud={student.readAloudAccommodation}
+                                time={student.timeAccommodation}
+                                extraTimePercent={student.extraTimePercent}
+                                style={{ marginLeft: 0, marginRight: 6 }}
+                            />
                         </div>
                     </div>
                     <div data-tour="portal-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
