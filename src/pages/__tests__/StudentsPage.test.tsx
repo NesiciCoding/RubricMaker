@@ -1732,8 +1732,13 @@ describe('StudentsPage', () => {
         const select = screen.getByLabelText('studentsPage.form_time_accommodation') as HTMLSelectElement;
         expect(select.value).toBe('');
         fireEvent.change(select, { target: { value: 'extra' } });
+        const percent = screen.getByLabelText('studentsPage.form_extra_time_percent') as HTMLInputElement;
+        expect(percent.value).toBe('50');
+        fireEvent.change(percent, { target: { value: '75' } });
         fireEvent.click(screen.getByText('studentsPage.action_save_changes'));
-        expect(mockUpdateStudent).toHaveBeenLastCalledWith(expect.objectContaining({ timeAccommodation: 'extra' }));
+        expect(mockUpdateStudent).toHaveBeenLastCalledWith(
+            expect.objectContaining({ timeAccommodation: 'extra', extraTimePercent: 75 })
+        );
 
         chooseRowAction(danaRow, 'studentsPage.action_edit_student');
         fireEvent.change(screen.getByLabelText('studentsPage.form_time_accommodation'), {

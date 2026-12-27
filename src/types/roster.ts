@@ -96,8 +96,10 @@ export interface Student {
     schoolYear?: SchoolYear;
     /** Read-aloud accommodation (roadmap Phase 44, §6.2): when true, this student gets TTS read-aloud on passages, question prompts and options in every test mode, including graded ones — separate from the app-wide dyslexiaFriendlyMode preference. */
     readAloudAccommodation?: boolean;
-    /** Time accommodation: 'extra' lengthens a question's own timer (timed grammaticality judgement) by half again, 'untimed' removes it. Unset means the timer applies as authored. */
+    /** Time accommodation: 'extra' lengthens a question's own timer by `extraTimePercent`, 'untimed' removes it. Unset means the timer applies as authored. */
     timeAccommodation?: TimeAccommodation;
+    /** Extra-time percentage used with `timeAccommodation: 'extra'` (1–200, default 50). */
+    extraTimePercent?: number;
 }
 
 export type VoTrack = 'vmbo-bb' | 'vmbo-kb' | 'vmbo-tl' | 'havo' | 'vwo';
