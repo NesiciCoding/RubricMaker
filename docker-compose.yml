@@ -19,7 +19,7 @@ services:
 
   # ── PostgreSQL (Supabase flavour) ────────────────────────────────────────────
   db:
-    image: public.ecr.aws/supabase/postgres:17.12.0.010
+    image: public.ecr.aws/supabase/postgres:17.12.0.013
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/generate-docker-secrets.sh to create .env}
