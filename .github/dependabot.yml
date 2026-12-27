@@ -7,6 +7,11 @@ updates:
       day: "monday"
       time: "09:00"
     open-pull-requests-limit: 10
+    ignore:
+      # The postinstall patch points rollup's native.js at @rollup/wasm-node,
+      # so it must stay on the same major as rollup (4.x).
+      - dependency-name: "@rollup/wasm-node"
+        update-types: ["version-update:semver-major"]
     groups:
       # All tiptap packages must move together — strict peer deps require identical versions
       tiptap:
