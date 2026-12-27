@@ -103,6 +103,7 @@
     "udpipe-wasm": "0.1.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@rollup/wasm-node": "^4.70.2",

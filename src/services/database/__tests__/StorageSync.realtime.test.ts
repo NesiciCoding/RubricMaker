@@ -85,14 +85,16 @@ describe('StorageSync realtime subscriptions (co-teaching, 095/096)', () => {
         unsubscribe();
     });
 
-    it('keeps the owner-scoped filter on rows that only ever belong to the signed-in user', () => {
+    it('subscribes school library tables without an owner filter, so shared edits arrive', () => {
         const { bindings } = connectFakeClient();
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (storageSync as any).startRealtimeSync();
 
-        const scalesBindings = bindings.filter((b) => b.table === 'grade_scales');
-        expect(scalesBindings).toHaveLength(1);
-        expect(scalesBindings[0].filter).toBe('owner_id=eq.me');
+        for (const table of ['grade_scales', 'export_templates']) {
+            const forTable = bindings.filter((b) => b.table === table);
+            expect(forTable).toHaveLength(1);
+            expect(forTable[0].filter).toBeUndefined();
+        }
     });
 
     it('adds a second owner_id<>me binding for rubrics/tests/folders alongside the owner-scoped one', () => {

@@ -57,6 +57,7 @@ const mockAppValue = {
     commentBank: mockCommentBankArr,
     exportTemplates: mockExportTemplatesArr,
     addExportTemplate: vi.fn(),
+    updateExportTemplate: vi.fn(),
     deleteExportTemplate: vi.fn(),
     rubrics: mockRubricsArr,
     students: mockStudentsArr,
@@ -869,6 +870,7 @@ const mockAppValue2 = {
     commentBank: [] as never[],
     exportTemplates: mockExportTemplatesArr2,
     addExportTemplate: mockAddExportTemplate,
+    updateExportTemplate: vi.fn(),
     deleteExportTemplate: mockDeleteExportTemplate,
     rubrics: [] as never[],
     students: [] as never[],
@@ -1059,6 +1061,71 @@ describe('SettingsPage', () => {
     });
 
     describe('teaching preferences', () => {
+        it('uses a school-shared grade scale as default without copying it and follows later changes', () => {
+            const sharedBase = {
+                id: 'gs-shared',
+                name: 'Shared scale',
+                type: 'letter' as const,
+                ranges: [{ min: 0, max: 100, label: 'V', color: '#22c55e' }],
+                sharedWithSchool: true,
+                schoolDefault: true,
+                schoolShared: true,
+            };
+            mockGradeScalesArr.push(sharedBase);
+            const { unmount } = renderPage();
+            fireEvent.click(screen.getByText('settings.tab_teaching'));
+
+            expect(screen.queryByDisplayValue('Shared scale')).not.toBeInTheDocument();
+            fireEvent.click(screen.getByText('settings.action_set_default'));
+            expect(mockUpdateSettings2).toHaveBeenCalledWith({ defaultGradeScaleId: 'gs-shared' });
+            expect(mockAddGradeScale).not.toHaveBeenCalled();
+            expect(mockUpdateGradeScale).not.toHaveBeenCalled();
+            expect(mockShowToast).toHaveBeenCalledWith('settings.school_default_applied', 'success');
+
+            unmount();
+            mockGradeScalesArr[1] = {
+                ...sharedBase,
+                ranges: [{ min: 0, max: 100, label: 'N', color: '#000000' }],
+            };
+            renderPage();
+            fireEvent.click(screen.getByText('settings.tab_teaching'));
+            expect(screen.getByTitle('N: 0–100%')).toBeInTheDocument();
+            expect(screen.getByText('settings.label_default')).toBeInTheDocument();
+        });
+
+        it('uses a school-shared export template as default without copying it and follows later changes', () => {
+            mockExportTemplatesArr2.push({
+                id: 'et-shared',
+                name: 'Shared template',
+                kind: 'table',
+                dataUrl: '',
+                levelHeaders: ['A'],
+                headerColor: '#123456',
+                sharedWithSchool: true,
+                schoolDefault: true,
+                schoolShared: true,
+                size: 1,
+                addedAt: '2026-01-01T00:00:00.000Z',
+            });
+            const { unmount } = renderPage();
+            fireEvent.click(screen.getByText('settings.tab_teaching'));
+
+            fireEvent.click(screen.getByText('settings.action_set_default'));
+            expect(mockUpdateSettings2).toHaveBeenCalledWith({ exportTemplateId: 'et-shared' });
+            expect(mockAddExportTemplate).not.toHaveBeenCalled();
+            expect(mockShowToast).toHaveBeenCalledWith('settings.school_default_applied', 'success');
+
+            unmount();
+            mockExportTemplatesArr2[0] = {
+                ...mockExportTemplatesArr2[0],
+                levelHeaders: ['X', 'Y'],
+            };
+            renderPage();
+            fireEvent.click(screen.getByText('settings.tab_teaching'));
+            expect(screen.getByText('X · Y')).toBeInTheDocument();
+            expect(screen.getByText('settings.label_default')).toBeInTheDocument();
+        });
+
         it('changes the default grade scale and the matchup limit', () => {
             mockGradeScalesArr.push({ id: 'gs2', name: 'Points', type: 'custom', ranges: [] });
             renderPage();

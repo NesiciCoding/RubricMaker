@@ -198,6 +198,7 @@ export type Action =
     | { type: 'DELETE_COMMENT_BANK_ITEM'; id: string }
     | { type: 'RECORD_COMMENT_BANK_USAGE'; id: string }
     | { type: 'ADD_EXPORT_TEMPLATE'; payload: ExportTemplate }
+    | { type: 'UPDATE_EXPORT_TEMPLATE'; payload: ExportTemplate }
     | { type: 'DELETE_EXPORT_TEMPLATE'; id: string }
     | { type: 'SAVE_PEER_REVIEW'; payload: StudentRubric }
     | { type: 'DELETE_PEER_REVIEW'; id: string }
@@ -748,6 +749,11 @@ export function reducer(state: StoreData, action: Action): StoreData {
         }
         case 'ADD_EXPORT_TEMPLATE': {
             const next = [...state.exportTemplates, action.payload];
+            if (isOffline()) saveExportTemplates(next);
+            return { ...state, exportTemplates: next };
+        }
+        case 'UPDATE_EXPORT_TEMPLATE': {
+            const next = state.exportTemplates.map((t) => (t.id === action.payload.id ? action.payload : t));
             if (isOffline()) saveExportTemplates(next);
             return { ...state, exportTemplates: next };
         }
@@ -1358,6 +1364,7 @@ export interface AppContextValue extends StoreData {
     dismissNotification: (type: NotificationDismissalType, entityId: string, fingerprint: string) => void;
     addComparativeMatchup: (rubricId: string, studentAId: string, studentBId: string) => void;
     addExportTemplate: (t: Omit<ExportTemplate, 'id' | 'addedAt'>) => ExportTemplate;
+    updateExportTemplate: (t: ExportTemplate) => void;
     deleteExportTemplate: (id: string) => void;
     // Peer Review
     savePeerReview: (sr: StudentRubric) => void;

@@ -1278,10 +1278,18 @@ export class SupabaseAdapter {
     // ── Grade Scales ──────────────────────────────────────────────────────────
 
     async fetchGradeScales(): Promise<GradeScale[]> {
-        const rows = await this.fetchPaged<{ data: GradeScale }>(() =>
-            this.db().from('grade_scales').select('data').order('id')
+        const uid = this.uid();
+        // RLS returns owned rows plus same-school shared rows (migration 128). Mark the latter as
+        // transient schoolShared rows so the UI can show them in the library while sync leaves
+        // them alone; own rows stay first so fallback "first scale" resolution stays personal.
+        const rows = await this.fetchPaged<{ owner_id: string; data: GradeScale }>(() =>
+            this.db().from('grade_scales').select('owner_id, data').order('id')
         );
-        return rows.map((r) => r.data);
+        const mapped: GradeScale[] = rows.map((r) => {
+            const { schoolShared: _ignored, ...scale } = r.data;
+            return r.owner_id === uid ? scale : { ...scale, schoolShared: true };
+        });
+        return [...mapped.filter((s) => !s.schoolShared), ...mapped.filter((s) => s.schoolShared)];
     }
 
     async upsertGradeScale(gs: GradeScale): Promise<SyncResult> {
@@ -1526,13 +1534,19 @@ export class SupabaseAdapter {
     // ── Export Templates ──────────────────────────────────────────────────────
 
     async fetchExportTemplates(): Promise<Array<Omit<ExportTemplate, 'dataUrl'> & { storagePath?: string }>> {
-        const rows = await this.fetchPaged<{ data: unknown; storage_path: string | null }>(() =>
-            this.db().from('export_templates').select('data, storage_path').order('id')
+        const uid = this.uid();
+        const rows = await this.fetchPaged<{ owner_id: string; data: unknown; storage_path: string | null }>(() =>
+            this.db().from('export_templates').select('owner_id, data, storage_path').order('id')
         );
-        return rows.map((r) => ({
-            ...(r.data as Omit<ExportTemplate, 'dataUrl'>),
-            storagePath: r.storage_path ?? undefined,
-        }));
+        const mapped: Array<Omit<ExportTemplate, 'dataUrl'> & { storagePath?: string }> = rows.map((r) => {
+            const { schoolShared: _ignored, ...template } = r.data as Omit<ExportTemplate, 'dataUrl'>;
+            return {
+                ...template,
+                storagePath: r.storage_path ?? undefined,
+                ...(r.owner_id === uid ? {} : { schoolShared: true }),
+            };
+        });
+        return [...mapped.filter((t) => !t.schoolShared), ...mapped.filter((t) => t.schoolShared)];
     }
 
     async upsertExportTemplate(t: Omit<ExportTemplate, 'dataUrl'>, storagePath?: string): Promise<SyncResult> {
