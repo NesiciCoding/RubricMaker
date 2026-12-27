@@ -97,6 +97,23 @@ describe('StorageSync realtime subscriptions (co-teaching, 095/096)', () => {
         }
     });
 
+    it('routes live owner edits to shared grade scales and export templates to onRealtimeChange', () => {
+        vi.useFakeTimers();
+        const { bindings } = connectFakeClient();
+        const onRealtime = vi.fn();
+        const unsubscribe = storageSync.onRealtimeChange(onRealtime);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (storageSync as any).startRealtimeSync();
+
+        bindings.find((b) => b.table === 'grade_scales')!.handler();
+        bindings.find((b) => b.table === 'export_templates')!.handler();
+        vi.runAllTimers();
+
+        expect(onRealtime).toHaveBeenCalledTimes(1);
+        expect([...onRealtime.mock.calls[0][0]].sort()).toEqual(['export_templates', 'grade_scales']);
+        unsubscribe();
+    });
+
     it('adds a second owner_id<>me binding for rubrics/tests/folders alongside the owner-scoped one', () => {
         const { bindings } = connectFakeClient();
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
