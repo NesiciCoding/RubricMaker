@@ -29,6 +29,7 @@ import {
     replayStaircaseLevels,
 } from '../_shared/placementStaircase.ts';
 import { sanitizeAnswers, isAssignmentExpired, attemptPolicyFor, type MinimalAnswer } from './validation.ts';
+import { accommodatedDeadline, parseStudentAccommodations } from '../_shared/accommodations.ts';
 import { carryTeacherAuthoredTestFields } from '../_shared/teacherAuthoredTestFields.ts';
 import { isAssignmentNotYetOpen } from '../_shared/assignmentWindow.ts';
 
@@ -182,13 +183,27 @@ serve(async (req) => {
 
     const { data: assignment, error: assignErr } = await admin
         .from('test_assignments')
-        .select('owner_id, test_id, student_id, expires_at, opens_at, mode')
+        .select('owner_id, test_id, student_id, expires_at, opens_at, created_at, mode')
         .eq('id', assignmentId)
         .single();
 
     if (assignErr || !assignment) return json({ error: 'Assignment not found' }, 404);
 
-    if (isAssignmentExpired(assignment.expires_at)) {
+    const { data: studentRow } = await admin
+        .from('students')
+        .select('data')
+        .eq('id', assignment.student_id)
+        .eq('owner_id', assignment.owner_id)
+        .single();
+    const { time: timeAccommodation, extraTimePercent } = parseStudentAccommodations(studentRow?.data);
+    const effectiveExpiresAt = accommodatedDeadline(
+        assignment.opens_at ?? assignment.created_at,
+        assignment.expires_at,
+        timeAccommodation,
+        extraTimePercent
+    );
+
+    if (isAssignmentExpired(effectiveExpiresAt)) {
         return json({ error: 'Assignment deadline has passed' }, 403);
     }
 

@@ -15,6 +15,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { normalizeAppBase, renderSebConfigBytes, sebFileSlug, sebStartUrl } from '../_shared/sebConfig.ts';
+import { accommodatedDeadline, parseStudentAccommodations } from '../_shared/accommodations.ts';
 
 const CORS = {
     'Access-Control-Allow-Origin': '*',
@@ -42,18 +43,25 @@ serve(async (req) => {
 
     const { data: testAssignment } = await admin
         .from('test_assignments')
-        .select('require_seb, expires_at, test_name')
+        .select('require_seb, expires_at, opens_at, created_at, student_id, owner_id, test_name')
         .eq('id', code)
         .maybeSingle();
 
     let kind: 'test' | 'essay' = 'test';
-    let assignment: { require_seb: boolean; expires_at: string | null } | null = testAssignment;
+    let assignment: {
+        require_seb: boolean;
+        expires_at: string | null;
+        opens_at?: string | null;
+        created_at?: string | null;
+        student_id?: string;
+        owner_id?: string;
+    } | null = testAssignment;
     let name: string | null = testAssignment?.test_name ?? null;
 
     if (!assignment) {
         const { data: essayAssignment } = await admin
             .from('essay_assignments')
-            .select('require_seb, expires_at, title')
+            .select('require_seb, expires_at, opens_at, created_at, student_id, owner_id, title')
             .eq('id', code)
             .maybeSingle();
         if (essayAssignment) {
@@ -64,7 +72,26 @@ serve(async (req) => {
     }
 
     if (!assignment) return failure('Assignment not found', 404);
-    if (assignment.expires_at && new Date(assignment.expires_at) < new Date()) {
+    let timeAccommodation: ReturnType<typeof parseStudentAccommodations>['time'];
+    let extraTimePercent: number | undefined;
+    if (assignment.student_id && assignment.owner_id) {
+        const { data: student } = await admin
+            .from('students')
+            .select('data')
+            .eq('id', assignment.student_id)
+            .eq('owner_id', assignment.owner_id)
+            .single();
+        const parsed = parseStudentAccommodations(student?.data);
+        timeAccommodation = parsed.time;
+        extraTimePercent = parsed.extraTimePercent;
+    }
+    const effectiveExpiresAt = accommodatedDeadline(
+        assignment.opens_at ?? assignment.created_at,
+        assignment.expires_at,
+        timeAccommodation,
+        extraTimePercent
+    );
+    if (effectiveExpiresAt && new Date(effectiveExpiresAt) < new Date()) {
         return failure('Assignment has expired', 410);
     }
     if (!assignment.require_seb) return failure('This assignment does not require Safe Exam Browser', 409);

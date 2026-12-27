@@ -3,6 +3,7 @@ import { RotateCcw, PartyPopper, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { FlashcardCard, FlashcardCardState, FlashcardDeck } from '../../types';
 import FlashcardFace from './FlashcardFace';
+import PassageReadAloud from '../Tests/PassageReadAloud';
 import { flashcardSurfaceStyle, resolveFlashcardStyle } from '../../utils/flashcardStyle';
 import { buildStudyQueue, previewIntervals, rateCard, type FlashcardRating } from '../../utils/flashcardScheduler';
 
@@ -12,6 +13,14 @@ interface Props {
     /** Called after every rating with the full updated state map. Omit for teacher preview. */
     onStatesChange?: (states: Record<string, FlashcardCardState>) => void;
     onExit?: () => void;
+    /** Read-aloud accommodation: offer browser speech for the card's visible side(s). */
+    readAloud?: boolean;
+    /** BCP-47 language code for the read-aloud voice. */
+    lang?: string;
+}
+
+function escapeHtml(text: string): string {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 /** Cards rescheduled within this window (learning steps) come back later in the same session. */
@@ -24,7 +33,7 @@ const RATING_BUTTONS: { rating: FlashcardRating; labelKey: string; color: string
     { rating: 4, labelKey: 'flashcards.rate_easy', color: 'var(--green-text)' },
 ];
 
-export default function FlashcardStudySession({ deck, initialStates, onStatesChange, onExit }: Props) {
+export default function FlashcardStudySession({ deck, initialStates, onStatesChange, onExit, readAloud, lang }: Props) {
     const { t } = useTranslation();
     const showAnswerId = useId();
     const initialQueue = useMemo(() => {
@@ -44,6 +53,17 @@ export default function FlashcardStudySession({ deck, initialStates, onStatesCha
 
     const card = queue[0];
     const cardStyle = useMemo(() => resolveFlashcardStyle(deck.cardStyle), [deck.cardStyle]);
+    const speechHtml = card
+        ? [
+              card.frontHtml ?? `<p>${escapeHtml(card.front)}</p>`,
+              ...(revealed
+                  ? [
+                        card.backHtml ?? `<p>${escapeHtml(card.back)}</p>`,
+                        ...(card.example ? [`<p>${escapeHtml(card.example)}</p>`] : []),
+                    ]
+                  : []),
+          ].join('')
+        : '';
     const intervals = useMemo(() => (card ? previewIntervals(states[card.id]) : null), [card, states]);
     // Session progress: reviews landed vs. what's still pending (reaches 100% when the queue drains).
     const progressPct =
@@ -136,6 +156,7 @@ export default function FlashcardStudySession({ deck, initialStates, onStatesCha
                     </div>
                 </div>
 
+                {readAloud && <PassageReadAloud contentHtml={speechHtml} lang={lang ?? 'en'} />}
                 <div
                     className="card"
                     style={{

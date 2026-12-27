@@ -54,6 +54,8 @@ import { useDeadlineCountdown } from '../hooks/useDeadlineCountdown';
 import { useOpensAtGate } from '../hooks/useOpensAtGate';
 import { StudentTaskSkeleton } from '../components/ui/Skeleton';
 import { completeTimedAttempt, loadTimedAttemptReceipt } from '../store/storage';
+import AccommodationBadges from '../components/Students/AccommodationBadges';
+import { accommodatedDeadline, accommodatedMinutes } from '@shared/accommodations';
 
 const DRAFT_KEY_PREFIX = 'rm_essay_draft_';
 const TIMER_KEY_PREFIX = 'rm_essay_timer_';
@@ -314,9 +316,15 @@ export default function StudentEssayPage() {
                   opensAt: legacyAssignment.opensAt ?? null,
                   readOnlyAfterSubmit: legacyAssignment.readOnlyAfterSubmit,
                   contentLanguage: legacyAssignment.contentLanguage ?? null,
+                  readAloudAccommodation: legacyAssignment.readAloudAccommodation,
+                  timeAccommodation: legacyAssignment.timeAccommodation,
+                  extraTimePercent: legacyAssignment.extraTimePercent,
               }
             : undefined
     );
+    const readAloudAccommodation = resolvedContent?.readAloudAccommodation ?? false;
+    const timeAccommodation = resolvedContent?.timeAccommodation ?? legacyAssignment?.timeAccommodation;
+    const extraTimePercent = resolvedContent?.extraTimePercent ?? legacyAssignment?.extraTimePercent;
     const contentReady = resolvedContent !== undefined;
     // The start time the edge function answered with when it refused a not-yet-open short-code
     // link (423); undefined while it hasn't refused. Legacy links carry opensAt in the URL.
@@ -359,7 +367,10 @@ export default function StudentEssayPage() {
     // Timer — the time limit comes from the URL (legacy) or from resolved content (short code); the
     // countdown runs on a persisted wall-clock deadline and auto-submits when it passes.
     const secondsLeft = useDeadlineCountdown({
-        durationMinutes: handedInReceipt || notYetOpen ? null : resolvedContent?.timeLimitMinutes || null,
+        durationMinutes:
+            handedInReceipt || notYetOpen
+                ? null
+                : accommodatedMinutes(resolvedContent?.timeLimitMinutes || null, timeAccommodation, extraTimePercent),
         storageKey: timerKey,
         // Paused while a hand-in is in flight; if that fails, an already-passed deadline still fires.
         stopped: submitted || submitting,
@@ -674,7 +685,15 @@ export default function StudentEssayPage() {
     // ── Guard: assignment expired ─────────────────────────────────────────────
     // contentExpired is set when the edge function returns 410 for a short-code link.
     // effectiveExpiresAt covers legacy links where expiresAt is embedded in the URL.
-    const effectiveExpiresAt = resolvedContent?.expiresAt ?? assignment.expiresAt ?? null;
+    // Offline links carry the raw deadline plus the student's snapshot; DB content is already extended.
+    const effectiveExpiresAt = legacyAssignment
+        ? accommodatedDeadline(
+              legacyAssignment.opensAt ?? legacyAssignment.createdAt,
+              legacyAssignment.expiresAt,
+              timeAccommodation,
+              extraTimePercent
+          )
+        : (resolvedContent?.expiresAt ?? assignment.expiresAt ?? null);
     if (contentExpired || (effectiveExpiresAt && new Date(effectiveExpiresAt) < new Date())) {
         return (
             <div
@@ -784,6 +803,23 @@ export default function StudentEssayPage() {
     const effectiveMinWords = resolvedContent?.minWords ?? null;
     const isOverLimit = effectiveMaxWords ? wordCount > effectiveMaxWords : false;
     const isBelowMin = effectiveMinWords ? wordCount < effectiveMinWords : false;
+    // Spoken instructions: word target, effective time limit and the writing tip from the side panel.
+    const effectiveTimeLimitMinutes = accommodatedMinutes(
+        resolvedContent?.timeLimitMinutes || null,
+        timeAccommodation,
+        extraTimePercent
+    );
+    const instructionsText = [
+        `${t('essay.meta_word_target')}: ${effectiveMinWords ?? 0}–${effectiveMaxWords ?? '∞'}`,
+        resolvedContent?.timeLimitMinutes
+            ? effectiveTimeLimitMinutes !== null
+                ? `${t('essay.meta_time_left')}: ${t('slip_sheet.minutes', { count: effectiveTimeLimitMinutes })}`
+                : `${t('essay.meta_time_left')}: ${t('essay.time_up_countdown')}`
+            : null,
+        t('essay.tip_body'),
+    ]
+        .filter(Boolean)
+        .join('. ');
     const timedOut = secondsLeft !== null && secondsLeft <= 0;
     const sebBlocked = !!(resolvedContent?.requireSEB && !isInSEB);
     // Manual submit is blocked when over the word limit. The timer auto-submits
@@ -942,6 +978,12 @@ export default function StudentEssayPage() {
                                 {t('essay.signed_in_as', { email: studentEmail })}
                             </div>
                         )}
+                        <AccommodationBadges
+                            readAloud={readAloudAccommodation}
+                            time={timeAccommodation}
+                            extraTimePercent={extraTimePercent}
+                            style={{ marginLeft: 0, marginInlineEnd: 8 }}
+                        />
                     </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
@@ -997,6 +1039,7 @@ export default function StudentEssayPage() {
                     {!submitted && (
                         <EssayTTSControls
                             promptText={resolvedContent?.prompt ?? assignment.prompt}
+                            instructionsText={instructionsText}
                             contentHtml={html}
                             lang={essayContentLang}
                         />
