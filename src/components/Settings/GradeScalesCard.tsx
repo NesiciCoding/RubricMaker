@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { SETTINGS_SECTION_IDS } from '../../utils/settingsLinks';
 import { useTranslation } from 'react-i18next';
-import { Plus, Trash2, AlertCircle } from 'lucide-react';
+import { Plus, Trash2, AlertCircle, Users2, School } from 'lucide-react';
 import Modal from '../ui/Modal';
 import { useStoreActions, useStoreSelector } from '../../context/useStore';
 import { useToast } from '../../hooks/useToast';
@@ -34,9 +34,29 @@ export default function GradeScalesCard() {
     const { t } = useTranslation();
     const { showToast } = useToast();
     const { gradeScales, settings } = useStoreSelector((s) => ({ gradeScales: s.gradeScales, settings: s.settings }));
-    const { addGradeScale, updateGradeScale, deleteGradeScale } = useStoreActions();
+    const { addGradeScale, updateGradeScale, deleteGradeScale, updateSettings } = useStoreActions();
     const [editingScaleId, setEditingScaleId] = useState<string | null>(null);
     const [deleteScaleId, setDeleteScaleId] = useState<string | null>(null);
+    const ownScales = gradeScales.filter((gs) => !gs.schoolShared);
+    const schoolShared = gradeScales.filter((gs) => gs.schoolShared);
+
+    function toggleShared(scale: GradeScale) {
+        const shared = !scale.sharedWithSchool;
+        updateGradeScale({
+            ...scale,
+            sharedWithSchool: shared || undefined,
+            schoolDefault: shared ? scale.schoolDefault : undefined,
+        });
+    }
+
+    function toggleSchoolDefault(scale: GradeScale) {
+        updateGradeScale({ ...scale, schoolDefault: scale.schoolDefault ? undefined : true });
+    }
+
+    function applySharedScale(shared: GradeScale) {
+        updateSettings({ defaultGradeScaleId: shared.id });
+        showToast(t('settings.school_default_applied'), 'success');
+    }
 
     function confirmDeleteScale() {
         /* v8 ignore next -- the delete button only renders inside the modal */
@@ -47,7 +67,7 @@ export default function GradeScalesCard() {
     }
 
     function updateRange(scaleId: string, idx: number, patch: Partial<GradeRange>) {
-        const scale = gradeScales.find((g) => g.id === scaleId);
+        const scale = gradeScales.find((g) => g.id === scaleId && !g.schoolShared);
         /* v8 ignore next -- the editor only renders for scales present in gradeScales */
         if (!scale) return;
         updateGradeScale({
@@ -68,7 +88,7 @@ export default function GradeScalesCard() {
     }
 
     function addRange(scaleId: string) {
-        const scale = gradeScales.find((g) => g.id === scaleId);
+        const scale = gradeScales.find((g) => g.id === scaleId && !g.schoolShared);
         /* v8 ignore next -- the editor only renders for scales present in gradeScales */
         if (!scale) return;
         updateGradeScale({
@@ -78,7 +98,7 @@ export default function GradeScalesCard() {
     }
 
     function removeRange(scaleId: string, idx: number) {
-        const scale = gradeScales.find((g) => g.id === scaleId);
+        const scale = gradeScales.find((g) => g.id === scaleId && !g.schoolShared);
         /* v8 ignore next -- the editor only renders for scales present in gradeScales */
         if (!scale) return;
         const ranges = scale.ranges.filter((_, i) => i !== idx);
@@ -129,7 +149,7 @@ export default function GradeScalesCard() {
                     </button>
                 </div>
 
-                {gradeScales.map((gs) => (
+                {ownScales.map((gs) => (
                     <div
                         key={gs.id}
                         style={{
@@ -161,6 +181,11 @@ export default function GradeScalesCard() {
                                     fontSize: '0.9rem',
                                 }}
                             />
+                            {gs.sharedWithSchool && (
+                                <span className="badge" style={{ fontSize: '0.68rem' }}>
+                                    {gs.schoolDefault ? t('settings.school_default_badge') : t('settings.shared_badge')}
+                                </span>
+                            )}
                             <div style={{ display: 'flex', gap: 4 }}>
                                 {gs.ranges.map((r, i) => (
                                     <div
@@ -181,6 +206,28 @@ export default function GradeScalesCard() {
                             >
                                 {editingScaleId === gs.id ? t('settings.action_collapse') : t('settings.action_edit')}
                             </button>
+                            <button
+                                type="button"
+                                className="btn btn-ghost btn-icon btn-sm"
+                                aria-label={t('settings.share_with_school')}
+                                title={t('settings.share_with_school')}
+                                style={{ color: gs.sharedWithSchool ? 'var(--accent-text)' : undefined }}
+                                onClick={() => toggleShared(gs)}
+                            >
+                                <Users2 size={14} aria-hidden="true" />
+                            </button>
+                            {gs.sharedWithSchool && (
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost btn-icon btn-sm"
+                                    aria-label={t('settings.school_default')}
+                                    title={t('settings.school_default')}
+                                    style={{ color: gs.schoolDefault ? 'var(--accent-text)' : undefined }}
+                                    onClick={() => toggleSchoolDefault(gs)}
+                                >
+                                    <School size={14} aria-hidden="true" />
+                                </button>
+                            )}
                             <button
                                 className="btn btn-ghost btn-icon btn-sm"
                                 aria-label={t('common.delete')}
@@ -329,6 +376,57 @@ export default function GradeScalesCard() {
                         )}
                     </div>
                 ))}
+                {schoolShared.length > 0 && (
+                    <div style={{ marginTop: 18 }}>
+                        <h3 style={{ fontSize: '0.95rem', margin: '0 0 10px' }}>{t('settings.school_grade_scales')}</h3>
+                        {schoolShared.map((gs) => (
+                            <div
+                                key={gs.id}
+                                style={{
+                                    marginBottom: 10,
+                                    background: 'var(--bg-elevated)',
+                                    borderRadius: 10,
+                                    padding: '12px 16px',
+                                    border: '1px solid var(--border)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 10,
+                                }}
+                            >
+                                <span style={{ flex: 1, fontWeight: 600, fontSize: '0.9rem' }}>{gs.name}</span>
+                                {gs.schoolDefault && (
+                                    <span className="badge" style={{ fontSize: '0.68rem' }}>
+                                        {t('settings.school_default_badge')}
+                                    </span>
+                                )}
+                                <div style={{ display: 'flex', gap: 4 }}>
+                                    {gs.ranges.map((r, i) => (
+                                        <div
+                                            key={i}
+                                            title={`${r.label}: ${r.min}–${r.max}%`}
+                                            style={{
+                                                width: 14,
+                                                height: 14,
+                                                borderRadius: 3,
+                                                background: r.color,
+                                            }}
+                                        />
+                                    ))}
+                                </div>
+                                <button
+                                    type="button"
+                                    className={`btn btn-sm ${settings.defaultGradeScaleId === gs.id ? 'btn-primary' : 'btn-secondary'}`}
+                                    aria-pressed={settings.defaultGradeScaleId === gs.id}
+                                    onClick={() => applySharedScale(gs)}
+                                >
+                                    {settings.defaultGradeScaleId === gs.id
+                                        ? t('settings.label_default')
+                                        : t('settings.action_set_default')}
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                )}
             </div>
             {/* Delete grade scale confirm */}
             {deleteScaleId && (

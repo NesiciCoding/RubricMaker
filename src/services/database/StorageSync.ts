@@ -206,10 +206,10 @@ class StorageSyncService {
         { table: 'students', filterColumn: null },
         { table: 'student_rubrics', filterColumn: null },
         { table: 'attachments', filterColumn: 'owner_id' },
-        { table: 'grade_scales', filterColumn: 'owner_id' },
+        { table: 'grade_scales', filterColumn: null },
         { table: 'comment_snippets', filterColumn: 'owner_id' },
         { table: 'comment_bank', filterColumn: 'owner_id' },
-        { table: 'export_templates', filterColumn: 'owner_id' },
+        { table: 'export_templates', filterColumn: null },
         { table: 'favorite_standards', filterColumn: 'owner_id' },
         { table: 'self_assessments', filterColumn: 'owner_id' },
         { table: 'speaking_sessions', filterColumn: 'owner_id' },
@@ -1768,7 +1768,11 @@ class StorageSyncService {
                     }
                 ),
                 ...chunks(state.peerReviews, (sr) => a.upsertPeerReview(sr), batchOf('peerReview')),
-                ...chunks(state.gradeScales, (gs) => a.upsertGradeScale(gs), batchOf('gradeScale')),
+                ...chunks(
+                    state.gradeScales.filter((gs) => !gs.schoolShared),
+                    (gs) => a.upsertGradeScale(gs),
+                    batchOf('gradeScale')
+                ),
                 ...chunks(state.commentBank, (cb) => a.upsertCommentBankItem(cb), batchOf('commentBankItem')),
                 ...chunks(state.favoriteStandards, (fs) => a.upsertFavoriteStandard(fs), null),
                 ...chunks(state.selfAssessments, (sa) => a.upsertSelfAssessment(sa), batchOf('selfAssessment')),
@@ -1826,6 +1830,7 @@ class StorageSyncService {
                 await this.attachmentSync.pushAttachment(att, assertOwner);
             }
             for (const tpl of state.exportTemplates) {
+                if (tpl.schoolShared) continue;
                 await this.attachmentSync.pushExportTemplate(tpl, assertOwner);
             }
             for (const ss of state.speakingSessions) {

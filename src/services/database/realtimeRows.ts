@@ -81,8 +81,8 @@ const DECODERS: Record<string, Decoder> = {
                   },
     },
     attachments: storedFile('attachments'),
-    export_templates: storedFile('exportTemplates'),
-    grade_scales: data('gradeScales'),
+    // grade_scales and export_templates are intentionally refetched by hydratePartial: their
+    // fetch also marks colleagues' school-shared rows, which a raw row event cannot tell apart.
     favorite_standards: { ...data('favoriteStandards'), idColumn: 'guid' },
     self_assessments: data('selfAssessments'),
     speaking_sessions: data('speakingSessions'),

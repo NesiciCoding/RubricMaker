@@ -15,7 +15,6 @@ const CASES: Array<[string, string, string, Row]> = [
     ['students', 'fetchStudents', 'students', dataRow()],
     ['student_rubrics', 'fetchStudentRubrics', 'studentRubrics', { ...dataRow(), is_peer_review: false }],
     ['student_rubrics', 'fetchPeerReviews', 'peerReviews', { ...dataRow(), is_peer_review: true }],
-    ['grade_scales', 'fetchGradeScales', 'gradeScales', dataRow()],
     [
         'favorite_standards',
         'fetchFavoriteStandards',
@@ -90,10 +89,7 @@ describe('realtime row decoding matches the fetch it replaces', () => {
 });
 
 // table → collection key, the AttachmentSync hydrate it must match
-const FILE_TABLES = [
-    ['attachments', 'attachments', 'hydrateAttachments'],
-    ['export_templates', 'exportTemplates', 'hydrateExportTemplates'],
-] as const;
+const FILE_TABLES = [['attachments', 'attachments', 'hydrateAttachments']] as const;
 
 describe.each(FILE_TABLES)('%s rows', (table, key, hydrate) => {
     // A row from before the device blob store can still hold the file inline; neither path may
@@ -146,10 +142,14 @@ describe('events that cannot be applied safely', () => {
     it('knows which tables it can apply and which depend on a roster scope', () => {
         expect(canApplyRow('students')).toBe(true);
         expect(canApplyRow('attachments')).toBe(true);
-        expect(canApplyRow('export_templates')).toBe(true);
         for (const t of ['comment_bank', 'comment_snippets', 'user_settings']) {
             expect(canApplyRow(t)).toBe(false);
         }
         expect([...ROSTER_SCOPED_TABLES].sort()).toEqual(['classes', 'student_rubrics', 'students']);
+    });
+
+    it.each(['grade_scales', 'export_templates'])('%s is refetched so shared-row markers stay correct', (table) => {
+        expect(canApplyRow(table)).toBe(false);
+        expect(decodeRealtimeEvent(table, { eventType: 'UPDATE', new: dataRow() })).toBeNull();
     });
 });

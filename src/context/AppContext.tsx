@@ -703,9 +703,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 );
             attachmentPushes = attachmentPushes ? attachmentPushes.then(push) : push();
         }
-        diff(prev.gradeScales, state.gradeScales, 'gradeScale', (gs) => gs.id);
+        // Colleague-published library rows are read-only here; only personal rows sync back.
+        diff(
+            prev.gradeScales.filter((gs) => !gs.schoolShared),
+            state.gradeScales.filter((gs) => !gs.schoolShared),
+            'gradeScale',
+            (gs) => gs.id
+        );
         diff(prev.commentBank, state.commentBank, 'commentBankItem', (cb) => cb.id);
-        diff(prev.exportTemplates, state.exportTemplates, 'exportTemplate', (t) => t.id, differsOnlyInDataUrl);
+        diff(
+            prev.exportTemplates.filter((t) => !t.schoolShared),
+            state.exportTemplates.filter((t) => !t.schoolShared),
+            'exportTemplate',
+            (t) => t.id,
+            differsOnlyInDataUrl
+        );
         diff(prev.favoriteStandards, state.favoriteStandards, 'favoriteStandard', (fs) => fs.guid);
         diff(prev.selfAssessments, state.selfAssessments, 'selfAssessment', (sa) => sa.id);
         diff(prev.speakingSessions, state.speakingSessions, 'speakingSession', (ss) => ss.id);
