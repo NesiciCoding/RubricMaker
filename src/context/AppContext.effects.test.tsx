@@ -1028,6 +1028,123 @@ describe('AppContext startup effects', () => {
         expect(storage.saveClasses).toHaveBeenCalled();
     });
 
+    it('applies a live owner edit to the colleague’s shared grade scale and export template without replacing the default', async () => {
+        Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+        const { storageSync } = (await import('../services/database')) as unknown as {
+            storageSync: { isConnected: Mock; hydratePartial: Mock };
+        };
+        const ownScale = {
+            id: 'own-scale',
+            name: 'My personal scale',
+            type: 'points' as const,
+            ranges: [{ min: 0, max: 100, label: 'Own A', color: '#22c55e' }],
+        };
+        const sharedScaleBefore = {
+            id: 'shared-scale',
+            name: 'School points scale',
+            type: 'points' as const,
+            ranges: [{ min: 0, max: 100, label: 'School A', color: '#22c55e' }],
+            sharedWithSchool: true,
+            schoolDefault: true,
+            schoolShared: true,
+        };
+        const ownTemplate = {
+            id: 'own-tpl',
+            name: 'My personal template',
+            kind: 'table' as const,
+            dataUrl: '',
+            levelHeaders: ['Own L1'],
+            headerColor: '#3b82f6',
+            size: 1,
+            addedAt: '2026-01-01T00:00:00.000Z',
+        };
+        const sharedTemplateBefore = {
+            id: 'shared-tpl',
+            name: 'School table template',
+            kind: 'table' as const,
+            dataUrl: '',
+            levelHeaders: ['School Header 1', 'School Header 2'],
+            headerColor: '#123456',
+            sharedWithSchool: true,
+            schoolDefault: true,
+            schoolShared: true,
+            size: 1,
+            addedAt: '2026-01-01T00:00:00.000Z',
+        };
+        loadStoreValue.current = {
+            ...mockEmptyState(),
+            settings: {
+                ...mockEmptyState().settings,
+                defaultGradeScaleId: 'shared-scale',
+                exportTemplateId: 'shared-tpl',
+            },
+            gradeScales: [ownScale, sharedScaleBefore],
+            exportTemplates: [ownTemplate, sharedTemplateBefore],
+        };
+        let gradeScales: StoreData['gradeScales'] = [];
+        let exportTemplates: StoreData['exportTemplates'] = [];
+        let settings: StoreData['settings'] | null = null;
+        function SchoolLibraryProbe() {
+            gradeScales = useStoreSelector((st) => st.gradeScales);
+            exportTemplates = useStoreSelector((st) => st.exportTemplates);
+            settings = useSettings().settings;
+            return null;
+        }
+        try {
+            render(
+                <AppProvider>
+                    <SchoolLibraryProbe />
+                </AppProvider>
+            );
+            await act(async () => {});
+
+            vi.mocked(storageSync.isConnected).mockReturnValue(true);
+            const sharedScaleAfter = {
+                ...sharedScaleBefore,
+                name: 'School points scale v2',
+                ranges: [{ min: 0, max: 95, label: 'Owner updated A', color: '#22c55e' }],
+            };
+            const sharedTemplateAfter = {
+                ...sharedTemplateBefore,
+                levelHeaders: ['Owner Updated Header 1', 'Owner Updated Header 2'],
+            };
+            vi.mocked(storageSync.hydratePartial).mockResolvedValue({
+                data: {
+                    gradeScales: [ownScale, sharedScaleAfter],
+                    exportTemplates: [ownTemplate, sharedTemplateAfter],
+                },
+                fullFallback: false,
+            });
+
+            await act(async () => {
+                realtimeHandlers.forEach((h) => h(['grade_scales', 'export_templates']));
+            });
+
+            expect(storageSync.hydratePartial).toHaveBeenCalledWith(new Set(['grade_scales', 'export_templates']));
+            expect(gradeScales).toHaveLength(2);
+            expect(gradeScales[1]).toMatchObject({
+                id: 'shared-scale',
+                name: 'School points scale v2',
+                ranges: [{ min: 0, max: 95, label: 'Owner updated A' }],
+                schoolShared: true,
+            });
+            expect(gradeScales[0].name).toBe('My personal scale');
+            expect(exportTemplates).toHaveLength(2);
+            expect(exportTemplates[1]).toMatchObject({
+                id: 'shared-tpl',
+                levelHeaders: ['Owner Updated Header 1', 'Owner Updated Header 2'],
+                schoolShared: true,
+            });
+            expect(exportTemplates[0].name).toBe('My personal template');
+            expect(settings!.defaultGradeScaleId).toBe('shared-scale');
+            expect(settings!.exportTemplateId).toBe('shared-tpl');
+            expect(storage.saveGradeScales).toHaveBeenCalled();
+            expect(storage.saveExportTemplates).toHaveBeenCalled();
+        } finally {
+            loadStoreValue.current = null;
+        }
+    });
+
     it('marks an attachment lost when the sync reports it was saved without its file', async () => {
         const att = { id: 'a1', name: 'scan.pdf', mimeType: 'application/pdf', dataUrl: '', size: 1, addedAt: '' };
         renderProvider({ ...mockEmptyState(), attachments: [att] } as ReturnType<typeof mockEmptyState>);
