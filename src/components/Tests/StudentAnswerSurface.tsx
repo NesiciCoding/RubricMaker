@@ -42,6 +42,8 @@ interface Props {
     onStartWriting?: () => void;
     /** This student's time accommodation, applied to the question's own timer. */
     timeAccommodation?: TimeAccommodation;
+    /** Extra-time percentage used with `timeAccommodation: 'extra'`. */
+    extraTimePercent?: number;
 }
 
 /**
@@ -58,6 +60,7 @@ export default function StudentAnswerSurface({
     readAloud,
     onStartWriting,
     timeAccommodation,
+    extraTimePercent,
 }: Props) {
     const isCloze = question.type === 'cloze' || question.type === 'cloze-dropdown' || question.type === 'cloze-bank';
     const answer = { question, value, onChange, code: code ?? '', lang };
@@ -85,7 +88,7 @@ export default function StudentAnswerSurface({
             {question.type === 'elicited-imitation' && <EiAnswer {...answer} onRecordingChange={onRecordingChange} />}
             {question.type === 'rate-sample' && <RateSampleAnswer {...answer} />}
             {question.type === 'grammaticality-judgement' && (
-                <GjtAnswer {...answer} timeAccommodation={timeAccommodation} />
+                <GjtAnswer {...answer} timeAccommodation={timeAccommodation} extraTimePercent={extraTimePercent} />
             )}
             {question.type === 'dictation' && <DictationAnswer value={value} onChange={onChange} lang={lang} />}
             {question.type === 'error-correction' && <ErrorCorrectionAnswer {...answer} />}

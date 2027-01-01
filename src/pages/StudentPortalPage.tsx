@@ -798,6 +798,7 @@ export default function StudentPortalPage() {
                 test: content,
                 readAloudAccommodation,
                 timeAccommodation,
+                extraTimePercent: student?.extraTimePercent,
             };
             const code = encodeTestAssignment(payload);
             if (!code) {

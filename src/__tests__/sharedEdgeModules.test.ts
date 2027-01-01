@@ -16,6 +16,8 @@ import * as sharedNotificationEmails from '@shared/notificationEmails.ts';
 import * as sharedSebConfig from '@shared/sebConfig.ts';
 import * as sharedTeacherAuthoredTestFields from '@shared/teacherAuthoredTestFields.ts';
 import * as sharedAssignmentWindow from '@shared/assignmentWindow.ts';
+import * as sharedAccommodations from '@shared/accommodations.ts';
+import * as timeAccommodation from '../utils/timeAccommodation';
 import * as assignmentWindow from '../utils/assignmentWindow';
 import * as testCalc from '../utils/testCalc';
 import * as clozeParse from '../utils/clozeParse';
@@ -49,6 +51,7 @@ const SHARED_MODULES = {
     sebConfig: sharedSebConfig,
     teacherAuthoredTestFields: sharedTeacherAuthoredTestFields,
     assignmentWindow: sharedAssignmentWindow,
+    accommodations: sharedAccommodations,
 };
 
 const EDGE_FUNCTION_IMPORTS: Record<string, (keyof typeof SHARED_MODULES)[]> = {
@@ -61,7 +64,7 @@ const EDGE_FUNCTION_IMPORTS: Record<string, (keyof typeof SHARED_MODULES)[]> = {
         'assignmentWindow',
     ],
     'next-placement-question': ['testScoring', 'placementStaircase', 'seededShuffle', 'assignmentWindow'],
-    'get-test-assignment': ['assignmentWindow'],
+    'get-test-assignment': ['assignmentWindow', 'accommodations'],
     'get-essay-assignment': ['assignmentWindow'],
     'submit-essay': ['assignmentWindow'],
     'notify-student-graded': ['notificationEmails', 'smtp'],
@@ -165,5 +168,7 @@ describe('single source of truth', () => {
         expect(seededShuffle.seededShuffle).toBe(sharedShuffle.seededShuffle);
         expect(assignmentWindow.isAssignmentNotYetOpen).toBe(sharedAssignmentWindow.isAssignmentNotYetOpen);
         expect(assignmentWindow.isAssignmentWindowInvalid).toBe(sharedAssignmentWindow.isAssignmentWindowInvalid);
+        expect(timeAccommodation.parseTimeAccommodation).toBe(sharedAccommodations.parseTimeAccommodation);
+        expect(timeAccommodation.accommodatedSeconds).toBe(sharedAccommodations.accommodatedSeconds);
     });
 });

@@ -265,6 +265,7 @@ export default function TestAssignmentModal({ test, onClose, ownerId, onAssignCl
                 const assignedStudent = students.find((s) => s.id === studentId);
                 base.readAloudAccommodation = assignedStudent?.readAloudAccommodation;
                 base.timeAccommodation = assignedStudent?.timeAccommodation;
+                base.extraTimePercent = assignedStudent?.extraTimePercent;
             }
             return base;
         },

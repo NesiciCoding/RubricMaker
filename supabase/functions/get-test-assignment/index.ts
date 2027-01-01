@@ -33,6 +33,7 @@ import {
 } from '../_shared/testScoring.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { isAssignmentNotYetOpen } from '../_shared/assignmentWindow.ts';
+import { parseExtraTimePercent } from '../_shared/accommodations.ts';
 
 const CORS = {
     'Access-Control-Allow-Origin': '*',
@@ -267,6 +268,9 @@ serve(async (req) => {
     const rawTimeAccommodation = (student?.data as { timeAccommodation?: unknown } | null)?.timeAccommodation;
     const timeAccommodation =
         rawTimeAccommodation === 'extra' || rawTimeAccommodation === 'untimed' ? rawTimeAccommodation : undefined;
+    const extraTimePercent = parseExtraTimePercent(
+        (student?.data as { extraTimePercent?: unknown } | null)?.extraTimePercent
+    );
 
     return json({
         testId: assignment.test_id,
@@ -278,5 +282,6 @@ serve(async (req) => {
         test: toStudentSafeTest(test.data),
         readAloudAccommodation,
         timeAccommodation,
+        extraTimePercent,
     });
 });

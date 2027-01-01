@@ -148,6 +148,7 @@ export default function StudentTestPage() {
                   test: assignment.test,
                   readAloudAccommodation: assignment.readAloudAccommodation,
                   timeAccommodation: assignment.timeAccommodation,
+                  extraTimePercent: assignment.extraTimePercent,
               }
             : undefined
     );
@@ -176,6 +177,7 @@ export default function StudentTestPage() {
         test?.mode === 'practice' ||
         (resolvedContent?.readAloudAccommodation ?? assignment?.readAloudAccommodation ?? false);
     const timeAccommodation = resolvedContent?.timeAccommodation ?? assignment?.timeAccommodation;
+    const extraTimePercent = resolvedContent?.extraTimePercent ?? assignment?.extraTimePercent;
     // Tracks an 'expired' result from the edge function so the expiry guard fires
     // even for short-code links that have no expiresAt embedded in the URL.
     const [contentExpired, setContentExpired] = useState(false);
@@ -1369,6 +1371,7 @@ export default function StudentTestPage() {
                                         hideTotal={isStaircase || isGenerator}
                                         readAloudAllowed={readAloudAllowed}
                                         timeAccommodation={timeAccommodation}
+                                        extraTimePercent={extraTimePercent}
                                         lang={resolveQuestionContentLanguage(
                                             question,
                                             (test?.sections ?? []).find((sec) => sec.id === question.sectionId),

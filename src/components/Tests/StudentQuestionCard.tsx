@@ -24,6 +24,8 @@ export interface StudentQuestionCardProps {
     readAloudAllowed?: boolean;
     /** Per-student time accommodation, applied to a question's own timer (timed grammaticality judgement). */
     timeAccommodation?: TimeAccommodation;
+    /** Extra-time percentage used with `timeAccommodation: 'extra'`. */
+    extraTimePercent?: number;
     /** BCP-47 base language code for read-aloud voice selection. */
     lang?: string;
     audioPlays?: number;
@@ -47,6 +49,7 @@ export default function StudentQuestionCard({
     hideTotal,
     readAloudAllowed,
     timeAccommodation,
+    extraTimePercent,
     lang,
     audioPlays = 0,
     onAudioPlay,
@@ -169,6 +172,7 @@ export default function StudentQuestionCard({
                 onRecordingChange={onRecordingChange}
                 readAloud={readAloudAllowed}
                 timeAccommodation={timeAccommodation}
+                extraTimePercent={extraTimePercent}
                 onStartWriting={onDictoglossWrite}
             />
         </div>

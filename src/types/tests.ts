@@ -770,6 +770,8 @@ export interface TestAssignmentPayload {
     readAloudAccommodation?: boolean;
     /** Snapshot of the student's Student.timeAccommodation at share-link generation time, for the same reason as readAloudAccommodation. */
     timeAccommodation?: TimeAccommodation;
+    /** Snapshot of the student's Student.extraTimePercent at share-link generation time. */
+    extraTimePercent?: number;
 }
 
 /** Assignment content resolved from the get-test-assignment edge function for a short-code (DB mode) share link */
@@ -786,6 +788,8 @@ export interface TestAssignmentContent {
     readAloudAccommodation?: boolean;
     /** The assigned student's current Student.timeAccommodation, resolved server-side. */
     timeAccommodation?: TimeAccommodation;
+    /** The assigned student's current Student.extraTimePercent, resolved server-side. */
+    extraTimePercent?: number;
 }
 
 /** A teacher-created test assignment persisted to `test_assignments` so the student portal can list it, mirrors EssayAssignment */
