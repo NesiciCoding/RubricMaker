@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import TextAlign from '@tiptap/extension-text-align';

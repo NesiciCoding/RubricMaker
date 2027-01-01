@@ -80,7 +80,7 @@ function posOf(word: string): 'Verb' | 'Noun' | 'Adjective' | 'Adverb' | null {
 export function morphological(word: string): string[] {
     const forms: string[] = [];
     const doc = nlp(word);
-    const [conjugation] = doc.verbs().conjugate() as Record<string, string>[];
+    const [conjugation] = doc.verbs().conjugate() as object[];
     if (conjugation) {
         for (const [key, form] of Object.entries(conjugation)) {
             if (key !== 'FutureTense' && form) forms.push(form);
