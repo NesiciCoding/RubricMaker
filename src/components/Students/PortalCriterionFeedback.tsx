@@ -91,7 +91,10 @@ export function PortalCriterionFeedback({
                         )}
                     </div>
                     {level?.description && (
-                        <div style={{ color: 'var(--text-muted)', marginTop: 4 }}>{level.description}</div>
+                        <>
+                            <PassageReadAloud contentHtml={level.description} lang={i18n.language} />
+                            <div style={{ color: 'var(--text-muted)', marginTop: 4 }}>{level.description}</div>
+                        </>
                     )}
                     <SubItemFeedback criterion={criterion} entry={entry} />
                     {entry?.comment && (

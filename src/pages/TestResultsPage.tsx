@@ -55,6 +55,7 @@ import ParadigmResponseTable from '../components/Tests/ParadigmResponseTable';
 import TranslationChunkList from '../components/Tests/TranslationChunkList';
 import VocabProfileTable from '../components/Tests/VocabProfileTable';
 import ReadAloudMarker from '../components/Tests/ReadAloudMarker';
+import AccommodationBadges from '../components/Students/AccommodationBadges';
 import DictoglossResult from '../components/Tests/DictoglossResult';
 import ImageLabelResult from '../components/Tests/ImageLabelResult';
 import NumberLineResult from '../components/Tests/NumberLineResult';
@@ -943,28 +944,11 @@ export default function TestResultsPage() {
                                 <Clock size={12} /> {t('tests.results.late_submission')}
                             </span>
                         )}
-                        {student?.readAloudAccommodation && (
-                            <span
-                                className="badge"
-                                title={t('tests.results.read_aloud_used_hint')}
-                                style={{ marginLeft: 8, display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                            >
-                                <Languages size={12} /> {t('tests.results.read_aloud_used')}
-                            </span>
-                        )}
-                        {student?.timeAccommodation &&
-                            pathQuestions.some(
-                                (q) => q.type === 'grammaticality-judgement' && (q.gjtSecondsPerItem ?? 0) > 0
-                            ) && (
-                                <span
-                                    className="badge"
-                                    title={t('tests.results.time_accommodation_hint')}
-                                    style={{ marginLeft: 8, display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                                >
-                                    <Clock size={12} />{' '}
-                                    {t(`tests.results.time_accommodation_${student.timeAccommodation}`)}
-                                </span>
-                            )}
+                        <AccommodationBadges
+                            readAloud={student?.readAloudAccommodation}
+                            time={student?.timeAccommodation}
+                            extraTimePercent={student?.extraTimePercent}
+                        />
                     </p>
                     {maxPoints <= 0 && (
                         <p className="text-muted" style={{ margin: 0 }} data-testid="no-score">

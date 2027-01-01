@@ -44,6 +44,7 @@ const ProfileTimelineChart = lazy(() => import('../components/Statistics/Profile
 import CefrTrackYearBand from '../components/CEFR/CefrTrackYearBand';
 import CefrSkillTargetList from '../components/CEFR/CefrSkillTargetList';
 import CefrBadge from '../components/CEFR/CefrBadge';
+import AccommodationBadges from '../components/Students/AccommodationBadges';
 import CefrPlacementCard from '../components/CEFR/CefrPlacementCard';
 import { getCefrStudentOverview, aggregateCefrProgress } from '../utils/cefrStudentAggregator';
 import { getStudentMasteryProfile, withEvidenceOnly } from '../utils/masteryProfileAggregator';
@@ -598,7 +599,14 @@ export default function StudentProfilePage() {
                 >
                     <Avatar name={student.name} size={72} />
                     <div>
-                        <h2 style={{ margin: '0 0 6px', fontSize: '1.6rem' }}>{student.name}</h2>
+                        <h2 style={{ margin: '0 0 6px', fontSize: '1.6rem' }}>
+                            {student.name}
+                            <AccommodationBadges
+                                readAloud={student.readAloudAccommodation}
+                                time={student.timeAccommodation}
+                                extraTimePercent={student.extraTimePercent}
+                            />
+                        </h2>
                         <div style={{ display: 'flex', gap: 16, color: 'var(--text-muted)', fontSize: '0.9rem' }}>
                             <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                 <User size={14} /> {student.email || t('studentProfile.no_email')}

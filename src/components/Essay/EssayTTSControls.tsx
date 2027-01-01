@@ -5,14 +5,15 @@ import { useTTS, htmlToPlainText } from '../../hooks/useTTS';
 
 interface EssayTTSControlsProps {
     promptText?: string;
+    instructionsText?: string;
     contentHtml: string;
     lang: string;
 }
 
-export default function EssayTTSControls({ promptText, contentHtml, lang }: EssayTTSControlsProps) {
+export default function EssayTTSControls({ promptText, instructionsText, contentHtml, lang }: EssayTTSControlsProps) {
     const { t } = useTranslation();
     const { status, charIndex, totalChars, speak, pause, resume, stop } = useTTS({ lang });
-    const [activeTarget, setActiveTarget] = useState<'prompt' | 'essay' | null>(null);
+    const [activeTarget, setActiveTarget] = useState<'prompt' | 'instructions' | 'essay' | null>(null);
 
     const handleReadPrompt = useCallback(() => {
         /* v8 ignore next -- prompt button only renders when promptText is set */
@@ -28,6 +29,20 @@ export default function EssayTTSControls({ promptText, contentHtml, lang }: Essa
         setActiveTarget('prompt');
         speak(promptText);
     }, [promptText, status, activeTarget, speak, pause, resume]);
+
+    const handleReadInstructions = useCallback(() => {
+        if (!instructionsText) return;
+        if (status === 'speaking' && activeTarget === 'instructions') {
+            pause();
+            return;
+        }
+        if (status === 'paused' && activeTarget === 'instructions') {
+            resume();
+            return;
+        }
+        setActiveTarget('instructions');
+        speak(instructionsText);
+    }, [instructionsText, status, activeTarget, speak, pause, resume]);
 
     const handlePlayPause = useCallback(() => {
         if (status === 'speaking' && activeTarget === 'essay') {
@@ -85,6 +100,25 @@ export default function EssayTTSControls({ promptText, contentHtml, lang }: Essa
                 >
                     <BookOpen size={13} aria-hidden="true" />
                     {t('tts.read_prompt_short')}
+                </button>
+            )}
+
+            {instructionsText && (
+                <button
+                    style={{
+                        ...btnStyle,
+                        background:
+                            activeTarget === 'instructions' && isBusy
+                                ? 'color-mix(in srgb, var(--accent) 15%, transparent)'
+                                : 'var(--bg-elevated)',
+                        borderColor: activeTarget === 'instructions' && isBusy ? 'var(--accent)' : 'var(--border)',
+                    }}
+                    onClick={handleReadInstructions}
+                    aria-label={t('tts.read_instructions')}
+                    aria-pressed={activeTarget === 'instructions' && isBusy}
+                >
+                    <BookOpen size={13} aria-hidden="true" />
+                    {t('tts.read_instructions_short')}
                 </button>
             )}
 

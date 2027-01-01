@@ -17,8 +17,8 @@ import * as sharedSebConfig from '@shared/sebConfig.ts';
 import * as sharedTeacherAuthoredTestFields from '@shared/teacherAuthoredTestFields.ts';
 import * as sharedAssignmentWindow from '@shared/assignmentWindow.ts';
 import * as sharedAccommodations from '@shared/accommodations.ts';
-import * as timeAccommodation from '../utils/timeAccommodation';
 import * as assignmentWindow from '../utils/assignmentWindow';
+import * as timeAccommodation from '../utils/timeAccommodation';
 import * as testCalc from '../utils/testCalc';
 import * as clozeParse from '../utils/clozeParse';
 import * as placementRouting from '../utils/placementRouting';
@@ -62,15 +62,22 @@ const EDGE_FUNCTION_IMPORTS: Record<string, (keyof typeof SHARED_MODULES)[]> = {
         'variantDelivery',
         'teacherAuthoredTestFields',
         'assignmentWindow',
+        'accommodations',
     ],
-    'next-placement-question': ['testScoring', 'placementStaircase', 'seededShuffle', 'assignmentWindow'],
+    'next-placement-question': [
+        'testScoring',
+        'placementStaircase',
+        'seededShuffle',
+        'assignmentWindow',
+        'accommodations',
+    ],
     'get-test-assignment': ['assignmentWindow', 'accommodations'],
-    'get-essay-assignment': ['assignmentWindow'],
-    'submit-essay': ['assignmentWindow'],
+    'get-essay-assignment': ['assignmentWindow', 'accommodations'],
+    'submit-essay': ['assignmentWindow', 'accommodations'],
     'notify-student-graded': ['notificationEmails', 'smtp'],
     'notify-student-message': ['notificationEmails', 'smtp'],
     'scheduled-digest': ['notificationEmails', 'smtp'],
-    'get-seb-config': ['sebConfig'],
+    'get-seb-config': ['sebConfig', 'accommodations'],
 };
 
 const sharedFunctionNames = [
