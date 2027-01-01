@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { calcEntryPoints, calcWeightedScore, applyModifier, calcLetterGrade, calcGradeColor } from '../gradeCalc';
 import type { RubricCriterion, ScoreEntry, GradeScale, Modifier } from '../../types';
